@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AureaOS — ClamD Unix descriptor client
+// AureaOS — ClamD INSTREAM client
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! One-request-per-connection ClamD client using Unix FILDES/SCM_RIGHTS.
+//! One-request-per-connection ClamD client using bounded INSTREAM uploads.
 //!
-//! The caller must pass a read-only descriptor obtained from the trusted
-//! broker's object resolver. This adapter never accepts a path.
+//! The caller passes a read-only descriptor obtained from the trusted broker's
+//! object resolver. This adapter never accepts or transmits a filesystem path.
 
 use std::{
-    io::{self, IoSlice, Read, Write},
-    os::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd},
-    os::unix::net::UnixStream,
+    fs::File,
+    io::{self, Read, Write},
+    os::fd::{AsFd, BorrowedFd, OwnedFd},
+    os::unix::{fs::FileExt, net::UnixStream},
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
@@ -22,29 +23,31 @@ use aurea_desktop_api::security::{
 use nix::{
     fcntl::{FcntlArg, OFlag, fcntl},
     sys::{
-        socket::{ControlMessage, MsgFlags, getsockopt, sendmsg, sockopt::PeerCredentials},
+        socket::{getsockopt, sockopt::PeerCredentials},
         stat::{SFlag, fstat},
     },
+    unistd::dup,
 };
 
-const CLAMD_SOCKET_PATH: &str = "/run/aurea-shield/clamd.sock";
+use super::protocol::{ClamdProtocolError, INSTREAM_COMMAND, MAX_REPLY_BYTES, parse_scan_reply};
+
+const CLAMD_SOCKET_PATH: &str = "/run/clamd.scan/clamd.sock";
 const PING_COMMAND: &[u8] = b"zPING\0";
-
-use super::protocol::{
-    ClamdProtocolError, FILDES_COMMAND, MAX_REPLY_BYTES, VERSION_COMMANDS_COMMAND,
-    parse_scan_reply, supports_fildes,
-};
+const INSTREAM_CHUNK_BYTES: usize = 64 * 1024;
+// Keep this ceiling aligned with Fedora's explicit StreamMaxLength setting.
+const MAX_CLAMD_STREAM_BYTES: u64 = 100 * 1024 * 1024;
+const IO_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Private ClamD transport failure. A transport error is never a clean verdict.
 #[derive(Debug)]
 pub enum ClamdClientError {
     Io(io::Error),
     Resolver(io::Error),
-    Ancillary(nix::errno::Errno),
     Metadata(nix::errno::Errno),
     Protocol(ClamdProtocolError),
-    DescriptorNotSent,
     InvalidDescriptorAccess,
+    ObjectChangedDuringRead,
+    IoBudgetExceeded,
     Cancelled,
     DeadlineExceeded,
 }
@@ -54,18 +57,18 @@ impl std::fmt::Display for ClamdClientError {
         match self {
             Self::Io(error) => write!(formatter, "ClamD I/O failure: {error}"),
             Self::Resolver(error) => write!(formatter, "scan object resolution failed: {error}"),
-            Self::Ancillary(error) => {
-                write!(formatter, "ClamD descriptor transfer failed: {error}")
-            }
             Self::Metadata(error) => {
                 write!(formatter, "scan descriptor metadata unavailable: {error}")
             }
             Self::Protocol(error) => write!(formatter, "ClamD protocol failure: {error:?}"),
-            Self::DescriptorNotSent => {
-                formatter.write_str("ClamD did not accept the descriptor message")
-            }
             Self::InvalidDescriptorAccess => formatter
                 .write_str("scan object resolver returned a descriptor that is not readable"),
+            Self::ObjectChangedDuringRead => {
+                formatter.write_str("scan object changed while being streamed")
+            }
+            Self::IoBudgetExceeded => {
+                formatter.write_str("scan request exceeded its I/O byte budget")
+            }
             Self::Cancelled => formatter.write_str("scan request was cancelled"),
             Self::DeadlineExceeded => {
                 formatter.write_str("scan request exceeded its wall-clock budget")
@@ -101,24 +104,19 @@ impl ScanPeerIdentity {
             gid: credentials.gid(),
         })
     }
-
     pub const fn pid(self) -> i32 {
         self.pid
     }
-
     pub const fn uid(self) -> u32 {
         self.uid
     }
-
     pub const fn gid(self) -> u32 {
         self.gid
     }
 }
 
 /// Trusted broker boundary that resolves an opaque handle to a read-only FD.
-///
-/// Implementations must enforce caller authorization and object access policy;
-/// handles are bound to the exact authenticated peer identity.
+/// Implementations enforce caller authorization; handles bind to the exact peer.
 pub trait ScanObjectResolver: Send + Sync {
     fn resolve_readonly(
         &self,
@@ -143,7 +141,6 @@ impl ClamdClient {
         stream.set_read_timeout(Some(timeout))?;
         stream.set_write_timeout(Some(timeout))?;
         stream.write_all(PING_COMMAND)?;
-
         let mut reply = Vec::with_capacity(8);
         let mut byte = [0_u8; 1];
         loop {
@@ -165,7 +162,6 @@ impl ClamdClient {
                 Err(error) => return Err(ClamdClientError::Io(error)),
             }
         }
-
         if reply == b"PONG" {
             Ok(())
         } else {
@@ -175,11 +171,7 @@ impl ClamdClient {
         }
     }
 
-    /// Resolves the request's opaque object handle and scans its read-only FD.
-    ///
-    /// FILDES is mandatory. The client probes VERSIONCOMMANDS on every
-    /// connection and refuses path-based fallback if descriptor passing is
-    /// unavailable. The daemon response is correlated to the request ID.
+    /// Resolves the opaque handle and streams its read-only FD. No path fallback exists.
     pub fn scan(
         &self,
         request: &ScanRequest,
@@ -215,88 +207,81 @@ impl ClamdClient {
         deadline: Instant,
     ) -> Result<ScanResult, ClamdClientError> {
         let access_flags = fcntl(file, FcntlArg::F_GETFL).map_err(ClamdClientError::Metadata)?;
-        if access_flags & 0b11 != 0 {
+        if access_flags & 0b11 != 0
+            || OFlag::from_bits_truncate(access_flags).contains(OFlag::O_PATH)
+        {
             return Err(ClamdClientError::InvalidDescriptorAccess);
         }
-        if OFlag::from_bits_truncate(access_flags).contains(OFlag::O_PATH) {
-            return Err(ClamdClientError::InvalidDescriptorAccess);
-        }
-
         let metadata = fstat(file).map_err(ClamdClientError::Metadata)?;
         if !SFlag::from_bits_truncate(metadata.st_mode).contains(SFlag::S_IFREG) {
-            return Ok(ScanResult::new(
-                request.request_id(),
-                ScanVerdict::Incomplete {
-                    reason: ScanIncompleteReason::UnsupportedFormat,
-                },
+            return Ok(incomplete_result(
+                request,
+                ScanIncompleteReason::UnsupportedFormat,
             ));
         }
-        if metadata.st_size < 0
-            || metadata.st_size as u64 > request.budget().file_size_limit_bytes()
+        if metadata.st_size < 0 {
+            return Ok(incomplete_result(
+                request,
+                ScanIncompleteReason::FileTooLarge,
+            ));
+        }
+        let file_size = metadata.st_size as u64;
+        if file_size > request.budget().file_size_limit_bytes()
+            || file_size > MAX_CLAMD_STREAM_BYTES
         {
-            return Ok(ScanResult::new(
-                request.request_id(),
-                ScanVerdict::Incomplete {
-                    reason: ScanIncompleteReason::FileTooLarge,
-                },
+            return Ok(incomplete_result(
+                request,
+                ScanIncompleteReason::FileTooLarge,
             ));
         }
-        let initial_identity = (
-            metadata.st_dev,
-            metadata.st_ino,
-            metadata.st_size,
-            metadata.st_mtime,
-            metadata.st_mtime_nsec,
-            metadata.st_ctime,
-            metadata.st_ctime_nsec,
-        );
-
-        if cancelled.load(Ordering::Acquire) {
-            return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
-        }
-        if Instant::now() >= deadline {
+        let io_limit_bytes = request.budget().io_limit_bytes();
+        if file_size > io_limit_bytes {
             return Ok(incomplete_result(
                 request,
                 ScanIncompleteReason::BudgetExceeded,
             ));
         }
-        let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
-        stream.set_write_timeout(Some(Duration::from_millis(100)))?;
+        let initial_identity = metadata_identity(&metadata);
+        if let Err(error) = check_progress(cancelled, deadline) {
+            let reason = match error {
+                ClamdClientError::Cancelled => ScanIncompleteReason::Cancelled,
+                ClamdClientError::DeadlineExceeded => ScanIncompleteReason::BudgetExceeded,
+                other => return Err(other),
+            };
+            return Ok(incomplete_result(request, reason));
+        }
 
-        stream.write_all(VERSION_COMMANDS_COMMAND)?;
-        let capabilities = match read_reply(&mut stream, cancelled, deadline) {
-            Ok(reply) => reply,
+        // FileExt::read_at uses positioned reads, so the broker's shared FD offset is untouched.
+        let read_file =
+            File::from(dup(file).map_err(|error| {
+                ClamdClientError::Io(io::Error::from_raw_os_error(error as i32))
+            })?);
+        let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
+        match send_instream(
+            &mut stream,
+            &read_file,
+            file_size,
+            io_limit_bytes,
+            cancelled,
+            deadline,
+        ) {
+            Ok(()) => {}
             Err(ClamdClientError::Cancelled) => {
                 return Ok(incomplete_result(request, ScanIncompleteReason::Cancelled));
             }
-            Err(ClamdClientError::DeadlineExceeded) => {
+            Err(ClamdClientError::DeadlineExceeded) | Err(ClamdClientError::IoBudgetExceeded) => {
                 return Ok(incomplete_result(
                     request,
                     ScanIncompleteReason::BudgetExceeded,
                 ));
             }
+            Err(ClamdClientError::ObjectChangedDuringRead) => {
+                return Ok(incomplete_result(
+                    request,
+                    ScanIncompleteReason::ObjectChangedDuringScan,
+                ));
+            }
             Err(error) => return Err(error),
-        };
-        if !supports_fildes(&capabilities) {
-            return Err(ClamdClientError::Protocol(
-                ClamdProtocolError::UnexpectedReply,
-            ));
-        }
-
-        stream.write_all(FILDES_COMMAND)?;
-        let descriptors = [file.as_raw_fd()];
-        let ancillary = [ControlMessage::ScmRights(&descriptors)];
-        let payload = [IoSlice::new(b"x")];
-        let sent = sendmsg::<()>(
-            stream.as_raw_fd(),
-            &payload,
-            &ancillary,
-            MsgFlags::empty(),
-            None,
-        )
-        .map_err(ClamdClientError::Ancillary)?;
-        if sent != 1 {
-            return Err(ClamdClientError::DescriptorNotSent);
         }
 
         let verdict = match read_reply(&mut stream, cancelled, deadline) {
@@ -309,29 +294,107 @@ impl ClamdClient {
             },
             Err(error) => return Err(error),
         };
-
-        // A descriptor pins the inode, but another writer may still mutate
-        // its contents while ClamD is reading it. Never report a clean result
-        // if the file metadata changed across the scan window.
         let final_metadata = fstat(file).map_err(ClamdClientError::Metadata)?;
-        let final_identity = (
-            final_metadata.st_dev,
-            final_metadata.st_ino,
-            final_metadata.st_size,
-            final_metadata.st_mtime,
-            final_metadata.st_mtime_nsec,
-            final_metadata.st_ctime,
-            final_metadata.st_ctime_nsec,
-        );
-        if final_identity != initial_identity {
+        if metadata_identity(&final_metadata) != initial_identity {
             return Ok(incomplete_result(
                 request,
                 ScanIncompleteReason::ObjectChangedDuringScan,
             ));
         }
-
         Ok(ScanResult::new(request.request_id(), verdict))
     }
+}
+
+fn metadata_identity(metadata: &nix::sys::stat::FileStat) -> (u64, u64, i64, i64, i64, i64, i64) {
+    (
+        metadata.st_dev as u64,
+        metadata.st_ino as u64,
+        metadata.st_size,
+        metadata.st_mtime,
+        metadata.st_mtime_nsec,
+        metadata.st_ctime,
+        metadata.st_ctime_nsec,
+    )
+}
+
+fn check_progress(cancelled: &AtomicBool, deadline: Instant) -> Result<(), ClamdClientError> {
+    if cancelled.load(Ordering::Acquire) {
+        return Err(ClamdClientError::Cancelled);
+    }
+    if Instant::now() >= deadline {
+        return Err(ClamdClientError::DeadlineExceeded);
+    }
+    Ok(())
+}
+
+fn send_instream(
+    stream: &mut UnixStream,
+    file: &File,
+    file_size: u64,
+    io_limit_bytes: u64,
+    cancelled: &AtomicBool,
+    deadline: Instant,
+) -> Result<(), ClamdClientError> {
+    write_all_cancellable(stream, INSTREAM_COMMAND, cancelled, deadline)?;
+    let mut buffer = vec![0_u8; INSTREAM_CHUNK_BYTES];
+    let mut offset = 0_u64;
+    while offset < file_size {
+        check_progress(cancelled, deadline)?;
+        let wanted = (file_size - offset).min(INSTREAM_CHUNK_BYTES as u64) as usize;
+        let read = loop {
+            check_progress(cancelled, deadline)?;
+            match file.read_at(&mut buffer[..wanted], offset) {
+                Ok(0) => return Err(ClamdClientError::ObjectChangedDuringRead),
+                Ok(count) => break count,
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => return Err(ClamdClientError::Io(error)),
+            }
+        };
+        let next_offset = offset
+            .checked_add(read as u64)
+            .ok_or(ClamdClientError::IoBudgetExceeded)?;
+        if next_offset > io_limit_bytes {
+            return Err(ClamdClientError::IoBudgetExceeded);
+        }
+        let length = (read as u32).to_be_bytes();
+        write_all_cancellable(stream, &length, cancelled, deadline)?;
+        write_all_cancellable(stream, &buffer[..read], cancelled, deadline)?;
+        offset = offset.saturating_add(read as u64);
+    }
+    write_all_cancellable(stream, &[0_u8; 4], cancelled, deadline)
+}
+
+fn write_all_cancellable(
+    stream: &mut UnixStream,
+    mut bytes: &[u8],
+    cancelled: &AtomicBool,
+    deadline: Instant,
+) -> Result<(), ClamdClientError> {
+    while !bytes.is_empty() {
+        check_progress(cancelled, deadline)?;
+        let remaining = deadline
+            .checked_duration_since(Instant::now())
+            .ok_or(ClamdClientError::DeadlineExceeded)?;
+        stream.set_write_timeout(Some(remaining.min(IO_POLL_INTERVAL)))?;
+        match stream.write(bytes) {
+            Ok(0) => {
+                return Err(ClamdClientError::Io(io::Error::new(
+                    io::ErrorKind::WriteZero,
+                    "ClamD closed the INSTREAM connection during upload",
+                )));
+            }
+            Ok(written) => bytes = &bytes[written..],
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error)
+                if error.kind() == io::ErrorKind::TimedOut
+                    || error.kind() == io::ErrorKind::WouldBlock =>
+            {
+                continue;
+            }
+            Err(error) => return Err(ClamdClientError::Io(error)),
+        }
+    }
+    Ok(())
 }
 
 fn read_reply(
@@ -341,16 +404,12 @@ fn read_reply(
 ) -> Result<Vec<u8>, ClamdClientError> {
     let mut reply = Vec::with_capacity(128);
     let mut byte = [0_u8; 1];
-
     loop {
-        if cancelled.load(Ordering::Acquire) {
-            return Err(ClamdClientError::Cancelled);
-        }
+        check_progress(cancelled, deadline)?;
         let remaining = deadline
             .checked_duration_since(Instant::now())
             .ok_or(ClamdClientError::DeadlineExceeded)?;
-        stream.set_read_timeout(Some(remaining.min(Duration::from_millis(100))))?;
-
+        stream.set_read_timeout(Some(remaining.min(IO_POLL_INTERVAL)))?;
         match stream.read(&mut byte) {
             Ok(0) => {
                 return Err(ClamdClientError::Protocol(
@@ -368,7 +427,8 @@ fn read_reply(
             }
             Err(error)
                 if error.kind() == io::ErrorKind::TimedOut
-                    || error.kind() == io::ErrorKind::WouldBlock =>
+                    || error.kind() == io::ErrorKind::WouldBlock
+                    || error.kind() == io::ErrorKind::Interrupted =>
             {
                 continue;
             }
