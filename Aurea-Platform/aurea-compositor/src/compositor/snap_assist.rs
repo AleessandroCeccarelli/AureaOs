@@ -182,6 +182,14 @@ impl SnapAssistSession {
     }
 }
 
+/// Stable identity for a candidate across visibility/order changes.
+fn snap_assist_candidate_id(surface: &WlSurface) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut identity = std::collections::hash_map::DefaultHasher::new();
+    surface.id().hash(&mut identity);
+    format!("surface-{:016x}", identity.finish())
+}
+
 fn contains(rect: TileRect, x: i32, y: i32) -> bool {
     rect.width > 0
         && rect.height > 0
@@ -369,29 +377,27 @@ impl AureaCompositor {
         let occupied = [snapped_bounds];
         let candidates: Vec<_> = visible
             .iter()
-            .enumerate()
-            .map(|(index, (_surface, bounds))| SnapAssistWindow {
-                id: format!("candidate-{index}"),
+            .map(|(surface, bounds)| SnapAssistWindow {
+                id: snap_assist_candidate_id(surface),
                 bounds: *bounds,
             })
             .collect();
         let candidate_surfaces: Vec<_> = visible
             .iter()
-            .enumerate()
-            .map(|(index, (surface, bounds))| {
-                (format!("candidate-{index}"), surface.clone(), *bounds)
+            .map(|(surface, bounds)| {
+                (snap_assist_candidate_id(surface), surface.clone(), *bounds)
             })
             .collect();
 
-        let Some(dragged_index) = visible
+        if !visible
             .iter()
-            .position(|(surface, _)| surface == dragged_surface)
-        else {
+            .any(|(surface, _)| surface == dragged_surface)
+        {
             self.snap_assist = None;
             self.request_all_output_frames();
             return;
-        };
-        let dragged_id = format!("candidate-{dragged_index}");
+        }
+        let dragged_id = snap_assist_candidate_id(dragged_surface);
 
         let offer = SnapAssistOffer::new(preset, output, gap, &occupied, &candidates, &dragged_id);
         let retained_candidates = candidate_surfaces
