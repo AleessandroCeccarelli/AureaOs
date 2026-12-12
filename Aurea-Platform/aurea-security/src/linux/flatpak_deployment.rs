@@ -385,11 +385,14 @@ pub trait TrustedFlatpakDeploymentSource: Send + Sync {
         session_id: &str,
     ) -> std::io::Result<Vec<TrustedFlatpakDeployment>>;
 
-    /// Verifies that this process's /app mount is backed by the exact
-    /// deployment record. Implementations must use trusted mount/deployment
-    /// provenance (for example descriptor-backed OSTree deployment identity),
-    /// not compare mountinfo's filesystem-relative root to a host pathname.
-    /// Returning false denies attribution.
+    /// Verifies that this process's unique /app mount is backed by the exact
+    /// deployment record. Implementations should first compare the mount's
+    /// major/minor device identity with the pinned deployment files descriptor
+    /// using `VerifiedSystemFlatpakDeployment::matches_application_mount_device`.
+    /// They must additionally establish the mount-root/deployment relationship
+    /// using trusted mount-namespace evidence; device equality alone is not
+    /// sufficient. Never compare mountinfo's filesystem-relative root directly
+    /// with a host pathname. Returning false denies attribution.
     fn verifies_application_mount(
         &self,
         deployment: &TrustedFlatpakDeployment,
