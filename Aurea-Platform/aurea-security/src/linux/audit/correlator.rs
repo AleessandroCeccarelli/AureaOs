@@ -7,12 +7,17 @@
 //!
 //! The correlator does not interpret record payload fields or create trusted
 //! SecurityEvent values. It groups raw records by the kernel audit timestamp
-//! and serial found in msg=audit(seconds.fraction:serial).
+//! and serial found in msg=audit(seconds.fraction:serial). Linux emits
+//! AUDIT_EOE as a separate Netlink message with an empty payload, so that
+//! marker cannot safely identify which interleaved event should be closed.
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use super::record::AuditNetlinkMessage;
+
+/// Linux UAPI AUDIT_EOE message type; its Netlink payload is empty.
+pub const AUDIT_EOE_MESSAGE_TYPE: u16 = 1320;
 
 /// Maximum individual audit record payload accepted by the correlator.
 pub const MAX_AUDIT_RECORD_BYTES: usize = 8_560;
@@ -56,7 +61,6 @@ impl AuditRecord {
 /// Why an event was emitted by the correlator.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AuditEventState {
-    Complete,
     TimedOut,
     CapacityEvicted,
     RecordLimitExceeded,
@@ -137,16 +141,26 @@ impl AuditEventCorrelator {
         }
     }
 
-    /// Add one Netlink record. Returns zero or more events completed or
-    /// evicted while enforcing the configured memory and time bounds.
+    /// Add one Netlink message. AUDIT_EOE has no event identifier, so it is
+    /// treated only as an opportunity to expire inactive events; it never
+    /// completes an arbitrary pending event. Returns zero or more timed-out
+    /// or evicted events while enforcing the configured memory and time bounds.
     pub fn push(
         &mut self,
         message: AuditNetlinkMessage,
         now: Instant,
     ) -> Result<Vec<AuditEvent>, AuditEventCorrelatorError> {
+        let mut emitted = self.expire(now);
+
+        // Linux AUDIT_EOE (1320) is emitted with an empty payload. It carries
+        // no timestamp/serial, so it cannot be associated safely with one of
+        // several interleaved pending events. Never guess based on map order.
+        if message.message_type() == AUDIT_EOE_MESSAGE_TYPE {
+            return Ok(emitted);
+        }
+
         let record = parse_record(message.payload())?;
         let key = parse_event_key(&record.payload)?;
-        let mut emitted = self.expire(now);
 
         while self.pending_record_count >= MAX_PENDING_AUDIT_RECORDS {
             let oldest_key = self
@@ -208,7 +222,6 @@ impl AuditEventCorrelator {
             return Ok(emitted);
         }
 
-        let is_end = record.record_type == "EOE";
         {
             let pending = self
                 .pending
@@ -221,19 +234,6 @@ impl AuditEventCorrelator {
             pending.records.push(record);
         }
         self.pending_record_count += 1;
-
-        if is_end {
-            if let Some(complete) = self.pending.remove(&key) {
-                self.pending_record_count = self
-                    .pending_record_count
-                    .saturating_sub(complete.records.len());
-                emitted.push(AuditEvent {
-                    key,
-                    records: complete.records,
-                    state: AuditEventState::Complete,
-                });
-            }
-        }
 
         Ok(emitted)
     }
