@@ -54,6 +54,98 @@ impl SmithayDrmOutput {
         Ok(())
     }
 
+    pub(in crate::drm::smithay_output) fn prepare_snap_bar_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        output_origin: (i32, i32),
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some((bar, selected)) = scene.drag_preview().and_then(|preview| preview.snap_bar)
+        else {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-bar-label", &[]);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != "system:snap-bar-label");
+            return Ok(());
+        };
+        if bar.output.x != output_origin.0 || bar.output.y != output_origin.1 {
+            return Ok(());
+        }
+        let scale = target.effective_scale();
+        if !scale.is_finite() || scale <= 0.0 {
+            return Ok(());
+        }
+
+        let theme = scene.context_menu_theme();
+        let theme_revision = match theme {
+            DesktopTheme::Light => 1_u64 << 62,
+            DesktopTheme::Dark => 0,
+        };
+        let mut retained = Vec::with_capacity(bar.cards.len());
+        for (index, card) in bar.cards.iter().enumerate() {
+            let label = card.label_text().resolve(scene.locale());
+            let active = Some(card.preset) == selected;
+            let key = DesktopIconTextureKey {
+                asset_id: "system:snap-bar-label",
+                revision: title_revision(label, index)
+                    ^ theme_revision
+                    ^ if active { 1_u64 << 63 } else { 0 },
+                pixel_size: 320,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(key)
+            {
+                entry.insert(Some(snap_bar_label_snapshot(label, active, theme)?));
+            }
+            let snapshot = self
+                .desktop_artwork_snapshots
+                .get(&key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Snap Bar localized label snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
+                .map_err(|error| format!("Snap Bar localized label upload failed: {error}"))?;
+            retained.push(key);
+
+            let width = card.rect.width.saturating_sub(16);
+            let height = 22.min(card.rect.height.saturating_sub(8));
+            if width <= 0 || height <= 0 {
+                continue;
+            }
+            let location = (
+                f64::from(card.rect.x.saturating_sub(output_origin.0) + 8) * scale,
+                f64::from(
+                    card.rect
+                        .y
+                        .saturating_add(card.rect.height)
+                        .saturating_sub(height + 3)
+                        .saturating_sub(output_origin.1),
+                ) * scale,
+            );
+            let size = (
+                (f64::from(width) * scale).round().max(1.0) as i32,
+                (f64::from(height) * scale).round().max(1.0) as i32,
+            );
+            if let Some(element) = self.desktop_artwork_cache.render_element(
+                &key,
+                location,
+                size,
+                scale,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-bar-label", &retained);
+        self.desktop_artwork_snapshots.retain(|key, _| {
+            key.asset_id != "system:snap-bar-label" || retained.contains(key)
+        });
+        Ok(())
+    }
+
     pub(in crate::drm::smithay_output) fn prepare_snap_assist_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
