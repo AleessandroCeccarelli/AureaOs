@@ -307,8 +307,4 @@ impl SmithayDrmOutput {
         self.compositor.crtc()
     }
 
-    /// Borrows the DRM surface retained by Smithay.
-    pub fn surface(&self) -> &DrmSurface {
-        self.compositor.surface()
-    }
 }
