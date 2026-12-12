@@ -126,6 +126,8 @@ ClamD's Unix socket is private to the Aurea Shield broker. It is not a public ap
 
 The broker boundary:
 - must authenticate the calling service/application using AureaOS identity and authorization;
+- must require the application's current `ApplicationCapability::SecurityScan` grant for every scan request; a manifest declaration or cached grant record is never authorization;
+- must not treat a client-supplied trigger as trusted execution context; trigger semantics must be checked against authoritative platform state before a request is assigned PreExecution priority;
 - accepts the technology-independent `ScanRequest` contract from `Aurea-APIs/aurea-desktop-api/src/security/scan.rs`;
 - resolves the opaque `ScanObjectHandle` only through its authorized handle table via `ScanObjectResolver`; the handle is not a path, inode or bearer capability by itself;
 - validates file identity, file size/type and policy before submitting work;
