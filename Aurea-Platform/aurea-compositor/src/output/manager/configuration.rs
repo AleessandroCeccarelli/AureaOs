@@ -121,13 +121,13 @@ impl OutputManager {
             .get_mut(output_id)
             .ok_or(OutputManagerError::UnknownOutput(output_id))?;
 
-        if let Some(mode) = configuration.mode {
-            if !output.set_mode(mode) {
-                return Err(OutputManagerError::InvalidMode {
-                    output: output_id,
-                    mode,
-                });
-            }
+        if let Some(mode) = configuration.mode
+            && !output.set_mode(mode)
+        {
+            return Err(OutputManagerError::InvalidMode {
+                output: output_id,
+                mode,
+            });
         }
 
         if let Some(scale) = configuration.scale {
@@ -152,13 +152,12 @@ impl OutputManager {
             output.set_enabled(enabled);
         }
 
-        if let Some(position) = configuration.position {
-            if !self
+        if let Some(position) = configuration.position
+            && !self
                 .layout
                 .set_position(output_id, OutputPosition::new(position.0, position.1))
-            {
-                return Err(OutputManagerError::UnknownOutput(output_id));
-            }
+        {
+            return Err(OutputManagerError::UnknownOutput(output_id));
         }
 
         // Registry and layout remain paired even for disabled outputs.
