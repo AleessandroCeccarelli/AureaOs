@@ -11,6 +11,7 @@ use super::Locale;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SettingsText {
     WindowTitle,
+    UntitledWindow,
     SearchPlaceholder,
     Overview,
     OpenWindows,
@@ -92,6 +93,7 @@ impl SettingsText {
         }
         match (locale, self) {
             (Locale::Italian, Self::WindowTitle) => "Impostazioni",
+            (Locale::Italian, Self::UntitledWindow) => "Finestra senza titolo",
             (Locale::Italian, Self::SearchPlaceholder) => "Cerca nelle impostazioni",
             (Locale::Italian, Self::General) => "Generali",
             (Locale::Italian, Self::Appearance) => "Aspetto",
@@ -142,6 +144,7 @@ impl SettingsText {
             (Locale::Italian, Self::PowerRequestCancelled) => "Operazione annullata",
 
             (Locale::EnglishUnitedStates, Self::WindowTitle) => "Settings",
+            (Locale::EnglishUnitedStates, Self::UntitledWindow) => "Untitled window",
             (Locale::EnglishUnitedStates, Self::SearchPlaceholder) => "Search settings",
             (Locale::EnglishUnitedStates, Self::General) => "General",
             (Locale::EnglishUnitedStates, Self::Appearance) => "Appearance",
@@ -189,6 +192,7 @@ impl SettingsText {
             (Locale::EnglishUnitedStates, Self::PowerRequestPending) => "Power request in progress",
             (Locale::EnglishUnitedStates, Self::PowerRequestCancelled) => "Operation cancelled",
             (Locale::German, Self::WindowTitle) => "Einstellungen",
+            (Locale::German, Self::UntitledWindow) => "Fenster ohne Titel",
             (Locale::German, Self::SearchPlaceholder) => "Einstellungen durchsuchen",
             (Locale::German, Self::General) => "Allgemein",
             (Locale::German, Self::Appearance) => "Darstellung",
@@ -234,6 +238,7 @@ impl SettingsText {
             (Locale::German, Self::PowerRequestPending) => "Energieanforderung wird ausgeführt",
             (Locale::German, Self::PowerRequestCancelled) => "Vorgang abgebrochen",
             (Locale::French, Self::WindowTitle) => "Réglages",
+            (Locale::French, Self::UntitledWindow) => "Fenêtre sans titre",
             (Locale::French, Self::SearchPlaceholder) => "Rechercher dans les réglages",
             (Locale::French, Self::General) => "Général",
             (Locale::French, Self::Appearance) => "Apparence",
@@ -281,6 +286,7 @@ impl SettingsText {
             (Locale::French, Self::PowerRequestPending) => "Demande d’alimentation en cours",
             (Locale::French, Self::PowerRequestCancelled) => "Opération annulée",
             (Locale::Spanish, Self::WindowTitle) => "Configuración",
+            (Locale::Spanish, Self::UntitledWindow) => "Ventana sin título",
             (Locale::Spanish, Self::SearchPlaceholder) => "Buscar en la configuración",
             (Locale::Spanish, Self::General) => "General",
             (Locale::Spanish, Self::Appearance) => "Apariencia",
@@ -326,6 +332,7 @@ impl SettingsText {
             (Locale::Spanish, Self::PowerRequestPending) => "Solicitud de energía en curso",
             (Locale::Spanish, Self::PowerRequestCancelled) => "Operación cancelada",
             (Locale::Portuguese, Self::WindowTitle) => "Configurações",
+            (Locale::Portuguese, Self::UntitledWindow) => "Janela sem título",
             (Locale::Portuguese, Self::SearchPlaceholder) => "Pesquisar nas configurações",
             (Locale::Portuguese, Self::General) => "Geral",
             (Locale::Portuguese, Self::Appearance) => "Aparência",
