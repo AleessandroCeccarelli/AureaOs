@@ -260,6 +260,25 @@ pub(super) fn snap_assist_title_snapshot(
             ]);
         }
     }
+    if selected {
+        // A fine upper highlight and a restrained leading accent give the
+        // focused title plate a layered Fluent finish without adding bulk.
+        for x in RADIUS..(WIDTH - RADIUS) {
+            let alpha = if x < RADIUS + 28 || x > WIDTH - RADIUS - 28 {
+                112
+            } else {
+                176
+            };
+            for y in 1..3 {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[196, 226, 255, alpha]);
+            }
+        }
+        for y in (RADIUS + 2)..(HEIGHT - RADIUS - 2) {
+            let offset = (y * WIDTH + 2) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[126, 196, 255, 232]);
+        }
+    }
     // A compact Fluent selection marker makes keyboard/pointer focus
     // recognizable without relying on the background color alone.
     let text_left = if selected {
