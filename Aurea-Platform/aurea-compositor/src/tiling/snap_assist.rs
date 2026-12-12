@@ -417,7 +417,10 @@ mod tests {
 
         assert_eq!(next.zone_index(), 2);
         assert_eq!(next.window_index(), 0);
-        assert_eq!(next.placement(&next_offer), Some(("selected", next_offer.zones[2])));
+        assert_eq!(
+            next.placement(&next_offer),
+            Some(("selected", next_offer.zones[2]))
+        );
     }
 
     #[test]
