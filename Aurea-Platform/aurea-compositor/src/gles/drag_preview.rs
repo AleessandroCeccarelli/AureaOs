@@ -19,6 +19,92 @@ use smithay::utils::{Size, Transform};
 
 use crate::{render::RenderScene, tiling::TileRect};
 
+
+/// Produces scanline rectangles for a rounded rectangle without introducing
+/// renderer-specific geometry. The same geometry is used for fills and borders.
+fn rounded_fill_segments(rect: TileRect, radius: i32) -> Vec<TileRect> {
+    if rect.width <= 0 || rect.height <= 0 {
+        return Vec::new();
+    }
+    let radius = radius.max(0).min(rect.width / 2).min(rect.height / 2);
+    let radius_squared = i64::from(radius) * i64::from(radius);
+    (0..rect.height)
+        .filter_map(|row| {
+            let from_top = row;
+            let from_bottom = rect.height - 1 - row;
+            let corner_y = from_top.min(from_bottom);
+            let inset = if radius > 0 && corner_y < radius {
+                let dy = i64::from(radius - corner_y);
+                let remaining = (radius_squared - dy * dy).max(0);
+                radius - (remaining as f64).sqrt().floor() as i32
+            } else {
+                0
+            };
+            TileRect::new(
+                rect.x.saturating_add(inset),
+                rect.y.saturating_add(row),
+                rect.width.saturating_sub(inset.saturating_mul(2)),
+                1,
+            )
+        })
+        .collect()
+}
+
+fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<TileRect> {
+    if rect.width <= 0 || rect.height <= 0 || thickness <= 0 {
+        return Vec::new();
+    }
+    let radius = radius.max(0).min(rect.width / 2).min(rect.height / 2);
+    let thickness = thickness.min(rect.width / 2).min(rect.height / 2).max(1);
+    let inner = TileRect::new(
+        rect.x.saturating_add(thickness),
+        rect.y.saturating_add(thickness),
+        rect.width.saturating_sub(thickness.saturating_mul(2)),
+        rect.height.saturating_sub(thickness.saturating_mul(2)),
+    );
+    let inner_radius = radius.saturating_sub(thickness).max(0);
+    let mut segments = Vec::new();
+    for outer in rounded_fill_segments(rect, radius) {
+        let row = outer.y.saturating_sub(rect.y);
+        if row < thickness || row >= rect.height.saturating_sub(thickness) {
+            segments.push(outer);
+            continue;
+        }
+        let Some(inner) = inner else {
+            segments.push(outer);
+            continue;
+        };
+        let inner_rows = rounded_fill_segments(inner, inner_radius);
+        if let Some(inner_row) = inner_rows.get((row - thickness) as usize) {
+            if inner_row.x > outer.x
+                && let Some(left) = TileRect::new(
+                    outer.x,
+                    outer.y,
+                    inner_row.x.saturating_sub(outer.x),
+                    1,
+                )
+            {
+                segments.push(left);
+            }
+            let right_start = inner_row.x.saturating_add(inner_row.width);
+            let right_end = outer.x.saturating_add(outer.width);
+            if right_end > right_start
+                && let Some(right) = TileRect::new(
+                    right_start,
+                    outer.y,
+                    right_end.saturating_sub(right_start),
+                    1,
+                )
+            {
+                segments.push(right);
+            }
+        } else {
+            segments.push(outer);
+        }
+    }
+    segments
+}
+
 /// A tiny solid-color texture reused for every drag-preview rectangle.
 #[derive(Default)]
 pub struct GlesDragPreviewCache {
@@ -110,35 +196,12 @@ impl GlesDragPreviewCache {
             .into_iter()
             .flatten()
         {
-            append_rect(rect, opacity * 0.72);
-
-            let border = 2_i32;
+            for segment in rounded_fill_segments(rect, 18) {
+                append_rect(segment, opacity * 0.72);
+            }
             let bright = (opacity + 0.34).min(0.78);
-            if let Some(top) = TileRect::new(rect.x, rect.y, rect.width, border.min(rect.height)) {
-                append_rect(top, bright);
-            }
-            if rect.height > border
-                && let Some(bottom) = TileRect::new(
-                    rect.x,
-                    rect.y.saturating_add(rect.height - border),
-                    rect.width,
-                    border,
-                )
-            {
-                append_rect(bottom, bright);
-            }
-            if let Some(left) = TileRect::new(rect.x, rect.y, border.min(rect.width), rect.height) {
-                append_rect(left, bright);
-            }
-            if rect.width > border
-                && let Some(right) = TileRect::new(
-                    rect.x.saturating_add(rect.width - border),
-                    rect.y,
-                    border,
-                    rect.height,
-                )
-            {
-                append_rect(right, bright);
+            for segment in rounded_outline_segments(rect, 18, 2) {
+                append_rect(segment, bright);
             }
         }
 
@@ -148,7 +211,9 @@ impl GlesDragPreviewCache {
         if let Some((bar, selected)) = preview.snap_bar {
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
-                append_rect(card.rect, if active { 0.24 } else { 0.12 });
+                for segment in rounded_fill_segments(card.rect, 12) {
+                    append_rect(segment, if active { 0.24 } else { 0.12 });
+                }
 
                 // Render a miniature arrangement inside each card. Reuse the
                 // exact preset geometry so the visual proportions match the
@@ -167,41 +232,8 @@ impl GlesDragPreviewCache {
 
                 let border = if active { 3 } else { 1 };
                 let edge_alpha = if active { 0.95 } else { 0.34 };
-                if let Some(top) = TileRect::new(
-                    card.rect.x,
-                    card.rect.y,
-                    card.rect.width,
-                    border.min(card.rect.height),
-                ) {
-                    append_rect(top, edge_alpha);
-                }
-                if let Some(bottom) = TileRect::new(
-                    card.rect.x,
-                    card.rect
-                        .y
-                        .saturating_add(card.rect.height.saturating_sub(border)),
-                    card.rect.width,
-                    border.min(card.rect.height),
-                ) {
-                    append_rect(bottom, edge_alpha);
-                }
-                if let Some(left) = TileRect::new(
-                    card.rect.x,
-                    card.rect.y,
-                    border.min(card.rect.width),
-                    card.rect.height,
-                ) {
-                    append_rect(left, edge_alpha);
-                }
-                if let Some(right) = TileRect::new(
-                    card.rect
-                        .x
-                        .saturating_add(card.rect.width.saturating_sub(border)),
-                    card.rect.y,
-                    border.min(card.rect.width),
-                    card.rect.height,
-                ) {
-                    append_rect(right, edge_alpha);
+                for segment in rounded_outline_segments(card.rect, 12, border) {
+                    append_rect(segment, edge_alpha);
                 }
             }
         }
@@ -255,14 +287,16 @@ impl GlesDragPreviewCache {
 
         // Tint each available zone, with a stronger fill for the keyboard focus.
         for zone in &presentation.zones {
-            append_rect(
-                *zone,
-                if *zone == presentation.selected_zone {
-                    0.26
-                } else {
-                    0.12
-                },
-            );
+            for segment in rounded_fill_segments(*zone, 18) {
+                append_rect(
+                    segment,
+                    if *zone == presentation.selected_zone {
+                        0.26
+                    } else {
+                        0.12
+                    },
+                );
+            }
         }
 
         // Candidate windows are outlined in their current locations. The
@@ -271,27 +305,7 @@ impl GlesDragPreviewCache {
             let selected = index == presentation.selected_candidate_index;
             let border = if selected { 5 } else { 2 };
             let alpha = if selected { 0.98 } else { 0.58 };
-            for edge in [
-                TileRect::new(bounds.x, bounds.y, bounds.width, border.min(bounds.height)),
-                TileRect::new(
-                    bounds.x,
-                    bounds
-                        .y
-                        .saturating_add(bounds.height.saturating_sub(border)),
-                    bounds.width,
-                    border.min(bounds.height),
-                ),
-                TileRect::new(bounds.x, bounds.y, border.min(bounds.width), bounds.height),
-                TileRect::new(
-                    bounds.x.saturating_add(bounds.width.saturating_sub(border)),
-                    bounds.y,
-                    border.min(bounds.width),
-                    bounds.height,
-                ),
-            ]
-            .into_iter()
-            .flatten()
-            {
+            for edge in rounded_outline_segments(*bounds, 14, border) {
                 append_rect(edge, alpha);
             }
         }
@@ -300,26 +314,7 @@ impl GlesDragPreviewCache {
         // destination visible even when the client has not acknowledged XDG
         // configure yet.
         let zone = presentation.selected_zone;
-        let border = 5;
-        for edge in [
-            TileRect::new(zone.x, zone.y, zone.width, border.min(zone.height)),
-            TileRect::new(
-                zone.x,
-                zone.y.saturating_add(zone.height.saturating_sub(border)),
-                zone.width,
-                border.min(zone.height),
-            ),
-            TileRect::new(zone.x, zone.y, border.min(zone.width), zone.height),
-            TileRect::new(
-                zone.x.saturating_add(zone.width.saturating_sub(border)),
-                zone.y,
-                border.min(zone.width),
-                zone.height,
-            ),
-        ]
-        .into_iter()
-        .flatten()
-        {
+        for edge in rounded_outline_segments(zone, 18, 5) {
             append_rect(edge, 1.0);
         }
 
