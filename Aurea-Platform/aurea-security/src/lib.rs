@@ -22,7 +22,7 @@ pub use clamd::{
 };
 pub use linux::{
     AUDIT_READLOG_GROUP, AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage,
-    AuditNumericFields, AuditRecordError,
+    AuditNumericFields, AuditRecordError, AuditSubjectError,
     AuditRecordKind,
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, parse_numeric_fields, LinuxAuditSourceError,
     LinuxProcessIdentityResolver, MAX_AUDIT_DATAGRAM_BYTES, ProcessIdentityError,
