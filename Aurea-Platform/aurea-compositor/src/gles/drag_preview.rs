@@ -251,6 +251,8 @@ impl GlesDragPreviewCache {
         // Their entrance has its own full-range opacity: the compact edge-snap
         // preview intentionally uses a much lower steady-state alpha.
         if let Some((bar, selected)) = preview.snap_bar {
+            let selection_progress =
+                preview.snap_bar_selection_progress(std::time::Instant::now(), reduced_motion);
             let elapsed = std::time::Instant::now()
                 .saturating_duration_since(preview.started_at)
                 .as_secs_f32();
@@ -274,7 +276,11 @@ impl GlesDragPreviewCache {
             for card in bar.cards {
                 let active = Some(card.preset) == selected;
                 for segment in rounded_fill_segments(card.rect, 12) {
-                    append_rect(segment, bar_opacity * if active { 0.72 } else { 0.38 });
+                    let selected_fill = 0.52 + 0.20 * selection_progress;
+                    append_rect(
+                        segment,
+                        bar_opacity * if active { selected_fill } else { 0.38 },
+                    );
                 }
 
                 // Reserve a dedicated caption strip beneath the miniature arrangement.
@@ -300,7 +306,9 @@ impl GlesDragPreviewCache {
                 }
 
                 let border = if active { 3 } else { 1 };
-                let edge_alpha = bar_opacity * if active { 1.0 } else { 0.58 };
+                let selected_edge = 0.68 + 0.32 * selection_progress;
+                let edge_alpha =
+                    bar_opacity * if active { selected_edge } else { 0.58 };
                 for segment in rounded_outline_segments(card.rect, 12, border) {
                     append_rect(segment, edge_alpha);
                 }
