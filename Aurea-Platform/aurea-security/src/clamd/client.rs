@@ -28,7 +28,7 @@ use nix::{
 };
 
 const CLAMD_SOCKET_PATH: &str = "/run/aurea-shield/clamd.sock";
-const PING_COMMAND: &[u8] = b"zPING\\0";
+const PING_COMMAND: &[u8] = b"zPING\0";
 
 use super::protocol::{
     ClamdProtocolError, FILDES_COMMAND, MAX_REPLY_BYTES, VERSION_COMMANDS_COMMAND,
