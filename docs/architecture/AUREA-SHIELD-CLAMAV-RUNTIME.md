@@ -160,7 +160,7 @@ The unit definitions are an initial packaged baseline, not a production approval
 4. Complete ELF RUNPATH and shared-library-closure inspection.
 5. Verify the unit directives and sandbox compatibility on Fedora 45.
 6. Add SELinux policy/labels and connect unit activation to AureaOS lifecycle control.
-7. Implement the trusted Unix IPC server and construct peer identities exclusively from kernel `SO_PEERCRED`; integrate AureaOS application identity, capabilities and consent into `ScanAuthorizer`.
+7. Complete the persistent broker daemon and systemd service; integrate AureaOS application identity, capabilities and consent into `ScanAuthorizer`.
 8. Add request-priority scheduling, fair per-principal quotas, audit records and lifecycle ownership for registered handles.
 9. Harden connection establishment with a deadline and detect object mutation during the scan.
 10. Build Release 9 and verify `HAVE_FD_PASSING 1`; exercise FILDES against the packaged daemon, then validate cancellation and backpressure under load.
@@ -182,15 +182,15 @@ The trusted IPC transport is implemented in `Aurea-Platform/aurea-security/src/i
 - Scan requests carry only an opaque handle, trigger and work class. Resource budgets and request identifiers are selected by the trusted broker.
 - Responses distinguish clean, threat and incomplete results; incomplete outcomes are never converted into clean.
 
-The socket server is a transport component, not yet a complete daemon. A production service entry point must construct the storage backend, settings/controller, coordinator, object registry, broker policy and systemd lifecycle adapter, then supervise listener shutdown and service restart. The current ClamD systemd adapter is not yet wired to this server. Client-side protocol documentation and a stable public application API are also still required.
+The socket server is a transport component, not yet a complete daemon. A production service entry point must construct the storage backend, settings/controller, coordinator, object registry, broker policy and systemd lifecycle adapter, then supervise listener shutdown and service restart. The current ClamD systemd adapter is not yet wired to this server. The engine-independent application contract and private client adapter now exist; the broker daemon entry point and systemd unit are still outstanding.
 
 
 ## 12. Application scan contract and private client adapter
 
 `Aurea-APIs/aurea-desktop-api/src/security/scan_service.rs` defines the engine-independent `ShieldScanService` trait and `ShieldScanOutcome` result. An integration supplies a borrowed read-only file descriptor, trigger and work class; no ClamAV protocol or path is exposed by this API.
 
-`Aurea-Platform/aurea-security/src/ipc/client.rs` implements this contract with `ShieldIpcClient`. The client connects to the private broker socket, registers a descriptor using SCM_RIGHTS, submits an opaque handle, decodes clean/threat/incomplete results, and attempts revocation even when scanning fails. Every reply has a bounded length and is checked before decoding.
+`Aurea-Platform/aurea-security/src/ipc/client.rs` implements this contract with `ShieldIpcClient`. The client connects to `/run/aurea-shield/broker/broker.sock`, registers a descriptor using SCM_RIGHTS, submits an opaque handle, decodes clean/threat/incomplete results, and attempts revocation even when scanning fails. Received descriptors are marked close-on-exec, and descriptor transfer suppresses SIGPIPE. Every reply has a bounded length and is checked before decoding.
 
-**Access boundary:** the client is a trusted platform adapter, not an unrestricted public socket for arbitrary applications. The broker socket is intended to be restricted to the broker's authorized service identities. A desktop-facing service must perform AureaOS application identity, capability and consent checks before forwarding a scan request. The present UID allow-list is not sufficient production authorization.
+**Access boundary:** the client is a trusted platform adapter, not an unrestricted public socket for arbitrary applications. The broker socket is intended to be restricted to the broker's authorized service identities. A desktop-facing service must perform AureaOS application identity, capability and consent checks before forwarding a scan request. The client adapter itself is transport-only and must not be handed directly to untrusted application code. The present UID allow-list is not sufficient production authorization.
 
-**Remaining hardening:** add a complete daemon entry point and systemd service, scoped handle cleanup on peer disconnect or crash, policy authorization at descriptor registration, cancellation when the requesting client disconnects, protocol-level deadline semantics, and reliable service shutdown. Build and runtime verification on Fedora 45 are pending.
+**Remaining hardening:** add a complete daemon entry point and systemd service, scoped handle cleanup on peer disconnect or crash, policy authorization at descriptor registration, cancellation when the requesting client disconnects, protocol-level deadline semantics, and reliable service shutdown. The dedicated broker runtime directory is owned by the broker identity and grants traversal/connect access through the restricted IPC group; ClamD retains its separate scanner-owned runtime directory. Build and runtime verification on Fedora 45 are pending.
