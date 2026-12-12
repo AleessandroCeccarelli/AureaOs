@@ -76,7 +76,7 @@ fn read_start_time(path: &std::path::Path) -> Result<u64, ProcessIdentityError> 
     let closing_paren = stat
         .rfind(')')
         .ok_or(ProcessIdentityError::MalformedProcData)?;
-    let fields = stat[closing_paren + 1..].split_whitespace();
+    let mut fields = stat[closing_paren + 1..].split_whitespace();
 
     // The first token after the command name is field 3 (state).
     // starttime is field 22, therefore token index 19 here.
