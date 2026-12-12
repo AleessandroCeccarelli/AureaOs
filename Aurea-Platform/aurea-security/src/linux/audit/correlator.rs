@@ -150,17 +150,18 @@ impl AuditEventCorrelator {
         message: AuditNetlinkMessage,
         now: Instant,
     ) -> Result<Vec<AuditEvent>, AuditEventCorrelatorError> {
-        let mut emitted = self.expire(now);
-
         // Linux AUDIT_EOE (1320) is emitted with an empty payload. It carries
         // no timestamp/serial, so it cannot be associated safely with one of
         // several interleaved pending events. Never guess based on map order.
         if message.message_type() == AUDIT_EOE_MESSAGE_TYPE {
-            return Ok(emitted);
+            return Ok(self.expire(now));
         }
 
+        // Validate before expiring so a malformed message cannot cause the
+        // caller to lose already-expired events returned by this operation.
         let record = parse_record(message.payload())?;
         let key = parse_event_key(&record.payload)?;
+        let mut emitted = self.expire(now);
 
         while self.pending_record_count >= MAX_PENDING_AUDIT_RECORDS {
             let oldest_key = self
