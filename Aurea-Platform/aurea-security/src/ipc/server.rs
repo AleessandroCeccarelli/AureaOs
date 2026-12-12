@@ -137,11 +137,7 @@ fn handle_connection(stream: UnixStream, broker: Arc<ShieldScanBroker>) -> io::R
     stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
     stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
     let peer = ScanPeerIdentity::from_unix_stream(&stream)?;
-    let result = handle_authenticated_connection(stream, Arc::clone(&broker), peer);
-    // Disconnect is also a revocation boundary: release every descriptor
-    // registered by this exact kernel-authenticated process identity.
-    let cleanup = broker.revoke_peer_objects(peer);
-    result.and(cleanup.map(|_| ()))
+    handle_authenticated_connection(stream, broker, peer)
 }
 
 fn handle_authenticated_connection(
@@ -149,6 +145,11 @@ fn handle_authenticated_connection(
     broker: Arc<ShieldScanBroker>,
     peer: ScanPeerIdentity,
 ) -> io::Result<()> {
+    // Track only handles created on this connection. A process may have
+    // several concurrent IPC sessions, so process-wide cleanup would revoke
+    // another session's active scans.
+    let mut session_handles: Vec<[u8; 16]> = Vec::new();
+    let result = (|| {
     loop {
         let mut header = [0_u8; BROKER_HEADER_BYTES];
         match stream.read_exact(&mut header) {
@@ -191,13 +192,13 @@ fn handle_authenticated_connection(
                     }
                 };
                 match broker.register_object(peer, descriptor) {
-                    Ok(handle) => write_response(
-                        &mut stream,
-                        RESPONSE_OK,
-                        &encode_handle_response(ScanObjectHandle::new(handle).map_err(|_| {
+                    Ok(handle) => {
+                        session_handles.push(handle);
+                        let encoded = encode_handle_response(ScanObjectHandle::new(handle).map_err(|_| {
                             io::Error::new(io::ErrorKind::InvalidData, "invalid broker handle")
-                        })?),
-                    )?,
+                        })?);
+                        write_response(&mut stream, RESPONSE_OK, &encoded)?;
+                    }
                     Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
                 }
             }
@@ -235,11 +236,27 @@ fn handle_authenticated_connection(
                 Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
             },
             BrokerOperation::RevokeObject => match broker.revoke_object(peer, &payload) {
-                Ok(revoked) => write_response(&mut stream, RESPONSE_OK, &[u8::from(revoked)])?,
+                Ok(revoked) => {
+                    if revoked && payload.len() == 16 {
+                        let mut handle = [0_u8; 16];
+                        handle.copy_from_slice(&payload[..16]);
+                        session_handles.retain(|registered| *registered != handle);
+                    }
+                    write_response(&mut stream, RESPONSE_OK, &[u8::from(revoked)])?;
+                }
                 Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
             },
         }
     }
+    Ok(())
+    })();
+
+    // Reclaim this session's descriptors on EOF, malformed traffic or I/O
+    // failure. Other sessions from the same PID remain untouched.
+    for handle in session_handles {
+        let _ = broker.revoke_object(peer, &handle);
+    }
+    result
 }
 
 fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
