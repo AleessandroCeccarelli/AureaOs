@@ -247,14 +247,14 @@ impl GlesDragPreviewCache {
                     append_rect(segment, bar_opacity * if active { 0.72 } else { 0.38 });
                 }
 
-                // Render a miniature arrangement inside each card. Reuse the
-                // exact preset geometry so the visual proportions match the
-                // layout that will be applied when the user releases the drag.
+                // Reserve a dedicated caption strip beneath the miniature arrangement.
+                // Reuse the exact preset geometry so the visual proportions
+                // match the layout applied when the user releases the drag.
                 if let Some(inset) = TileRect::new(
                     card.rect.x.saturating_add(12),
-                    card.rect.y.saturating_add(9),
+                    card.rect.y.saturating_add(8),
                     card.rect.width.saturating_sub(24),
-                    card.rect.height.saturating_sub(18),
+                    card.rect.height.saturating_sub(36),
                 ) && let Some(zones) = card.preset.zones(inset, 4)
                 {
                     for zone in zones {
