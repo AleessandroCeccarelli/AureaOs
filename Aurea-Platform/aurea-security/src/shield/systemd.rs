@@ -87,7 +87,7 @@ impl SystemdShieldRuntime {
     fn wait_for_state(&self, unit: &str, expected: &str) -> Result<(), zbus::Error> {
         let deadline = Instant::now() + UNIT_TRANSITION_TIMEOUT;
         loop {
-            if self.unit_property(unit, "ActiveState").as_deref() == Ok(expected) {
+            if matches!(self.unit_property(unit, "ActiveState"), Ok(ref state) if state == expected) {
                 return Ok(());
             }
             if Instant::now() >= deadline {
