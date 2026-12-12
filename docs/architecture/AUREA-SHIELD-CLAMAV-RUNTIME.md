@@ -327,6 +327,18 @@ The Flatpak attribution core now lives in
   `verifies_application_mount` and corroborate the `/app` mount against the
   exact deployment using trusted mount and OSTree/filesystem evidence.
   Missing or ambiguous corroboration denies attribution.
+- A descriptor-based system deployment metadata reader now lives in
+  `Aurea-Platform/aurea-security/src/linux/flatpak_filesystem.rs`.
+  It accepts an already-open deployment directory descriptor, verifies the
+  directory is root-owned and not group/world writable, opens only the fixed
+  `metadata` leaf with `openat(O_NOFOLLOW | O_NONBLOCK)`, and validates the
+  opened inode as a bounded root-owned regular file with one link before
+  parsing it. Metadata bytes are read through the opened descriptor, not by
+  reopening a pathname. This reader deliberately does not resolve Flatpak's
+  mutable `active` symlink: the future libostree adapter must supply a
+  descriptor for the actual deployment checkout after verifying the
+  deployment chain. User-scoped installations are not accepted by this
+  system-only reader.
 - OSTree provenance is now an explicit authorization gate. The source must
   return a `VerifiedFlatpakCommitSignature` only after libostree has
   cryptographically verified the exact deployment commit against the
@@ -345,10 +357,11 @@ This is an attribution core plus a privileged-source contract, not yet a
 complete Fedora Flatpak provenance backend. The interfaces now require
 cryptographic commit-verification evidence and an explicit remote/fingerprint
 allow-list, but no concrete libostree-backed source currently produces that
-evidence. Descriptor-relative, no-symlink traversal of system and per-user
-Flatpak installations is also still missing. Until a concrete backend
-implements these contracts and is reviewed on Fedora 45, this catalog must
-not be enabled for production authorization.
+evidence. The new descriptor-based metadata reader is a hardened building
+block only: the libostree deployment resolver, secure `active` resolution,
+parent-chain provenance checks and user-installation backend remain missing.
+Until a complete backend implements these contracts and is reviewed on Fedora
+45, this catalog must not be enabled for production authorization.
 
 The catalog design must satisfy all of the following:
 
