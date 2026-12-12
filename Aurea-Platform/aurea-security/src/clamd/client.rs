@@ -258,7 +258,7 @@ impl ClamdClient {
             File::from(dup(file).map_err(|error| {
                 ClamdClientError::Io(io::Error::from_raw_os_error(error as i32))
             })?);
-        let mut stream = UnixStream::connect(CLAMD_SOCKET_PATH)?;
+        let mut stream = UnixStream::connect(&self.socket_path)?;
         match send_instream(
             &mut stream,
             &read_file,
