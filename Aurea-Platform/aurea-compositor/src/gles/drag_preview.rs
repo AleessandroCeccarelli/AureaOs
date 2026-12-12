@@ -177,7 +177,8 @@ impl GlesDragPreviewCache {
         }
         self.ensure_texture(renderer, scene.context_menu_theme())?;
         let texture = self.texture.as_ref().expect("texture was prepared");
-        let opacity = preview.opacity(std::time::Instant::now());
+        let reduced_motion = scene.reduced_motion();
+        let opacity = preview.opacity(std::time::Instant::now(), reduced_motion);
         let mut elements = Vec::with_capacity(96);
 
         let mut append_rect = |rect: TileRect, alpha: f32| {
@@ -254,7 +255,11 @@ impl GlesDragPreviewCache {
                 .saturating_duration_since(preview.started_at)
                 .as_secs_f32();
             let progress = (elapsed / 0.18).clamp(0.0, 1.0);
-            let bar_opacity = 1.0 - (1.0 - progress).powi(2);
+            let bar_opacity = if reduced_motion {
+                1.0
+            } else {
+                1.0 - (1.0 - progress).powi(2)
+            };
 
             // Give the six cards one shared floating surface. Without this
             // backing, the thumbnails read as detached outlines over the
