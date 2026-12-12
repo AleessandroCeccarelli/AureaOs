@@ -411,13 +411,13 @@ mod tests {
 
         let next_offer = SnapAssistOffer {
             zones,
-            windows: vec!["first".into(), "last".into()],
+            windows: vec!["selected".into(), "last".into()],
         };
         let next = SnapAssistSelection::reconcile(previous, &previous_offer, &next_offer).unwrap();
 
         assert_eq!(next.zone_index(), 2);
         assert_eq!(next.window_index(), 0);
-        assert_eq!(next.placement(&next_offer), Some(("first", next_offer.zones[2])));
+        assert_eq!(next.placement(&next_offer), Some(("selected", next_offer.zones[2])));
     }
 
     #[test]
