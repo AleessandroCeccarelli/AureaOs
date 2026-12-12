@@ -223,7 +223,6 @@ impl DrmSurfaceManager {
         };
 
         Ok(DrmSurfaceTransfer {
-            output_id,
             connector,
             native_modes,
             recovery,
