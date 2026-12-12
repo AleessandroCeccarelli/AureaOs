@@ -404,6 +404,55 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                if compositor.desktop_interactions.active_panel()
+                    == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts)
+                {
+                    if state == KeyState::Pressed {
+                        if compositor.consumed_shortcut_keys.contains(&keycode) {
+                            return FilterResult::Intercept(());
+                        }
+                        match key.modified_sym().raw() {
+                            0xff1b => {
+                                let _ = compositor.desktop_interactions.send(
+                                    aurea_desktop_api::desktop_interaction::DesktopInteraction::DismissActivePanel,
+                                );
+                            }
+                            0xff51 => {
+                                compositor.snap_layout_selected_index =
+                                    if compositor.snap_layout_selected_index % 3 == 0 {
+                                        compositor.snap_layout_selected_index + 2
+                                    } else {
+                                        compositor.snap_layout_selected_index - 1
+                                    };
+                                compositor.request_all_output_frames();
+                            }
+                            0xff53 => {
+                                compositor.snap_layout_selected_index =
+                                    if compositor.snap_layout_selected_index % 3 == 2 {
+                                        compositor.snap_layout_selected_index - 2
+                                    } else {
+                                        compositor.snap_layout_selected_index + 1
+                                    };
+                                compositor.request_all_output_frames();
+                            }
+                            0xff52 => {
+                                compositor.snap_layout_selected_index =
+                                    compositor.snap_layout_selected_index.saturating_sub(3);
+                                compositor.request_all_output_frames();
+                            }
+                            0xff54 => {
+                                compositor.snap_layout_selected_index =
+                                    (compositor.snap_layout_selected_index + 3).min(5);
+                                compositor.request_all_output_frames();
+                            }
+                            _ => {}
+                        }
+                        compositor.consumed_shortcut_keys.insert(keycode);
+                    }
+                    // The native Snap picker owns input while visible.
+                    return FilterResult::Intercept(());
+                }
+
                 if state == KeyState::Pressed
                     && key.modified_sym().raw() == 0xff1b
                     && compositor.desktop_interactions.context_menu_is_open()
