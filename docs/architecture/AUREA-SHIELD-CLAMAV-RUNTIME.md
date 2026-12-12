@@ -341,11 +341,15 @@ The catalog design must satisfy all of the following:
   components parsed from cgroup paths, and mount-namespace inode from
   `/proc/PID/ns/mnt`. Candidate unit names are hints only; the catalog must
   corroborate the exact unit's `ControlGroup` and active state through the
-  systemd manager before using it for attribution. The resolver re-collects
-  and compares the evidence after catalog lookup and rejects changes. This
-  is kernel-derived evidence, never IPC input; it is not itself proof of
-  Flatpak ownership. The catalog must still correlate cgroup/scope, deployment
-  metadata and executable ownership using authoritative system state.
+  systemd manager before using it for attribution. The new
+  `SystemdCgroupUnitResolver` performs this read-only D-Bus corroboration and
+  returns only active units whose systemd-owned cgroup contains the process's
+  reported cgroup path. It does not infer a Flatpak application ID or package
+  ownership. The catalog must still correlate the verified scope, deployment
+  metadata, mount namespace and executable ownership using authoritative
+  system state. The resolver re-collects and compares process evidence after
+  catalog lookup and rejects changes. This is kernel-derived evidence, never
+  IPC input; it is not itself proof of Flatpak ownership.
   Procfs snapshots reduce attribution races but do not pin process lifetime;
   pidfd-backed lifetime pinning remains an outstanding hardening item.
 - **Fail closed.** Missing metadata, unsupported manifest version, invalid
