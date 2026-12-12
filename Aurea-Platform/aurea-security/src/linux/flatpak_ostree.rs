@@ -12,20 +12,41 @@
 
 use std::{
     io,
-    os::fd::{AsFd, AsRawFd},
+    os::fd::{AsFd, AsRawFd, OwnedFd},
 };
 
 use nix::{
-    fcntl::{OFlag, openat},
+    fcntl::{OFlag, openat, readlinkat},
     sys::stat::{Mode, SFlag, fstat},
 };
 
 use ostree::Repo;
 
-use super::flatpak_deployment::{FlatpakSignatureMechanism, VerifiedFlatpakCommitSignature};
+use super::{
+    flatpak_deployment::{FlatpakSignatureMechanism, VerifiedFlatpakCommitSignature},
+    flatpak_filesystem::{SystemFlatpakDeployment, pin_system_flatpak_deployment},
+};
 
 const FLATPAK_SYSTEM_ROOT: &str = "/var/lib/flatpak";
 const FLATPAK_OSTREE_REPOSITORY: &str = "repo";
+
+/// Deployment whose active checkout name and OSTree signature both identify
+/// the same exact commit. Private fields prevent callers from separating the
+/// pinned checkout from the verification evidence.
+pub struct VerifiedSystemFlatpakDeployment {
+    deployment: SystemFlatpakDeployment,
+    signature: VerifiedFlatpakCommitSignature,
+}
+
+impl VerifiedSystemFlatpakDeployment {
+    pub fn deployment(&self) -> &SystemFlatpakDeployment {
+        &self.deployment
+    }
+
+    pub fn signature(&self) -> &VerifiedFlatpakCommitSignature {
+        &self.signature
+    }
+}
 
 fn denied(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::PermissionDenied, message)
@@ -165,4 +186,63 @@ pub fn verify_system_flatpak_commit(
         FlatpakSignatureMechanism::Gpg,
     )
     .ok_or_else(|| denied("Flatpak OSTree signature evidence is malformed"))
+}
+
+
+/// Resolve the system installation's `active` symlink relative to an already
+/// opened application/architecture/branch directory, then bind the opened
+/// checkout to the exact OSTree commit verified against the trusted remote.
+///
+/// Flatpak's documented layout places `active` below the app/arch/branch
+/// directory and points it at a sibling OSTree checkout. To avoid depending on
+/// mutable pathname traversal, this accepts only a single relative basename
+/// equal to the full 64-character commit checksum. Any serial suffix, nested
+/// path, absolute target or other layout is rejected until explicitly
+/// supported and verified against Fedora's Flatpak implementation.
+///
+/// The caller must obtain `branch_directory` by descriptor-relative traversal
+/// from the root-owned system installation; this function never accepts a
+/// path string or IPC-provided application identity.
+pub fn resolve_active_system_flatpak_deployment(
+    branch_directory: &OwnedFd,
+    remote_name: &str,
+    commit: &str,
+    approved_fingerprint: &str,
+) -> io::Result<VerifiedSystemFlatpakDeployment> {
+    verify_root_directory(branch_directory)?;
+    if commit.len() != 64 || !commit.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(denied("Flatpak deployment commit is invalid"));
+    }
+    let expected_commit = commit.to_ascii_lowercase();
+    let active_target = readlinkat(branch_directory, "active").map_err(io::Error::other)?;
+    let target = active_target
+        .to_str()
+        .ok_or_else(|| denied("Flatpak active target is not UTF-8"))?;
+    if target != expected_commit {
+        return Err(denied(
+            "Flatpak active target does not identify the expected commit",
+        ));
+    }
+
+    let deployment_directory = openat(
+        branch_directory,
+        target,
+        OFlag::O_RDONLY
+            | OFlag::O_CLOEXEC
+            | OFlag::O_NOFOLLOW
+            | OFlag::O_DIRECTORY
+            | OFlag::O_NONBLOCK,
+        Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_root_directory(&deployment_directory)?;
+
+    let deployment = pin_system_flatpak_deployment(deployment_directory)?;
+    let signature =
+        verify_system_flatpak_commit(remote_name, &expected_commit, approved_fingerprint)?;
+
+    Ok(VerifiedSystemFlatpakDeployment {
+        deployment,
+        signature,
+    })
 }
