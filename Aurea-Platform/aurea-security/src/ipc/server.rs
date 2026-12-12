@@ -208,7 +208,27 @@ fn handle_authenticated_connection(
                     }
                 }
                 BrokerOperation::ScanObject => match broker.submit_scan(peer, &payload) {
-                    Ok(ticket) => match ticket.wait() {
+                    Ok(ticket) => {
+                        // A short peek timeout lets the coordinator notice EOF
+                        // while a scan is running without consuming client data.
+                        stream.set_read_timeout(Some(Duration::from_millis(100)))?;
+                        let scan_result = ticket.wait_with_cancellation_check(|| {
+                            let mut probe = [0_u8; 1];
+                            match stream.peek(&mut probe) {
+                                Ok(0) => false,
+                                Ok(_) => false, // Unexpected client data during a scan.
+                                Err(error)
+                                    if error.kind() == io::ErrorKind::WouldBlock
+                                        || error.kind() == io::ErrorKind::TimedOut
+                                        || error.kind() == io::ErrorKind::Interrupted =>
+                                {
+                                    true
+                                }
+                                Err(_) => false,
+                            }
+                        });
+                        stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
+                        match scan_result {
                         Ok(result) => {
                             let mut response = Vec::with_capacity(1 + 128);
                             match result.verdict() {
@@ -237,6 +257,7 @@ fn handle_authenticated_connection(
                             write_response(&mut stream, RESPONSE_OK, &response)?;
                         }
                         Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+                    }
                     },
                     Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
                 },
