@@ -420,6 +420,11 @@ impl WindowMoveGrab {
                 && current.snap_bar.map(|(bar, _)| bar) == next.snap_bar.map(|(bar, _)| bar);
             if same_geometry {
                 next.started_at = current.started_at;
+                let same_selection = current.snap_bar.map(|(_, selected)| selected)
+                    == next.snap_bar.map(|(_, selected)| selected);
+                if same_selection {
+                    next.snap_bar_selection_started_at = current.snap_bar_selection_started_at;
+                }
             }
         }
         if compositor.window_drag_preview != next_preview {
