@@ -26,6 +26,13 @@ pub enum ApplicationCapability {
     ScreenCapture,
     CredentialBroker,
     DeviceInformation,
+    /// Submit bounded file-inspection requests to Aurea Shield.
+    ///
+    /// Does not grant arbitrary file access, execution approval, quarantine,
+    /// remediation or access to the private ClamAV service/database. The
+    /// trusted broker still validates the selected file descriptor and
+    /// re-authorizes every request.
+    SecurityScan,
     /// Submit bounded inference requests to the system Aurea Intelligence service.
     /// Does not grant access to screen, microphone, files or system controls.
     AiInference,
