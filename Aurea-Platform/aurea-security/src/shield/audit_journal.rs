@@ -32,6 +32,7 @@ const MAX_ARCHIVE_BYTES: u64 = 512 * 1024;
 const MAX_RETAINED_EVENTS: u64 = 1_024;
 const METADATA_BYTES: usize = 13;
 const FIXED_RECORD_BYTES: usize = 63;
+const EVENT_KEY_BYTES: usize = 26;
 
 /// Errors returned by the durable Shield audit journal.
 #[derive(Debug)]
@@ -94,6 +95,7 @@ impl ShieldAuditJournal {
             },
         };
         let archive = backend.open_archive(&archive_id, config)?;
+        archive.verify_integrity()?;
         let metadata_key = RecordKey::new(METADATA_KEY.to_vec())?;
         let next_sequence = match archive.get(&metadata_key)? {
             Some(value) => decode_metadata(value.as_bytes())?,
@@ -132,7 +134,10 @@ impl ShieldAuditJournal {
         let mut transaction = self.archive.begin_write()?;
         transaction.put(event_key, event_value)?;
         transaction.put(metadata_key, metadata_value)?;
-        transaction.commit()?;
+        if let Err(error) = transaction.commit() {
+            state.write_state_uncertain = true;
+            return Err(ShieldAuditJournalError::Storage(error));
+        }
         if let Err(error) = self.archive.flush() {
             state.write_state_uncertain = true;
             return Err(ShieldAuditJournalError::Storage(error));
@@ -167,10 +172,10 @@ impl ShieldAuditJournal {
     }
 }
 
-fn event_key(sequence: u64) -> [u8; 14] {
-    let mut key = [0_u8; 14];
+fn event_key(sequence: u64) -> [u8; EVENT_KEY_BYTES] {
+    let mut key = [0_u8; EVENT_KEY_BYTES];
     key[..6].copy_from_slice(EVENT_KEY_PREFIX);
-    let digits = format!("{sequence:08}");
+    let digits = format!("{sequence:020}");
     key[6..].copy_from_slice(digits.as_bytes());
     key
 }
