@@ -235,36 +235,36 @@ fn handle_authenticated_connection(
                         });
                         stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
                         match scan_result {
-                        Ok(result) => {
-                            let mut response = Vec::with_capacity(1 + 128);
-                            match result.verdict() {
-                                ScanVerdict::Clean => response.push(0),
-                                ScanVerdict::ThreatDetected { signature_id } => {
-                                    response.push(1);
-                                    let signature = signature_id.as_str().as_bytes();
-                                    response.push(signature.len() as u8);
-                                    response.extend_from_slice(signature);
+                            Ok(result) => {
+                                let mut response = Vec::with_capacity(1 + 128);
+                                match result.verdict() {
+                                    ScanVerdict::Clean => response.push(0),
+                                    ScanVerdict::ThreatDetected { signature_id } => {
+                                        response.push(1);
+                                        let signature = signature_id.as_str().as_bytes();
+                                        response.push(signature.len() as u8);
+                                        response.extend_from_slice(signature);
+                                    }
+                                    ScanVerdict::Incomplete { reason } => {
+                                        response.push(2);
+                                        response.push(match reason {
+                                            ScanIncompleteReason::BudgetExceeded => 1,
+                                            ScanIncompleteReason::FileTooLarge => 2,
+                                            ScanIncompleteReason::UnsupportedFormat => 3,
+                                            ScanIncompleteReason::EncryptedOrPasswordProtected => 4,
+                                            ScanIncompleteReason::ObjectChangedDuringScan => 5,
+                                            ScanIncompleteReason::Cancelled => 6,
+                                            ScanIncompleteReason::EngineError => 7,
+                                            ScanIncompleteReason::DatabaseUnavailable => 8,
+                                            ScanIncompleteReason::DatabaseStale => 9,
+                                        });
+                                    }
                                 }
-                                ScanVerdict::Incomplete { reason } => {
-                                    response.push(2);
-                                    response.push(match reason {
-                                        ScanIncompleteReason::BudgetExceeded => 1,
-                                        ScanIncompleteReason::FileTooLarge => 2,
-                                        ScanIncompleteReason::UnsupportedFormat => 3,
-                                        ScanIncompleteReason::EncryptedOrPasswordProtected => 4,
-                                        ScanIncompleteReason::ObjectChangedDuringScan => 5,
-                                        ScanIncompleteReason::Cancelled => 6,
-                                        ScanIncompleteReason::EngineError => 7,
-                                        ScanIncompleteReason::DatabaseUnavailable => 8,
-                                        ScanIncompleteReason::DatabaseStale => 9,
-                                    });
-                                }
+                                write_response(&mut stream, RESPONSE_OK, &response)?;
                             }
-                            write_response(&mut stream, RESPONSE_OK, &response)?;
+                            Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
                         }
-                        Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
                     }
-                    },
                     Err(_) => write_response(&mut stream, RESPONSE_REJECTED, &[])?,
                 },
                 BrokerOperation::RevokeObject => match broker.revoke_object(peer, &payload) {
