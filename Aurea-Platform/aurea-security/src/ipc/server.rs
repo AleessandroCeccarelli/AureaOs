@@ -14,7 +14,10 @@ use std::{
     io::{self, Read, Write},
     os::{
         fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
-        unix::{fs::PermissionsExt, net::{UnixListener, UnixStream}},
+        unix::{
+            fs::PermissionsExt,
+            net::{UnixListener, UnixStream},
+        },
     },
     path::{Path, PathBuf},
     sync::{
@@ -34,8 +37,8 @@ use crate::ScanPeerIdentity;
 use super::{
     ShieldScanBroker,
     protocol::{
-        BROKER_HEADER_BYTES, BROKER_MAX_PAYLOAD_BYTES, BrokerOperation,
-        decode_header, encode_handle_response,
+        BROKER_HEADER_BYTES, BROKER_MAX_PAYLOAD_BYTES, BrokerOperation, decode_header,
+        encode_handle_response,
     },
 };
 
@@ -180,10 +183,9 @@ fn handle_connection(mut stream: UnixStream, broker: Arc<ShieldScanBroker>) -> i
                     Ok(handle) => write_response(
                         &mut stream,
                         RESPONSE_OK,
-                        &encode_handle_response(
-                            ScanObjectHandle::new(handle)
-                                .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid broker handle"))?,
-                        ),
+                        &encode_handle_response(ScanObjectHandle::new(handle).map_err(|_| {
+                            io::Error::new(io::ErrorKind::InvalidData, "invalid broker handle")
+                        })?),
                     )?,
                     Err(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
                 }
@@ -236,8 +238,8 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     let message = recvmsg::<()>(socket, &mut iov, Some(&mut control), MsgFlags::empty())
         .map_err(errno_to_io)?;
 
-    let truncated = message.flags.contains(MsgFlags::MSG_CTRUNC)
-        || message.flags.contains(MsgFlags::MSG_TRUNC);
+    let truncated =
+        message.flags.contains(MsgFlags::MSG_CTRUNC) || message.flags.contains(MsgFlags::MSG_TRUNC);
     let bytes = message.bytes;
     let mut received = Vec::new();
     for control_message in message.cmsgs().map_err(errno_to_io)? {
@@ -247,15 +249,15 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
     }
     drop(message);
 
-    let valid_message = !truncated
-        && bytes == 1
-        && marker[0] == DESCRIPTOR_MARKER
-        && received.len() == 1;
+    let valid_message =
+        !truncated && bytes == 1 && marker[0] == DESCRIPTOR_MARKER && received.len() == 1;
 
     if !valid_message {
         for descriptor in received {
             // SAFETY: recvmsg transferred ownership of each returned descriptor.
-            unsafe { drop(OwnedFd::from_raw_fd(descriptor)); }
+            unsafe {
+                drop(OwnedFd::from_raw_fd(descriptor));
+            }
         }
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -269,7 +271,10 @@ fn receive_descriptor(socket: RawFd) -> io::Result<OwnedFd> {
 
 fn write_response(stream: &mut UnixStream, status: u8, payload: &[u8]) -> io::Result<()> {
     if payload.len() > u16::MAX as usize {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "response too large"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "response too large",
+        ));
     }
     stream.write_all(&[status])?;
     stream.write_all(&(payload.len() as u16).to_be_bytes())?;
