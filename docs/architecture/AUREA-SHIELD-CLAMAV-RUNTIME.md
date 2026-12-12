@@ -338,10 +338,13 @@ The catalog design must satisfy all of the following:
   bounded `LinuxProcessApplicationEvidence` snapshot to the trusted catalog:
   executable target from `/proc/PID/exe`, PID/UID/GID/start time,
   `/proc/PID/cgroup` membership, candidate `.scope`/`.service` unit
-  components parsed from cgroup paths, and mount-namespace inode from
-  `/proc/PID/ns/mnt`. Candidate unit names are hints only; the catalog must
-  corroborate the exact unit's `ControlGroup` and active state through the
-  systemd manager before using it for attribution. The new
+  components parsed from cgroup paths, a bounded raw snapshot of
+  `/proc/PID/mountinfo`, and mount-namespace inode from
+  `/proc/PID/ns/mnt`. The mountinfo snapshot is limited to 64 KiB, validated
+  for record structure and control characters, and re-collected after catalog
+  lookup as part of the evidence equality check. Candidate unit names are
+  hints only; the catalog must corroborate the exact unit's `ControlGroup`
+  and active state through the systemd manager before using it for attribution. The new
   `SystemdCgroupUnitResolver` performs this read-only D-Bus corroboration and
   returns only active units whose systemd-owned cgroup contains the process's
   reported cgroup path. It does not infer a Flatpak application ID or package
@@ -365,7 +368,7 @@ Implementation order:
 
 1. Approve the manifest file format and installation contract.
 2. Define installer ownership and provenance rules for AureaOS RPM packages.
-3. Extend process evidence before adding Flatpak attribution.
+3. Extend process evidence before adding Flatpak attribution. The Linux snapshot now includes bounded `/proc/PID/mountinfo` contents (64 KiB maximum) in addition to the mount-namespace inode; the trusted catalog must parse mount records and correlate the verified Flatpak deployment mount without trusting path strings alone.
 4. Implement a read-only catalog adapter with bounded parsing and
    descriptor-based filesystem access.
 5. Connect the adapter to the authenticated Unix caller resolver and the
