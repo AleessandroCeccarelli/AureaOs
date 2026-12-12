@@ -23,6 +23,7 @@ use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
 };
+use super::health::{ShieldDependency, ShieldDependencyHealth};
 use getrandom::fill;
 
 const ARCHIVE_ID: &str = "aurea-shield-audit";
