@@ -212,15 +212,30 @@ pub(super) fn title_revision(title: &str, index: usize) -> u64 {
 pub(super) fn snap_assist_title_snapshot(
     title: &str,
     selected: bool,
+    theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 320;
     const HEIGHT: usize = 36;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    let (background, fill_alpha, edge_alpha) = if selected {
-        ([20, 72, 116], 232, 248)
+    // Resolve both states from the shared appearance contract so Snap Assist
+    // remains legible and coherent in light and dark desktop themes.
+    let background = if selected {
+        semantic_rgb(theme, SemanticColorRole::PrimaryAccent)
     } else {
-        ([18, 24, 34], 184, 208)
+        semantic_rgb(theme, SemanticColorRole::ElevatedSurface)
     };
+    let foreground = if selected {
+        semantic_rgb(theme, SemanticColorRole::TextOnAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::PrimaryText)
+    };
+    let marker_color = if selected {
+        semantic_rgb(theme, SemanticColorRole::TextOnAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::PrimaryAccent)
+    };
+    let marker_cutout = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let (fill_alpha, edge_alpha) = if selected { (244, 255) } else { (224, 240) };
     // Rounded title plates echo the floating Snap Layout cards. Transparent
     // corners preserve the live desktop instead of producing hard rectangles.
     const RADIUS: usize = 7;
@@ -271,12 +286,12 @@ pub(super) fn snap_assist_title_snapshot(
             };
             for y in 1..3 {
                 let offset = (y * WIDTH + x) * 4;
-                pixels[offset..offset + 4].copy_from_slice(&[196, 226, 255, alpha]);
+                pixels[offset..offset + 4].copy_from_slice(&[foreground[0], foreground[1], foreground[2], alpha]);
             }
         }
         for y in (RADIUS + 2)..(HEIGHT - RADIUS - 2) {
             let offset = (y * WIDTH + 2) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[126, 196, 255, 232]);
+            pixels[offset..offset + 4].copy_from_slice(&[foreground[0], foreground[1], foreground[2], 232]);
         }
     }
     // A compact Fluent selection marker makes keyboard/pointer focus
@@ -289,7 +304,7 @@ pub(super) fn snap_assist_title_snapshot(
                 let dy = y - center.1;
                 if dx * dx + dy * dy <= 25 {
                     let offset = (y as usize * WIDTH + x as usize) * 4;
-                    pixels[offset..offset + 4].copy_from_slice(&[232, 244, 255, 255]);
+                    pixels[offset..offset + 4].copy_from_slice(&[marker_color[0], marker_color[1], marker_color[2], 255]);
                 }
             }
         }
@@ -304,7 +319,7 @@ pub(super) fn snap_assist_title_snapshot(
             (12, 17),
         ] {
             let offset = (y * WIDTH + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[20, 72, 116, 255]);
+            pixels[offset..offset + 4].copy_from_slice(&[marker_cutout[0], marker_cutout[1], marker_cutout[2], 255]);
         }
         22
     } else {
@@ -324,7 +339,7 @@ pub(super) fn snap_assist_title_snapshot(
         text_left,
         23,
         12.0,
-        [248, 250, 252],
+        foreground,
     )?;
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS Snap Assist title artwork is invalid: {error}"))
