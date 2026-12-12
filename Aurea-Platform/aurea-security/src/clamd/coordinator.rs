@@ -164,7 +164,7 @@ impl ScanScheduler {
         }
     }
 
-    fn enqueue(&self, job: ScanJob) -> Result<(), ScanJob> {
+    fn enqueue(&self, job: ScanJob) -> Result<(), Box<ScanJob>> {
         let class = priority_index(job.request.work_class());
         let key = (job.peer.pid(), job.peer.uid(), job.peer.gid());
         let mut state = self
@@ -172,7 +172,7 @@ impl ScanScheduler {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.stopped || state.queued >= state.capacity {
-            return Err(job);
+            return Err(Box::new(job));
         }
         let needs_rotation = state.queues[class].get(&key).is_none_or(VecDeque::is_empty);
         if needs_rotation {
