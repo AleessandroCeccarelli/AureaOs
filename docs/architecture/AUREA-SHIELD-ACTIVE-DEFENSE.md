@@ -2,7 +2,7 @@
 
 # Aurea Shield — Active Defense and Incident Containment
 
-- Status: technology-independent event, incident, response-planning and protection-preference contracts are implemented in aurea-desktop-api. aurea-security provides a versioned Shield settings-store adapter, a preference/lifecycle controller and a native systemd D-Bus adapter for the packaged ClamAV services, including a bounded ClamD PING readiness check and scan admission/drain coordination. The adapter is not yet composed into a long-running Shield service; the trusted IPC server, normalized event production, policy evaluation, notification and automatic containment are not implemented.
+- Status: technology-independent event, incident, response-planning and protection-preference contracts are implemented in aurea-desktop-api. aurea-security provides a versioned Shield settings-store adapter, a durable bounded security-event journal, a preference/lifecycle controller and a native systemd D-Bus adapter for the packaged ClamAV services, including a bounded ClamD PING readiness check and scan admission/drain coordination. The adapter is not yet composed into a long-running Shield service; the trusted IPC server, normalized event production, policy evaluation, notification and automatic containment are not implemented.
 - Threat intelligence: [Aurea Shield — Threat Intelligence Store](AUREA-SHIELD-THREAT-INTELLIGENCE.md) (approved direction; not yet implemented).
 - Date: 2026-12-11.
 - Platform target: AureaOS Roma, Fedora Linux 45.
@@ -51,6 +51,18 @@ The technology-independent API exposes `ShieldProtectionSettings` (enabled flag 
 The private `aurea-security` adapter persists the preference through the shared `aurea-storage` backend in a dedicated archive using a versioned, bounded record and a durable write transaction. It does not create a second database or select a filesystem path. Missing records use enabled/Balanced defaults; malformed or unsupported records fail closed and are reported rather than silently overwritten. A failed durable write leaves the in-memory preference unchanged.
 
 The private `ShieldProtectionController` now coordinates the persisted preference with an injected `ShieldRuntime` lifecycle boundary. Startup/reconciliation reports Starting before activation, Active only after the runtime adapter confirms readiness, and Degraded with a typed reason on incomplete activation. Disabling persists the preference first, reports Stopping while the runtime adapter stops admission of optional work and drains/cancels outstanding work, then reports Disabled only after successful shutdown; an incomplete shutdown reports `Degraded(ShutdownIncomplete)`. A failed preference write prevents any runtime transition. The controller is deliberately called from a dedicated service worker because lifecycle operations may block. The concrete Fedora service-manager adapter is not yet implemented or wired: ClamD/FreshClam units remain packaged but disabled, and Audit ingestion still has no long-running service owner. Therefore no operational Shield activation or end-to-end persistence is claimed yet. Baseline Fedora/Linux controls remain independent of these preferences.
+
+## 2C. Durable security-event journal
+
+The private `aurea-security` adapter now provides a durable Shield event journal backed by the shared `aurea-storage` archive service. It accepts only normalized `SecurityEvent` values; it does not parse arbitrary log strings or accept raw telemetry payloads.
+
+- A dedicated versioned archive stores typed event identity, timestamp, source, kind, severity, confidence, optional kernel-corroborated process identity and opaque evidence references.
+- The journal is a fixed 1,024-event ring. New records atomically replace the corresponding oldest slot; reads return the retained events in chronological order.
+- The durable transaction writes the event and next-sequence metadata together. A failed commit or durability barrier marks the writer uncertain and disables further writes until the archive is reopened, preventing sequence reuse after an ambiguous storage outcome.
+- The archive verifies integrity on open and rejects malformed metadata or event records. It does not silently reset damaged history.
+- The record format intentionally excludes paths, command lines, file contents, credentials, clipboard contents and arbitrary free-form text.
+
+This is the persistence primitive, not yet a complete audit pipeline. Trusted producers still need to authenticate and normalize events before calling the journal; Linux Audit correlation currently emits incomplete batches and those must not be promoted into trusted process events. The journal is not yet wired to the broker, ClamD verdict path, service-health controller or a long-running Shield service. Retention and read authorization must be exposed through a separately authorized Security Center service before UI integration.
 
 ## 3. Threat signals
 
