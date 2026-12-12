@@ -23,6 +23,11 @@ pub(super) struct ActiveOffer {
     pub(super) id: ClipboardOfferId,
     pub(super) owner: Option<ClipboardClientId>,
     pub(super) metadata: ClipboardOffer,
+    // Consumed by the history capture worker when that pipeline is integrated.
+    #[expect(
+        dead_code,
+        reason = "Content classification is retained for the planned privacy-gated history capture pipeline."
+    )]
     pub(super) classification: ClipboardContentClassification,
     pub(super) source: Arc<dyn ClipboardWriteSource>,
 }
