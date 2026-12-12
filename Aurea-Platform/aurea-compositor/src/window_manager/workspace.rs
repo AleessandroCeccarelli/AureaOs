@@ -43,10 +43,10 @@ impl WindowManager {
         {
             let group = &mut self.tab_groups[group_index];
             group.members.retain(|member| member != surface);
-            if &group.active == surface {
-                if let Some(next) = group.members.first() {
-                    group.active = (*next).clone();
-                }
+            if &group.active == surface
+                && let Some(next) = group.members.first()
+            {
+                group.active = (*next).clone();
             }
             if group.members.len() < 2 {
                 self.tab_groups.remove(group_index);
