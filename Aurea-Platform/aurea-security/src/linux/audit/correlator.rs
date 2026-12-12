@@ -236,15 +236,15 @@ impl AuditEventCorrelator {
             }
         }
 
-        if !self.pending.contains_key(&key) && self.pending.len() >= self.config.max_pending_events
-        {
-            if let Some(oldest_key) = self
+        if !self.pending.contains_key(&key)
+            && self.pending.len() >= self.config.max_pending_events
+            && let Some(oldest_key) = self
                 .pending
                 .iter()
                 .min_by_key(|(_, pending)| pending.last_seen)
                 .map(|(key, _)| key.clone())
-            {
-                if let Some(oldest) = self.pending.remove(&oldest_key) {
+            && let Some(oldest) = self.pending.remove(&oldest_key)
+        {
                     self.pending_record_count = self
                         .pending_record_count
                         .saturating_sub(oldest.records.len());
