@@ -17,7 +17,7 @@ use std::{
 use aurea_desktop_api::security::{
     DetectionConfidence, EvidenceReference, ScanResult, ScanVerdict, SecurityEvent,
     SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
-    SubjectIdentity, ShieldProtectionState,
+    ShieldProtectionState, SubjectIdentity,
 };
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
@@ -246,9 +246,10 @@ impl crate::ShieldProtectionEventRecorder for ShieldAuditJournal {
         }
 
         let (kind, severity) = match current {
-            ShieldProtectionState::Degraded(_) => {
-                (SecurityEventKind::SecurityServiceDegraded, SecuritySeverity::High)
-            }
+            ShieldProtectionState::Degraded(_) => (
+                SecurityEventKind::SecurityServiceDegraded,
+                SecuritySeverity::High,
+            ),
             _ if matches!(previous, ShieldProtectionState::Degraded(_)) => (
                 SecurityEventKind::SecurityServiceRecovered,
                 SecuritySeverity::Informational,

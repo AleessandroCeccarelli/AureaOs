@@ -11,8 +11,8 @@
 //! security controls.
 
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc,
+    atomic::{AtomicBool, Ordering},
 };
 
 use aurea_desktop_api::security::{
@@ -101,7 +101,10 @@ impl ShieldProtectionController {
             return;
         }
         if let Some(recorder) = &self.event_recorder {
-            if recorder.record_protection_transition(previous, current).is_err() {
+            if recorder
+                .record_protection_transition(previous, current)
+                .is_err()
+            {
                 self.audit_recording_healthy.store(false, Ordering::Release);
             }
         }
