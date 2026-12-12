@@ -51,11 +51,11 @@ impl SmithayOutputRegistry {
                     let mut rollback_errors = Vec::new();
                     let mut rollback_pending = HashSet::new();
                     for staged_id in staged.iter().rev().copied() {
-                        if let Some(presenter) = self.outputs.get_mut(&staged_id) {
-                            if let Err(rollback) = presenter.abort_staged_mode() {
-                                rollback_pending.insert(staged_id);
-                                rollback_errors.push(format!("output {staged_id}: {rollback}"));
-                            }
+                        if let Some(presenter) = self.outputs.get_mut(&staged_id)
+                            && let Err(rollback) = presenter.abort_staged_mode()
+                        {
+                            rollback_pending.insert(staged_id);
+                            rollback_errors.push(format!("output {staged_id}: {rollback}"));
                         }
                     }
                     if rollback_errors.is_empty() {
