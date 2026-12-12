@@ -109,6 +109,25 @@ impl ScanObjectRegistry {
         Ok(handle)
     }
 
+    /// Revokes a handle only when requested by its owning authenticated peer.
+    pub fn revoke_for_peer(
+        &self,
+        handle: ScanObjectHandle,
+        peer: ScanPeerIdentity,
+    ) -> io::Result<bool> {
+        let mut objects = self.objects.lock().map_err(|_| {
+            io::Error::new(io::ErrorKind::Other, "scan object registry is poisoned")
+        })?;
+        match objects.get(&handle) {
+            Some(registered) if registered.owner == peer => Ok(objects.remove(&handle).is_some()),
+            Some(_) => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "scan object handle belongs to another peer process",
+            )),
+            None => Ok(false),
+        }
+    }
+
     /// Revokes a handle and closes the registry's descriptor.
     pub fn revoke(&self, handle: ScanObjectHandle) -> io::Result<bool> {
         let mut objects = self.objects.lock().map_err(|_| {
