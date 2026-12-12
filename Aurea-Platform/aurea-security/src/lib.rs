@@ -20,7 +20,8 @@ pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
 pub use clamd::{
     ClamdClient, ClamdClientError, ClamdProtocolError, ScanAuthorizer, ScanCoordinator,
     ScanCoordinatorConfig, ScanCoordinatorConfigError, ScanEventRecorder, ScanExecutionError,
-    ScanObjectRegistry, ScanObjectResolver, ScanPeerIdentity, ScanSubmissionError, ScanTicket,
+    ScanObjectRegistry, ScanObjectResolver, ScanPeerIdentity, ScanPeerApplicationResolver,
+    PermissionBrokerScanAuthorizer, ScanSubmissionError, ScanTicket,
     ScanUidAllowList,
 };
 pub use ipc::{
