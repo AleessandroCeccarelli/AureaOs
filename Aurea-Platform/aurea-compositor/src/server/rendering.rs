@@ -165,13 +165,16 @@ pub(super) fn render_pending_outputs(state: &mut WaylandState) -> io::Result<()>
         let renderer = renderers
             .get_mut(&node)
             .expect("renderer existence was checked before borrowing render state");
-        let mut backend =
-            SmithayGlesOutputBackend::new(presenter, renderer.renderer(), color_adjustment);
-        let render_result = match candidate_target {
-            Some(target) => compositor.render_output_with_target(&mut backend, output_id, target),
-            None => compositor.render_output(&mut backend, output_id),
+        let render_result = {
+            let mut backend =
+                SmithayGlesOutputBackend::new(presenter, renderer.renderer(), color_adjustment);
+            match candidate_target {
+                Some(target) => {
+                    compositor.render_output_with_target(&mut backend, output_id, target)
+                }
+                None => compositor.render_output(&mut backend, output_id),
+            }
         };
-        drop(backend);
         if let Err(error) = render_result {
             let rollback = presenters.abort_staged_mode_batch();
             let message = match rollback {
