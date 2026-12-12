@@ -99,7 +99,10 @@ printf 'Talos primary fingerprint: %s\n' "$ACTUAL_PRIMARY_FINGERPRINT"
 printf 'Pinned build dependency: json-c %s (%s)\n' "$JSONC_VERSION" "$ACTUAL_JSONC_SHA256"
 printf 'Building isolated Aurea Shield RPM...\n'
 
-rpmbuild -ba "$TOPDIR/SPECS/aurea-shield-clamav.spec" \
+# Keep the build tree until the post-build feature checks have completed.
+# Without --noclean, rpmbuild removes %{_builddir} before the checks below,
+# making the generated-header validation fail after a successful RPM build.
+rpmbuild -ba --noclean "$TOPDIR/SPECS/aurea-shield-clamav.spec" \
     --define "_topdir $TOPDIR"
 
 CLAMAV_CONFIG_HEADER="$(find "$TOPDIR/BUILD" -type f -name clamav-config.h -print -quit)"
