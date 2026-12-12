@@ -63,6 +63,7 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
         rect.height.saturating_sub(thickness.saturating_mul(2)),
     );
     let inner_radius = radius.saturating_sub(thickness).max(0);
+    let inner_rows = inner.map(|bounds| rounded_fill_segments(bounds, inner_radius));
     let mut segments = Vec::new();
     for outer in rounded_fill_segments(rect, radius) {
         let row = outer.y.saturating_sub(rect.y);
@@ -74,8 +75,10 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
             segments.push(outer);
             continue;
         };
-        let inner_rows = rounded_fill_segments(inner, inner_radius);
-        if let Some(inner_row) = inner_rows.get((row - thickness) as usize) {
+        if let Some(inner_row) = inner_rows
+            .as_ref()
+            .and_then(|rows| rows.get((row - thickness) as usize))
+        {
             if inner_row.x > outer.x
                 && let Some(left) = TileRect::new(
                     outer.x,
