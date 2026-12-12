@@ -720,6 +720,7 @@ pub(super) fn overview_panel_snapshot(
     emoji_selected_index: usize,
     emoji_selected_variant_index: usize,
     input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
+    snap_layout_selected_index: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -841,7 +842,9 @@ pub(super) fn overview_panel_snapshot(
                     8,
                     [0, 0, 0, 72],
                 );
-                fill_rounded_panel_rect(&mut pixels, left, top, right, bottom, 7, frame);
+                let selected = index == snap_layout_selected_index;
+                let card_frame = if selected { accent } else { frame };
+                fill_rounded_panel_rect(&mut pixels, left, top, right, bottom, 7, card_frame);
                 fill_rounded_panel_rect(
                     &mut pixels,
                     left + 2,
@@ -849,7 +852,11 @@ pub(super) fn overview_panel_snapshot(
                     right - 2,
                     bottom - 2,
                     5,
-                    background,
+                    if selected {
+                        [accent[0], accent[1], accent[2], 42]
+                    } else {
+                        background
+                    },
                 );
                 // A faint top-edge reflection adds depth to the card while
                 // preserving the restrained, translucent Mica treatment.
