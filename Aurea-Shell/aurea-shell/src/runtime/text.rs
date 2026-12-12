@@ -70,7 +70,6 @@ impl ShellRuntime {
     }
 
     /// Publishes a validated Dock appearance and visibility policy.
-
     pub(super) fn poll_text_insertion_results(&mut self) {
         let mut pending = VecDeque::new();
         while let Some((glyph, submitted_at, response)) = self.pending_text_insertions.pop_front() {
