@@ -47,9 +47,11 @@ This API foundation is currently Rust-only. No external SDK package, stable bina
 
 ## 4. Capability principles
 
-Capabilities are explicit and least-privilege. Examples include notifications, reading appearance, requesting window/workspace integration, file access, network client access, audio playback/capture, camera, screen capture and mediated credential operations.
+Capabilities are explicit and least-privilege. Examples include notifications, reading appearance, requesting window/workspace integration, file access, network client access, audio playback/capture, camera, screen capture, mediated credential operations and bounded security scanning through Aurea Shield.
 
-A manifest declaration does not grant access. Runtime authorization must bind the request to the authenticated installed application and be enforced by the service receiving the request.
+Applications that request a file inspection through the system service must declare `ApplicationCapability::SecurityScan`. This capability is deliberately narrow: it does not grant arbitrary file access, permission to execute a file, quarantine/remediation authority, direct ClamAV access or access to the threat database. The application must still provide a user-authorized/readable file object through the approved platform path; Aurea Shield validates the descriptor and applies its own scan policy.
+
+A manifest declaration does not grant access. Runtime authorization must bind the request to the authenticated installed application and be enforced by the service receiving the request. The broker must re-check the current SecurityScan grant for every operation; a client-supplied trigger such as `FirstExecution` is not proof that an execution attempt actually occurred.
 
 Sensitive permissions must be granted through AureaOS-owned UI and remain inspectable and revocable in system settings.
 
