@@ -128,13 +128,27 @@ pub trait ScanObjectResolver: Send + Sync {
 
 /// ClamD client bound to one local Unix socket.
 #[derive(Debug, Clone)]
-pub struct ClamdClient { socket_path: PathBuf }
+pub struct ClamdClient {
+    socket_path: PathBuf,
+}
 
-impl Default for ClamdClient { fn default() -> Self { Self::new() } }
+impl Default for ClamdClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl ClamdClient {
-    pub fn new() -> Self { Self { socket_path: PathBuf::from(CLAMD_SOCKET_PATH) } }
-    pub fn with_socket_path(path: impl AsRef<Path>) -> Self { Self { socket_path: path.as_ref().to_path_buf() } }
+    pub fn new() -> Self {
+        Self {
+            socket_path: PathBuf::from(CLAMD_SOCKET_PATH),
+        }
+    }
+    pub fn with_socket_path(path: impl AsRef<Path>) -> Self {
+        Self {
+            socket_path: path.as_ref().to_path_buf(),
+        }
+    }
 
     /// Verifies that the local daemon answers the ClamD protocol health probe.
     pub fn ping(&self) -> Result<(), ClamdClientError> {

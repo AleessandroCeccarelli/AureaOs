@@ -31,13 +31,27 @@ const MAX_RESPONSE_BYTES: usize = 256;
 
 /// Client for the restricted broker socket; not a public direct ClamD client.
 #[derive(Debug, Clone)]
-pub struct ShieldIpcClient { socket_path: PathBuf }
+pub struct ShieldIpcClient {
+    socket_path: PathBuf,
+}
 
-impl Default for ShieldIpcClient { fn default() -> Self { Self::new() } }
+impl Default for ShieldIpcClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl ShieldIpcClient {
-    pub fn new() -> Self { Self { socket_path: PathBuf::from(SOCKET_PATH) } }
-    pub fn with_socket_path(path: impl AsRef<Path>) -> Self { Self { socket_path: path.as_ref().to_path_buf() } }
+    pub fn new() -> Self {
+        Self {
+            socket_path: PathBuf::from(SOCKET_PATH),
+        }
+    }
+    pub fn with_socket_path(path: impl AsRef<Path>) -> Self {
+        Self {
+            socket_path: path.as_ref().to_path_buf(),
+        }
+    }
 
     fn connect(&self) -> io::Result<UnixStream> {
         let stream = UnixStream::connect(&self.socket_path)?;

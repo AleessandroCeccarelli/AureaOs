@@ -3,48 +3,115 @@
 // AureaOS — Shield IPC integration tests
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::{fs::{File, OpenOptions}, io::{Read, Write}, os::fd::AsFd, os::unix::net::UnixListener, path::PathBuf, sync::{Arc, atomic::{AtomicBool, Ordering}}, thread, time::Duration};
-use aurea_desktop_api::security::{ScanResourceBudget, ScanTrigger, ShieldScanOutcome, ScanSignatureId};
-use crate::{ClamdClient, ScanCoordinator, ScanCoordinatorConfig, ScanObjectRegistry, ScanUidAllowList, ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer, ShieldScanBroker};
+use crate::{
+    ClamdClient, ScanCoordinator, ScanCoordinatorConfig, ScanObjectRegistry, ScanUidAllowList,
+    ShieldBrokerPolicy, ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
+};
+use aurea_desktop_api::security::{
+    ScanResourceBudget, ScanSignatureId, ScanTrigger, ShieldScanOutcome,
+};
+use std::{
+    fs::{File, OpenOptions},
+    io::{Read, Write},
+    os::fd::AsFd,
+    os::unix::net::UnixListener,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::Duration,
+};
 
 const EICAR: &[u8] = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
 
 fn unique_path(label: &str) -> PathBuf {
     static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
-    std::env::temp_dir().join(format!("aurea-shield-{label}-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+    std::env::temp_dir().join(format!(
+        "aurea-shield-{label}-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ))
 }
 
 fn budget() -> ScanResourceBudget {
-    ScanResourceBudget::new(5_000, 30_000, 32 * 1024 * 1024, 1024 * 1024, 1024 * 1024, 8, 1).expect("valid test budget")
+    ScanResourceBudget::new(
+        5_000,
+        30_000,
+        32 * 1024 * 1024,
+        1024 * 1024,
+        1024 * 1024,
+        8,
+        1,
+    )
+    .expect("valid test budget")
 }
 
 fn fake_clamd(path: &std::path::Path) -> thread::JoinHandle<()> {
     let listener = UnixListener::bind(path).expect("fake ClamD binds");
     thread::spawn(move || {
         let (mut stream, _) = listener.accept().expect("broker connects");
-        stream.set_read_timeout(Some(Duration::from_secs(5))).expect("read timeout");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("read timeout");
         let mut command = Vec::new();
-        loop { let mut byte = [0_u8; 1]; stream.read_exact(&mut byte).expect("command"); if byte[0] == 0 { break; } command.push(byte[0]); }
+        loop {
+            let mut byte = [0_u8; 1];
+            stream.read_exact(&mut byte).expect("command");
+            if byte[0] == 0 {
+                break;
+            }
+            command.push(byte[0]);
+        }
         assert_eq!(command, b"zINSTREAM");
         let mut received = Vec::new();
         loop {
-            let mut length = [0_u8; 4]; stream.read_exact(&mut length).expect("chunk length");
+            let mut length = [0_u8; 4];
+            stream.read_exact(&mut length).expect("chunk length");
             let length = u32::from_be_bytes(length) as usize;
-            if length == 0 { break; }
+            if length == 0 {
+                break;
+            }
             assert!(received.len() + length <= 1024 * 1024);
-            let start = received.len(); received.resize(start + length, 0);
-            stream.read_exact(&mut received[start..]).expect("chunk data");
+            let start = received.len();
+            received.resize(start + length, 0);
+            stream
+                .read_exact(&mut received[start..])
+                .expect("chunk data");
         }
         assert_eq!(received, EICAR);
-        stream.write_all(b"stream: Eicar-Test-Signature FOUND\0").expect("verdict");
+        stream
+            .write_all(b"stream: Eicar-Test-Signature FOUND\0")
+            .expect("verdict");
     })
 }
 
-fn start_broker(clamd_path: &std::path::Path, broker_path: &std::path::Path, allowed_uid: u32) -> (Arc<ScanObjectRegistry>, Arc<ScanCoordinator>, ShieldIpcServer) {
+fn start_broker(
+    clamd_path: &std::path::Path,
+    broker_path: &std::path::Path,
+    allowed_uid: u32,
+) -> (
+    Arc<ScanObjectRegistry>,
+    Arc<ScanCoordinator>,
+    ShieldIpcServer,
+) {
     let registry = Arc::new(ScanObjectRegistry::new());
-    let coordinator = Arc::new(ScanCoordinator::new(ScanCoordinatorConfig::new(1, 8).expect("coordinator config"), Arc::new(ClamdClient::with_socket_path(clamd_path)), registry.clone(), Arc::new(ScanUidAllowList::new([allowed_uid]))).expect("coordinator starts"));
+    let coordinator = Arc::new(
+        ScanCoordinator::new(
+            ScanCoordinatorConfig::new(1, 8).expect("coordinator config"),
+            Arc::new(ClamdClient::with_socket_path(clamd_path)),
+            registry.clone(),
+            Arc::new(ScanUidAllowList::new([allowed_uid])),
+        )
+        .expect("coordinator starts"),
+    );
     assert!(coordinator.resume_admission());
-    let broker = Arc::new(ShieldScanBroker::new(registry.clone(), coordinator.clone(), ShieldBrokerPolicy::new(budget())));
+    let broker = Arc::new(ShieldScanBroker::new(
+        registry.clone(),
+        coordinator.clone(),
+        ShieldBrokerPolicy::new(budget()),
+    ));
     let server = ShieldIpcServer::bind(broker_path, broker).expect("broker binds");
     (registry, coordinator, server)
 }
@@ -52,7 +119,10 @@ fn start_broker(clamd_path: &std::path::Path, broker_path: &std::path::Path, all
 fn serve(server: ShieldIpcServer) -> (Arc<AtomicBool>, thread::JoinHandle<()>) {
     let shutdown = Arc::new(AtomicBool::new(false));
     let thread_shutdown = shutdown.clone();
-    let worker = thread::spawn(move || { server.serve_until(&thread_shutdown).expect("server stops"); drop(server); });
+    let worker = thread::spawn(move || {
+        server.serve_until(&thread_shutdown).expect("server stops");
+        drop(server);
+    });
     thread::sleep(Duration::from_millis(30));
     (shutdown, worker)
 }
@@ -60,7 +130,10 @@ fn serve(server: ShieldIpcServer) -> (Arc<AtomicBool>, thread::JoinHandle<()>) {
 fn test_object() -> (PathBuf, File) {
     let path = unique_path("object");
     std::fs::write(&path, EICAR).expect("write sample");
-    let file = OpenOptions::new().read(true).open(&path).expect("open read-only");
+    let file = OpenOptions::new()
+        .read(true)
+        .open(&path)
+        .expect("open read-only");
     (path, file)
 }
 
@@ -69,11 +142,19 @@ fn descriptor_crosses_ipc_broker_and_instream_and_is_revoked() {
     let clamd_path = unique_path("clamd.sock");
     let broker_path = unique_path("broker.sock");
     let clamd_worker = fake_clamd(&clamd_path);
-    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, nix::libc::geteuid());
+    let (registry, coordinator, server) =
+        start_broker(&clamd_path, &broker_path, nix::libc::geteuid());
     let (shutdown, broker_worker) = serve(server);
     let (object_path, object) = test_object();
-    let result = ShieldIpcClient::with_socket_path(&broker_path).scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest).expect("authorized scan");
-    assert_eq!(result, ShieldScanOutcome::ThreatDetected { signature_id: ScanSignatureId::new("Eicar-Test-Signature").unwrap() });
+    let result = ShieldIpcClient::with_socket_path(&broker_path)
+        .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest)
+        .expect("authorized scan");
+    assert_eq!(
+        result,
+        ShieldScanOutcome::ThreatDetected {
+            signature_id: ScanSignatureId::new("Eicar-Test-Signature").unwrap()
+        }
+    );
     assert_eq!(registry.len().expect("registry state"), 0);
     drop(object);
     assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
@@ -92,8 +173,12 @@ fn unauthorized_peer_is_rejected_before_descriptor_registration() {
     let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, denied_uid);
     let (shutdown, broker_worker) = serve(server);
     let (object_path, object) = test_object();
-    let result = ShieldIpcClient::with_socket_path(&broker_path).scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest);
-    assert_eq!(result.expect_err("peer denied").kind(), std::io::ErrorKind::PermissionDenied);
+    let result = ShieldIpcClient::with_socket_path(&broker_path)
+        .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest);
+    assert_eq!(
+        result.expect_err("peer denied").kind(),
+        std::io::ErrorKind::PermissionDenied
+    );
     assert_eq!(registry.len().expect("registry state"), 0);
     drop(object);
     assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
