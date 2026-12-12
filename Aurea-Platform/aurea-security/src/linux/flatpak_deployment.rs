@@ -195,12 +195,11 @@ pub struct VerifiedFlatpakDeployment {
 /// installation origin. This function performs the cross-checks that can be
 /// made from process, mount and systemd evidence; it does not replace those
 /// filesystem provenance checks.
-pub fn verify_flatpak_deployment(
+pub(crate) fn verify_flatpak_deployment(
     deployment: &TrustedFlatpakDeployment,
     evidence: &LinuxProcessApplicationEvidence,
     session_user_id: u32,
     units: &[VerifiedSystemdUnit],
-    mounts: &[LinuxMountInfoEntry],
 ) -> Option<VerifiedFlatpakDeployment> {
     if evidence.process_id == 0
         || evidence.process_start_time == 0
@@ -260,10 +259,6 @@ pub fn verify_flatpak_deployment(
     // absolute host pathname. Never compare it directly with files_root.
     // The trusted installation source must corroborate the /app mount
     // against the deployment using its verified OSTree/filesystem evidence.
-    let app_mount = mounts
-        .iter()
-        .find(|mount| mount.mount_point == Path::new("/app"))?;
-
 
     Some(VerifiedFlatpakDeployment {
         application_id: deployment.application_id.clone(),
@@ -273,26 +268,6 @@ pub fn verify_flatpak_deployment(
         files_root: deployment.files_root.clone(),
         systemd_unit: unit.name.clone(),
     })
-}
-
-/// Resolves exactly one Flatpak application from records supplied by a
-/// privileged installation catalog. The caller must obtain these records
-/// through descriptor-relative, no-symlink filesystem validation.
-pub fn resolve_flatpak_application(
-    deployments: &[TrustedFlatpakDeployment],
-    evidence: &LinuxProcessApplicationEvidence,
-    session_user_id: u32,
-    units: &[VerifiedSystemdUnit],
-) -> Option<VerifiedFlatpakDeployment> {
-    let mounts = super::parse_linux_mountinfo(&evidence.mountinfo)?;
-    let mut matches = deployments.iter().filter_map(|deployment| {
-        verify_flatpak_deployment(deployment, evidence, session_user_id, units, &mounts)
-    });
-    let matched = matches.next()?;
-    if matches.next().is_some() {
-        return None;
-    }
-    Some(matched)
 }
 
 /// Trusted source of installed Flatpak deployment records.
@@ -366,7 +341,6 @@ impl FlatpakDeploymentResolver {
                 evidence,
                 session_user_id,
                 units,
-                &mounts,
             )?;
             self.source
                 .verifies_application_mount(deployment, evidence, app_mount)
