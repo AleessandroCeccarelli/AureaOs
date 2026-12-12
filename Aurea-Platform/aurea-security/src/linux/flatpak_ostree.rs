@@ -17,7 +17,7 @@ use std::{
 
 use nix::{
     fcntl::{OFlag, openat, readlinkat},
-    sys::stat::{Mode, SFlag, fstat},
+    sys::stat::{Mode, SFlag, fstat, major, minor},
 };
 
 use ostree::Repo;
@@ -45,6 +45,28 @@ impl VerifiedSystemFlatpakDeployment {
 
     pub fn signature(&self) -> &VerifiedFlatpakCommitSignature {
         &self.signature
+    }
+
+    /// Checks the kernel-reported device identity of the process's /app mount
+    /// against the pinned deployment files directory. This is a necessary
+    /// mount-correspondence check, not a complete provenance proof: the
+    /// trusted source must additionally validate the mount namespace and
+    /// mount-root relationship before authorizing attribution.
+    pub fn matches_application_mount_device(
+        &self,
+        app_mount: &super::installed_application::LinuxMountInfoEntry,
+    ) -> io::Result<bool> {
+        if app_mount.mount_point != std::path::Path::new("/app")
+            || app_mount.mount_id == 0
+            || app_mount.major == 0 && app_mount.minor == 0
+        {
+            return Ok(false);
+        }
+        let stat = fstat(self.deployment.files_directory()).map_err(io::Error::other)?;
+        Ok(
+            major(stat.st_dev as _) == u64::from(app_mount.major)
+                && minor(stat.st_dev as _) == u64::from(app_mount.minor),
+        )
     }
 }
 
