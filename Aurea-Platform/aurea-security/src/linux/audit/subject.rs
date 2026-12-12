@@ -19,6 +19,10 @@ pub fn resolve_event_subject(
     event: &AuditEvent,
     resolver: &LinuxProcessIdentityResolver,
 ) -> Result<Option<SubjectIdentity>, AuditSubjectError> {
+    if event.is_incomplete() {
+        return Err(AuditSubjectError::IncompleteEvent);
+    }
+
     let mut fields = AuditNumericFields::default();
     let mut found_syscall = false;
 
@@ -43,6 +47,7 @@ pub fn resolve_event_subject(
 /// Failure to corroborate a process subject from a Linux Audit event.
 #[derive(Debug)]
 pub enum AuditSubjectError {
+    IncompleteEvent,
     Fields(super::AuditFieldParseError),
     ProcessIdentity(ProcessIdentityError),
 }
@@ -50,6 +55,9 @@ pub enum AuditSubjectError {
 impl std::fmt::Display for AuditSubjectError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::IncompleteEvent => f.write_str(
+                "Audit event is incomplete; process identity cannot be promoted from partial records",
+            ),
             Self::Fields(error) => write!(f, "invalid Audit subject fields: {error}"),
             Self::ProcessIdentity(error) => {
                 write!(f, "Audit subject could not be corroborated: {error}")
@@ -61,6 +69,7 @@ impl std::fmt::Display for AuditSubjectError {
 impl std::error::Error for AuditSubjectError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            Self::IncompleteEvent => None,
             Self::Fields(error) => Some(error),
             Self::ProcessIdentity(error) => Some(error),
         }
