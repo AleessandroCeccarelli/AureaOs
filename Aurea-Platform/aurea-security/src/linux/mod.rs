@@ -8,7 +8,8 @@
 mod audit;
 mod installed_application;
 mod logind_session;
-mod process_identity;\nmod systemd_scope;
+mod process_identity;
+mod systemd_scope;
 
 pub use audit::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
@@ -25,6 +26,10 @@ pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
 pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
 
 pub use installed_application::{
-    LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,\n    TrustedInstalledApplicationCatalog,
+    LinuxInstalledUnixApplicationResolver, LinuxProcessApplicationEvidence,
+    TrustedInstalledApplicationCatalog,
 };
-\npub use systemd_scope::{\n    SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError, VerifiedSystemdUnit,\n};\n
+
+pub use systemd_scope::{
+    SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError, VerifiedSystemdUnit,
+};
