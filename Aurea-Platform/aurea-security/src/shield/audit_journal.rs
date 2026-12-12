@@ -525,10 +525,7 @@ fn decode_event(
     let mut evidence = Vec::with_capacity(evidence_count);
     let (chunks, _) = bytes[63..].as_chunks::<16>();
     for chunk in chunks {
-        evidence.push(
-            EvidenceReference::new(*chunk)
-            .map_err(ShieldAuditJournalError::Event)?,
-        );
+        evidence.push(EvidenceReference::new(*chunk).map_err(ShieldAuditJournalError::Event)?);
     }
     SecurityEvent::new(
         id, timestamp, source, kind, subject, severity, confidence, evidence,
