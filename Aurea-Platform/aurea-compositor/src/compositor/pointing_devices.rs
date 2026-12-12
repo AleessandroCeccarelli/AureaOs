@@ -56,12 +56,11 @@ impl AureaCompositor {
         if !self.pointer_manager.connect(descriptor) {
             return false;
         }
-        if is_tablet {
-            if let Some(identity) = persistent_id {
-                if let Some(profile) = self.tablet_profiles.get(&identity) {
-                    self.tablet_calibrations.set(device_id, profile);
-                }
-            }
+        if is_tablet
+            && let Some(identity) = persistent_id
+            && let Some(profile) = self.tablet_profiles.get(&identity)
+        {
+            self.tablet_calibrations.set(device_id, profile);
         }
         true
     }
