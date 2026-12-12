@@ -10,6 +10,11 @@
 //! does not start systemd units, access ClamD directly or alter Linux baseline
 //! security controls.
 
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+
 use aurea_desktop_api::security::{
     ShieldProtectionDegradation, ShieldProtectionSettings, ShieldProtectionState,
 };
@@ -25,6 +30,15 @@ use super::{ShieldSettingsStore, ShieldSettingsStoreError};
 ///
 /// Calls may block while services transition. Invoke the controller from a
 /// dedicated service worker, never from a compositor or UI event loop.
+/// Records only effective protection-state transitions in the trusted audit path.
+pub trait ShieldProtectionEventRecorder: Send + Sync {
+    fn record_protection_transition(
+        &self,
+        previous: ShieldProtectionState,
+        current: ShieldProtectionState,
+    ) -> std::io::Result<()>;
+}
+
 pub trait ShieldRuntime: Send + Sync {
     fn activate(
         &self,
@@ -39,6 +53,8 @@ pub struct ShieldProtectionController {
     settings: ShieldSettingsStore,
     runtime: Box<dyn ShieldRuntime>,
     state: ShieldProtectionState,
+    event_recorder: Option<Arc<dyn ShieldProtectionEventRecorder>>,
+    audit_recording_healthy: AtomicBool,
 }
 
 impl ShieldProtectionController {
@@ -48,6 +64,41 @@ impl ShieldProtectionController {
             settings,
             runtime,
             state: ShieldProtectionState::Starting,
+            event_recorder: None,
+            audit_recording_healthy: AtomicBool::new(true),
+        }
+    }
+
+    /// Creates a controller with durable lifecycle-event recording.
+    pub fn new_with_event_recorder(
+        settings: ShieldSettingsStore,
+        runtime: Box<dyn ShieldRuntime>,
+        event_recorder: Arc<dyn ShieldProtectionEventRecorder>,
+    ) -> Self {
+        Self {
+            settings,
+            runtime,
+            state: ShieldProtectionState::Starting,
+            event_recorder: Some(event_recorder),
+            audit_recording_healthy: AtomicBool::new(true),
+        }
+    }
+
+    /// Returns None when lifecycle recording is not configured.
+    pub fn audit_recording_healthy(&self) -> Option<bool> {
+        self.event_recorder
+            .as_ref()
+            .map(|_| self.audit_recording_healthy.load(Ordering::Acquire))
+    }
+
+    fn publish_transition(&self, previous: ShieldProtectionState, current: ShieldProtectionState) {
+        if previous == current {
+            return;
+        }
+        if let Some(recorder) = &self.event_recorder {
+            if recorder.record_protection_transition(previous, current).is_err() {
+                self.audit_recording_healthy.store(false, Ordering::Release);
+            }
         }
     }
 
@@ -81,6 +132,7 @@ impl ShieldProtectionController {
 
     /// Re-applies the current preference after a dependency or health change.
     pub fn reconcile(&mut self) -> ShieldProtectionState {
+        let previous = self.state;
         if self.settings.settings().is_enabled() {
             self.state = ShieldProtectionState::Starting;
             self.state = match self.runtime.activate(self.settings.settings()) {
@@ -97,6 +149,7 @@ impl ShieldProtectionController {
             };
         }
 
+        self.publish_transition(previous, self.state);
         self.state
     }
 }
