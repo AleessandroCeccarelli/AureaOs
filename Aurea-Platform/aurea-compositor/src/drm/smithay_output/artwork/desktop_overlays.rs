@@ -162,12 +162,15 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .retain_asset_keys("system:snap-assist-guidance", &[]);
             self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-assist-focus-ring", &[]);
+            self.desktop_artwork_cache
                 .retain_asset_keys("system:snap-assist-thumbnail", &[]);
             self.desktop_artwork_snapshots.retain(|key, _| {
                 key.asset_id != "system:snap-assist-title"
                     && key.asset_id != "system:snap-assist-thumbnail"
                     && key.asset_id != "system:snap-assist-thumbnail-frame"
                     && key.asset_id != "system:snap-assist-guidance"
+                    && key.asset_id != "system:snap-assist-focus-ring"
             });
             return Ok(());
         };
