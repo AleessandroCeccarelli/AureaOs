@@ -223,7 +223,8 @@ pub(crate) fn verify_flatpak_deployment(
         || !safe_absolute_path(&deployment.deployment_root)
         || !safe_absolute_path(&deployment.files_root)
         || !evidence.executable.is_absolute()
-        || !evidence.executable.starts_with(&deployment.files_root)
+        || !evidence.executable.starts_with("/app")
+        || !safe_absolute_path(&evidence.executable)
     {
         return None;
     }
@@ -254,11 +255,6 @@ pub(crate) fn verify_flatpak_deployment(
                 })
             })
     })?;
-
-    // mountinfo's "root" is relative to the mounted filesystem, not an
-    // absolute host pathname. Never compare it directly with files_root.
-    // The trusted installation source must corroborate the /app mount
-    // against the deployment using its verified OSTree/filesystem evidence.
 
     Some(VerifiedFlatpakDeployment {
         application_id: deployment.application_id.clone(),
