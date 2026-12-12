@@ -74,6 +74,10 @@ impl AureaCompositor {
     ///
     /// Call only while building a visible surface; this is also what registers
     /// its next frame deadline. Hidden surfaces must stop calling this method.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "The compositor drawing boundary passes the mutable RGBA canvas, its dimensions, frame time and independent destination coordinates explicitly."
+    )]
     pub fn draw_animated_media(
         &mut self,
         key: &str,
