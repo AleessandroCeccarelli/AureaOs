@@ -11,8 +11,9 @@
 use super::{TileRect, snap_layout::SnapLayoutPreset};
 
 /// Shared artwork and pointer-hit dimensions for Snap Assist candidate cards.
-/// Keep input geometry and rendered overlays on the same constants.
-pub const CANDIDATE_TITLE_MAX_WIDTH: i32 = 320;
+/// Title plates and thumbnails share one width so each suggestion reads as a
+/// single compact card rather than two unrelated overlays.
+pub const CANDIDATE_TITLE_MAX_WIDTH: i32 = CANDIDATE_THUMBNAIL_MAX_WIDTH;
 pub const CANDIDATE_TITLE_HEIGHT: i32 = 36;
 pub const CANDIDATE_THUMBNAIL_MAX_WIDTH: i32 = 160;
 pub const CANDIDATE_THUMBNAIL_MAX_HEIGHT: i32 = 90;
