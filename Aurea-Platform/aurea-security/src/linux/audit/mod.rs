@@ -6,6 +6,7 @@
 //! Read-only Linux Audit multicast ingestion.
 
 mod correlator;
+mod ingestion;
 mod netlink;
 mod record;
 
@@ -14,6 +15,7 @@ pub use correlator::{
     AuditEventCorrelatorError, AuditEventKey, AuditEventState, AuditRecord, AuditRecordParseError,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
 };
+pub use ingestion::{AuditIngestionBatch, LinuxAuditIngestor, LinuxAuditIngestorError};
 pub use netlink::{AUDIT_READLOG_GROUP, LinuxAuditSource, LinuxAuditSourceError};
 pub use record::{
     AuditNetlinkMessage, AuditRecordError, MAX_AUDIT_DATAGRAM_BYTES, parse_audit_datagram,
