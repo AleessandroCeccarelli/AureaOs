@@ -69,7 +69,7 @@ LocalSocketMode 660
 StreamMaxLength 100M
 ```
 
-The repository's `packaging/aurea-shield-clamav/clamd.conf` is a reference profile, not an automatically installed replacement for `/etc/clamd.d/scan.conf`. The inspected host configuration currently contains `User clamscan`, while the socket and database directives remain commented. Therefore ClamD must not be enabled for Shield until provisioning has safely enabled and validated the required directives without discarding administrator settings.
+The repository's `packaging/aurea-shield-clamav/clamd.conf` is a reference profile, not an automatically installed replacement for `/etc/clamd.d/scan.conf`. The inspected host configuration currently contains `User clamscan`, while the socket and database directives remain commented. `tools/security/configure-fedora-clamd.sh` now provides a read-only `--check` and an explicit `--apply` path: it preserves unrelated lines, refuses active conflicts/duplicates and TCP listeners, backs up the original profile, and atomically adds only missing required directives. It does not start or enable ClamD or FreshClam. ClamD must not be enabled for Shield until the resulting configuration and runtime socket permissions have been verified.
 
 The future Aurea Shield broker systemd unit must include `SupplementaryGroups=virusgroup`. This grants the broker process the group access required to connect to the socket when ClamD creates it with group `virusgroup` and mode `0660`. Do not add ordinary desktop users or applications to `virusgroup`; do not make the socket world-accessible. No broker service unit currently exists, so this group assignment is an explicit integration requirement, not an implemented service setting.
 
@@ -196,7 +196,7 @@ grant itself PreExecution priority. A concrete execution-intent event source
 and its integration into the service composition remain release gates.
 ## 9. Implementation gates
 
-1. Define and implement safe, idempotent provisioning for `/etc/clamd.d/scan.conf`; preserve administrator directives and refuse conflicting active values.
+1. Run `python3 tools/security/configure-fedora-clamd.sh --check` to inspect `/etc/clamd.d/scan.conf`; after reviewing the report, use `sudo python3 tools/security/configure-fedora-clamd.sh --apply` to add only missing required directives. The script refuses conflicting/duplicate active values, TCP listeners, symlink/non-regular configuration files and concurrent edits; it creates a metadata-preserving backup and does not start or enable any service.
 2. Verify ClamD socket ownership/mode (`clamscan:virusgroup`, `0660`) on Fedora 45.
 3. Complete the persistent broker daemon and service composition; provision a dedicated non-login service identity and private broker runtime directory.
 4. Add `SupplementaryGroups=virusgroup` to the broker service and verify that only the broker can connect to ClamD.
