@@ -192,9 +192,7 @@ impl GlesDragPreviewCache {
 
         // The primary destination is the decision anchor: give it a
         // stronger Fluent-blue surface, while secondary zones stay quieter.
-        for (rect, is_primary) in
-            [(Some(preview.primary), true), (preview.secondary, false)]
-        {
+        for (rect, is_primary) in [(Some(preview.primary), true), (preview.secondary, false)] {
             let Some(rect) = rect else {
                 continue;
             };
