@@ -129,3 +129,81 @@ fn is_valid_unique_sender(sender: &str) -> bool {
                     .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
         })
 }
+
+/// Kernel credentials obtained from an accepted Unix-domain socket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UnixPeerCredentials {
+    pub process_id: u32,
+    pub user_id: u32,
+    pub group_id: u32,
+}
+
+/// Resolves the active AureaOS login session for a kernel-authenticated peer.
+///
+/// Implementations must verify that the PID still refers to the same process
+/// instance, that its UID/GID match the supplied credentials, and that the
+/// process belongs to exactly one active user session. pidfd plus process
+/// start-time validation is recommended to close PID-reuse races.
+pub trait UnixPeerSessionProvider: Send + Sync {
+    fn session_for_peer(
+        &self,
+        credentials: UnixPeerCredentials,
+    ) -> Result<String, IdentityResolutionError>;
+}
+
+/// Maps an authenticated Unix peer and session to trusted installed-app data.
+///
+/// Implementations must use package/launcher/scope metadata, never client
+/// payload fields. Ambiguous or unowned processes must be rejected.
+pub trait InstalledUnixApplicationResolver: Send + Sync {
+    fn resolve_process(
+        &self,
+        credentials: UnixPeerCredentials,
+        session_id: &str,
+    ) -> Result<InstalledApplicationIdentity, IdentityResolutionError>;
+}
+
+/// Builds an authenticated application context directly from SO_PEERCRED data.
+///
+/// This resolver belongs inside the trusted service. Its input must be
+/// obtained from the accepted socket by the transport, not decoded from IPC.
+pub struct AuthenticatedUnixCallerResolver {
+    sessions: Box<dyn UnixPeerSessionProvider>,
+    applications: Box<dyn InstalledUnixApplicationResolver>,
+}
+
+impl AuthenticatedUnixCallerResolver {
+    pub fn new(
+        sessions: Box<dyn UnixPeerSessionProvider>,
+        applications: Box<dyn InstalledUnixApplicationResolver>,
+    ) -> Self {
+        Self { sessions, applications }
+    }
+
+    pub fn resolve(
+        &self,
+        credentials: UnixPeerCredentials,
+    ) -> Result<AuthenticatedApplication, IdentityResolutionError> {
+        if credentials.process_id == 0 {
+            return Err(IdentityResolutionError::ProcessExited);
+        }
+
+        let session_id = self.sessions.session_for_peer(credentials)?;
+        if session_id.is_empty()
+            || session_id.len() > 128
+            || session_id.chars().any(char::is_control)
+        {
+            return Err(IdentityResolutionError::SessionUnavailable);
+        }
+
+        let installed = self
+            .applications
+            .resolve_process(credentials, &session_id)?;
+
+        Ok(AuthenticatedApplication::from_verified_transport(
+            installed.application_id,
+            session_id,
+            installed.declared_capabilities,
+        ))
+    }
+}
