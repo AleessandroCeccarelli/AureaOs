@@ -27,7 +27,9 @@ use std::{
 
 use nix::sys::socket::{ControlMessageOwned, MsgFlags, recvmsg};
 
-use crate::{ScanPeerIdentity, ScanVerdict};
+use aurea_desktop_api::security::{ScanIncompleteReason, ScanObjectHandle, ScanVerdict};
+
+use crate::ScanPeerIdentity;
 
 use super::{
     ShieldScanBroker,
@@ -158,7 +160,7 @@ fn handle_connection(mut stream: UnixStream, broker: Arc<ShieldScanBroker>) -> i
                         &mut stream,
                         RESPONSE_OK,
                         &encode_handle_response(
-                            aurea_desktop_api::security::ScanObjectHandle::new(handle)
+                            ScanObjectHandle::new(handle)
                                 .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid broker handle"))?,
                         ),
                     )?,
@@ -179,7 +181,17 @@ fn handle_connection(mut stream: UnixStream, broker: Arc<ShieldScanBroker>) -> i
                             }
                             ScanVerdict::Incomplete { reason } => {
                                 response.push(2);
-                                response.push(*reason as u8);
+                                response.push(match reason {
+                                    ScanIncompleteReason::BudgetExceeded => 1,
+                                    ScanIncompleteReason::FileTooLarge => 2,
+                                    ScanIncompleteReason::UnsupportedFormat => 3,
+                                    ScanIncompleteReason::EncryptedOrPasswordProtected => 4,
+                                    ScanIncompleteReason::ObjectChangedDuringScan => 5,
+                                    ScanIncompleteReason::Cancelled => 6,
+                                    ScanIncompleteReason::EngineError => 7,
+                                    ScanIncompleteReason::DatabaseUnavailable => 8,
+                                    ScanIncompleteReason::DatabaseStale => 9,
+                                });
                             }
                         }
                         write_response(&mut stream, RESPONSE_OK, &response)?;
