@@ -44,19 +44,13 @@ pub struct SnapLayoutCard {
 }
 
 /// The picker cards are the single source of truth for artwork and hit testing.
-pub const SNAP_LAYOUT_CARDS: [SnapLayoutCard; 3] = [
-    SnapLayoutCard {
-        bounds: (24, 48, 88, 136),
-        preset: SnapLayoutPreset::TwoColumns,
-    },
-    SnapLayoutCard {
-        bounds: (96, 48, 160, 136),
-        preset: SnapLayoutPreset::ThreeAreas,
-    },
-    SnapLayoutCard {
-        bounds: (168, 48, 232, 136),
-        preset: SnapLayoutPreset::FourAreas,
-    },
+pub const SNAP_LAYOUT_CARDS: [SnapLayoutCard; 6] = [
+    SnapLayoutCard { bounds: (24, 48, 96, 92), preset: SnapLayoutPreset::TwoColumns },
+    SnapLayoutCard { bounds: (104, 48, 176, 92), preset: SnapLayoutPreset::TwoColumnsPrimary },
+    SnapLayoutCard { bounds: (184, 48, 256, 92), preset: SnapLayoutPreset::ThreeColumns },
+    SnapLayoutCard { bounds: (24, 98, 96, 142), preset: SnapLayoutPreset::ThreeAreas },
+    SnapLayoutCard { bounds: (104, 98, 176, 142), preset: SnapLayoutPreset::FourAreas },
+    SnapLayoutCard { bounds: (184, 98, 256, 142), preset: SnapLayoutPreset::ThreeColumnsPrimary },
 ];
 
 /// Resolves a picker card directly to its preset from artwork-local coordinates.
@@ -217,18 +211,21 @@ mod tests {
     #[test]
     fn visible_picker_cards_map_to_their_depicted_presets() {
         assert_eq!(
-            snap_layout_preset_at(56.0, 90.0),
+            snap_layout_preset_at(60.0, 70.0),
             Some(SnapLayoutPreset::TwoColumns)
         );
         assert_eq!(
-            snap_layout_preset_at(128.0, 90.0),
-            Some(SnapLayoutPreset::ThreeAreas)
+            snap_layout_preset_at(140.0, 70.0),
+            Some(SnapLayoutPreset::TwoColumnsPrimary)
         );
         assert_eq!(
-            snap_layout_preset_at(200.0, 90.0),
-            Some(SnapLayoutPreset::FourAreas)
+            snap_layout_preset_at(220.0, 70.0),
+            Some(SnapLayoutPreset::ThreeColumns)
         );
-        assert_eq!(snap_layout_preset_at(160.0, 90.0), None);
+        assert_eq!(snap_layout_preset_at(60.0, 120.0), Some(SnapLayoutPreset::ThreeAreas));
+        assert_eq!(snap_layout_preset_at(140.0, 120.0), Some(SnapLayoutPreset::FourAreas));
+        assert_eq!(snap_layout_preset_at(220.0, 120.0), Some(SnapLayoutPreset::ThreeColumnsPrimary));
+        assert_eq!(snap_layout_preset_at(100.0, 70.0), None);
         assert_eq!(snap_layout_preset_at(f32::NAN, 90.0), None);
     }
 
