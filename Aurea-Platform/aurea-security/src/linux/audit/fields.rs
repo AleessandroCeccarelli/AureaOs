@@ -45,7 +45,8 @@ pub fn parse_numeric_fields(
     let mut fields = AuditNumericFields::default();
     let mut seen = 0u8;
 
-    for token in text.split_ascii_whitespace().skip(1) {
+    let tokens = tokenize_record(text)?;
+    for token in tokens.into_iter().skip(1) {
         let Some((name, value)) = token.split_once('=') else {
             continue;
         };
@@ -77,6 +78,51 @@ pub fn parse_numeric_fields(
     Ok(fields)
 }
 
+
+/// Split record fields without treating whitespace inside quoted values as
+/// field boundaries. Backslash escapes are honored only while quoted.
+fn tokenize_record(text: &str) -> Result<Vec<&str>, AuditFieldParseError> {
+    let bytes = text.as_bytes();
+    let mut tokens = Vec::new();
+    let mut start = None;
+    let mut quoted = false;
+    let mut escaped = false;
+
+    for (index, byte) in bytes.iter().copied().enumerate() {
+        if quoted {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                quoted = false;
+            }
+            continue;
+        }
+
+        if byte == b'"' {
+            quoted = true;
+            if start.is_none() {
+                start = Some(index);
+            }
+        } else if byte.is_ascii_whitespace() {
+            if let Some(token_start) = start.take() {
+                tokens.push(&text[token_start..index]);
+            }
+        } else if start.is_none() {
+            start = Some(index);
+        }
+    }
+
+    if quoted || escaped {
+        return Err(AuditFieldParseError::MalformedQuoting);
+    }
+    if let Some(token_start) = start {
+        tokens.push(&text[token_start..]);
+    }
+    Ok(tokens)
+}
+
 /// Errors while extracting allowlisted Audit numeric fields.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AuditFieldParseError {
@@ -84,6 +130,7 @@ pub enum AuditFieldParseError {
     DuplicateField,
     InvalidNumericValue,
     NumericValueOutOfRange,
+    MalformedQuoting,
 }
 
 impl std::fmt::Display for AuditFieldParseError {
