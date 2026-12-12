@@ -64,6 +64,7 @@ pub struct RenderScene<'a> {
     workspace_osd: Option<u8>,
     workspace_transition: Option<(f64, i8)>,
     drag_preview: Option<crate::tiling::drag::DragPreview>,
+    reduced_motion: bool,
     snap_assist: Option<SnapAssistPresentation>,
     context_menu_theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
@@ -170,6 +171,7 @@ impl<'a> RenderScene<'a> {
             workspace_osd: None,
             workspace_transition: None,
             drag_preview: None,
+            reduced_motion: false,
             snap_assist: None,
             context_menu_theme: DesktopTheme::Light,
             window_management:
@@ -469,6 +471,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the drag preview captured for this frame.
     pub fn drag_preview(&self) -> Option<crate::tiling::drag::DragPreview> {
         self.drag_preview
+    }
+
+    /// Captures the shared desktop reduced-motion preference for overlay rendering.
+    pub fn with_reduced_motion(mut self, reduced: bool) -> Self {
+        self.reduced_motion = reduced;
+        self
+    }
+
+    /// Returns the reduced-motion policy captured for this frame.
+    pub fn reduced_motion(&self) -> bool {
+        self.reduced_motion
     }
 
     /// Adds the current Snap Assist chooser geometry to this render snapshot.
