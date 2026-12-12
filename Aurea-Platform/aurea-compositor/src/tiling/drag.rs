@@ -290,6 +290,8 @@ pub struct DragPreview {
     )>,
     /// Monotonic time at which this preview geometry became active.
     pub started_at: std::time::Instant,
+    /// Start of the latest Snap Bar card-selection transition.
+    pub snap_bar_selection_started_at: std::time::Instant,
 }
 
 impl DragPreview {
@@ -299,6 +301,7 @@ impl DragPreview {
             secondary: None,
             snap_bar: None,
             started_at: std::time::Instant::now(),
+            snap_bar_selection_started_at: std::time::Instant::now(),
         }
     }
 
@@ -317,8 +320,30 @@ impl DragPreview {
         layout: super::snap_bar::SnapBarLayout,
         selected: Option<super::snap_layout::SnapLayoutPreset>,
     ) -> Self {
+        let selection_changed = self
+            .snap_bar
+            .is_none_or(|(_, previous)| previous != selected);
         self.snap_bar = Some((layout, selected));
+        if selection_changed {
+            self.snap_bar_selection_started_at = std::time::Instant::now();
+        }
         self
+    }
+
+    /// Eased accent strength for the currently hovered Snap Bar card.
+    pub fn snap_bar_selection_progress(
+        self,
+        now: std::time::Instant,
+        reduced_motion: bool,
+    ) -> f32 {
+        if reduced_motion {
+            return 1.0;
+        }
+        let elapsed = now
+            .saturating_duration_since(self.snap_bar_selection_started_at)
+            .as_secs_f32();
+        let progress = (elapsed / 0.14).clamp(0.0, 1.0);
+        1.0 - (1.0 - progress).powi(3)
     }
 
     /// Soft entrance pulse used by the output renderer.
@@ -333,8 +358,11 @@ impl DragPreview {
 
     pub fn animation_active(self, now: std::time::Instant, reduced_motion: bool) -> bool {
         !reduced_motion
-            && now.saturating_duration_since(self.started_at)
+            && (now.saturating_duration_since(self.started_at)
                 < std::time::Duration::from_millis(180)
+                || (self.snap_bar.is_some()
+                    && now.saturating_duration_since(self.snap_bar_selection_started_at)
+                        < std::time::Duration::from_millis(140)))
     }
 }
 
