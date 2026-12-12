@@ -14,6 +14,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+use super::health::{ShieldDependency, ShieldDependencyHealth};
 use aurea_desktop_api::security::{
     DetectionConfidence, EvidenceReference, ScanResult, ScanVerdict, SecurityEvent,
     SecurityEventError, SecurityEventKind, SecurityEventSource, SecuritySeverity, SecuritySubject,
@@ -23,7 +24,6 @@ use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
 };
-use super::health::{ShieldDependency, ShieldDependencyHealth};
 use getrandom::fill;
 
 const ARCHIVE_ID: &str = "aurea-shield-audit";
@@ -243,12 +243,17 @@ impl crate::ShieldDependencyEventRecorder for ShieldAuditJournal {
         previous: Option<ShieldDependencyHealth>,
         current: ShieldDependencyHealth,
     ) -> std::io::Result<()> {
-        if previous == Some(current) || (previous.is_none() && current == ShieldDependencyHealth::Healthy) {
+        if previous == Some(current)
+            || (previous.is_none() && current == ShieldDependencyHealth::Healthy)
+        {
             return Ok(());
         }
 
         let (kind, severity) = if current == ShieldDependencyHealth::Healthy {
-            (SecurityEventKind::SecurityServiceRecovered, SecuritySeverity::Informational)
+            (
+                SecurityEventKind::SecurityServiceRecovered,
+                SecuritySeverity::Informational,
+            )
         } else {
             let kind = match (dependency, current) {
                 (ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable) => {
