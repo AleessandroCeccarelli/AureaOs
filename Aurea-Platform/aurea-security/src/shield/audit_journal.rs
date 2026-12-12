@@ -235,6 +235,33 @@ impl ShieldAuditJournal {
     }
 }
 
+impl crate::BrokerEventRecorder for ShieldAuditJournal {
+    fn record_authorization_denial(&self) -> std::io::Result<()> {
+        let mut id = [0_u8; 16];
+        fill(&mut id).map_err(|error| std::io::Error::other(error.to_string()))?;
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|error| std::io::Error::other(error.to_string()))?
+            .as_millis()
+            .try_into()
+            .map_err(|error: std::num::TryFromIntError| std::io::Error::other(error.to_string()))?;
+        let event = SecurityEvent::new(
+            id,
+            timestamp,
+            SecurityEventSource::ApplicationBroker,
+            SecurityEventKind::UnauthorizedCapabilityUse,
+            SecuritySubject::Unknown,
+            SecuritySeverity::Medium,
+            DetectionConfidence::High,
+            Vec::new(),
+        )
+        .map_err(|error| std::io::Error::other(format!("{error:?}")))?;
+        self.append(&event)
+            .map(|_| ())
+            .map_err(|error| std::io::Error::other(error.to_string()))
+    }
+}
+
 impl crate::ScanEventRecorder for ShieldAuditJournal {
     fn record_scan_result(&self, result: &ScanResult) -> std::io::Result<()> {
         self.append_scan_result(result)
