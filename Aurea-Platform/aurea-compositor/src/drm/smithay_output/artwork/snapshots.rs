@@ -679,8 +679,21 @@ pub(super) fn overview_panel_snapshot(
                 {
                     if zone_right > zone_left && zone_bottom > zone_top {
                         // The first zone is the initial placement target.
-                        // Give it the accent; keep future Snap Assist areas
-                        // quieter so the hierarchy is immediately legible.
+                        // A faint accent underlay lifts it from the miniature
+                        // before its solid surface is painted.
+                        if zone_index == 0 {
+                            fill_rounded_panel_rect(
+                                &mut pixels,
+                                zone_left - 1,
+                                zone_top - 1,
+                                zone_right + 1,
+                                zone_bottom + 1,
+                                4,
+                                [accent[0], accent[1], accent[2], 72],
+                            );
+                        }
+                        // Keep future Snap Assist areas quieter so the
+                        // placement hierarchy is immediately legible.
                         let zone_color = if zone_index == 0 { accent } else { tile };
                         fill_rounded_panel_rect(
                             &mut pixels,
