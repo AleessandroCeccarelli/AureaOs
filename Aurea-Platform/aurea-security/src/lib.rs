@@ -42,11 +42,13 @@ pub use linux::{
     MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError, SystemFlatpakDeployment,
     SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError, TrustedFlatpakDeployment,
     TrustedFlatpakDeploymentSource, TrustedInstalledApplicationCatalog,
-    VerifiedFlatpakCommitSignature, VerifiedFlatpakDeployment, VerifiedSystemFlatpakDeployment,\n    VerifiedSystemdUnit,
+    VerifiedFlatpakCommitSignature, VerifiedFlatpakDeployment, VerifiedSystemFlatpakDeployment,
+    VerifiedSystemdUnit,
     open_system_flatpak_files_directory, parse_audit_datagram, parse_flatpak_application_metadata,
     parse_linux_mountinfo, parse_numeric_fields, pin_system_flatpak_deployment,
     read_system_flatpak_deployment_metadata, resolve_event_subject,
-    validate_system_flatpak_deployment_directory, resolve_active_system_flatpak_deployment,\n    verify_system_flatpak_commit,
+    validate_system_flatpak_deployment_directory, resolve_active_system_flatpak_deployment,
+    verify_system_flatpak_commit,
 };
 pub use shield::{
     ShieldAuditJournal, ShieldAuditJournalError, ShieldDependency, ShieldDependencyEventRecorder,
