@@ -19,7 +19,10 @@ use aurea_desktop_api::security::{
     ShieldProtectionDegradation, ShieldProtectionSettings, ShieldProtectionState,
 };
 
-use super::{ShieldSettingsStore, ShieldSettingsStoreError};
+use super::{
+    ShieldDependency, ShieldDependencyHealth, ShieldDependencyHealthMonitor, ShieldSettingsStore,
+    ShieldSettingsStoreError,
+};
 
 /// Narrow lifecycle boundary implemented by the platform service integration.
 ///
@@ -89,6 +92,22 @@ impl ShieldProtectionController {
         }
     }
 
+    /// Creates a controller that reconciles against trusted dependency health.
+    pub fn new_with_health_monitor(
+        settings: ShieldSettingsStore,
+        runtime: Box<dyn ShieldRuntime>,
+        health: Arc<ShieldDependencyHealthMonitor>,
+    ) -> Self {
+        Self {
+            settings,
+            runtime,
+            state: ShieldProtectionState::Starting,
+            event_recorder: None,
+            audit_recording_healthy: AtomicBool::new(true),
+            health: Some(health),
+        }
+    }
+
     /// Returns None when lifecycle recording is not configured.
     pub fn audit_recording_healthy(&self) -> Option<bool> {
         self.event_recorder
@@ -108,6 +127,45 @@ impl ShieldProtectionController {
                 self.audit_recording_healthy.store(false, Ordering::Release);
             }
         }
+    }
+
+    fn degraded_dependency_state(&self) -> Option<ShieldProtectionState> {
+        let health = self.health.as_ref()?;
+        match health.state(ShieldDependency::AuditPipeline) {
+            Some(ShieldDependencyHealth::Unavailable) => {
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::AuditSourceUnavailable,
+                ));
+            }
+            Some(ShieldDependencyHealth::EventLoss) => {
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::AuditEventLoss,
+                ));
+            }
+            _ => {}
+        }
+        match health.state(ShieldDependency::Scanner) {
+            Some(ShieldDependencyHealth::Unavailable) => {
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::ScannerUnavailable,
+                ));
+            }
+            _ => {}
+        }
+        match health.state(ShieldDependency::ThreatDatabase) {
+            Some(ShieldDependencyHealth::Unavailable) => {
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::ThreatDatabaseUnavailable,
+                ));
+            }
+            Some(ShieldDependencyHealth::Stale) => {
+                return Some(ShieldProtectionState::Degraded(
+                    ShieldProtectionDegradation::ThreatDatabaseStale,
+                ));
+            }
+            _ => {}
+        }
+        None
     }
 
     /// Applies the persisted preference during trusted service startup.
@@ -144,7 +202,8 @@ impl ShieldProtectionController {
         if self.settings.settings().is_enabled() {
             self.state = ShieldProtectionState::Starting;
             self.state = match self.runtime.activate(self.settings.settings()) {
-                Ok(()) => ShieldProtectionState::Active,
+                Ok(()) => self.degraded_dependency_state()
+                    .unwrap_or(ShieldProtectionState::Active),
                 Err(reason) => ShieldProtectionState::Degraded(reason),
             };
         } else {
