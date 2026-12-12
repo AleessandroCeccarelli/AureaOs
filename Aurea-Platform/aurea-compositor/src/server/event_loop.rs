@@ -122,6 +122,10 @@ impl WaylandServer {
 
     /// Creates a server with a libseat session and the primary GPU for a seat.
     #[cfg(feature = "drm")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "This public constructor is the explicit dependency-injection boundary for the compositor session, input services and optional desktop integrations."
+    )]
     pub fn new_with_primary_drm(
         socket_name: &str,
         seat: &str,
@@ -227,6 +231,10 @@ impl WaylandServer {
     }
 
     #[cfg(feature = "drm")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "This internal constructor forwards the explicit startup dependencies without changing ownership or lifetime boundaries."
+    )]
     fn build(
         socket_name: &str,
         drm_session: Option<DrmSession>,
