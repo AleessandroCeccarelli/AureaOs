@@ -186,10 +186,9 @@ impl SmithayDrmOutput {
             }
             let logical_width = (f64::from(target.width()) / scale).floor() as i32;
             let logical_height = (f64::from(target.height()) / scale).floor() as i32;
-            let Some(rect) = crate::tiling::snap_layout::snap_layout_panel_rect(
-                logical_width,
-                logical_height,
-            ) else {
+            let Some(rect) =
+                crate::tiling::snap_layout::snap_layout_panel_rect(logical_width, logical_height)
+            else {
                 return Ok(());
             };
             (
@@ -205,7 +204,8 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
                 _ => (75_i32, 62_i32, 960_i32),
             };
-            let width = output_size.0
+            let width = output_size
+                .0
                 .saturating_mul(width_ratio)
                 .saturating_div(100)
                 .min(max_width)
