@@ -11,12 +11,15 @@
 //! implemented here and therefore fails closed.
 
 use std::{
+    fs,
     io,
-    os::fd::{AsFd, AsRawFd, OwnedFd},
+    os::{fd::{AsFd, AsRawFd, OwnedFd}, unix::fs::MetadataExt},
+    path::Path,
 };
 
 use nix::{
     fcntl::{OFlag, openat, readlinkat},
+    sys::stat::{SFlag},
     sys::stat::{Mode, SFlag, fstat, major, minor},
 };
 
@@ -47,11 +50,84 @@ impl VerifiedSystemFlatpakDeployment {
         &self.signature
     }
 
-    /// Checks the kernel-reported device identity of the process's /app mount
-    /// against the pinned deployment files directory. This is a necessary
-    /// mount-correspondence check, not a complete provenance proof: the
-    /// trusted source must additionally validate the mount namespace and
-    /// mount-root relationship before authorizing attribution.
+    /// Verifies that the process's /app directory resolves to the exact
+    /// pinned deployment files directory, using descriptors rather than
+    /// comparing untrusted path strings. The process identity and mount
+    /// namespace are checked both before and after opening the directory.
+    ///
+    /// This is a point-in-time correlation. Call immediately before each
+    /// security-sensitive attribution; it is not a permanent authorization.
+    pub fn matches_process_application_mount(
+        &self,
+        evidence: &super::LinuxProcessApplicationEvidence,
+        app_mount: &super::LinuxMountInfoEntry,
+    ) -> io::Result<bool> {
+        if evidence.process_id == 0
+            || evidence.process_start_time == 0
+            || evidence.mount_namespace_inode == 0
+            || app_mount.mount_point != Path::new("/app")
+            || app_mount.mount_id == 0
+        {
+            return Ok(false);
+        }
+
+        let processes = super::LinuxProcessIdentityResolver::new();
+        let verify_process = || -> io::Result<()> {
+            let identity = processes
+                .resolve(evidence.process_id)
+                .map_err(io::Error::other)?;
+            let namespace = fs::metadata(format!(
+                "/proc/{}/ns/mnt",
+                evidence.process_id
+            ))?;
+            if identity.process_start_time() != evidence.process_start_time
+                || identity.uid() != evidence.user_id
+                || identity.gid() != evidence.group_id
+                || namespace.ino() != evidence.mount_namespace_inode
+            {
+                return Err(denied("Flatpak process identity or mount namespace changed"));
+            }
+            Ok(())
+        };
+
+        verify_process()?;
+
+        // /proc/PID/root is intentionally followed: it is the kernel-provided
+        // magic link to this process's root. The child "app" is opened without
+        // following a final symlink and remains pinned for the inode check.
+        let process_root = openat(
+            nix::libc::AT_FDCWD,
+            format!("/proc/{}/root", evidence.process_id).as_str(),
+            OFlag::O_PATH | OFlag::O_CLOEXEC | OFlag::O_DIRECTORY,
+            Mode::empty(),
+        )
+        .map_err(io::Error::other)?;
+        let process_app = openat(
+            &process_root,
+            "app",
+            OFlag::O_PATH | OFlag::O_CLOEXEC | OFlag::O_DIRECTORY | OFlag::O_NOFOLLOW,
+            Mode::empty(),
+        )
+        .map_err(io::Error::other)?;
+
+        let app_stat = fstat(&process_app).map_err(io::Error::other)?;
+        let deployment_stat =
+            fstat(self.deployment.files_directory()).map_err(io::Error::other)?;
+        let app_is_directory =
+            SFlag::from_bits_truncate(app_stat.st_mode).contains(SFlag::S_IFDIR);
+        let same_directory = app_is_directory
+            && app_stat.st_dev == deployment_stat.st_dev
+            && app_stat.st_ino == deployment_stat.st_ino;
+        let mount_device_matches = major(app_stat.st_dev as _) == u64::from(app_mount.major)
+            && minor(app_stat.st_dev as _) == u64::from(app_mount.minor);
+
+        verify_process()?;
+        Ok(same_directory && mount_device_matches)
+    }
+
+    /// Checks only the kernel-reported device identity. Prefer
+    /// `matches_process_application_mount`, which also pins and compares
+    /// the actual process-visible /app directory inode.
     pub fn matches_application_mount_device(
         &self,
         app_mount: &super::LinuxMountInfoEntry,
