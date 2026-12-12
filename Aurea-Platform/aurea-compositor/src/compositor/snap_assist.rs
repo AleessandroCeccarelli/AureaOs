@@ -462,10 +462,11 @@ impl AureaCompositor {
     /// Clicking a free zone changes the destination; clicking a candidate
     /// applies that candidate to the currently selected zone.
     pub(super) fn select_snap_assist_at(&mut self, x: i32, y: i32) -> bool {
+        let reduced_motion = self.dock_presentation.reduced_motion();
         let Some(select_candidate) = self
             .snap_assist
             .as_mut()
-            .and_then(|session| session.select_at(x, y, self.dock_presentation.reduced_motion()))
+            .and_then(|session| session.select_at(x, y, reduced_motion))
         else {
             return false;
         };
@@ -492,10 +493,11 @@ impl AureaCompositor {
         zone_delta: isize,
         window_delta: isize,
     ) -> bool {
+        let reduced_motion = self.dock_presentation.reduced_motion();
         let changed = self
             .snap_assist
             .as_mut()
-            .is_some_and(|session| session.move_focus(zone_delta, window_delta, self.dock_presentation.reduced_motion()));
+            .is_some_and(|session| session.move_focus(zone_delta, window_delta, reduced_motion));
         if changed {
             self.request_all_output_frames();
         }
