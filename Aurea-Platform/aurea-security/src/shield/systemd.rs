@@ -76,11 +76,7 @@ impl SystemdShieldRuntime {
         })
     }
 
-    fn observe_health(
-        &self,
-        dependency: ShieldDependency,
-        state: ShieldDependencyHealth,
-    ) {
+    fn observe_health(&self, dependency: ShieldDependency, state: ShieldDependencyHealth) {
         if let Some(health) = &self.health {
             let _ = health.observe(dependency, state);
         }
@@ -184,19 +180,27 @@ impl ShieldRuntime for SystemdShieldRuntime {
         })?;
 
         if self.has_clamav_database() {
-            self.observe_health(ShieldDependency::ThreatDatabase, ShieldDependencyHealth::Healthy);
+            self.observe_health(
+                ShieldDependency::ThreatDatabase,
+                ShieldDependencyHealth::Healthy,
+            );
         } else {
-            self.observe_health(ShieldDependency::ThreatDatabase, ShieldDependencyHealth::Unavailable);
+            self.observe_health(
+                ShieldDependency::ThreatDatabase,
+                ShieldDependencyHealth::Unavailable,
+            );
             return Err(ShieldProtectionDegradation::ThreatDatabaseUnavailable);
         }
 
-        self.start_and_verify(CLAMD_UNIT)
-            .map_err(|_| {
-                self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable);
-                ShieldProtectionDegradation::ScannerUnavailable
-            })?;
+        self.start_and_verify(CLAMD_UNIT).map_err(|_| {
+            self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable);
+            ShieldProtectionDegradation::ScannerUnavailable
+        })?;
         match self.clamd.ping() {
-            Ok(()) => self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Healthy),
+            Ok(()) => self.observe_health(
+                ShieldDependency::Scanner,
+                ShieldDependencyHealth::Healthy,
+            ),
             Err(_) => {
                 self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable);
                 return Err(ShieldProtectionDegradation::ScannerUnavailable);
