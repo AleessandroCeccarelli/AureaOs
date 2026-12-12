@@ -208,6 +208,34 @@ pub(super) fn title_revision(title: &str, index: usize) -> u64 {
     hasher.finish()
 }
 
+/// Rasterizes a compact, transparent Snap Bar caption using semantic theme colors.
+pub(super) fn snap_bar_label_snapshot(
+    label: &str,
+    selected: bool,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 320;
+    const HEIGHT: usize = 36;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let foreground = if selected {
+        semantic_rgb(theme, SemanticColorRole::TextOnAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::PrimaryText)
+    };
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        label,
+        12,
+        23,
+        12.0,
+        foreground,
+    )?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Bar label artwork is invalid: {error}"))
+}
+
 /// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
 pub(super) fn snap_assist_title_snapshot(
     title: &str,
