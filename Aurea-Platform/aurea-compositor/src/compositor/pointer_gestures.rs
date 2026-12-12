@@ -186,11 +186,11 @@ impl AureaCompositor {
                     })
                 }
             };
-            if let Some(desktop_interaction) = desktop_interaction {
-                if self.desktop_interactions.send(desktop_interaction).is_err() {
-                    tracing::debug!("Shell interaction receiver is no longer available");
-                    break;
-                }
+            if let Some(desktop_interaction) = desktop_interaction
+                && self.desktop_interactions.send(desktop_interaction).is_err()
+            {
+                tracing::debug!("Shell interaction receiver is no longer available");
+                break;
             }
         }
     }
