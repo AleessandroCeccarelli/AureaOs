@@ -121,6 +121,28 @@ pub fn read_system_flatpak_deployment_metadata(
         .ok_or_else(|| permission_denied("Flatpak metadata failed strict parsing"))
 }
 
+/// Opens the fixed `files` directory relative to the already-open
+/// deployment descriptor. The child must be a real directory, not a symlink,
+/// and must satisfy the same root ownership and mode policy.
+pub fn open_system_flatpak_files_directory(
+    deployment_dir: &OwnedFd,
+) -> io::Result<OwnedFd> {
+    verify_trusted_directory(deployment_dir)?;
+    let files_fd = openat(
+        deployment_dir,
+        "files",
+        OFlag::O_RDONLY
+            | OFlag::O_CLOEXEC
+            | OFlag::O_NOFOLLOW
+            | OFlag::O_DIRECTORY
+            | OFlag::O_NONBLOCK,
+        nix::sys::stat::Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_trusted_directory(&files_fd)?;
+    Ok(files_fd)
+}
+
 /// Validates an OSTree deployment directory descriptor before it is handed
 /// to the metadata reader. This does not authenticate the commit; signature
 /// verification remains the responsibility of the libostree adapter.
