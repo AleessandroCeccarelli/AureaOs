@@ -130,15 +130,15 @@ impl GlesDragPreviewCache {
             if let Some(left) = TileRect::new(rect.x, rect.y, border.min(rect.width), rect.height) {
                 append_rect(left, bright);
             }
-            if rect.width > border {
-                if let Some(right) = TileRect::new(
+            if rect.width > border
+                && let Some(right) = TileRect::new(
                     rect.x.saturating_add(rect.width - border),
                     rect.y,
                     border,
                     rect.height,
-                ) {
-                    append_rect(right, bright);
-                }
+                )
+            {
+                append_rect(right, bright);
             }
         }
 
