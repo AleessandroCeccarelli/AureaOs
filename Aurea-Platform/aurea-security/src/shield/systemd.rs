@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shield systemd lifecycle adapter
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Native systemd D-Bus lifecycle adapter for the packaged ClamAV services.
+//!
+//! This adapter never invokes systemctl or a shell. All blocking D-Bus calls
+//! must run on a dedicated service worker, not a compositor/UI event loop.
+
+use std::{
+    sync::Arc,
+    thread,
+    time::{Duration, Instant},
+};
+
+use aurea_desktop_api::security::{
+    ShieldProtectionDegradation, ShieldProtectionSettings,
+};
+use zbus::{
+    blocking::{Connection, Proxy},
+    zvariant::OwnedObjectPath,
+};
+
+use crate::{ScanCoordinator, ShieldRuntime};
+
+const SYSTEMD_DESTINATION: &str = "org.freedesktop.systemd1";
+const SYSTEMD_MANAGER_PATH: &str = "/org/freedesktop/systemd1";
+const SYSTEMD_MANAGER_INTERFACE: &str = "org.freedesktop.systemd1.Manager";
+const SYSTEMD_UNIT_INTERFACE: &str = "org.freedesktop.systemd1.Unit";
+
+const CLAMD_UNIT: &str = "aurea-shield-clamd.service";
+const FRESHCLAM_UNIT: &str = "aurea-shield-freshclam.service";
+const FRESHCLAM_TIMER: &str = "aurea-shield-freshclam.timer";
+
+const UNIT_TRANSITION_TIMEOUT: Duration = Duration::from_secs(45);
+const SCAN_DRAIN_TIMEOUT: Duration = Duration::from_secs(35);
+const POLL_INTERVAL: Duration = Duration::from_millis(250);
+
+/// Controls Aurea Shield's packaged ClamAV units through systemd's native API.
+pub struct SystemdShieldRuntime {
+    connection: Connection,
+    scans: Arc<ScanCoordinator>,
+}
+
+impl SystemdShieldRuntime {
+    /// Connects to the system bus. Call only from the trusted service context.
+    pub fn connect(scans: Arc<ScanCoordinator>) -> Result<Self, ShieldRuntimeConnectionError> {
+        let connection = Connection::system()
+            .map_err(|_| ShieldRuntimeConnectionError::SystemBusUnavailable)?;
+        Ok(Self { connection, scans })
+    }
+
+    fn manager(&self) -> Result<Proxy<'_>, zbus::Error> {
+        Proxy::new(
+            &self.connection,
+            SYSTEMD_DESTINATION,
+            SYSTEMD_MANAGER_PATH,
+            SYSTEMD_MANAGER_INTERFACE,
+        )
+    }
+
+    fn start_unit(&self, unit: &str) -> Result<(), zbus::Error> {
+        let manager = self.manager()?;
+        let _: OwnedObjectPath = manager.call("StartUnit", &(unit, "replace"))?;
+        Ok(())
+    }
+
+    fn stop_unit(&self, unit: &str) -> Result<(), zbus::Error> {
+        let manager = self.manager()?;
+        let _: OwnedObjectPath = manager.call("StopUnit", &(unit, "replace"))?;
+        Ok(())
+    }
+
+    fn unit_property(&self, unit: &str, property: &str) -> Result<String, zbus::Error> {
+        let manager = self.manager()?;
+        let path: OwnedObjectPath = manager.call("GetUnit", &(unit,))?;
+        let proxy = Proxy::new(
+            &self.connection,
+            SYSTEMD_DESTINATION,
+            path.as_str(),
+            SYSTEMD_UNIT_INTERFACE,
+        )?;
+        proxy.get_property(property)
+    }
+
+    fn wait_for_state(&self, unit: &str, expected: &str) -> Result<(), zbus::Error> {
+        let deadline = Instant::now() + UNIT_TRANSITION_TIMEOUT;
+        loop {
+            if self.unit_property(unit, "ActiveState").as_deref() == Ok(expected) {
+                return Ok(());
+            }
+            if Instant::now() >= deadline {
+                return Err(zbus::Error::Failure(format!(
+                    "systemd unit {unit} did not reach {expected}"
+                )));
+            }
+            thread::sleep(POLL_INTERVAL);
+        }
+    }
+
+    fn start_and_verify(&self, unit: &str) -> Result<(), zbus::Error> {
+        self.start_unit(unit)?;
+        self.wait_for_state(unit, "active")
+    }
+
+    fn stop_and_verify(&self, unit: &str) -> Result<(), zbus::Error> {
+        self.stop_unit(unit)?;
+        self.wait_for_state(unit, "inactive")
+    }
+}
+
+/// Failure to establish the trusted system-bus connection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShieldRuntimeConnectionError {
+    SystemBusUnavailable,
+}
+
+impl ShieldRuntime for SystemdShieldRuntime {
+    fn activate(
+        &self,
+        _settings: ShieldProtectionSettings,
+    ) -> Result<(), ShieldProtectionDegradation> {
+        // Start the periodic updater first. Starting ClamD also pulls in the
+        // FreshClam one-shot through the unit's Wants=/After= relationship.
+        self.start_and_verify(FRESHCLAM_TIMER)
+            .map_err(|_| ShieldProtectionDegradation::ThreatDatabaseUnavailable)?;
+
+        self.start_and_verify(CLAMD_UNIT)
+            .map_err(|_| ShieldProtectionDegradation::ScannerUnavailable)?;
+
+        // New requests are accepted only after systemd confirms ClamD active.
+        if !self.scans.resume_admission() {
+            return Err(ShieldProtectionDegradation::ResourcePressure);
+        }
+        Ok(())
+    }
+
+    fn deactivate(&self) -> Result<(), ShieldProtectionDegradation> {
+        // Prevent another periodic update before draining scans.
+        self.stop_and_verify(FRESHCLAM_TIMER)
+            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+
+        // Keep ClamD alive if outstanding scans cannot be drained safely.
+        if !self.scans.pause_and_drain(SCAN_DRAIN_TIMEOUT) {
+            return Err(ShieldProtectionDegradation::ShutdownIncomplete);
+        }
+
+        // FreshClam may be running as a oneshot. Stop it before ClamD so no
+        // database replacement races with the scanner's final shutdown.
+        self.stop_unit(FRESHCLAM_UNIT)
+            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+        self.stop_and_verify(CLAMD_UNIT)
+            .map_err(|_| ShieldProtectionDegradation::ShutdownIncomplete)?;
+
+        Ok(())
+    }
+}
