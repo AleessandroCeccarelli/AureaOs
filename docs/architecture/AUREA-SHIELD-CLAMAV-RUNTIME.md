@@ -347,10 +347,17 @@ The catalog design must satisfy all of the following:
   and active state through the systemd manager before using it for attribution. The new
   `SystemdCgroupUnitResolver` performs this read-only D-Bus corroboration and
   returns only active units whose systemd-owned cgroup contains the process's
-  reported cgroup path. It does not infer a Flatpak application ID or package
-  ownership. The catalog must still correlate the verified scope, deployment
-  metadata, mount namespace and executable ownership using authoritative
-  system state. The resolver re-collects and compares process evidence after
+  reported cgroup path. The installed-application resolver can now pass
+  these verified units into the trusted catalog through an explicit
+  `verified_systemd_units` argument; the default constructor supplies no
+  systemd resolver, while `new_with_systemd_resolver` enables the corroborated
+  path and fails closed if systemd lookup fails. The catalog still must
+  correlate the verified scope, parsed mountinfo records, deployment metadata,
+  mount namespace and executable ownership using authoritative system state.
+  A strict `parse_linux_mountinfo` parser validates the kernel record layout,
+  numeric mount identifiers, major/minor device numbers, absolute root and
+  mountpoint fields, and octal path escapes. Parsed mount data is descriptive
+  evidence only and does not establish Flatpak provenance. The resolver re-collects and compares process evidence after
   catalog lookup and rejects changes. This is kernel-derived evidence, never
   IPC input; it is not itself proof of Flatpak ownership.
   Procfs snapshots reduce attribution races but do not pin process lifetime;
@@ -368,7 +375,7 @@ Implementation order:
 
 1. Approve the manifest file format and installation contract.
 2. Define installer ownership and provenance rules for AureaOS RPM packages.
-3. Extend process evidence before adding Flatpak attribution. The Linux snapshot now includes bounded `/proc/PID/mountinfo` contents (64 KiB maximum) in addition to the mount-namespace inode; the trusted catalog must parse mount records and correlate the verified Flatpak deployment mount without trusting path strings alone.
+3. Extend process evidence before adding Flatpak attribution. The Linux snapshot now includes bounded `/proc/PID/mountinfo` contents (64 KiB maximum) in addition to the mount-namespace inode. A strict parser exposes mount records to the catalog, and the resolver can inject systemd-corroborated units; neither mount records nor unit names alone prove Flatpak provenance.
 4. Implement a read-only catalog adapter with bounded parsing and
    descriptor-based filesystem access.
 5. Connect the adapter to the authenticated Unix caller resolver and the
