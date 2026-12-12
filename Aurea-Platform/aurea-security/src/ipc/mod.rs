@@ -10,6 +10,6 @@ mod client;
 mod protocol;
 mod server;
 
-pub use broker::{ShieldBrokerError, ShieldBrokerPolicy, ShieldScanBroker};
+pub use broker::{BrokerEventRecorder, ShieldBrokerError, ShieldBrokerPolicy, ShieldScanBroker};
 pub use client::ShieldIpcClient;
 pub use server::ShieldIpcServer;
