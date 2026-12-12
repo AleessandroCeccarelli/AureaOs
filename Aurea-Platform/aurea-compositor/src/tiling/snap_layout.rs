@@ -60,7 +60,12 @@ impl SnapLayoutPreset {
                 let secondary = available.saturating_sub(primary);
                 vec![
                     TileRect::new(inner.x, inner.y, primary, inner.height)?,
-                    TileRect::new(inner.x.saturating_add(primary).saturating_add(gap), inner.y, secondary, inner.height)?,
+                    TileRect::new(
+                        inner.x.saturating_add(primary).saturating_add(gap),
+                        inner.y,
+                        secondary,
+                        inner.height,
+                    )?,
                 ]
             }
             Self::ThreeColumns => {
@@ -161,7 +166,9 @@ mod tests {
 
     #[test]
     fn weighted_two_column_layout_uses_a_two_to_one_split() {
-        let zones = SnapLayoutPreset::TwoColumnsPrimary.zones(output(), 8).unwrap();
+        let zones = SnapLayoutPreset::TwoColumnsPrimary
+            .zones(output(), 8)
+            .unwrap();
         assert_eq!(zones.len(), 2);
         assert!(zones[0].width > zones[1].width);
         assert_eq!(zones[0].height, zones[1].height);
@@ -178,7 +185,9 @@ mod tests {
 
     #[test]
     fn three_column_primary_layout_centers_the_wide_zone() {
-        let zones = SnapLayoutPreset::ThreeColumnsPrimary.zones(output(), 8).unwrap();
+        let zones = SnapLayoutPreset::ThreeColumnsPrimary
+            .zones(output(), 8)
+            .unwrap();
         assert_eq!(zones.len(), 3);
         assert!(zones[1].width > zones[0].width);
         assert_eq!(zones[0].width, zones[2].width);

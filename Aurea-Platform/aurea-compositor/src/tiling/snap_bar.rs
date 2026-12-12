@@ -38,7 +38,10 @@ impl SnapBarLayout {
         }
         let margin = margin.clamp(0, 64);
         let gap = gap.clamp(4, 24);
-        let width = output.width.saturating_sub(margin.saturating_mul(2)).min(900);
+        let width = output
+            .width
+            .saturating_sub(margin.saturating_mul(2))
+            .min(900);
         let height = 204.min(output.height.saturating_sub(margin));
         if width < 3 * 120 + 2 * gap || height < 184 {
             return None;
