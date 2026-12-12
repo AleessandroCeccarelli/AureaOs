@@ -116,6 +116,32 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
     segments
 }
 
+fn push_surface_rect(
+    elements: &mut Vec<TextureRenderElement<GlesTexture>>,
+    texture: &TextureBuffer<GlesTexture>,
+    rect: TileRect,
+    output_origin: (i32, i32),
+    alpha: f32,
+) {
+    if rect.width <= 0 || rect.height <= 0 {
+        return;
+    }
+    let location = (
+        f64::from(rect.x.saturating_sub(output_origin.0)),
+        f64::from(rect.y.saturating_sub(output_origin.1)),
+    );
+    let size: Size<i32, smithay::utils::Logical> =
+        (rect.width.max(1), rect.height.max(1)).into();
+    elements.push(TextureRenderElement::from_texture_buffer(
+        location,
+        texture,
+        Some(alpha.clamp(0.0, 1.0)),
+        None,
+        Some(size),
+        Kind::Unspecified,
+    ));
+}
+
 /// A tiny solid-color texture reused for every drag-preview rectangle.
 #[derive(Default)]
 pub struct GlesDragPreviewCache {
@@ -281,26 +307,6 @@ impl GlesDragPreviewCache {
 
         self.ensure_surface_texture(renderer, scene.context_menu_theme())?;
         let surface_texture = self.surface_texture.as_ref().expect("surface texture was prepared");
-        let mut append_surface_rect = |rect: TileRect, alpha: f32| {
-            if rect.width <= 0 || rect.height <= 0 {
-                return;
-            }
-            let location = (
-                f64::from(rect.x.saturating_sub(output_origin.0)),
-                f64::from(rect.y.saturating_sub(output_origin.1)),
-            );
-            let size: Size<i32, smithay::utils::Logical> =
-                (rect.width.max(1), rect.height.max(1)).into();
-            elements.push(TextureRenderElement::from_texture_buffer(
-                location,
-                surface_texture,
-                Some(alpha.clamp(0.0, 1.0)),
-                None,
-                Some(size),
-                Kind::Unspecified,
-            ));
-        };
-
         // Snap Bar cards share the drag-preview material and output transform.
         // Their entrance has its own full-range opacity: the compact edge-snap
         // preview intentionally uses a much lower steady-state alpha.
@@ -327,11 +333,11 @@ impl GlesDragPreviewCache {
                 bar.bounds.height,
             ) {
                 for segment in rounded_fill_segments(shadow, 18) {
-                    append_surface_rect(segment, bar_opacity * 0.16);
+                    push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * 0.16);
                 }
             }
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                append_surface_rect(segment, bar_opacity * 0.22);
+                push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * 0.22);
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
                 append_rect(segment, bar_opacity * 0.52);
@@ -346,13 +352,16 @@ impl GlesDragPreviewCache {
                     card.rect.height,
                 ) {
                     for segment in rounded_fill_segments(shadow, 12) {
-                        append_surface_rect(segment, bar_opacity * if active { 0.28 } else { 0.18 });
+                        push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * if active { 0.28 } else { 0.18 });
                     }
                 }
                 for segment in rounded_fill_segments(card.rect, 12) {
                     let selected_fill = 0.52 + 0.20 * selection_progress;
-                    append_surface_rect(
+                    push_surface_rect(
+                        &mut elements,
+                        surface_texture,
                         segment,
+                        output_origin,
                         bar_opacity * if active { selected_fill } else { 0.62 },
                     );
                 }
