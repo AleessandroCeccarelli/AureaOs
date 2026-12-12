@@ -142,7 +142,6 @@ pub(crate) struct DrmSurfaceRecovery {
 
 /// Exclusive handoff of an idle native surface to Smithay's DrmCompositor.
 pub(crate) struct DrmSurfaceTransfer {
-    pub(crate) output_id: OutputId,
     pub(crate) connector: connector::Handle,
     pub(crate) native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
