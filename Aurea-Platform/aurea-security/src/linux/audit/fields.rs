@@ -32,7 +32,6 @@ impl AuditNumericFields {
     pub const fn effective_gid(self) -> Option<u32> { self.effective_gid }
     pub const fn audit_uid(self) -> Option<u32> { self.audit_uid }
     pub const fn syscall(self) -> Option<u32> { self.syscall }
-}
 
     /// Merge fields from sibling SYSCALL records only when overlapping values
     /// agree. Missing values may be filled by another record.
