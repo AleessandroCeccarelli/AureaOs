@@ -92,8 +92,7 @@ impl SystemdShieldRuntime {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
                 ["daily", "main", "bytecode"].iter().any(|database| {
-                    name.starts_with(database)
-                        && (name.ends_with(".cvd") || name.ends_with(".cld"))
+                    name.starts_with(database) && (name.ends_with(".cvd") || name.ends_with(".cld"))
                 })
             })
     }
@@ -193,16 +192,21 @@ impl ShieldRuntime for SystemdShieldRuntime {
         }
 
         self.start_and_verify(CLAMD_UNIT).map_err(|_| {
-            self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable);
+            self.observe_health(
+                ShieldDependency::Scanner,
+                ShieldDependencyHealth::Unavailable,
+            );
             ShieldProtectionDegradation::ScannerUnavailable
         })?;
         match self.clamd.ping() {
-            Ok(()) => self.observe_health(
-                ShieldDependency::Scanner,
-                ShieldDependencyHealth::Healthy,
-            ),
+            Ok(()) => {
+                self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Healthy)
+            }
             Err(_) => {
-                self.observe_health(ShieldDependency::Scanner, ShieldDependencyHealth::Unavailable);
+                self.observe_health(
+                    ShieldDependency::Scanner,
+                    ShieldDependencyHealth::Unavailable,
+                );
                 return Err(ShieldProtectionDegradation::ScannerUnavailable);
             }
         }
