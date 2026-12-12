@@ -62,11 +62,18 @@ pub enum ShieldBrokerError {
     InvalidRequestIdentifier,
 }
 
+/// Trusted sink for broker authorization denials.
+pub trait BrokerEventRecorder: Send + Sync {
+    fn record_authorization_denial(&self) -> io::Result<()>;
+}
+
 /// Trusted broker facade shared by bounded IPC connection workers.
 pub struct ShieldScanBroker {
     registry: Arc<ScanObjectRegistry>,
     coordinator: Arc<ScanCoordinator>,
     policy: ShieldBrokerPolicy,
+    event_recorder: Option<Arc<dyn BrokerEventRecorder>>,
+    audit_recording_healthy: std::sync::atomic::AtomicBool,
 }
 
 impl ShieldScanBroker {
@@ -79,14 +86,49 @@ impl ShieldScanBroker {
             registry,
             coordinator,
             policy,
+            event_recorder: None,
+            audit_recording_healthy: std::sync::atomic::AtomicBool::new(true),
+        }
+    }
+
+    /// Creates a broker that durably records authorization denials.
+    pub fn new_with_event_recorder(
+        registry: Arc<ScanObjectRegistry>,
+        coordinator: Arc<ScanCoordinator>,
+        policy: ShieldBrokerPolicy,
+        event_recorder: Arc<dyn BrokerEventRecorder>,
+    ) -> Self {
+        Self {
+            registry,
+            coordinator,
+            policy,
+            event_recorder: Some(event_recorder),
+            audit_recording_healthy: std::sync::atomic::AtomicBool::new(true),
+        }
+    }
+
+    /// None means no recorder was configured; false means a denial could not
+    /// be durably recorded during this broker lifetime.
+    pub fn audit_recording_healthy(&self) -> Option<bool> {
+        self.event_recorder.as_ref().map(|_| {
+            self.audit_recording_healthy.load(std::sync::atomic::Ordering::Acquire)
+        })
+    }
+
+    fn record_denial(&self) {
+        if let Some(recorder) = &self.event_recorder
+            && recorder.record_authorization_denial().is_err()
+        {
+            self.audit_recording_healthy.store(false, std::sync::atomic::Ordering::Release);
         }
     }
 
     /// Applies peer-level authorization before any descriptor is accepted.
     pub fn authorize_peer(&self, peer: ScanPeerIdentity) -> Result<(), ShieldBrokerError> {
-        self.coordinator
-            .authorize_peer(peer)
-            .map_err(ShieldBrokerError::Unauthorized)
+        self.coordinator.authorize_peer(peer).map_err(|error| {
+            self.record_denial();
+            ShieldBrokerError::Unauthorized(error)
+        })
     }
 
     /// Stores a read-only regular-file descriptor against kernel peer identity.
@@ -120,9 +162,12 @@ impl ShieldScanBroker {
             work_class_for_trigger(command.trigger),
             self.policy.budget,
         );
-        self.coordinator
-            .submit(peer, request)
-            .map_err(ShieldBrokerError::Submission)
+        self.coordinator.submit(peer, request).map_err(|error| {
+            if matches!(error, ScanSubmissionError::Unauthorized(_)) {
+                self.record_denial();
+            }
+            ShieldBrokerError::Submission(error)
+        })
     }
 
     /// A peer may revoke only handles registered by its own kernel identity.
