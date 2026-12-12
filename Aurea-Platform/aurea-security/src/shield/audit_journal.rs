@@ -32,7 +32,7 @@ const MAX_ARCHIVE_BYTES: u64 = 512 * 1024;
 const MAX_RETAINED_EVENTS: u64 = 1_024;
 const METADATA_BYTES: usize = 13;
 const FIXED_RECORD_BYTES: usize = 63;
-const EVENT_KEY_BYTES: usize = 26;
+const EVENT_KEY_BYTES: usize = 10;
 
 /// Errors returned by the durable Shield audit journal.
 #[derive(Debug)]
@@ -175,7 +175,8 @@ impl ShieldAuditJournal {
 fn event_key(sequence: u64) -> [u8; EVENT_KEY_BYTES] {
     let mut key = [0_u8; EVENT_KEY_BYTES];
     key[..6].copy_from_slice(EVENT_KEY_PREFIX);
-    let digits = format!("{sequence:020}");
+    let slot = sequence % MAX_RETAINED_EVENTS;
+    let digits = format!("{slot:04}");
     key[6..].copy_from_slice(digits.as_bytes());
     key
 }
