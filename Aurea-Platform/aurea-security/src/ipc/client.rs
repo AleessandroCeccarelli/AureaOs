@@ -44,9 +44,12 @@ impl ShieldIpcClient {
         Ok(stream)
     }
 
-    fn register(&self, file: BorrowedFd<'_>) -> io::Result<ScanObjectHandle> {
-        let mut stream = self.connect()?;
-        send_frame(&mut stream, BrokerOperation::RegisterObject, &[])?;
+    fn register(
+        &self,
+        stream: &mut UnixStream,
+        file: BorrowedFd<'_>,
+    ) -> io::Result<ScanObjectHandle> {
+        send_frame(stream, BrokerOperation::RegisterObject, &[])?;
         let fds = [file.as_raw_fd()];
         let ancillary = [ControlMessage::ScmRights(&fds)];
         let iov = [IoSlice::new(FD_MARKER)];
@@ -64,7 +67,7 @@ impl ShieldIpcClient {
                 "descriptor marker not sent",
             ));
         }
-        let response = read_response(&mut stream)?;
+        let response = read_response(stream)?;
         decode_handle_payload(&response).map_err(|_| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -75,28 +78,27 @@ impl ShieldIpcClient {
 
     fn scan(
         &self,
+        stream: &mut UnixStream,
         object: ScanObjectHandle,
         trigger: ScanTrigger,
         work_class: ScanWorkClass,
     ) -> io::Result<ShieldScanOutcome> {
-        let mut stream = self.connect()?;
         let command = ScanObjectCommand {
             object,
             trigger,
             work_class,
         };
-        send_frame(&mut stream, BrokerOperation::ScanObject, &command.encode())?;
-        decode_verdict(&read_response(&mut stream)?)
+        send_frame(stream, BrokerOperation::ScanObject, &command.encode())?;
+        decode_verdict(&read_response(stream)?)
     }
 
-    fn revoke(&self, object: ScanObjectHandle) -> io::Result<()> {
-        let mut stream = self.connect()?;
+    fn revoke(&self, stream: &mut UnixStream, object: ScanObjectHandle) -> io::Result<()> {
         send_frame(
-            &mut stream,
+            stream,
             BrokerOperation::RevokeObject,
             object.as_bytes(),
         )?;
-        let response = read_response(&mut stream)?;
+        let response = read_response(stream)?;
         match response.as_slice() {
             [1] => Ok(()),
             [0] => Err(io::Error::new(
@@ -118,9 +120,13 @@ impl ShieldScanService for ShieldIpcClient {
         trigger: ScanTrigger,
         work_class: ScanWorkClass,
     ) -> io::Result<ShieldScanOutcome> {
-        let object = self.register(file)?;
-        let outcome = self.scan(object, trigger, work_class);
-        let cleanup = self.revoke(object);
+        // Keep registration, scan and explicit revocation on one authenticated
+        // connection. If the client disappears, server teardown also reclaims
+        // every remaining object associated with this exact peer identity.
+        let mut stream = self.connect()?;
+        let object = self.register(&mut stream, file)?;
+        let outcome = self.scan(&mut stream, object, trigger, work_class);
+        let cleanup = self.revoke(&mut stream, object);
         match (outcome, cleanup) {
             (Err(error), _) => Err(error),
             (Ok(_), Err(error)) => Err(error),
