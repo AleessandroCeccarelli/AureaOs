@@ -43,6 +43,10 @@ use super::session_events::register_session_events;
 ///
 /// This function owns the complete startup sequence. The returned event loop
 /// and state are transferred to `WaylandServer` for runtime execution.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The startup composition root explicitly receives each independently owned service, event receiver and optional DRM resource; grouping these would obscure lifecycle ownership and cfg-specific dependencies."
+)]
 pub(super) fn build(
     socket_name: &str,
     #[cfg(feature = "drm")] drm_session: Option<DrmSession>,
