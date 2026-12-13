@@ -35,6 +35,7 @@ pub struct GlesWindowChromeCache {
     active_scheme: Option<ColorScheme>,
     minimize: Option<TextureBuffer<GlesTexture>>,
     maximize: Option<TextureBuffer<GlesTexture>>,
+    restore: Option<TextureBuffer<GlesTexture>>,
     close: Option<TextureBuffer<GlesTexture>>,
     titles: HashMap<String, TextureBuffer<GlesTexture>>,
 }
@@ -62,10 +63,29 @@ impl GlesWindowChromeCache {
                     put(18, y);
                 }
             }
-            _ => {
+            2 => {
                 for i in 6..18 {
                     put(i, i);
                     put(23 - i, i);
+                }
+            }
+            _ => {
+                // Two offset outlines communicate the Restore action.
+                for x in 7..18 {
+                    put(x, 6);
+                    put(x, 16);
+                }
+                for y in 6..17 {
+                    put(7, y);
+                    put(17, y);
+                }
+                for x in 10..21 {
+                    put(x, 9);
+                    put(x, 19);
+                }
+                for y in 9..20 {
+                    put(10, y);
+                    put(20, y);
                 }
             }
         }
@@ -78,6 +98,7 @@ impl GlesWindowChromeCache {
             self.border = None;
             self.minimize = None;
             self.maximize = None;
+            self.restore = None;
             self.close = None;
             self.titles.clear();
             self.active_scheme = Some(scheme);
@@ -129,6 +150,7 @@ impl GlesWindowChromeCache {
         for (slot, kind) in [
             (&mut self.minimize, 0),
             (&mut self.maximize, 1),
+            (&mut self.restore, 3),
             (&mut self.close, 2),
         ] {
             if slot.is_none() {
@@ -186,7 +208,6 @@ impl GlesWindowChromeCache {
         let icons = [
             self.close.as_ref().expect("close icon prepared"),
             self.minimize.as_ref().expect("minimize icon prepared"),
-            self.maximize.as_ref().expect("maximize icon prepared"),
         ];
         let mut elements = Vec::with_capacity(scene.window_chrome().len() * 5);
         for window in scene.window_chrome() {
@@ -275,6 +296,21 @@ impl GlesWindowChromeCache {
                     Kind::Unspecified,
                 ));
             }
+            let maximize_icon = if window.maximized {
+                self.restore.as_ref().expect("restore icon prepared")
+            } else {
+                self.maximize.as_ref().expect("maximize icon prepared")
+            };
+            let maximize_left = button_width * 2 + (button_width - 24) / 2;
+            let icon_top = (height - 24) / 2;
+            elements.push(TextureRenderElement::from_texture_buffer(
+                (f64::from(x + maximize_left), f64::from(y + icon_top)),
+                maximize_icon,
+                Some(1.0),
+                None,
+                Some((24, 24).into()),
+                Kind::Unspecified,
+            ));
         }
         Ok(elements)
     }
@@ -286,6 +322,7 @@ impl GlesWindowChromeCache {
         self.active_scheme = None;
         self.minimize = None;
         self.maximize = None;
+        self.restore = None;
         self.close = None;
         self.titles.clear();
     }
