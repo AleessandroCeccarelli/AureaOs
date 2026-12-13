@@ -174,9 +174,11 @@ impl<'a> RenderScene<'a> {
         // toplevels bottom-to-top, while Smithay's surface-tree renderer already
         // emits each tree from the nearest surface to the deepest subsurface.
         for toplevel in self.toplevels.iter().rev() {
+            let visual_location = toplevel.transition.map(|frame| frame.bounds).map_or(toplevel.location, |bounds| Point::from((bounds.x.round() as i32, bounds.y.round() as i32)));
+            let opacity = toplevel.transition.map_or(1.0, |frame| frame.opacity.clamp(0.0, 1.0));
             let location: Point<i32, Physical> = Point::<f64, Logical>::from((
-                f64::from(toplevel.location.x) - f64::from(output_origin.0),
-                f64::from(toplevel.location.y) - f64::from(output_origin.1),
+                f64::from(visual_location.x) - f64::from(output_origin.0),
+                f64::from(visual_location.y) - f64::from(output_origin.1),
             ))
             .to_physical(scale)
             .to_i32_round()
@@ -201,7 +203,7 @@ impl<'a> RenderScene<'a> {
                     popup.wl_surface(),
                     popup_location,
                     scale,
-                    1.0,
+                    opacity,
                     Kind::Unspecified,
                 ));
             }
@@ -211,7 +213,7 @@ impl<'a> RenderScene<'a> {
                 root,
                 location,
                 scale,
-                1.0,
+                opacity,
                 Kind::Unspecified,
             ));
         }
