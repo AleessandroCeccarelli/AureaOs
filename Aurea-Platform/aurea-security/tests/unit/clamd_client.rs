@@ -165,7 +165,7 @@ fn upload_write_observes_cancellation_before_sending() {
 fn upload_deadline_expires_when_peer_stops_consuming_partial_stream() {
     let path =
         std::env::temp_dir().join(format!("aurea-clamd-stalled-upload-{}", std::process::id()));
-    let mut file = File::create(&path).expect("create upload fixture");
+    let file = File::create(&path).expect("create upload fixture");
     file.set_len(16 * 1024 * 1024).expect("size upload fixture");
     let file = File::open(&path).expect("open upload fixture");
     let (mut writer, _reader) = UnixStream::pair().expect("socket pair");
