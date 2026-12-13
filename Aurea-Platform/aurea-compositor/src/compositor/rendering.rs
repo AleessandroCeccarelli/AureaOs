@@ -141,7 +141,10 @@ impl AureaCompositor {
 
     /// Builds a snapshot of the currently mapped surfaces and pointer image.
     pub fn render_scene(&self) -> RenderScene<'_> {
-        let focused_window = self.window_manager.active_workspace_surface();
+        let focused_window = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus());
         let dock_snapshot = self
             .window_manager
             .dock_window_snapshots(focused_window.as_ref());
