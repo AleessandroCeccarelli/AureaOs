@@ -51,7 +51,7 @@ impl ServiceOverflow {
             groups
                 .overflow
                 .iter()
-                .any(|service| service.id == *id)
+                .any(|service| service.id.as_str() == *id)
         });
         let changed = self.focused_service_id.as_deref() != next;
         self.focused_service_id = next.map(str::to_owned);
