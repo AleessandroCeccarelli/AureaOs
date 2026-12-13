@@ -37,8 +37,9 @@ pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
 pub use service_overflow::ServiceOverflow;
 pub use system_status::{
-    AudioStatus, BluetoothStatus, ConnectedDevice, NetworkStatus, SystemService,
-    SystemServiceGroups, SystemServiceKind, SystemStatus,
+    AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, EthernetLinkSpeed,
+    NetworkStatus, SystemService, SystemServiceGroups, SystemServiceKind, SystemStatus,
+    WirelessSignalLevel,
 };
 pub use zones::{DockZoneGeometry, DockZoneRect};
 pub use window_previews::{
