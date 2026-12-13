@@ -89,6 +89,7 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/aureaos/human-interfaces/icons/generated/trash \
     usr/share/aureaos/human-interfaces/icons/generated/launcher \
     usr/share/aureaos/human-interfaces/symbols/generated/settings \
+    usr/share/aureaos/human-interfaces/symbols/generated/fluent-ui \
     usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions \
     usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher \
     usr/share/aureaos/source-snapshot.txt \
@@ -115,6 +116,17 @@ SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -d "$SOURCE_ROOT/docs/architecture" ]] || fail "AureaOS architecture documentation is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-security/tests/unit/clamd_client.rs" ]] || fail "Aurea Shield external test suite is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-compositor/tests/unit/drm_modeset.rs" ]] || fail "AureaOS compositor external test suite is missing from the Live image"
+
+# The compositor preloads semantic Fluent symbols for context menus and
+# desktop commands. Ensure the Fedora image includes the complete generated set.
+FLUENT_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/symbols/generated/fluent-ui"
+[[ -d "$FLUENT_ROOT" ]] || fail "generated Fluent runtime symbol directory is missing"
+FLUENT_ASSET_COUNT="$(find "$FLUENT_ROOT" -maxdepth 1 -type f -name '*.rgba' | wc -l)"
+[[ "$FLUENT_ASSET_COUNT" -gt 0 ]] || fail "no generated Fluent runtime symbols are installed"
+for required in ic_fluent_document_new_24_regular-light-24.rgba ic_fluent_folder_open_24_regular-light-24.rgba; do
+    [[ -s "$FLUENT_ROOT/$required" ]] || fail "required Fluent desktop symbol is missing: $required"
+    [[ "$(stat -c '%s' "$FLUENT_ROOT/$required")" == 2304 ]] || fail "required Fluent desktop symbol has an invalid RGBA8 length: $required"
+done
 
 # Validate every generated runtime artwork family consumed by the current
 # Launcher and Settings surfaces, not only the launcher mark and desktop icons.
