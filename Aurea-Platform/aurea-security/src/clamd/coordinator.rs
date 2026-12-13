@@ -673,4 +673,3 @@ mod scheduler_tests {
         );
     }
 }
-

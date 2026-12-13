@@ -17,8 +17,9 @@ use std::{
     os::unix::net::UnixListener,
     path::PathBuf,
     sync::{
-        mpsc, Arc,
+        Arc,
         atomic::{AtomicBool, Ordering},
+        mpsc,
     },
     thread,
     time::Duration,
@@ -375,8 +376,7 @@ fn drain_timeout_keeps_admission_closed_until_active_scan_finishes() {
     let broker_path = unique_path("drain-timeout-broker.sock");
     let (accepted_tx, accepted_rx) = mpsc::channel();
     let (release_tx, release_rx) = mpsc::channel();
-    let clamd_worker =
-        fake_clamd_wait_for_release(&clamd_path, accepted_tx, release_rx);
+    let clamd_worker = fake_clamd_wait_for_release(&clamd_path, accepted_tx, release_rx);
     // SAFETY: geteuid has no preconditions and does not dereference pointers.
     let current_uid = unsafe { nix::libc::geteuid() };
     let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
@@ -408,7 +408,10 @@ fn drain_timeout_keeps_admission_closed_until_active_scan_finishes() {
     );
 
     release_tx.send(()).expect("release fake ClamD");
-    assert_eq!(scan_worker.join().expect("scan client thread"), ShieldScanOutcome::Clean);
+    assert_eq!(
+        scan_worker.join().expect("scan client thread"),
+        ShieldScanOutcome::Clean
+    );
     assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
     assert_eq!(registry.len().expect("registry drained"), 0);
     assert!(coordinator.resume_admission());

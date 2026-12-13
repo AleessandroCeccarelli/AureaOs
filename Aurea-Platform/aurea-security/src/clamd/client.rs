@@ -464,7 +464,9 @@ mod tests {
     #[test]
     fn read_reply_rejects_eof_without_protocol_terminator() {
         let (mut reader, mut writer) = UnixStream::pair().expect("socket pair");
-        writer.write_all(b"stream: OK").expect("write truncated reply");
+        writer
+            .write_all(b"stream: OK")
+            .expect("write truncated reply");
         drop(writer);
 
         let error = read_reply(
@@ -575,16 +577,12 @@ mod tests {
         );
     }
 
-
     #[test]
     fn upload_deadline_expires_when_peer_stops_consuming_partial_stream() {
-        let path = std::env::temp_dir().join(format!(
-            "aurea-clamd-stalled-upload-{}",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("aurea-clamd-stalled-upload-{}", std::process::id()));
         let mut file = File::create(&path).expect("create upload fixture");
-        file.set_len(16 * 1024 * 1024)
-            .expect("size upload fixture");
+        file.set_len(16 * 1024 * 1024).expect("size upload fixture");
         let file = File::open(&path).expect("open upload fixture");
         let (mut writer, _reader) = UnixStream::pair().expect("socket pair");
 
@@ -603,13 +601,10 @@ mod tests {
         std::fs::remove_file(path).expect("remove upload fixture");
     }
 
-
     #[test]
     fn metadata_identity_changes_when_scanned_file_is_modified() {
-        let path = std::env::temp_dir().join(format!(
-            "aurea-clamd-mutated-object-{}",
-            std::process::id()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("aurea-clamd-mutated-object-{}", std::process::id()));
         std::fs::write(&path, b"before").expect("create object fixture");
         let file = File::open(&path).expect("open object fixture");
         let before = metadata_identity(&fstat(file.as_fd()).expect("initial metadata"));
@@ -625,5 +620,4 @@ mod tests {
         drop(file);
         std::fs::remove_file(path).expect("remove object fixture");
     }
-
 }
