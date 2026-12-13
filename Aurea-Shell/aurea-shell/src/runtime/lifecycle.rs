@@ -66,20 +66,7 @@ impl ShellRuntime {
             while let Ok(interaction) = interactions.try_recv() {
                 self.handle_desktop_interaction(interaction);
             }
-            let settings_section = match self.desktop.settings.category() {
-                crate::desktop::SettingsCategory::General => aurea_desktop_api::desktop_interaction::SettingsSection::General,
-                crate::desktop::SettingsCategory::Appearance => aurea_desktop_api::desktop_interaction::SettingsSection::Appearance,
-                crate::desktop::SettingsCategory::DisplayVideo => aurea_desktop_api::desktop_interaction::SettingsSection::DisplayVideo,
-                crate::desktop::SettingsCategory::Network => aurea_desktop_api::desktop_interaction::SettingsSection::Network,
-                crate::desktop::SettingsCategory::BluetoothDevices => aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices,
-                crate::desktop::SettingsCategory::Sound => aurea_desktop_api::desktop_interaction::SettingsSection::Sound,
-                crate::desktop::SettingsCategory::Power => aurea_desktop_api::desktop_interaction::SettingsSection::Power,
-                crate::desktop::SettingsCategory::KeyboardMouseTouchpad => aurea_desktop_api::desktop_interaction::SettingsSection::KeyboardMouseTouchpad,
-                crate::desktop::SettingsCategory::WindowManagement => aurea_desktop_api::desktop_interaction::SettingsSection::WindowManagement,
-                crate::desktop::SettingsCategory::PrivacySecurity => aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity,
-                crate::desktop::SettingsCategory::Accessibility => aurea_desktop_api::desktop_interaction::SettingsSection::Accessibility,
-                crate::desktop::SettingsCategory::About => aurea_desktop_api::desktop_interaction::SettingsSection::About,
-            };
+            let settings_section = self.desktop.settings.category().api_section();
             interactions.set_settings_section(settings_section);
             self.poll_network_status();
             self.sync_dock_windows();
