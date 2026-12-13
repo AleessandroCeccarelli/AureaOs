@@ -14,7 +14,7 @@
 //! protocol/window integration; AureaOS owns the visual system and rendering.
 
 /// Stable desktop application identifier used by the native Wayland toplevel.
-pub const APPLICATION_ID: &str = "it.aureaos.Terminal";
+pub const APPLICATION_ID: &str = "org.aureaos.Terminal";
 
 /// Initial logical window width in surface-independent UI units.
 pub const DEFAULT_WINDOW_WIDTH: u32 = 960;
