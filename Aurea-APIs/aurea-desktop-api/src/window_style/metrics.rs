@@ -4,8 +4,6 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Canonical logical window geometry.
-/// Canonical logical window geometry.
-pub mod metrics {
     /// Standard system caption height.
     pub const CAPTION_HEIGHT: f64 = 36.0;
     /// Radius for ordinary AureaOS top-level windows.
@@ -20,4 +18,3 @@ pub mod metrics {
     pub const FOCUS_CORNER_RADIUS: f64 = 10.0;
     /// Standard resize hit region, including invisible edge affordance.
     pub const RESIZE_HIT_WIDTH: f64 = 6.0;
-}
