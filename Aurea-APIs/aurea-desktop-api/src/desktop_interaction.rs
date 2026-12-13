@@ -577,6 +577,7 @@ pub struct DesktopInteractionSender {
     context_menu_open: std::sync::Arc<std::sync::atomic::AtomicBool>,
     context_menu_position: std::sync::Arc<std::sync::RwLock<Option<DesktopPosition>>>,
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
+    settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
@@ -631,6 +632,14 @@ impl DesktopInteractionSender {
     /// Returns the shared desktop selection projection.
     pub fn selection_controller(&self) -> DesktopSelectionController {
         self.selection.clone()
+    }
+
+    /// Returns the currently selected Settings section for compositor rendering.
+    pub fn settings_section(&self) -> SettingsSection {
+        *self
+            .settings_section
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Opens the unified System Settings surface at a requested section.
@@ -735,7 +744,11 @@ impl DesktopInteractionSender {
                     self.context_menu_open
                         .store(false, std::sync::atomic::Ordering::Release);
                 }
-                DesktopInteraction::OpenSettingsSection { .. } => {
+                DesktopInteraction::OpenSettingsSection { section } => {
+                    *self
+                        .settings_section
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = section;
                     *self
                         .active_panel
                         .write()
@@ -901,6 +914,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let context_menu_open = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let context_menu_position = std::sync::Arc::new(std::sync::RwLock::new(None));
     let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
+    let settings_section = std::sync::Arc::new(std::sync::RwLock::new(SettingsSection::General));
     let power_confirmation = PowerConfirmationController::default();
     let locale_preference = LocalePreferenceController::default();
     let active_locale = ActiveLocaleController::default();
@@ -914,6 +928,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             context_menu_open: context_menu_open.clone(),
             context_menu_position: context_menu_position.clone(),
             active_panel: active_panel.clone(),
+            settings_section: settings_section.clone(),
             power_confirmation: power_confirmation.clone(),
             locale_preference: locale_preference.clone(),
             active_locale: active_locale.clone(),
