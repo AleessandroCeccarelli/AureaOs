@@ -63,7 +63,9 @@ impl DockLayout {
         let surface_y = height - appearance.bottom_inset - appearance.surface_height;
         let mark_size = appearance.launcher_mark_height;
         let mark_y = surface_y - appearance.launcher_mark_overhang;
-        let mark_x = (width - mark_size) / 2.0;
+        // The launcher mark is anchored to the left side; it is not centered
+        // and must remain independent from the running-applications viewport.
+        let mark_x = 18.0_f32;
         if mark_x < 0.0 || mark_size + mark_x > width || mark_y < 0.0 || mark_y + mark_size > height
         {
             return None;
@@ -138,7 +140,8 @@ mod tests {
         assert_eq!(mark.y + mark.height - (surface.y + surface.height), 10.0);
         assert!(mark.y >= 0.0);
         assert!(mark.y + mark.height <= 1080.0);
-        assert_eq!(mark.x + mark.width / 2.0, surface.width / 2.0);
+        assert_eq!(mark.x, 18.0);
+        assert!(mark.x + mark.width < layout.system_status().x);
         let status = layout.system_status();
         assert_eq!(status.y, surface.y);
         assert_eq!(status.height, surface.height);
