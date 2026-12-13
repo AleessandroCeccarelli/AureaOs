@@ -366,7 +366,7 @@ fn fake_clamd_wait_for_release(
         release
             .recv_timeout(Duration::from_secs(5))
             .expect("test releases ClamD response");
-        stream.write_all(b"stream: OK\0").expect("clean verdict");
+        let _ = stream.write_all(b"stream: OK\0");
     })
 }
 
@@ -476,3 +476,53 @@ fn eight_concurrent_clients_drain_through_four_workers_without_losing_handles() 
     std::fs::remove_file(object_path).expect("remove sample");
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
+
+
+#[test]
+fn ipc_shutdown_interrupts_active_scan_and_reclaims_connection_handles() {
+    let clamd_path = unique_path("shutdown-active-clamd.sock");
+    let broker_path = unique_path("shutdown-active-broker.sock");
+    let (accepted_tx, accepted_rx) = mpsc::channel();
+    let (release_tx, release_rx) = mpsc::channel();
+    let clamd_worker = fake_clamd_wait_for_release(&clamd_path, accepted_tx, release_rx);
+    // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let current_uid = unsafe { nix::libc::geteuid() };
+    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
+    let (shutdown, broker_worker) = serve(server);
+    let (object_path, object) = test_object();
+    let client_path = broker_path.clone();
+
+    let scan_worker = thread::spawn(move || {
+        ShieldIpcClient::with_socket_path(&client_path)
+            .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest)
+    });
+
+    accepted_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("ClamD received the active scan");
+
+    shutdown.store(true, Ordering::Release);
+    broker_worker
+        .join()
+        .expect("IPC server shuts down after interrupting active connections");
+    release_tx.send(()).expect("release fake ClamD worker");
+
+    assert!(
+        scan_worker.join().expect("scan client thread").is_err(),
+        "a connection interrupted by service shutdown must not return a clean verdict"
+    );
+    clamd_worker.join().expect("fake ClamD thread");
+    assert!(
+        coordinator.pause_and_drain(Duration::from_secs(2)),
+        "shutdown must leave no active coordinator jobs"
+    );
+    assert_eq!(
+        registry.len().expect("registry after IPC shutdown"),
+        0,
+        "all descriptors owned by interrupted sessions must be revoked"
+    );
+
+    std::fs::remove_file(object_path).expect("remove sample");
+    std::fs::remove_file(clamd_path).expect("remove ClamD socket");
+}
+
