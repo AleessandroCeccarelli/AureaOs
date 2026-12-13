@@ -89,9 +89,9 @@ impl From<io::Error> for ClamdClientError {
 /// Kernel-authenticated identity of the peer on the trusted local IPC channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanPeerIdentity {
-    pub(crate) pid: i32,
-    pub(crate) uid: u32,
-    pub(crate) gid: u32,
+    pid: i32,
+    uid: u32,
+    gid: u32,
 }
 
 impl ScanPeerIdentity {
@@ -463,3 +463,7 @@ fn incomplete_result(request: &ScanRequest, reason: ScanIncompleteReason) -> Sca
 #[cfg(test)]
 #[path = "../../tests/unit/clamd_client.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "../../tests/unit/clamd_client_support.rs"]
+pub(crate) mod test_support;
