@@ -661,6 +661,33 @@ mod scheduler_tests {
         );
     }
 
+
+    #[test]
+    fn scheduler_rotates_between_processes_instead_of_draining_one_queue() {
+        let scheduler = ScanScheduler::new(4);
+        let process_a = ScanPeerIdentity::for_test(1001, 1000, 1000);
+        let process_b = ScanPeerIdentity::for_test(1002, 1000, 1000);
+
+        assert!(scheduler.enqueue(job(1, process_a)).is_ok());
+        assert!(scheduler.enqueue(job(2, process_a)).is_ok());
+        assert!(scheduler.enqueue(job(3, process_b)).is_ok());
+
+        let first = scheduler.dequeue().expect("first process A job");
+        let second = scheduler.dequeue().expect("process B gets a turn");
+        let third = scheduler.dequeue().expect("remaining process A job");
+
+        assert_eq!(first.request.request_id().as_bytes()[0], 1);
+        assert_eq!(
+            second.request.request_id().as_bytes()[0],
+            3,
+            "a second process must receive service before A drains its backlog"
+        );
+        assert_eq!(third.request.request_id().as_bytes()[0], 2);
+
+        scheduler.stop();
+        assert!(scheduler.dequeue().is_none());
+    }
+
     #[test]
     fn scheduler_does_not_accept_new_jobs_after_stop() {
         let scheduler = ScanScheduler::new(1);
