@@ -70,6 +70,7 @@ fn run_with_shutdown_handler(
         AppearanceSnapshot::default().apply_accessibility(&accessibility.snapshot()),
     );
     let dock_presentation = DockPresentationController::new();
+    let dock_windows = aurea_desktop_api::desktop::DockWindowsController::default();
     let tiling_settings = TilingSettingsController::default();
     let (touchpad_settings, touchpad_receiver) = touchpad_settings_channel();
     let (pointer_settings, pointer_receiver) = pointer_settings_channel();
@@ -85,6 +86,7 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
+    runtime.attach_dock_windows_controller(dock_windows.clone());
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
         Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
@@ -120,6 +122,7 @@ fn run_with_shutdown_handler(
         let mut compositor = compositor_factory.create(CompositorCreateInfo {
             display_color,
             dock_presentation,
+            dock_windows,
             interactions: interaction_sender,
             touchpad_settings: touchpad_receiver,
             pointer_settings: pointer_receiver,
