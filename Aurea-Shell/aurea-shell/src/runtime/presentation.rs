@@ -46,8 +46,10 @@ impl ShellRuntime {
     pub fn connect_accessibility_provider(
         &mut self,
         provider: &dyn aurea_desktop_api::accessibility::AccessibilityProvider,
+        appearance: aurea_desktop_api::appearance::AppearanceController,
     ) {
         self.accessibility_updates = Some(provider.subscribe());
+        self.appearance_controller = Some(appearance);
         self.poll_accessibility_updates();
     }
 
@@ -66,6 +68,10 @@ impl ShellRuntime {
 
         let motion_changed = self.set_reduced_motion(snapshot.reduce_motion);
         let transparency_changed = self.set_reduced_transparency(snapshot.reduce_transparency);
+        if let Some(appearance) = &self.appearance_controller {
+            let current = appearance.snapshot();
+            let _ = appearance.publish(current.apply_accessibility(&snapshot));
+        }
         motion_changed || transparency_changed
     }
 
