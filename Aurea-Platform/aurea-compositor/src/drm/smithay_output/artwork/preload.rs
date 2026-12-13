@@ -89,6 +89,7 @@ impl SmithayDrmOutput {
                 SymbolName::BluetoothSearching,
                 SymbolName::Clock,
                 SymbolName::NetworkWireless,
+                SymbolName::NetworkCheck,
                 SymbolName::AudioVolume,
                 SymbolName::AudioVolumeMute,
                 SymbolName::DocumentNew,
