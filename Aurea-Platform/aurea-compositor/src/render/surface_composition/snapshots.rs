@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Ordered SHM and DMA-BUF surface snapshot collection.
+//! Focused surface-composition operations.
 
 use std::collections::HashMap;
 use super::super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_snapshots};
@@ -11,6 +11,10 @@ use super::super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
+
+    /// Returns full identities for every surface in every mapped surface tree.
+    ///
+    /// Unlike shm_snapshots, this includes surfaces that currently have no
     /// attached SHM buffer and therefore cannot produce a render snapshot.
     pub fn surface_ids(&self) -> Vec<smithay::reexports::wayland_server::backend::ObjectId> {
         let mut surface_ids = Vec::new();
@@ -29,11 +33,11 @@ impl<'a> RenderScene<'a> {
         surface_ids
     }
 
+
     /// Returns owned SHM snapshots for every mapped surface in tree render order.
     ///
     /// Cursor snapshots are appended last so the GLES scene adapter draws them
     /// above application windows. Output clipping naturally handles monitors
-
     /// that do not intersect the cursor rectangle.
     pub fn shm_snapshots(&self) -> Vec<SurfaceTreeSnapshot> {
         let mut snapshots = Vec::new();
@@ -66,8 +70,8 @@ impl<'a> RenderScene<'a> {
     /// Returns retained DMA-BUF snapshots in the same order as SHM surfaces.
     ///
     /// This is the renderer-facing acquisition boundary. The active GLES importer
-
     /// must validate device-specific format/modifier support before use.
+
     #[cfg(feature = "drm")]
     pub fn dmabuf_snapshots(&self) -> Vec<surface_tree::SurfaceTreeDmabufSnapshot> {
         let mut snapshots = Vec::new();
@@ -104,8 +108,8 @@ impl<'a> RenderScene<'a> {
     ///
     /// The renderer must consume this sequence rather than concatenating the
     /// separate SHM and DMA-BUF lists: doing so would move every DMA-BUF surface
-
     /// above every SHM surface and visibly break Wayland subsurface stacking.
+
     #[cfg(feature = "drm")]
     pub fn ordered_buffer_snapshots(&self) -> Vec<OrderedSurfaceBufferSnapshot> {
         let mut shm = self
@@ -132,4 +136,5 @@ impl<'a> RenderScene<'a> {
             })
             .collect()
     }
+}
 }
