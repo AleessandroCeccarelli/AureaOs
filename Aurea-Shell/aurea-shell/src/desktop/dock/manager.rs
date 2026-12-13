@@ -6,9 +6,9 @@
 //! Public state manager for the AureaOS dock.
 
 use super::{
-    launcher_mark::LauncherMark, quick_launch::QuickLaunch, quick_settings::QuickSettings,
-    running_apps::RunningApps, system_status::SystemStatus, visibility,
-    window_previews::WindowPreviews,
+    launcher_mark::LauncherMark, preview_manager::DockPreviewManager,
+    quick_launch::QuickLaunch, quick_settings::QuickSettings, running_apps::RunningApps,
+    system_status::SystemStatus, visibility, window_previews::WindowPreviews,
 };
 
 /// User-selected dock visibility behavior.
@@ -31,7 +31,7 @@ pub struct DockManager {
     launcher_mark: LauncherMark,
     quick_launch: QuickLaunch,
     running_apps: RunningApps,
-    window_previews: WindowPreviews,
+    preview_manager: DockPreviewManager,
     system_status: SystemStatus,
     quick_settings: QuickSettings,
 }
@@ -71,11 +71,19 @@ impl DockManager {
     }
 
     pub fn window_previews(&self) -> &WindowPreviews {
-        &self.window_previews
+        self.preview_manager.state()
     }
 
     pub fn window_previews_mut(&mut self) -> &mut WindowPreviews {
-        &mut self.window_previews
+        self.preview_manager.state_mut()
+    }
+
+    pub fn preview_manager(&self) -> &DockPreviewManager {
+        &self.preview_manager
+    }
+
+    pub fn preview_manager_mut(&mut self) -> &mut DockPreviewManager {
+        &mut self.preview_manager
     }
 
     /// Updates the grouped preview request for a running application button.
@@ -86,14 +94,10 @@ impl DockManager {
         &mut self,
         app_id: Option<&str>,
     ) -> Option<super::window_previews::WindowPreviewGroupRequest> {
-        let group = app_id.and_then(|app_id| {
-            self.running_apps
-                .groups()
-                .into_iter()
-                .find(|group| group.app_id == app_id)
-        });
-        self.window_previews.hover_group(group.as_ref())
+        self.preview_manager
+            .hover_application(&self.running_apps, app_id)
     }
+
 
     pub fn system_status(&self) -> &SystemStatus {
         &self.system_status
