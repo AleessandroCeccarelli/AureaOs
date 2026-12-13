@@ -20,7 +20,7 @@ use aurea_human_interfaces::resolve_color;
 use crate::{desktop::DesktopTheme, render::WindowFocusPresentation};
 
 use super::geometry::{
-    FOCUS_BORDER_LOGICAL, FOCUS_CORNER_LOGICAL, FocusCorner, corner_pixels,
+    FocusCorner, corner_pixels,
     corner_texture_size,
 };
 
