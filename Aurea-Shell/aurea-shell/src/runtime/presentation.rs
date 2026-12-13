@@ -29,6 +29,16 @@ impl ShellRuntime {
         true
     }
 
+    /// Publishes the canonical session accessibility preference for opaque shell materials.
+    pub fn set_reduced_transparency(&mut self, reduced: bool) -> bool {
+        if self.reduced_transparency == reduced {
+            return false;
+        }
+        self.reduced_transparency = reduced;
+        self.dock_presentation.set_reduced_transparency(reduced);
+        true
+    }
+
     fn publish_motion_policy(&self) {
         let scheme = match self.desktop.theme {
             DesktopTheme::Light => ColorScheme::Light,
