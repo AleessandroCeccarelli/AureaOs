@@ -47,8 +47,8 @@ def active_directives(text: str) -> dict[str, list[tuple[int, str]]]:
 
 
 def validate_environment() -> None:
-    if not Path("/usr/sbin/clamd").is_file():
-        raise ConfigError("Fedora ClamD non risulta installato (/usr/sbin/clamd assente).")
+    if not Path("/usr/bin/clamd").is_file():
+        raise ConfigError("Fedora ClamD non risulta installato (/usr/bin/clamd assente).")
     try:
         pwd.getpwnam("clamscan")
         grp.getgrnam("virusgroup")
