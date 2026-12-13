@@ -452,6 +452,19 @@ for theme in light dark; do
     done
 done
 
+# Export the complete retained Fluent semantic symbol subset consumed by
+# compositor menus and desktop controls. The runtime must never depend on SVG.
+bash "$SOURCE/tools/assets/render-fluent-symbols.sh"
+FLUENT_SYMBOL_SOURCE="$SOURCE/Aurea-Design/symbols/generated/fluent-ui"
+FLUENT_SYMBOL_TARGET=/usr/share/aureaos/human-interfaces/symbols/generated/fluent-ui
+[[ -d "$FLUENT_SYMBOL_SOURCE" ]] || fail "generated Fluent symbol directory is missing"
+[[ -n "$(find "$FLUENT_SYMBOL_SOURCE" -maxdepth 1 -type f -name '*.rgba' -print -quit)" ]] || fail "no generated Fluent RGBA8 symbols were produced"
+install -d -m 0755 "$FLUENT_SYMBOL_TARGET"
+cp -a "$FLUENT_SYMBOL_SOURCE/." "$FLUENT_SYMBOL_TARGET/"
+FLUENT_LICENSE_TARGET=/usr/share/licenses/aureaos-fluent-ui
+install -d -m 0755 "$FLUENT_LICENSE_TARGET"
+install -m 0644 "$SOURCE/Aurea-Design/symbols/source/fluent-ui/LICENSE" "$FLUENT_LICENSE_TARGET/LICENSE"
+
 # Export the Launcher shutdown, restart and standby controls from Microsoft Fluent SVGs.
 bash "$SOURCE/tools/assets/render-launcher-power-actions.sh"
 LAUNCHER_POWER_SOURCE="$SOURCE/Aurea-Design/symbols/generated/launcher-power-actions"
