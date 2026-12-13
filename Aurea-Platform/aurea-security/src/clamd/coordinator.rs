@@ -650,7 +650,7 @@ mod scheduler_tests {
     fn scheduler_drains_accepted_jobs_after_stop_and_then_exits() {
         let scheduler = ScanScheduler::new(2);
         let peer = peer();
-        scheduler.enqueue(job(7, peer)).expect("job accepted");
+        assert!(scheduler.enqueue(job(7, peer)).is_ok(), "job accepted");
         scheduler.stop();
 
         let accepted = scheduler.dequeue().expect("accepted job must drain");
