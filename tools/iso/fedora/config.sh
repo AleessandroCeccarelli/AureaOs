@@ -96,6 +96,21 @@ done
 # end-user applications.
 dnf5 makecache --refresh
 
+# Ship Fedora's supported ClamAV engine as Aurea Shield's scanning substrate.
+# The Live image carries the engine and a reviewed AureaOS profile, but does
+# not provision /etc/clamd.d/scan.conf or enable/start ClamD/FreshClam:
+# the broker daemon, authorization and persistent storage gates are not closed.
+dnf5 install -y clamav clamd clamav-freshclam
+for shield_package in clamav clamd clamav-freshclam; do
+    rpm -q "$shield_package" >/dev/null 2>&1 || fail "Aurea Shield Fedora package is missing: $shield_package"
+done
+[[ -x /usr/sbin/clamd ]] || fail "Fedora ClamD executable is missing"
+command -v freshclam >/dev/null 2>&1 || fail "Fedora FreshClam executable is missing"
+install -D -m 0644 "$SOURCE/packaging/aurea-shield-clamav/clamd.conf" \
+    /usr/share/aureaos/shield/clamd.conf.reference
+install -D -m 0755 "$SOURCE/tools/security/configure-fedora-clamd.sh" \
+    /usr/bin/aurea-shield-clamd-config
+
 # Nano is the lightweight, immediately usable terminal editor shipped by AureaOS.
 # Vim and Neovim remain optional packages from Fedora official repositories.
 rpm -q nano >/dev/null 2>&1 || fail "Nano terminal editor package is missing"
