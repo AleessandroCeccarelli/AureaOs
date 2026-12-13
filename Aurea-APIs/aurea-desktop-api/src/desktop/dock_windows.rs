@@ -82,7 +82,11 @@ mod tests {
         assert!(controller.publish([window(1, "one"), window(2, "two")]));
         assert!(controller.publish([window(2, "two"), window(3, "three")]));
         assert_eq!(
-            controller.snapshot().iter().map(|item| item.window_id).collect::<Vec<_>>(),
+            controller
+                .snapshot()
+                .iter()
+                .map(|item| item.window_id)
+                .collect::<Vec<_>>(),
             vec![2, 3]
         );
     }
