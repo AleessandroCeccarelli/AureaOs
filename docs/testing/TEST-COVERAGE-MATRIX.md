@@ -34,6 +34,19 @@ window-management preferences, EDID and HDR metadata parsing, pointer/touchpad
 behavior, Shell night-light scheduling, Dock layout and transitions, Human
 Interfaces layout, and additional Desktop API contracts.
 
+## Compositor manager regression and stress sources
+
+| Compositor area | Test source | Coverage added |
+|---|---|---|
+| Pointer manager | `input/pointing/manager/tests.rs` | Button ownership across devices, duplicate transitions, preference isolation, reclassification and disconnect cleanup. |
+| Pointer manager stress | `input/pointing/manager/stress.rs` | 10,000 multi-device button cycles and 5,000 device connect/reclassify/disconnect cycles. |
+| Desktop manager | `desktop/manager/tests.rs` | Workspace wallpaper isolation, initial wallpaper propagation, snapshot selection and theme/background independence. |
+| Desktop manager stress | `desktop/manager/stress.rs` | 20,000 workspace/snapshot switches and 10,000 appearance/workspace updates. |
+| Render scene | `render/scene/tests.rs` via `render/scene/mod.rs` | Existing scene snapshot behavior tests retained under the nested scene module. |
+| Window manager | `window_manager/mod.rs` and child modules | Existing facade-level behavior tests retained; state and tab-group implementation modules are private nested modules. |
+
+All entries describe source coverage only. None of these suites has been executed as part of this refactor.
+
 ## Fedora execution plan
 
 Run the default workspace suite first:
