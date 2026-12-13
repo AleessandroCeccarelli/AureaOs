@@ -276,13 +276,6 @@ dependencies = [
  "zbus",
 ]
 
-[[package]]
-name = "aurea-system-status"
-version = "0.1.0"
-dependencies = [
- "aurea-desktop-api",
- "zbus",
-]
 
 [[package]]
 name = "aurea-security"
@@ -325,6 +318,14 @@ dependencies = [
  "libc",
  "nix",
  "sha2 0.11.3",
+]
+
+[[package]]
+name = "aurea-system-status"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "zbus",
 ]
 
 [[package]]
