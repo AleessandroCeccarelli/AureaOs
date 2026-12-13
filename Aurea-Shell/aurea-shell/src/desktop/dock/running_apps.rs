@@ -17,8 +17,54 @@ pub struct RunningApp {
     pub window_id: DockWindowId,
     pub app_id: String,
     pub title: String,
+    pub workspace: usize,
     pub focused: bool,
     pub minimized: bool,
+}
+
+/// A set of windows belonging to one application button in the Dock.
+///
+/// The group preserves compositor order and never merges unrelated windows
+/// whose app_id is empty; those receive a window-scoped identity instead.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunningAppGroup {
+    pub app_id: String,
+    pub windows: Vec<RunningApp>,
+}
+
+impl RunningAppGroup {
+    pub fn window_count(&self) -> usize {
+        self.windows.len()
+    }
+
+    pub fn focused_window(&self) -> Option<&RunningApp> {
+        self.windows.iter().find(|window| window.focused)
+    }
+
+    /// Returns one Dock button per application, preserving first-seen app order.
+    /// Windows with an empty app_id remain separate instead of being grouped
+    /// under an ambiguous empty identity.
+    pub fn groups(&self) -> Vec<RunningAppGroup> {
+        let mut groups: Vec<RunningAppGroup> = Vec::new();
+        for window in &self.windows {
+            if window.app_id.is_empty() {
+                groups.push(RunningAppGroup {
+                    app_id: format!("window:{}", window.window_id),
+                    windows: vec![window.clone()],
+                });
+                continue;
+            }
+            if let Some(group) = groups.iter_mut().find(|group| group.app_id == window.app_id) {
+                group.windows.push(window.clone());
+            } else {
+                groups.push(RunningAppGroup {
+                    app_id: window.app_id.clone(),
+                    windows: vec![window.clone()],
+                });
+            }
+        }
+        groups
+    }
 }
 
 /// Current running-window projection supplied by the compositor.
@@ -113,6 +159,7 @@ mod tests {
             window_id: id,
             app_id: format!("org.aureaos.test{id}"),
             title: title.to_owned(),
+            workspace: 0,
             focused: false,
             minimized: false,
         }
@@ -140,6 +187,37 @@ mod tests {
         assert!(apps.replace_snapshot([window(7, "first"), window(7, "duplicate")]));
         assert_eq!(apps.windows().len(), 1);
         assert_eq!(apps.windows()[0].title, "first");
+    }
+
+
+    #[test]
+    fn groups_windows_by_application_without_losing_window_order() {
+        let mut apps = RunningApps::default();
+        let mut first = window(1, "one");
+        first.app_id = "org.example.browser".into();
+        let mut other = window(2, "other app");
+        other.app_id = "org.example.editor".into();
+        let mut second = window(3, "two");
+        second.app_id = "org.example.browser".into();
+        apps.replace_snapshot([first, other, second]);
+
+        let groups = apps.groups();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].app_id, "org.example.browser");
+        assert_eq!(groups[0].window_count(), 2);
+        assert_eq!(groups[0].windows.iter().map(|w| w.window_id).collect::<Vec<_>>(), vec![1, 3]);
+        assert_eq!(groups[1].app_id, "org.example.editor");
+    }
+
+    #[test]
+    fn empty_application_ids_are_not_merged() {
+        let mut apps = RunningApps::default();
+        let mut first = window(1, "one");
+        first.app_id.clear();
+        let mut second = window(2, "two");
+        second.app_id.clear();
+        apps.replace_snapshot([first, second]);
+        assert_eq!(apps.groups().len(), 2);
     }
 
     #[test]
