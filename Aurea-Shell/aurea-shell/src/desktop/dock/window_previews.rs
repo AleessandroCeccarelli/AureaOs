@@ -45,7 +45,7 @@ pub struct WindowPreviewGroupRequest {
 }
 
 /// Tracks the currently requested preview target.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WindowPreviews {
     mode: WindowPreviewMode,
     hovered_window: Option<DockWindowId>,
