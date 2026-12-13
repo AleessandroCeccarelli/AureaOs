@@ -7,6 +7,8 @@
 
 use std::error::Error;
 
+use smithay::reexports::wayland_server::Resource;
+
 use crate::{
     frame::FrameLifecycleError,
     output::OutputId,
