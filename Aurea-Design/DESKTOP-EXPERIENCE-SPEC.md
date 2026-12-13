@@ -43,48 +43,65 @@ The desktop must remain uncluttered. Do not introduce widgets or permanent panel
 
 The dock is AureaOS's refined interpretation of a familiar desktop taskbar.
 
-### 3.1 Structure
+### 3.1 Structure and ordering
 
-The dock spans the usable screen width and has three stable zones:
+The dock has three stable zones, with a deliberately ordered application area:
 
-**Left — system entry**
-- Aurea A launcher button.
-- Workspace entry or indicator, without displacing the launcher.
+**Left — AureaOS entry and favorites**
+- The Aurea A launcher mark is the first element.
+- Immediately after the A, show exactly four user-selected favorite applications inside one visually distinct, compact shared container.
+- The four favorite slots show application symbols only; do not add permanent text labels, individual square tiles or unrelated generic icon artwork.
+- The A mark is visually integrated with the dock but protrudes beyond its upper and lower edges.
 
-**Center — applications**
-- Pinned applications.
-- Running applications.
-- Clear active-window indicators.
-- Window previews where supported.
-- Predictable pin/unpin and application grouping behavior.
+**Applications — running groups**
+- Running applications begin immediately to the right of the four-favorite container and extend toward the right.
+- Show one symbol-only button per application identity, grouping all of that application's open windows under the same button.
+- Do not create a duplicate running button when an application is already represented among the four favorites.
+- Preserve a stable, predictable order as applications start, close or become minimized.
+- Show a restrained running/active indicator without enclosing every idle icon in a permanent square or card.
+- The dock's application buttons do not display permanent application-name labels.
 
 **Right — system status**
 - Clock and date.
-- Network and audio.
-- Battery and power status when available.
-- Notification entry point.
-- Quick Settings entry point.
+- Network, audio and other available device status, including battery/power where applicable.
+- A notification and Quick Settings entry point.
+- The status area opens the coordinated system panel described in the desktop UI specification; controls must reflect real device capabilities.
 
-Users must understand the difference between pinned applications, running applications and minimized windows at a glance.
+The distinction between favorites, running applications, grouped windows and minimized windows must remain understandable without adding persistent labels to every icon.
 
 ### 3.2 Appearance and placement
 
-The dock spans the full usable screen width, edge to edge, and floats above the wallpaper with rounded (never bevelled or chamfered) corners. Its Aurea A launcher mark is oversized and protrudes above and below the dock surface. The application area separates pinned quick-launch entries from running applications; the system area remains aligned at the far right.
+The dock is a floating, full-width desktop surface with rounded (never bevelled or chamfered) corners, a restrained translucent Windows-inspired neutral material, subtle border and soft layered shadow. It remains visually separated from the screen edge and wallpaper rather than becoming a permanently attached panel.
 
-The dock uses a restrained translucent, Windows-inspired neutral material with a subtle border and soft shadow. Its material follows the global desktop theme: a light surface with dark text in light mode, and a dark surface with light text in dark mode. Icons, labels, clock, date, tooltips, window previews and status indicators must preserve strong contrast. If wallpaper detail reduces readability, increase surface opacity or use the stronger dock material rather than weakening text contrast.
+The application area follows the ordering in §3.1: Aurea A, the four favorites in one shared container, then running application icons extending left-to-right. The A mark is oversized and protrudes above and below the dock surface. Application symbols are consistently sized, clearly legible and use AureaOS's own approved transparent-symbol artwork. Do not put application symbols inside permanent square, circular, rounded-square or decorative icon tiles. The four-favorite container is the sole intentional grouping surface in this row; it must not turn each favorite into an individual tile.
 
-Its visual behavior may take inspiration from KDE Plasma, but its taskbar role and application interactions remain familiar to Windows users.
+The dock follows the global Light/Dark theme: light neutral material and dark text in Light mode; dark neutral material and light text in Dark mode. Use the canonical design tokens, preserve contrast over varied wallpapers and increase material opacity when necessary rather than weakening text or icon contrast.
 
-### 3.3 Visibility
+### 3.3 Running application previews
+
+Hovering a running-application button produces a restrained, short hover response on the icon, followed by a floating preview panel above the dock. The panel:
+- Identifies the application by name and states the number of open windows.
+- Shows one separate preview card for every open window belonging to that application.
+- Includes the relevant window title when available.
+- Keeps the pointer interaction continuous while the user moves from the dock button into the preview panel; it closes only after the pointer leaves both regions or the user dismisses it.
+- Uses a brief, polished transition consistent with the global motion tokens and reduced-motion preference.
+
+Every preview must show the latest valid, genuinely rendered visual state of its corresponding window. It must not use a generic illustration, application icon enlarged as a substitute, fabricated placeholder screenshot or a stale unrelated buffer. Preview content must be refreshed or invalidated when the source window's rendered content changes, and must remain associated with the correct window identity. The capture path must support the compositor's real rendering pipeline, including SHM and DMA-BUF-backed content with correct synchronization and lifetime handling. A partial buffer, such as the largest SHM surface selected in isolation, is not an acceptable final representation of a complete window. If a valid current preview cannot be obtained, the UI must clearly indicate that the preview is unavailable rather than inventing an image.
+
+Hovering an individual preview may temporarily Peek that window on the desktop without changing keyboard focus or permanently altering stacking order. Selecting a preview activates that exact window, switches to its workspace when necessary, restores it if minimized, and gives it keyboard focus. The preview panel must not steal focus merely by appearing.
+
+### 3.4 Visibility and full-screen behavior
 
 Provide predictable modes:
-- Intelligent: floating while useful, adapting when windows occupy the available space.
-- Always visible.
-- Auto-hide.
+- **Intelligent:** the dock floats during ordinary desktop use and lowers/retracts out of the way when an application occupies the screen in full-screen mode. It can be revealed again from the screen edge without changing the application's full-screen state.
+- **Always visible:** the dock remains visible, including when ordinary windows are maximized; full-screen applications may still use the reserved full-screen behavior only if the user has explicitly selected that policy.
+- **Auto-hide:** the dock fully leaves the visible desktop until the pointer reaches its screen-edge reveal zone or the user invokes its configured keyboard action.
+
+The user must also be able to hide or show the dock explicitly from desktop settings or a supported system command. Intelligent lowering, auto-hide and explicit user hiding are distinct states and must not overwrite one another. A full-screen application must not accidentally trigger the dock when the user interacts with its own bottom-edge controls; use a deliberate reveal threshold and a short, predictable delay.
 
 Do not change dock position, grouping or interaction unexpectedly. Dock animations must be brief and must not delay access.
 
-The canonical Dock motion profile is deliberately restrained: reveal in 180 ms, retract in 150 ms, and travel no more than 12 logical pixels vertically. Use cubic ease-out when revealing and cubic ease-in when retracting. Reversing direction must continue from the currently sampled position without a jump. No bounce, elastic overshoot, streaks or decorative trails. The Launcher uses its own 220 ms eased transition while remaining visually attached to the Aurea mark.
+The canonical Dock motion profile is deliberately restrained: reveal in 180 ms, retract in 150 ms, and travel no more than 12 logical pixels vertically for the ordinary reveal/retract transition. Use cubic ease-out when revealing and cubic ease-in when retracting. Reversing direction must continue from the currently sampled position without a jump. The hover response and preview-panel transition must be similarly restrained and must honor reduced-motion preferences. No bounce, elastic overshoot, streaks or decorative trails. The Launcher uses its own 220 ms eased transition while remaining visually attached to the Aurea mark.
 
 ## 4. Application launcher
 
