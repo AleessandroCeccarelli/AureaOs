@@ -20,8 +20,8 @@ use smithay::backend::{
 use smithay::utils::Transform;
 use unicode_segmentation::UnicodeSegmentation;
 
-use aurea_desktop_api::appearance::ColorScheme;
-use aurea_human_interfaces::resolve_color_token;
+use aurea_desktop_api::{appearance::{ColorScheme, SemanticColorRole}, window_style::WindowSurfaceStyle};
+use aurea_human_interfaces::resolve_color;
 
 use crate::{desktop::DesktopTheme, render::RenderScene};
 
@@ -34,6 +34,7 @@ pub struct GlesWindowChromeCache {
     border: Option<TextureBuffer<GlesTexture>>,
     hover: Option<TextureBuffer<GlesTexture>>,
     active_scheme: Option<ColorScheme>,
+    active_surface_style: Option<WindowSurfaceStyle>,
     minimize: Option<TextureBuffer<GlesTexture>>,
     maximize: Option<TextureBuffer<GlesTexture>>,
     restore: Option<TextureBuffer<GlesTexture>>,
@@ -93,8 +94,13 @@ impl GlesWindowChromeCache {
         pixels
     }
 
-    fn ensure(&mut self, renderer: &mut GlesRenderer, scheme: ColorScheme) -> Result<(), String> {
-        if self.active_scheme != Some(scheme) {
+    fn ensure(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scheme: ColorScheme,
+        style: WindowSurfaceStyle,
+    ) -> Result<(), String> {
+        if self.active_scheme != Some(scheme) || self.active_surface_style != Some(style) {
             self.background = None;
             self.border = None;
             self.hover = None;
@@ -104,20 +110,17 @@ impl GlesWindowChromeCache {
             self.close = None;
             self.titles.clear();
             self.active_scheme = Some(scheme);
+            self.active_surface_style = Some(style);
         }
 
-        let surface =
-            resolve_color_token("--aurea-surface-panel", scheme).unwrap_or_else(|| match scheme {
-                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(249, 249, 249),
-                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(43, 43, 43),
-            });
-        let foreground =
-            resolve_color_token("--aurea-text-primary", scheme).unwrap_or_else(|| match scheme {
-                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
-                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
-            });
-        let border = resolve_color_token("--aurea-border-subtle", scheme)
-            .unwrap_or_else(|| aurea_human_interfaces::RgbaColor::opaque(128, 128, 128));
+        let surface = resolve_color(style.surface_color, scheme)
+            .ok_or_else(|| format!("Missing canonical {:?} window surface token", style.surface_color))?;
+        let foreground = resolve_color(SemanticColorRole::PrimaryText, scheme)
+            .ok_or_else(|| "Missing canonical primary text token".to_owned())?;
+        let border = resolve_color(style.border_color, scheme)
+            .ok_or_else(|| format!("Missing canonical {:?} window border token", style.border_color))?;
+        let accent = resolve_color(SemanticColorRole::SoftAccent, scheme)
+            .ok_or_else(|| "Missing canonical soft accent token".to_owned())?;
 
         if self.background.is_none() {
             self.background = Some(
@@ -227,12 +230,10 @@ impl GlesWindowChromeCache {
             DesktopTheme::Light => ColorScheme::Light,
             DesktopTheme::Dark => ColorScheme::Dark,
         };
-        self.ensure(renderer, scheme)?;
-        let foreground =
-            resolve_color_token("--aurea-text-primary", scheme).unwrap_or_else(|| match scheme {
-                ColorScheme::Light => aurea_human_interfaces::RgbaColor::opaque(26, 26, 26),
-                ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
-            });
+        let style = scene.window_style().surface;
+        self.ensure(renderer, scheme, style)?;
+        let foreground = resolve_color(SemanticColorRole::PrimaryText, scheme)
+            .ok_or_else(|| "Missing canonical primary text token".to_owned())?;
         let border = self.border.as_ref().expect("caption border prepared");
         let hover = self.hover.as_ref().expect("caption hover prepared");
         let background = self
@@ -253,7 +254,7 @@ impl GlesWindowChromeCache {
             }
             let x = window.location.x.saturating_sub(output_origin.0);
             let y = window.location.y.saturating_sub(output_origin.1);
-            let height = 36.min(window.size.h);
+            let height = (aurea_desktop_api::window_chrome::CAPTION_HEIGHT as i32).min(window.size.h);
             elements.push(TextureRenderElement::from_texture_buffer(
                 (f64::from(x), f64::from(y)),
                 background,
@@ -373,6 +374,7 @@ impl GlesWindowChromeCache {
         self.border = None;
         self.hover = None;
         self.active_scheme = None;
+        self.active_surface_style = None;
         self.minimize = None;
         self.maximize = None;
         self.restore = None;
