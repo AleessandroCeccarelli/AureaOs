@@ -132,7 +132,7 @@ while IFS= read -r -d '' asset; do
     [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Fluent symbol has an invalid RGBA8 length: $filename"
     FLUENT_ASSET_COUNT=$((FLUENT_ASSET_COUNT + 1))
 done < <(find "$FLUENT_RUNTIME" -maxdepth 1 -type f -name 'ic_fluent_*.rgba' -print0)
-(( FLUENT_ASSET_COUNT > 0 )) || fail "no retained Fluent symbol textures are installed"
+[[ "$FLUENT_ASSET_COUNT" -eq 1440 ]] || fail "expected 1,440 retained Fluent symbol textures (180 SVG variants × 2 themes × 4 sizes), found $FLUENT_ASSET_COUNT"
 
 SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -s "$TEMP/rootfs/usr/share/aureaos/source-snapshot.txt" ]] || fail "AureaOS source snapshot manifest is missing"
