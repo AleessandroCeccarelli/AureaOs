@@ -336,6 +336,7 @@ impl ShellRuntime {
             desktop_pointer_behavior,
             dock_presentation,
             dock_system_status: None,
+            network_monitor: None,
             dock_windows: None,
             dock_previews: None,
             tiling_settings,
