@@ -365,7 +365,7 @@ fn fake_clamd_wait_for_release(
         release
             .recv_timeout(Duration::from_secs(5))
             .expect("test releases ClamD response");
-        stream.write_all(b"stream: OK\\0").expect("clean verdict");
+        stream.write_all(b"stream: OK\0").expect("clean verdict");
     })
 }
 
