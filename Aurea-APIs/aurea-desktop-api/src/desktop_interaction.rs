@@ -623,6 +623,14 @@ impl DesktopInteractionSender {
     pub fn active_locale_controller(&self) -> ActiveLocaleController {
         self.active_locale.clone()
     }
+    
+    /// Mirrors the Shell's authoritative selected category into compositor frames.
+    pub fn set_settings_section(&self, section: SettingsSection) {
+        *self
+            .settings_section
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = section;
+    }
 
     /// Returns the shared locale preference status controller.
     pub fn locale_preference_controller(&self) -> LocalePreferenceController {
@@ -866,6 +874,7 @@ pub struct DesktopInteractionReceiver {
     power_confirmation: PowerConfirmationController,
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
+    settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
     emoji_picker_recents: EmojiPickerRecentsController,
     input_method_availability: InputMethodAvailabilityController,
 }
@@ -932,6 +941,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             power_confirmation: power_confirmation.clone(),
             locale_preference: locale_preference.clone(),
             active_locale: active_locale.clone(),
+            settings_section: settings_section.clone(),
             emoji_picker_search,
             emoji_picker_recents: emoji_picker_recents.clone(),
             input_method_availability: input_method_availability.clone(),
@@ -942,6 +952,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             power_confirmation,
             locale_preference,
             active_locale,
+            settings_section,
             emoji_picker_recents,
             input_method_availability,
         },
