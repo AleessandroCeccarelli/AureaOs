@@ -44,6 +44,7 @@ pub enum DesktopTheme {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DesktopState {
     pub dock: DockState,
+    pub system_status: SystemStatus,
     pub launcher: LauncherState,
     pub workspaces: WorkspaceManager,
     pub panels: DesktopPanelState,
