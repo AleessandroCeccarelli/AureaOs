@@ -112,6 +112,28 @@ section() {
     done
     rpm -q libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers 2>&1 || true
 
+    section "AUREA SHIELD / CLAMAV INVENTORY"
+    rpm -q clamav clamd clamav-freshclam 2>&1 || true
+    command -v clamd 2>&1 || true
+    command -v freshclam 2>&1 || true
+    systemctl status clamd@scan.service clamav-freshclam.service --no-pager -l 2>&1 || true
+    systemctl is-enabled clamd@scan.service clamav-freshclam.service 2>&1 || true
+    if [[ -S /run/clamd.scan/clamd.sock ]]; then
+        stat -c '%A %U:%G %n' /run/clamd.scan/clamd.sock 2>&1 || true
+    else
+        echo "ClamD Unix socket is not present."
+    fi
+    if [[ -d /var/lib/clamav ]]; then
+        find /var/lib/clamav -maxdepth 1 -type f -printf '%f (%s bytes)\\n' 2>&1 | sort || true
+    else
+        echo "ClamAV signature database directory is not present."
+    fi
+    if command -v aurea-shield-clamd-config >/dev/null 2>&1; then
+        aurea-shield-clamd-config --check 2>&1 || true
+    else
+        echo "Aurea Shield ClamD provisioning utility is not installed."
+    fi
+
     section "KERNEL GRAPHICS AND BOOT MESSAGES"
     journalctl -b -k --no-pager -o short-monotonic -n 1500 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|radeon|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
     dmesg --color=never 2>&1 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|error|fail' || true
