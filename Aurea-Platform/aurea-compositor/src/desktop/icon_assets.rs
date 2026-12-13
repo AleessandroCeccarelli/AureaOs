@@ -256,7 +256,11 @@ mod tests {
                 scale,
             );
             assert_eq!(asset.key.pixel_size, 24);
-            assert!(asset.relative_path.ends_with("ic_fluent_folder_24_regular-light-24.rgba"));
+            assert!(
+                asset
+                    .relative_path
+                    .ends_with("ic_fluent_folder_24_regular-light-24.rgba")
+            );
         }
     }
 
