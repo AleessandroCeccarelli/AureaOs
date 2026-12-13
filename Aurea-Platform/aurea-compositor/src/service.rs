@@ -98,8 +98,8 @@ impl CompositorFactory for WaylandCompositorFactory {
         let CompositorCreateInfo {
             accessibility,
             appearance,
-            accessibility,
-            appearance,
+            accessibility: _accessibility,
+            appearance: _appearance,
             display_color,
             dock_presentation,
             interactions,
