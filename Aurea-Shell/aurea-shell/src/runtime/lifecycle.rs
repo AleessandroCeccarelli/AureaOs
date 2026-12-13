@@ -32,8 +32,9 @@ impl ShellRuntime {
         receiver: Receiver<ShellEvent>,
         interactions: DesktopInteractionReceiver,
         accessibility: &dyn aurea_desktop_api::accessibility::AccessibilityProvider,
+        appearance: aurea_desktop_api::appearance::AppearanceController,
     ) -> Result<(), ShellError> {
-        self.connect_accessibility_provider(accessibility);
+        self.connect_accessibility_provider(accessibility, appearance);
         self.run_event_loop_with_interactions(receiver, interactions)
     }
 
