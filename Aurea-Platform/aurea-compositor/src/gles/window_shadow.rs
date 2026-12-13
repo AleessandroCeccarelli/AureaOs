@@ -143,7 +143,7 @@ impl GlesWindowShadowCache {
             }
 
             if let Some(texture) = self.textures.get(&key) {
-                let x = window.location.x.saturating_sub(output_origin.0).saturating_sub(pad);
+                let x = window.location.x.saturating_sub(output_origin.0)\n                    .saturating_sub(pad)\n                    .saturating_add(recipe.offset_x.round() as i32);
                 let y = window.location.y.saturating_sub(output_origin.1)
                     .saturating_sub(pad)
                     .saturating_add(recipe.offset_y.round() as i32);
