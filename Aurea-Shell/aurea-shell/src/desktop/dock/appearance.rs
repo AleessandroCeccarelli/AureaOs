@@ -29,11 +29,11 @@ pub struct DockAppearance {
     pub corner_radius: f32,
     /// Surface height, excluding the protruding Aurea mark.
     pub surface_height: f32,
-    /// Height of the oversized Aurea mark.
+    /// Height of the Aurea launcher mark.
     pub launcher_mark_height: f32,
-    /// Mark protrusion above and below the surface.
+    /// Reserved vertical offset for the launcher mark.
     pub launcher_mark_overhang: f32,
-    /// Gap between the floating surface and output bottom edge.
+    /// Inset from the output bottom edge; zero for the edge-to-edge shelf.
     pub bottom_inset: f32,
     /// Width of the quick-launch icon well.
     pub quick_launch_well_width: f32,
@@ -162,9 +162,9 @@ mod tests {
     use crate::desktop::DesktopTheme;
 
     #[test]
-    fn launcher_mark_is_larger_than_the_dock_surface_and_app_icons() {
+    fn launcher_mark_is_prominent_but_fits_inside_the_dock_shelf() {
         let appearance = DockAppearance::default();
-        assert!(appearance.launcher_mark_height > appearance.surface_height);
+        assert!(appearance.launcher_mark_height < appearance.surface_height);
         assert!(appearance.launcher_mark_height > appearance.application_icon_size);
     }
 
