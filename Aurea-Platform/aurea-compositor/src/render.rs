@@ -73,6 +73,7 @@ pub struct RenderScene<'a> {
     active_workspace: usize,
     locale: Locale,
     toplevels: Vec<RenderToplevel<'a>>,
+    keyboard_focus: Option<WindowFocusPresentation>,
     tab_groups: Vec<TabGroupPresentation>,
     snap_group_members: Vec<(String, usize)>,
     window_chrome: Vec<WindowChromePresentation>,
@@ -88,6 +89,13 @@ struct RenderToplevel<'a> {
     surface: &'a ToplevelSurface,
     location: Point<i32, Logical>,
     dock_window_id: u64,
+}
+
+/// Immutable bounds of the one toplevel that owns keyboard focus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowFocusPresentation {
+    pub location: Point<i32, Logical>,
+    pub size: smithay::utils::Size<i32, Logical>,
 }
 
 /// Immutable geometry for a compositor-owned tab strip.
@@ -208,6 +216,7 @@ impl<'a> RenderScene<'a> {
                     dock_window_id,
                 })
                 .collect(),
+            keyboard_focus: None,
             window_chrome: window_manager
                 .visible_toplevels_with_location()
                 .filter_map(|(surface, location)| {
@@ -257,6 +266,30 @@ impl<'a> RenderScene<'a> {
             native_cursor_scale: 1.0,
             cursor_trail: Vec::new(),
         }
+    }
+
+    /// Captures the keyboard focus independently from pointer hover and Dock peek state.
+    pub fn with_keyboard_focus(
+        mut self,
+        focused_surface: Option<&WlSurface>,
+    ) -> Self {
+        self.keyboard_focus = focused_surface.and_then(|focused| {
+            self.toplevels.iter().find_map(|toplevel| {
+                (toplevel.surface.wl_surface() == focused).then(|| {
+                    let size = Window::new_wayland_window(toplevel.surface.clone()).geometry().size;
+                    (size.w > 0 && size.h > 0).then_some(WindowFocusPresentation {
+                        location: toplevel.location,
+                        size,
+                    })
+                })?
+            })
+        });
+        self
+    }
+
+    /// Returns bounds for the sole keyboard-focused toplevel, if it is on this workspace.
+    pub fn keyboard_focus(&self) -> Option<WindowFocusPresentation> {
+        self.keyboard_focus
     }
 
     /// Replaces the desktop state captured for this render frame.
