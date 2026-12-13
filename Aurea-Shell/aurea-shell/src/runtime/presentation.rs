@@ -39,6 +39,36 @@ impl ShellRuntime {
         true
     }
 
+    /// Connects the Shell to the session's canonical accessibility preference stream.
+    ///
+    /// The provider's initial snapshot is delivered through the subscription too,
+    /// avoiding a gap between reading the current value and receiving updates.
+    pub fn connect_accessibility_provider(
+        &mut self,
+        provider: &dyn aurea_desktop_api::accessibility::AccessibilityProvider,
+    ) {
+        self.accessibility_updates = Some(provider.subscribe());
+        self.poll_accessibility_updates();
+    }
+
+    /// Applies the newest accessibility snapshot received from the session provider.
+    ///
+    /// Call from the Shell runtime dispatch loop; intermediate snapshots may be
+    /// coalesced because only the latest effective policy matters for presentation.
+    pub fn poll_accessibility_updates(&mut self) -> bool {
+        let snapshot = self
+            .accessibility_updates
+            .as_ref()
+            .and_then(|updates| updates.try_iter().last());
+        let Some(snapshot) = snapshot else {
+            return false;
+        };
+
+        let motion_changed = self.set_reduced_motion(snapshot.reduce_motion);
+        let transparency_changed = self.set_reduced_transparency(snapshot.reduce_transparency);
+        motion_changed || transparency_changed
+    }
+
     fn publish_motion_policy(&self) {
         let scheme = match self.desktop.theme {
             DesktopTheme::Light => ColorScheme::Light,
