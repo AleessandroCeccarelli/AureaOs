@@ -642,7 +642,8 @@ mod scheduler_tests {
         );
         let dequeued = scheduler.dequeue().expect("first job remains queued");
         assert_eq!(dequeued.request.request_id().as_bytes()[0], 1);
-        assert!(scheduler.dequeue().is_none_or(|_| false) == false);
+        scheduler.stop();
+        assert!(scheduler.dequeue().is_none());
     }
 
     #[test]
