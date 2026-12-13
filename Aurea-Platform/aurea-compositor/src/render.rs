@@ -49,6 +49,7 @@ pub struct RenderScene<'a> {
     desktop: DesktopSnapshot,
     desktop_items: DesktopItemsSnapshot,
     dock: Option<DockPresentation>,
+    dock_previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
     dock_motion: DockMotionPresentation,
     launcher: LauncherPresentation,
     context_menu: Option<DesktopContextMenuLayout>,
@@ -140,6 +141,20 @@ fn stable_surface_id(surface: &WlSurface) -> String {
 }
 
 impl<'a> RenderScene<'a> {
+    /// Attaches the current Shell-owned grouped Dock preview request.
+    pub fn with_dock_previews(
+        mut self,
+        previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
+    ) -> Self {
+        self.dock_previews = previews;
+        self
+    }
+
+    /// Returns the grouped Dock preview requested by the Shell, if any.
+    pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
+        self.dock_previews.as_ref()
+    }
+
     /// Builds a scene from the window manager's currently mapped toplevels.
     pub fn from_window_manager(window_manager: &'a WindowManager) -> Self {
         Self {
@@ -151,6 +166,7 @@ impl<'a> RenderScene<'a> {
             ),
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
+            dock_previews: None,
             dock_motion: DockMotionPresentation {
                 progress: 1.0,
                 offset_y: 0.0,
