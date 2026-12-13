@@ -4,6 +4,34 @@
 
 - Status (2026-12-12): Fedora 45 packaged ClamAV 1.4.7 is the selected host engine. The private ClamAV 1.5.5 RPM and its private services are retired from the deployment path. The Rust ClamD adapter now uses bounded INSTREAM and is committed on `main` (`f0914ba88`). The adapter streams at most 100 MiB in 64 KiB chunks, applies request I/O and wall-time budgets, supports cooperative cancellation, uses positioned reads so the broker descriptor offset is unchanged, and rejects detected metadata changes. It connects only to `/run/clamd.scan/clamd.sock`; it never sends a filesystem path. The native systemd D-Bus adapter targets Fedora's `clamd@scan.service`, treats FreshClam as independently managed, and only stops ClamD when Shield itself started it. It requires a successful PING before scan admission resumes. The bounded scan coordinator, object registry, broker wire protocol and facade are implemented. Remaining gates include provisioning and validating `/etc/clamd.d/scan.conf`, granting the future broker service access through `virusgroup`, the broker daemon/composition root, production capability/consent authorization, and physical Fedora runtime verification. SCM_RIGHTS remains part of application-to-broker descriptor registration; it is no longer used for broker-to-ClamD transport.
 - Date: 2026-12-12.
+
+## Live ISO packaging boundary
+
+The Fedora Live image installs the official `clamav`, `clamd` and
+`clamav-freshclam` packages so the selected scanning engine and updater
+binaries are present for integration work. It also installs the reviewed
+reference profile at
+`/usr/share/aureaos/shield/clamd.conf.reference` and exposes the explicit
+provisioning utility as `aurea-shield-clamd-config`.
+
+This is deliberately a payload-only integration stage:
+
+- The image does not overwrite `/etc/clamd.d/scan.conf`.
+- The image does not enable or start `clamd@scan.service` or
+  `clamav-freshclam.service`.
+- The image does not add desktop users to `virusgroup` or expose ClamD's
+  private socket.
+- The image does not claim that signature databases are already populated or
+  that scanning is operational.
+- The provisioning utility remains an explicit administrator action and
+  refuses conflicting active directives. Its `--check` also requires the
+  Fedora ClamD package, identities and database directory to exist.
+
+The Live image can therefore carry the supported engine without prematurely
+activating a scanner whose trusted broker, authorization, persistent storage,
+SELinux policy and service lifecycle are not yet complete. The ISO validator
+checks the installed binaries, Fedora unit template, reference profile and
+provisioning command, and rejects accidental service enablement.
 - Platform target: AureaOS Roma, Fedora Linux 45.
 - Engine: Fedora-packaged ClamAV 1.4.7; AureaOS does not replace Fedora binaries or libraries.
 - Parent: [Aurea Shield — Active Defense](AUREA-SHIELD-ACTIVE-DEFENSE.md).
