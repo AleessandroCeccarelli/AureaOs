@@ -682,9 +682,8 @@ impl AureaCompositor {
                     .map(|window| window.window_id);
                 let running_terminal_hit = terminal_running_index
                     .zip(terminal_running_window)
-                    .is_some_and(|(index, window_id)| {
-                        let hit = self
-                            .output_manager
+                    .and_then(|(index, window_id)| {
+                        self.output_manager
                             .registry()
                             .iter()
                             .filter(|output| output.is_enabled())
@@ -710,14 +709,13 @@ impl AureaCompositor {
                                     (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                                 );
                                 icon.contains(local_pointer).then_some(window_id)
-                            });
-                        if let Some(window_id) = hit {
-                            self.activate_dock_window(window_id)
-                        } else {
-                            false
-                        }
+                            })
                     });
-                if running_terminal_hit {
+                if let Some(window_id) = running_terminal_hit {
+                    // Consume the Dock target even if the window closed between
+                    // the snapshot and activation; never leak the click to a
+                    // different surface underneath the icon.
+                    let _ = self.activate_dock_window(window_id);
                     self.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
