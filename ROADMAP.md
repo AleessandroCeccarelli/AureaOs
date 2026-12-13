@@ -713,3 +713,6 @@ This is the first native renderer integration, not the completion of the full ma
 
 
 **Dock system controls — 13 December 2026:** the Quick Settings focus model now includes a dedicated Audio entry alongside Network and Bluetooth, with explicit open-for and toggle-for operations. This prepares independent volume/audio, network and Bluetooth panels without coupling a Dock click to an immediate service-state mutation. The actual service-backed controls and panel artwork/input remain integration work. No build or tests were run.
+
+
+**Dock service overflow interaction model — 13 December 2026:** a focused ServiceOverflow state module now manages open/close state, keyboard focus and typed activation of entries from the non-essential overflow group. It resolves activation only against the current overflow snapshot; essential Audio, Network, Bluetooth and Clock controls cannot be activated through this path. DockManager owns this state through a dedicated accessor. The returned service identity still needs dispatch to the owning device/printer service and a rendered popover. No build or tests were run.
