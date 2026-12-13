@@ -30,6 +30,7 @@ pub struct GlesBackdropManager {
     budget: CaptureTargetBudget,
     target: Option<GlesBackdropTarget>,
     programs: Option<GlesBackdropPrograms>,
+    programs_initialization_attempted: bool,
     material: BackdropMaterial,
     allocated_bytes: usize,
 }
@@ -49,6 +50,7 @@ impl GlesBackdropManager {
             budget,
             target: None,
             programs: None,
+            programs_initialization_attempted: false,
             material: BackdropMaterial::acrylic(),
             allocated_bytes: 0,
         }
@@ -62,9 +64,11 @@ impl GlesBackdropManager {
         &mut self,
         renderer: &mut GlesRenderer,
     ) -> Result<(), smithay::backend::renderer::gles::GlesError> {
-        if self.programs.is_none() {
-            self.programs = Some(GlesBackdropPrograms::compile(renderer)?);
+        if self.programs_initialization_attempted {
+            return Ok(());
         }
+        self.programs_initialization_attempted = true;
+        self.programs = Some(GlesBackdropPrograms::compile(renderer)?);
         Ok(())
     }
 
@@ -123,6 +127,7 @@ impl GlesBackdropManager {
     pub fn clear(&mut self) {
         self.target = None;
         self.programs = None;
+        self.programs_initialization_attempted = false;
         self.allocated_bytes = 0;
     }
 
