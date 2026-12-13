@@ -20,7 +20,7 @@ const PREVIEW_PANEL_GAP: f32 = 12.0;
 const MAX_PREVIEW_WINDOWS: usize = 8;
 
 impl AureaCompositor {
-    /// Keeps an already-open running-application preview alive while the
+    /// Opens a preview from a running-app icon or keeps it alive while the
     /// pointer is over its panel. Pinned Quick Launch entries are deliberately
     /// excluded: they launch applications but never own previews or badges.
     pub(super) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
