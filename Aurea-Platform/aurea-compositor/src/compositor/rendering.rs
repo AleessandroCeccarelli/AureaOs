@@ -182,12 +182,20 @@ impl AureaCompositor {
                     style.surface.corner_radius = radius;
                 }
                 if let Some(material) = resolve_material(MaterialRole::WindowMica, scheme) {
+                    // Material hints are part of the shared contract. Actual
+                    // backdrop sampling is capability-gated in the GLES path.
+                    if !style.appearance.reduced_transparency {
+                        style.surface.backdrop_blur_px =
+                            material.backdrop_blur_px.unwrap_or(0.0).clamp(0.0, 48.0);
+                        style.surface.saturation_percent =
+                            material.saturation_percent.unwrap_or(100.0).clamp(50.0, 200.0);
+                    }
                     if let Some(shadow) = material.shadow {
                         style.surface.shadow = WindowShadowStyle {
                             elevation: WindowElevation::Window,
                             blur_radius: shadow.blur_radius,
                             offset_y: shadow.offset_y,
-                            opacity: f32::from(shadow.color.alpha) / 255.0,
+                            opacity: 1.0,
                         };
                     }
                 }
@@ -196,7 +204,7 @@ impl AureaCompositor {
                         elevation: WindowElevation::Floating,
                         blur_radius: shadow.blur_radius,
                         offset_y: shadow.offset_y,
-                        opacity: f32::from(shadow.color.alpha) / 255.0,
+                        opacity: 1.0,
                     };
                 }
                 if let Some(shadow) = resolve_shadow(ElevationRole::Strong, scheme) {
