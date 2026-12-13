@@ -277,6 +277,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-system-status"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "zbus",
+]
+
+[[package]]
 name = "aurea-security"
 version = "0.1.0"
 dependencies = [
@@ -298,6 +306,7 @@ dependencies = [
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-power-manager",
+ "aurea-system-status",
  "aurea-text-services",
  "ctrlc",
  "wayland-client",
