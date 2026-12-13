@@ -57,6 +57,37 @@ impl AureaCompositor {
         true
     }
 
+    /// Activates the exact window selected from a Dock preview.
+    ///
+    /// The stable Dock identity is resolved by WindowManager; minimized
+    /// windows use the existing restore path, while visible windows switch
+    /// workspace, raise and receive keyboard focus.
+    pub fn activate_dock_window(&mut self, window_id: u64) -> bool {
+        let Some((workspace, surface, minimized)) =
+            self.window_manager.dock_window_target(window_id)
+        else {
+            return false;
+        };
+
+        if minimized {
+            return self.restore_minimized_window(&surface);
+        }
+
+        if workspace != self.window_manager.active_workspace()
+            && !self.switch_workspace(workspace)
+        {
+            return false;
+        }
+
+        if !self.window_manager.raise_toplevel(&surface) {
+            return false;
+        }
+        self.focus_surface(Some(surface));
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
     /// Toggles maximize/restore using the logical bounds of the window's output.
     pub fn toggle_window_maximized(&mut self, surface: &WlSurface) -> bool {
         if self.window_manager.is_toplevel_maximized(surface) {
