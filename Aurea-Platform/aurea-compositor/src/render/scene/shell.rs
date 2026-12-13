@@ -1,95 +1,106 @@
-    /// Attaches the current Shell-owned grouped Dock preview request.
-    pub fn with_dock_previews(
-        mut self,
-        previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
-    ) -> Self {
-        self.dock_previews = previews;
-        self
-    }
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
 
-    /// Returns the grouped Dock preview requested by the Shell, if any.
-    pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
-        self.dock_previews.as_ref()
-    }
+//! Desktop Shell and Dock presentation state.
 
-    /// Replaces the desktop state captured for this render frame.
-    pub fn with_desktop(mut self, desktop: DesktopSnapshot) -> Self {
-        self.desktop = desktop;
-        self
-    }
+use super::*;
 
-    /// Returns the immutable desktop state captured for this frame.
-    pub fn desktop(&self) -> &DesktopSnapshot {
-        &self.desktop
-    }
-
-    /// Replaces the desktop-entry collection captured for this render frame.
-    pub fn with_desktop_items(mut self, items: DesktopItemsSnapshot) -> Self {
-        self.desktop_items = items;
-        self
-    }
-
-    /// Returns the owned desktop-entry snapshot captured for this frame.
-    pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
-        &self.desktop_items
-    }
-
-    /// Adds the immutable Dock presentation captured for this render frame.
-    pub fn with_dock(mut self, dock: Option<DockPresentation>) -> Self {
-        self.dock = dock;
-        self
-    }
-
-    /// Returns the Dock presentation captured for this render frame.
-    pub fn dock(&self) -> Option<DockPresentation> {
-        self.dock
-    }
-
-    /// Adds the sampled Dock motion state captured for this frame.
-    pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
-        self.dock_motion = motion;
-        self
-    }
-
-    /// Returns the sampled Dock motion state for this frame.
-    pub fn dock_motion(&self) -> DockMotionPresentation {
-        self.dock_motion
-    }
-
-    /// Adds the sampled Launcher transition state captured for this frame.
-    pub fn with_launcher_presentation(mut self, presentation: LauncherPresentation) -> Self {
-        self.launcher = presentation;
-        self
-    }
-
-    /// Returns the Launcher transition state for this frame.
-    pub fn launcher_presentation(&self) -> LauncherPresentation {
-        self.launcher
-    }
-
-    /// Returns whether Launcher artwork should be included in this frame.
-    pub fn launcher_open(&self) -> bool {
-        self.launcher.visible
-    }
-
-    /// Adds the compositor-owned desktop context-menu geometry for this frame.
-    pub fn with_context_menu(
-        mut self,
-        menu: Option<DesktopContextMenuLayout>,
-        theme: DesktopTheme,
-    ) -> Self {
-        self.context_menu = menu;
-        self.context_menu_theme = theme;
-        self
-    }
-
-    /// Adds the active semantic desktop panel to this immutable frame snapshot.
-    pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
-        self.active_panel = panel;
-        self
-    }
-
-    /// Returns the active semantic panel captured for this frame, if any.
-    pub fn active_panel(&self) -> Option<DesktopPanelKind> {
-        self.active_panel
-    }
+impl<'a> RenderScene<'a> {
+        /// Attaches the current Shell-owned grouped Dock preview request.
+        pub fn with_dock_previews(
+            mut self,
+            previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
+        ) -> Self {
+            self.dock_previews = previews;
+            self
+        }
+    
+        /// Returns the grouped Dock preview requested by the Shell, if any.
+        pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
+            self.dock_previews.as_ref()
+        }
+    
+        /// Replaces the desktop state captured for this render frame.
+        pub fn with_desktop(mut self, desktop: DesktopSnapshot) -> Self {
+            self.desktop = desktop;
+            self
+        }
+    
+        /// Returns the immutable desktop state captured for this frame.
+        pub fn desktop(&self) -> &DesktopSnapshot {
+            &self.desktop
+        }
+    
+        /// Replaces the desktop-entry collection captured for this render frame.
+        pub fn with_desktop_items(mut self, items: DesktopItemsSnapshot) -> Self {
+            self.desktop_items = items;
+            self
+        }
+    
+        /// Returns the owned desktop-entry snapshot captured for this frame.
+        pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
+            &self.desktop_items
+        }
+    
+        /// Adds the immutable Dock presentation captured for this render frame.
+        pub fn with_dock(mut self, dock: Option<DockPresentation>) -> Self {
+            self.dock = dock;
+            self
+        }
+    
+        /// Returns the Dock presentation captured for this render frame.
+        pub fn dock(&self) -> Option<DockPresentation> {
+            self.dock
+        }
+    
+        /// Adds the sampled Dock motion state captured for this frame.
+        pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
+            self.dock_motion = motion;
+            self
+        }
+    
+        /// Returns the sampled Dock motion state for this frame.
+        pub fn dock_motion(&self) -> DockMotionPresentation {
+            self.dock_motion
+        }
+    
+        /// Adds the sampled Launcher transition state captured for this frame.
+        pub fn with_launcher_presentation(mut self, presentation: LauncherPresentation) -> Self {
+            self.launcher = presentation;
+            self
+        }
+    
+        /// Returns the Launcher transition state for this frame.
+        pub fn launcher_presentation(&self) -> LauncherPresentation {
+            self.launcher
+        }
+    
+        /// Returns whether Launcher artwork should be included in this frame.
+        pub fn launcher_open(&self) -> bool {
+            self.launcher.visible
+        }
+    
+        /// Adds the compositor-owned desktop context-menu geometry for this frame.
+        pub fn with_context_menu(
+            mut self,
+            menu: Option<DesktopContextMenuLayout>,
+            theme: DesktopTheme,
+        ) -> Self {
+            self.context_menu = menu;
+            self.context_menu_theme = theme;
+            self
+        }
+    
+        /// Adds the active semantic desktop panel to this immutable frame snapshot.
+        pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
+            self.active_panel = panel;
+            self
+        }
+    
+        /// Returns the active semantic panel captured for this frame, if any.
+        pub fn active_panel(&self) -> Option<DesktopPanelKind> {
+            self.active_panel
+        }
+}
