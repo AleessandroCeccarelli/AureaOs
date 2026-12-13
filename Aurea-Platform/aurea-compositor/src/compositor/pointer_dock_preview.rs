@@ -5,13 +5,11 @@
 
 //! Dock application hover hit testing and preview-request lifecycle.
 
-use aurea_desktop_api::desktop::{DockPresentationRect, DockPreviewSnapshot, DockPreviewWindow};
+use aurea_desktop_api::desktop::{DockPreviewSnapshot, DockPreviewWindow};
 use smithay::utils::{Logical, Point};
 
 use super::AureaCompositor;
 
-const TERMINAL_ICON_X: f32 = 112.0;
-const TERMINAL_ICON_SIZE: f32 = 30.0;
 const PREVIEW_CARD_WIDTH: f32 = 208.0;
 const PREVIEW_CARD_HEIGHT: f32 = 142.0;
 const PREVIEW_GAP: f32 = 10.0;
@@ -71,12 +69,7 @@ impl AureaCompositor {
                 break;
             }
 
-            let terminal_trigger = DockPresentationRect {
-                x: TERMINAL_ICON_X,
-                y: dock.surface.y + (dock.surface.height - TERMINAL_ICON_SIZE) / 2.0,
-                width: TERMINAL_ICON_SIZE,
-                height: TERMINAL_ICON_SIZE,
-            };
+            let terminal_trigger = dock.terminal_icon_rect();
             if terminal_trigger.contains(local) {
                 next = self.terminal_preview_snapshot();
                 break;
