@@ -41,6 +41,15 @@ impl RunningAppGroup {
         self.windows.iter().find(|window| window.focused)
     }
 
+}
+
+/// Current running-window projection supplied by the compositor.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RunningApps {
+    windows: Vec<RunningApp>,
+}
+
+impl RunningApps {
     /// Returns one Dock button per application, preserving first-seen app order.
     /// Windows with an empty app_id remain separate instead of being grouped
     /// under an ambiguous empty identity.
@@ -68,15 +77,7 @@ impl RunningAppGroup {
         }
         groups
     }
-}
 
-/// Current running-window projection supplied by the compositor.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct RunningApps {
-    windows: Vec<RunningApp>,
-}
-
-impl RunningApps {
     pub fn windows(&self) -> &[RunningApp] {
         &self.windows
     }
