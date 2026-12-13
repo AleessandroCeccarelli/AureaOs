@@ -29,7 +29,7 @@ pub use manager::{DockManager, DockMode};
 pub use motion::{DockMotion, DockMotionFrame};
 pub use quick_launch::QuickLaunch;
 pub use quick_settings::{QuickSetting, QuickSettings};
-pub use running_apps::{DockWindowId, RunningApp, RunningApps};
+pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
 pub use system_status::{ConnectedDevice, NetworkStatus, SystemStatus};
 pub use window_previews::{WindowPreviewMode, WindowPreviewRequest, WindowPreviews};
