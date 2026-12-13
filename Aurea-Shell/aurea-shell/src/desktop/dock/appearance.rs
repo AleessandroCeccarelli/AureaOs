@@ -37,8 +37,10 @@ pub struct DockAppearance {
     pub bottom_inset: f32,
     /// Width of the quick-launch icon well.
     pub quick_launch_well_width: f32,
-    /// Pinned and running application icon size.
-    pub application_icon_size: f32,
+    /// Compact, non-interactive Quick Launch icon size.
+    pub quick_launch_icon_size: f32,
+    /// Larger icon size for live running-application entries.
+    pub running_application_icon_size: f32,
     /// System status icon size.
     pub status_icon_size: f32,
 }
@@ -85,7 +87,8 @@ impl DockAppearance {
             launcher_mark_overhang: 10.0,
             bottom_inset: 12.0,
             quick_launch_well_width: 208.0,
-            application_icon_size: 30.0,
+            quick_launch_icon_size: 26.0,
+            running_application_icon_size: 40.0,
             status_icon_size: 20.0,
         }
     }
@@ -165,7 +168,8 @@ mod tests {
     fn launcher_mark_is_prominent_and_protrudes_above_and_below_the_dock() {
         let appearance = DockAppearance::default();
         assert!(appearance.launcher_mark_height > appearance.surface_height);
-        assert!(appearance.launcher_mark_height > appearance.application_icon_size);
+        assert!(appearance.launcher_mark_height > appearance.quick_launch_icon_size);
+        assert!(appearance.running_application_icon_size > appearance.quick_launch_icon_size);
     }
 
     #[test]
