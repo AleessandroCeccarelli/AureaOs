@@ -18,11 +18,13 @@ The upstream MIT license is retained at `source/fluent-ui/LICENSE`. These remain
 
 ## Catalog and runtime status
 
-The Rust crate now exposes a verified semantic mapping for the retained 89-concept Fluent subset through `components/aurea-human-interfaces/src/symbols.rs`. The mapping API resolves Linux-friendly `SymbolName` values to exact Regular/Filled SVG source paths. It is a source catalog, not yet a runtime SVG loader or packaged asset service.
+The Rust crate exposes verified semantic mappings for 89 of the 90 retained Fluent concepts through `components/aurea-human-interfaces/src/symbols.rs`. The mapping API resolves Linux-friendly `SymbolName` values to exact Regular/Filled SVG source paths. This is the semantic source catalog; it is not itself a public runtime asset service.
+
+The build pipeline generates theme-aware RGBA8 textures, and the compositor has an internal descriptor that resolves semantic symbols to those generated assets by theme and output scale. This is compositor-internal integration, not yet a shared application-facing service. Third-party applications must not depend on upstream filenames or generated filesystem paths.
 
 Before a mapping is approved, verify the exact retained source filename, path, variant and provenance. Do not infer a mapping from a similar-looking name. If no retained source is suitable, create original AureaOS artwork or explicitly defer the symbol.
 
-Applications should eventually request symbols through a shared AureaOS interface using stable semantic names rather than upstream paths. Variant fallback, logical sizing, asset packaging and runtime loading remain future implementation work. Expand the mapping only after adding and verifying the corresponding Fluent source files.
+Remaining work includes a stable shared AureaOS symbol request contract, explicit unavailable-variant behavior, common logical sizing, and a documented loading/consumption path for first-party and third-party applications. Expand the mapping only after adding and verifying the corresponding Fluent source files.
 
 Keep the source subset curated by concrete shell and application requirements; do not expand it merely to mirror the upstream collection.
 
@@ -38,10 +40,10 @@ source subset into light/dark assets at 24, 36, 48 and 72 px. The conversion is 
 build/asset-authoring step using `rsvg-convert`; no SVG interpreter or foreign
 runtime bridge is added to AureaOS.
 
-The compositor's shared asset descriptor resolves a `SymbolName`, Regular/Filled
+The compositor's internal asset descriptor resolves a `SymbolName`, Regular/Filled
 variant, theme and output scale to the corresponding generated asset identity and
-relative path. Applications continue to request semantic names from Human Interfaces;
-they must not construct paths or depend on Fluent filenames. The generated files
-must be included by the system asset packaging step before this descriptor can load
-them. This is an asset pipeline foundation, not a claim that every menu renderer is
-already drawing these symbols.
+relative path. It is currently an internal compositor facility, not a shared public
+application API. Applications must not construct paths or depend on Fluent filenames.
+The generated files must be included by the system asset packaging step before this
+descriptor can load them. Packaging and resolution do not prove that every menu or
+application surface is already drawing these symbols.
