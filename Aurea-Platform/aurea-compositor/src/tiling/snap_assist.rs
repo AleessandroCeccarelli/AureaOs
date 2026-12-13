@@ -588,4 +588,54 @@ mod tests {
         );
         assert!(!offer.is_actionable());
     }
+    #[test]
+    fn candidate_card_grid_remains_bounded_and_non_overlapping_under_stress() {
+        let output = TileRect::new(-3440, -200, 3440, 1440).unwrap();
+
+        for count in [1, 2, 3, 7, 12, 24] {
+            let cards = candidate_card_layout(output, count);
+            assert_eq!(cards.len(), count);
+
+            for (index, card) in cards.iter().enumerate() {
+                assert!(card.x >= output.x, "card {index} starts outside output");
+                assert!(
+                    card.x.saturating_add(card.width)
+                        <= output.x.saturating_add(output.width),
+                    "card {index} ends outside output"
+                );
+                for other in cards.iter().skip(index + 1) {
+                    assert!(
+                        card.x.saturating_add(card.width) <= other.x
+                            || other.x.saturating_add(other.width) <= card.x
+                            || card.y.saturating_add(card.height) <= other.y
+                            || other.y.saturating_add(other.height) <= card.y,
+                        "candidate cards overlap at count {count}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn repeated_keyboard_navigation_never_resolves_outside_the_offer() {
+        let offer = SnapAssistOffer {
+            zones: SnapLayoutPreset::FourAreas.zones(output(), 8).unwrap(),
+            windows: (0..17).map(|index| format!("candidate-{index}")).collect(),
+        };
+        let mut selection = SnapAssistSelection::first(&offer).unwrap();
+
+        for step in 0..10_000 {
+            let zone_delta = if step % 2 == 0 { 1 } else { -1 };
+            let window_delta = if step % 3 == 0 { -1 } else { 1 };
+            selection.move_zone(zone_delta, &offer);
+            selection.move_window(window_delta, &offer);
+
+            let (window, zone) = selection.placement(&offer).unwrap();
+            assert!(offer.windows.iter().any(|candidate| candidate == window));
+            assert!(offer.zones.contains(&zone));
+            assert!(selection.zone_index() < offer.zones.len());
+            assert!(selection.window_index() < offer.windows.len());
+        }
+    }
+
 }
