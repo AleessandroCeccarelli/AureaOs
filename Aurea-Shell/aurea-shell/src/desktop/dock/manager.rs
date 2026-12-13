@@ -7,7 +7,8 @@
 
 use super::{
     launcher_mark::LauncherMark, preview_manager::DockPreviewManager, quick_launch::QuickLaunch,
-    quick_settings::QuickSettings, running_apps::RunningApps, system_status::SystemStatus,
+    quick_settings::QuickSettings, running_apps::RunningApps, service_overflow::ServiceOverflow,
+    system_status::SystemStatus,
     visibility, window_previews::WindowPreviews,
 };
 
@@ -34,6 +35,7 @@ pub struct DockManager {
     preview_manager: DockPreviewManager,
     system_status: SystemStatus,
     quick_settings: QuickSettings,
+    service_overflow: ServiceOverflow,
 }
 
 impl DockManager {
@@ -112,6 +114,14 @@ impl DockManager {
 
     pub fn quick_settings_mut(&mut self) -> &mut QuickSettings {
         &mut self.quick_settings
+    }
+
+    pub fn service_overflow(&self) -> &ServiceOverflow {
+        &self.service_overflow
+    }
+
+    pub fn service_overflow_mut(&mut self) -> &mut ServiceOverflow {
+        &mut self.service_overflow
     }
 
     pub fn mode(&self) -> DockMode {
