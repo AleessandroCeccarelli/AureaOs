@@ -73,8 +73,7 @@ impl AureaCompositor {
             return self.restore_minimized_window(&surface);
         }
 
-        if workspace != self.window_manager.active_workspace()
-            && !self.switch_workspace(workspace)
+        if workspace != self.window_manager.active_workspace() && !self.switch_workspace(workspace)
         {
             return false;
         }

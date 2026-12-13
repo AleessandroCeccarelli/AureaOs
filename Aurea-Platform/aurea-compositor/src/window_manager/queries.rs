@@ -41,12 +41,16 @@ impl WindowManager {
     pub fn dock_window_target(&self, window_id: u64) -> Option<(usize, WlSurface, bool)> {
         self.toplevels
             .iter()
-            .find(|window| window.dock_window_id == window_id && window.surface.alive() && window.mapped)
-            .map(|window| (
-                window.workspace,
-                window.surface.wl_surface().clone(),
-                window.minimized,
-            ))
+            .find(|window| {
+                window.dock_window_id == window_id && window.surface.alive() && window.mapped
+            })
+            .map(|window| {
+                (
+                    window.workspace,
+                    window.surface.wl_surface().clone(),
+                    window.minimized,
+                )
+            })
     }
 
     pub fn window_count(&self) -> usize {
