@@ -430,8 +430,12 @@ impl GlesDragPreviewCache {
                             zone.height,
                         ) {
                             for segment in rounded_fill_segments(shadow, 3) {
-                                append_rect(
+                                push_preview_rect(
+                                    &mut elements,
+                                    texture,
                                     segment,
+                                    output_origin,
+                                    output_scale,
                                     bar_opacity * if active { 0.30 } else { 0.20 },
                                 );
                             }
@@ -491,31 +495,16 @@ impl GlesDragPreviewCache {
         self.ensure_texture(renderer, scene.context_menu_theme())?;
         let texture = self.texture.as_ref().expect("texture was prepared");
         let mut elements = Vec::new();
-        let mut append_rect = |rect: TileRect, alpha: f32| {
-            if rect.width <= 0 || rect.height <= 0 {
-                return;
-            }
-            let location = (
-                f64::from(rect.x.saturating_sub(output_origin.0)),
-                f64::from(rect.y.saturating_sub(output_origin.1)),
-            );
-            let size: Size<i32, smithay::utils::Logical> =
-                (rect.width.max(1), rect.height.max(1)).into();
-            elements.push(TextureRenderElement::from_texture_buffer(
-                location,
-                texture,
-                Some(alpha.clamp(0.0, 1.0)),
-                None,
-                Some(size),
-                Kind::Unspecified,
-            ));
-        };
 
         // Tint each available zone, with a stronger fill for the keyboard focus.
         for zone in &presentation.zones {
             for segment in rounded_fill_segments(*zone, 18) {
-                append_rect(
+                push_preview_rect(
+                    &mut elements,
+                    texture,
                     segment,
+                    output_origin,
+                    output_scale,
                     if *zone == presentation.selected_zone {
                         0.26
                     } else {
