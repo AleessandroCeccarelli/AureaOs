@@ -14,7 +14,7 @@ use smithay::backend::renderer::gles::{UniformName, UniformType};
 /// reuse intermediate targets and avoid work outside the affected region.
 pub const HORIZONTAL_BLUR_FRAGMENT_SHADER: &str = r#"
 precision mediump float;
-//_DEFINES
+//_DEFINES_
 varying vec2 v_coords;
 uniform sampler2D tex;
 uniform vec2 texel_step;
