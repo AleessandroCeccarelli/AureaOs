@@ -65,9 +65,11 @@ The following controls remain individually visible and are never hidden inside a
 
 The clock retains a stable dedicated position at the right edge. Essential controls retain stable order and hit targets.
 
-Clicking Volume, Network, or Bluetooth opens the relevant interactive control panel. A click on the icon is not an implicit toggle or destructive action. The panel exposes the specific controls and current state: for example output selection and volume, network selection and connection state, or Bluetooth power and paired-device actions.
+Clicking Volume, Network, or Bluetooth opens the single native **System Settings** surface directly at the matching category (Sound, Network, or Bluetooth & Devices). The Dock never opens a separate Wi-Fi, Bluetooth or audio application, and it does not create independent service mini-apps or duplicate settings panels. The icon is a navigation shortcut, not an implicit radio toggle or destructive action.
 
-Panels follow the usability of GNOME Quick Settings and macOS Control Center, adapted to AureaOS Human Interfaces: compact hierarchy, clear active states, keyboard accessibility, rounded surfaces, restrained shadows, and appropriate translucency/blur.
+All configuration and device management happen in System Settings: network discovery and selection, connection state and credentials; Bluetooth radio, pairing and connected devices; audio outputs, inputs, volume and mute. The selected category is retained when the Settings surface is closed and reopened. Other entry points (Launcher, context menu, keyboard shortcut) open the same Settings surface.
+
+System Settings follows the category-navigation usability of macOS, adapted to AureaOS Human Interfaces: a persistent sidebar, search, a focused content page, keyboard accessibility, rounded surfaces, restrained shadows, and appropriate translucency/blur. The visual system remains AureaOS rather than copying macOS artwork or colors.
 
 ### 4.2 Additional services and devices
 
