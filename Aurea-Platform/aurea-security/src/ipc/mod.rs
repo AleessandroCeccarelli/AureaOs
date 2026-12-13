@@ -18,4 +18,5 @@ pub use client::ShieldIpcClient;
 pub use server::ShieldIpcServer;
 
 #[cfg(test)]
+#[path = "../../tests/unit/shield_ipc_integration.rs"]
 mod integration_tests;
