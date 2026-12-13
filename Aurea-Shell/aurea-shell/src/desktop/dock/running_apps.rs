@@ -40,7 +40,6 @@ impl RunningAppGroup {
     pub fn focused_window(&self) -> Option<&RunningApp> {
         self.windows.iter().find(|window| window.focused)
     }
-
 }
 
 /// Current running-window projection supplied by the compositor.
