@@ -515,6 +515,22 @@ impl AureaCompositor {
             if button == BTN_LEFT {
                 let location = pointer.current_location();
                 if let Some(surface) = self.window_preview_surface_at(location) {
+                    // Selecting any member of a completed Snap group from
+                    // Overview/App Exposé restores the whole arrangement
+                    // before focusing the chosen application window.
+                    let snap_group_id = self
+                        .window_manager
+                        .active_snap_groups()
+                        .find(|group| {
+                            group
+                                .members()
+                                .iter()
+                                .any(|(member, _)| member == &surface)
+                        })
+                        .map(|group| group.id);
+                    if let Some(group_id) = snap_group_id {
+                        self.window_manager.restore_snap_group(group_id);
+                    }
                     self.window_manager.raise_toplevel(&surface);
                     self.focus_surface(Some(surface));
                 }
