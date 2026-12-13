@@ -441,27 +441,15 @@ impl ScanCoordinator {
         if !state.accepting {
             return Err(ScanSubmissionError::CoordinatorStopped);
         }
-        let process_key = (peer.pid(), peer.uid(), peer.gid());
-        let process_outstanding = state
-            .process_outstanding
-            .get(&process_key)
-            .copied()
-            .unwrap_or(0);
-        if process_outstanding >= MAX_OUTSTANDING_PER_PROCESS {
-            return Err(ScanSubmissionError::ProcessQuotaExceeded);
-        }
-        state.outstanding += 1;
-        state
-            .process_outstanding
-            .insert(process_key, process_outstanding + 1);
+        let process_key = process_key(peer);
+        reserve_admission_slot(&mut state, process_key)?;
         let result = match self.scheduler.enqueue(job) {
             Ok(()) => Ok(ScanTicket {
                 response: receiver,
                 cancelled,
             }),
             Err(_) => {
-                state.outstanding -= 1;
-                decrement_process_count(&mut state.process_outstanding, process_key);
+                release_admission_slot(&mut state, process_key);
                 Err(ScanSubmissionError::QueueFull)
             }
         };
@@ -517,6 +505,31 @@ impl ScanCoordinator {
     }
 }
 
+fn process_key(peer: ScanPeerIdentity) -> ProcessKey {
+    (peer.pid(), peer.uid(), peer.gid())
+}
+
+fn reserve_admission_slot(
+    state: &mut AdmissionState,
+    key: ProcessKey,
+) -> Result<(), ScanSubmissionError> {
+    let process_outstanding = state.process_outstanding.get(&key).copied().unwrap_or(0);
+    if process_outstanding >= MAX_OUTSTANDING_PER_PROCESS {
+        return Err(ScanSubmissionError::ProcessQuotaExceeded);
+    }
+
+    state.outstanding += 1;
+    state
+        .process_outstanding
+        .insert(key, process_outstanding + 1);
+    Ok(())
+}
+
+fn release_admission_slot(state: &mut AdmissionState, key: ProcessKey) {
+    state.outstanding = state.outstanding.saturating_sub(1);
+    decrement_process_count(&mut state.process_outstanding, key);
+}
+
 fn decrement_process_count(counts: &mut HashMap<ProcessKey, usize>, key: ProcessKey) {
     if let Some(count) = counts.get_mut(&key) {
         *count = count.saturating_sub(1);
@@ -567,11 +580,7 @@ fn worker_loop(
         let mut state = lock
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        state.outstanding = state.outstanding.saturating_sub(1);
-        decrement_process_count(
-            &mut state.process_outstanding,
-            (job.peer.pid(), job.peer.uid(), job.peer.gid()),
-        );
+        release_admission_slot(&mut state, process_key(job.peer));
         if state.outstanding == 0 {
             changed.notify_all();
         }
@@ -622,6 +631,99 @@ mod scheduler_tests {
             peer,
             cancelled: Arc::new(AtomicBool::new(false)),
             response,
+        }
+    }
+
+
+    fn admission_state() -> AdmissionState {
+        AdmissionState {
+            accepting: true,
+            outstanding: 0,
+            process_outstanding: HashMap::new(),
+        }
+    }
+
+    #[test]
+    fn process_quota_rejects_the_ninth_outstanding_request() {
+        let mut state = admission_state();
+        let key = (2001, 1000, 1000);
+
+        for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
+            reserve_admission_slot(&mut state, key).expect("quota slot available");
+        }
+        assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
+        assert_eq!(state.process_outstanding.get(&key), Some(&MAX_OUTSTANDING_PER_PROCESS));
+
+        assert!(matches!(
+            reserve_admission_slot(&mut state, key),
+            Err(ScanSubmissionError::ProcessQuotaExceeded)
+        ));
+        assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
+        assert_eq!(state.process_outstanding.get(&key), Some(&MAX_OUTSTANDING_PER_PROCESS));
+    }
+
+    #[test]
+    fn process_quotas_are_isolated_between_authenticated_processes() {
+        let mut state = admission_state();
+        let process_a = (3001, 1000, 1000);
+        let process_b = (3002, 1000, 1000);
+
+        for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
+            reserve_admission_slot(&mut state, process_a).expect("A fills only its own quota");
+        }
+        reserve_admission_slot(&mut state, process_b).expect("B retains an independent quota");
+
+        assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS + 1);
+        assert_eq!(state.process_outstanding.get(&process_a), Some(&MAX_OUTSTANDING_PER_PROCESS));
+        assert_eq!(state.process_outstanding.get(&process_b), Some(&1));
+    }
+
+    #[test]
+    fn releasing_a_completed_or_cancelled_job_restores_its_process_quota() {
+        let mut state = admission_state();
+        let key = (4001, 1000, 1000);
+
+        for _ in 0..MAX_OUTSTANDING_PER_PROCESS {
+            reserve_admission_slot(&mut state, key).expect("quota slot available");
+        }
+        release_admission_slot(&mut state, key);
+        reserve_admission_slot(&mut state, key).expect("released slot can be reused");
+
+        assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
+        assert_eq!(state.process_outstanding.get(&key), Some(&MAX_OUTSTANDING_PER_PROCESS));
+    }
+
+    #[test]
+    fn rejected_scheduler_enqueue_rolls_back_global_and_process_admission() {
+        let mut state = admission_state();
+        let key = (5001, 1000, 1000);
+        let scheduler = ScanScheduler::new(1);
+        scheduler.stop();
+
+        reserve_admission_slot(&mut state, key).expect("reserve before enqueue");
+        let enqueue_result = scheduler.enqueue(job(
+            9,
+            ScanPeerIdentity::for_test(key.0, key.1, key.2),
+        ));
+        assert!(enqueue_result.is_err(), "stopped scheduler rejects enqueue");
+        release_admission_slot(&mut state, key);
+
+        assert_eq!(state.outstanding, 0);
+        assert!(state.process_outstanding.is_empty());
+    }
+
+    #[test]
+    fn admission_accounting_survives_one_hundred_thousand_reserve_release_cycles() {
+        let mut state = admission_state();
+        let process_a = (6001, 1000, 1000);
+        let process_b = (6002, 1000, 1000);
+
+        for cycle in 0..100_000 {
+            let key = if cycle % 2 == 0 { process_a } else { process_b };
+            reserve_admission_slot(&mut state, key).expect("single slot stays within quota");
+            release_admission_slot(&mut state, key);
+            assert_eq!(state.outstanding, 0, "no global admission debt at cycle {cycle}");
+            assert!(state.process_outstanding.is_empty(), "no per-process debt at cycle {cycle}");
         }
     }
 
