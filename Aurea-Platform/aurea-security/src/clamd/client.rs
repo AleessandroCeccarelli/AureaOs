@@ -528,6 +528,50 @@ mod tests {
     }
 
     #[test]
+    fn read_reply_deadline_expires_when_daemon_stalls_after_partial_verdict() {
+        let (mut reader, mut writer) = UnixStream::pair().expect("socket pair");
+        writer
+            .write_all(b"stream: ")
+            .expect("write partial verdict");
+        let started = Instant::now();
+        let error = read_reply(
+            &mut reader,
+            &AtomicBool::new(false),
+            started + Duration::from_millis(180),
+        )
+        .expect_err("partial verdict without terminator must time out");
+
+        assert!(matches!(error, ClamdClientError::DeadlineExceeded));
+        assert!(
+            started.elapsed() < Duration::from_secs(2),
+            "stalled verdict must not hold the worker indefinitely"
+        );
+    }
+
+    #[test]
+    fn read_reply_observes_cancellation_while_waiting_for_daemon() {
+        let (mut reader, _writer) = UnixStream::pair().expect("socket pair");
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let worker = std::thread::spawn(move || {
+            read_reply(
+                &mut reader,
+                &worker_cancelled,
+                Instant::now() + Duration::from_secs(5),
+            )
+        });
+
+        std::thread::sleep(Duration::from_millis(30));
+        cancelled.store(true, Ordering::Release);
+        let error = worker
+            .join()
+            .expect("reply reader thread")
+            .expect_err("cancelled wait must stop without a verdict");
+
+        assert!(matches!(error, ClamdClientError::Cancelled));
+    }
+
+    #[test]
     fn read_reply_stops_immediately_when_cancelled() {
         let (mut reader, _writer) = UnixStream::pair().expect("socket pair");
         let cancelled = AtomicBool::new(true);
