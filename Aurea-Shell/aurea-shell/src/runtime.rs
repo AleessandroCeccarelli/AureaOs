@@ -76,6 +76,7 @@ pub struct ShellRuntime {
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
     dock_windows: Option<aurea_desktop_api::desktop::DockWindowsController>,
+    dock_previews: Option<aurea_desktop_api::desktop::DockPreviewController>,
     tiling_settings: TilingSettingsController,
     reduced_motion: bool,
     reduced_transparency: bool,
@@ -109,6 +110,39 @@ impl ShellRuntime {
         controller: aurea_desktop_api::desktop::DockWindowsController,
     ) {
         self.dock_windows = Some(controller);
+    }
+
+    /// Attaches the shared Shell-to-compositor Dock preview channel.
+    pub fn attach_dock_preview_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop::DockPreviewController,
+    ) {
+        self.dock_previews = Some(controller);
+    }
+
+    /// Publishes the currently hovered application preview to the compositor.
+    pub fn set_dock_preview_hover(&mut self, app_id: Option<&str>) -> bool {
+        let request = self.desktop.dock.hover_running_application(app_id);
+        let Some(controller) = self.dock_previews.as_ref() else {
+            return false;
+        };
+        let snapshot = request.map(|request| {
+            aurea_desktop_api::desktop::DockPreviewSnapshot {
+                app_id: request.app_id,
+                windows: request
+                    .windows
+                    .into_iter()
+                    .map(|window| aurea_desktop_api::desktop::DockPreviewWindow {
+                        window_id: window.window_id,
+                        title: window.title,
+                        workspace: window.workspace,
+                        focused: window.focused,
+                        minimized: window.minimized,
+                    })
+                    .collect(),
+            }
+        });
+        controller.publish(snapshot)
     }
 
     /// Refreshes Dock running-window records from the latest compositor snapshot.
@@ -208,6 +242,7 @@ impl ShellRuntime {
             desktop_pointer_behavior,
             dock_presentation,
             dock_windows: None,
+            dock_previews: None,
             tiling_settings,
             reduced_motion: false,
             reduced_transparency: false,
