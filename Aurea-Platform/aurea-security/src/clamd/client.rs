@@ -612,11 +612,11 @@ mod tests {
         ));
         std::fs::write(&path, b"before").expect("create object fixture");
         let file = File::open(&path).expect("open object fixture");
-        let before = metadata_identity(&file.metadata().expect("initial metadata"));
+        let before = metadata_identity(&fstat(file.as_fd()).expect("initial metadata"));
 
         std::fs::write(&path, b"after-with-different-size")
             .expect("modify object while scan is in progress");
-        let after = metadata_identity(&file.metadata().expect("final metadata"));
+        let after = metadata_identity(&fstat(file.as_fd()).expect("final metadata"));
 
         assert_ne!(
             before, after,
