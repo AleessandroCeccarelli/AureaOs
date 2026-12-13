@@ -373,6 +373,23 @@ pub struct DesktopPosition {
     pub y: i32,
 }
 
+/// Stable, technology-independent destinations inside the single System Settings surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SettingsSection {
+    General,
+    Appearance,
+    DisplayVideo,
+    Network,
+    BluetoothDevices,
+    Sound,
+    Power,
+    KeyboardMouseTouchpad,
+    WindowManagement,
+    PrivacySecurity,
+    Accessibility,
+    About,
+}
+
 /// A desktop-level intent resolved from a physical input gesture.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum DesktopInteraction {
@@ -387,6 +404,8 @@ pub enum DesktopInteraction {
     },
     /// Opens the native System Settings surface.
     OpenSystemSettings,
+    /// Opens the single System Settings surface at one service-owned section.
+    OpenSettingsSection { section: SettingsSection },
     /// Applies a user-selected interface locale; keyboard layout is unaffected.
     SetLocale {
         language_tag: String,
@@ -614,6 +633,14 @@ impl DesktopInteractionSender {
         self.selection.clone()
     }
 
+    /// Opens the unified System Settings surface at a requested section.
+    pub fn open_settings_section(
+        &self,
+        section: SettingsSection,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        self.send(DesktopInteraction::OpenSettingsSection { section })
+    }
+
     /// Returns whether the desktop context menu is currently requested.
     pub fn context_menu_is_open(&self) -> bool {
         self.context_menu_open
@@ -696,6 +723,19 @@ impl DesktopInteractionSender {
                         .store(false, std::sync::atomic::Ordering::Release);
                 }
                 DesktopInteraction::OpenSystemSettings => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::SystemSettings);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::OpenSettingsSection { .. } => {
                     *self
                         .active_panel
                         .write()
