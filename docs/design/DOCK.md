@@ -1,0 +1,137 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Dock — design and interaction contract
+
+Status: approved product specification, implementation in progress.  
+Last updated: 13 December 2026.
+
+This document is the normative product contract for the AureaOS Dock. The Dock is a first-party AureaOS surface: Cinnamon and KDE inform its section model and usability, while its visual language remains AureaOS with Windows 11 / Fluent-inspired materials and motion.
+
+## 1. Non-negotiable three-zone architecture
+
+The Dock is one continuous visual surface divided into three independently laid-out interaction zones:
+
+1. **Left — Launcher and Quick Launch:** fixed and immutable in position and size.
+2. **Center — Running Applications:** dynamic, scrollable and allowed to use only the space between the two fixed zones.
+3. **Right — System Area:** fixed and immutable in position and size, with a fixed clock and essential controls.
+
+The center zone must never move, resize, overlap, hide, or otherwise alter either fixed side zone. Its available width is derived from the remaining space after reserving the left and right zones. If there is insufficient room, the center zone scrolls horizontally; it does not compress the fixed zones.
+
+The left and right zones are reserved before the center is laid out. Output-size changes may recompute their output-relative positions, but the center's contents cannot influence their geometry.
+
+## 2. Left zone: Launcher and Quick Launch
+
+The AureaOS **A launcher mark** and the Quick Launch entries are permanent, fixed anchors on the left side.
+
+- The A mark is always present and retains its dedicated hit target.
+- Quick Launch contains pinned application shortcuts, initially Aurea Terminal only.
+- Quick Launch icons are intentionally smaller than running-application icons.
+- A Quick Launch icon is static: no running badge, window count, preview, hover magnification, progress indicator, or running-state decoration.
+- Activating a Quick Launch entry requests application launch. It does not become the running-window representation.
+- The same application artwork is reused in the center when that application has running windows, but the center owns its own larger presentation instance and interactions.
+- Adding or removing running applications never changes Quick Launch order, size, spacing, or position.
+
+The launcher mark and Quick Launch are not part of the center's scroll container.
+
+## 3. Center zone: Running Applications
+
+The center represents the compositor's authoritative set of currently open application windows.
+
+- Running applications use larger icons than Quick Launch.
+- Applications are grouped by stable application identity (app_id); windows without a valid application identity remain separate window-scoped entries.
+- Multiple windows belonging to one application produce one application entry with a grouped preview.
+- A click on an application entry activates or restores its appropriate window/group.
+- Hover or equivalent pointer focus may open window previews.
+- Running-state indicators, window-count badges, progress/state badges and other live decorations belong here only.
+- Preview selection and window activation must revalidate window identity and liveness against compositor state before acting.
+- When the last window for an application closes, its running entry disappears. Its pinned Quick Launch shortcut, if any, remains untouched.
+- The center may horizontally scroll in either direction when entries exceed its visible width. Scrolling must be clipped to the center zone and must not intercept input belonging to the fixed side zones.
+- Focus and keyboard navigation must remain available; scrolling is not the only way to reach an entry.
+
+No running-state decoration is permitted on the left-side pinned shortcut.
+
+## 4. Right zone: System Area
+
+The System Area is a fixed-width, right-anchored region. Its geometry and placement are independent of running applications.
+
+### 4.1 Always-visible essential controls
+
+The following controls remain individually visible and are never hidden inside an overflow group:
+
+- Volume / audio output
+- Network
+- Bluetooth
+- Clock and date
+
+The clock retains a stable dedicated position at the right edge. Essential controls retain stable order and hit targets.
+
+Clicking Volume, Network, or Bluetooth opens the relevant interactive control panel. A click on the icon is not an implicit toggle or destructive action. The panel exposes the specific controls and current state: for example output selection and volume, network selection and connection state, or Bluetooth power and paired-device actions.
+
+Panels follow the usability of GNOME Quick Settings and macOS Control Center, adapted to AureaOS Human Interfaces: compact hierarchy, clear active states, keyboard accessibility, rounded surfaces, restrained shadows, and appropriate translucency/blur.
+
+### 4.2 Additional services and devices
+
+Other indicators may include USB devices, printers, removable storage, device notifications and future system services.
+
+- When space permits, eligible additional indicators may appear individually.
+- When the configured capacity is exceeded, they are grouped behind one overflow/service-group control.
+- Activating that control opens a compact panel or badge-like popover listing the grouped services/devices as individually clickable entries.
+- The overflow group must not absorb Volume, Network, Bluetooth, or the Clock.
+- Device state must come from the corresponding system service. The Dock must not fabricate connected devices or imply unavailable data is disconnected.
+
+## 5. Visual hierarchy and materials
+
+The Dock uses a single coherent surface, but distinct icon scales communicate the three zones:
+
+- Quick Launch: compact icons, approximately 24–26 logical px as an initial design target.
+- Running Applications: larger icons, approximately 36–40 logical px as an initial design target.
+- System controls: compact, consistent glyphs, approximately 18–20 logical px as an initial design target.
+
+These values are starting design targets, not hard-coded universal pixel sizes. Rendering must account for output scale and available vertical space.
+
+Visual language:
+- Windows 11 / Fluent-inspired color, light/dark theme continuity, rounded corners and soft elevation.
+- Translucency and blur only where they improve separation and legibility; never at the expense of contrast or responsiveness.
+- Consistent spacing, optical alignment, hit-target sizing and restrained motion.
+- Original AureaOS artwork and iconography; do not replace the project's own icon identity with an unrelated generic icon pack.
+- The same application identity uses the same artwork in Quick Launch and Running Applications, with section-specific size and behavior.
+
+## 6. Layout, overflow and interaction invariants
+
+- Left and right zones are fixed anchors; the center receives the remaining width.
+- The center clips and scrolls its own content; it never pushes fixed zones.
+- System overflow groups only non-essential services.
+- Essential controls remain visible and independently clickable.
+- Hit-testing must use the same canonical geometry as rendering.
+- Pointer, touch, keyboard and accessibility actions must respect the same section boundaries.
+- Popovers and previews must be placed so they do not obscure essential controls unnecessarily and must close predictably on Escape/outside interaction.
+- Dock visibility policy (Intelligent, Always Visible, Auto Hide) is separate from the three-zone layout. Hiding/revealing the Dock must not mutate section contents or preferences.
+
+## 7. State ownership and modular API boundaries
+
+- The compositor owns authoritative window lifecycle, focus, minimized state, output association and window identity.
+- The Shell owns user-facing Dock preferences, pinned shortcuts, system-panel presentation state and localized presentation.
+- System services own their respective hardware/connectivity state and publish typed snapshots to the Shell.
+- The shared Desktop API carries technology-independent presentation snapshots and interaction contracts. It must not probe hardware or launch applications itself.
+- Rendering consumes immutable snapshots; pointer hit-testing consumes the same canonical geometry.
+- Keep focused modules for section geometry, quick launch, running-app projection/grouping, preview requests, system status, essential-control panels, service overflow, motion and rendering. Do not accumulate these concerns in one manager or monolithic file.
+
+## 8. Aurea Terminal: first pinned application
+
+Aurea Terminal is the first default Quick Launch entry and is launched through the Shell's application-launch action. Once it has a live window, it also appears independently in Running Applications with the larger icon and running-app interactions. Closing the terminal window removes only the running entry; the Quick Launch pin remains.
+
+## 9. Implementation status and explicit non-claims
+
+The repository already contains separate Shell models for pinned entries, running-window grouping, previews, system status and Quick Settings, plus shared Dock presentation geometry and a compositor Dock artwork path.
+
+The following are not considered complete merely because those models exist:
+- left/center/right fixed-zone geometry integrated into both rendering and hit-testing;
+- the A mark and Quick Launch physically anchored on the left;
+- larger running-application icons rendered in the center;
+- live compositor-to-Shell running-window projection and activation end-to-end;
+- center-only horizontal scrolling;
+- essential Volume/Network/Bluetooth panels wired to real service state and actions;
+- overflow grouping and interactive service entries;
+- final visual validation on Fedora hardware.
+
+Implementation must close these integration gaps without weakening the invariants above. No feature should be described as visually or operationally complete until its rendering, input path and state source are connected.
