@@ -76,6 +76,16 @@ impl WindowManager {
         true
     }
 
+    /// Dissolves the group record while preserving every member's current
+    /// geometry and floating/tiling state.
+    pub fn dissolve_snap_group(&mut self, id: u64) -> bool {
+        let Some(index) = self.snap_groups.iter().position(|group| group.id == id) else {
+            return false;
+        };
+        self.snap_groups.remove(index);
+        true
+    }
+
     /// Restores every member of a recoverable Snap group to its saved
     /// destination. The operation is accepted only in the group's workspace
     /// and only while every member remains mapped and alive.
