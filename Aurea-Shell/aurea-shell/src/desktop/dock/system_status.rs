@@ -310,6 +310,48 @@ mod tests {
     }
 
     #[test]
+    fn wireless_signal_is_bucketed_for_distinct_dock_glyphs() {
+        let mut status = SystemStatus::default();
+        for (percent, expected) in [
+            (0, super::WirelessSignalLevel::None),
+            (10, super::WirelessSignalLevel::Weak),
+            (40, super::WirelessSignalLevel::Medium),
+            (70, super::WirelessSignalLevel::Good),
+            (95, super::WirelessSignalLevel::Full),
+        ] {
+            status.set_network(NetworkStatus::Wireless {
+                signal_percent: percent,
+            });
+            assert_eq!(status.wireless_signal_level(), expected);
+        }
+    }
+
+    #[test]
+    fn bluetooth_activity_cannot_remain_active_when_radio_is_disabled() {
+        let mut status = SystemStatus::default();
+        status.set_bluetooth(BluetoothStatus {
+            available: true,
+            enabled: true,
+            connected_devices: 0,
+        });
+        status.set_bluetooth_activity(super::BluetoothActivity::Discovering);
+        assert_eq!(
+            status.bluetooth_activity(),
+            super::BluetoothActivity::Discovering
+        );
+
+        status.set_bluetooth(BluetoothStatus {
+            available: true,
+            enabled: false,
+            connected_devices: 0,
+        });
+        assert_eq!(
+            status.bluetooth_activity(),
+            super::BluetoothActivity::Idle
+        );
+    }
+
+    #[test]
     fn additional_services_are_deduplicated_and_never_consume_essential_slots() {
         let mut status = SystemStatus::default();
         status.set_additional_services(vec![
