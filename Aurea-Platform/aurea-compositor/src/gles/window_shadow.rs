@@ -11,7 +11,6 @@
 
 use std::{
     collections::{HashMap, VecDeque},
-    hash::Hash,
 };
 
 use aurea_desktop_api::appearance::ColorScheme;
