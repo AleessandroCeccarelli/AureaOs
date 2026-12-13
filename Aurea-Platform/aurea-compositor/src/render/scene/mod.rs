@@ -5,6 +5,8 @@
 
 //! Collects mapped surfaces into a renderable scene.
 
+mod cursor;
+
 
 use super::{cursor, surface_tree};
 use surface_tree::SurfaceTreeSnapshot;
@@ -40,7 +42,7 @@ type CursorSurfacePresentation = (WlSurface, Point<i32, Logical>, Point<i32, Log
 
 /// Immutable desktop, context-menu, mapped-surface and pointer state for one rendering pass.
 pub struct RenderScene<'a> {
-    desktop: DesktopSnapshot,
+    pub(super) desktop: DesktopSnapshot,
     pub(super) desktop_items: DesktopItemsSnapshot,
     pub(super) dock: Option<DockPresentation>,
     pub(super) dock_previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
