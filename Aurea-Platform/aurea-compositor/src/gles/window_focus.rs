@@ -91,7 +91,7 @@ impl GlesWindowFocusManager {
         &mut self,
         renderer: &mut GlesRenderer,
         scheme: ColorScheme,
-        scale: f64,
+        _scale: f64,
     ) -> Result<(), String> {
         if self.active_scheme != Some(scheme) {
             self.accent = None;
@@ -116,7 +116,10 @@ impl GlesWindowFocusManager {
                 .map_err(|error| format!("Focused-window accent upload failed: {error}"))?,
             );
         }
-        let thickness = (FOCUS_BORDER_LOGICAL as f64 * scale).round().max(1.0) as f32;
+        // Corner art is authored at 32px and scaled to the logical corner radius.
+        // Keep its stroke proportional so the visible border remains 2 logical px.
+        let thickness = (FOCUS_BORDER_LOGICAL as f32 * CORNER_TEXTURE_SIZE as f32)
+            / FOCUS_CORNER_LOGICAL as f32;
         for (index, corner) in FocusCorner::ALL.into_iter().enumerate() {
             if self.corners[index].is_none() {
                 self.corners[index] = Some(
