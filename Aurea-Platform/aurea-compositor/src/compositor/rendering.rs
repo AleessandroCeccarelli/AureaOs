@@ -149,6 +149,19 @@ impl AureaCompositor {
             .context_menu_position()
             .and_then(|anchor| self.context_menu_layout(anchor));
         RenderScene::from_window_manager(&self.window_manager)
+            .with_snap_groups(
+                self.window_manager
+                    .active_snap_groups()
+                    .flat_map(|group| {
+                        group.members().iter().map(|(surface, _)| {
+                            use std::hash::{Hash, Hasher};
+                            let mut identity = std::collections::hash_map::DefaultHasher::new();
+                            surface.id().hash(&mut identity);
+                            (format!("{:016x}", identity.finish()), group.member_count())
+                        })
+                    })
+                    .collect(),
+            )
             .with_reduced_motion(self.dock_presentation.reduced_motion())
             .with_reduced_transparency(self.dock_presentation.reduced_transparency())
             .with_active_panel(self.desktop_interactions.active_panel())
