@@ -116,16 +116,17 @@ impl ShellRuntime {
         let Some(controller) = self.dock_windows.as_ref() else {
             return false;
         };
-        let windows = controller.snapshot().into_iter().map(|window| {
-            crate::desktop::RunningApp {
+        let windows = controller
+            .snapshot()
+            .into_iter()
+            .map(|window| crate::desktop::RunningApp {
                 window_id: window.window_id,
                 app_id: window.app_id,
                 title: window.title,
                 workspace: window.workspace,
                 focused: window.focused,
                 minimized: window.minimized,
-            }
-        });
+            });
         self.desktop.dock.sync_running_apps(windows)
     }
 
