@@ -45,6 +45,36 @@ impl QuickLaunch {
         self.entries.insert(target, entry);
         true
     }
+    #[test]
+    fn repeated_pin_unpin_and_reorder_never_exceed_capacity_or_duplicate_entries() {
+        let mut favorites = QuickLaunch::default();
+        let candidates = [
+            QuickLaunchApp::Terminal,
+            QuickLaunchApp::Store,
+            QuickLaunchApp::FileManager,
+            QuickLaunchApp::Browser,
+            QuickLaunchApp::Mail,
+        ];
+
+        for step in 0..50_000_usize {
+            let app = candidates[step % candidates.len()];
+            match step % 3 {
+                0 => {
+                    let _ = favorites.pin(app);
+                }
+                1 => favorites.unpin(app),
+                _ => {
+                    let _ = favorites.move_entry(app, step);
+                }
+            }
+
+            assert!(favorites.entries().len() <= MAX_QUICK_LAUNCH_ENTRIES);
+            for (index, entry) in favorites.entries().iter().enumerate() {
+                assert!(!favorites.entries()[index + 1..].contains(entry));
+            }
+        }
+    }
+
 }
 
 impl Default for QuickLaunch {
