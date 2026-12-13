@@ -44,6 +44,24 @@ impl ShellRuntime {
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
+            DesktopInteraction::LaunchTerminal => {
+                // Use the installed first-party executable directly. Never route
+                // application activation through a shell command string.
+                match std::process::Command::new("/usr/bin/aurea-terminal").spawn() {
+                    Ok(mut child) => {
+                        let _ = std::thread::Builder::new()
+                            .name("aurea-terminal-child-reaper".to_owned())
+                            .spawn(move || {
+                                if let Err(error) = child.wait() {
+                                    eprintln!("AureaOS: unable to reap Aurea Terminal: {error}");
+                                }
+                            });
+                    }
+                    Err(error) => {
+                        eprintln!("AureaOS: unable to launch Aurea Terminal: {error}");
+                    }
+                }
+            }
             DesktopInteraction::ToggleEmojiPicker => {
                 if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
                     self.desktop.panels.close();
