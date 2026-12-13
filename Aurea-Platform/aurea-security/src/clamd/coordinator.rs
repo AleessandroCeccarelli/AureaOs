@@ -586,3 +586,90 @@ impl Drop for ScanCoordinator {
         self.workers.clear();
     }
 }
+
+#[cfg(test)]
+mod scheduler_tests {
+    use super::*;
+    use aurea_desktop_api::security::{
+        ScanObjectHandle, ScanRequestId, ScanResourceBudget, ScanTrigger, ScanWorkClass,
+    };
+    use std::os::unix::net::UnixStream;
+
+    fn peer() -> ScanPeerIdentity {
+        let (stream, _other) = UnixStream::pair().expect("create peer socket");
+        ScanPeerIdentity::from_unix_stream(&stream).expect("read peer credentials")
+    }
+
+    fn request(id: u8) -> ScanRequest {
+        let mut request_id = [0_u8; 16];
+        request_id[0] = id;
+        let mut object_id = [0_u8; 16];
+        object_id[0] = id;
+        ScanRequest::new(
+            ScanRequestId::new(request_id).expect("valid request id"),
+            ScanObjectHandle::new(object_id).expect("valid object handle"),
+            ScanTrigger::ExplicitUserRequest,
+            ScanWorkClass::OnDemand,
+            ScanResourceBudget::new(1_000, 2_000, 1024, 1024, 1024, 1, 1)
+                .expect("valid scan budget"),
+        )
+    }
+
+    fn job(id: u8, peer: ScanPeerIdentity) -> ScanJob {
+        let (response, _receiver) = std::sync::mpsc::sync_channel(1);
+        ScanJob {
+            request: request(id),
+            peer,
+            cancelled: Arc::new(AtomicBool::new(false)),
+            response,
+        }
+    }
+
+    #[test]
+    fn scheduler_never_exceeds_its_pending_queue_capacity() {
+        let scheduler = ScanScheduler::new(1);
+        let peer = peer();
+
+        scheduler.enqueue(job(1, peer)).expect("first job fits");
+        let rejected = scheduler
+            .enqueue(job(2, peer))
+            .expect_err("second pending job exceeds capacity");
+
+        assert_eq!(
+            rejected.request.request_id().as_bytes()[0],
+            2,
+            "rejected job must be returned to its caller"
+        );
+        let dequeued = scheduler.dequeue().expect("first job remains queued");
+        assert_eq!(dequeued.request.request_id().as_bytes()[0], 1);
+        assert!(scheduler.dequeue().is_none_or(|_| false) == false);
+    }
+
+    #[test]
+    fn scheduler_drains_accepted_jobs_after_stop_and_then_exits() {
+        let scheduler = ScanScheduler::new(2);
+        let peer = peer();
+        scheduler.enqueue(job(7, peer)).expect("job accepted");
+        scheduler.stop();
+
+        let accepted = scheduler.dequeue().expect("accepted job must drain");
+        assert_eq!(accepted.request.request_id().as_bytes()[0], 7);
+        assert!(
+            scheduler.dequeue().is_none(),
+            "stopped scheduler exits only after accepted jobs are drained"
+        );
+    }
+
+    #[test]
+    fn scheduler_does_not_accept_new_jobs_after_stop() {
+        let scheduler = ScanScheduler::new(1);
+        let peer = peer();
+        scheduler.stop();
+
+        assert!(
+            scheduler.enqueue(job(9, peer)).is_err(),
+            "stopped scheduler must reject new work"
+        );
+    }
+}
+
