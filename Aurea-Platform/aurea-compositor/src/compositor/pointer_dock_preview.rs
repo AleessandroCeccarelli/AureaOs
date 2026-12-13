@@ -5,9 +5,7 @@
 
 //! Dock application hover hit testing and preview-request lifecycle.
 
-use aurea_desktop_api::desktop::{
-    DockPreviewSnapshot, DockPreviewWindow, DockPresentationRect,
-};
+use aurea_desktop_api::desktop::{DockPresentationRect, DockPreviewSnapshot, DockPreviewWindow};
 use smithay::utils::{Logical, Point};
 
 use super::AureaCompositor;
@@ -29,15 +27,22 @@ impl AureaCompositor {
     /// The current Dock artwork exposes Terminal as its only application
     /// button. Additional buttons can be added by extending the same hit-test
     /// table without changing the preview controller or renderer contract.
-    pub(super) fn update_dock_preview_hover(
-        &self,
-        location: Point<f64, Logical>,
-    ) -> bool {
+    pub(super) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
         let active = self.dock_previews.snapshot();
         let mut next = None;
 
-        for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
-            let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() else {
+        for output in self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|output| output.is_enabled())
+        {
+            let Some(bounds) = self
+                .output_manager
+                .logical_bounds(output.id())
+                .ok()
+                .flatten()
+            else {
                 continue;
             };
             let origin = bounds.origin();
@@ -46,15 +51,19 @@ impl AureaCompositor {
                 (location.x - origin.x as f64) as f32,
                 (location.y - origin.y as f64) as f32,
             );
-            if local.0 < 0.0 || local.1 < 0.0
-                || local.0 >= size.width as f32 || local.1 >= size.height as f32
+            if local.0 < 0.0
+                || local.1 < 0.0
+                || local.0 >= size.width as f32
+                || local.1 >= size.height as f32
             {
                 continue;
             }
 
             let output_size = (size.width as f32, size.height as f32);
             let style = self.dock_presentation.style();
-            let motion = self.dock_presentation.dock_presentation(std::time::Instant::now());
+            let motion = self
+                .dock_presentation
+                .dock_presentation(std::time::Instant::now());
             let Some(dock) = style.presentation(output_size, motion.visible) else {
                 break;
             };
@@ -74,18 +83,22 @@ impl AureaCompositor {
             }
 
             if let Some(active) = active.as_ref() {
-                let ids = active.windows.iter().map(|window| window.window_id).collect::<Vec<_>>();
+                let ids = active
+                    .windows
+                    .iter()
+                    .map(|window| window.window_id)
+                    .collect::<Vec<_>>();
                 let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
                 let snapshots = scene.dock_window_preview_snapshots(&ids, 256, 160);
                 let count = snapshots.len().min(MAX_PREVIEW_WINDOWS);
                 if count > 0 {
-                    let available_width = output_size.0
-                        - PREVIEW_EDGE * 2.0
-                        - PREVIEW_PADDING * 2.0;
+                    let available_width =
+                        output_size.0 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
                     let card_width = PREVIEW_CARD_WIDTH.min(available_width);
                     if card_width >= 120.0 {
                         let columns = (((available_width + PREVIEW_GAP)
-                            / (card_width + PREVIEW_GAP)).floor() as usize)
+                            / (card_width + PREVIEW_GAP))
+                            .floor() as usize)
                             .max(1)
                             .min(count);
                         let rows = count.div_ceil(columns);
@@ -96,8 +109,7 @@ impl AureaCompositor {
                             + PREVIEW_HEADER
                             + rows as f32 * PREVIEW_CARD_HEIGHT
                             + rows.saturating_sub(1) as f32 * PREVIEW_GAP;
-                        let anchor_x = dock.surface.x + TERMINAL_ICON_X
-                            + TERMINAL_ICON_SIZE / 2.0;
+                        let anchor_x = dock.surface.x + TERMINAL_ICON_X + TERMINAL_ICON_SIZE / 2.0;
                         let panel_x = (anchor_x - panel_width / 2.0).clamp(
                             PREVIEW_EDGE,
                             (output_size.0 - PREVIEW_EDGE - panel_width).max(PREVIEW_EDGE),

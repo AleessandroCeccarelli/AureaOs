@@ -82,10 +82,10 @@ mod output_membership;
 mod output_publication;
 mod output_reconciliation;
 mod pointer;
-mod pointer_dock_preview;
 mod pointer_axis;
 mod pointer_bounds;
 mod pointer_button;
+mod pointer_dock_preview;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
