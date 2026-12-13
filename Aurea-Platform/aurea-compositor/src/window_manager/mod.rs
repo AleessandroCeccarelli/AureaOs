@@ -33,6 +33,9 @@ pub struct WindowManager {
     /// Compositor-owned tab groups, scoped to their creating workspace.
     tab_groups: Vec<TilingTabGroup>,
     next_tab_group_id: u64,
+    /// Recoverable multi-window Snap arrangements, distinct from tab stacks.
+    snap_groups: Vec<SnapGroup>,
+    next_snap_group_id: u64,
 }
 
 /// A tabbed stack occupying one logical tile.
@@ -51,6 +54,26 @@ impl TilingTabGroup {
     pub fn active(&self) -> &WlSurface {
         &self.active
     }
+    pub fn member_count(&self) -> usize {
+        self.members.len()
+    }
+}
+
+/// A completed multi-window Snap arrangement. Each member keeps its own
+/// Wayland surface and assigned output-local destination; no surfaces are cloned.
+#[derive(Clone)]
+pub struct SnapGroup {
+    pub id: u64,
+    pub workspace: usize,
+    pub output: TileRect,
+    members: Vec<(WlSurface, TileRect)>,
+}
+
+impl SnapGroup {
+    pub fn members(&self) -> &[(WlSurface, TileRect)] {
+        &self.members
+    }
+
     pub fn member_count(&self) -> usize {
         self.members.len()
     }
@@ -75,6 +98,7 @@ mod geometry;
 mod lifecycle;
 mod queries;
 mod state;
+mod snap_groups;
 mod tab_groups;
 mod tiling;
 mod workspace;
