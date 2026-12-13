@@ -19,7 +19,7 @@ pub use dock::{
     DockMotionFrame, DockRect, DockSection, DockState, DockWindowId, LauncherMark, NetworkStatus,
     QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup,
     RunningApps, SystemStatus, WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode,
-    WindowPreviewRequest, WindowPreviews,
+    WindowPreviewPanelLayout, WindowPreviewRect, WindowPreviewRequest, WindowPreviews,
 };
 pub use launcher::LauncherState;
 pub use night_light::{
