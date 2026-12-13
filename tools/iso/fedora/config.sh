@@ -601,5 +601,17 @@ systemctl --root=/ enable aurea-desktop.service
 systemctl --root=/ set-default multi-user.target
 systemctl --root=/ is-enabled aurea-desktop.service >/dev/null || fail "native desktop service was not enabled"
 
-# Keep compiler inputs and caches out of the delivered Live filesystem.
-rm -rf "$SOURCE" "$CARGO_HOME" /tmp/rustup-init /root/.cargo /root/.rustup
+# Preserve the complete tracked AureaOS repository snapshot in the Live image.
+# The build script copied the exact clean main-branch commit into /usr/src/aureaos.
+# Keep source, architecture docs, tests, packaging and design assets available
+# for inspection on the machine; remove only generated build products and caches.
+[[ -s "$SOURCE/Cargo.toml" && -s "$SOURCE/Cargo.lock" ]] || fail "complete AureaOS source snapshot disappeared before image finalization"
+install -d -m 0755 /usr/share/aureaos
+cat > /usr/share/aureaos/source-snapshot.txt <<'AUREAOS_SOURCE_SNAPSHOT'
+AureaOS complete source snapshot
+Location: /usr/src/aureaos
+Contents: all tracked files from the exact clean Git commit archived by build-live-iso.sh.
+Git metadata (.git directory) is intentionally not included; build provenance is recorded beside the ISO.
+The source tree includes implementation, APIs, applications, tests, documentation, packaging, and design assets.
+AUREAOS_SOURCE_SNAPSHOT
+rm -rf "$SOURCE/target" "$CARGO_HOME" /tmp/rustup-init /root/.cargo /root/.rustup
