@@ -122,6 +122,7 @@ pub use rendering::CompositorRenderError;
 pub struct AureaCompositor {
     dock_presentation: DockPresentationController,
     dock_windows: DockWindowsController,
+    dock_previews: aurea_desktop_api::desktop::DockPreviewController,
     compositor_state: CompositorState,
     display_handle: DisplayHandle,
     shm_state: ShmState,
@@ -276,6 +277,7 @@ impl AureaCompositor {
         desktop_interactions: DesktopInteractionSender,
         dock_presentation: DockPresentationController,
         dock_windows: DockWindowsController,
+        dock_previews: aurea_desktop_api::desktop::DockPreviewController,
         tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
         clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
@@ -321,6 +323,7 @@ impl AureaCompositor {
         let mut compositor = Self {
             dock_presentation,
             dock_windows,
+            dock_previews,
             compositor_state,
             display_handle: display.clone(),
             shm_state,
