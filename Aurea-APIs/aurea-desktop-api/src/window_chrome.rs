@@ -81,16 +81,34 @@ mod tests {
 
     #[test]
     fn caption_controls_have_the_canonical_left_to_right_order() {
-        assert_eq!(caption_action_at(0.0, 18.0, 800.0, 600.0), Some(WindowCaptionAction::Close));
-        assert_eq!(caption_action_at(46.0, 18.0, 800.0, 600.0), Some(WindowCaptionAction::Minimize));
-        assert_eq!(caption_action_at(92.0, 18.0, 800.0, 600.0), Some(WindowCaptionAction::ToggleMaximize));
+        assert_eq!(
+            caption_action_at(0.0, 18.0, 800.0, 600.0),
+            Some(WindowCaptionAction::Close)
+        );
+        assert_eq!(
+            caption_action_at(46.0, 18.0, 800.0, 600.0),
+            Some(WindowCaptionAction::Minimize)
+        );
+        assert_eq!(
+            caption_action_at(92.0, 18.0, 800.0, 600.0),
+            Some(WindowCaptionAction::ToggleMaximize)
+        );
     }
 
     #[test]
     fn caption_control_edges_do_not_overlap() {
-        assert_eq!(caption_action_at(45.999, 18.0, 800.0, 600.0), Some(WindowCaptionAction::Close));
-        assert_eq!(caption_action_at(91.999, 18.0, 800.0, 600.0), Some(WindowCaptionAction::Minimize));
-        assert_eq!(caption_action_at(137.999, 18.0, 800.0, 600.0), Some(WindowCaptionAction::ToggleMaximize));
+        assert_eq!(
+            caption_action_at(45.999, 18.0, 800.0, 600.0),
+            Some(WindowCaptionAction::Close)
+        );
+        assert_eq!(
+            caption_action_at(91.999, 18.0, 800.0, 600.0),
+            Some(WindowCaptionAction::Minimize)
+        );
+        assert_eq!(
+            caption_action_at(137.999, 18.0, 800.0, 600.0),
+            Some(WindowCaptionAction::ToggleMaximize)
+        );
         assert_eq!(caption_action_at(138.0, 18.0, 800.0, 600.0), None);
     }
 
