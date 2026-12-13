@@ -25,7 +25,17 @@ impl SmithayDrmOutput {
         self.backdrop_manager.initialize_programs(renderer)
     }
 
-    /// Changes the output's default translucent-surface material without\n    /// recreating the target or recompiling shader programs.\n    pub fn set_backdrop_material(&mut self, material: BackdropMaterial) {\n        self.backdrop_manager.set_material(material);\n    }\n\n    pub fn backdrop_material(&self) -> BackdropMaterial {\n        self.backdrop_manager.material()\n    }\n\n    /// Captures explicitly prepared background layers into the output-local
+    /// Changes the output's default translucent-surface material without
+    /// recreating the target or recompiling shader programs.
+    pub fn set_backdrop_material(&mut self, material: BackdropMaterial) {
+        self.backdrop_manager.set_material(material);
+    }
+
+    pub fn backdrop_material(&self) -> BackdropMaterial {
+        self.backdrop_manager.material()
+    }
+
+    /// Captures explicitly prepared background layers into the output-local
     /// sampleable texture. The caller must exclude the translucent surface
     /// itself and every foreground element to prevent recursive blur.
     ///
