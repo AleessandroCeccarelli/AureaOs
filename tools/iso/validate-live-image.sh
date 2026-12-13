@@ -85,6 +85,8 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/icons/AureaOS-Light/cursors \
     usr/share/icons/AureaOS-Dark/index.theme \
     usr/share/icons/AureaOS-Dark/cursors \
+    usr/share/icons/hicolor/scalable/apps/org.aureaos.Terminal.svg \
+    usr/share/icons/hicolor/256x256/apps/org.aureaos.Terminal.png \
     usr/share/aureaos/human-interfaces/icons/generated/context-menu \
     usr/share/aureaos/human-interfaces/icons/generated/trash \
     usr/share/aureaos/human-interfaces/icons/generated/launcher \
@@ -164,6 +166,12 @@ for font in \
     source-code-pro/SourceCodePro-Bold.ttf; do
     [[ -s "$FONT_ROOT/$font" ]] || fail "AureaOS font is missing from the Live image: $font"
 done
+
+# Verify the standard Freedesktop hicolor application icon fallback.
+HICOLOR_ROOT="$TEMP/rootfs/usr/share/icons/hicolor"
+[[ -s "$HICOLOR_ROOT/scalable/apps/org.aureaos.Terminal.svg" ]] || fail "Aurea Terminal scalable hicolor icon is missing"
+[[ -s "$HICOLOR_ROOT/256x256/apps/org.aureaos.Terminal.png" ]] || fail "Aurea Terminal 256 px hicolor PNG fallback is missing"
+file "$HICOLOR_ROOT/256x256/apps/org.aureaos.Terminal.png" | grep -Eq 'PNG image data, 256 x 256' || fail "Aurea Terminal hicolor PNG fallback has invalid dimensions"
 
 # Verify all cursor theme indexes and representative native Xcursor roles.
 for theme in AureaOS-Light AureaOS-Dark; do
