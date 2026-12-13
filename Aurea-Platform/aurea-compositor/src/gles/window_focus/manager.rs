@@ -14,7 +14,7 @@ use smithay::backend::{
 };
 use smithay::utils::Transform;
 
-use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
+use aurea_desktop_api::{appearance::ColorScheme, window_style::WindowFocusStyle};
 use aurea_human_interfaces::resolve_color;
 
 use crate::{desktop::DesktopTheme, render::WindowFocusPresentation};
@@ -30,6 +30,7 @@ pub struct GlesWindowFocusManager {
     accent: Option<TextureBuffer<GlesTexture>>,
     corners: [Option<TextureBuffer<GlesTexture>>; 4],
     active_scheme: Option<ColorScheme>,
+    active_focus_style: Option<WindowFocusStyle>,
 }
 
 impl GlesWindowFocusManager {
@@ -37,13 +38,15 @@ impl GlesWindowFocusManager {
         &mut self,
         renderer: &mut GlesRenderer,
         scheme: ColorScheme,
+        focus_style: WindowFocusStyle,
     ) -> Result<(), String> {
-        if self.active_scheme != Some(scheme) {
+        if self.active_scheme != Some(scheme) || self.active_focus_style != Some(focus_style) {
             self.accent = None;
             self.corners = [None, None, None, None];
             self.active_scheme = Some(scheme);
+            self.active_focus_style = Some(focus_style);
         }
-        let color = resolve_color(SemanticColorRole::Focus, scheme)
+        let color = resolve_color(focus_style.color, scheme)
             .ok_or_else(|| "AureaOS focus color is unavailable".to_owned())?;
         let rgb = [color.red, color.green, color.blue];
         if self.accent.is_none() {
@@ -64,8 +67,8 @@ impl GlesWindowFocusManager {
 
         // Corner art is authored at 32px and scaled to the logical corner radius.
         // This keeps the visible outline at the same 2 logical px on every DPI.
-        let thickness = (FOCUS_BORDER_LOGICAL as f32 * corner_texture_size() as f32)
-            / FOCUS_CORNER_LOGICAL as f32;
+        let thickness = (focus_style.border_width * corner_texture_size() as f32)
+            / focus_style.corner_radius.max(1.0);
         for (index, corner) in FocusCorner::ALL.into_iter().enumerate() {
             if self.corners[index].is_none() {
                 self.corners[index] = Some(
@@ -98,11 +101,13 @@ impl GlesWindowFocusManager {
         output_origin: (i32, i32),
         output_size: (u32, u32),
         output_scale: f64,
+        focus_style: WindowFocusStyle,
     ) -> Result<Vec<TextureRenderElement<GlesTexture>>, String> {
         let Some(focus) = focus else {
             return Ok(Vec::new());
         };
-        if !output_scale.is_finite()
+        if !focus_style.enabled
+            || !output_scale.is_finite()
             || output_scale <= 0.0
             || focus.size.w <= 0
             || focus.size.h <= 0
@@ -128,10 +133,10 @@ impl GlesWindowFocusManager {
             DesktopTheme::Light => ColorScheme::Light,
             DesktopTheme::Dark => ColorScheme::Dark,
         };
-        self.ensure_accent(renderer, scheme)?;
+        self.ensure_accent(renderer, scheme, focus_style)?;
         let accent = self.accent.as_ref().expect("focus accent prepared");
-        let border = (f64::from(FOCUS_BORDER_LOGICAL) * output_scale).round().max(1.0) as i32;
-        let radius = (f64::from(FOCUS_CORNER_LOGICAL) * output_scale).round().max(1.0) as i32;
+        let border = (f64::from(focus_style.border_width) * output_scale).round().max(1.0) as i32;
+        let radius = (f64::from(focus_style.corner_radius) * output_scale).round().max(1.0) as i32;
         let x = (f64::from(left) * output_scale).round() as i32;
         let y = (f64::from(top) * output_scale).round() as i32;
         let width = (f64::from(focus.size.w) * output_scale).round() as i32;
@@ -202,5 +207,6 @@ impl GlesWindowFocusManager {
         self.accent = None;
         self.corners = [None, None, None, None];
         self.active_scheme = None;
+        self.active_focus_style = None;
     }
 }
