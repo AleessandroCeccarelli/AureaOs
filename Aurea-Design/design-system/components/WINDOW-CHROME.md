@@ -55,4 +55,19 @@ The shared caption control order, from left to right, is **Close, Minimize, Maxi
 
 Minimize keeps the Wayland toplevel alive and hides it from the visible scene; the Dock must retain a running-app entry that restores it. Maximize uses the containing output's logical work area and stores the previous geometry; Restore reapplies that geometry. Close sends `xdg_toplevel.close` and does not forcibly destroy client state.
 
-The Human Interfaces symbol catalog exposes these semantic names. The compositor state/API foundation is implemented, including XDG maximize/minimize request handling. `aurea-desktop-api::window_chrome` is the canonical source for control order, 46-logical-pixel hit targets, 36-logical-pixel caption height and hit-test geometry. The compositor consumes this contract for drawing, pointer activation and draggable title-bar space. Hover/pressed states, dynamic Maximize/Restore artwork and Dock running-app restore integration remain implementation work; do not mark the complete caption UI as finished until those are connected.
+The Human Interfaces symbol catalog exposes these semantic names. The compositor state/API foundation is implemented, including XDG maximize/minimize request handling. `aurea-desktop-api::window_chrome` is the canonical source for control order, 46-logical-pixel hit targets, 36-logical-pixel caption height and hit-test geometry. The compositor consumes this contract for drawing, pointer activation and draggable title-bar space. The title-bar artwork now changes between Maximize and Restore using the compositor's actual window state. Hover/pressed/focused feedback and the end-to-end Dock running-app restore projection remain implementation work; do not mark the complete caption UI as finished until those are connected.
+
+
+## Window menus and cross-application consistency
+
+Window menus are not a separate visual or behavioral system. Their command rows
+must use the shared menu item anatomy, semantic icons, labels, keyboard
+navigation, surface tokens and interaction states defined in
+`MENUS.md`. The same command identity and wording must be used wherever a
+window action appears (caption, application menu, Dock context menu or Window
+menu); do not create competing labels or duplicate implementations.
+
+The compositor owns caption geometry and window actions. Human Interfaces owns
+shared menu presentation and localization. Applications request supported
+window actions through the public Desktop API and must not draw private
+caption controls or reinterpret system commands.
