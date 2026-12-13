@@ -269,16 +269,15 @@ impl<'a> RenderScene<'a> {
     }
 
     /// Captures the keyboard focus independently from pointer hover and Dock peek state.
-    pub fn with_keyboard_focus(
-        mut self,
-        focused_surface: Option<&WlSurface>,
-    ) -> Self {
+    pub fn with_keyboard_focus(mut self, focused_surface: Option<&WlSurface>) -> Self {
         self.keyboard_focus = focused_surface.and_then(|focused| {
             self.toplevels.iter().find_map(|toplevel| {
                 if toplevel.surface.wl_surface() != focused {
                     return None;
                 }
-                let size = Window::new_wayland_window(toplevel.surface.clone()).geometry().size;
+                let size = Window::new_wayland_window(toplevel.surface.clone())
+                    .geometry()
+                    .size;
                 (size.w > 0 && size.h > 0).then_some(WindowFocusPresentation {
                     location: toplevel.location,
                     size,

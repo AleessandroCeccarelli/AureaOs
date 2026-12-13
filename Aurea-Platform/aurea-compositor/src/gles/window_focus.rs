@@ -8,7 +8,10 @@
 use smithay::backend::{
     allocator::Fourcc,
     renderer::{
-        element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+        element::{
+            Kind,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
         gles::{GlesRenderer, GlesTexture},
     },
 };
@@ -102,7 +105,9 @@ impl GlesWindowFocusManager {
         };
         self.ensure_accent(renderer, scheme)?;
         let accent = self.accent.as_ref().expect("focus accent prepared");
-        let border = (f64::from(FOCUS_BORDER_LOGICAL) * output_scale).round().max(1.0) as i32;
+        let border = (f64::from(FOCUS_BORDER_LOGICAL) * output_scale)
+            .round()
+            .max(1.0) as i32;
         let x = (f64::from(left) * output_scale).round() as i32;
         let y = (f64::from(top) * output_scale).round() as i32;
         let width = (f64::from(focus.size.w) * output_scale).round() as i32;
