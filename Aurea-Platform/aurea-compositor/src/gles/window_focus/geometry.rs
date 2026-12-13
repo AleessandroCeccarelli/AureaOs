@@ -5,10 +5,6 @@
 
 //! Pure geometry and raster generation for the focused-window outline.
 
-use aurea_desktop_api::window_style::metrics;
-
-pub(super) const FOCUS_BORDER_LOGICAL: i32 = metrics::FOCUS_BORDER_WIDTH as i32;
-pub(super) const FOCUS_CORNER_LOGICAL: i32 = metrics::FOCUS_CORNER_RADIUS as i32;
 const CORNER_TEXTURE_SIZE: usize = 32;
 
 /// One corner orientation in the focused-window outline texture.
