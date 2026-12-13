@@ -147,6 +147,7 @@ fn push_surface_rect(
 pub struct GlesDragPreviewCache {
     texture: Option<TextureBuffer<GlesTexture>>,
     surface_texture: Option<TextureBuffer<GlesTexture>>,
+    surface_policy: Option<(DesktopTheme, bool)>,
     theme: Option<DesktopTheme>,
 }
 
@@ -162,6 +163,7 @@ impl GlesDragPreviewCache {
         if self.theme != Some(theme) {
             self.texture = None;
             self.surface_texture = None;
+            self.surface_policy = None;
             self.theme = Some(theme);
         }
         if self.texture.is_some() {
@@ -190,15 +192,24 @@ impl GlesDragPreviewCache {
         &mut self,
         renderer: &mut GlesRenderer,
         theme: DesktopTheme,
+        reduced_transparency: bool,
     ) -> Result<(), String> {
-        if self.surface_texture.is_some() {
+        if self.surface_texture.is_some()
+            && self.surface_policy == Some((theme, reduced_transparency))
+        {
             return Ok(());
         }
+        self.surface_texture = None;
         let scheme = match theme {
             DesktopTheme::Light => ColorScheme::Light,
             DesktopTheme::Dark => ColorScheme::Dark,
         };
-        let color = resolve_color(SemanticColorRole::ElevatedSurface, scheme)
+        let role = if reduced_transparency {
+            SemanticColorRole::StrongSurface
+        } else {
+            SemanticColorRole::ElevatedSurface
+        };
+        let color = resolve_color(role, scheme)
             .expect("canonical AureaOS elevated surface token must resolve");
         let pixels = [color.red, color.green, color.blue, color.alpha];
         let texture = TextureBuffer::from_memory(
@@ -213,6 +224,7 @@ impl GlesDragPreviewCache {
         )
         .map_err(|error| format!("AureaOS Snap Bar surface texture upload failed: {error}"))?;
         self.surface_texture = Some(texture);
+        self.surface_policy = Some((theme, reduced_transparency));
         Ok(())
     }
 
@@ -305,7 +317,8 @@ impl GlesDragPreviewCache {
             }
         }
 
-        self.ensure_surface_texture(renderer, scene.context_menu_theme())?;
+        let reduced_transparency = scene.reduced_transparency();
+        self.ensure_surface_texture(renderer, scene.context_menu_theme(), reduced_transparency)?;
         let surface_texture = self.surface_texture.as_ref().expect("surface texture was prepared");
         // Snap Bar cards share the drag-preview material and output transform.
         // Their entrance has its own full-range opacity: the compact edge-snap
@@ -337,7 +350,7 @@ impl GlesDragPreviewCache {
                 }
             }
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * 0.22);
+                push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * if reduced_transparency { 1.0 } else { 0.22 });
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
                 append_rect(segment, bar_opacity * 0.52);
@@ -362,7 +375,7 @@ impl GlesDragPreviewCache {
                         surface_texture,
                         segment,
                         output_origin,
-                        bar_opacity * if active { selected_fill } else { 0.62 },
+                        bar_opacity * if reduced_transparency { 1.0 } else if active { selected_fill } else { 0.62 },
                     );
                 }
 
