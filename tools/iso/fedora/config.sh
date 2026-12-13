@@ -436,6 +436,22 @@ for theme in light dark; do
     install -m 0644 "$asset" "$COLOSSEUM_TARGET/"
 done
 
+# Export the Fluent window-caption controls (Minimize, Maximize, Restore,
+# Close) in both themes. They are retained as runtime-ready assets even while
+# the final caption interaction layer is being completed.
+bash "$SOURCE/tools/assets/render-window-chrome-symbols.sh"
+WINDOW_CHROME_SOURCE="$SOURCE/Aurea-Design/symbols/generated/window-chrome"
+WINDOW_CHROME_TARGET=/usr/share/aureaos/human-interfaces/symbols/generated/window-chrome
+install -d -m 0755 "$WINDOW_CHROME_TARGET"
+for symbol in minimize maximize restore close; do
+    for theme in light dark; do
+        asset="$WINDOW_CHROME_SOURCE/$symbol-$theme-24.rgba"
+        [[ -s "$asset" ]] || fail "Fluent window-caption symbol is missing: $symbol/$theme"
+        [[ "$(stat -c '%s' "$asset")" == 2304 ]] || fail "Fluent window-caption symbol has an invalid RGBA8 length: $symbol/$theme"
+        install -m 0644 "$asset" "$WINDOW_CHROME_TARGET/"
+    done
+done
+
 # Export the Microsoft Fluent Settings symbol into bounded RGBA8 assets.
 # SVG parsing stays in the build environment; the compositor uses OpenGL ES textures.
 bash "$SOURCE/tools/assets/render-settings-symbols.sh"
