@@ -4,8 +4,13 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Top-level window management.
+//!
+//! This module is the stable facade for compositor window operations. State models and
+//! operation families live in focused child modules; replacing an implementation must
+//! preserve this facade's public method signatures and snapshot semantics.
 
 mod model;
+// State and operation modules remain private implementation details of this facade.
 pub use model::{SnapGroup, TilingTabGroup, WindowManager};
 use model::ManagedToplevel;
 
