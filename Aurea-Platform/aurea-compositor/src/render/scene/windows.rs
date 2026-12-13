@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Window and mapped-toplevel presentation state.
+
+use super::*;
+
+impl<'a> RenderScene<'a> {
+        /// Captures the keyboard focus independently from pointer hover and Dock peek state.
+        pub fn with_keyboard_focus(mut self, focused_surface: Option<&WlSurface>) -> Self {
+            self.keyboard_focus = focused_surface.and_then(|focused| {
+                self.toplevels.iter().find_map(|toplevel| {
+                    if toplevel.surface.wl_surface() != focused {
+                        return None;
+                    }
+                    let size = Window::new_wayland_window(toplevel.surface.clone())
+                        .geometry()
+                        .size;
+                    (size.w > 0 && size.h > 0).then_some(WindowFocusPresentation {
+                        location: toplevel.location,
+                        size,
+                    })
+                })
+            });
+            self
+        }
+
+        /// Captures the canonical shared window style for this render frame.
+        pub fn with_window_style(
+            mut self,
+            style: aurea_desktop_api::window_style::WindowStyleSnapshot,
+        ) -> Self {
+            self.window_style = style;
+            self
+        }
+
+        /// Returns the canonical window behavior and appearance contract.
+        pub fn window_style(&self) -> aurea_desktop_api::window_style::WindowStyleSnapshot {
+            self.window_style
+        }
+
+        /// Returns bounds for the sole keyboard-focused toplevel, if it is on this workspace.
+        pub fn keyboard_focus(&self) -> Option<WindowFocusPresentation> {
+            self.keyboard_focus
+        }
+
+        /// Returns the toplevel surfaces in this scene.
+        pub fn toplevels(&self) -> impl Iterator<Item = &'a ToplevelSurface> + '_ {
+            self.toplevels.iter().map(|toplevel| toplevel.surface)
+        }
+
+        /// Returns caption geometry captured for this render frame.
+        pub fn window_chrome(&self) -> &[WindowChromePresentation] {
+            &self.window_chrome
+        }
+
+        /// Returns tab-strip geometry captured for this render frame.
+        pub fn tab_groups(&self) -> &[TabGroupPresentation] {
+            &self.tab_groups
+        }
+
+        /// Returns the number of mapped toplevels in this scene.
+        pub fn len(&self) -> usize {
+            self.toplevels.len()
+        }
+
+        /// Returns whether this scene contains no mapped toplevels.
+        pub fn is_empty(&self) -> bool {
+            self.toplevels.is_empty()
+        }
+}
