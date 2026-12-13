@@ -70,8 +70,9 @@ mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/bin/aurea-desktop usr/bin/aurea-terminal \
     usr/bin/aurea-diagnose usr/libexec/aureaos/aurea-live-session \
-    usr/sbin/clamd usr/bin/freshclam usr/bin/aurea-shield-clamd-config \
+    usr/bin/clamd usr/bin/freshclam usr/bin/aurea-shield-clamd-config \
     usr/lib/systemd/system/clamd@.service \
+    usr/lib/systemd/system/clamav-freshclam.service \
     usr/share/aureaos/shield/clamd.conf.reference \
     usr/share/applications/org.aureaos.Terminal.desktop \
     usr/lib/systemd/system/aurea-desktop.service \
@@ -150,6 +151,7 @@ done < <(find "$FLUENT_RUNTIME" -maxdepth 1 -type f -name 'ic_fluent_*.rgba' -pr
 [[ -x "$TEMP/rootfs/usr/sbin/clamd" ]] || fail "Fedora ClamD executable is missing from the Live image"
 [[ -x "$TEMP/rootfs/usr/bin/freshclam" || -x "$TEMP/rootfs/usr/sbin/freshclam" ]] || fail "Fedora FreshClam executable is missing from the Live image"
 [[ -s "$TEMP/rootfs/usr/lib/systemd/system/clamd@.service" ]] || fail "Fedora ClamD systemd template is missing from the Live image"
+[[ -s "$TEMP/rootfs/usr/lib/systemd/system/clamav-freshclam.service" ]] || fail "Fedora FreshClam systemd unit is missing from the Live image"
 [[ -x "$TEMP/rootfs/usr/bin/aurea-shield-clamd-config" ]] || fail "Aurea Shield ClamD provisioning command is missing from the Live image"
 [[ -s "$TEMP/rootfs/usr/share/aureaos/shield/clamd.conf.reference" ]] || fail "Aurea Shield ClamD reference profile is missing from the installed image"
 grep -Fxq 'StreamMaxLength 100M' "$TEMP/rootfs/usr/share/aureaos/shield/clamd.conf.reference" || fail "Aurea Shield ClamD reference profile is not aligned with the bounded INSTREAM client"
