@@ -66,6 +66,7 @@ impl ShellRuntime {
             while let Ok(interaction) = interactions.try_recv() {
                 self.handle_desktop_interaction(interaction);
             }
+            self.sync_dock_windows();
             self.poll_text_insertion_results();
         }
 
