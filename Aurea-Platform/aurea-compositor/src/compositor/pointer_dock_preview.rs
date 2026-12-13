@@ -102,7 +102,7 @@ impl AureaCompositor {
                             + PREVIEW_HEADER
                             + rows as f32 * PREVIEW_CARD_HEIGHT
                             + rows.saturating_sub(1) as f32 * PREVIEW_GAP;
-                        let anchor_x = dock.surface.x + TERMINAL_ICON_X + TERMINAL_ICON_SIZE / 2.0;
+                        let anchor_x = terminal_trigger.x + terminal_trigger.width / 2.0;
                         let panel_x = (anchor_x - panel_width / 2.0).clamp(
                             PREVIEW_EDGE,
                             (output_size.0 - PREVIEW_EDGE - panel_width).max(PREVIEW_EDGE),
