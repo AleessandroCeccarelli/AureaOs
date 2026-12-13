@@ -14,10 +14,11 @@ mod workspace;
 mod system;
 mod presentation;
 mod windows;
+#[cfg(test)]
+mod tests;
 pub use presentation::{SnapAssistPresentation, TabGroupPresentation, WindowChromePresentation, WindowFocusPresentation};
 #[cfg(feature = "drm")]
 pub use presentation::OrderedSurfaceBufferSnapshot;
-
 
 use super::{cursor, surface_tree};
 use surface_tree::SurfaceTreeSnapshot;
@@ -100,16 +101,6 @@ pub(super) struct RenderToplevel<'a> {
     pub(super) transition: Option<WindowTransitionFrame>,
 }
 
-
-
-
-
-
-
-
-
-
-
 fn stable_surface_id(surface: &WlSurface) -> String {
     use std::hash::{Hash, Hasher};
     let mut identity = std::collections::hash_map::DefaultHasher::new();
@@ -119,205 +110,4 @@ fn stable_surface_id(surface: &WlSurface) -> String {
 
 impl<'a> RenderScene<'a> {
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    /// Returns the context-menu geometry captured for this frame, if open.
-    pub fn context_menu(&self) -> Option<&DesktopContextMenuLayout> {
-        self.context_menu.as_ref()
-    }
-
-    /// Returns the appearance variant captured for the context menu.
-    pub fn context_menu_theme(&self) -> DesktopTheme {
-        self.context_menu_theme
-    }
-
-
-
-
-
-
-
-
-
-
-}
-
-#[cfg(test)]
-mod cursor_scene_tests {
-    use super::*;
-    use crate::window_manager::WindowManager;
-
-    #[test]
-    fn active_locale_is_carried_into_the_immutable_render_scene() {
-        let windows = WindowManager::new();
-        let scene = RenderScene::from_window_manager(&windows).with_locale_tag("it-IT");
-        assert_eq!(scene.locale(), Locale::Italian);
-
-        let scene = scene.with_locale_tag("en-GB");
-        assert_eq!(scene.locale(), Locale::EnglishUnitedKingdom);
-    }
-
-    #[test]
-    fn default_named_cursor_is_present_in_the_scene_at_the_pointer_location() {
-        let windows = WindowManager::new();
-        let pointer = Point::<f64, Logical>::from((640.0, 360.0));
-        let status = CursorImageStatus::default_named();
-
-        let scene =
-            RenderScene::from_window_manager(&windows).with_cursor(&status, Some(pointer), 1.0);
-
-        assert_eq!(
-            scene.native_cursor_location(),
-            Some(cursor::default_cursor_origin(pointer))
-        );
-        assert_eq!(scene.native_cursor_pointer_location(), Some(pointer));
-        assert_eq!(scene.native_cursor_asset(), Some("default"));
-    }
-
-    #[test]
-    fn named_cursor_selection_is_carried_into_the_render_scene() {
-        let windows = WindowManager::new();
-        let pointer = Point::<f64, Logical>::from((640.0, 360.0));
-        let status = CursorImageStatus::Named(smithay::input::pointer::CursorIcon::Help);
-
-        let scene =
-            RenderScene::from_window_manager(&windows).with_cursor(&status, Some(pointer), 1.0);
-
-        assert_eq!(scene.native_cursor_asset(), Some("help"));
-    }
-
-    #[test]
-    fn missing_pointer_location_does_not_create_a_cursor_rectangle() {
-        let windows = WindowManager::new();
-        let status = CursorImageStatus::default_named();
-
-        let scene = RenderScene::from_window_manager(&windows).with_cursor(&status, None, 1.0);
-
-        assert_eq!(scene.native_cursor_location(), None);
-    }
-
-    #[test]
-    fn explicitly_hidden_cursor_is_not_rendered() {
-        let windows = WindowManager::new();
-        let pointer = Point::<f64, Logical>::from((640.0, 360.0));
-
-        let scene = RenderScene::from_window_manager(&windows).with_cursor(
-            &CursorImageStatus::Hidden,
-            Some(pointer),
-            1.0,
-        );
-
-        assert_eq!(scene.native_cursor_location(), None);
-        assert_eq!(scene.native_cursor_pointer_location(), None);
-        assert_eq!(scene.native_cursor_asset(), None);
-    }
 }
