@@ -15,10 +15,11 @@ mod trash_artwork;
 mod workspace;
 
 pub use dock::{
-    ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
+    AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockPreviewManager, DockRect, DockSection, DockState, DockWindowId,
     LauncherMark, NetworkStatus, QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings,
-    RunningApp, RunningAppGroup, RunningApps, SystemStatus, WindowPreviewGroupRequest,
+    EthernetLinkSpeed, NetworkStatus, RunningApp, RunningAppGroup, RunningApps, SystemService,
+    SystemServiceGroups, SystemServiceKind, SystemStatus, WirelessSignalLevel, WindowPreviewGroupRequest,
     WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect,
     WindowPreviewRequest, WindowPreviews,
 };
