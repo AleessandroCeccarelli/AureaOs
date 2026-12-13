@@ -31,8 +31,8 @@ section() {
     systemctl status getty@tty1.service getty@tty2.service --no-pager -l || true
 
     section "DESKTOP SERVICE JOURNAL"
-    journalctl -b -u aurea-desktop.service --no-pager -o short-monotonic || true
-    journalctl -b -u systemd-logind.service --no-pager -o short-monotonic || true
+    journalctl -b -u aurea-desktop.service --no-pager -o short-monotonic -n 500 || true
+    journalctl -b -u systemd-logind.service --no-pager -o short-monotonic -n 250 || true
 
     section "AUREA DESKTOP PERSISTENT LOG"
     if [[ -s /home/aurea/.local/state/aureaos/logs/aurea-desktop.log ]]; then
@@ -61,6 +61,19 @@ section() {
     section "LIVE SESSION STARTUP JOURNAL"
     journalctl -b -t aurea-live-session --no-pager -o short-monotonic || true
     journalctl -b -u aurea-desktop.service --no-pager -o cat || true
+
+    section "HARDWARE INVENTORY"
+    if command -v lscpu >/dev/null 2>&1; then lscpu 2>&1 || true; else echo "lscpu unavailable"; fi
+    if command -v free >/dev/null 2>&1; then free -h 2>&1 || true; fi
+    if command -v lsblk >/dev/null 2>&1; then lsblk -e 7 -o NAME,TYPE,SIZE,RO,RM,FSTYPE,MOUNTPOINTS,MODEL 2>&1 || true; fi
+    if command -v lspci >/dev/null 2>&1; then lspci -nnk 2>&1 || true; fi
+    if command -v lsusb >/dev/null 2>&1; then lsusb 2>&1 || true; fi
+    if command -v ip >/dev/null 2>&1; then ip -brief link 2>&1 || true; ip -brief address 2>&1 | sed -E 's/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/[MAC REDACTED]/g' || true; fi
+    if command -v rfkill >/dev/null 2>&1; then rfkill list 2>&1 || true; fi
+    if command -v wpctl >/dev/null 2>&1; then wpctl status 2>&1 || true; elif command -v pactl >/dev/null 2>&1; then pactl list short 2>&1 || true; fi
+    if command -v libinput >/dev/null 2>&1; then libinput list-devices 2>&1 || true; fi
+    printf '\nFirmware inventory (present files only):\\n'
+    find /usr/lib/firmware -maxdepth 2 -type f 2>/dev/null | sed -n '1,160p' || true
 
     section "GRAPHICS DEVICES"
     ls -la /dev/dri 2>&1 || true
@@ -100,7 +113,7 @@ section() {
     rpm -q libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers 2>&1 || true
 
     section "KERNEL GRAPHICS AND BOOT MESSAGES"
-    journalctl -b -k --no-pager -o short-monotonic | grep -Ei 'drm|kms|gpu|firmware|amdgpu|radeon|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
+    journalctl -b -k --no-pager -o short-monotonic -n 1500 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|radeon|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
     dmesg --color=never 2>&1 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|error|fail' || true
 
     section "SELINUX AND ACCESS CONTROL"
@@ -122,10 +135,10 @@ section() {
     fi
 
     section "RECENT SYSTEM ERRORS"
-    journalctl -b -p warning..alert --no-pager -o short-monotonic || true
+    journalctl -b -p warning..alert --no-pager -o short-monotonic -n 800 || true
 
     section "LIVE SESSION LOG"
-    journalctl -b --no-pager -o short-monotonic | grep -Ei 'aurea|libseat|seat0|gbm|egl|gles|drm|kms' || true
+    journalctl -b --no-pager -o short-monotonic -n 2000 | grep -Ei 'aurea|libseat|seat0|gbm|egl|gles|drm|kms' || true
 } 2>&1 | tee "$out"
 
 chmod 0644 "$out"
