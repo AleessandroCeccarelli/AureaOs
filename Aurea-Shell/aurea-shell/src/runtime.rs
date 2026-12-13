@@ -8,6 +8,7 @@
 mod clipboard;
 mod interaction;
 mod lifecycle;
+mod network;
 mod power;
 mod preferences;
 mod presentation;
@@ -76,6 +77,7 @@ pub struct ShellRuntime {
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
+    network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
     dock_windows: Option<aurea_desktop_api::desktop::DockWindowsController>,
     dock_previews: Option<aurea_desktop_api::desktop::DockPreviewController>,
     tiling_settings: TilingSettingsController,
