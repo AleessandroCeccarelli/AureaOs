@@ -166,7 +166,6 @@ fn descriptor_crosses_ipc_broker_and_instream_and_is_revoked() {
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
 
-
 fn fake_clamd_repeated(path: &std::path::Path, scans: usize) -> thread::JoinHandle<()> {
     let listener = UnixListener::bind(path).expect("fake ClamD binds");
     thread::spawn(move || {

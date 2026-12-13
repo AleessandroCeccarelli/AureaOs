@@ -242,5 +242,4 @@ mod tests {
         assert_eq!(receiver.try_recv(), Ok(Ok(())));
         assert!(receiver.try_recv().is_err());
     }
-
 }

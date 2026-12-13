@@ -599,8 +599,7 @@ mod tests {
             for (index, card) in cards.iter().enumerate() {
                 assert!(card.x >= output.x, "card {index} starts outside output");
                 assert!(
-                    card.x.saturating_add(card.width)
-                        <= output.x.saturating_add(output.width),
+                    card.x.saturating_add(card.width) <= output.x.saturating_add(output.width),
                     "card {index} ends outside output"
                 );
                 for other in cards.iter().skip(index + 1) {
@@ -637,5 +636,4 @@ mod tests {
             assert!(selection.window_index() < offer.windows.len());
         }
     }
-
 }
