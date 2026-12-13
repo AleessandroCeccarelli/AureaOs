@@ -691,7 +691,7 @@ mod scheduler_tests {
                 cancelled,
                 response,
             };
-            scheduler.enqueue(job).expect("job fits bounded queue");
+            assert!(scheduler.enqueue(job).is_ok(), "job fits bounded queue");
             receivers.push(receiver);
         }
 
