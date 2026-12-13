@@ -477,7 +477,6 @@ fn eight_concurrent_clients_drain_through_four_workers_without_losing_handles() 
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
 
-
 #[test]
 fn ipc_shutdown_interrupts_active_scan_and_reclaims_connection_handles() {
     let clamd_path = unique_path("shutdown-active-clamd.sock");
@@ -525,4 +524,3 @@ fn ipc_shutdown_interrupts_active_scan_and_reclaims_connection_handles() {
     std::fs::remove_file(object_path).expect("remove sample");
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
-
