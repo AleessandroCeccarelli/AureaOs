@@ -96,6 +96,23 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
+        // Keyboard focus is a separate compositor-owned layer: it never follows
+        // pointer hover, Dock previews or a merely raised floating window.
+        let focus_elements = self
+            .window_focus_manager
+            .render_elements(
+                renderer,
+                scene.keyboard_focus(),
+                scene.context_menu_theme(),
+                output_origin,
+                output_size,
+                scale,
+            )
+            .map_err(|error| format!("AureaOS focused-window composition failed: {error}"))?;
+        for element in focus_elements.into_iter().rev() {
+            elements.insert(0, element.into());
+        }
+
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
         // and decodes the selected Light/Dark Xcursor theme off the render thread.
