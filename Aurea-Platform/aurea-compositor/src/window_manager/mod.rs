@@ -7,13 +7,16 @@
 
 mod model;
 pub use model::{SnapGroup, TilingTabGroup, WindowManager};
+use model::ManagedToplevel;
 
-
-use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use crate::tiling::TileRect;
+use smithay::{
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    utils::Point,
+    wayland::shell::xdg::ToplevelSurface,
+};
 
 pub(crate) use aurea_desktop_api::window_chrome::WindowCaptionAction as CaptionAction;
-
-/// Manages the lifecycle and stacking order of XDG toplevel windows.
 
 impl TilingTabGroup {
     pub fn members(&self) -> &[WlSurface] {
