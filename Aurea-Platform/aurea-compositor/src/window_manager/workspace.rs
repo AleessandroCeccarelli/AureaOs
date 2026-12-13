@@ -34,6 +34,7 @@ impl WindowManager {
         }
 
         self.remove_dead_toplevels();
+        self.detach_from_snap_group(surface);
 
         // Moving one tab must not dissolve the other members' group.
         if let Some(group_index) = self
