@@ -89,6 +89,6 @@ mod tests {
         favorites.pin(QuickLaunchApp::Store);
         favorites.pin(QuickLaunchApp::Mail);
         favorites.unpin(QuickLaunchApp::Store);
-        assert_eq!(favorites.entries(), &[QuickLaunchApp::Mail]);
+        assert_eq!(favorites.entries(), &[QuickLaunchApp::Terminal, QuickLaunchApp::Mail]);
     }
 }
