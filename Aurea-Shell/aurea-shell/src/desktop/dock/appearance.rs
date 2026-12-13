@@ -81,8 +81,8 @@ impl DockAppearance {
                 .or_else(|| resolve_radius(RadiusRole::Dock))
                 .expect("canonical Dock radius token must resolve"),
             surface_height: 76.0,
-            launcher_mark_height: 72.0,
-            launcher_mark_overhang: 0.0,
+            launcher_mark_height: 88.0,
+            launcher_mark_overhang: 6.0,
             bottom_inset: 0.0,
             quick_launch_well_width: 208.0,
             application_icon_size: 30.0,
@@ -162,9 +162,9 @@ mod tests {
     use crate::desktop::DesktopTheme;
 
     #[test]
-    fn launcher_mark_is_prominent_but_fits_inside_the_dock_shelf() {
+    fn launcher_mark_is_prominent_and_protrudes_above_and_below_the_dock() {
         let appearance = DockAppearance::default();
-        assert!(appearance.launcher_mark_height < appearance.surface_height);
+        assert!(appearance.launcher_mark_height > appearance.surface_height);
         assert!(appearance.launcher_mark_height > appearance.application_icon_size);
     }
 
