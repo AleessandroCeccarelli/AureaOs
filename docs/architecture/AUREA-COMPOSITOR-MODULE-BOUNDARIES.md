@@ -29,12 +29,44 @@
 | Module | Owns |
 |---|---|
 | `workspace.rs` | Active workspace and moving windows between workspaces. | Workspace layout policy. |
-| `tab_groups.rs` | Tab-group membership, activation and hit-testing of tab/caption targets. | Global stacking policy. |
-| `state.rs` | Floating, minimized, maximized, restore and stacking state transitions. | Geometry calculations. |
+| `tab_groups/mod.rs` | Tab-group membership and mutation coordinator. | Pointer hit testing and read-only projections. |
+| `tab_groups/hit_testing.rs` | Tab and caption hit testing. | Membership mutation. |
+| `tab_groups/queries.rs` | Read-only tab-group projections. | Membership mutation. |
+| `state/mod.rs` | State-operation module boundary. | Owning a second window-manager state. |
+| `state/visibility.rs` | Visibility coordinator. | Geometry algorithms. |
+| `state/floating.rs` | Floating state transitions. | Workspace membership. |
+| `state/minimize.rs` | Minimize and restore transitions. | Window lifecycle destruction. |
+| `state/maximize.rs` | Maximize and restore geometry. | Tiling layout algorithms. |
+| `state/stacking.rs` | Stacking order mutations. | Tab-group membership. |
 | `tiling.rs` | Tiling order and mapped/active tile projections. | Tiling geometry algorithms (owned by the tiling domain). |
 | `geometry.rs` | Window location, size, resize and buffer geometry updates. | Workspace membership. |
 | `lifecycle.rs` | Removal of dead toplevels and tab membership pruning. | Session shutdown. |
 | `queries.rs` | Read-only window and workspace projections. | State mutation. |
+| `snap_groups.rs` | Snap-group membership and geometry policy. | Rendering thumbnails. |
+| `motion.rs` | Window-transition scheduling and sampling integration. | GPU presentation. |
+
+## Desktop appearance manager
+
+`Aurea-Platform/aurea-compositor/src/desktop/manager.rs` owns one `DesktopManager` state aggregate and immutable frame snapshot creation. Its focused implementation modules are:
+
+| Module | Responsibility |
+|---|---|
+| `desktop/manager/appearance.rs` | Theme and background selection. |
+| `desktop/manager/wallpaper.rs` | Per-workspace wallpaper selection and workspace switching. |
+| `desktop/manager/tests.rs` | Deterministic behavior tests for the manager facade. |
+| `desktop/manager/stress.rs` | Repeated workspace/snapshot and appearance-state stress scenarios. |
+
+## Pointing-device manager
+
+`Aurea-Platform/aurea-compositor/src/input/pointing/manager.rs` owns one `PointerManager` state aggregate. Its focused implementation modules are:
+
+| Module | Responsibility |
+|---|---|
+| `pointing/manager/inventory.rs` | Device connect/disconnect and preference reconciliation. |
+| `pointing/manager/preferences.rs` | Per-device pointer/touchpad preferences and persistence. |
+| `pointing/manager/buttons.rs` | Cross-device physical button aggregation and release accounting. |
+| `pointing/manager/tests.rs` | Deterministic behavior tests. |
+| `pointing/manager/stress.rs` | Repeated device churn and multi-device button aggregation stress scenarios. |
 
 ## Dependency and ownership constraints
 
@@ -67,7 +99,11 @@ Do not duplicate the presenter map or staged-transaction flags in another manage
 
 | Module | Responsibility |
 |---|---|
-| `render/surface_composition.rs` | Wayland surface-tree hit testing, Smithay render-element generation, surface identity collection, SHM/DMA-BUF snapshots and authoritative cross-buffer stacking order. |
+| `render/surface_composition.rs` | Stable facade for surface composition. | Implementation details. |
+| `render/surface_composition/hit_testing.rs` | Wayland surface-tree hit testing. | Render-element generation. |
+| `render/surface_composition/elements.rs` | Smithay render-element generation. | Surface identity policy. |
+| `render/surface_composition/previews.rs` | Window and Dock preview snapshots. | Scene ownership. |
+| `render/surface_composition/snapshots.rs` | SHM/DMA-BUF snapshots and authoritative cross-buffer stacking order. | Output presentation.
 | `render/surface_tree.rs` | Surface-tree traversal and per-surface snapshot collection. |
 | `render/shm_buffer.rs` | Validated SHM buffer snapshots and bounded image operations. |
 | `render/shm_surface.rs` | SHM surface buffer access and lifecycle. |
