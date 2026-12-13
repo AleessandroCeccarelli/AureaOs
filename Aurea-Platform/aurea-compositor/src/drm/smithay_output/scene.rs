@@ -107,6 +107,7 @@ impl SmithayDrmOutput {
                 output_origin,
                 output_size,
                 scale,
+                scene.window_style().focus,
             )
             .map_err(|error| format!("AureaOS focused-window composition failed: {error}"))?;
         for element in focus_elements.into_iter().rev() {
