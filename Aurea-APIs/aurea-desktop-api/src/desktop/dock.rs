@@ -101,7 +101,10 @@ mod tests {
         let wide = style.presentation((1920.0, 1080.0), true).unwrap();
         assert_eq!(wide.surface.width, 1920.0);
         assert_eq!(wide.surface.y, 1000.0);
-        assert_eq!(wide.launcher_mark.y, 990.0);
+        assert_eq!(wide.launcher_mark.y, 996.0);
+        assert_eq!(wide.launcher_mark.x + wide.launcher_mark.width / 2.0, 960.0);
+        assert_eq!(wide.surface.y - wide.launcher_mark.y, 6.0);
+        assert_eq!(wide.launcher_mark.y + wide.launcher_mark.height - (wide.surface.y + wide.surface.height), 6.0);
         assert!(wide.is_valid((1920.0, 1080.0)));
 
         let compact = style.presentation((1280.0, 720.0), false).unwrap();
@@ -128,8 +131,8 @@ mod tests {
                 height: 68.0,
             },
             launcher_mark: DockPresentationRect {
-                x: 20.0,
-                y: 990.0,
+                x: (1920.0 - 88.0) / 2.0,
+                y: 996.0,
                 width: 88.0,
                 height: 88.0,
             },
@@ -198,7 +201,7 @@ impl Default for DockPresentationStyle {
             corner_radius: 22.0,
             surface_height: 68.0,
             launcher_mark_size: 88.0,
-            launcher_mark_overhang: 10.0,
+            launcher_mark_overhang: 6.0,
             bottom_inset: 12.0,
         }
     }
@@ -221,7 +224,10 @@ impl DockPresentationStyle {
 
         let surface_y = height - self.bottom_inset - self.surface_height;
         let mark_y = surface_y - self.launcher_mark_overhang;
-        let mark_x = 20.0_f32.min((width - self.launcher_mark_size).max(0.0));
+        let mark_x = (width - self.launcher_mark_size) / 2.0;
+        if mark_x < 0.0 {
+            return None;
+        }
         let surface = DockPresentation {
             visible,
             mode: self.mode,
