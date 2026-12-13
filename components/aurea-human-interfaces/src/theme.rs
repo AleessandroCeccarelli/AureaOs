@@ -437,7 +437,7 @@ fn parse_shadow(value: &str) -> Option<ShadowStyle> {
     let mut start = None;
     for (index, ch) in value.char_indices() {
         if ch == '(' {
-            if depth == 0 {
+            if depth == 0 && start.is_none() {
                 start = Some(index);
             }
             depth += 1;
@@ -496,3 +496,7 @@ fn parse_backdrop(value: &str) -> (Option<f32>, Option<f32>) {
     }
     (blur, saturation)
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/theme.rs"]
+mod tests;
