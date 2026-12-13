@@ -26,6 +26,8 @@ mod appearance;
 mod wallpaper;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod stress;
 
 impl DesktopManager {
 
