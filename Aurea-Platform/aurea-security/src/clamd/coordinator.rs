@@ -630,7 +630,7 @@ mod scheduler_tests {
         let scheduler = ScanScheduler::new(1);
         let peer = peer();
 
-        scheduler.enqueue(job(1, peer)).expect("first job fits");
+        assert!(scheduler.enqueue(job(1, peer)).is_ok(), "first job fits");
         let rejected = scheduler
             .enqueue(job(2, peer))
             .expect_err("second pending job exceeds capacity");
