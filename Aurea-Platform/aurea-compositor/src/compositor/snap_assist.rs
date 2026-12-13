@@ -38,6 +38,7 @@ pub(super) struct SnapAssistSession {
     gap: i32,
     reserved_zones: Vec<TileRect>,
     dragged_id: String,
+    members: Vec<(WlSurface, TileRect)>,
     focus_transition: Option<(TileRect, TileRect, std::time::Instant)>,
 }
 
@@ -52,6 +53,7 @@ impl SnapAssistSession {
         gap: i32,
         reserved_zones: Vec<TileRect>,
         dragged_id: String,
+        dragged_surface: WlSurface,
     ) -> Option<Self> {
         let selection = SnapAssistSelection::first(&offer)?;
         Some(Self {
@@ -63,6 +65,7 @@ impl SnapAssistSession {
             candidates,
             preset,
             gap,
+            members: vec![(dragged_surface, *reserved_zones.first()?)],
             reserved_zones,
             dragged_id,
             focus_transition: None,
@@ -472,6 +475,7 @@ impl AureaCompositor {
             gap,
             vec![snapped_bounds],
             dragged_id,
+            dragged_surface.clone(),
         );
         self.request_all_output_frames();
     }
@@ -606,6 +610,7 @@ impl AureaCompositor {
         let selected_id = snap_assist_candidate_id(&surface);
         session.candidates.retain(|(id, _, _)| id != &selected_id);
         session.reserved_zones.push(zone);
+        session.members.push((surface.clone(), zone));
         let candidates: Vec<_> = session
             .candidates
             .iter()
@@ -627,6 +632,13 @@ impl AureaCompositor {
             session.selection = next_selection;
             session.focus_transition = None;
             self.snap_assist = Some(session);
+        } else if session.members.len() >= 2 {
+            // The final explicit placement completes a recoverable Snap group.
+            // Group creation is atomic: invalid or stale membership leaves no
+            // partially registered group behind.
+            let _ = self
+                .window_manager
+                .create_snap_group(session.output, session.members);
         }
         self.request_all_output_frames();
         true
