@@ -96,6 +96,10 @@ impl Default for WaylandCompositorFactory {
 impl CompositorFactory for WaylandCompositorFactory {
     fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>> {
         let CompositorCreateInfo {
+            accessibility,
+            appearance,
+            accessibility,
+            appearance,
             display_color,
             dock_presentation,
             interactions,
