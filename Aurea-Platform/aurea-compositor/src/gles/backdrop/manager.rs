@@ -14,17 +14,21 @@ use smithay::{
 
 use super::{
     capture::render_backdrop_elements,
+    programs::GlesBackdropPrograms,
     target::{GlesBackdropTarget, GlesBackdropTargetError},
 };
 use crate::gles::capture_budget::{CaptureTargetBudget, CaptureTargetSpec};
 
 const BYTES_PER_PIXEL: usize = 4;
 
-/// Owns one reusable full-output backdrop texture on the renderer thread.
-/// A single target bounds memory and avoids retaining stale output resolutions.
+/// Owns the reusable backdrop target and compiled material programs for one output.
+///
+/// All resources stay on the renderer thread and are released before its EGL
+/// context is retired. The target is resolution-specific; shader programs are not.
 pub struct GlesBackdropManager {
     budget: CaptureTargetBudget,
     target: Option<GlesBackdropTarget>,
+    programs: Option<GlesBackdropPrograms>,
     allocated_bytes: usize,
 }
 
@@ -39,11 +43,34 @@ impl Default for GlesBackdropManager {
 
 impl GlesBackdropManager {
     pub const fn new(budget: CaptureTargetBudget) -> Self {
-        Self { budget, target: None, programs: None, allocated_bytes: 0 }
+        Self {
+            budget,
+            target: None,
+            programs: None,
+            allocated_bytes: 0,
+        }
     }
 
-    /// Compiles and retains the material shaders once for this output.\n    /// Call during renderer initialization or before enabling translucent UI,\n    /// never on every frame. Repeated calls are inexpensive no-ops.\n    pub fn initialize_programs(\n        &mut self,\n        renderer: &mut GlesRenderer,\n    ) -> Result<(), smithay::backend::renderer::gles::GlesError> {\n        if self.programs.is_none() {\n            self.programs = Some(super::programs::GlesBackdropPrograms::compile(renderer)?);\n        }\n        Ok(())\n    }\n\n    pub fn programs(&self) -> Option<&super::programs::GlesBackdropPrograms> {\n        self.programs.as_ref()\n    }\n\n    /// Captures only the caller-supplied background layers into GPU texture
-    /// storage. No pixel-pack mapping or CPU readback is performed.
+    /// Compiles and retains the material shaders once for this output.
+    ///
+    /// Call during renderer initialization or before enabling translucent UI,
+    /// never on every frame. Repeated calls are inexpensive no-ops.
+    pub fn initialize_programs(
+        &mut self,
+        renderer: &mut GlesRenderer,
+    ) -> Result<(), smithay::backend::renderer::gles::GlesError> {
+        if self.programs.is_none() {
+            self.programs = Some(GlesBackdropPrograms::compile(renderer)?);
+        }
+        Ok(())
+    }
+
+    pub fn programs(&self) -> Option<&GlesBackdropPrograms> {
+        self.programs.as_ref()
+    }
+
+    /// Captures only caller-supplied background layers into GPU texture storage.
+    /// No pixel-pack mapping or CPU readback is performed.
     pub fn capture<E>(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -60,7 +87,8 @@ impl GlesBackdropManager {
         let height = u32::try_from(output_size.h)
             .map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
         let spec = CaptureTargetSpec::new(
-            width, height,
+            width,
+            height,
             NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
         )?;
 
@@ -82,10 +110,15 @@ impl GlesBackdropManager {
     /// Drops renderer-local GPU storage. Call before the owning GLES renderer is retired.
     pub fn clear(&mut self) {
         self.target = None;
+        self.programs = None;
         self.allocated_bytes = 0;
     }
 
-    pub const fn allocated_bytes(&self) -> usize { self.allocated_bytes }
+    pub const fn allocated_bytes(&self) -> usize {
+        self.allocated_bytes
+    }
 
-    pub const fn budget(&self) -> CaptureTargetBudget { self.budget }
+    pub const fn budget(&self) -> CaptureTargetBudget {
+        self.budget
+    }
 }
