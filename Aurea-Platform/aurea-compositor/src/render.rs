@@ -73,6 +73,7 @@ pub struct RenderScene<'a> {
     locale: Locale,
     toplevels: Vec<RenderToplevel<'a>>,
     tab_groups: Vec<TabGroupPresentation>,
+    snap_group_members: Vec<(String, usize)>,
     window_chrome: Vec<WindowChromePresentation>,
     cursor_surface: Option<CursorSurfacePresentation>,
     native_cursor_location: Option<Point<i32, Logical>>,
@@ -210,6 +211,7 @@ impl<'a> RenderScene<'a> {
                     })
                 })
                 .collect(),
+            snap_group_members: Vec::new(),
             tab_groups: window_manager
                 .active_tab_group_layouts()
                 .into_iter()
@@ -515,6 +517,19 @@ impl<'a> RenderScene<'a> {
         }
         self.snap_assist = presentation;
         self
+    }
+
+    /// Captures active-workspace Snap group membership for Overview artwork.
+    pub fn with_snap_groups(mut self, groups: Vec<(String, usize)>) -> Self {
+        self.snap_group_members = groups;
+        self
+    }
+
+    /// Returns the number of windows in the Snap group containing this preview.
+    pub fn snap_group_member_count(&self, surface_id: &str) -> Option<usize> {
+        self.snap_group_members
+            .iter()
+            .find_map(|(member, count)| (member == surface_id).then_some(*count))
     }
 
     /// Returns the Snap Assist chooser geometry when an offer is active.
