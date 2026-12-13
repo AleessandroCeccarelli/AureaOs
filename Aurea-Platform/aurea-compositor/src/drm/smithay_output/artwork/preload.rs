@@ -109,6 +109,10 @@ impl SmithayDrmOutput {
                 SymbolName::DriveRemovableMedia,
                 SymbolName::Image,
                 SymbolName::PreferencesSystem,
+                SymbolName::AppStore,
+                SymbolName::Folder,
+                SymbolName::Globe,
+                SymbolName::Mail,
             ] {
                 for scale in [1.0, 1.5, 2.0, 3.0] {
                     let descriptor =
