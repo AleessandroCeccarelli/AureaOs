@@ -536,8 +536,7 @@ fn broker_restarts_repeatedly_without_stale_socket_or_descriptor_state() {
         let broker_path = unique_path(&format!("restart-{cycle}-broker.sock"));
         // SAFETY: geteuid has no preconditions and does not dereference pointers.
         let current_uid = unsafe { nix::libc::geteuid() };
-        let (registry, coordinator, server) =
-            start_broker(&clamd_path, &broker_path, current_uid);
+        let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
         let (shutdown, broker_worker) = serve(server);
 
         assert_eq!(
@@ -569,7 +568,9 @@ fn broker_restarts_repeatedly_without_stale_socket_or_descriptor_state() {
     }
 
     drop(object);
-    clamd_worker.join().expect("fake ClamD serves every restart");
+    clamd_worker
+        .join()
+        .expect("fake ClamD serves every restart");
     std::fs::remove_file(object_path).expect("remove sample");
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
