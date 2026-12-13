@@ -66,8 +66,8 @@ Each provider and page is a separate module. A missing provider must degrade onl
 - Existing macOS-inspired two-column product specification: present.
 - Modular core Settings registry with Ready/In Progress/Planned states: added.
 - Technology-independent `SettingsSection` and semantic Shell navigation request: added.
-- Dock-to-section hit-testing and dispatch: pending.
-- Full Settings sidebar/page rendering and service controls: pending.
+- Dock-to-section hit-testing and semantic dispatch: added using the same canonical geometry for icon rendering and pointer targets.
+- Full Settings sidebar/page rendering, visible selected-category projection and service controls: pending. The current GLES Settings surface remains a static scaffold and does not yet render the selected category or registered module states.
 - NetworkManager provider source exists, but it is not yet a complete interactive Network page.
 - BlueZ and PipeWire/WirePlumber providers: pending.
 
