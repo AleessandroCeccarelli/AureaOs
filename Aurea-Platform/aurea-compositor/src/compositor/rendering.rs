@@ -159,6 +159,14 @@ impl AureaCompositor {
             .and_then(|anchor| self.context_menu_layout(anchor));
         RenderScene::from_window_manager(&self.window_manager)
             .with_keyboard_focus(focused_window.as_ref())
+            .with_window_style({
+                let mut style = aurea_desktop_api::window_style::WindowStyleSnapshot::default();
+                style.appearance.color_scheme = match self.desktop_manager.theme() {
+                    crate::desktop::DesktopTheme::Light => aurea_desktop_api::appearance::ColorScheme::Light,
+                    crate::desktop::DesktopTheme::Dark => aurea_desktop_api::appearance::ColorScheme::Dark,
+                };
+                style
+            })
             .with_dock_previews(self.dock_previews.snapshot())
             .with_snap_groups(
                 self.window_manager
