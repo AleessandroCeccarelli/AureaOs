@@ -19,6 +19,7 @@ mod quick_launch;
 mod quick_settings;
 mod running_apps;
 mod sections;
+mod service_overflow;
 mod system_status;
 mod visibility;
 mod window_previews;
@@ -34,6 +35,7 @@ pub use quick_launch::QuickLaunch;
 pub use quick_settings::{QuickSetting, QuickSettings};
 pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
+pub use service_overflow::ServiceOverflow;
 pub use system_status::{
     AudioStatus, BluetoothStatus, ConnectedDevice, NetworkStatus, SystemService,
     SystemServiceGroups, SystemServiceKind, SystemStatus,
