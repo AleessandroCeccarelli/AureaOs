@@ -15,6 +15,7 @@ pub mod surface_tree;
 pub mod text;
 
 use surface_tree::SurfaceTreeSnapshot;
+use aurea_desktop_api::window_style::WindowTransitionFrame;
 
 use aurea_desktop_api::{
     desktop::{
@@ -90,6 +91,7 @@ struct RenderToplevel<'a> {
     surface: &'a ToplevelSurface,
     location: Point<i32, Logical>,
     dock_window_id: u64,
+    transition: Option<WindowTransitionFrame>,
 }
 
 /// Immutable bounds of the one toplevel that owns keyboard focus.
@@ -167,6 +169,7 @@ impl<'a> RenderScene<'a> {
 
     /// Builds a scene from the window manager's currently mapped toplevels.
     pub fn from_window_manager(window_manager: &'a WindowManager) -> Self {
+        let transition_now = std::time::Instant::now();
         Self {
             desktop: DesktopSnapshot::new(
                 crate::desktop::DesktopSurface::new(
@@ -215,6 +218,7 @@ impl<'a> RenderScene<'a> {
                     surface,
                     location,
                     dock_window_id,
+                    transition: window_manager.window_transition_frame(surface.wl_surface(), transition_now),
                 })
                 .collect(),
             keyboard_focus: None,
