@@ -311,6 +311,7 @@ impl DragPreview {
             secondary: Some(preview.target_rect),
             snap_bar: None,
             started_at: std::time::Instant::now(),
+            snap_bar_selection_started_at: std::time::Instant::now(),
         }
     }
 
