@@ -106,7 +106,7 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 
 The Shell already has a stable category navigation model and the single System Settings panel. A modular registry now describes the initial pages and their readiness without moving service logic into the UI. The Desktop API exposes semantic section navigation, and the Dock's fixed Volume, Network, Bluetooth and Clock hit targets now use canonical geometry shared by drawing and pointer input. Activating those targets requests the corresponding category in the one Settings surface.
 
-The visual Settings surface is not yet complete: the compositor still draws a static scaffold, does not yet consume the selected category or registry readiness, and does not yet render service-specific controls. Do not treat the category navigation contract as proof of a finished Settings UI.
+The visual Settings surface is not yet complete: the compositor now consumes the selected category and renders a localized page heading plus selected sidebar marker, but the sidebar labels, complete page layout, search, registry readiness and service-specific controls remain outstanding. Do not treat the navigation scaffold as a finished Settings UI.
 
 ## 7. Implementation order
 
