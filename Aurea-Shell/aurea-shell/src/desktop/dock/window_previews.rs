@@ -108,16 +108,17 @@ impl WindowPreviewPanelLayout {
         let columns = columns.min(window_count);
         let rows = window_count.div_ceil(columns);
         let visible_columns = columns as f32;
-        let panel_width = (OUTER_PADDING * 2.0
-            + visible_columns * CARD_WIDTH
-            + (visible_columns - 1.0) * GAP)
-            .min(output_width - EDGE_INSET * 2.0);
+        let panel_width =
+            (OUTER_PADDING * 2.0 + visible_columns * CARD_WIDTH + (visible_columns - 1.0) * GAP)
+                .min(output_width - EDGE_INSET * 2.0);
         let panel_height = OUTER_PADDING * 2.0
             + HEADER_HEIGHT
             + rows as f32 * CARD_HEIGHT
             + (rows.saturating_sub(1) as f32) * GAP;
-        let x = (anchor_x - panel_width / 2.0)
-            .clamp(EDGE_INSET, (output_width - EDGE_INSET - panel_width).max(EDGE_INSET));
+        let x = (anchor_x - panel_width / 2.0).clamp(
+            EDGE_INSET,
+            (output_width - EDGE_INSET - panel_width).max(EDGE_INSET),
+        );
         let y = dock_top - PANEL_GAP - panel_height;
         if y < EDGE_INSET || y + panel_height > output_height {
             return None;
@@ -140,7 +141,12 @@ impl WindowPreviewPanelLayout {
                 height: CARD_HEIGHT,
             });
         }
-        Some(Self { bounds, cards, columns, rows })
+        Some(Self {
+            bounds,
+            cards,
+            columns,
+            rows,
+        })
     }
 
     /// Keeps the preview open while the pointer moves between trigger and panel.
@@ -278,9 +284,8 @@ mod tests {
 
     #[test]
     fn preview_panel_keeps_every_window_and_wraps_when_needed() {
-        let layout = super::WindowPreviewPanelLayout::for_group(
-            (1280.0, 800.0), 720.0, 640.0, 7,
-        ).unwrap();
+        let layout =
+            super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 7).unwrap();
         assert_eq!(layout.cards.len(), 7);
         assert_eq!(layout.columns, 5);
         assert_eq!(layout.rows, 2);
@@ -291,10 +296,14 @@ mod tests {
 
     #[test]
     fn preview_panel_stays_open_between_icon_and_preview_surface() {
-        let layout = super::WindowPreviewPanelLayout::for_group(
-            (1280.0, 800.0), 720.0, 640.0, 2,
-        ).unwrap();
-        let trigger = super::WindowPreviewRect { x: 620.0, y: 720.0, width: 40.0, height: 60.0 };
+        let layout =
+            super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 2).unwrap();
+        let trigger = super::WindowPreviewRect {
+            x: 620.0,
+            y: 720.0,
+            width: 40.0,
+            height: 60.0,
+        };
         assert!(layout.contains_pointer((640.0, 730.0), trigger));
         assert!(layout.contains_pointer((layout.bounds.x + 2.0, layout.bounds.y + 2.0), trigger));
         assert!(!layout.contains_pointer((20.0, 20.0), trigger));
@@ -302,8 +311,12 @@ mod tests {
 
     #[test]
     fn preview_panel_rejects_empty_groups_and_insufficient_vertical_space() {
-        assert!(super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 0).is_none());
-        assert!(super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 120.0, 640.0, 1).is_none());
+        assert!(
+            super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 0).is_none()
+        );
+        assert!(
+            super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 120.0, 640.0, 1).is_none()
+        );
     }
 
     #[test]

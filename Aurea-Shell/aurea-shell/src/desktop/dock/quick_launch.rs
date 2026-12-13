@@ -57,10 +57,9 @@ impl Default for QuickLaunch {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
-    use super::{QuickLaunch, QuickLaunchApp, MAX_QUICK_LAUNCH_ENTRIES};
+    use super::{MAX_QUICK_LAUNCH_ENTRIES, QuickLaunch, QuickLaunchApp};
 
     #[test]
     fn default_has_no_phantom_applications() {
