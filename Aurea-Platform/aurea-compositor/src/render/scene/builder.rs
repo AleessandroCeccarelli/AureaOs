@@ -21,6 +21,7 @@ impl<'a> RenderScene<'a> {
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
             dock_previews: None,
+            dock_windows: Vec::new(),
             dock_motion: DockMotionPresentation {
                 progress: 1.0,
                 offset_y: 0.0,
