@@ -30,8 +30,8 @@ fn resolves_every_canonical_elevation_shadow_in_both_color_schemes() {
 
 #[test]
 fn parses_rgba_shadow_without_losing_the_function_name() {
-    let shadow = super::parse_shadow("0 8px 24px rgba(0, 0, 0, 0.10)")
-        .expect("rgba shadow should parse");
+    let shadow =
+        super::parse_shadow("0 8px 24px rgba(0, 0, 0, 0.10)").expect("rgba shadow should parse");
 
     assert_eq!(shadow.offset_x, 0.0);
     assert_eq!(shadow.offset_y, 8.0);
