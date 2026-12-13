@@ -520,17 +520,17 @@ impl AureaCompositor {
                     .map(|group| group.id)
             });
 
-            if button == BTN_LEFT {
-                if let Some(surface) = preview_surface {
+            if button == BTN_LEFT
+                && let Some(surface) = preview_surface
+            {
                     // Selecting any member of a completed Snap group from
                     // Overview/App Exposé restores the whole arrangement
                     // before focusing the chosen application window.
                     if let Some(group_id) = snap_group_id {
-                        self.window_manager.restore_snap_group(group_id);
+                        self.restore_snap_group(group_id);
                     }
                     self.window_manager.raise_toplevel(&surface);
                     self.focus_surface(Some(surface));
-                }
             }
             let _ = self
                 .desktop_interactions
