@@ -183,6 +183,26 @@ mod tests {
     }
 
     #[test]
+    fn every_settings_category_round_trips_through_the_desktop_api() {
+        for category in [
+            SettingsCategory::General,
+            SettingsCategory::Appearance,
+            SettingsCategory::DisplayVideo,
+            SettingsCategory::Network,
+            SettingsCategory::BluetoothDevices,
+            SettingsCategory::Sound,
+            SettingsCategory::Power,
+            SettingsCategory::KeyboardMouseTouchpad,
+            SettingsCategory::WindowManagement,
+            SettingsCategory::PrivacySecurity,
+            SettingsCategory::Accessibility,
+            SettingsCategory::About,
+        ] {
+            assert_eq!(SettingsCategory::from_api_section(category.api_section()), category);
+        }
+    }
+
+    #[test]
     fn changing_locale_does_not_change_the_selected_settings_category() {
         let mut settings = SystemSettings::default();
         settings.open_category(SettingsCategory::KeyboardMouseTouchpad);
