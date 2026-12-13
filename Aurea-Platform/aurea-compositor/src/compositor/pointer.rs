@@ -345,6 +345,10 @@ impl AureaCompositor {
             }
         }
 
+        if self.snap_assist.is_some() {
+            self.update_snap_assist_hover(location.x.round() as i32, location.y.round() as i32);
+        }
+
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
             scene.surface_under(location).map(|(surface, origin, _)| {
