@@ -114,6 +114,11 @@ impl ScanPeerIdentity {
     pub const fn gid(self) -> u32 {
         self.gid
     }
+
+    #[cfg(test)]
+    pub(crate) const fn for_test(pid: i32, uid: u32, gid: u32) -> Self {
+        Self { pid, uid, gid }
+    }
 }
 
 /// Trusted broker boundary that resolves an opaque handle to a read-only FD.
