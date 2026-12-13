@@ -87,6 +87,7 @@ pub struct RenderScene<'a> {
 struct RenderToplevel<'a> {
     surface: &'a ToplevelSurface,
     location: Point<i32, Logical>,
+    dock_window_id: u64,
 }
 
 /// Immutable geometry for a compositor-owned tab strip.
@@ -200,8 +201,12 @@ impl<'a> RenderScene<'a> {
             active_workspace: 0,
             locale: Locale::default(),
             toplevels: window_manager
-                .visible_toplevels_with_location()
-                .map(|(surface, location)| RenderToplevel { surface, location })
+                .visible_toplevels_with_dock_id_location()
+                .map(|(surface, location, dock_window_id)| RenderToplevel {
+                    surface,
+                    location,
+                    dock_window_id,
+                })
                 .collect(),
             window_chrome: window_manager
                 .visible_toplevels_with_location()
