@@ -46,7 +46,7 @@ This document defines visual and interaction expectations. Window movement, focu
 
 ## AureaOS shared caption controls
 
-The shared caption control order is **Minimize, Maximize/Restore, Close**, aligned to the top-right edge. Use the retained Microsoft Fluent UI System Icons through the Human Interfaces semantic catalog:
+The shared caption control order, from left to right, is **Close, Minimize, Maximize/Restore**, aligned to the top-left edge. Use the retained Microsoft Fluent UI System Icons through the Human Interfaces semantic catalog:
 
 - `window-minimize` → Fluent `Subtract` (regular/filled).
 - `window-maximize` → Fluent `Maximize` (regular/filled).
@@ -55,4 +55,4 @@ The shared caption control order is **Minimize, Maximize/Restore, Close**, align
 
 Minimize keeps the Wayland toplevel alive and hides it from the visible scene; the Dock must retain a running-app entry that restores it. Maximize uses the containing output's logical work area and stores the previous geometry; Restore reapplies that geometry. Close sends `xdg_toplevel.close` and does not forcibly destroy client state.
 
-The Human Interfaces symbol catalog exposes these semantic names. The compositor state/API foundation is implemented, including XDG maximize/minimize request handling. The shared title-bar drawing, button hit targets, hover/pressed states, Dock running-app restore integration and end-to-end pointer wiring are still implementation work; do not mark the complete caption UI as finished until those are connected.
+The Human Interfaces symbol catalog exposes these semantic names. The compositor state/API foundation is implemented, including XDG maximize/minimize request handling. `aurea-desktop-api::window_chrome` is the canonical source for control order, 46-logical-pixel hit targets, 36-logical-pixel caption height and hit-test geometry. The compositor consumes this contract for drawing, pointer activation and draggable title-bar space. Hover/pressed states, dynamic Maximize/Restore artwork and Dock running-app restore integration remain implementation work; do not mark the complete caption UI as finished until those are connected.
