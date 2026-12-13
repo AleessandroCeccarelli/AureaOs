@@ -114,10 +114,8 @@ impl ShieldAuditJournal {
                 // A missing sequence record is a valid first-run state only
                 // when the event namespace is also empty. Otherwise reopening
                 // at sequence 1 could overwrite orphaned audit evidence.
-                let existing_events = archive.scan_prefix(
-                    EVENT_KEY_PREFIX,
-                    MAX_RETAINED_EVENTS as u32 + 1,
-                )?;
+                let existing_events =
+                    archive.scan_prefix(EVENT_KEY_PREFIX, MAX_RETAINED_EVENTS as u32 + 1)?;
                 if !existing_events.is_empty() {
                     return Err(ShieldAuditJournalError::InvalidMetadata);
                 }
