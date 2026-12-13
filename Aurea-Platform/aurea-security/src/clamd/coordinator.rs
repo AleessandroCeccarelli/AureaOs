@@ -650,7 +650,9 @@ mod scheduler_tests {
             _object: ScanObjectHandle,
             _peer: ScanPeerIdentity,
         ) -> io::Result<std::os::fd::OwnedFd> {
-            Err(io::Error::other("cancelled queued job must never resolve its object"))
+            Err(io::Error::other(
+                "cancelled queued job must never resolve its object",
+            ))
         }
     }
 
@@ -701,7 +703,9 @@ mod scheduler_tests {
         let worker = thread::spawn(move || {
             worker_loop(
                 worker_scheduler,
-                Arc::new(ClamdClient::with_socket_path("/nonexistent/aurea-clamd.sock")),
+                Arc::new(ClamdClient::with_socket_path(
+                    "/nonexistent/aurea-clamd.sock",
+                )),
                 Arc::new(RejectingResolver),
                 worker_admission,
                 None,
@@ -722,7 +726,9 @@ mod scheduler_tests {
             ));
         }
 
-        worker.join().expect("worker exits after draining cancelled jobs");
+        worker
+            .join()
+            .expect("worker exits after draining cancelled jobs");
         let (lock, _) = &*admission;
         let state = lock.lock().expect("admission state lock");
         assert_eq!(state.outstanding, 0);
