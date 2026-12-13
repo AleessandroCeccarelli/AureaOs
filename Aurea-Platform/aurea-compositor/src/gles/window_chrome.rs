@@ -247,16 +247,16 @@ impl GlesWindowChromeCache {
                 Kind::Unspecified,
             ));
 
-            let border_width = style.border_width.round().clamp(0.0, f64::from(height)) as i32;
+            let border_width = style.border_width.round().clamp(0.0, height as f32) as i32;
             if border_width > 0 {
                 elements.push(TextureRenderElement::from_texture_buffer(
-                (f64::from(x), f64::from(y + height - border_width)),
-                border,
-                Some(1.0),
-                None,
-                Some((window.size.w, border_width).into()),
-                Kind::Unspecified,
-            ));
+                    (f64::from(x), f64::from(y + height - border_width)),
+                    border,
+                    Some(1.0),
+                    None,
+                    Some((window.size.w, border_width).into()),
+                    Kind::Unspecified,
+                ));
             }
 
             let title = window.title.trim();
