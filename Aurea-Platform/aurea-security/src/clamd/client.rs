@@ -575,4 +575,32 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn upload_deadline_expires_when_peer_stops_consuming_partial_stream() {
+        let path = std::env::temp_dir().join(format!(
+            "aurea-clamd-stalled-upload-{}",
+            std::process::id()
+        ));
+        let mut file = File::create(&path).expect("create upload fixture");
+        file.set_len(16 * 1024 * 1024)
+            .expect("size upload fixture");
+        let file = File::open(&path).expect("open upload fixture");
+        let (mut writer, _reader) = UnixStream::pair().expect("socket pair");
+
+        let error = send_instream(
+            &mut writer,
+            &file,
+            16 * 1024 * 1024,
+            16 * 1024 * 1024,
+            &AtomicBool::new(false),
+            Instant::now() + Duration::from_millis(150),
+        )
+        .expect_err("stalled peer must exhaust the upload deadline");
+
+        assert!(matches!(error, ClamdClientError::DeadlineExceeded));
+        drop(file);
+        std::fs::remove_file(path).expect("remove upload fixture");
+    }
+
 }
