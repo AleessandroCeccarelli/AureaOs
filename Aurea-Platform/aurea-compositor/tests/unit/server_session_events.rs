@@ -244,15 +244,20 @@ fn long_pause_resume_sequence_recovers_after_intermittent_device_failures() {
 
         let fail_node_two = cycle % 11 == 0;
         devices.get_mut(node(2)).unwrap().fail_activation = fail_node_two;
-        let result =
-            apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices);
+        let result = apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices);
 
         if fail_node_two {
             assert!(matches!(result, Err(DrmDeviceError::ActivationFailed(_))));
-            assert!(!active, "cycle {cycle}: partial activation must not publish an active session");
+            assert!(
+                !active,
+                "cycle {cycle}: partial activation must not publish an active session"
+            );
         } else {
             assert!(result.is_ok(), "cycle {cycle}: activation should recover");
-            assert!(active, "cycle {cycle}: successful activation must restore session");
+            assert!(
+                active,
+                "cycle {cycle}: successful activation must restore session"
+            );
         }
     }
 
