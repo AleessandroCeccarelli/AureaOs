@@ -302,7 +302,7 @@ impl SmithayDrmOutput {
             + HEADER
             + rows as f32 * CARD_HEIGHT
             + rows.saturating_sub(1) as f32 * GAP;
-        let anchor_x = dock.surface.x + 112.0;
+        let anchor_x = terminal_rect.x + terminal_rect.width / 2.0;
         let panel_x = (anchor_x - panel_width / 2.0)
             .clamp(EDGE, (output_width - EDGE - panel_width).max(EDGE));
         let panel_y = dock.surface.y - PANEL_GAP - panel_height;
