@@ -919,6 +919,28 @@ pub(super) fn launcher_power_label_snapshot(
     clippy::too_many_arguments,
     reason = "The snapshot compositor receives independent, immutable presentation inputs; keeping them explicit avoids coupling the artwork renderer to mutable compositor state."
 )]
+fn settings_section_presentation(
+    section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    locale: Locale,
+) -> (usize, &'static str) {
+    use aurea_desktop_api::desktop_interaction::SettingsSection as Section;
+    let (index, label) = match section {
+        Section::General => (0, SettingsText::General),
+        Section::Appearance => (1, SettingsText::Appearance),
+        Section::DisplayVideo => (2, SettingsText::DisplayVideo),
+        Section::Network => (3, SettingsText::Network),
+        Section::BluetoothDevices => (4, SettingsText::BluetoothDevices),
+        Section::Sound => (5, SettingsText::Sound),
+        Section::Power => (6, SettingsText::Power),
+        Section::KeyboardMouseTouchpad => (7, SettingsText::KeyboardMouseTouchpad),
+        Section::WindowManagement => (8, SettingsText::WindowManagement),
+        Section::PrivacySecurity => (9, SettingsText::PrivacySecurity),
+        Section::Accessibility => (10, SettingsText::Accessibility),
+        Section::About => (11, SettingsText::About),
+    };
+    (index, label.resolve(locale))
+}
+
 pub(super) fn overview_panel_snapshot(
     panel: DesktopPanelKind,
     power_confirmation: Option<
@@ -927,6 +949,7 @@ pub(super) fn overview_panel_snapshot(
     theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
+    settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
     locale: Locale,
     emoji_query: &str,
     emoji_category: &str,
@@ -981,16 +1004,36 @@ pub(super) fn overview_panel_snapshot(
         fill_panel_rect(&mut pixels, 152, 118, 208, 136, elevated_surface);
     }
     if panel == DesktopPanelKind::SystemSettings {
-        // Neutral native-window scaffold. The panel title is rasterized
-        // from the AureaOS-managed Noto Sans font above; Fluent symbols remain
-        // separate Human Interfaces artwork assets.
+        // Native Settings scaffold: persistent navigation rail and one
+        // focused page. The active category comes from the shared semantic
+        // Settings destination, not a renderer-local selection.
         fill_panel_rect(&mut pixels, 19, 19, 82, 141, panel_surface);
         fill_panel_rect(&mut pixels, 82, 19, 84, 141, subtle_border);
-        fill_panel_rect(&mut pixels, 92, 34, 158, 38, accent);
-        for top in [52, 70, 88, 106, 124] {
-            fill_panel_rect(&mut pixels, 92, top, 156, top + 2, subtle_border);
+        let (selected_row, title) = settings_section_presentation(settings_section, locale);
+        let selected_top = 25 + selected_row * 9;
+        fill_rounded_panel_rect(
+            &mut pixels,
+            22,
+            selected_top,
+            79,
+            selected_top + 8,
+            3,
+            [accent[0], accent[1], accent[2], 72],
+        );
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            title,
+            94,
+            34,
+            9.0,
+            primary_text,
+        )?;
+        fill_panel_rect(&mut pixels, 94, 40, 224, 42, subtle_border);
+        for top in [56, 76, 96, 116] {
+            fill_rounded_panel_rect(&mut pixels, 94, top, 224, top + 2, 1, subtle_border);
         }
-        fill_panel_rect(&mut pixels, 174, 34, 224, 38, subtle_border);
         fill_panel_rect(&mut pixels, 174, 52, 226, 108, elevated_surface);
     }
     match panel {
