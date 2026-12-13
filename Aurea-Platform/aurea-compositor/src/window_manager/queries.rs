@@ -89,6 +89,28 @@ impl WindowManager {
             .filter(|(surface, _)| self.is_active_tab_member(surface.wl_surface()))
     }
 
+    /// Returns visible toplevels with their stable Dock identities.
+    pub(crate) fn visible_toplevels_with_dock_id_location(
+        &self,
+    ) -> impl Iterator<
+        Item = (
+            &ToplevelSurface,
+            Point<i32, smithay::utils::Logical>,
+            u64,
+        ),
+    > {
+        self.toplevels
+            .iter()
+            .filter(|window| {
+                window.surface.alive()
+                    && window.mapped
+                    && window.workspace == self.active_workspace
+                    && !window.minimized
+                    && self.is_active_tab_member(window.surface.wl_surface())
+            })
+            .map(|window| (&window.surface, window.location, window.dock_window_id))
+    }
+
     /// Reports whether the topmost mapped window on the active workspace is fullscreen.
     pub(crate) fn active_window_is_fullscreen(&self) -> bool {
         use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
