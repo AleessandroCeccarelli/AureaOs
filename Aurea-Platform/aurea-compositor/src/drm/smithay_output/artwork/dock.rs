@@ -221,11 +221,10 @@ impl SmithayDrmOutput {
         // theme-aware transparent artwork rather than a generic Fluent symbol.
         let terminal_icon =
             aurea_terminal_application_symbol_asset(scene.context_menu_theme(), scale);
-        let icon_size = 30.0_f64 * scale;
-        let icon_x = 112.0_f64 * scale;
-        let icon_y =
-            (f64::from(dock.surface.y) + (f64::from(dock.surface.height) - 30.0) / 2.0 + offset_y)
-                * scale;
+        let terminal_rect = dock.terminal_icon_rect();
+        let icon_size = f64::from(terminal_rect.width) * scale;
+        let icon_x = f64::from(terminal_rect.x) * scale;
+        let icon_y = (f64::from(terminal_rect.y) + offset_y) * scale;
         if let Some(snapshot) = self
             .desktop_artwork_snapshots
             .get(&terminal_icon.key)
