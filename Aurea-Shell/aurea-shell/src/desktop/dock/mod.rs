@@ -32,7 +32,10 @@ pub use quick_settings::{QuickSetting, QuickSettings};
 pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
 pub use system_status::{ConnectedDevice, NetworkStatus, SystemStatus};
-pub use window_previews::{WindowPreviewMode, WindowPreviewRequest, WindowPreviews};
+pub use window_previews::{
+    WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode, WindowPreviewRequest,
+    WindowPreviews,
+};
 
 /// Compatibility name retained for the desktop state API.
 pub type DockState = DockManager;
