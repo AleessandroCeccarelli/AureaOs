@@ -22,6 +22,7 @@ mod sections;
 mod system_status;
 mod visibility;
 mod window_previews;
+mod zones;
 
 pub use appearance::DockAppearance;
 pub use launcher_mark::LauncherMark;
@@ -34,6 +35,7 @@ pub use quick_settings::{QuickSetting, QuickSettings};
 pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
 pub use system_status::{ConnectedDevice, NetworkStatus, SystemStatus};
+pub use zones::{DockZoneGeometry, DockZoneRect};
 pub use window_previews::{
     WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout,
     WindowPreviewRect, WindowPreviewRequest, WindowPreviews,
