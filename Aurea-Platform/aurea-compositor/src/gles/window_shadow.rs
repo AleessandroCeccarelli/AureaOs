@@ -82,7 +82,7 @@ impl GlesWindowShadowCache {
             return Ok(Vec::new());
         };
 
-        let blur = (recipe.blur_radius * output_scale).ceil().clamp(1.0, 96.0) as i32;
+        let blur = recipe.blur_radius.ceil().clamp(1.0, 96.0) as i32;
         let pad = blur.saturating_mul(2).saturating_add(2);
         let radius = scene.window_style().surface.corner_radius.max(0.0);
         let color_alpha = ((f32::from(recipe.color.alpha) / 255.0)
@@ -109,7 +109,7 @@ impl GlesWindowShadowCache {
             let key = ShadowKey {
                 width,
                 height,
-                radius: (radius * output_scale).round().max(0.0) as u32,
+                radius: radius.round().max(0.0) as u32,
                 blur: blur as u32,
                 red: recipe.color.red,
                 green: recipe.color.green,
@@ -146,7 +146,7 @@ impl GlesWindowShadowCache {
                 let x = window.location.x.saturating_sub(output_origin.0).saturating_sub(pad);
                 let y = window.location.y.saturating_sub(output_origin.1)
                     .saturating_sub(pad)
-                    .saturating_add((recipe.offset_y * output_scale).round() as i32);
+                    .saturating_add(recipe.offset_y.round() as i32);
                 elements.push(TextureRenderElement::from_texture_buffer(
                     (f64::from(x), f64::from(y)),
                     texture,
@@ -191,12 +191,12 @@ fn rasterize_shadow(key: ShadowKey, pad: i32) -> Result<Vec<u8>, String> {
             let outside = qx.max(0.0).hypot(qy.max(0.0));
             let inside = qx.max(qy).min(0.0);
             let signed_distance = outside + inside - radius;
-            let distance = signed_distance.max(0.0);
+            if signed_distance <= 0.0 {\n                continue;\n            }\n            let distance = signed_distance;
             if distance > extent {
                 continue;
             }
             let falloff = (-0.5 * (distance / sigma).powi(2)).exp();
-            let edge = (0.5 - signed_distance / (2.0 * sigma)).clamp(0.0, 1.0);
+            let edge = (1.0 - distance / extent).clamp(0.0, 1.0);
             let alpha = (falloff * edge * f32::from(key.alpha)).round() as u8;
             let offset = (y as usize * key.width as usize + x as usize) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
