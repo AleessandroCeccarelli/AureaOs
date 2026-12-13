@@ -540,6 +540,7 @@ mod owner_tests {
             aurea_desktop_api::desktop::DockPresentationController::new(),
             aurea_desktop_api::desktop::DockWindowsController::default(),
             aurea_desktop_api::desktop::DockPreviewController::default(),
+            aurea_desktop_api::desktop::DockSystemStatusController::default(),
             aurea_desktop_api::tiling::TilingSettingsController::default(),
             None,
         );
@@ -575,6 +576,7 @@ mod owner_tests {
             aurea_desktop_api::desktop::DockPresentationController::new(),
             aurea_desktop_api::desktop::DockWindowsController::default(),
             aurea_desktop_api::desktop::DockPreviewController::default(),
+            aurea_desktop_api::desktop::DockSystemStatusController::default(),
             aurea_desktop_api::tiling::TilingSettingsController::default(),
             None,
         );
