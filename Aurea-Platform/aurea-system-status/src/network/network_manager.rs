@@ -50,7 +50,7 @@ impl NetworkManagerMonitor {
     /// Starts a read-only system-bus monitor. Initial connection failure is
     /// reported as Unavailable and retried without preventing desktop startup.
     pub fn start() -> std::io::Result<Self> {
-        let (sender, receiver) = mpsc::sync_channel(4);
+        let (sender, receiver) = mpsc::sync_channel(1);
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = Arc::clone(&stop);
         let worker = thread::Builder::new()
@@ -80,14 +80,29 @@ impl Drop for NetworkManagerMonitor {
 
 fn run_monitor(sender: Sender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
     let mut last = None;
+    let mut connection = None;
     while !stop.load(Ordering::Acquire) {
-        let snapshot = match Connection::system() {
-            Ok(connection) => read_network_status(&connection).unwrap_or(DockNetworkState::Unavailable),
-            Err(_) => DockNetworkState::Unavailable,
+        if connection.is_none() {
+            connection = Connection::system().ok();
+        }
+        let snapshot = match connection.as_ref() {
+            Some(connection) => match read_network_status(connection) {
+                Ok(snapshot) => snapshot,
+                Err(_) => {
+                    connection = None;
+                    DockNetworkState::Unavailable
+                }
+            },
+            None => DockNetworkState::Unavailable,
         };
         if last != Some(snapshot) {
-            publish_latest(&sender, NetworkStatusEvent::Changed(snapshot));
-            last = Some(snapshot);
+            if publish_latest(&sender, NetworkStatusEvent::Changed(snapshot)) {
+                last = Some(snapshot);
+            } else {
+                // A full one-slot channel contains an older value. Retry the
+                // current snapshot on the next poll after the consumer drains it.
+                last = None;
+            }
         }
         let mut elapsed = Duration::ZERO;
         while elapsed < POLL_INTERVAL && !stop.load(Ordering::Acquire) {
@@ -98,14 +113,11 @@ fn run_monitor(sender: Sender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
     }
 }
 
-fn publish_latest(sender: &Sender<NetworkStatusEvent>, event: NetworkStatusEvent) {
+fn publish_latest(sender: &Sender<NetworkStatusEvent>, event: NetworkStatusEvent) -> bool {
     match sender.try_send(event) {
-        Ok(()) => {}
-        Err(mpsc::TrySendError::Full(event)) => {
-            // Status is a latest-value stream. Replace stale queued state.
-            let _ = sender.try_send(event);
-        }
-        Err(mpsc::TrySendError::Disconnected(_)) => {}
+        Ok(()) => true,
+        Err(mpsc::TrySendError::Full(_)) => false,
+        Err(mpsc::TrySendError::Disconnected(_)) => false,
     }
 }
 
@@ -206,12 +218,12 @@ fn read_ethernet_status(
         }
         let speed: u32 = device.get_property("Speed")?;
         let speed = match speed {
-            0 => None,
-            1..=10 => Some(DockEthernetSpeed::Mbps10),
-            11..=100 => Some(DockEthernetSpeed::Mbps100),
-            101..=1000 => Some(DockEthernetSpeed::Mbps1000),
-            1001..=2500 => Some(DockEthernetSpeed::Gbps2_5),
-            _ => Some(DockEthernetSpeed::Gbps10),
+            10 => Some(DockEthernetSpeed::Mbps10),
+            100 => Some(DockEthernetSpeed::Mbps100),
+            1000 => Some(DockEthernetSpeed::Mbps1000),
+            2500 => Some(DockEthernetSpeed::Gbps2_5),
+            10000 => Some(DockEthernetSpeed::Gbps10),
+            _ => None,
         };
         return Ok(DockNetworkState::Ethernet { speed });
     }
