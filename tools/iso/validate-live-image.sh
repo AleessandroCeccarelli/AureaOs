@@ -70,6 +70,9 @@ mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/lib/os-release usr/bin/aurea-desktop usr/bin/aurea-terminal \
     usr/bin/aurea-diagnose usr/libexec/aureaos/aurea-live-session \
+    usr/sbin/clamd usr/bin/freshclam usr/bin/aurea-shield-clamd-config \
+    usr/lib/systemd/system/clamd@.service \
+    usr/share/aureaos/shield/clamd.conf.reference \
     usr/share/applications/org.aureaos.Terminal.desktop \
     usr/lib/systemd/system/aurea-desktop.service \
     etc/pam.d/aurea-desktop etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
