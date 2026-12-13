@@ -112,6 +112,7 @@ impl WaylandServer {
             None,
             DisplayColorController::new(),
             DockPresentationController::new(),
+            aurea_desktop_api::desktop::DockWindowsController::default(),
             interactions,
             touchpad_settings,
             pointer_settings,
