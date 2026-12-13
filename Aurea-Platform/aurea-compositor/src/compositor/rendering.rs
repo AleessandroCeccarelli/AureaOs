@@ -263,6 +263,7 @@ impl AureaCompositor {
             .with_reduced_motion(self.dock_presentation.reduced_motion())
             .with_reduced_transparency(self.dock_presentation.reduced_transparency())
             .with_active_panel(self.desktop_interactions.active_panel())
+            .with_settings_section(self.desktop_interactions.settings_section())
             .with_snap_layout_selected_index(self.snap_layout_selected_index)
             .with_emoji_picker_query(
                 self.desktop_interactions
