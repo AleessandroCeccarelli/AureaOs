@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Convert the restricted RGBA8 PNG output of the AureaOS asset pipeline to raw RGBA."""
+"""Convert bounded RGB8/RGBA8 PNG assets to raw RGBA."""
 
 from __future__ import annotations
 
@@ -70,11 +70,16 @@ def decode_rgba8(data: bytes) -> tuple[int, int, bytes]:
         raise ValueError("incomplete PNG file")
     if not (1 <= width <= MAX_DIMENSION and 1 <= height <= MAX_DIMENSION):
         raise ValueError("PNG dimensions exceed the asset limit")
-    if bit_depth != 8 or color_type != 6 or interlace != 0:
-        raise ValueError("only non-interlaced 8-bit RGBA PNG is supported")
+    if bit_depth != 8 or color_type not in (2, 6) or interlace != 0:
+        raise ValueError("only non-interlaced 8-bit RGB or RGBA PNG is supported")
 
-    stride = width * 4
-    expected = height * (stride + 1)
+    # librsvg may omit the alpha channel when an SVG is fully opaque. Decode
+    # both RGB and RGBA scanlines, then normalize them to the RGBA contract
+    # consumed by the compositor's premultiplied-alpha texture pipeline.
+    bytes_per_pixel = 3 if color_type == 2 else 4
+    source_stride = width * bytes_per_pixel
+    output_stride = width * 4
+    expected = height * (source_stride + 1)
     decompressor = zlib.decompressobj()
     raw = decompressor.decompress(bytes(compressed), expected + 1)
     if len(raw) > expected or decompressor.unconsumed_tail:
@@ -83,19 +88,21 @@ def decode_rgba8(data: bytes) -> tuple[int, int, bytes]:
     if len(raw) != expected or not decompressor.eof or decompressor.unused_data:
         raise ValueError("PNG decompressed data length is invalid")
 
-    pixels = bytearray(height * stride)
+    pixels = bytearray(height * output_stride)
     source_offset = 0
+    previous = bytearray(source_stride)
     for y in range(height):
         filter_type = raw[source_offset]
         source_offset += 1
-        row = bytearray(raw[source_offset:source_offset + stride])
-        source_offset += stride
-        previous = pixels[(y - 1) * stride:y * stride] if y else None
+        row = bytearray(raw[source_offset:source_offset + source_stride])
+        source_offset += source_stride
 
-        for x in range(stride):
-            left = row[x - 4] if x >= 4 else 0
-            above = previous[x] if previous is not None else 0
-            upper_left = previous[x - 4] if previous is not None and x >= 4 else 0
+        for x in range(source_stride):
+            left = row[x - bytes_per_pixel] if x >= bytes_per_pixel else 0
+            above = previous[x]
+            upper_left = (
+                previous[x - bytes_per_pixel] if x >= bytes_per_pixel else 0
+            )
             if filter_type == 1:
                 row[x] = (row[x] + left) & 0xFF
             elif filter_type == 2:
@@ -106,8 +113,19 @@ def decode_rgba8(data: bytes) -> tuple[int, int, bytes]:
                 row[x] = (row[x] + paeth(left, above, upper_left)) & 0xFF
             elif filter_type != 0:
                 raise ValueError(f"unsupported PNG filter: {filter_type}")
-        pixels[y * stride:(y + 1) * stride] = row
 
+        output_offset = y * output_stride
+        if color_type == 6:
+            pixels[output_offset:output_offset + output_stride] = row
+        else:
+            for x in range(width):
+                source_pixel = x * 3
+                target_pixel = output_offset + x * 4
+                pixels[target_pixel:target_pixel + 3] = row[source_pixel:source_pixel + 3]
+                pixels[target_pixel + 3] = 255
+        previous = row
+
+    return width, height, bytes(pixels)
     return width, height, bytes(pixels)
 
 
