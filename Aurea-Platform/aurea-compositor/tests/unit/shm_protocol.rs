@@ -19,6 +19,7 @@ fn compositor_initializes_wayland_shared_memory_state() {
         aurea_desktop_api::desktop::DockPresentationController::new(),
         aurea_desktop_api::desktop::DockWindowsController::default(),
         aurea_desktop_api::desktop::DockPreviewController::default(),
+        aurea_desktop_api::desktop::DockSystemStatusController::default(),
         aurea_desktop_api::tiling::TilingSettingsController::default(),
         None,
     );
@@ -39,6 +40,7 @@ fn render_scene_captures_the_shared_desktop_selection() {
         aurea_desktop_api::desktop::DockPresentationController::new(),
         aurea_desktop_api::desktop::DockWindowsController::default(),
         aurea_desktop_api::desktop::DockPreviewController::default(),
+        aurea_desktop_api::desktop::DockSystemStatusController::default(),
         aurea_desktop_api::tiling::TilingSettingsController::default(),
         None,
     );
