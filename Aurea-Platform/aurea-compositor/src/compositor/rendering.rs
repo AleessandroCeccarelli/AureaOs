@@ -158,6 +158,7 @@ impl AureaCompositor {
             .context_menu_position()
             .and_then(|anchor| self.context_menu_layout(anchor));
         RenderScene::from_window_manager(&self.window_manager)
+            .with_keyboard_focus(focused_window.as_ref())
             .with_dock_previews(self.dock_previews.snapshot())
             .with_snap_groups(
                 self.window_manager
