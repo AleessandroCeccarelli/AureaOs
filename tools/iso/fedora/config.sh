@@ -345,7 +345,17 @@ cargo build \
     --package aurea-desktop \
     --bin aurea-desktop
 
+# Build the native Wayland Terminal host as a separately launchable application.
+# Its current first frame validates window creation/presentation; PTY rendering
+# and interactive terminal input are still under development.
+cargo build \
+    --manifest-path "$SOURCE/Cargo.toml" \
+    --release --locked \
+    --package aurea-terminal-wayland \
+    --bin aurea-terminal-wayland
+
 install -D -m 0755 "$SOURCE/target/release/aurea-desktop" /usr/bin/aurea-desktop
+install -D -m 0755 "$SOURCE/target/release/aurea-terminal-wayland" /usr/bin/aurea-terminal
 install -D -m 0644 "$SYSTEMD_SOURCE" /usr/lib/systemd/system/aurea-desktop.service
 install -D -m 0644 "$PAM_SOURCE" /etc/pam.d/aurea-desktop
 install -D -m 0755 "$SESSION_SOURCE" /usr/libexec/aureaos/aurea-live-session
@@ -490,6 +500,30 @@ rsvg-convert --width=256 --height=256 \
     --output="$TERMINAL_ICON_THEME/256x256/apps/org.aureaos.Terminal.png" \
     "$TERMINAL_ICON_SOURCE"
 [[ -s "$TERMINAL_ICON_THEME/256x256/apps/org.aureaos.Terminal.png" ]] || fail "Aurea Terminal hicolor PNG fallback could not be rendered"
+
+# Register Aurea Terminal as a normal Linux desktop application. This makes its
+# identity discoverable by XDG application catalogs; the AureaOS Launcher/Dock
+# still needs its own application-catalog activation wiring.
+install -d -m 0755 /usr/share/applications
+cat > /usr/share/applications/org.aureaos.Terminal.desktop <<'AUREA_TERMINAL_DESKTOP'
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Aurea Terminal
+Name[it]=Aurea Terminal
+Comment=Terminale nativo di AureaOS
+Comment[it]=Terminale nativo di AureaOS
+Exec=/usr/bin/aurea-terminal
+Icon=org.aureaos.Terminal
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.aureaos.Terminal
+Categories=System;TerminalEmulator;Development;
+Keywords=terminal;shell;console;comandi;
+Keywords[it]=terminale;shell;console;comandi;
+AUREA_TERMINAL_DESKTOP
+chmod 0644 /usr/share/applications/org.aureaos.Terminal.desktop
+
 
 # Export the Microsoft Fluent Settings symbol into bounded RGBA8 assets.
 # SVG parsing stays in the build environment; the compositor uses OpenGL ES textures.
