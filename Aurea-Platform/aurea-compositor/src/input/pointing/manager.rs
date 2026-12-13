@@ -35,6 +35,8 @@ mod preferences;
 mod buttons;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod stress;
 
 impl PointerManager {
     /// Creates an empty pointer manager.
