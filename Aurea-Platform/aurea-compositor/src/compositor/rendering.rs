@@ -160,11 +160,59 @@ impl AureaCompositor {
         RenderScene::from_window_manager(&self.window_manager)
             .with_keyboard_focus(focused_window.as_ref())
             .with_window_style({
-                let mut style = aurea_desktop_api::window_style::WindowStyleSnapshot::default();
-                style.appearance.color_scheme = match self.desktop_manager.theme() {
-                    crate::desktop::DesktopTheme::Light => aurea_desktop_api::appearance::ColorScheme::Light,
-                    crate::desktop::DesktopTheme::Dark => aurea_desktop_api::appearance::ColorScheme::Dark,
+                use aurea_desktop_api::{
+                    appearance::{ColorScheme, MotionRole},
+                    window_style::{WindowElevation, WindowShadowStyle},
                 };
+                use aurea_human_interfaces::{
+                    ElevationRole, RadiusRole, resolve_material, resolve_motion, resolve_radius,
+                    resolve_shadow, MaterialRole,
+                };
+
+                let mut style = aurea_desktop_api::window_style::WindowStyleSnapshot::default();
+                let scheme = match self.desktop_manager.theme() {
+                    crate::desktop::DesktopTheme::Light => ColorScheme::Light,
+                    crate::desktop::DesktopTheme::Dark => ColorScheme::Dark,
+                };
+                style.appearance.color_scheme = scheme;
+
+                // Human Interfaces owns the actual theme values. The compositor
+                // only adapts the resolved semantic recipes to its render contract.
+                if let Some(radius) = resolve_radius(RadiusRole::Window) {
+                    style.surface.corner_radius = radius;
+                }
+                if let Some(material) = resolve_material(MaterialRole::WindowMica, scheme) {
+                    if let Some(shadow) = material.shadow {
+                        style.surface.shadow = WindowShadowStyle {
+                            elevation: WindowElevation::Window,
+                            blur_radius: shadow.blur_radius,
+                            offset_y: shadow.offset_y,
+                            opacity: f32::from(shadow.color.alpha) / 255.0,
+                        };
+                    }
+                }
+                if let Some(shadow) = resolve_shadow(ElevationRole::Strong, scheme) {
+                    style.dialog_shadow = WindowShadowStyle {
+                        elevation: WindowElevation::Dialog,
+                        blur_radius: shadow.blur_radius,
+                        offset_y: shadow.offset_y,
+                        opacity: f32::from(shadow.color.alpha) / 255.0,
+                    };
+                }
+
+                let reduced_motion = style.appearance.reduced_motion;
+                if let Some(motion) = resolve_motion(MotionRole::Hover, scheme, reduced_motion) {
+                    style.motion.hover = motion;
+                }
+                if let Some(motion) = resolve_motion(MotionRole::Standard, scheme, reduced_motion) {
+                    style.motion.standard = motion;
+                }
+                if let Some(motion) = resolve_motion(MotionRole::Entrance, scheme, reduced_motion) {
+                    style.motion.entrance = motion;
+                }
+                if let Some(motion) = resolve_motion(MotionRole::Exit, scheme, reduced_motion) {
+                    style.motion.exit = motion;
+                }
                 style
             })
             .with_dock_previews(self.dock_previews.snapshot())
