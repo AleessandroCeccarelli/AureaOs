@@ -92,7 +92,7 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Power1 service unavailable; power actions remain disabled: {error}")
         }
     }
-    runtime.connect_accessibility_provider(&accessibility);
+    runtime.connect_accessibility_provider(&accessibility, appearance.clone());
     runtime.attach_text_services(text_services);
     runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
