@@ -32,6 +32,7 @@ const MAX_CACHED_WINDOW_TITLES: usize = 128;
 pub struct GlesWindowChromeCache {
     background: Option<TextureBuffer<GlesTexture>>,
     border: Option<TextureBuffer<GlesTexture>>,
+    hover: Option<TextureBuffer<GlesTexture>>,
     active_scheme: Option<ColorScheme>,
     minimize: Option<TextureBuffer<GlesTexture>>,
     maximize: Option<TextureBuffer<GlesTexture>>,
@@ -96,6 +97,7 @@ impl GlesWindowChromeCache {
         if self.active_scheme != Some(scheme) {
             self.background = None;
             self.border = None;
+            self.hover = None;
             self.minimize = None;
             self.maximize = None;
             self.restore = None;
@@ -145,6 +147,36 @@ impl GlesWindowChromeCache {
                     None,
                 )
                 .map_err(|error| format!("Window caption border upload failed: {error}"))?,
+            );
+        }
+        if self.hover.is_none() {
+            let accent = resolve_color_token("--aurea-accent-soft", scheme)
+                .unwrap_or_else(|| match scheme {
+                    ColorScheme::Light => aurea_human_interfaces::RgbaColor {
+                        red: 0,
+                        green: 120,
+                        blue: 212,
+                        alpha: 31,
+                    },
+                    ColorScheme::Dark => aurea_human_interfaces::RgbaColor {
+                        red: 96,
+                        green: 205,
+                        blue: 255,
+                        alpha: 36,
+                    },
+                });
+            self.hover = Some(
+                TextureBuffer::from_memory(
+                    renderer,
+                    &[accent.red, accent.green, accent.blue, accent.alpha],
+                    Fourcc::Abgr8888,
+                    (1, 1),
+                    false,
+                    1,
+                    Transform::Normal,
+                    None,
+                )
+                .map_err(|error| format!("Window caption hover upload failed: {error}"))?,
             );
         }
         for (slot, kind) in [
@@ -200,6 +232,7 @@ impl GlesWindowChromeCache {
                 ColorScheme::Dark => aurea_human_interfaces::RgbaColor::opaque(245, 245, 245),
             });
         let border = self.border.as_ref().expect("caption border prepared");
+        let hover = self.hover.as_ref().expect("caption hover prepared");
         let background = self
             .background
             .as_ref()
@@ -285,6 +318,21 @@ impl GlesWindowChromeCache {
             }
 
             let button_width = aurea_desktop_api::window_chrome::CAPTION_CONTROL_WIDTH as i32;
+            if let Some(action) = window.hovered_control {
+                let index = match action {
+                    aurea_desktop_api::window_chrome::WindowCaptionAction::Close => 0,
+                    aurea_desktop_api::window_chrome::WindowCaptionAction::Minimize => 1,
+                    aurea_desktop_api::window_chrome::WindowCaptionAction::ToggleMaximize => 2,
+                };
+                elements.push(TextureRenderElement::from_texture_buffer(
+                    (f64::from(x + button_width * index), f64::from(y)),
+                    hover,
+                    Some(1.0),
+                    None,
+                    Some((button_width, height).into()),
+                    Kind::Unspecified,
+                ));
+            }
             for (index, icon) in icons.iter().enumerate() {
                 let left = button_width * index as i32;
                 let icon_left = left + (button_width - 24) / 2;
@@ -321,6 +369,7 @@ impl GlesWindowChromeCache {
     pub fn clear(&mut self) {
         self.background = None;
         self.border = None;
+        self.hover = None;
         self.active_scheme = None;
         self.minimize = None;
         self.maximize = None;
