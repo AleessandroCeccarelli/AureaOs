@@ -10,6 +10,7 @@ mod launcher;
 mod night_light;
 mod panels;
 mod system_settings;
+mod settings_registry;
 mod trash;
 mod trash_artwork;
 mod workspace;
@@ -29,6 +30,7 @@ pub use night_light::{
 };
 pub use panels::{DesktopPanel, DesktopPanelState};
 pub use system_settings::{SettingsCategory, SystemSettings};
+pub use settings_registry::{SettingsModuleAvailability, SettingsModuleDescriptor, SettingsModuleRegistry};
 pub use trash::TrashContentsState;
 pub use workspace::{WORKSPACE_COUNT, WorkspaceId, WorkspaceManager};
 
@@ -51,6 +53,7 @@ pub struct DesktopState {
     pub theme: DesktopTheme,
     pub night_light: NightLightState,
     pub settings: SystemSettings,
+    pub settings_modules: SettingsModuleRegistry,
     pub trash_contents: TrashContentsState,
     selected_item_id: Option<String>,
 }
