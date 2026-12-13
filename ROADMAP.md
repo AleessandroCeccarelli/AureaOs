@@ -16,6 +16,8 @@ Aurea Terminal development continues directly on `main`, in focused implementati
 
 The 4–5 December delivery deadline and boot-failure statements in older entries are historical. The current priorities are desktop stability and interaction completion, Aurea Terminal completion, and repeatable boot/ISO validation tied to exact commits and artifacts.
 
+**Dock visual correction — 13 December 2026:** the native Dock presentation is being reshaped as an edge-to-edge bottom shelf spanning the complete logical output width, flush with the lower display edge, with rounded upper corners only. The shelf keeps its Light/Dark material and semantic text colors from Human Interfaces; the Aurea launcher mark is sized to sit inside the shelf rather than appearing as a separate oversized white tile. This is an initial visual correction; application icons, running-app indicators and full Dock interaction remain separate integration work. Source changes are committed on `main`; compilation, rendering and physical visual verification are pending.
+
 ## Product Direction
 
 The first release focuses on delivering a complete and coherent AureaOS desktop experience without attempting to develop every application from scratch.
