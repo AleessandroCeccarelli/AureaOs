@@ -5,7 +5,12 @@
 
 //! Core window-manager state models.
 
-use super::*;
+use smithay::{
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    utils::{Point, Size},
+    wayland::shell::xdg::ToplevelSurface,
+};
+
 use crate::tiling::TileRect;
 
 #[derive(Default)]
@@ -46,7 +51,7 @@ pub struct SnapGroup {
     pub(super) members: Vec<(WlSurface, TileRect)>,
 }
 
-struct ManagedToplevel {
+pub(super) struct ManagedToplevel {
     pub(super) dock_window_id: u64,
     pub(super) surface: ToplevelSurface,
     pub(super) mapped: bool,
