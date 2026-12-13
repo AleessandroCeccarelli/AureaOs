@@ -7,7 +7,9 @@
 
 mod capture;
 mod manager;
-mod target;\npub mod shaders;\npub mod programs;
+mod target;
+pub mod shaders;
+pub mod programs;
 
 pub use manager::GlesBackdropManager;
 pub use target::GlesBackdropTargetError;
