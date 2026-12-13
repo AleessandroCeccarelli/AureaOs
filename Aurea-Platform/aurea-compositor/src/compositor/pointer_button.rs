@@ -24,7 +24,6 @@ use super::AureaCompositor;
 
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
-const BTN_MIDDLE: u32 = 0x112;
 
 fn is_desktop_context_button(button: u32) -> bool {
     matches!(button, BTN_LEFT | BTN_RIGHT)
@@ -504,7 +503,7 @@ impl AureaCompositor {
         // real preview activates that mapped toplevel; every other click
         // dismisses the panel without leaking through to an application.
         if state == ButtonState::Pressed
-            && matches!(button, BTN_LEFT | BTN_RIGHT | BTN_MIDDLE)
+            && is_desktop_context_button(button)
             && matches!(
                 self.desktop_interactions.active_panel(),
                 Some(
@@ -526,17 +525,6 @@ impl AureaCompositor {
                     })
                     .map(|group| group.id)
             });
-
-            if button == BTN_MIDDLE {
-                // Middle-clicking a grouped preview dissolves the group record
-                // without moving, floating or otherwise changing its windows.
-                if let Some(group_id) = snap_group_id {
-                    self.window_manager.dissolve_snap_group(group_id);
-                }
-                self.desktop_panel_consumed_buttons.insert((device, button));
-                self.request_all_output_frames();
-                return;
-            }
 
             if button == BTN_LEFT {
                 if let Some(surface) = preview_surface {
