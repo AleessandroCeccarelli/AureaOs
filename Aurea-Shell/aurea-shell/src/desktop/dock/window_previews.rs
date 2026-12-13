@@ -44,6 +44,111 @@ pub struct WindowPreviewGroupRequest {
     pub windows: Vec<WindowPreviewItem>,
 }
 
+/// Logical rectangle used by the grouped preview panel.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WindowPreviewRect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl WindowPreviewRect {
+    pub fn contains(self, point: (f32, f32)) -> bool {
+        point.0 >= self.x
+            && point.1 >= self.y
+            && point.0 < self.x + self.width
+            && point.1 < self.y + self.height
+    }
+}
+
+/// Output-bounded geometry for one application's preview panel.
+/// All windows are retained; larger groups wrap into additional rows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowPreviewPanelLayout {
+    pub bounds: WindowPreviewRect,
+    pub cards: Vec<WindowPreviewRect>,
+    pub columns: usize,
+    pub rows: usize,
+}
+
+impl WindowPreviewPanelLayout {
+    /// Places a preview panel above the Dock, anchored near the hovered icon.
+    pub fn for_group(
+        output_size: (f32, f32),
+        dock_top: f32,
+        anchor_x: f32,
+        window_count: usize,
+    ) -> Option<Self> {
+        let (output_width, output_height) = output_size;
+        if !output_width.is_finite()
+            || !output_height.is_finite()
+            || !dock_top.is_finite()
+            || !anchor_x.is_finite()
+            || output_width <= 0.0
+            || output_height <= 0.0
+            || dock_top <= 0.0
+            || window_count == 0
+        {
+            return None;
+        }
+
+        const OUTER_PADDING: f32 = 12.0;
+        const CARD_WIDTH: f32 = 208.0;
+        const CARD_HEIGHT: f32 = 142.0;
+        const HEADER_HEIGHT: f32 = 34.0;
+        const GAP: f32 = 10.0;
+        const EDGE_INSET: f32 = 12.0;
+        const PANEL_GAP: f32 = 12.0;
+
+        let available_width = (output_width - EDGE_INSET * 2.0).max(CARD_WIDTH);
+        let columns = ((available_width + GAP) / (CARD_WIDTH + GAP))
+            .floor()
+            .max(1.0) as usize;
+        let columns = columns.min(window_count);
+        let rows = window_count.div_ceil(columns);
+        let visible_columns = columns as f32;
+        let panel_width = (OUTER_PADDING * 2.0
+            + visible_columns * CARD_WIDTH
+            + (visible_columns - 1.0) * GAP)
+            .min(output_width - EDGE_INSET * 2.0);
+        let panel_height = OUTER_PADDING * 2.0
+            + HEADER_HEIGHT
+            + rows as f32 * CARD_HEIGHT
+            + (rows.saturating_sub(1) as f32) * GAP;
+        let x = (anchor_x - panel_width / 2.0)
+            .clamp(EDGE_INSET, (output_width - EDGE_INSET - panel_width).max(EDGE_INSET));
+        let y = dock_top - PANEL_GAP - panel_height;
+        if y < EDGE_INSET || y + panel_height > output_height {
+            return None;
+        }
+
+        let bounds = WindowPreviewRect {
+            x,
+            y,
+            width: panel_width,
+            height: panel_height,
+        };
+        let mut cards = Vec::with_capacity(window_count);
+        for index in 0..window_count {
+            let column = index % columns;
+            let row = index / columns;
+            cards.push(WindowPreviewRect {
+                x: x + OUTER_PADDING + column as f32 * (CARD_WIDTH + GAP),
+                y: y + OUTER_PADDING + HEADER_HEIGHT + row as f32 * (CARD_HEIGHT + GAP),
+                width: CARD_WIDTH,
+                height: CARD_HEIGHT,
+            });
+        }
+        Some(Self { bounds, cards, columns, rows })
+    }
+
+    /// Keeps the preview open while the pointer moves between trigger and panel.
+    pub fn contains_pointer(&self, point: (f32, f32), trigger: WindowPreviewRect) -> bool {
+        self.bounds.contains(point) || trigger.contains(point)
+    }
+}
+
 /// Tracks the currently requested preview target.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct WindowPreviews {
@@ -149,6 +254,36 @@ mod tests {
         assert_eq!(request.windows[1].window_id, 11);
         assert_eq!(request.windows[1].workspace, 2);
         assert!(request.windows[1].minimized);
+    }
+
+    #[test]
+    fn preview_panel_keeps_every_window_and_wraps_when_needed() {
+        let layout = super::WindowPreviewPanelLayout::for_group(
+            (1280.0, 800.0), 720.0, 640.0, 7,
+        ).unwrap();
+        assert_eq!(layout.cards.len(), 7);
+        assert_eq!(layout.columns, 5);
+        assert_eq!(layout.rows, 2);
+        assert!(layout.bounds.x >= 12.0);
+        assert!(layout.bounds.x + layout.bounds.width <= 1268.0);
+        assert!(layout.bounds.y + layout.bounds.height < 720.0);
+    }
+
+    #[test]
+    fn preview_panel_stays_open_between_icon_and_preview_surface() {
+        let layout = super::WindowPreviewPanelLayout::for_group(
+            (1280.0, 800.0), 720.0, 640.0, 2,
+        ).unwrap();
+        let trigger = super::WindowPreviewRect { x: 620.0, y: 720.0, width: 40.0, height: 60.0 };
+        assert!(layout.contains_pointer((640.0, 730.0), trigger));
+        assert!(layout.contains_pointer((layout.bounds.x + 2.0, layout.bounds.y + 2.0), trigger));
+        assert!(!layout.contains_pointer((20.0, 20.0), trigger));
+    }
+
+    #[test]
+    fn preview_panel_rejects_empty_groups_and_insufficient_vertical_space() {
+        assert!(super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 0).is_none());
+        assert!(super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 120.0, 640.0, 1).is_none());
     }
 
     #[test]
