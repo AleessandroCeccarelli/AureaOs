@@ -6,7 +6,7 @@
 //! Dock application hover hit testing and preview-request lifecycle.
 
 use aurea_desktop_api::desktop::{
-    DockPreviewSnapshot, DockPreviewWindow, DockPresentation, DockPresentationRect,
+    DockPreviewSnapshot, DockPreviewWindow, DockPresentationRect,
 };
 use smithay::utils::{Logical, Point};
 
@@ -126,23 +126,26 @@ impl AureaCompositor {
 
     fn terminal_preview_snapshot(&self) -> Option<DockPreviewSnapshot> {
         let windows = self.dock_windows.snapshot();
-        let mut matching = windows.into_iter().filter(|window| {
-            let app_id = window.app_id.to_ascii_lowercase();
-            app_id.contains("terminal")
-        }).collect::<Vec<_>>();
+        let mut matching = windows
+            .into_iter()
+            .filter(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
+            .collect::<Vec<_>>();
         matching.sort_by_key(|window| window.window_id);
         if matching.is_empty() {
             return None;
         }
         Some(DockPreviewSnapshot {
             app_id: matching[0].app_id.clone(),
-            windows: matching.into_iter().map(|window| DockPreviewWindow {
-                window_id: window.window_id,
-                title: window.title,
-                workspace: window.workspace,
-                focused: window.focused,
-                minimized: window.minimized,
-            }).collect(),
+            windows: matching
+                .into_iter()
+                .map(|window| DockPreviewWindow {
+                    window_id: window.window_id,
+                    title: window.title,
+                    workspace: window.workspace,
+                    focused: window.focused,
+                    minimized: window.minimized,
+                })
+                .collect(),
         })
     }
 }
