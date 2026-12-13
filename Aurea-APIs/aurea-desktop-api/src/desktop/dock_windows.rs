@@ -33,12 +33,18 @@ impl DockWindowsController {
     pub fn publish(&self, windows: impl IntoIterator<Item = DockWindowSnapshot>) -> bool {
         let mut next = Vec::new();
         for window in windows {
-            if next.iter().any(|existing: &DockWindowSnapshot| existing.window_id == window.window_id) {
+            if next
+                .iter()
+                .any(|existing: &DockWindowSnapshot| existing.window_id == window.window_id)
+            {
                 continue;
             }
             next.push(window);
         }
-        let mut current = self.snapshot.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut current = self
+            .snapshot
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *current == next {
             return false;
         }
@@ -48,6 +54,9 @@ impl DockWindowsController {
 
     /// Returns an owned, internally consistent snapshot for Shell presentation.
     pub fn snapshot(&self) -> Vec<DockWindowSnapshot> {
-        self.snapshot.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.snapshot
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 }

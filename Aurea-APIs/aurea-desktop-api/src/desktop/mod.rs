@@ -21,11 +21,11 @@ mod window_preview_layout;
 pub use context_menu::{
     DesktopContextMenuItem, DesktopContextMenuLayout, DesktopContextMenuRegion,
 };
-pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use dock::{
     DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode,
     DockPresentationRect, DockPresentationStyle, LauncherPresentation,
 };
+pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use item::{DesktopItem, DesktopItemId, DesktopItemKind, DesktopPosition};
 pub use layout::{DesktopHitTest, DesktopPoint, DesktopRect};
 pub use manager::{DesktopManager, DesktopManagerError};
