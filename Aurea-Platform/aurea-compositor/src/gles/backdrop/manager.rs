@@ -14,21 +14,23 @@ use smithay::{
 
 use super::{
     capture::render_backdrop_elements,
-    material::BackdropMaterial,\n    programs::GlesBackdropPrograms,
+    material::BackdropMaterial,
+    programs::GlesBackdropPrograms,
     target::{GlesBackdropTarget, GlesBackdropTargetError},
 };
 use crate::gles::capture_budget::{CaptureTargetBudget, CaptureTargetSpec};
 
 const BYTES_PER_PIXEL: usize = 4;
 
-/// Owns the reusable backdrop target and compiled material programs for one output.
+/// Owns the reusable backdrop target, material policy and shader programs.
 ///
-/// All resources stay on the renderer thread and are released before its EGL
-/// context is retired. The target is resolution-specific; shader programs are not.
+/// All GPU resources stay on the renderer thread and are released before its
+/// EGL context is retired. Material policy is independent of GPU resource lifetime.
 pub struct GlesBackdropManager {
     budget: CaptureTargetBudget,
     target: Option<GlesBackdropTarget>,
     programs: Option<GlesBackdropPrograms>,
+    material: BackdropMaterial,
     allocated_bytes: usize,
 }
 
@@ -47,6 +49,7 @@ impl GlesBackdropManager {
             budget,
             target: None,
             programs: None,
+            material: BackdropMaterial::acrylic(),
             allocated_bytes: 0,
         }
     }
@@ -67,6 +70,15 @@ impl GlesBackdropManager {
 
     pub fn programs(&self) -> Option<&GlesBackdropPrograms> {
         self.programs.as_ref()
+    }
+
+    /// Changes the appearance without reallocating the output's GPU resources.
+    pub fn set_material(&mut self, material: BackdropMaterial) {
+        self.material = material;
+    }
+
+    pub const fn material(&self) -> BackdropMaterial {
+        self.material
     }
 
     /// Captures only caller-supplied background layers into GPU texture storage.
@@ -107,7 +119,7 @@ impl GlesBackdropManager {
         Ok(self.target.as_ref().expect("target remains allocated"))
     }
 
-    /// Drops renderer-local GPU storage. Call before the owning GLES renderer is retired.
+    /// Drops renderer-local GPU storage. The visual material policy is retained.
     pub fn clear(&mut self) {
         self.target = None;
         self.programs = None;
