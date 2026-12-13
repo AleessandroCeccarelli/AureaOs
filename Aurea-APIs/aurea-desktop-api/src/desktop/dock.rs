@@ -65,6 +65,21 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
+    /// Canonical hit target for the first pinned application, Aurea Terminal.
+    ///
+    /// The shell renderer and compositor input path both consume this geometry;
+    /// neither side may maintain a separate pixel offset for the same control.
+    pub fn terminal_icon_rect(self) -> DockPresentationRect {
+        const LEFT_INSET: f32 = 112.0;
+        const ICON_SIZE: f32 = 30.0;
+        DockPresentationRect {
+            x: LEFT_INSET,
+            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+        }
+    }
+
     /// Validates geometry and material values before they reach a renderer.
     pub fn is_valid(self, output_size: (f32, f32)) -> bool {
         let (width, height) = output_size;
@@ -162,6 +177,18 @@ mod tests {
         let mut dock = presentation();
         dock.launcher_mark.y = -1.0;
         assert!(!dock.is_valid((1920.0, 1080.0)));
+    }
+
+    #[test]
+    fn terminal_icon_hit_target_is_canonical_and_inside_the_dock_surface() {
+        let dock = presentation();
+        let icon = dock.terminal_icon_rect();
+        assert_eq!(icon.x, 112.0);
+        assert_eq!(icon.width, 30.0);
+        assert_eq!(icon.height, 30.0);
+        assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 30.0) / 2.0);
+        assert!(dock.surface.contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0)));
+        assert!(dock.is_valid((1920.0, 1080.0)));
     }
 
     #[test]
