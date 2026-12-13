@@ -73,9 +73,9 @@ impl NetworkManagerMonitor {
 impl Drop for NetworkManagerMonitor {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Release);
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
-        }
+        // Do not block Shell shutdown on an in-flight system-bus request.
+        // The worker observes the stop flag as soon as the bounded D-Bus call returns.
+        self.worker.take();
     }
 }
 
@@ -132,20 +132,12 @@ fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState
     let state: u32 = manager.get_property("State")?;
     let wireless_enabled: bool = manager.get_property("WirelessEnabled")?;
     if state <= 20 {
-        return Ok(if !wireless_enabled {
-            DockNetworkState::WirelessDisabled
-        } else {
-            DockNetworkState::Disconnected
-        });
+        return Ok(disconnected_network_status(connection, &manager, wireless_enabled)?);
     }
 
     let primary: OwnedObjectPath = manager.get_property("PrimaryConnection")?;
     if primary.as_str() == "/" {
-        return Ok(if wireless_enabled {
-            DockNetworkState::WirelessDisconnected
-        } else {
-            DockNetworkState::WirelessDisabled
-        });
+        return Ok(disconnected_network_status(connection, &manager, wireless_enabled)?);
     }
     let active = Proxy::new(
         connection,
@@ -160,6 +152,36 @@ fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState
         "802-11-wireless" => read_wireless_status(connection, &devices),
         "802-3-ethernet" => read_ethernet_status(connection, &devices),
         _ => Ok(DockNetworkState::Disconnected),
+    }
+}
+
+fn disconnected_network_status(
+    connection: &Connection,
+    manager: &Proxy<'_>,
+    wireless_enabled: bool,
+) -> zbus::Result<DockNetworkState> {
+    let devices: Vec<OwnedObjectPath> = manager.get_property("Devices")?;
+    let mut has_wireless = false;
+    let mut has_ethernet = false;
+    for path in devices {
+        let device = Proxy::new(
+            connection,
+            NM_DESTINATION,
+            path.as_str(),
+            DEVICE_INTERFACE,
+        )?;
+        let device_type: u32 = device.get_property("DeviceType")?;
+        has_wireless |= device_type == 2;
+        has_ethernet |= device_type == 1;
+    }
+    if has_wireless && !wireless_enabled {
+        Ok(DockNetworkState::WirelessDisabled)
+    } else if has_wireless {
+        Ok(DockNetworkState::WirelessDisconnected)
+    } else if has_ethernet {
+        Ok(DockNetworkState::EthernetDisconnected)
+    } else {
+        Ok(DockNetworkState::Disconnected)
     }
 }
 
