@@ -230,4 +230,51 @@ mod tests {
         assert_eq!(frame.offset_y, 0.0);
         assert!(!motion.is_animating(now));
     }
+
+    #[test]
+    fn rapid_pointer_reversals_remain_finite_bounded_and_continuous() {
+        let start = Instant::now();
+        let mut motion = DockMotion::new(false, start);
+        let mut previous = motion.frame(start);
+
+        // Simulates aggressive pointer movement across the reveal edge.
+        // Every reversal must continue from the currently sampled frame.
+        for step in 0..50_000_u64 {
+            let now = start + Duration::from_micros(step * 250);
+            motion.set_visible(step % 2 == 0, now);
+            let current = motion.frame(now);
+
+            assert!(current.opacity.is_finite());
+            assert!((0.0..=1.0).contains(&current.opacity));
+            assert!(current.offset_y.is_finite());
+            assert!((0.0..=Self::TRAVEL_DISTANCE).contains(&current.offset_y));
+            assert!(
+                (current.opacity - previous.opacity).abs() < 0.0001,
+                "reversal introduced an opacity jump at step {step}"
+            );
+            assert!(
+                (current.offset_y - previous.offset_y).abs() < 0.0001,
+                "reversal introduced a position jump at step {step}"
+            );
+            previous = current;
+        }
+    }
+
+    #[test]
+    fn reduced_motion_policy_keeps_repeated_transitions_immediate() {
+        use aurea_desktop_api::appearance::ColorScheme;
+
+        let start = Instant::now();
+        let mut motion = DockMotion::with_appearance(true, start, ColorScheme::Dark, true);
+        for step in 0..10_000_u64 {
+            let now = start + Duration::from_millis(step);
+            let visible = step % 2 == 0;
+            motion.set_visible(visible, now);
+            let frame = motion.frame(now);
+            assert_eq!(frame.opacity, if visible { 1.0 } else { 0.0 });
+            assert_eq!(frame.offset_y, if visible { 0.0 } else { Self::TRAVEL_DISTANCE });
+            assert!(!motion.is_animating(now));
+        }
+    }
+
 }
