@@ -10,7 +10,7 @@ use smithay::backend::renderer::gles::{
 };
 
 use super::shaders::{
-    HORIZONTAL_BLUR_FRAGMENT_SHADER, VERTICAL_BLUR_FRAGMENT_SHADER,
+    HORIZONTAL_BLUR_FRAGMENT_SHADER, SATURATION_FRAGMENT_SHADER, VERTICAL_BLUR_FRAGMENT_SHADER,
 };
 
 /// The two independently compiled stages of the separable Gaussian blur.
@@ -19,7 +19,7 @@ use super::shaders::{
 /// same Calloop/render thread and drop it before retiring that renderer.
 pub struct GlesBackdropBlurPrograms {
     horizontal: GlesTexProgram,
-    vertical: GlesTexProgram,
+    vertical: GlesTexProgram,\n    saturation: GlesTexProgram,
 }
 
 impl GlesBackdropBlurPrograms {
@@ -39,7 +39,7 @@ impl GlesBackdropBlurPrograms {
             &uniforms,
         )?;
 
-        Ok(Self { horizontal, vertical })
+        let saturation_uniforms = [UniformName::new(\"saturation\", UniformType::_1f)];\n        let saturation = renderer.compile_custom_texture_shader(\n            SATURATION_FRAGMENT_SHADER,\n            &saturation_uniforms,\n        )?;\n\n        Ok(Self { horizontal, vertical, saturation })
     }
 
     pub fn horizontal(&self) -> &GlesTexProgram {
