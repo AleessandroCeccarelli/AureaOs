@@ -89,6 +89,7 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/aureaos/human-interfaces/icons/generated/trash \
     usr/share/aureaos/human-interfaces/icons/generated/launcher \
     usr/share/aureaos/human-interfaces/symbols/generated/settings \
+    usr/share/aureaos/human-interfaces/symbols/generated/window-chrome \
     usr/share/aureaos/human-interfaces/symbols/generated/fluent-ui \
     usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions \
     usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher \
@@ -116,6 +117,16 @@ SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -d "$SOURCE_ROOT/docs/architecture" ]] || fail "AureaOS architecture documentation is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-security/tests/unit/clamd_client.rs" ]] || fail "Aurea Shield external test suite is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-compositor/tests/unit/drm_modeset.rs" ]] || fail "AureaOS compositor external test suite is missing from the Live image"
+
+# Verify every exported window-caption control is present for both themes.
+WINDOW_CHROME_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/symbols/generated/window-chrome"
+for symbol in minimize maximize restore close; do
+    for theme in light dark; do
+        asset="$WINDOW_CHROME_ROOT/$symbol-$theme-24.rgba"
+        [[ -s "$asset" ]] || fail "Fluent window-caption asset is missing: $symbol/$theme"
+        [[ "$(stat -c '%s' "$asset")" == 2304 ]] || fail "Fluent window-caption asset has an invalid RGBA8 length: $symbol/$theme"
+    done
+done
 
 # The compositor preloads semantic Fluent symbols for context menus and
 # desktop commands. Ensure the Fedora image includes the complete generated set.
