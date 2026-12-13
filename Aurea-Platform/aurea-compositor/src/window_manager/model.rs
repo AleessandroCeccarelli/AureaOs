@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Core window-manager state models.
+
+use super::*;
+use crate::tiling::TileRect;
+
+#[derive(Default)]
+pub struct WindowManager {
+    /// Bottom-to-top stacking order; the final entry is visually topmost.
+    pub(super) toplevels: Vec<ManagedToplevel>,
+    pub(super) active_workspace: usize,
+    /// Stable ordering used by the tiling tree, independent of visual stacking.
+    pub(super) next_tiling_order: u64,
+    /// Monotonic identity for Dock entries; never derived from client-controlled metadata.
+    pub(super) next_dock_window_id: u64,
+    /// Compositor-owned tab groups, scoped to their creating workspace.
+    pub(super) tab_groups: Vec<TilingTabGroup>,
+    pub(super) next_tab_group_id: u64,
+    /// Recoverable multi-window Snap arrangements, distinct from tab stacks.
+    pub(super) snap_groups: Vec<SnapGroup>,
+    pub(super) next_snap_group_id: u64,
+    /// Interruptible visual transitions keyed by their Wayland toplevel surface.
+    pub(super) transitions: Vec<(WlSurface, aurea_desktop_api::window_style::WindowTransition)>,
+}
+
+/// A tabbed stack occupying one logical tile.
+#[derive(Clone)]
+pub struct TilingTabGroup {
+    pub id: u64,
+    pub workspace: usize,
+    pub(super) members: Vec<WlSurface>,
+    pub(super) active: WlSurface,
+}
+
+/// A completed multi-window Snap arrangement. Each member keeps its own
+/// Wayland surface and assigned output-local destination; no surfaces are cloned.
+#[derive(Clone)]
+pub struct SnapGroup {
+    pub id: u64,
+    pub workspace: usize,
+    pub output: TileRect,
+    pub(super) members: Vec<(WlSurface, TileRect)>,
+}
+
+struct ManagedToplevel {
+    pub(super) dock_window_id: u64,
+    pub(super) surface: ToplevelSurface,
+    pub(super) mapped: bool,
+    pub(super) location: Point<i32, smithay::utils::Logical>,
+    pub(super) workspace: usize,
+    pub(super) tiling_order: u64,
+    /// User-detached windows are excluded from automatic tiling until reattached.
+    pub(super) floating: bool,
+    pub(super) minimized: bool,
+    pub(super) restore_geometry: Option<(
+        Point<i32, smithay::utils::Logical>,
+        Size<i32, smithay::utils::Logical>,
+    )>,
+}
