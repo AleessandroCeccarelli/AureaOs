@@ -107,6 +107,9 @@ impl DockPresentation {
             return None;
         }
         let content_width = count as f32 * ICON_SIZE + count.saturating_sub(1) as f32 * ICON_GAP;
+        if !content_width.is_finite() {
+            return None;
+        }
         let max_scroll = (content_width - center_width).max(0.0);
         let scroll = scroll_offset.min(max_scroll);
         let origin = if content_width <= center_width {
@@ -127,7 +130,7 @@ impl DockPresentation {
             width: center_width,
             height: self.surface.height,
         };
-        (rect.x + rect.width > viewport.x && rect.x < viewport.x + viewport.width)
+        (rect.x >= viewport.x && rect.x + rect.width <= viewport.x + viewport.width)
             .then_some(rect)
     }
 
