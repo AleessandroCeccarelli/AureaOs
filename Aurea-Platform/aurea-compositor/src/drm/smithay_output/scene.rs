@@ -45,6 +45,14 @@ impl SmithayDrmOutput {
             .map(Into::into)
             .collect::<Vec<AureaGlesRenderElement>>();
 
+        // Window elevation sits immediately behind client surface trees. The
+        // cache is output-local and reuses rasterized recipes across frames.
+        let shadow_elements = self
+            .window_shadow_cache
+            .render_elements(renderer, scene, output_origin, scale)
+            .map_err(|error| format!("AureaOS window shadow composition failed: {error}"))?;
+        elements.extend(shadow_elements.into_iter().map(Into::into));
+
         self.prepare_desktop_artwork(renderer, scene, target, transition_offset, &mut elements)?;
         self.prepare_launcher_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_dock_artwork(renderer, scene, target, &mut elements)?;
