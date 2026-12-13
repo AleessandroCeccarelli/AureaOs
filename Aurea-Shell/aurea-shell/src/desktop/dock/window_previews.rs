@@ -115,7 +115,6 @@ impl WindowPreviews {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::{WindowPreviewMode, WindowPreviews};
@@ -126,8 +125,22 @@ mod tests {
         let group = RunningAppGroup {
             app_id: "org.example.browser".into(),
             windows: vec![
-                RunningApp { window_id: 10, app_id: "org.example.browser".into(), title: "First".into(), workspace: 0, focused: true, minimized: false },
-                RunningApp { window_id: 11, app_id: "org.example.browser".into(), title: "Second".into(), workspace: 2, focused: false, minimized: true },
+                RunningApp {
+                    window_id: 10,
+                    app_id: "org.example.browser".into(),
+                    title: "First".into(),
+                    workspace: 0,
+                    focused: true,
+                    minimized: false,
+                },
+                RunningApp {
+                    window_id: 11,
+                    app_id: "org.example.browser".into(),
+                    title: "Second".into(),
+                    workspace: 2,
+                    focused: false,
+                    minimized: true,
+                },
             ],
         };
         let mut previews = WindowPreviews::default();

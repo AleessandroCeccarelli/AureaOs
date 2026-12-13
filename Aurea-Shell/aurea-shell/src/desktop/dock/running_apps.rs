@@ -54,7 +54,10 @@ impl RunningAppGroup {
                 });
                 continue;
             }
-            if let Some(group) = groups.iter_mut().find(|group| group.app_id == window.app_id) {
+            if let Some(group) = groups
+                .iter_mut()
+                .find(|group| group.app_id == window.app_id)
+            {
                 group.windows.push(window.clone());
             } else {
                 groups.push(RunningAppGroup {
@@ -189,7 +192,6 @@ mod tests {
         assert_eq!(apps.windows()[0].title, "first");
     }
 
-
     #[test]
     fn groups_windows_by_application_without_losing_window_order() {
         let mut apps = RunningApps::default();
@@ -205,7 +207,14 @@ mod tests {
         assert_eq!(groups.len(), 2);
         assert_eq!(groups[0].app_id, "org.example.browser");
         assert_eq!(groups[0].window_count(), 2);
-        assert_eq!(groups[0].windows.iter().map(|w| w.window_id).collect::<Vec<_>>(), vec![1, 3]);
+        assert_eq!(
+            groups[0]
+                .windows
+                .iter()
+                .map(|w| w.window_id)
+                .collect::<Vec<_>>(),
+            vec![1, 3]
+        );
         assert_eq!(groups[1].app_id, "org.example.editor");
     }
 

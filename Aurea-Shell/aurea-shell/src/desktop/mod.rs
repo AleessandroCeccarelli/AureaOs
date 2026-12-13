@@ -17,8 +17,8 @@ mod workspace;
 pub use dock::{
     ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockRect, DockSection, DockState, DockWindowId, LauncherMark, NetworkStatus,
-    QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup, RunningApps,
-    SystemStatus, WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode,
+    QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup,
+    RunningApps, SystemStatus, WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode,
     WindowPreviewRequest, WindowPreviews,
 };
 pub use launcher::LauncherState;
