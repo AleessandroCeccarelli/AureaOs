@@ -12,19 +12,19 @@ Separates retained third-party reference symbols from the future AureaOS semanti
 
 ## Current inventory
 
-The retained subset contains 90 concepts and 180 SVG files: Regular and Filled 24 px variants where supplied. It is curated, not a mirror of the complete upstream Fluent collection.
+The retained subset contains 93 concepts and 186 SVG files: Regular and Filled 24 px variants where supplied. The Dock status set includes Speaker 2, Speaker Mute and WiFi 2, added from the official Microsoft Fluent UI System Icons repository at revision `e4d15eae757a9b04c9b22186c0b1806f7a7134cc`. These provide volume, muted-volume and wireless-network states. The subset is curated, not a mirror of the complete upstream Fluent collection.
 
 The upstream MIT license is retained at `source/fluent-ui/LICENSE`. These remain Microsoft Fluent UI assets, not original AureaOS artwork. Preserve the upstream license and provenance; the repository GPL license does not relicense this collection.
 
 ## Catalog and runtime status
 
-The Rust crate exposes verified semantic mappings for 89 of the 90 retained Fluent concepts through `components/aurea-human-interfaces/src/symbols.rs`. The mapping API resolves Linux-friendly `SymbolName` values to exact Regular/Filled SVG source paths. This is the semantic source catalog; it is not itself a public runtime asset service.
+The Rust crate exposes verified semantic mappings for 92 of the 93 retained Fluent concepts through `components/aurea-human-interfaces/src/symbols.rs`. The mapping API resolves Linux-friendly `SymbolName` values to exact Regular/Filled SVG source paths. This is the semantic source catalog; it is not itself a public runtime asset service.
 
 The build pipeline generates theme-aware RGBA8 textures, and the compositor has an internal descriptor that resolves semantic symbols to those generated assets by theme and output scale. This is compositor-internal integration, not yet a shared application-facing service. Third-party applications must not depend on upstream filenames or generated filesystem paths.
 
 Before a mapping is approved, verify the exact retained source filename, path, variant and provenance. Do not infer a mapping from a similar-looking name. If no retained source is suitable, create original AureaOS artwork or explicitly defer the symbol.
 
-Remaining work includes a stable shared AureaOS symbol request contract, explicit unavailable-variant behavior, common logical sizing, and a documented loading/consumption path for first-party and third-party applications. Expand the mapping only after adding and verifying the corresponding Fluent source files.
+Remaining work includes a stable shared AureaOS symbol request contract, explicit unavailable-variant behavior, common logical sizing, mapping of the one remaining retained concept, and a documented loading/consumption path for first-party and third-party applications. Expand the mapping only after adding and verifying the corresponding Fluent source files.
 
 Keep the source subset curated by concrete shell and application requirements; do not expand it merely to mirror the upstream collection.
 
