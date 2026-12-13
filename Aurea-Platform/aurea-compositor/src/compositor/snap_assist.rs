@@ -42,19 +42,33 @@ pub(super) struct SnapAssistSession {
     focus_transition: Option<(TileRect, TileRect, std::time::Instant)>,
 }
 
+struct SnapAssistSessionInit {
+    output_id: crate::output::OutputId,
+    output: TileRect,
+    workspace: usize,
+    offer: SnapAssistOffer,
+    candidates: Vec<(String, WlSurface, TileRect)>,
+    preset: SnapLayoutPreset,
+    gap: i32,
+    reserved_zones: Vec<TileRect>,
+    dragged_id: String,
+    dragged_surface: WlSurface,
+}
+
 impl SnapAssistSession {
-    fn new(
-        output_id: crate::output::OutputId,
-        output: TileRect,
-        workspace: usize,
-        offer: SnapAssistOffer,
-        candidates: Vec<(String, WlSurface, TileRect)>,
-        preset: SnapLayoutPreset,
-        gap: i32,
-        reserved_zones: Vec<TileRect>,
-        dragged_id: String,
-        dragged_surface: WlSurface,
-    ) -> Option<Self> {
+    fn new(init: SnapAssistSessionInit) -> Option<Self> {
+        let SnapAssistSessionInit {
+            output_id,
+            output,
+            workspace,
+            offer,
+            candidates,
+            preset,
+            gap,
+            reserved_zones,
+            dragged_id,
+            dragged_surface,
+        } = init;
         let selection = SnapAssistSelection::first(&offer)?;
         Some(Self {
             output_id,
@@ -493,18 +507,18 @@ impl AureaCompositor {
             .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
             .collect();
 
-        self.snap_assist = SnapAssistSession::new(
+        self.snap_assist = SnapAssistSession::new(SnapAssistSessionInit {
             output_id,
             output,
             workspace,
             offer,
-            retained_candidates,
+            candidates: retained_candidates,
             preset,
             gap,
-            vec![snapped_bounds],
+            reserved_zones: vec![snapped_bounds],
             dragged_id,
-            dragged_surface.clone(),
-        );
+            dragged_surface: dragged_surface.clone(),
+        });
         self.request_all_output_frames();
     }
 }
