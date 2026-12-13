@@ -192,6 +192,46 @@ pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapsh
         .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
 }
 
+
+/// Renders a compact Fluent accent badge identifying a member of a multi-window
+/// Snap arrangement. The numeral communicates the total group size.
+pub(super) fn snap_group_badge_snapshot(
+    member_count: usize,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 48;
+    const HEIGHT: usize = 28;
+    let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
+    let foreground = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 2..HEIGHT - 2 {
+        for x in 2..WIDTH - 2 {
+            let edge = x < 5 || x >= WIDTH - 5;
+            let alpha = if edge { 224_u16 } else { 246_u16 };
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(accent[0]) * alpha / 255) as u8,
+                (u16::from(accent[1]) * alpha / 255) as u8,
+                (u16::from(accent[2]) * alpha / 255) as u8,
+                alpha as u8,
+            ]);
+        }
+    }
+    let count = member_count.min(99).to_string();
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        &count,
+        18,
+        18,
+        12.0,
+        foreground,
+    )?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap group badge is invalid: {error}"))
+}
+
 pub(super) fn snap_assist_preview_revision(candidate_id: &str, revision: u64) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
