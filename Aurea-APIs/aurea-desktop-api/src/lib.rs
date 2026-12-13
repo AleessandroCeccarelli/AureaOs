@@ -35,6 +35,7 @@ pub mod tiling;
 pub mod time;
 pub mod window_chrome;
 pub mod window_management;
+pub mod window_style;
 pub mod windows;
 
 use std::io;
