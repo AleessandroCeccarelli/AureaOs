@@ -46,6 +46,7 @@ impl ShellRuntime {
                 Err(RecvTimeoutError::Disconnected) => self.stop()?,
             }
 
+            self.poll_accessibility_updates();
             self.receive_power_requests();
             self.receive_power_result();
             self.publish_power_confirmation();
