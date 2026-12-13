@@ -84,7 +84,9 @@ pub(super) fn dock_surface_snapshot(
             let right = px > width as f32 - radius_x;
             let top = py < radius_y;
             let bottom = py > height as f32 - radius_y;
-            let in_corner = (left || right) && (top || bottom);
+            // The Dock is an edge-to-edge bottom shelf: only its upper corners
+            // are rounded. Its lower edge meets the display edge cleanly.
+            let in_corner = (left || right) && top;
             let mut coverage = 1.0_f32;
             if in_corner && radius_x > 0.0 && radius_y > 0.0 {
                 let cx = if left {
@@ -92,11 +94,7 @@ pub(super) fn dock_surface_snapshot(
                 } else {
                     width as f32 - radius_x
                 };
-                let cy = if top {
-                    radius_y
-                } else {
-                    height as f32 - radius_y
-                };
+                let cy = radius_y;
                 let dx = (px - cx) / radius_x;
                 let dy = (py - cy) / radius_y;
                 let distance = (dx * dx + dy * dy).sqrt();
