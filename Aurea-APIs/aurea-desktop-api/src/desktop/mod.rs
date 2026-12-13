@@ -7,6 +7,7 @@
 
 mod context_menu;
 mod dock;
+mod dock_system_status;
 pub mod dock_previews;
 pub mod dock_windows;
 mod item;
@@ -27,6 +28,11 @@ pub use dock::{
     DockPresentationRect, DockPresentationStyle, LauncherPresentation,
 };
 pub use dock_previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
+pub use dock_system_status::{
+    DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
+    DockNetworkState, DockServiceKind, DockServiceSnapshot, DockSystemStatusController,
+    DockSystemStatusSnapshot,
+};
 pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use item::{DesktopItem, DesktopItemId, DesktopItemKind, DesktopPosition};
 pub use layout::{DesktopHitTest, DesktopPoint, DesktopRect};
