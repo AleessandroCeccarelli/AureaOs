@@ -716,4 +716,49 @@ mod launcher_transition_tests {
         assert!((after - before).abs() < 0.04);
         assert!(controller.launcher_presentation(Instant::now()).active);
     }
+
+    #[test]
+    fn dock_pointer_edge_stress_never_jumps_or_leaves_bounds() {
+        let controller = DockPresentationController::new();
+        let start = Instant::now();
+
+        for step in 0..25_000_u64 {
+            let now = start + Duration::from_micros(step * 500);
+            let before = controller.dock_presentation(now);
+            controller.set_dock_visible_at(step % 2 == 0, now);
+            let after = controller.dock_presentation(now);
+
+            assert!((0.0..=1.0).contains(&after.progress));
+            assert!(after.offset_y.is_finite());
+            assert!((0.0..=10.0).contains(&after.offset_y));
+            assert!((after.progress - before.progress).abs() < 0.0001);
+            assert!((after.offset_y - before.offset_y).abs() < 0.0001);
+        }
+    }
+
+    #[test]
+    fn launcher_open_close_stress_keeps_transition_state_valid() {
+        let controller = DockPresentationController::new();
+        let start = Instant::now();
+
+        for step in 0..25_000_u64 {
+            let now = start + Duration::from_micros(step * 500);
+            {
+                let motion = *controller
+                    .motion
+                    .read()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                controller
+                    .launcher
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .set_open(step % 2 == 0, now, motion.entrance, motion.exit);
+            }
+            let frame = controller.launcher_presentation(now);
+            assert!(frame.progress.is_finite());
+            assert!((0.0..=1.0).contains(&frame.progress));
+            assert!(frame.visible || frame.progress == 0.0);
+        }
+    }
+
 }
