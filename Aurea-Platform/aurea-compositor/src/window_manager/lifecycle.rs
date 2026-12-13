@@ -26,6 +26,23 @@ impl WindowManager {
             .collect();
 
         let mut changed = self.toplevels.len() != previous_toplevel_count;
+        let previous_snap_group_count = self.snap_groups.len();
+        self.snap_groups.retain_mut(|group| {
+            group.members.retain(|(member, _)| {
+                self.toplevels.iter().any(|window| {
+                    window.surface.alive()
+                        && window.mapped
+                        && window.surface.wl_surface() == member
+                })
+            });
+            group.members.len() >= 2
+        });
+        changed |= self.snap_groups.len() != previous_snap_group_count
+            || self.snap_groups.iter().any(|group| {
+                group.members.iter().any(|(member, _)| {
+                    !live.iter().any(|surface| surface == member)
+                })
+            });
         self.tab_groups.retain_mut(|group| {
             let previous_member_count = group.members.len();
             let previous_active = group.active.clone();
