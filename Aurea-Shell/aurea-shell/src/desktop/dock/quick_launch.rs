@@ -6,7 +6,6 @@
 //! Pinned quick-launch entries and their ordering.
 
 use super::sections::QuickLaunchApp;
-use aurea_human_interfaces::SymbolName;
 
 /// User-configurable quick-launch collection.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,17 +13,8 @@ pub struct QuickLaunch {
     entries: Vec<QuickLaunchApp>,
 }
 
-impl QuickLaunchApp {
-    /// Fluent artwork exposed through the shared Linux-friendly symbol catalog.
-    pub const fn symbol(self) -> SymbolName {
-        match self {
-            Self::Store => SymbolName::AppStore,
-            Self::FileManager => SymbolName::Folder,
-            Self::Browser => SymbolName::Globe,
-            Self::Mail => SymbolName::Mail,
-        }
-    }
-}
+/// The favorite container has four slots; only installed, launchable apps may be pinned.
+pub const MAX_QUICK_LAUNCH_ENTRIES: usize = 4;
 
 impl QuickLaunch {
     pub fn entries(&self) -> &[QuickLaunchApp] {
@@ -32,10 +22,12 @@ impl QuickLaunch {
     }
 
     /// Pins an entry once, appending it to the end of the launch area.
-    pub fn pin(&mut self, app: QuickLaunchApp) {
-        if !self.entries.contains(&app) {
-            self.entries.push(app);
+    pub fn pin(&mut self, app: QuickLaunchApp) -> bool {
+        if self.entries.contains(&app) || self.entries.len() >= MAX_QUICK_LAUNCH_ENTRIES {
+            return false;
         }
+        self.entries.push(app);
+        true
     }
 
     /// Removes a pinned entry without affecting running application windows.
@@ -58,12 +50,41 @@ impl QuickLaunch {
 impl Default for QuickLaunch {
     fn default() -> Self {
         Self {
-            entries: vec![
-                QuickLaunchApp::Store,
-                QuickLaunchApp::FileManager,
-                QuickLaunchApp::Browser,
-                QuickLaunchApp::Mail,
-            ],
+            // Do not display phantom favorites for applications that are not
+            // installed and launchable in the current AureaOS image.
+            entries: Vec::new(),
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::{QuickLaunch, QuickLaunchApp, MAX_QUICK_LAUNCH_ENTRIES};
+
+    #[test]
+    fn default_has_no_phantom_applications() {
+        assert!(QuickLaunch::default().entries().is_empty());
+    }
+
+    #[test]
+    fn favorites_are_unique_and_limited_to_four_slots() {
+        let mut favorites = QuickLaunch::default();
+        assert!(favorites.pin(QuickLaunchApp::Store));
+        assert!(!favorites.pin(QuickLaunchApp::Store));
+        assert!(favorites.pin(QuickLaunchApp::FileManager));
+        assert!(favorites.pin(QuickLaunchApp::Browser));
+        assert!(favorites.pin(QuickLaunchApp::Mail));
+        assert!(!favorites.pin(QuickLaunchApp::Store));
+        assert_eq!(favorites.entries().len(), MAX_QUICK_LAUNCH_ENTRIES);
+    }
+
+    #[test]
+    fn removing_a_favorite_does_not_change_other_entries() {
+        let mut favorites = QuickLaunch::default();
+        favorites.pin(QuickLaunchApp::Store);
+        favorites.pin(QuickLaunchApp::Mail);
+        favorites.unpin(QuickLaunchApp::Store);
+        assert_eq!(favorites.entries(), &[QuickLaunchApp::Mail]);
     }
 }
