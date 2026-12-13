@@ -29,6 +29,7 @@ const NM_PATH: &str = "/org/freedesktop/NetworkManager";
 const NM_INTERFACE: &str = "org.freedesktop.NetworkManager";
 const ACTIVE_CONNECTION_INTERFACE: &str = "org.freedesktop.NetworkManager.Connection.Active";
 const DEVICE_INTERFACE: &str = "org.freedesktop.NetworkManager.Device";
+const WIRED_INTERFACE: &str = "org.freedesktop.NetworkManager.Device.Wired";
 const WIFI_INTERFACE: &str = "org.freedesktop.NetworkManager.Device.Wireless";
 const AP_INTERFACE: &str = "org.freedesktop.NetworkManager.AccessPoint";
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
@@ -216,8 +217,16 @@ fn read_ethernet_status(
         if device_type != 1 {
             continue;
         }
-        let speed: u32 = device.get_property("Speed")?;
-        let speed = match speed {
+        let wired = Proxy::new(
+            connection,
+            NM_DESTINATION,
+            device_path.as_str(),
+            WIRED_INTERFACE,
+        )?;
+        let speed_mbps: u32 = wired.get_property("Speed")?;
+        // NetworkManager reports negotiated Ethernet speed in Mbit/s.
+        // Preserve unknown/unsupported speeds rather than inventing a tier.
+        let speed = match speed_mbps {
             10 => Some(DockEthernetSpeed::Mbps10),
             100 => Some(DockEthernetSpeed::Mbps100),
             1000 => Some(DockEthernetSpeed::Mbps1000),
