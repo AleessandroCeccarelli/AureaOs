@@ -456,3 +456,83 @@ fn read_reply(
 fn incomplete_result(request: &ScanRequest, reason: ScanIncompleteReason) -> ScanResult {
     ScanResult::new(request.request_id(), ScanVerdict::Incomplete { reason })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn read_reply_rejects_eof_without_protocol_terminator() {
+        let (mut reader, mut writer) = UnixStream::pair().expect("socket pair");
+        writer.write_all(b"stream: OK").expect("write truncated reply");
+        drop(writer);
+
+        let error = read_reply(
+            &mut reader,
+            &AtomicBool::new(false),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .expect_err("unterminated reply must fail");
+
+        assert!(matches!(
+            error,
+            ClamdClientError::Protocol(ClamdProtocolError::MissingTerminator)
+        ));
+    }
+
+    #[test]
+    fn read_reply_accepts_the_exact_protocol_size_limit() {
+        let (mut reader, mut writer) = UnixStream::pair().expect("socket pair");
+        let expected = vec![b'x'; MAX_REPLY_BYTES];
+        writer.write_all(&expected).expect("write bounded reply");
+        writer.write_all(&[0]).expect("write terminator");
+        drop(writer);
+
+        let reply = read_reply(
+            &mut reader,
+            &AtomicBool::new(false),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .expect("reply at the limit is validly framed");
+
+        assert_eq!(reply, expected);
+    }
+
+    #[test]
+    fn read_reply_rejects_a_reply_one_byte_over_the_limit() {
+        let (mut reader, mut writer) = UnixStream::pair().expect("socket pair");
+        writer
+            .write_all(&vec![b'x'; MAX_REPLY_BYTES + 1])
+            .expect("write oversized reply");
+        writer.write_all(&[0]).expect("write terminator");
+        drop(writer);
+
+        let error = read_reply(
+            &mut reader,
+            &AtomicBool::new(false),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .expect_err("oversized reply must fail");
+
+        assert!(matches!(
+            error,
+            ClamdClientError::Protocol(ClamdProtocolError::ReplyTooLarge)
+        ));
+    }
+
+    #[test]
+    fn read_reply_stops_immediately_when_cancelled() {
+        let (mut reader, _writer) = UnixStream::pair().expect("socket pair");
+        let cancelled = AtomicBool::new(true);
+
+        let error = read_reply(
+            &mut reader,
+            &cancelled,
+            Instant::now() + Duration::from_secs(1),
+        )
+        .expect_err("cancelled read must stop");
+
+        assert!(matches!(error, ClamdClientError::Cancelled));
+    }
+}
+
