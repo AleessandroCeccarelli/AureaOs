@@ -48,8 +48,6 @@ impl AureaCompositor {
                     | ShortcutAction::ToggleTilingSplitAxis
                     | ShortcutAction::ResetTilingMasterRatio
                     | ShortcutAction::ShowSnapLayouts
-                    | ShortcutAction::RestoreFocusedSnapGroup
-                    | ShortcutAction::DissolveFocusedSnapGroup
                     | ShortcutAction::ToggleLauncher
                     | ShortcutAction::ToggleEmojiPicker => unreachable!(),
                 };
@@ -139,28 +137,6 @@ impl AureaCompositor {
                         aurea_desktop_api::desktop_interaction::DesktopInteraction::ShowSnapLayouts,
                     )
                     .is_ok()
-            }
-            ShortcutAction::RestoreFocusedSnapGroup
-            | ShortcutAction::DissolveFocusedSnapGroup => {
-                let Some(surface) = self.window_manager.active_workspace_surface() else {
-                    return false;
-                };
-                let Some(group_id) = self.window_manager.snap_group_for_surface(&surface) else {
-                    return false;
-                };
-                let changed = match action {
-                    ShortcutAction::RestoreFocusedSnapGroup => {
-                        self.window_manager.restore_snap_group(group_id)
-                    }
-                    ShortcutAction::DissolveFocusedSnapGroup => {
-                        self.window_manager.dissolve_snap_group(group_id)
-                    }
-                    _ => unreachable!("matched only Snap group actions"),
-                };
-                if changed {
-                    self.request_all_output_frames();
-                }
-                changed
             }
             ShortcutAction::ToggleEmojiPicker => self
                 .desktop_interactions
