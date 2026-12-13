@@ -83,7 +83,6 @@ pub(super) fn dock_surface_snapshot(
             let left = px < radius_x;
             let right = px > width as f32 - radius_x;
             let top = py < radius_y;
-            let bottom = py > height as f32 - radius_y;
             // The Dock is an edge-to-edge bottom shelf: only its upper corners
             // are rounded. Its lower edge meets the display edge cleanly.
             let in_corner = (left || right) && top;
