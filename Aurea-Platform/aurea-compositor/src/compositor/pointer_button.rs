@@ -688,6 +688,9 @@ impl AureaCompositor {
                             .iter()
                             .filter(|output| output.is_enabled())
                             .find_map(|output| {
+                                if !dock_motion.visible {
+                                    return None;
+                                }
                                 let bounds = self
                                     .output_manager
                                     .logical_bounds(output.id())
@@ -727,6 +730,9 @@ impl AureaCompositor {
                     .iter()
                     .filter(|output| output.is_enabled())
                     .find_map(|output| {
+                        if !dock_motion.visible {
+                            return None;
+                        }
                         let bounds = self
                             .output_manager
                             .logical_bounds(output.id())
