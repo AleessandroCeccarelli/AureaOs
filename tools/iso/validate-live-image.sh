@@ -94,7 +94,9 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/src/aureaos/Cargo.toml usr/src/aureaos/Cargo.lock \
     usr/src/aureaos/Aurea-Platform/aurea-security/Cargo.toml \
     usr/src/aureaos/Aurea-Terminal/aurea-terminal-runtime/Cargo.toml \
-    usr/src/aureaos/docs/architecture usr/src/aureaos/tests >/dev/null || fail "cannot extract required AureaOS files"
+    usr/src/aureaos/docs/architecture \
+    usr/src/aureaos/Aurea-Platform/aurea-security/tests/unit \
+    usr/src/aureaos/Aurea-Platform/aurea-compositor/tests/unit >/dev/null || fail "cannot extract required AureaOS files"
 for size in 96 128 192 256; do
     launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
     expected_bytes=$((size * size * 4))
@@ -109,7 +111,9 @@ SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -s "$SOURCE_ROOT/Cargo.toml" && -s "$SOURCE_ROOT/Cargo.lock" ]] || fail "AureaOS workspace source snapshot is incomplete"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-security/Cargo.toml" ]] || fail "Aurea Shield source is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Terminal/aurea-terminal-runtime/Cargo.toml" ]] || fail "Aurea Terminal source is missing from the Live image"
-[[ -d "$SOURCE_ROOT/docs/architecture" && -d "$SOURCE_ROOT/tests" ]] || fail "AureaOS documentation or test source is missing from the Live image"
+[[ -d "$SOURCE_ROOT/docs/architecture" ]] || fail "AureaOS architecture documentation is missing from the Live image"
+[[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-security/tests/unit/clamd_client.rs" ]] || fail "Aurea Shield external test suite is missing from the Live image"
+[[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-compositor/tests/unit/drm_modeset.rs" ]] || fail "AureaOS compositor external test suite is missing from the Live image"
 
 # Validate every generated runtime artwork family consumed by the current
 # Launcher and Settings surfaces, not only the launcher mark and desktop icons.
