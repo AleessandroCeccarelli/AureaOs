@@ -517,6 +517,10 @@ impl SmithayDrmOutput {
         if snapshots.is_empty() {
             self.desktop_artwork_cache
                 .retain_asset_keys("system:window-preview", &[]);
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:snap-group-badge", &[]);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != "system:snap-group-badge");
             return Ok(());
         }
 
@@ -581,6 +585,12 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache
             .retain_asset_keys("system:window-preview", &retained_preview_keys);
 
+        let mut retained_group_badges = Vec::new();
+        let theme = scene.context_menu_theme();
+        let theme_revision = match theme {
+            DesktopTheme::Light => 1_u64 << 59,
+            DesktopTheme::Dark => 0,
+        };
         for preview in previews {
             let Some((id, buffer_revision, snapshot)) =
                 snapshots.iter().find(|(id, _, _)| id == preview.id())
@@ -616,7 +626,51 @@ impl SmithayDrmOutput {
                 // Insert above the panel plate and below the cursor.
                 elements.insert(0, element.into());
             }
+
+            if let Some(member_count) = scene.snap_group_member_count(id) {
+                let badge_key = DesktopIconTextureKey {
+                    asset_id: "system:snap-group-badge",
+                    revision: (member_count as u64) ^ theme_revision,
+                    pixel_size: 48,
+                };
+                if !self.desktop_artwork_snapshots.contains_key(&badge_key) {
+                    self.desktop_artwork_snapshots.insert(
+                        badge_key,
+                        Some(snap_group_badge_snapshot(member_count, theme)?),
+                    );
+                }
+                let badge = self
+                    .desktop_artwork_snapshots
+                    .get(&badge_key)
+                    .and_then(Option::as_ref)
+                    .ok_or_else(|| "Snap group badge artwork is unavailable".to_owned())?;
+                self.desktop_artwork_cache
+                    .prepare(renderer, badge_key, badge.clone())
+                    .map_err(|error| format!("Snap group badge upload failed: {error}"))?;
+                retained_group_badges.push(badge_key);
+                let badge_location = (
+                    (f64::from(origin.x + bounds.width() as i32 - 56) * scale),
+                    (f64::from(origin.y + 8) * scale),
+                );
+                if let Some(element) = self.desktop_artwork_cache.render_element(
+                    &badge_key,
+                    badge_location,
+                    (
+                        (48.0 * scale).round().max(1.0) as i32,
+                        (28.0 * scale).round().max(1.0) as i32,
+                    ),
+                    scale,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, element.into());
+                }
+            }
         }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:snap-group-badge", &retained_group_badges);
+        self.desktop_artwork_snapshots.retain(|key, _| {
+            key.asset_id != "system:snap-group-badge" || retained_group_badges.contains(key)
+        });
         Ok(())
     }
 
