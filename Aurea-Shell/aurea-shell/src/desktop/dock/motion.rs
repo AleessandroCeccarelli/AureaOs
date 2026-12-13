@@ -104,7 +104,7 @@ impl DockMotion {
         let presented = self.progress > 0.0;
         DockMotionFrame {
             opacity: self.progress,
-            offset_y: (1.0 - self.progress) * Self::TRAVEL_DISTANCE,
+            offset_y: (1.0 - self.progress) * DockMotion::TRAVEL_DISTANCE,
             presented,
         }
     }
@@ -235,28 +235,27 @@ mod tests {
     fn rapid_pointer_reversals_remain_finite_bounded_and_continuous() {
         let start = Instant::now();
         let mut motion = DockMotion::new(false, start);
-        let mut previous = motion.frame(start);
 
         // Simulates aggressive pointer movement across the reveal edge.
         // Every reversal must continue from the currently sampled frame.
         for step in 0..50_000_u64 {
             let now = start + Duration::from_micros(step * 250);
+            let before = motion.frame(now);
             motion.set_visible(step % 2 == 0, now);
             let current = motion.frame(now);
 
             assert!(current.opacity.is_finite());
             assert!((0.0..=1.0).contains(&current.opacity));
             assert!(current.offset_y.is_finite());
-            assert!((0.0..=Self::TRAVEL_DISTANCE).contains(&current.offset_y));
+            assert!((0.0..=DockMotion::TRAVEL_DISTANCE).contains(&current.offset_y));
             assert!(
-                (current.opacity - previous.opacity).abs() < 0.0001,
+                (current.opacity - before.opacity).abs() < 0.0001,
                 "reversal introduced an opacity jump at step {step}"
             );
             assert!(
-                (current.offset_y - previous.offset_y).abs() < 0.0001,
+                (current.offset_y - before.offset_y).abs() < 0.0001,
                 "reversal introduced a position jump at step {step}"
             );
-            previous = current;
         }
     }
 
@@ -272,7 +271,7 @@ mod tests {
             motion.set_visible(visible, now);
             let frame = motion.frame(now);
             assert_eq!(frame.opacity, if visible { 1.0 } else { 0.0 });
-            assert_eq!(frame.offset_y, if visible { 0.0 } else { Self::TRAVEL_DISTANCE });
+            assert_eq!(frame.offset_y, if visible { 0.0 } else { DockMotion::TRAVEL_DISTANCE });
             assert!(!motion.is_animating(now));
         }
     }
