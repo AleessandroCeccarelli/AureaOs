@@ -208,8 +208,7 @@ impl<'a> RenderScene<'a> {
                             location,
                             size,
                             title,
-                            maximized: window_manager
-                                .is_toplevel_maximized(surface.wl_surface()),
+                            maximized: window_manager.is_toplevel_maximized(surface.wl_surface()),
                         }
                     })
                 })
