@@ -26,6 +26,7 @@ impl WindowManager {
             .collect();
 
         let mut changed = self.toplevels.len() != previous_toplevel_count;
+        changed |= self.prune_window_transitions();
         let previous_snap_group_count = self.snap_groups.len();
         let previous_snap_member_count: usize = self
             .snap_groups
