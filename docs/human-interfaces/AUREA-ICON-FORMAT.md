@@ -144,7 +144,7 @@ python3 tools/assets/build_aurea_icon_bundles.py --output-root /path/to/aaib-out
 
 Each manifest produces one directory named by its Desktop Entry ID. The generator copies the canonical Light and Dark SVG masters into that directory as `light.svg` and `dark.svg`, and writes a normalized package-local `icon.toml`. It never edits source artwork. Publication uses a temporary directory on the destination filesystem and an atomic rename, so consumers do not see a half-written bundle. Existing bundle directories are never overwritten: move the old output aside before regenerating it.
 
-This first generator deliberately packages canonical SVG plus metadata only. It does not rasterize RGBA textures, install files into the host, create RPMs, write the Freedesktop `hicolor` fallback, or wire the compositor/provider. Those are separate pipeline stages and must not be inferred from a successful bundle generation.
+This first generator deliberately packages canonical SVG plus metadata only. It does not rasterize RGBA textures, install files into the host, create RPMs, write the Freedesktop `hicolor` fallback, or wire the compositor/provider. Those are separate pipeline stages and must not be inferred from a successful bundle generation. The Fedora Live image configuration separately publishes the current Aurea Terminal master as both `hicolor/scalable/apps/org.aureaos.Terminal.svg` and a 256×256 PNG fallback. Other first-party applications must receive the same standard installation when their reviewed AAIB artwork and Desktop Entries are added.
 
 ### Italiano
 
