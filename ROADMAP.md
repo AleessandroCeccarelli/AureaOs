@@ -26,6 +26,10 @@ The 4–5 December delivery deadline and boot-failure statements in older entrie
 
 **Dock System Area — shared status channel — 13 December 2026:** added a technology-independent `DockSystemStatusSnapshot` and thread-safe `DockSystemStatusController` in aurea-desktop-api. The Shell creates and shares the controller through `CompositorCreateInfo`, maps its typed `SystemStatus` model into the API on each runtime loop pass, and the compositor captures the latest immutable snapshot in `RenderScene`. The API normalizes volume and wireless signal ranges, clears Bluetooth activity/counts when the radio is disabled, deduplicates additional service IDs and advances a revision only when visible state changes. This closes the Shell→API→compositor-scene transport path; it does not claim live service adapters or visible Dock controls. NetworkManager, PipeWire/WirePlumber, BlueZ/device services, GLES System Area artwork, hit-testing and interactive panels remain outstanding. Source committed on `main`; no build, tests, CI, ISO or hardware validation run.
 
+
+
+**Dock System Area — first fixed glyph rendering — 13 December 2026:** GLES Dock artwork now consumes the immutable System Area snapshot in `RenderScene` and draws fixed right-anchored Fluent Volume/mute, Network, Bluetooth/searching and Clock glyphs. Their coordinates are derived from the reserved right zone, independent of running-app count and center scrolling. Disconnected/unavailable network and unavailable/disabled Bluetooth states are subdued. The corresponding Regular glyph assets are preloaded for supported themes and output densities. This is not a complete System Area: clock/date text, service adapters, control panels, hit-testing and service overflow remain outstanding. Default status is unavailable until real services publish snapshots. Source committed on `main`; no build, tests, CI, ISO or hardware validation run.
+
 ## Product Direction
 
 The first release focuses on delivering a complete and coherent AureaOS desktop experience without attempting to develop every application from scratch.
