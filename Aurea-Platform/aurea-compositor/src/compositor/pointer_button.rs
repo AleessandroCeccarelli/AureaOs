@@ -24,6 +24,7 @@ use super::AureaCompositor;
 
 const BTN_LEFT: u32 = 0x110;
 const BTN_RIGHT: u32 = 0x111;
+const BTN_MIDDLE: u32 = 0x112;
 
 fn is_desktop_context_button(button: u32) -> bool {
     matches!(button, BTN_LEFT | BTN_RIGHT)
@@ -512,22 +513,36 @@ impl AureaCompositor {
                 )
             )
         {
+            let location = pointer.current_location();
+            let preview_surface = self.window_preview_surface_at(location);
+            let snap_group_id = preview_surface.as_ref().and_then(|surface| {
+                self.window_manager
+                    .active_snap_groups()
+                    .find(|group| {
+                        group
+                            .members()
+                            .iter()
+                            .any(|(member, _)| member == surface)
+                    })
+                    .map(|group| group.id)
+            });
+
+            if button == BTN_MIDDLE {
+                // Middle-clicking a grouped preview dissolves the group record
+                // without moving, floating or otherwise changing its windows.
+                if let Some(group_id) = snap_group_id {
+                    self.window_manager.dissolve_snap_group(group_id);
+                }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.request_all_output_frames();
+                return;
+            }
+
             if button == BTN_LEFT {
-                let location = pointer.current_location();
-                if let Some(surface) = self.window_preview_surface_at(location) {
+                if let Some(surface) = preview_surface {
                     // Selecting any member of a completed Snap group from
                     // Overview/App Exposé restores the whole arrangement
                     // before focusing the chosen application window.
-                    let snap_group_id = self
-                        .window_manager
-                        .active_snap_groups()
-                        .find(|group| {
-                            group
-                                .members()
-                                .iter()
-                                .any(|(member, _)| member == &surface)
-                        })
-                        .map(|group| group.id);
                     if let Some(group_id) = snap_group_id {
                         self.window_manager.restore_snap_group(group_id);
                     }
