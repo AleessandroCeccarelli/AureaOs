@@ -66,3 +66,25 @@ pub(super) struct ManagedToplevel {
         Size<i32, smithay::utils::Logical>,
     )>,
 }
+
+impl TilingTabGroup {
+    pub fn members(&self) -> &[WlSurface] {
+        &self.members
+    }
+    pub fn active(&self) -> &WlSurface {
+        &self.active
+    }
+    pub fn member_count(&self) -> usize {
+        self.members.len()
+    }
+}
+
+impl SnapGroup {
+    pub fn members(&self) -> &[(WlSurface, TileRect)] {
+        &self.members
+    }
+
+    pub fn member_count(&self) -> usize {
+        self.members.len()
+    }
+}
