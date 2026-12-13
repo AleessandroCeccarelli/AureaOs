@@ -98,6 +98,7 @@ impl CompositorFactory for WaylandCompositorFactory {
         let CompositorCreateInfo {
             display_color,
             dock_presentation,
+            dock_windows,
             interactions,
             touchpad_settings,
             pointer_settings,
@@ -112,6 +113,7 @@ impl CompositorFactory for WaylandCompositorFactory {
             &self.seat,
             display_color,
             dock_presentation,
+            dock_windows,
             interactions,
             touchpad_settings,
             pointer_settings,
