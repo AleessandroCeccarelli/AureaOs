@@ -171,6 +171,7 @@ impl WindowPreviews {
     }
 
     pub fn hover(&mut self, window_id: Option<DockWindowId>) -> Option<WindowPreviewRequest> {
+        self.hovered_group = None;
         self.hovered_window = if self.mode == WindowPreviewMode::Hover {
             window_id
         } else {
@@ -254,6 +255,25 @@ mod tests {
         assert_eq!(request.windows[1].window_id, 11);
         assert_eq!(request.windows[1].workspace, 2);
         assert!(request.windows[1].minimized);
+    }
+
+    #[test]
+    fn leaving_the_application_button_clears_the_group_preview() {
+        let group = RunningAppGroup {
+            app_id: "org.example.browser".into(),
+            windows: vec![RunningApp {
+                window_id: 12,
+                app_id: "org.example.browser".into(),
+                title: "Window".into(),
+                workspace: 0,
+                focused: false,
+                minimized: false,
+            }],
+        };
+        let mut previews = WindowPreviews::default();
+        assert!(previews.hover_group(Some(&group)).is_some());
+        assert!(previews.hover_group(None).is_none());
+        assert!(previews.active_group().is_none());
     }
 
     #[test]
