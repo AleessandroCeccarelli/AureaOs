@@ -8,91 +8,91 @@
 use super::*;
 
 impl PointerManager {
-        /// Returns the stored per-device preference collection.
-        pub fn settings(&self) -> &PointingDeviceSettings {
-            &self.settings
+    /// Returns the stored per-device preference collection.
+    pub fn settings(&self) -> &PointingDeviceSettings {
+        &self.settings
+    }
+
+    /// Returns mutable access to per-device preferences.
+    pub fn settings_mut(&mut self) -> &mut PointingDeviceSettings {
+        &mut self.settings
+    }
+
+    /// Returns the effective pointer preferences for one device.
+    pub fn pointer_settings(
+        &self,
+        device: InputDeviceId,
+        fallback: PointerSettings,
+    ) -> PointerSettings {
+        self.settings.pointer(device, fallback)
+    }
+
+    /// Sets a pointer profile only when the device is a registered mouse.
+    pub fn set_pointer_settings(
+        &mut self,
+        device: InputDeviceId,
+        settings: PointerSettings,
+    ) -> bool {
+        let Some(descriptor) = self.devices.device(device) else {
+            return false;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
+            return false;
         }
 
-        /// Returns mutable access to per-device preferences.
-        pub fn settings_mut(&mut self) -> &mut PointingDeviceSettings {
-            &mut self.settings
+        // Persist first: a failed write must not leave a runtime-only profile
+        // that the caller mistakes for a durable preference.
+        if let Some(identity) = descriptor.persistent_id
+            && let Err(error) = self.persistent_pointers.set(identity, settings)
+        {
+            tracing::warn!(device_id = device.0, %error, "Could not persist pointer preferences; keeping previous settings");
+            return false;
+        }
+        self.settings.set_pointer(&self.devices, device, settings)
+    }
+
+    /// Returns touchpad preferences, falling back to the shared defaults.
+    pub fn touchpad_settings(&self, device: InputDeviceId) -> TouchpadSettings {
+        self.settings.touchpad(device)
+    }
+
+    /// Sets touchpad preferences only for a registered touchpad.
+    pub fn set_touchpad_settings(
+        &mut self,
+        device: InputDeviceId,
+        settings: TouchpadSettings,
+    ) -> bool {
+        let Some(descriptor) = self.devices.device(device) else {
+            return false;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
+            return false;
         }
 
-        /// Returns the effective pointer preferences for one device.
-        pub fn pointer_settings(
-            &self,
-            device: InputDeviceId,
-            fallback: PointerSettings,
-        ) -> PointerSettings {
-            self.settings.pointer(device, fallback)
+        // Persist first so disk errors cannot silently create a temporary-only
+        // profile while reporting the request as accepted.
+        if let Some(identity) = descriptor.persistent_id
+            && let Err(error) = self.persistent_touchpads.set(identity, settings)
+        {
+            tracing::warn!(device_id = device.0, %error, "Could not persist touchpad preferences; keeping previous settings");
+            return false;
         }
+        self.settings.set_touchpad(&self.devices, device, settings)
+    }
 
-        /// Sets a pointer profile only when the device is a registered mouse.
-        pub fn set_pointer_settings(
-            &mut self,
-            device: InputDeviceId,
-            settings: PointerSettings,
-        ) -> bool {
-            let Some(descriptor) = self.devices.device(device) else {
-                return false;
-            };
-            if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
-                return false;
-            }
-    
-            // Persist first: a failed write must not leave a runtime-only profile
-            // that the caller mistakes for a durable preference.
-            if let Some(identity) = descriptor.persistent_id
-                && let Err(error) = self.persistent_pointers.set(identity, settings)
-            {
-                tracing::warn!(device_id = device.0, %error, "Could not persist pointer preferences; keeping previous settings");
-                return false;
-            }
-            self.settings.set_pointer(&self.devices, device, settings)
-        }
+    /// Stores the result of applying touchpad settings to hardware.
+    pub fn set_touchpad_report(&self, device: InputDeviceId, report: TouchpadApplyReport) -> bool {
+        self.devices.set_touchpad_report(device, report)
+    }
 
-        /// Returns touchpad preferences, falling back to the shared defaults.
-        pub fn touchpad_settings(&self, device: InputDeviceId) -> TouchpadSettings {
-            self.settings.touchpad(device)
-        }
+    /// Returns the latest touchpad hardware-application report.
+    pub fn touchpad_report(&self, device: InputDeviceId) -> Option<TouchpadApplyReport> {
+        self.devices.touchpad_report(device)
+    }
 
-        /// Sets touchpad preferences only for a registered touchpad.
-        pub fn set_touchpad_settings(
-            &mut self,
-            device: InputDeviceId,
-            settings: TouchpadSettings,
-        ) -> bool {
-            let Some(descriptor) = self.devices.device(device) else {
-                return false;
-            };
-            if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
-                return false;
-            }
-    
-            // Persist first so disk errors cannot silently create a temporary-only
-            // profile while reporting the request as accepted.
-            if let Some(identity) = descriptor.persistent_id
-                && let Err(error) = self.persistent_touchpads.set(identity, settings)
-            {
-                tracing::warn!(device_id = device.0, %error, "Could not persist touchpad preferences; keeping previous settings");
-                return false;
-            }
-            self.settings.set_touchpad(&self.devices, device, settings)
-        }
-
-        /// Stores the result of applying touchpad settings to hardware.
-        pub fn set_touchpad_report(&self, device: InputDeviceId, report: TouchpadApplyReport) -> bool {
-            self.devices.set_touchpad_report(device, report)
-        }
-
-        /// Returns the latest touchpad hardware-application report.
-        pub fn touchpad_report(&self, device: InputDeviceId) -> Option<TouchpadApplyReport> {
-            self.devices.touchpad_report(device)
-        }
-
-        /// Clears preferences and button state associated with a disconnected device.
-        pub fn remove_device_state(&mut self, device: InputDeviceId) {
-            self.settings.remove(device);
-            self.pressed_buttons.remove(&device);
-        }
+    /// Clears preferences and button state associated with a disconnected device.
+    pub fn remove_device_state(&mut self, device: InputDeviceId) {
+        self.settings.remove(device);
+        self.pressed_buttons.remove(&device);
+    }
 }
