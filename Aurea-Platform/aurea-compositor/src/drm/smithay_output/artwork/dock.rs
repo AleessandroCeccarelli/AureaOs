@@ -245,6 +245,44 @@ impl SmithayDrmOutput {
             }
         }
 
+        // The running-applications zone is independent from Quick Launch.
+        // Reuse the same Terminal artwork at the larger running-app scale only
+        // while a live compositor-owned Terminal window exists.
+        let mut running_app_ids = Vec::<String>::new();
+        for window in scene.dock_windows() {
+            if !window.app_id.is_empty() && !running_app_ids.contains(&window.app_id) {
+                running_app_ids.push(window.app_id.clone());
+            }
+        }
+        if let Some(terminal_index) = running_app_ids
+            .iter()
+            .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"))
+            && let Some(running_rect) =
+                dock.running_application_icon_rect(terminal_index, running_app_ids.len(), 0.0)
+            && let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&terminal_icon.key)
+                .and_then(Option::as_ref)
+        {
+            self.desktop_artwork_cache
+                .prepare(renderer, terminal_icon.key, snapshot.clone())
+                .map_err(|error| format!("Aurea Terminal running icon upload failed: {error}"))?;
+            let running_size = (f64::from(running_rect.width) * scale).round() as i32;
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                &terminal_icon.key,
+                (
+                    f64::from(running_rect.x) * scale,
+                    (f64::from(running_rect.y) + offset_y) * scale,
+                ),
+                (running_size, running_size),
+                scale,
+                motion_alpha,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+
         // Render grouped application previews above the Dock. Only the exact
         // requested window IDs are captured; DMA-BUF-only windows are omitted
         // by the bounded SHM snapshot path rather than replaced with fake art.
@@ -302,7 +340,14 @@ impl SmithayDrmOutput {
             + HEADER
             + rows as f32 * CARD_HEIGHT
             + rows.saturating_sub(1) as f32 * GAP;
-        let anchor_x = terminal_rect.x + terminal_rect.width / 2.0;
+        let anchor_x = running_app_ids
+            .iter()
+            .position(|app_id| app_id == &preview.app_id)
+            .and_then(|index| {
+                dock.running_application_icon_rect(index, running_app_ids.len(), 0.0)
+            })
+            .map(|rect| rect.x + rect.width / 2.0)
+            .unwrap_or(output_width / 2.0);
         let panel_x = (anchor_x - panel_width / 2.0)
             .clamp(EDGE, (output_width - EDGE - panel_width).max(EDGE));
         let panel_y = dock.surface.y - PANEL_GAP - panel_height;
