@@ -633,11 +633,10 @@ impl SmithayDrmOutput {
                     revision: (member_count as u64) ^ theme_revision,
                     pixel_size: 64,
                 };
-                if !self.desktop_artwork_snapshots.contains_key(&badge_key) {
-                    self.desktop_artwork_snapshots.insert(
-                        badge_key,
-                        Some(snap_group_badge_snapshot(member_count, theme)?),
-                    );
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(badge_key)
+                {
+                    entry.insert(Some(snap_group_badge_snapshot(member_count, theme)?));
                 }
                 let badge = self
                     .desktop_artwork_snapshots
