@@ -13,6 +13,26 @@ System Settings is the native, central place to understand and configure AureaOS
 
 The window must feel like an integral AureaOS application and follow the active AureaOS Light or Dark theme.
 
+## 1.1 One settings application, many independent service modules
+
+Network, Bluetooth, audio, display, power and future hardware capabilities are **sections inside this one System Settings surface**, never standalone settings applications. The Dock's Volume, Network and Bluetooth indicators are navigation shortcuts into the corresponding Settings category; they do not open separate popovers or service windows.
+
+Each service module owns its own provider, typed state, actions, persistence and focused page implementation. The Settings shell owns only navigation, search, shared page layout, status/error presentation and module registration. A service must not add D-Bus calls or hardware logic to the Settings renderer. The compositor must never own service configuration.
+
+A category can host multiple registered modules over time. Modules register stable untranslated identifiers and a parent category; the sidebar order is stable, and the page reports Ready, In Progress or Planned. A missing service must be represented honestly. The registry must not make an unavailable switch look functional.
+
+The initial service boundaries are:
+
+- **Network:** NetworkManager adapter, known networks, connection lifecycle and network-specific security.
+- **Bluetooth & Devices:** BlueZ adapter, adapter state, discovery, pairing and connected peripherals.
+- **Sound:** PipeWire/WirePlumber adapter, input/output devices, routing, volume and mute.
+- **Display & Video:** output inventory, resolution, refresh rate, scaling, color profiles and Night Light.
+- **Power:** systemd-logind/power policy, battery and power behavior.
+- **General / Date & Time:** locale, date/time presentation and system-wide preferences.
+- **Privacy & Security:** permission and protection controls, each backed by its owning service.
+
+Do not implement every category in one pass. Each module is independently testable and can be added without changing the navigation shell or unrelated providers.
+
 ## 2. Window composition
 
 Use a familiar two-column settings layout:
