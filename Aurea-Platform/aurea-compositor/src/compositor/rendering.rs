@@ -141,6 +141,11 @@ impl AureaCompositor {
 
     /// Builds a snapshot of the currently mapped surfaces and pointer image.
     pub fn render_scene(&self) -> RenderScene<'_> {
+        let focused_window = self.window_manager.active_workspace_surface();
+        let dock_snapshot = self
+            .window_manager
+            .dock_window_snapshots(focused_window.as_ref());
+        self.dock_windows.publish(dock_snapshot);
         let pointer_location = self
             .seat
             .get_pointer()
