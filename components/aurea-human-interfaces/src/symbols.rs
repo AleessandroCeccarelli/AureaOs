@@ -26,6 +26,7 @@ pub enum SymbolName {
     Apps,
     Archive,
     Bluetooth,
+    BluetoothSearching,
     Calendar,
     Camera,
     Chat,
@@ -121,6 +122,7 @@ impl SymbolName {
             Self::Apps => ("Apps", "apps"),
             Self::Archive => ("Archive", "archive"),
             Self::Bluetooth => ("Bluetooth", "bluetooth"),
+            Self::BluetoothSearching => ("Bluetooth Searching", "bluetooth_searching"),
             Self::Calendar => ("Calendar", "calendar"),
             Self::Camera => ("Camera", "camera"),
             Self::Chat => ("Chat", "chat"),
@@ -229,6 +231,12 @@ impl SymbolName {
             }
             ("Bluetooth", "bluetooth", SymbolVariant::Filled) => {
                 "Bluetooth/SVG/ic_fluent_bluetooth_24_filled.svg"
+            }
+            ("Bluetooth Searching", "bluetooth_searching", SymbolVariant::Regular) => {
+                "Bluetooth Searching/SVG/ic_fluent_bluetooth_searching_24_regular.svg"
+            }
+            ("Bluetooth Searching", "bluetooth_searching", SymbolVariant::Filled) => {
+                "Bluetooth Searching/SVG/ic_fluent_bluetooth_searching_24_filled.svg"
             }
             ("Calendar", "calendar", SymbolVariant::Regular) => {
                 "Calendar/SVG/ic_fluent_calendar_24_regular.svg"
@@ -595,6 +603,22 @@ mod tests {
         assert_eq!(
             SymbolName::NetworkWireless.source(SymbolVariant::Regular).source_path,
             "WiFi 2/SVG/ic_fluent_wifi_2_24_regular.svg"
+        );
+    }
+
+    #[test]
+    fn bluetooth_discovery_uses_the_dedicated_fluent_searching_symbol() {
+        assert_eq!(
+            SymbolName::BluetoothSearching
+                .source(SymbolVariant::Regular)
+                .source_path,
+            "Bluetooth Searching/SVG/ic_fluent_bluetooth_searching_24_regular.svg"
+        );
+        assert_eq!(
+            SymbolName::BluetoothSearching
+                .source(SymbolVariant::Filled)
+                .source_path,
+            "Bluetooth Searching/SVG/ic_fluent_bluetooth_searching_24_filled.svg"
         );
     }
 
