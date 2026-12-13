@@ -89,6 +89,13 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/aureaos/human-interfaces/icons/generated/trash \
     usr/share/aureaos/human-interfaces/icons/generated/launcher \
     usr/share/aureaos/human-interfaces/symbols/generated/settings \
+    usr/share/fonts/aureaos \
+    usr/share/icons/AureaOS-Light \
+    usr/share/icons/AureaOS-Dark \
+    usr/share/aureaos/human-interfaces/flags \
+    usr/share/aureaos/human-interfaces/icons/generated/context-menu \
+    usr/share/aureaos/human-interfaces/icons/generated/trash \
+    usr/share/aureaos/human-interfaces/icons/generated/applications \
     usr/share/aureaos/human-interfaces/symbols/generated/window-chrome \
     usr/share/aureaos/human-interfaces/symbols/generated/fluent-ui \
     usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions \
@@ -117,6 +124,51 @@ SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -d "$SOURCE_ROOT/docs/architecture" ]] || fail "AureaOS architecture documentation is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-security/tests/unit/clamd_client.rs" ]] || fail "Aurea Shield external test suite is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-compositor/tests/unit/drm_modeset.rs" ]] || fail "AureaOS compositor external test suite is missing from the Live image"
+
+# Validate the actual installed font payloads, not just the repository sources.
+FONT_ROOT="$TEMP/rootfs/usr/share/fonts/aureaos"
+for font in \
+    noto-sans/NotoSans-Variable.ttf \
+    noto-sans/NotoSans-Italic-Variable.ttf \
+    noto-color-emoji/NotoColorEmoji.ttf \
+    noto-sans-symbols-2/NotoSansSymbols2-Regular.ttf \
+    noto-sans-math/NotoSansMath-Regular.ttf \
+    source-code-pro/SourceCodePro-Regular.ttf \
+    source-code-pro/SourceCodePro-Bold.ttf; do
+    [[ -s "$FONT_ROOT/$font" ]] || fail "AureaOS font is missing from the Live image: $font"
+done
+
+# Verify all cursor theme indexes and representative native Xcursor roles.
+for theme in AureaOS-Light AureaOS-Dark; do
+    cursor_root="$TEMP/rootfs/usr/share/icons/$theme"
+    [[ -s "$cursor_root/index.theme" ]] || fail "AureaOS cursor theme index is missing: $theme"
+    for cursor in default left_ptr pointer text crosshair grab grabbing move ew-resize ns-resize; do
+        [[ -s "$cursor_root/cursors/$cursor" ]] || fail "AureaOS cursor role is missing: $theme/$cursor"
+    done
+done
+
+# Verify offline locale flags and the principal generated application/system artwork.
+for locale in it us gb de fr es pt; do
+    flag="$TEMP/rootfs/usr/share/aureaos/human-interfaces/flags/$locale-48.rgba"
+    [[ -s "$flag" ]] || fail "AureaOS offline locale flag is missing: $locale"
+    [[ "$(stat -c '%s' "$flag")" == 6912 ]] || fail "AureaOS locale flag has an invalid RGBA8 length: $locale"
+done
+for theme in light dark; do
+    context="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/context-menu/context-menu-$theme-256.rgba"
+    [[ -s "$context" && "$(stat -c '%s' "$context")" == 262144 ]] || fail "AureaOS context-menu artwork is missing or invalid: $theme"
+    for state in empty half full; do
+        for size in 64 96 128 192; do
+            trash="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/trash/trash-$theme-$state-$size.rgba"
+            [[ -s "$trash" ]] || fail "AureaOS Trash artwork is missing: $theme/$state/$size"
+            [[ "$(stat -c '%s' "$trash")" == "$((size * size * 4))" ]] || fail "AureaOS Trash artwork has an invalid RGBA8 length: $theme/$state/$size"
+        done
+    done
+    for size in 64 96 128 192; do
+        terminal="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/applications/aurea-terminal-symbol-$theme-$size.rgba"
+        [[ -s "$terminal" ]] || fail "Aurea Terminal artwork is missing: $theme/$size"
+        [[ "$(stat -c '%s' "$terminal")" == "$((size * size * 4))" ]] || fail "Aurea Terminal artwork has an invalid RGBA8 length: $theme/$size"
+    done
+done
 
 # Verify every exported window-caption control is present for both themes.
 WINDOW_CHROME_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/symbols/generated/window-chrome"
