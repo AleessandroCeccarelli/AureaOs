@@ -6,7 +6,7 @@
 //! Dock-specific GLES artwork presentation.
 
 use aurea_desktop_api::appearance::ColorScheme;
-use aurea_human_interfaces::{ElevationRole, SymbolName, SymbolVariant, resolve_shadow};
+use aurea_human_interfaces::{ElevationRole, resolve_shadow};
 
 use super::*;
 
@@ -217,43 +217,25 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
         }
-        // The first-pass quick-launch row uses AureaOS's shared Fluent
-        // symbol catalog. Icons are theme-aware, output-density aware and
-        // loaded from the same prevalidated RGBA artwork cache as the rest
-        // of the desktop.
-        let quick_launch_symbols = [
-            SymbolName::AppStore,
-            SymbolName::Folder,
-            SymbolName::Globe,
-            SymbolName::Mail,
-        ];
+        // The first pinned application is Aurea Terminal. Use its original
+        // theme-aware transparent artwork rather than a generic Fluent symbol.
+        let terminal_icon = aurea_terminal_application_symbol_asset(scene.context_menu_theme(), scale);
         let icon_size = 30.0_f64 * scale;
-        let icon_gap = 18.0_f64 * scale;
-        let first_icon_x = 112.0_f64 * scale;
+        let icon_x = 112.0_f64 * scale;
         let icon_y =
             (f64::from(dock.surface.y) + (f64::from(dock.surface.height) - 30.0) / 2.0 + offset_y)
                 * scale;
-        for (index, symbol) in quick_launch_symbols.into_iter().enumerate() {
-            let descriptor = fluent_symbol_asset(
-                symbol,
-                SymbolVariant::Regular,
-                scene.context_menu_theme(),
-                scale,
-            );
-            let Some(snapshot) = self
-                .desktop_artwork_snapshots
-                .get(&descriptor.key)
-                .and_then(Option::as_ref)
-            else {
-                continue;
-            };
+        if let Some(snapshot) = self
+            .desktop_artwork_snapshots
+            .get(&terminal_icon.key)
+            .and_then(Option::as_ref)
+        {
             self.desktop_artwork_cache
-                .prepare(renderer, descriptor.key, snapshot.clone())
-                .map_err(|error| format!("Dock quick-launch symbol upload failed: {error}"))?;
-            let x = first_icon_x + index as f64 * (icon_size + icon_gap);
+                .prepare(renderer, terminal_icon.key, snapshot.clone())
+                .map_err(|error| format!("Aurea Terminal Dock artwork upload failed: {error}"))?;
             if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
-                &descriptor.key,
-                (x, icon_y),
+                &terminal_icon.key,
+                (icon_x, icon_y),
                 (icon_size.round() as i32, icon_size.round() as i32),
                 scale,
                 motion_alpha,
