@@ -83,10 +83,10 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
             segments.push(outer);
             continue;
         }
-        let Some(inner) = inner else {
+        if inner.is_none() {
             segments.push(outer);
             continue;
-        };
+        }
         if let Some(inner_row) = inner_rows
             .as_ref()
             .and_then(|rows| rows.get((row - thickness) as usize))
@@ -114,6 +114,44 @@ fn rounded_outline_segments(rect: TileRect, radius: i32, thickness: i32) -> Vec<
         }
     }
     segments
+}
+
+fn push_preview_rect(
+    elements: &mut Vec<TextureRenderElement<GlesTexture>>,
+    texture: &TextureBuffer<GlesTexture>,
+    rect: TileRect,
+    output_origin: (i32, i32),
+    output_scale: f64,
+    alpha: f32,
+) {
+    if rect.width <= 0 || rect.height <= 0 || !output_scale.is_finite() || output_scale <= 0.0 {
+        return;
+    }
+    let physical_location = (
+        f64::from(rect.x.saturating_sub(output_origin.0)) * output_scale,
+        f64::from(rect.y.saturating_sub(output_origin.1)) * output_scale,
+    );
+    let physical_size = (
+        (f64::from(rect.width) * output_scale).round().clamp(1.0, 16384.0) as i32,
+        (f64::from(rect.height) * output_scale).round().clamp(1.0, 16384.0) as i32,
+    );
+    let logical_location = (
+        physical_location.0 / output_scale,
+        physical_location.1 / output_scale,
+    );
+    let logical_size: Size<i32, smithay::utils::Logical> = (
+        (f64::from(physical_size.0) / output_scale).round() as i32,
+        (f64::from(physical_size.1) / output_scale).round() as i32,
+    )
+        .into();
+    elements.push(TextureRenderElement::from_texture_buffer(
+        logical_location,
+        texture,
+        Some(alpha.clamp(0.0, 1.0)),
+        None,
+        Some(logical_size),
+        Kind::Unspecified,
+    ));
 }
 
 fn push_surface_rect(
@@ -245,45 +283,16 @@ impl GlesDragPreviewCache {
             return Ok(Vec::new());
         }
         self.ensure_texture(renderer, scene.context_menu_theme())?;
-        let texture = self.texture.as_ref().expect("texture was prepared");
         let reduced_motion = scene.reduced_motion();
+        let reduced_transparency = scene.reduced_transparency();
+        self.ensure_surface_texture(renderer, scene.context_menu_theme(), reduced_transparency)?;
+        let texture = self.texture.as_ref().expect("texture was prepared");
+        let surface_texture = self
+            .surface_texture
+            .as_ref()
+            .expect("surface texture was prepared");
         let opacity = preview.opacity(std::time::Instant::now(), reduced_motion);
         let mut elements = Vec::with_capacity(96);
-
-        let mut append_rect = |rect: TileRect, alpha: f32| {
-            if rect.width <= 0 || rect.height <= 0 {
-                return;
-            }
-            let physical_location = (
-                f64::from(rect.x.saturating_sub(output_origin.0)) * output_scale,
-                f64::from(rect.y.saturating_sub(output_origin.1)) * output_scale,
-            );
-            let physical_size = (
-                (f64::from(rect.width) * output_scale)
-                    .round()
-                    .clamp(1.0, 16384.0) as i32,
-                (f64::from(rect.height) * output_scale)
-                    .round()
-                    .clamp(1.0, 16384.0) as i32,
-            );
-            let logical_location = (
-                physical_location.0 / output_scale,
-                physical_location.1 / output_scale,
-            );
-            let logical_size: Size<i32, smithay::utils::Logical> = (
-                (f64::from(physical_size.0) / output_scale).round() as i32,
-                (f64::from(physical_size.1) / output_scale).round() as i32,
-            )
-                .into();
-            elements.push(TextureRenderElement::from_texture_buffer(
-                logical_location,
-                texture,
-                Some(alpha.clamp(0.0, 1.0)),
-                None,
-                Some(logical_size),
-                Kind::Unspecified,
-            ));
-        };
 
         // The primary destination is the decision anchor: give it a
         // stronger Fluent-blue surface, while secondary zones stay quieter.
@@ -300,11 +309,11 @@ impl GlesDragPreviewCache {
                 )
             {
                 for segment in rounded_outline_segments(halo, 22, 2) {
-                    append_rect(segment, opacity * 0.24);
+                    push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, opacity * 0.24);
                 }
             }
             for segment in rounded_fill_segments(rect, 18) {
-                append_rect(segment, opacity * if is_primary { 0.78 } else { 0.42 });
+                push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, opacity * if is_primary { 0.78 } else { 0.42 });
             }
             let bright = if is_primary {
                 (opacity + 0.38).min(0.92)
@@ -312,16 +321,10 @@ impl GlesDragPreviewCache {
                 (opacity + 0.18).min(0.58)
             };
             for segment in rounded_outline_segments(rect, 18, if is_primary { 3 } else { 2 }) {
-                append_rect(segment, bright);
+                push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, bright);
             }
         }
 
-        let reduced_transparency = scene.reduced_transparency();
-        self.ensure_surface_texture(renderer, scene.context_menu_theme(), reduced_transparency)?;
-        let surface_texture = self
-            .surface_texture
-            .as_ref()
-            .expect("surface texture was prepared");
         // Snap Bar cards share the drag-preview material and output transform.
         // Their entrance has its own full-range opacity: the compact edge-snap
         // preview intentionally uses a much lower steady-state alpha.
@@ -367,7 +370,7 @@ impl GlesDragPreviewCache {
                 );
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
-                append_rect(segment, bar_opacity * 0.52);
+                push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, bar_opacity * 0.52);
             }
 
             for card in bar.cards {
@@ -434,7 +437,7 @@ impl GlesDragPreviewCache {
                             }
                         }
                         for segment in rounded_fill_segments(zone, 3) {
-                            append_rect(segment, bar_opacity * if active { 0.96 } else { 0.76 });
+                            push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, bar_opacity * if active { 0.96 } else { 0.76 });
                         }
                         // The upper hairline catches light like a Fluent card;
                         // the full outline remains subtle in inactive layouts.
@@ -444,10 +447,10 @@ impl GlesDragPreviewCache {
                             zone.width.saturating_sub(2),
                             1,
                         ) {
-                            append_rect(highlight, bar_opacity * if active { 0.92 } else { 0.62 });
+                            push_preview_rect(&mut elements, texture, highlight, output_origin, output_scale, bar_opacity * if active { 0.92 } else { 0.62 });
                         }
                         for edge in rounded_outline_segments(zone, 3, 1) {
-                            append_rect(edge, bar_opacity * if active { 0.90 } else { 0.48 });
+                            push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, bar_opacity * if active { 0.90 } else { 0.48 });
                         }
                     }
                 }
@@ -456,7 +459,7 @@ impl GlesDragPreviewCache {
                 let selected_edge = 0.68 + 0.32 * selection_progress;
                 let edge_alpha = bar_opacity * if active { selected_edge } else { 0.58 };
                 for segment in rounded_outline_segments(card.rect, 12, border) {
-                    append_rect(segment, edge_alpha);
+                    push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, edge_alpha);
                 }
             }
         }
@@ -537,13 +540,13 @@ impl GlesDragPreviewCache {
                 // A soft outer lift separates the focused window from busy
                 // desktop content; the inner edge below remains crisp.
                 for edge in rounded_outline_segments(halo, 18, 2) {
-                    append_rect(edge, 0.24);
+                    push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, 0.24);
                 }
             }
             let border = if selected { 5 } else { 2 };
             let alpha = if selected { 0.98 } else { 0.48 };
             for edge in rounded_outline_segments(*bounds, 14, border) {
-                append_rect(edge, alpha);
+                push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, alpha);
             }
         }
 
@@ -558,11 +561,11 @@ impl GlesDragPreviewCache {
             zone.height.saturating_add(10),
         ) {
             for edge in rounded_outline_segments(halo, 23, 2) {
-                append_rect(edge, 0.22);
+                push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, 0.22);
             }
         }
         for edge in rounded_outline_segments(zone, 18, 5) {
-            append_rect(edge, 1.0);
+            push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, 1.0);
         }
 
         Ok(elements)
