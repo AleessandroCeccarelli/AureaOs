@@ -436,3 +436,41 @@ This specification remains the design authority; this section records source pro
 The specification above remains the intended product behavior, not a blanket claim of implementation. During the December 7–8 Lenovo session, the desktop was visible without reported flicker; the Launcher opened from the keyboard (A and Super), and the contextual menu appeared but its entries did not perform their actions. The user also reported incorrect single-tap touchpad behavior, a Launcher visual design that needs redesign, and a Dock that does not yet match the approved concept. Tiling was not yet exercised by dragging a real application window to the top edge.
 
 These observations define the next interaction-completion work. Update each implementation-status bullet only when the corresponding code path is integrated; mark hardware verification separately from source implementation. In particular, do not treat a visible panel or hit-test region as proof that its menu actions work.
+
+
+## AureaOS material and blur policy
+
+AureaOS uses translucent materials deliberately, not as a global decoration.
+The canonical token file is the only source for blur radius, saturation, fill,
+highlight, border and fallback values. The compositor must resolve these
+through Human Interfaces and pass the resulting recipe through the shared
+appearance/window-style contract.
+
+Use restrained backdrop blur where it improves separation between a floating
+surface and changing content behind it:
+- Launcher, Dock, Quick Settings and notification surfaces: visible glass
+  treatment with a soft backdrop blur and controlled saturation.
+- Snap Bar, context menus and compact transient panels: lighter, tighter blur
+  so the underlying desktop remains recognizable.
+- Ordinary application content: no automatic blur. Window chrome may use the
+  shared Mica surface, but must not blur the application's document area.
+- Dialogs: stronger material separation and elevation, without excessive
+  opacity or a foggy white overlay.
+
+Blur is an optional rendering effect, not a correctness dependency. The GLES2
+baseline must provide a coherent opaque/translucent token fallback when
+backdrop capture is unavailable, the user enables reduced transparency, or
+the frame budget is constrained. Reduced transparency disables backdrop
+sampling; it does not remove borders, focus indicators, or readable contrast.
+
+The renderer must sample only the already-composited backdrop region needed by
+the surface, use bounded downsampled intermediates and reusable blur passes,
+and invalidate them only when intersecting backdrop damage or material state
+changes. Never allocate a full-resolution blur target for every panel on every
+frame. Prefer a small number of shared passes and reduce blur radius/quality
+before affecting input dispatch, frame pacing or KMS responsiveness.
+
+The window-style API now carries the canonical Mica blur radius and saturation
+hints. This is policy propagation only: actual backdrop sampling, downsampled
+GLES blur passes and damage-aware cache invalidation remain implementation work
+and must not be reported as complete until rendered and physically validated.
