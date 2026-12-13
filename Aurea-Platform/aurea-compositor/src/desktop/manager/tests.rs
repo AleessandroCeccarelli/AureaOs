@@ -5,7 +5,6 @@
 
 //! Desktop-manager behavior tests.
 
-use super::*;
 use super::{DesktopBackground, DesktopManager, DesktopTheme};
 
 #[test]
