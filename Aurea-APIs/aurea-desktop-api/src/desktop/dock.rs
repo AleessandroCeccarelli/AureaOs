@@ -71,7 +71,7 @@ impl DockPresentation {
     /// neither side may maintain a separate pixel offset for the same control.
     pub fn terminal_icon_rect(self) -> DockPresentationRect {
         const LEFT_INSET: f32 = 112.0;
-        const ICON_SIZE: f32 = 30.0;
+        const ICON_SIZE: f32 = 26.0;
         DockPresentationRect {
             x: LEFT_INSET,
             y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
@@ -117,7 +117,8 @@ mod tests {
         assert_eq!(wide.surface.width, 1920.0);
         assert_eq!(wide.surface.y, 1000.0);
         assert_eq!(wide.launcher_mark.y, 990.0);
-        assert_eq!(wide.launcher_mark.x + wide.launcher_mark.width / 2.0, 960.0);
+        assert_eq!(wide.launcher_mark.x, 18.0);
+        assert!(wide.launcher_mark.x + wide.launcher_mark.width < wide.terminal_icon_rect().x);
         assert_eq!(wide.surface.y - wide.launcher_mark.y, 10.0);
         assert_eq!(
             wide.launcher_mark.y + wide.launcher_mark.height
@@ -184,9 +185,9 @@ mod tests {
         let dock = presentation();
         let icon = dock.terminal_icon_rect();
         assert_eq!(icon.x, 112.0);
-        assert_eq!(icon.width, 30.0);
-        assert_eq!(icon.height, 30.0);
-        assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 30.0) / 2.0);
+        assert_eq!(icon.width, 26.0);
+        assert_eq!(icon.height, 26.0);
+        assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 26.0) / 2.0);
         assert!(dock.surface.contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0)));
         assert!(dock.is_valid((1920.0, 1080.0)));
     }
@@ -255,7 +256,10 @@ impl DockPresentationStyle {
 
         let surface_y = height - self.bottom_inset - self.surface_height;
         let mark_y = surface_y - self.launcher_mark_overhang;
-        let mark_x = (width - self.launcher_mark_size) / 2.0;
+        // The launcher mark is a fixed left anchor. Quick Launch begins at
+        // x=112 logical px, leaving a small optical gap after the mark.
+        const LAUNCHER_LEFT_INSET: f32 = 18.0;
+        let mark_x = LAUNCHER_LEFT_INSET;
         if mark_x < 0.0 {
             return None;
         }
