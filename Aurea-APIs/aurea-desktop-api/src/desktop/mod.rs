@@ -7,6 +7,7 @@
 
 mod context_menu;
 mod dock;
+pub mod dock_windows;
 mod item;
 mod layout;
 mod manager;
@@ -20,6 +21,7 @@ mod window_preview_layout;
 pub use context_menu::{
     DesktopContextMenuItem, DesktopContextMenuLayout, DesktopContextMenuRegion,
 };
+pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use dock::{
     DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode,
     DockPresentationRect, DockPresentationStyle, LauncherPresentation,
