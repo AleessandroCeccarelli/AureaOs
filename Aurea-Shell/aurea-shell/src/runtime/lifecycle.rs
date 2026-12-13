@@ -26,6 +26,17 @@ impl ShellRuntime {
         self.run_event_loop_with_interactions(receiver, interactions)
     }
 
+    /// Runs the Shell with the canonical session accessibility provider connected.
+    pub fn run_event_loop_with_accessibility(
+        &mut self,
+        receiver: Receiver<ShellEvent>,
+        interactions: DesktopInteractionReceiver,
+        accessibility: &dyn aurea_desktop_api::accessibility::AccessibilityProvider,
+    ) -> Result<(), ShellError> {
+        self.connect_accessibility_provider(accessibility);
+        self.run_event_loop_with_interactions(receiver, interactions)
+    }
+
     /// Runs the shell loop while also receiving compositor-originated actions.
     pub fn run_event_loop_with_interactions(
         &mut self,
