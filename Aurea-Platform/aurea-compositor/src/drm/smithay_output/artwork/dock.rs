@@ -267,6 +267,14 @@ impl SmithayDrmOutput {
             .collect::<Vec<_>>();
         let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
         if snapshots.is_empty() {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:dock-preview-window", &[]);
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:dock-preview-panel", &[]);
+            self.desktop_artwork_snapshots.retain(|key, _| {
+                key.asset_id != "system:dock-preview-window"
+                    && key.asset_id != "system:dock-preview-panel"
+            });
             return Ok(());
         }
 
