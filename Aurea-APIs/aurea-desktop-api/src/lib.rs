@@ -33,9 +33,9 @@ pub mod security;
 pub mod text_services;
 pub mod tiling;
 pub mod time;
+pub mod window_chrome;
 pub mod window_management;
 pub mod windows;
-pub mod window_chrome;
 
 use std::io;
 use std::sync::{
