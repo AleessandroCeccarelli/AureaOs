@@ -68,8 +68,10 @@ xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.
 [[ -s "$TEMP/squashfs.img" ]] || fail "LiveOS/squashfs.img is empty"
 mkdir "$TEMP/rootfs"
 unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
-    usr/lib/os-release usr/bin/aurea-desktop usr/libexec/aureaos/aurea-live-session \
-    usr/bin/aurea-diagnose usr/lib/systemd/system/aurea-desktop.service \
+    usr/lib/os-release usr/bin/aurea-desktop usr/bin/aurea-terminal \
+    usr/bin/aurea-diagnose usr/libexec/aureaos/aurea-live-session \
+    usr/share/applications/org.aureaos.Terminal.desktop \
+    usr/lib/systemd/system/aurea-desktop.service \
     etc/pam.d/aurea-desktop etc/os-release etc/systemd/system/multi-user.target.wants/aurea-desktop.service \
     etc/systemd/system/getty@tty1.service \
     etc/systemd/system/getty@tty2.service.d/override.conf \
@@ -282,6 +284,7 @@ grep -Fq 'Theme=aureaos' "$TEMP/rootfs/etc/plymouth/plymouthd.conf" || fail "Ply
 [[ -s "$TEMP/rootfs/usr/share/plymouth/themes/aureaos/aureaos.plymouth" ]] || fail "AureaOS Plymouth theme descriptor is missing from SquashFS"
 [[ -s "$TEMP/rootfs/usr/share/plymouth/themes/aureaos/aureaos.script" ]] || fail "AureaOS Plymouth theme script is missing from SquashFS"
 [[ -x "$TEMP/rootfs/usr/bin/aurea-desktop" ]] || fail "AureaOS desktop binary is missing"
+[[ -x "$TEMP/rootfs/usr/bin/aurea-diagnose" ]] || fail "AureaOS diagnostic collector is missing"
 [[ -x "$TEMP/rootfs/usr/bin/aurea-terminal" ]] || fail "Aurea Terminal Wayland executable is missing"
 TERMINAL_DESKTOP="$TEMP/rootfs/usr/share/applications/org.aureaos.Terminal.desktop"
 [[ -s "$TERMINAL_DESKTOP" ]] || fail "Aurea Terminal desktop entry is missing"
