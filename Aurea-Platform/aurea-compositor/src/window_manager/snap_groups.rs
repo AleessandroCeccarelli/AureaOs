@@ -76,6 +76,44 @@ impl WindowManager {
         true
     }
 
+    /// Restores every member of a recoverable Snap group to its saved
+    /// destination. The operation is accepted only in the group's workspace
+    /// and only while every member remains mapped and alive.
+    pub fn restore_snap_group(&mut self, id: u64) -> bool {
+        self.remove_dead_toplevels();
+        let Some(group) = self.snap_groups.iter().find(|group| group.id == id).cloned() else {
+            return false;
+        };
+        if group.workspace != self.active_workspace
+            || group.members.len() < 2
+            || group.members.iter().any(|(surface, bounds)| {
+                bounds.width <= 0
+                    || bounds.height <= 0
+                    || !self.toplevels.iter().any(|window| {
+                        window.surface.alive()
+                            && window.mapped
+                            && window.workspace == group.workspace
+                            && window.surface.wl_surface() == surface
+                    })
+            })
+        {
+            return false;
+        }
+
+        for (surface, bounds) in &group.members {
+            if !self.set_toplevel_floating(surface, false)
+                || !self.set_toplevel_geometry(
+                    surface,
+                    (bounds.x, bounds.y),
+                    (bounds.width, bounds.height),
+                )
+            {
+                return false;
+            }
+        }
+        true
+    }
+
     /// Refreshes the saved destination after a member is explicitly resized
     /// or moved by a compositor-owned placement operation.
     pub fn update_snap_group_member(
