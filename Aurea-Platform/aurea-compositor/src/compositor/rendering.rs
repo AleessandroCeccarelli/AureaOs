@@ -191,6 +191,14 @@ impl AureaCompositor {
                         };
                     }
                 }
+                if let Some(shadow) = resolve_shadow(ElevationRole::Soft, scheme) {
+                    style.floating_shadow = WindowShadowStyle {
+                        elevation: WindowElevation::Floating,
+                        blur_radius: shadow.blur_radius,
+                        offset_y: shadow.offset_y,
+                        opacity: f32::from(shadow.color.alpha) / 255.0,
+                    };
+                }
                 if let Some(shadow) = resolve_shadow(ElevationRole::Strong, scheme) {
                     style.dialog_shadow = WindowShadowStyle {
                         elevation: WindowElevation::Dialog,
