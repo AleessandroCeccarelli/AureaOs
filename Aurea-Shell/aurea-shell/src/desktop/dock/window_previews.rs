@@ -115,9 +115,8 @@ impl WindowPreviewPanelLayout {
         let columns = columns.min(window_count);
         let rows = window_count.div_ceil(columns);
         let visible_columns = columns as f32;
-        let panel_width = OUTER_PADDING * 2.0
-            + visible_columns * card_width
-            + (visible_columns - 1.0) * GAP;
+        let panel_width =
+            OUTER_PADDING * 2.0 + visible_columns * card_width + (visible_columns - 1.0) * GAP;
         let panel_height = OUTER_PADDING * 2.0
             + HEADER_HEIGHT
             + rows as f32 * CARD_HEIGHT
@@ -303,8 +302,7 @@ mod tests {
     #[test]
     fn preview_panel_is_omitted_when_output_is_too_narrow() {
         assert!(
-            super::WindowPreviewPanelLayout::for_group((140.0, 720.0), 650.0, 70.0, 1)
-                .is_none()
+            super::WindowPreviewPanelLayout::for_group((140.0, 720.0), 650.0, 70.0, 1).is_none()
         );
     }
 
