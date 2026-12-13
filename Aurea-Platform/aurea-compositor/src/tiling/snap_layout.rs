@@ -23,8 +23,7 @@ pub fn snap_layout_panel_rect(output_width: i32, output_height: i32) -> Option<s
     let panel_width = output_width
         .saturating_mul(SNAP_LAYOUT_PANEL_WIDTH_RATIO)
         .saturating_div(100)
-        .min(1100)
-        .max(1);
+        .clamp(1, 1100);
     let panel_height = panel_width
         .saturating_mul(SNAP_LAYOUT_PANEL_HEIGHT_RATIO)
         .saturating_div(SNAP_LAYOUT_PANEL_WIDTH_RATIO)
