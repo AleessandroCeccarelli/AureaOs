@@ -53,6 +53,7 @@ pub(super) fn build(
     #[cfg(feature = "drm")] drm_device: Option<DrmDevice>,
     display_color: DisplayColorController,
     dock_presentation: DockPresentationController,
+    dock_windows: aurea_desktop_api::desktop::DockWindowsController,
     desktop_interactions: DesktopInteractionSender,
     touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
@@ -69,6 +70,7 @@ pub(super) fn build(
         &display_handle,
         desktop_interactions,
         dock_presentation,
+        dock_windows,
         tiling_settings,
         clipboard,
     );
