@@ -38,6 +38,25 @@ impl ShellRuntime {
                 self.desktop.settings.open();
                 self.desktop.panels.show(DesktopPanel::SystemSettings);
             }
+            DesktopInteraction::OpenSettingsSection { section } => {
+                let category = match section {
+                    aurea_desktop_api::desktop_interaction::SettingsSection::General => crate::desktop::SettingsCategory::General,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::Appearance => crate::desktop::SettingsCategory::Appearance,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::DisplayVideo => crate::desktop::SettingsCategory::DisplayVideo,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::Network => crate::desktop::SettingsCategory::Network,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices => crate::desktop::SettingsCategory::BluetoothDevices,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::Sound => crate::desktop::SettingsCategory::Sound,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::Power => crate::desktop::SettingsCategory::Power,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::KeyboardMouseTouchpad => crate::desktop::SettingsCategory::KeyboardMouseTouchpad,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::WindowManagement => crate::desktop::SettingsCategory::WindowManagement,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity => crate::desktop::SettingsCategory::PrivacySecurity,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::Accessibility => crate::desktop::SettingsCategory::Accessibility,
+                    aurea_desktop_api::desktop_interaction::SettingsSection::About => crate::desktop::SettingsCategory::About,
+                };
+                self.desktop.launcher.close();
+                self.desktop.settings.open_category(category);
+                self.desktop.panels.show(DesktopPanel::SystemSettings);
+            }
             DesktopInteraction::DismissActivePanel => {
                 self.desktop.panels.close();
             }
