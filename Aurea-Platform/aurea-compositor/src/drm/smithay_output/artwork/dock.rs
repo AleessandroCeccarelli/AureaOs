@@ -6,7 +6,7 @@
 //! Dock-specific GLES artwork presentation.
 
 use aurea_desktop_api::appearance::ColorScheme;
-use aurea_human_interfaces::{ElevationRole, resolve_shadow};
+use aurea_human_interfaces::{ElevationRole, SymbolName, SymbolVariant, resolve_shadow};
 
 use super::*;
 
@@ -340,6 +340,87 @@ impl SmithayDrmOutput {
                 ) {
                     elements.insert(0, element.into());
                 }
+            }
+        }
+
+        // The fixed System Area is anchored to the right reservation, never
+        // positioned from the running-app collection. Its glyphs are selected
+        // exclusively from the Shell-published immutable service snapshot.
+        let system_status = scene.dock_system_status();
+        let audio_symbol = if system_status.audio.muted {
+            SymbolName::AudioVolumeMute
+        } else {
+            SymbolName::AudioVolume
+        };
+        let network_symbol = match system_status.network {
+            aurea_desktop_api::desktop::DockNetworkState::Wireless { .. } => {
+                SymbolName::NetworkWireless
+            }
+            _ => SymbolName::NetworkCheck,
+        };
+        let bluetooth_symbol = match system_status.bluetooth.activity {
+            aurea_desktop_api::desktop::DockBluetoothActivity::Discovering
+            | aurea_desktop_api::desktop::DockBluetoothActivity::Pairing => {
+                SymbolName::BluetoothSearching
+            }
+            aurea_desktop_api::desktop::DockBluetoothActivity::Idle => SymbolName::Bluetooth,
+        };
+        let system_icons = [
+            (audio_symbol, 20.0_f32, 1.0_f32),
+            (
+                network_symbol,
+                66.0,
+                if matches!(
+                    system_status.network,
+                    aurea_desktop_api::desktop::DockNetworkState::Unavailable
+                        | aurea_desktop_api::desktop::DockNetworkState::Disconnected
+                        | aurea_desktop_api::desktop::DockNetworkState::WirelessDisabled
+                        | aurea_desktop_api::desktop::DockNetworkState::WirelessDisconnected
+                        | aurea_desktop_api::desktop::DockNetworkState::EthernetDisconnected
+                ) { 0.58 } else { 1.0 },
+            ),
+            (
+                bluetooth_symbol,
+                112.0,
+                if system_status.bluetooth.available && system_status.bluetooth.enabled {
+                    1.0
+                } else {
+                    0.58
+                },
+            ),
+            (SymbolName::Clock, 166.0, 1.0),
+        ];
+        for (symbol, slot_offset, status_alpha) in system_icons {
+            let descriptor = fluent_symbol_asset(
+                symbol,
+                SymbolVariant::Regular,
+                scene.context_menu_theme(),
+                scale,
+            );
+            let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&descriptor.key)
+                .and_then(Option::as_ref)
+                .cloned()
+            else {
+                continue;
+            };
+            self.desktop_artwork_cache
+                .prepare(renderer, descriptor.key, snapshot)
+                .map_err(|error| format!("Dock System Area symbol upload failed: {error}"))?;
+            let icon_size = (20.0 * scale).round() as i32;
+            let icon_x = (dock.surface.x + dock.surface.width - 260.0 + slot_offset) * scale as f32;
+            let icon_y = (dock.surface.y + (dock.surface.height - 20.0) / 2.0 + offset_y)
+                * scale as f32;
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                &descriptor.key,
+                (f64::from(icon_x), f64::from(icon_y)),
+                (icon_size, icon_size),
+                scale,
+                motion_alpha * status_alpha,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
             }
         }
 
