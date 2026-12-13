@@ -230,8 +230,9 @@ impl SmithayDrmOutput {
         let icon_size = 30.0_f64 * scale;
         let icon_gap = 18.0_f64 * scale;
         let first_icon_x = 112.0_f64 * scale;
-        let icon_y = (f64::from(dock.surface.y) + (f64::from(dock.surface.height) - 30.0) / 2.0
-            + offset_y) * scale;
+        let icon_y =
+            (f64::from(dock.surface.y) + (f64::from(dock.surface.height) - 30.0) / 2.0 + offset_y)
+                * scale;
         for (index, symbol) in quick_launch_symbols.into_iter().enumerate() {
             let descriptor = fluent_symbol_asset(
                 symbol,
