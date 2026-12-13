@@ -190,6 +190,77 @@ mod tests {
     }
 
     #[test]
+    fn resolves_semantic_fluent_symbols_to_generated_assets() {
+        use aurea_human_interfaces::{SymbolName, SymbolVariant};
+
+        let cases = [
+            (
+                SymbolName::FolderOpen,
+                SymbolVariant::Regular,
+                DesktopTheme::Light,
+                1.0,
+                24,
+                "ic_fluent_folder_open_24_regular-light-24.rgba",
+                1,
+            ),
+            (
+                SymbolName::FolderOpen,
+                SymbolVariant::Filled,
+                DesktopTheme::Dark,
+                1.5,
+                36,
+                "ic_fluent_folder_open_24_filled-dark-36.rgba",
+                2,
+            ),
+            (
+                SymbolName::WindowClose,
+                SymbolVariant::Regular,
+                DesktopTheme::Dark,
+                2.0,
+                48,
+                "ic_fluent_dismiss_24_regular-dark-48.rgba",
+                2,
+            ),
+            (
+                SymbolName::Settings,
+                SymbolVariant::Filled,
+                DesktopTheme::Light,
+                3.0,
+                72,
+                "ic_fluent_settings_24_filled-light-72.rgba",
+                1,
+            ),
+        ];
+
+        for (symbol, variant, theme, scale, pixels, filename, revision) in cases {
+            let asset = super::fluent_symbol_asset(symbol, variant, theme, scale);
+            assert_eq!(asset.key.asset_id, symbol.source(variant).source_path);
+            assert_eq!(asset.key.revision, revision);
+            assert_eq!(asset.key.pixel_size, pixels);
+            assert_eq!(
+                asset.relative_path,
+                format!("symbols/generated/fluent-ui/{filename}")
+            );
+        }
+    }
+
+    #[test]
+    fn fluent_symbol_density_falls_back_to_one_x_for_invalid_scale() {
+        use aurea_human_interfaces::{SymbolName, SymbolVariant};
+
+        for scale in [f64::NAN, f64::INFINITY, 0.0, -1.0] {
+            let asset = super::fluent_symbol_asset(
+                SymbolName::Folder,
+                SymbolVariant::Regular,
+                DesktopTheme::Light,
+                scale,
+            );
+            assert_eq!(asset.key.pixel_size, 24);
+            assert!(asset.relative_path.ends_with("ic_fluent_folder_24_regular-light-24.rgba"));
+        }
+    }
+
+    #[test]
     fn launcher_power_controls_resolve_theme_and_output_density() {
         let cases = [
             (
