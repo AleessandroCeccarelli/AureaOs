@@ -75,6 +75,7 @@ pub struct ShellRuntime {
     pointer_settings: PointerSettingsController,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
+    dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     dock_windows: Option<aurea_desktop_api::desktop::DockWindowsController>,
     dock_previews: Option<aurea_desktop_api::desktop::DockPreviewController>,
     tiling_settings: TilingSettingsController,
@@ -104,6 +105,89 @@ pub struct ShellRuntime {
 }
 
 impl ShellRuntime {
+    /// Attaches the shared Shell-to-compositor System Area status channel.
+    pub fn attach_dock_system_status_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop::DockSystemStatusController,
+    ) {
+        self.dock_system_status = Some(controller);
+        self.publish_dock_system_status();
+    }
+
+    /// Publishes the current Shell status as a technology-independent API snapshot.
+    ///
+    /// Hardware state remains owned by system services; this method only maps
+    /// the already-received Shell model into the compositor presentation contract.
+    pub fn publish_dock_system_status(&self) -> bool {
+        use aurea_desktop_api::desktop::{
+            DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot,
+            DockEthernetSpeed, DockNetworkState, DockServiceKind, DockServiceSnapshot,
+            DockSystemStatusSnapshot,
+        };
+
+        let Some(controller) = self.dock_system_status.as_ref() else {
+            return false;
+        };
+        let status = &self.desktop.system_status;
+        let network = match status.network() {
+            crate::desktop::NetworkStatus::Unavailable => DockNetworkState::Unavailable,
+            crate::desktop::NetworkStatus::Disconnected => DockNetworkState::Disconnected,
+            crate::desktop::NetworkStatus::WirelessDisabled => DockNetworkState::WirelessDisabled,
+            crate::desktop::NetworkStatus::WirelessDisconnected => DockNetworkState::WirelessDisconnected,
+            crate::desktop::NetworkStatus::EthernetDisconnected => DockNetworkState::EthernetDisconnected,
+            crate::desktop::NetworkStatus::Wireless { signal_percent } => {
+                DockNetworkState::Wireless { signal_percent }
+            }
+            crate::desktop::NetworkStatus::Ethernet { speed } => DockNetworkState::Ethernet {
+                speed: speed.map(|speed| match speed {
+                    crate::desktop::EthernetLinkSpeed::Mbps10 => DockEthernetSpeed::Mbps10,
+                    crate::desktop::EthernetLinkSpeed::Mbps100 => DockEthernetSpeed::Mbps100,
+                    crate::desktop::EthernetLinkSpeed::Mbps1000 => DockEthernetSpeed::Mbps1000,
+                    crate::desktop::EthernetLinkSpeed::Gbps2_5 => DockEthernetSpeed::Gbps2_5,
+                    crate::desktop::EthernetLinkSpeed::Gbps10 => DockEthernetSpeed::Gbps10,
+                }),
+            },
+            crate::desktop::NetworkStatus::Wired => DockNetworkState::Ethernet { speed: None },
+        };
+        let bluetooth = status.bluetooth();
+        let activity = match status.bluetooth_activity() {
+            crate::desktop::BluetoothActivity::Idle => DockBluetoothActivity::Idle,
+            crate::desktop::BluetoothActivity::Discovering => DockBluetoothActivity::Discovering,
+            crate::desktop::BluetoothActivity::Pairing => DockBluetoothActivity::Pairing,
+        };
+        let audio = status.audio();
+        let additional_services = status
+            .additional_services()
+            .iter()
+            .map(|service| DockServiceSnapshot {
+                id: service.id.clone(),
+                name: service.name.clone(),
+                kind: match service.kind {
+                    crate::desktop::SystemServiceKind::Usb => DockServiceKind::Usb,
+                    crate::desktop::SystemServiceKind::Printer => DockServiceKind::Printer,
+                    crate::desktop::SystemServiceKind::RemovableStorage => DockServiceKind::RemovableStorage,
+                    crate::desktop::SystemServiceKind::Other => DockServiceKind::Other,
+                },
+            })
+            .collect();
+        controller.publish(DockSystemStatusSnapshot {
+            clock_text: status.clock_text().map(str::to_owned),
+            audio: DockAudioSnapshot {
+                muted: audio.muted,
+                volume_percent: audio.volume_percent,
+                output_name: audio.output_name.clone(),
+            },
+            network,
+            bluetooth: DockBluetoothSnapshot {
+                available: bluetooth.available,
+                enabled: bluetooth.enabled,
+                connected_devices: bluetooth.connected_devices,
+                activity,
+            },
+            additional_services,
+        })
+    }
+
     /// Attaches the compositor-owned running-window snapshot shared with the Dock.
     pub fn attach_dock_windows_controller(
         &mut self,
@@ -249,6 +333,7 @@ impl ShellRuntime {
             pointer_settings,
             desktop_pointer_behavior,
             dock_presentation,
+            dock_system_status: None,
             dock_windows: None,
             dock_previews: None,
             tiling_settings,
