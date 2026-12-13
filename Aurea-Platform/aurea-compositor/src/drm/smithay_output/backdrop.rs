@@ -25,9 +25,9 @@ impl SmithayDrmOutput {
         self.backdrop_manager.initialize_programs(renderer)
     }
 
-    /// Captures an explicitly prepared set of background layers into the
-    /// output-local sampleable texture. The caller must exclude the translucent
-    /// surface itself and every foreground element to prevent recursive blur.
+    /// Captures explicitly prepared background layers into the output-local
+    /// sampleable texture. The caller must exclude the translucent surface
+    /// itself and every foreground element to prevent recursive blur.
     ///
     /// The operation stays on the GLES owner thread and performs no CPU readback.
     pub fn capture_backdrop<E>(
