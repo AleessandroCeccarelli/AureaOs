@@ -631,7 +631,7 @@ impl SmithayDrmOutput {
                 let badge_key = DesktopIconTextureKey {
                     asset_id: "system:snap-group-badge",
                     revision: (member_count as u64) ^ theme_revision,
-                    pixel_size: 48,
+                    pixel_size: 64,
                 };
                 if !self.desktop_artwork_snapshots.contains_key(&badge_key) {
                     self.desktop_artwork_snapshots.insert(
@@ -649,14 +649,14 @@ impl SmithayDrmOutput {
                     .map_err(|error| format!("Snap group badge upload failed: {error}"))?;
                 retained_group_badges.push(badge_key);
                 let badge_location = (
-                    (f64::from(origin.x + bounds.width() as i32 - 56) * scale),
+                    (f64::from(origin.x + bounds.width() as i32 - 72) * scale),
                     (f64::from(origin.y + 8) * scale),
                 );
                 if let Some(element) = self.desktop_artwork_cache.render_element(
                     &badge_key,
                     badge_location,
                     (
-                        (48.0 * scale).round().max(1.0) as i32,
+                        (64.0 * scale).round().max(1.0) as i32,
                         (28.0 * scale).round().max(1.0) as i32,
                     ),
                     scale,
