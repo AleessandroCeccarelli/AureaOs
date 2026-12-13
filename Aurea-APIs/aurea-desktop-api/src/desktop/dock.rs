@@ -256,8 +256,8 @@ mod tests {
     #[test]
     fn running_application_overflow_scrolls_without_moving_fixed_zones() {
         let dock = presentation();
-        let first = dock.running_application_icon_rect(0, 40, 0.0).unwrap();
-        let after_scroll = dock.running_application_icon_rect(0, 40, 200.0).unwrap();
+        let first = dock.running_application_icon_rect(4, 40, 0.0).unwrap();
+        let after_scroll = dock.running_application_icon_rect(4, 40, 200.0).unwrap();
         assert_eq!(first.width, after_scroll.width);
         assert!(after_scroll.x < first.x);
         assert_eq!(dock.terminal_icon_rect().x, 112.0);
