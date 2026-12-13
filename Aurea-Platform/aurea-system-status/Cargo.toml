@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "aurea-system-status"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Modular AureaOS system status providers and Fedora platform adapters"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
