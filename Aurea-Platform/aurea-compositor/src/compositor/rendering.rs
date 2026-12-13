@@ -98,6 +98,12 @@ impl AureaCompositor {
         })
     }
 
+    /// Returns whether any managed window lifecycle transition needs another frame.
+    pub fn window_lifecycle_animation_active(&self) -> bool {
+        self.window_manager
+            .window_transitions_active(std::time::Instant::now())
+    }
+
     /// Returns whether the Dock transition still needs animation frames.
     pub fn dock_animation_active(&self) -> bool {
         self.dock_presentation
