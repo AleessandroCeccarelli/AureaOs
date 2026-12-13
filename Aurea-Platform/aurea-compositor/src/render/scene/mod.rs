@@ -29,7 +29,7 @@ use aurea_desktop_api::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, DockSystemStatusSnapshot, DockWindowSnapshot, LauncherPresentation,
     },
     desktop_interaction::{
-        DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation,
+        DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation, SettingsSection,
     },
 };
 
@@ -64,6 +64,7 @@ pub struct RenderScene<'a> {
     pub(super) launcher: LauncherPresentation,
     pub(super) context_menu: Option<DesktopContextMenuLayout>,
     pub(super) active_panel: Option<DesktopPanelKind>,
+    pub(super) settings_section: SettingsSection,
     pub(super) snap_layout_selected_index: usize,
     pub(super) emoji_picker_query: String,
     pub(super) emoji_picker_category: String,
