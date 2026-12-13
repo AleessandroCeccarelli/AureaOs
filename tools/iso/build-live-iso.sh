@@ -183,6 +183,13 @@ prepared_bootloader = prepared.find("./preferences/type/bootloader")
 if any(node is None for node in (profile_type, prepared_type, profile_bootloader, prepared_bootloader)):
     raise SystemExit("AureaOS ISO resume: GRUB bootloader element is missing")
 prepared_type.set("kernelcmdline", profile_type.get("kernelcmdline", ""))
+# Keep ISO primary-volume and publisher identity synchronized on RESUME too.
+for attribute in ("volid", "application_id", "publisher"):
+    value = profile_type.get(attribute)
+    if value is None:
+        prepared_type.attrib.pop(attribute, None)
+    else:
+        prepared_type.set(attribute, value)
 prepared_bootloader.attrib.clear()
 prepared_bootloader.attrib.update(profile_bootloader.attrib)
 directory = os.path.dirname(prepared_path)
