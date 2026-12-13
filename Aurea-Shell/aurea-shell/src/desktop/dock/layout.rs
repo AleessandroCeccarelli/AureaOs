@@ -39,7 +39,7 @@ impl DockLayout {
     /// The Dock is a single continuous bar spanning the complete output width.
     /// Its bottom inset lifts it from the display edge, so it floats on-screen
     /// instead of being attached to the physical bottom border. The Aurea mark
-    /// sits on the left and protrudes above and below the bar.
+    /// is centered horizontally and protrudes equally above and below the bar.
     /// Invalid or undersized output geometry is rejected rather than clipped.
     pub fn for_output(output_size: (f32, f32), appearance: DockAppearance) -> Option<Self> {
         let (width, height) = output_size;
@@ -68,7 +68,7 @@ impl DockLayout {
             return None;
         }
 
-        let status_available_width = (width - 2.0 * (mark_x + mark_size / 2.0) - 40.0).max(0.0);
+        let status_available_width = (width - mark_x - mark_size - 40.0).max(0.0);
         let status_width = 176.0_f32.min(status_available_width);
         let status_inset = 20.0_f32.min((width - status_width).max(0.0));
 
