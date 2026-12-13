@@ -5,5 +5,7 @@
 
 //! Window visibility sub-manager.
 
+use super::*;
+
 mod floating;
 mod minimize;
