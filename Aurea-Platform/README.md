@@ -34,7 +34,9 @@ The directory name describes an ownership boundary, not a promise that every low
 | `interaction.rs` | Gesture profile and interaction engine access. |
 | `output_membership.rs` | Surface/output membership reconciliation and cleanup. |
 
-`aurea-compositor/src/window_manager/` follows the same pattern: `mod.rs` owns the manager state and construction; `workspace.rs`, `tab_groups.rs`, `state.rs`, `tiling.rs`, `geometry.rs`, `lifecycle.rs` and `queries.rs` own focused operations. These remain modules of one manager, not independent services.
+`aurea-compositor/src/window_manager/` follows the same pattern: `mod.rs` owns the manager state and construction; focused modules cover geometry, lifecycle, motion, queries, snap groups, tiling and workspaces. `state/` separates visibility, floating, minimize, maximize and stacking operations; `tab_groups/` separates membership, hit testing and read-only queries. These remain modules of one manager, not independent services.
+
+The desktop appearance manager and pointing-device manager follow the same ownership rule. Their implementation facets live under `desktop/manager/` and `input/pointing/manager/`; tests and deterministic stress scenarios are colocated under each manager's `tests.rs` and `stress.rs` modules.
 
 Do not duplicate state across modules or introduce extra managers merely to shorten files. Keep one authoritative manager per domain and delegate narrowly scoped operations to its modules. Shared contracts stay in `Aurea-APIs/`; renderer and device integration stay behind their existing platform boundaries.
 
