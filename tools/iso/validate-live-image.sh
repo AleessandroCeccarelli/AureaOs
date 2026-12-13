@@ -87,6 +87,9 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/icons/AureaOS-Dark/cursors \
     usr/share/icons/hicolor/scalable/apps/org.aureaos.Terminal.svg \
     usr/share/icons/hicolor/256x256/apps/org.aureaos.Terminal.png \
+    usr/share/aureaos/human-interfaces/icons/applications/org.aureaos.Terminal/icon.toml \
+    usr/share/aureaos/human-interfaces/icons/applications/org.aureaos.Terminal/light.svg \
+    usr/share/aureaos/human-interfaces/icons/applications/org.aureaos.Terminal/dark.svg \
     usr/share/aureaos/human-interfaces/icons/generated/context-menu \
     usr/share/aureaos/human-interfaces/icons/generated/trash \
     usr/share/aureaos/human-interfaces/icons/generated/launcher \
@@ -182,6 +185,20 @@ if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
 if struct.unpack(">II", data[16:24]) != (256, 256):
     raise SystemExit("Aurea Terminal hicolor PNG fallback has invalid dimensions")
 PY
+
+# Verify that Human Interfaces receives the normalized AAIB application bundle,
+# including both approved appearance variants, independently of hicolor fallback.
+AAIB_TERMINAL_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/applications/org.aureaos.Terminal"
+for asset in icon.toml light.svg dark.svg; do
+    [[ -s "$AAIB_TERMINAL_ROOT/$asset" ]] || fail "Aurea Terminal AAIB asset is missing: $asset"
+done
+grep -Fq 'format = "aurea-icon"' "$AAIB_TERMINAL_ROOT/icon.toml" || fail "Aurea Terminal AAIB format marker is invalid"
+grep -Fq 'desktop_id = "org.aureaos.Terminal"' "$AAIB_TERMINAL_ROOT/icon.toml" || fail "Aurea Terminal AAIB Desktop Entry ID is invalid"
+grep -Fq 'light = "light.svg"' "$AAIB_TERMINAL_ROOT/icon.toml" || fail "Aurea Terminal AAIB Light variant is not normalized"
+grep -Fq 'dark = "dark.svg"' "$AAIB_TERMINAL_ROOT/icon.toml" || fail "Aurea Terminal AAIB Dark variant is not normalized"
+for variant in light.svg dark.svg; do
+    grep -Fq '<svg' "$AAIB_TERMINAL_ROOT/$variant" || fail "Aurea Terminal AAIB variant is not an SVG document: $variant"
+done
 
 # Verify all cursor theme indexes and representative native Xcursor roles.
 for theme in AureaOS-Light AureaOS-Dark; do
