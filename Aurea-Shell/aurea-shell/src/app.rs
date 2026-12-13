@@ -91,6 +91,12 @@ fn run_with_shutdown_handler(
     runtime.attach_dock_windows_controller(dock_windows.clone());
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
+    match aurea_system_status::NetworkManagerMonitor::start() {
+        Ok(monitor) => runtime.attach_network_monitor(monitor),
+        Err(error) => {
+            eprintln!("AureaOS: NetworkManager status monitor unavailable: {error}");
+        }
+    }
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
         Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
