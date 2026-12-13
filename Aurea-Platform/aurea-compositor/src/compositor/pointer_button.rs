@@ -489,7 +489,6 @@ impl AureaCompositor {
                             self.focus_surface(Some(surface));
                         }
                     }
-                }
             }
             let _ = self
                 .desktop_interactions
