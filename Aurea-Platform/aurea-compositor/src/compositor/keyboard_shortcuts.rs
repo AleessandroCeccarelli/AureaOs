@@ -146,6 +146,8 @@ impl AureaCompositor {
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
                 .is_ok(),
+        }
+    }
 
     /// Applies the keyboard-focused Snap Layout to the active window.
     /// The output under the current pointer is the interaction output, matching
@@ -201,7 +203,5 @@ impl AureaCompositor {
 
         let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
         self.request_all_output_frames();
-    }
-        }
     }
 }
