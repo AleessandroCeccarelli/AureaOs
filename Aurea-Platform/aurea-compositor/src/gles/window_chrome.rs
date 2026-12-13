@@ -150,21 +150,23 @@ impl GlesWindowChromeCache {
             );
         }
         if self.hover.is_none() {
-            let accent = resolve_color_token("--aurea-accent-soft", scheme)
-                .unwrap_or_else(|| match scheme {
-                    ColorScheme::Light => aurea_human_interfaces::RgbaColor {
-                        red: 0,
-                        green: 120,
-                        blue: 212,
-                        alpha: 31,
+            let accent =
+                resolve_color_token("--aurea-accent-soft", scheme).unwrap_or_else(
+                    || match scheme {
+                        ColorScheme::Light => aurea_human_interfaces::RgbaColor {
+                            red: 0,
+                            green: 120,
+                            blue: 212,
+                            alpha: 31,
+                        },
+                        ColorScheme::Dark => aurea_human_interfaces::RgbaColor {
+                            red: 96,
+                            green: 205,
+                            blue: 255,
+                            alpha: 36,
+                        },
                     },
-                    ColorScheme::Dark => aurea_human_interfaces::RgbaColor {
-                        red: 96,
-                        green: 205,
-                        blue: 255,
-                        alpha: 36,
-                    },
-                });
+                );
             self.hover = Some(
                 TextureBuffer::from_memory(
                     renderer,
