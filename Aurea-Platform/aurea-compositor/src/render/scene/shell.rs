@@ -117,6 +117,17 @@ impl<'a> RenderScene<'a> {
         pub fn active_panel(&self) -> Option<DesktopPanelKind> {
             self.active_panel
         }
+    
+        /// Adds the selected Settings page to this immutable frame snapshot.
+        pub fn with_settings_section(mut self, section: SettingsSection) -> Self {
+            self.settings_section = section;
+            self
+        }
+
+        /// Returns the selected Settings page captured for this frame.
+        pub fn settings_section(&self) -> SettingsSection {
+            self.settings_section
+        }
         /// Returns the context-menu geometry captured for this frame, if open.
         pub fn context_menu(&self) -> Option<&DesktopContextMenuLayout> {
             self.context_menu.as_ref()
