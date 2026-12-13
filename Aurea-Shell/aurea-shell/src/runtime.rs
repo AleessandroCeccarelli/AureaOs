@@ -75,6 +75,7 @@ pub struct ShellRuntime {
     pointer_settings: PointerSettingsController,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
+    dock_windows: Option<aurea_desktop_api::desktop::DockWindowsController>,
     tiling_settings: TilingSettingsController,
     reduced_motion: bool,
     reduced_transparency: bool,
@@ -102,6 +103,31 @@ pub struct ShellRuntime {
 }
 
 impl ShellRuntime {
+    /// Attaches the compositor-owned running-window snapshot shared with the Dock.
+    pub fn attach_dock_windows_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop::DockWindowsController,
+    ) {
+        self.dock_windows = Some(controller);
+    }
+
+    /// Refreshes Dock running-window records from the latest compositor snapshot.
+    pub fn sync_dock_windows(&mut self) -> bool {
+        let Some(controller) = self.dock_windows.as_ref() else {
+            return false;
+        };
+        let windows = controller.snapshot().into_iter().map(|window| {
+            crate::desktop::dock::running_apps::RunningApp {
+                window_id: window.window_id,
+                app_id: window.app_id,
+                title: window.title,
+                focused: window.focused,
+                minimized: window.minimized,
+            }
+        });
+        self.desktop.dock.sync_running_apps(windows)
+    }
+
     /// Creates a runtime that has not been started yet.
     pub fn new() -> Self {
         Self::with_display_color(DisplayColorController::new())
@@ -179,6 +205,7 @@ impl ShellRuntime {
             pointer_settings,
             desktop_pointer_behavior,
             dock_presentation,
+            dock_windows: None,
             tiling_settings,
             reduced_motion: false,
             reduced_transparency: false,
