@@ -9,8 +9,8 @@ mod dock;
 mod launcher;
 mod night_light;
 mod panels;
-mod system_settings;
 mod settings_registry;
+mod system_settings;
 mod trash;
 mod trash_artwork;
 mod workspace;
@@ -19,7 +19,7 @@ pub use dock::{
     AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockPreviewManager, DockRect, DockSection, DockState, DockWindowId,
     LauncherMark, NetworkStatus, QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings,
-    EthernetLinkSpeed, NetworkStatus, RunningApp, RunningAppGroup, RunningApps, SystemService,
+    EthernetLinkSpeed, RunningApp, RunningAppGroup, RunningApps, SystemService,
     SystemServiceGroups, SystemServiceKind, SystemStatus, WirelessSignalLevel, WindowPreviewGroupRequest,
     WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect,
     WindowPreviewRequest, WindowPreviews,
@@ -30,7 +30,9 @@ pub use night_light::{
 };
 pub use panels::{DesktopPanel, DesktopPanelState};
 pub use system_settings::{SettingsCategory, SystemSettings};
-pub use settings_registry::{SettingsModuleAvailability, SettingsModuleDescriptor, SettingsModuleRegistry};
+pub use settings_registry::{
+    SettingsModuleAvailability, SettingsModuleDescriptor, SettingsModuleRegistry,
+};
 pub use trash::TrashContentsState;
 pub use workspace::{WORKSPACE_COUNT, WorkspaceId, WorkspaceManager};
 
