@@ -297,7 +297,7 @@ impl SmithayDrmOutput {
             let indicator_width = if focused { 24_u32 } else { 10_u32 };
             let indicator_key = DesktopIconTextureKey {
                 asset_id: "system:dock-running-indicator",
-                revision: u64::from(focused),
+                revision: if focused { 1 } else { 0 },
                 pixel_size: 24,
             };
             if let std::collections::hash_map::Entry::Vacant(entry) =
