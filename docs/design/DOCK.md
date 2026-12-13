@@ -124,6 +124,14 @@ A technology-independent `DockSystemStatusSnapshot` and thread-safe `DockSystemS
 
 This completes the Shell → Desktop API → compositor scene data path, not the service or visual path. NetworkManager, PipeWire/WirePlumber, BlueZ and device-service adapters are not connected by this change. The Dock GLES artwork does not yet draw the right-side controls from this snapshot, and pointer hit-testing/panel actions remain outstanding. No build, tests, CI, ISO or hardware verification was run.
 
+
+
+### Implementation update — 13 December 2026 — first System Area glyph rendering
+
+The compositor Dock artwork now reads the status snapshot captured by `RenderScene` and draws four fixed right-anchored Fluent glyphs: Volume (speaker/mute), Network (wireless or generic wired/offline), Bluetooth (ordinary or searching/pairing), and Clock. Their positions are calculated from the right-side reservation and are independent of running-app count or center scrolling. Unavailable/disconnected network and unavailable/disabled Bluetooth are visually subdued rather than presented as active. The required Regular symbols are included in the existing static theme/density preload path.
+
+This is glyph-level rendering only. The clock text/date is not yet drawn; audio/network/Bluetooth panels, device overflow, pointer hit targets and live system-service adapters remain separate work. The snapshot path is connected, but the default state remains unavailable until services publish actual data. No build, tests, CI, ISO or physical visual validation was run.
+
 ## 8. Aurea Terminal: first pinned application
 
 Aurea Terminal is the first default Quick Launch entry and is launched through the Shell's application-launch action. Once it has a live window, it also appears independently in Running Applications with the larger icon and running-app interactions. Closing the terminal window removes only the running entry; the Quick Launch pin remains.
