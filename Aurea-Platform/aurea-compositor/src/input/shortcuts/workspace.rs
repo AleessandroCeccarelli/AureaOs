@@ -56,8 +56,12 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ToggleLauncher);
     }
 
+    // Manage the Snap group containing the focused window. These chords
+    // deliberately use the full modifier set and do not consume app shortcuts.
     if modifiers.logo && modifiers.ctrl && modifiers.shift && !modifiers.alt {
         return match keysym {
+            keysyms::KEY_g => Some(ShortcutAction::DissolveFocusedSnapGroup),
+            keysyms::KEY_r => Some(ShortcutAction::RestoreFocusedSnapGroup),
             keysyms::KEY_Left => Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace),
             keysyms::KEY_Right => Some(ShortcutAction::MoveActiveWindowToNextWorkspace),
             _ => None,
