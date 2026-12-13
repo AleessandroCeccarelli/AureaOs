@@ -53,7 +53,7 @@ The terminal is a normal Linux terminal first. It must not depend on ChatGPT, ne
 
 Aurea Diagnostics is a system-owned read-only inspection service with both graphical and CLI entry points. It reuses existing trusted system sources such as systemd, journal, kernel interfaces, udev, DRM inventory, Mesa/EGL/GLES package metadata and the existing Aurea desktop logs.
 
-The existing `tools/iso/scripts/aurea-diagnose` collector already gathers OS/kernel and boot state, failed units, Aurea desktop service and journal details, DRM devices and drivers, graphics runtime packages, kernel graphics/firmware messages, seat/logind status, SELinux denials and coredump indexes. It writes a report under `/var/log/aureaos/diagnostics`. This is a read-only collector, not a complete interactive terminal or a GUI diagnostics center.
+The existing `tools/iso/scripts/aurea-diagnose` collector gathers OS/kernel and boot state, failed units, Aurea desktop service and journal details, CPU, memory, block devices, PCI/USB inventory, network link/address state, rfkill, audio endpoints, libinput devices, installed firmware inventory, DRM devices and drivers, graphics runtime packages, kernel graphics/firmware messages, seat/logind status, SELinux denials and coredump indexes. It bounds the most relevant journal sections, redacts MAC addresses in network-link output and writes a timestamped report under `/var/log/aureaos/diagnostics`. The report remains a read-only diagnostic snapshot, not a complete interactive terminal or a GUI diagnostics center. It can contain machine, hardware and network configuration details; review it before sharing.
 
 The next design should split reusable collection logic from presentation and provide:
 
