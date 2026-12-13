@@ -454,9 +454,32 @@ for symbol in minimize maximize restore close; do
     done
 done
 
-# Publish the Aurea Terminal identity through the standard Freedesktop hicolor
-# theme. GTK/GNOME and other XDG desktops can resolve Icon=org.aureaos.Terminal
-# without knowing anything about AAIB or AureaOS's private RGBA texture cache.
+# Package the canonical Aurea Terminal AAIB bundle into Human Interfaces.
+# This is AureaOS's native Light/Dark identity source; the standard hicolor
+# export below remains the interoperability fallback for ordinary Linux apps.
+TERMINAL_ICON_MANIFEST="$SOURCE/Aurea-Design/icons/source/applications/aurea-terminal.aurea-icon.toml"
+AAIB_BUNDLE_ROOT=/usr/share/aureaos/human-interfaces/icons/applications
+[[ -s "$TERMINAL_ICON_MANIFEST" ]] || fail "Aurea Terminal AAIB source manifest is missing"
+python3 "$SOURCE/tools/assets/validate_aurea_icons.py" "$TERMINAL_ICON_MANIFEST"
+AAIB_BUILD_ROOT="$(mktemp -d /tmp/aureaos-aaib.XXXXXX)"
+trap 'rm -rf -- "$AAIB_BUILD_ROOT"' EXIT
+python3 "$SOURCE/tools/assets/build_aurea_icon_bundles.py" \
+    --output-root "$AAIB_BUILD_ROOT" "$TERMINAL_ICON_MANIFEST"
+[[ -s "$AAIB_BUILD_ROOT/org.aureaos.Terminal/icon.toml" ]] || fail "Aurea Terminal AAIB manifest was not generated"
+install -d -m 0755 "$AAIB_BUNDLE_ROOT"
+install -d -m 0755 "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal"
+install -m 0644 "$AAIB_BUILD_ROOT/org.aureaos.Terminal/icon.toml" \
+    "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/icon.toml"
+install -m 0644 "$AAIB_BUILD_ROOT/org.aureaos.Terminal/light.svg" \
+    "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/light.svg"
+install -m 0644 "$AAIB_BUILD_ROOT/org.aureaos.Terminal/dark.svg" \
+    "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/dark.svg"
+rm -rf -- "$AAIB_BUILD_ROOT"
+trap - EXIT
+
+# Publish the canonical Light artwork through the standard Freedesktop
+# hicolor fallback. Any conforming desktop can resolve Icon=org.aureaos.Terminal
+# without knowing anything about AAIB or AureaOS's private runtime assets.
 TERMINAL_ICON_SOURCE="$SOURCE/Aurea-Design/icons/source/applications/aurea-terminal-symbol.svg"
 TERMINAL_ICON_THEME=/usr/share/icons/hicolor
 [[ -s "$TERMINAL_ICON_SOURCE" ]] || fail "Aurea Terminal canonical hicolor SVG source is missing"
