@@ -8,6 +8,19 @@
 use super::*;
 
 impl WindowManager {
+    /// Requests the standard XDG close event for a managed toplevel.
+    pub fn close_toplevel(&self, surface: &WlSurface) -> bool {
+        let Some(window) = self
+            .toplevels
+            .iter()
+            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+        else {
+            return false;
+        };
+        window.surface.send_close();
+        true
+    }
+
     pub fn remove_dead_toplevels(&mut self) -> bool {
         let previous_toplevel_count = self.toplevels.len();
         self.toplevels.retain(|toplevel| toplevel.surface.alive());
