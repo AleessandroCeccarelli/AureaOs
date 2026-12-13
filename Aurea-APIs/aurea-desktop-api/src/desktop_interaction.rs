@@ -395,6 +395,8 @@ pub enum DesktopInteraction {
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
     ToggleLauncher,
+    /// Launches the first-party Aurea Terminal application from the Dock.
+    LaunchTerminal,
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
     /// Inserts text selected from a native Shell input panel into the focused text input.
