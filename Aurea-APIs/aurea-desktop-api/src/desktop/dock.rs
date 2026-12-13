@@ -50,6 +50,38 @@ impl DockPresentationRect {
     }
 }
 
+/// Fixed System Area controls. These are navigation targets into System Settings,
+/// not standalone popovers or service applications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DockSystemControl {
+    Volume,
+    Network,
+    Bluetooth,
+    Clock,
+}
+
+impl DockSystemControl {
+    /// Maps each fixed Dock control to its destination in the unified Settings surface.
+    pub const fn settings_section(self) -> crate::desktop_interaction::SettingsSection {
+        use crate::desktop_interaction::SettingsSection;
+        match self {
+            Self::Volume => SettingsSection::Sound,
+            Self::Network => SettingsSection::Network,
+            Self::Bluetooth => SettingsSection::BluetoothDevices,
+            Self::Clock => SettingsSection::General,
+        }
+    }
+
+    const fn slot_offset(self) -> f32 {
+        match self {
+            Self::Volume => 20.0,
+            Self::Network => 66.0,
+            Self::Bluetooth => 112.0,
+            Self::Clock => 166.0,
+        }
+    }
+}
+
 /// Immutable, renderer-independent description of one Dock frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DockPresentation {
@@ -77,6 +109,33 @@ impl DockPresentation {
             y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
             width: ICON_SIZE,
             height: ICON_SIZE,
+        }
+    }
+
+    /// Canonical glyph geometry for a fixed System Area control.
+    pub fn system_control_icon_rect(self, control: DockSystemControl) -> DockPresentationRect {
+        const RIGHT_RESERVED: f32 = 260.0;
+        const ICON_SIZE: f32 = 20.0;
+        DockPresentationRect {
+            x: self.surface.x + self.surface.width - RIGHT_RESERVED + control.slot_offset(),
+            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+        }
+    }
+
+    /// Accessible pointer target surrounding a System Area glyph.
+    ///
+    /// The hit target is deliberately larger than the artwork and remains
+    /// anchored to the same fixed right-side reservation.
+    pub fn system_control_hit_rect(self, control: DockSystemControl) -> DockPresentationRect {
+        const HIT_SIZE: f32 = 40.0;
+        let icon = self.system_control_icon_rect(control);
+        DockPresentationRect {
+            x: icon.x + (icon.width - HIT_SIZE) / 2.0,
+            y: self.surface.y + (self.surface.height - HIT_SIZE) / 2.0,
+            width: HIT_SIZE,
+            height: HIT_SIZE,
         }
     }
 
