@@ -323,8 +323,8 @@ impl ClamdClient {
 
 fn metadata_identity(metadata: &nix::sys::stat::FileStat) -> (u64, u64, i64, i64, i64, i64, i64) {
     (
-        metadata.st_dev as u64,
-        metadata.st_ino as u64,
+        metadata.st_dev,
+        metadata.st_ino,
         metadata.st_size,
         metadata.st_mtime,
         metadata.st_mtime_nsec,
