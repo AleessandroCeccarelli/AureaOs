@@ -121,7 +121,7 @@ mod tests {
     use crate::desktop::{DesktopTheme, dock::DockAppearance};
 
     #[test]
-    fn dock_spans_the_output_and_launcher_mark_protrudes() {
+    fn dock_spans_the_output_and_launcher_mark_sits_inside_the_shelf() {
         let appearance = DockAppearance::for_theme(DesktopTheme::Light);
         let layout = DockLayout::for_output((1920.0, 1080.0), appearance).unwrap();
         let surface = layout.surface();
@@ -142,12 +142,12 @@ mod tests {
     }
 
     #[test]
-    fn launcher_overhang_is_part_of_dock_pointer_hit_testing() {
+    fn launcher_mark_is_part_of_dock_pointer_hit_testing() {
         let appearance = DockAppearance::default();
         let layout = DockLayout::for_output((1280.0, 720.0), appearance).unwrap();
         let mark = layout.launcher_mark();
         assert!(layout.contains_pointer((mark.x + 2.0, mark.y + 2.0)));
-        assert!(!layout.surface().contains((mark.x + 2.0, mark.y + 2.0)));
+        assert!(layout.surface().contains((mark.x + 2.0, mark.y + 2.0)));
     }
 
     #[test]
