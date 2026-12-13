@@ -941,7 +941,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             power_confirmation: power_confirmation.clone(),
             locale_preference: locale_preference.clone(),
             active_locale: active_locale.clone(),
-            settings_section: settings_section.clone(),
             emoji_picker_search,
             emoji_picker_recents: emoji_picker_recents.clone(),
             input_method_availability: input_method_availability.clone(),
