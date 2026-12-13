@@ -8,7 +8,7 @@
 mod behavior;
 mod controller;
 mod focus;
-mod metrics;
+pub mod metrics;
 mod motion;
 mod shadow;
 mod snapshot;

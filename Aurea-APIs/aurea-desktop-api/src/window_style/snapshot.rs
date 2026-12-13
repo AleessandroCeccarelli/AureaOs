@@ -5,7 +5,7 @@
 
 //! Aggregate snapshot joining the independently defined window policies.
 
-use crate::{appearance::{AppearanceSnapshot, MotionRole, MotionStyle}, accessibility::AccessibilitySnapshot};
+use crate::appearance::{AppearanceSnapshot, MotionStyle};
 use super::{behavior::WindowBehaviorPolicy, focus::WindowFocusStyle, motion::WindowMotionPolicy, shadow::{WindowElevation, WindowShadowStyle}, surface::WindowSurfaceStyle};
 
 /// Complete visual and interaction contract for top-level windows.
