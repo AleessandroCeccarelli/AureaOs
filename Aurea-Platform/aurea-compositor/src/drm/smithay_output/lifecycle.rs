@@ -60,6 +60,7 @@ impl SmithayDrmOutput {
             .clear()
             .map_err(|error| format!("Smithay KMS output disable failed: {error}"))?;
         self.window_focus_manager.clear();
+        self.window_shadow_cache.clear();
         self.frame_pending = false;
         self.frame_pending_since = None;
         Ok(())
