@@ -349,6 +349,7 @@ impl AureaCompositor {
             self.update_snap_assist_hover(location.x.round() as i32, location.y.round() as i32);
         }
 
+        self.update_dock_reveal(location);
         // Dock preview requests follow the same constrained pointer path as
         // mouse and touchpad input, and are cleared when the pointer leaves
         // both the pinned icon and the preview panel.
@@ -374,7 +375,6 @@ impl AureaCompositor {
             },
         );
         pointer.frame(self);
-        self.update_dock_reveal(location);
         self.request_all_output_frames();
         true
     }
