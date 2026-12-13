@@ -17,10 +17,10 @@ mod workspace;
 pub use dock::{
     ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockPreviewManager, DockRect, DockSection, DockState, DockWindowId,
-    LauncherMark, NetworkStatus,
-    QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup,
-    RunningApps, SystemStatus, WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode,
-    WindowPreviewPanelLayout, WindowPreviewRect, WindowPreviewRequest, WindowPreviews,
+    LauncherMark, NetworkStatus, QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings,
+    RunningApp, RunningAppGroup, RunningApps, SystemStatus, WindowPreviewGroupRequest,
+    WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect,
+    WindowPreviewRequest, WindowPreviews,
 };
 pub use launcher::LauncherState;
 pub use night_light::{
