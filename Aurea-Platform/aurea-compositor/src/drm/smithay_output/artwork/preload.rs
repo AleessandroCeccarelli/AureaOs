@@ -80,7 +80,17 @@ impl SmithayDrmOutput {
             // Preload the complete semantic icon set referenced by the
             // shared MenuCommandPresentation catalog. This keeps first-party
             // context menus deterministic without loading the entire Fluent set.
+            // The Dock's fixed System Area uses only centrally registered
+            // Human Interfaces symbols. Preload both radio states and activity
+            // glyphs so opening the controls never causes first-use disk I/O.
             for symbol in [
+                SymbolName::Accessibility,
+                SymbolName::Bluetooth,
+                SymbolName::BluetoothSearching,
+                SymbolName::Clock,
+                SymbolName::NetworkWireless,
+                SymbolName::AudioVolume,
+                SymbolName::AudioVolumeMute,
                 SymbolName::DocumentNew,
                 SymbolName::FolderOpen,
                 SymbolName::DocumentSave,
