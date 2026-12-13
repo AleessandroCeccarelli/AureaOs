@@ -11,8 +11,9 @@ use model::ManagedToplevel;
 
 use crate::tiling::TileRect;
 use smithay::{
+    desktop::Window,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::Point,
+    utils::{Point, Size},
     wayland::shell::xdg::ToplevelSurface,
 };
 
