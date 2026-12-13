@@ -205,3 +205,18 @@ This first pass provides a real soft shadow, not backdrop blur or rounded
 clipping of client buffers. It uses a bounded CPU rasterization on cache miss;
 the actual GLES presentation remains texture-based. Multi-window visual
 validation and performance tuning on hardware are still required.
+
+
+### Selective backdrop material policy
+
+The shared window-surface contract now carries the canonical Mica
+`backdrop_blur_px` and `saturation_percent` hints resolved from Human
+Interfaces. The compositor suppresses these hints when reduced transparency is
+active. Shadow opacity is treated as a multiplier over the semantic shadow
+recipe, avoiding the accidental multiplication of the token alpha twice.
+
+The desktop specification defines where blur belongs: floating shell surfaces,
+Quick Settings, notifications, Snap Bar and compact menus. Ordinary application
+document content is not blurred. The API fields currently communicate material
+intent; they do not imply that backdrop sampling or the GLES blur pass is
+already implemented.
