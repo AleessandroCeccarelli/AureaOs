@@ -108,6 +108,3 @@ fn stable_surface_id(surface: &WlSurface) -> String {
     format!("{:016x}", identity.finish())
 }
 
-impl<'a> RenderScene<'a> {
-
-}
