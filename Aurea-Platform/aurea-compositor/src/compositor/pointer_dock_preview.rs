@@ -5,7 +5,7 @@
 
 //! Dock application hover hit testing and preview-request lifecycle.
 
-use aurea_desktop_api::desktop::{DockPresentationRect, DockPreviewSnapshot, DockPreviewWindow};
+use aurea_desktop_api::desktop::DockPresentationRect;
 use smithay::utils::{Logical, Point};
 
 use super::AureaCompositor;
@@ -20,11 +20,9 @@ const PREVIEW_PANEL_GAP: f32 = 12.0;
 const MAX_PREVIEW_WINDOWS: usize = 8;
 
 impl AureaCompositor {
-    /// Tracks hover over the pinned Terminal icon and its preview panel.
-    ///
-    /// The current Dock artwork exposes Terminal as its only application
-    /// button. Additional buttons can be added by extending the same hit-test
-    /// table without changing the preview controller or renderer contract.
+    /// Keeps an already-open running-application preview alive while the
+    /// pointer is over its panel. Pinned Quick Launch entries are deliberately
+    /// excluded: they launch applications but never own previews or badges.
     pub(super) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
         let active = self.dock_previews.snapshot();
         let mut next = None;
@@ -66,12 +64,6 @@ impl AureaCompositor {
                 break;
             };
             if !dock.visible {
-                break;
-            }
-
-            let terminal_trigger = dock.terminal_icon_rect();
-            if terminal_trigger.contains(local) {
-                next = self.terminal_preview_snapshot();
                 break;
             }
 
@@ -129,28 +121,4 @@ impl AureaCompositor {
         self.dock_previews.publish(next)
     }
 
-    fn terminal_preview_snapshot(&self) -> Option<DockPreviewSnapshot> {
-        let windows = self.dock_windows.snapshot();
-        let mut matching = windows
-            .into_iter()
-            .filter(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
-            .collect::<Vec<_>>();
-        matching.sort_by_key(|window| window.window_id);
-        if matching.is_empty() {
-            return None;
-        }
-        Some(DockPreviewSnapshot {
-            app_id: matching[0].app_id.clone(),
-            windows: matching
-                .into_iter()
-                .map(|window| DockPreviewWindow {
-                    window_id: window.window_id,
-                    title: window.title,
-                    workspace: window.workspace,
-                    focused: window.focused,
-                    minimized: window.minimized,
-                })
-                .collect(),
-        })
-    }
 }
