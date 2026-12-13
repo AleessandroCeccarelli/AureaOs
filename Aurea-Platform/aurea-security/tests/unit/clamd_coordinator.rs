@@ -60,7 +60,7 @@ use super::*;
     fn cancellation_storm_drains_512_queued_jobs_without_touching_objects() {
         const JOBS: usize = 512;
         let scheduler = Arc::new(ScanScheduler::new(JOBS));
-        let peer = ScanPeerIdentity::for_test(7001, 1000, 1000);
+        let peer = ScanPeerIdentity { pid: 7001, uid: 1000, gid: 1000 };
         let process = process_key(peer);
         let admission = Arc::new((
             Mutex::new(AdmissionState {
@@ -247,7 +247,7 @@ use super::*;
 
         reserve_admission_slot(&mut state, key).expect("reserve before enqueue");
         let enqueue_result =
-            scheduler.enqueue(job(9, ScanPeerIdentity::for_test(key.0, key.1, key.2)));
+            scheduler.enqueue(job(9, ScanPeerIdentity { pid: key.0, uid: key.1, gid: key.2 }));
         assert!(enqueue_result.is_err(), "stopped scheduler rejects enqueue");
         release_admission_slot(&mut state, key);
 
@@ -315,8 +315,8 @@ use super::*;
     #[test]
     fn scheduler_rotates_between_processes_instead_of_draining_one_queue() {
         let scheduler = ScanScheduler::new(4);
-        let process_a = ScanPeerIdentity::for_test(1001, 1000, 1000);
-        let process_b = ScanPeerIdentity::for_test(1002, 1000, 1000);
+        let process_a = ScanPeerIdentity { pid: 1001, uid: 1000, gid: 1000 };
+        let process_b = ScanPeerIdentity { pid: 1002, uid: 1000, gid: 1000 };
 
         assert!(scheduler.enqueue(job(1, process_a)).is_ok());
         assert!(scheduler.enqueue(job(2, process_a)).is_ok());
