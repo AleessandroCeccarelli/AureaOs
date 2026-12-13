@@ -655,6 +655,57 @@ impl AureaCompositor {
                         return;
                     }
                 }
+                // Fixed System Area targets navigate into the single
+                // System Settings window. They never open service mini-panels.
+                let settings_section = self
+                    .output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .find_map(|output| {
+                        if !dock_motion.visible {
+                            return None;
+                        }
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        let presentation =
+                            style.presentation((size.width as f32, size.height as f32), true)?;
+                        let local_pointer = (
+                            (location.x - origin.x as f64) as f32,
+                            (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
+                        );
+                        [
+                            aurea_desktop_api::desktop::DockSystemControl::Volume,
+                            aurea_desktop_api::desktop::DockSystemControl::Network,
+                            aurea_desktop_api::desktop::DockSystemControl::Bluetooth,
+                            aurea_desktop_api::desktop::DockSystemControl::Clock,
+                        ]
+                        .into_iter()
+                        .find(|control| {
+                            presentation
+                                .system_control_hit_rect(*control)
+                                .contains(local_pointer)
+                        })
+                        .map(|control| control.settings_section())
+                    });
+                if let Some(section) = settings_section {
+                    if self
+                        .desktop_interactions
+                        .open_settings_section(section)
+                        .is_err()
+                    {
+                        tracing::debug!("Shell System Settings receiver is no longer available");
+                    }
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.request_all_output_frames();
+                    return;
+                }
+
                 // Running application entries live in the center zone and
                 // activate an existing compositor-owned window. They are
                 // deliberately separate from the pinned Quick Launch action.
