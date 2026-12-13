@@ -29,7 +29,7 @@ Regular/Filled variants and source sizes must be verified per asset. The composi
 
 The current implementation has three distinct parts:
 
-1. **Semantic source catalog:** `aurea-human-interfaces` exposes `SymbolName`, `SymbolVariant` and exact retained SVG source mappings. The catalog currently covers 89 of the 90 retained concepts.
+1. **Semantic source catalog:** `aurea-human-interfaces` exposes `SymbolName`, `SymbolVariant` and exact retained SVG source mappings. The catalog currently covers 93 of the 94 retained concepts.
 2. **Build-time asset generation:** `tools/assets/render-fluent-symbols.sh` converts the curated SVG source set into premultiplied RGBA8 textures for light/dark themes and 24, 36, 48 and 72 px sizes. SVG parsing is not required at runtime.
 3. **Compositor-internal resolution:** `Aurea-Platform/aurea-compositor/src/desktop/icon_assets/controls.rs` resolves a semantic symbol, variant, theme and output scale to a generated asset descriptor. The compositor's icon asset layer consumes these descriptors.
 
