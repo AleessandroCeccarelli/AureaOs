@@ -454,6 +454,20 @@ for symbol in minimize maximize restore close; do
     done
 done
 
+# Publish the Aurea Terminal identity through the standard Freedesktop hicolor
+# theme. GTK/GNOME and other XDG desktops can resolve Icon=org.aureaos.Terminal
+# without knowing anything about AAIB or AureaOS's private RGBA texture cache.
+TERMINAL_ICON_SOURCE="$SOURCE/Aurea-Design/icons/source/applications/aurea-terminal-symbol.svg"
+TERMINAL_ICON_THEME=/usr/share/icons/hicolor
+[[ -s "$TERMINAL_ICON_SOURCE" ]] || fail "Aurea Terminal canonical hicolor SVG source is missing"
+install -d -m 0755 "$TERMINAL_ICON_THEME/scalable/apps" "$TERMINAL_ICON_THEME/256x256/apps"
+install -m 0644 "$TERMINAL_ICON_SOURCE" \
+    "$TERMINAL_ICON_THEME/scalable/apps/org.aureaos.Terminal.svg"
+rsvg-convert --width=256 --height=256 \
+    --output="$TERMINAL_ICON_THEME/256x256/apps/org.aureaos.Terminal.png" \
+    "$TERMINAL_ICON_SOURCE"
+[[ -s "$TERMINAL_ICON_THEME/256x256/apps/org.aureaos.Terminal.png" ]] || fail "Aurea Terminal hicolor PNG fallback could not be rendered"
+
 # Export the Microsoft Fluent Settings symbol into bounded RGBA8 assets.
 # SVG parsing stays in the build environment; the compositor uses OpenGL ES textures.
 bash "$SOURCE/tools/assets/render-settings-symbols.sh"
