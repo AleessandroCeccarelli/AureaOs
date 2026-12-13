@@ -19,6 +19,8 @@ pub enum NetworkStatus {
     WirelessDisabled,
     /// Wi-Fi is enabled, but no wireless network is currently connected.
     WirelessDisconnected,
+    /// Ethernet is available but its physical link is disconnected.
+    EthernetDisconnected,
     /// Wi-Fi is connected; signal quality is expressed as a percentage.
     Wireless {
         signal_percent: u8,
