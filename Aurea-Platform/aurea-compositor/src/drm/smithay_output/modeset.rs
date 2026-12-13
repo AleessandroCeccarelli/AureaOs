@@ -528,23 +528,28 @@ mod tests {
             for _ in 0..(cycle % 7) {
                 state.frame_queued();
             }
-            if cycle % 7 != 0 {
+            let completed = if cycle % 7 != 0 {
                 assert!(state.frame_completed());
                 assert!(!state.frame_completed());
-            }
+                true
+            } else {
+                false
+            };
 
             if cycle % 3 == 0 {
                 assert_eq!(
                     state.empty_frame_action(),
-                    if cycle % 7 == 0 { EmptyFrameAction::Rollback } else { EmptyFrameAction::KeepStaged }
+                    if completed { EmptyFrameAction::KeepStaged } else { EmptyFrameAction::Rollback }
                 );
                 assert!(state.restore(|mode| {
                     assert_eq!(mode, previous_mode);
                     Ok::<_, ()>(())
                 }).unwrap());
             } else {
-                state.frame_queued();
-                assert!(state.frame_completed());
+                if !completed {
+                    state.frame_queued();
+                    assert!(state.frame_completed());
+                }
                 for _ in 0..3 {
                     assert!(!state.frame_completed());
                     state.frame_queued();
