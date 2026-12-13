@@ -29,6 +29,7 @@ impl WindowManager {
         // excluded from the tile list, making the entire group disappear.
         if floating {
             self.detach_from_tab_group(surface);
+            self.detach_from_snap_group(surface);
         }
 
         self.toplevels[index].floating = floating;
