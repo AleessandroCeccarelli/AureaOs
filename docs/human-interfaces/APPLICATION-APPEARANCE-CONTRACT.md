@@ -190,3 +190,18 @@ This is token resolution and contract propagation, not a claim that every
 effect is already drawn. Per-window blurred shadow composition, rounded
 clipping of the complete client surface tree, runtime accessibility snapshot
 injection and live cross-process appearance delivery remain separate work.
+
+
+### Native window elevation renderer
+
+The compositor now has a dedicated `gles/window_shadow.rs` renderer. It
+resolves the active semantic Soft/Strong shadow recipe through Human Interfaces,
+rasterizes a rounded-rectangle shadow into a renderer-local texture, and places
+it behind the client surface tree. Geometry and theme recipes are cached with
+a bounded 24-texture LRU; oversized surfaces are skipped rather than creating
+unbounded allocations. The cache is released with the DRM output lifecycle.
+
+This first pass provides a real soft shadow, not backdrop blur or rounded
+clipping of client buffers. It uses a bounded CPU rasterization on cache miss;
+the actual GLES presentation remains texture-based. Multi-window visual
+validation and performance tuning on hardware are still required.
