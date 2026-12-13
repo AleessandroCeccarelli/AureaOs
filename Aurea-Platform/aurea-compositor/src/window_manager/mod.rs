@@ -14,13 +14,7 @@ use smithay::{
     wayland::shell::xdg::ToplevelSurface,
 };
 
-/// Action represented by a shared window caption control.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum CaptionAction {
-    Minimize,
-    ToggleMaximize,
-    Close,
-}
+pub(crate) use aurea_desktop_api::window_chrome::WindowCaptionAction as CaptionAction;
 
 /// Manages the lifecycle and stacking order of XDG toplevel windows.
 #[derive(Default)]
