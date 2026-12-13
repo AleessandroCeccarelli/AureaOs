@@ -18,7 +18,10 @@ pub use behavior::WindowBehaviorPolicy;
 pub use controller::{WindowStyleController, WindowStyleError, WindowStyleProvider};
 pub use focus::WindowFocusStyle;
 pub use metrics::*;
-pub use motion::WindowMotionPolicy;
+pub use motion::{
+    WindowMotionPolicy, WindowMotionRect, WindowTransition, WindowTransitionFrame,
+    WindowTransitionKind,
+};
 pub use shadow::{WindowElevation, WindowShadowStyle};
 pub use snapshot::WindowStyleSnapshot;
 pub use surface::WindowSurfaceStyle;
