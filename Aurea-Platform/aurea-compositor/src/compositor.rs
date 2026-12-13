@@ -12,7 +12,7 @@ use std::{
 };
 
 use aurea_desktop_api::{
-    desktop::DesktopManager as DesktopItemsManager, desktop::DockPresentationController,
+    desktop::{DesktopManager as DesktopItemsManager, DockPresentationController, DockWindowsController},
     desktop_interaction::DesktopInteractionSender, input::InputDeviceProvider,
 };
 
@@ -118,6 +118,7 @@ pub use rendering::CompositorRenderError;
 /// Core state owned by the AureaOS compositor.
 pub struct AureaCompositor {
     dock_presentation: DockPresentationController,
+    dock_windows: DockWindowsController,
     compositor_state: CompositorState,
     display_handle: DisplayHandle,
     shm_state: ShmState,
@@ -271,6 +272,7 @@ impl AureaCompositor {
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
         dock_presentation: DockPresentationController,
+        dock_windows: DockWindowsController,
         tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
         clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
@@ -315,6 +317,7 @@ impl AureaCompositor {
 
         let mut compositor = Self {
             dock_presentation,
+            dock_windows,
             compositor_state,
             display_handle: display.clone(),
             shm_state,
