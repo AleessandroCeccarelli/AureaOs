@@ -39,7 +39,7 @@ impl DockLayout {
     /// The Dock is a single continuous bar spanning the complete output width.
     /// Its bottom inset lifts it from the display edge, so it floats on-screen
     /// instead of being attached to the physical bottom border. The Aurea mark
-    /// is centered horizontally and protrudes equally above and below the bar.
+    /// is anchored on the left and protrudes equally above and below the bar.
     /// Invalid or undersized output geometry is rejected rather than clipped.
     pub fn for_output(output_size: (f32, f32), appearance: DockAppearance) -> Option<Self> {
         let (width, height) = output_size;
@@ -124,7 +124,7 @@ mod tests {
     use crate::desktop::{DesktopTheme, dock::DockAppearance};
 
     #[test]
-    fn launcher_mark_is_centered_and_protrudes_equally_above_and_below_the_shelf() {
+    fn launcher_mark_is_left_anchored_and_protrudes_equally_above_and_below_the_shelf() {
         let appearance = DockAppearance::for_theme(DesktopTheme::Light);
         let layout = DockLayout::for_output((1920.0, 1080.0), appearance).unwrap();
         let surface = layout.surface();
