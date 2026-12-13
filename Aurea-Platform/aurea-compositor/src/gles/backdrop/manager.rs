@@ -14,7 +14,7 @@ use smithay::{
 
 use super::{
     capture::render_backdrop_elements,
-    programs::GlesBackdropPrograms,
+    material::BackdropMaterial,\n    programs::GlesBackdropPrograms,
     target::{GlesBackdropTarget, GlesBackdropTargetError},
 };
 use crate::gles::capture_budget::{CaptureTargetBudget, CaptureTargetSpec};
