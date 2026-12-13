@@ -663,6 +663,46 @@ mod scheduler_tests {
     }
 
     #[test]
+    fn concurrent_admission_race_never_grants_more_than_the_process_quota() {
+        use std::sync::Barrier;
+
+        const CONTENDERS: usize = 64;
+        let state = Arc::new(Mutex::new(admission_state()));
+        let barrier = Arc::new(Barrier::new(CONTENDERS));
+        let key = (2501, 1000, 1000);
+        let mut contenders = Vec::with_capacity(CONTENDERS);
+
+        for _ in 0..CONTENDERS {
+            let state = Arc::clone(&state);
+            let barrier = Arc::clone(&barrier);
+            contenders.push(thread::spawn(move || {
+                barrier.wait();
+                let mut state = state.lock().expect("admission state lock");
+                reserve_admission_slot(&mut state, key).is_ok()
+            }));
+        }
+
+        let admitted = contenders
+            .into_iter()
+            .filter(|contender| contender.join().expect("contender thread"))
+            .count();
+        let mut state = state.lock().expect("admission state lock");
+
+        assert_eq!(admitted, MAX_OUTSTANDING_PER_PROCESS);
+        assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
+        assert_eq!(
+            state.process_outstanding.get(&key),
+            Some(&MAX_OUTSTANDING_PER_PROCESS)
+        );
+
+        for _ in 0..admitted {
+            release_admission_slot(&mut state, key);
+        }
+        assert_eq!(state.outstanding, 0);
+        assert!(state.process_outstanding.is_empty());
+    }
+
+    #[test]
     fn process_quotas_are_isolated_between_authenticated_processes() {
         let mut state = admission_state();
         let process_a = (3001, 1000, 1000);
