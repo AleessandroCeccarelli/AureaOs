@@ -211,7 +211,9 @@ impl GlesWindowChromeCache {
         ];
         let mut elements = Vec::with_capacity(scene.window_chrome().len() * 5);
         for window in scene.window_chrome() {
-            if window.size.w < 120 || window.size.h < 40 {
+            if window.size.w < aurea_desktop_api::window_chrome::CAPTION_CONTROLS_WIDTH as i32
+                || window.size.h < aurea_desktop_api::window_chrome::CAPTION_HEIGHT as i32
+            {
                 continue;
             }
             let x = window.location.x.saturating_sub(output_origin.0);
