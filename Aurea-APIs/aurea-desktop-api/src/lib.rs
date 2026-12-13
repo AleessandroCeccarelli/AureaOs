@@ -97,8 +97,6 @@ pub trait CompositorService: 'static {
 /// Keeping the creation contract in one value makes additions explicit and
 /// prevents the factory boundary from becoming a positional argument list.
 pub struct CompositorCreateInfo {
-    pub accessibility: accessibility::AccessibilityController,
-    pub appearance: appearance::AppearanceController,
     pub display_color: DisplayColorController,
     pub dock_presentation: DockPresentationController,
     pub interactions: DesktopInteractionSender,
