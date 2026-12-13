@@ -104,7 +104,11 @@ mod tests {
         assert_eq!(wide.launcher_mark.y, 990.0);
         assert_eq!(wide.launcher_mark.x + wide.launcher_mark.width / 2.0, 960.0);
         assert_eq!(wide.surface.y - wide.launcher_mark.y, 10.0);
-        assert_eq!(wide.launcher_mark.y + wide.launcher_mark.height - (wide.surface.y + wide.surface.height), 10.0);
+        assert_eq!(
+            wide.launcher_mark.y + wide.launcher_mark.height
+                - (wide.surface.y + wide.surface.height),
+            10.0
+        );
         assert!(wide.is_valid((1920.0, 1080.0)));
 
         let compact = style.presentation((1280.0, 720.0), false).unwrap();

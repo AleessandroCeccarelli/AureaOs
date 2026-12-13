@@ -64,10 +64,7 @@ impl DockLayout {
         let mark_size = appearance.launcher_mark_height;
         let mark_y = surface_y - appearance.launcher_mark_overhang;
         let mark_x = (width - mark_size) / 2.0;
-        if mark_x < 0.0
-            || mark_size + mark_x > width
-            || mark_y < 0.0
-            || mark_y + mark_size > height
+        if mark_x < 0.0 || mark_size + mark_x > width || mark_y < 0.0 || mark_y + mark_size > height
         {
             return None;
         }
