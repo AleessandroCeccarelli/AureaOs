@@ -39,10 +39,10 @@ impl Default for GlesBackdropManager {
 
 impl GlesBackdropManager {
     pub const fn new(budget: CaptureTargetBudget) -> Self {
-        Self { budget, target: None, allocated_bytes: 0 }
+        Self { budget, target: None, programs: None, allocated_bytes: 0 }
     }
 
-    /// Captures only the caller-supplied background layers into GPU texture
+    /// Compiles and retains the material shaders once for this output.\n    /// Call during renderer initialization or before enabling translucent UI,\n    /// never on every frame. Repeated calls are inexpensive no-ops.\n    pub fn initialize_programs(\n        &mut self,\n        renderer: &mut GlesRenderer,\n    ) -> Result<(), smithay::backend::renderer::gles::GlesError> {\n        if self.programs.is_none() {\n            self.programs = Some(super::programs::GlesBackdropPrograms::compile(renderer)?);\n        }\n        Ok(())\n    }\n\n    pub fn programs(&self) -> Option<&super::programs::GlesBackdropPrograms> {\n        self.programs.as_ref()\n    }\n\n    /// Captures only the caller-supplied background layers into GPU texture
     /// storage. No pixel-pack mapping or CPU readback is performed.
     pub fn capture<E>(
         &mut self,
