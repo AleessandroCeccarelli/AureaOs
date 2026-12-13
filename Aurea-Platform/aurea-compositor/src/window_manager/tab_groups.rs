@@ -192,7 +192,7 @@ impl WindowManager {
             })
     }
 
-    /// Resolves a primary click in the top-right caption controls.
+    /// Resolves a primary click in the shared left-aligned caption controls.
     pub(crate) fn caption_action_at(
         &self,
         point: Point<f64, smithay::utils::Logical>,
@@ -205,28 +205,23 @@ impl WindowManager {
                 && self.is_active_tab_member(window.surface.wl_surface())
         }) {
             let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
-            let left = f64::from(window.location.x);
-            let top = f64::from(window.location.y);
-            let right = left + f64::from(geometry.size.w);
-            if point.x < right - 138.0 || point.x >= right || point.y < top || point.y >= top + 36.0
-            {
+            let local_x = point.x - f64::from(window.location.x);
+            let local_y = point.y - f64::from(window.location.y);
+            let Some(action) = aurea_desktop_api::window_chrome::caption_action_at(
+                local_x,
+                local_y,
+                f64::from(geometry.size.w),
+                f64::from(geometry.size.h),
+            ) else {
                 continue;
-            }
-            let offset = right - point.x;
-            let action = if offset <= 46.0 {
-                CaptionAction::Close
-            } else if offset <= 92.0 {
-                CaptionAction::ToggleMaximize
-            } else {
-                CaptionAction::Minimize
             };
             return Some((window.surface.wl_surface().clone(), action));
         }
         None
     }
 
-    /// Resolves a click in the draggable portion of a window caption.
-    /// The rightmost 138 logical pixels are reserved for caption controls.
+    /// Resolves a click in the draggable portion of a window caption, after the left controls.
+    /// The leftmost 138 logical pixels are reserved for caption controls.
     pub(crate) fn caption_drag_surface_at(
         &self,
         point: Point<f64, smithay::utils::Logical>,
@@ -241,9 +236,14 @@ impl WindowManager {
             let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
             let left = f64::from(window.location.x);
             let top = f64::from(window.location.y);
-            let right = left + f64::from(geometry.size.w);
-            if point.x >= left && point.x < right - 138.0 && point.y >= top && point.y < top + 36.0
-            {
+            let local_x = point.x - left;
+            let local_y = point.y - top;
+            if aurea_desktop_api::window_chrome::caption_drag_region_contains(
+                local_x,
+                local_y,
+                f64::from(geometry.size.w),
+                f64::from(geometry.size.h),
+            ) {
                 return Some(window.surface.wl_surface().clone());
             }
         }
