@@ -121,6 +121,7 @@ impl ShellRuntime {
                 window_id: window.window_id,
                 app_id: window.app_id,
                 title: window.title,
+                workspace: window.workspace,
                 focused: window.focused,
                 minimized: window.minimized,
             }
