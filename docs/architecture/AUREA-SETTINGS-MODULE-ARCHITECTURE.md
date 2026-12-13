@@ -1,0 +1,74 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS unified Settings module architecture
+
+## Product rule
+
+AureaOS has one native System Settings surface. Network, Bluetooth, Sound, Display, Power and future capabilities are categories/pages inside that surface. They are not separate applications, standalone control panels or independent service windows.
+
+The Dock's Network, Bluetooth and Volume indicators are navigation shortcuts into the corresponding Settings page. They never directly toggle radios, open a separate mini-app or duplicate service controls.
+
+## Layer boundaries
+
+- **Human Interfaces:** owns localized category labels, approved Fluent/Aurea symbols, typography and visual tokens.
+- **Settings Shell:** owns the window, sidebar, category selection, search, responsive navigation, page layout, keyboard focus, loading/error/unavailable presentation and module registry.
+- **Settings page module:** owns one focused service domain's page model, control descriptions, user actions, validation and persistence contract.
+- **System provider:** owns communication with NetworkManager, BlueZ, PipeWire/WirePlumber, logind or another platform service. It publishes typed state and accepts validated domain actions.
+- **Desktop API:** carries stable technology-independent requests and snapshots between the compositor and Shell. It does not probe hardware.
+- **Compositor:** renders the Settings surface and routes pointer/keyboard input using shared geometry. It does not own service state or execute platform configuration.
+
+A page module must not open its own window, spawn its own app, create a second settings navigation tree, or access D-Bus from rendering code.
+
+## Registration contract
+
+`SettingsModuleRegistry` stores stable untranslated module IDs, a parent `SettingsCategory` and an explicit availability state:
+
+- `Ready`: all controls presented by the module are backed by implemented service actions.
+- `InProgress`: the page or a subset of its capabilities exists, but not every control is connected.
+- `Planned`: the capability is registered for future work; no functional controls may be implied.
+
+Modules register or update themselves by stable ID. Updating a module must preserve its sidebar position. A category may contain multiple modules; the registry is not a hardware service manager and stores no device secrets or live D-Bus objects.
+
+The current core registry includes General, Appearance, Display & Video, Network, Bluetooth & Devices, Sound, Power, Keyboard & Touchpad, Windows & Tiling, Privacy & Security, Accessibility and About.
+
+## Unified navigation contract
+
+The Desktop API exposes `SettingsSection` and `DesktopInteraction::OpenSettingsSection`. A caller such as the Dock requests a semantic destination. Shell maps that stable destination to its own `SettingsCategory`, opens the existing System Settings surface and selects the requested page. The Shell retains the selected category when Settings closes.
+
+This first navigation contract is source-level plumbing. Dock glyph hit-testing and dispatch to the new section request still need to be connected; the four System Area icons remain visual-only until that is done.
+
+## Page design
+
+Follow the approved two-column System Settings design:
+
+- a calm, fixed-width sidebar with search and clear selected category;
+- one focused content page with a title, short explanation and grouped controls;
+- native AureaOS window chrome;
+- responsive back navigation on narrow windows;
+- shared light/dark theme tokens, Fluent-inspired accent, soft elevation, rounded geometry and restrained blur;
+- keyboard and accessibility navigation throughout.
+
+Use macOS System Settings as a functional reference for category organization and predictable navigation, not as a source of copied artwork or palette. AureaOS remains visually consistent with its Windows 11 / Fluent-inspired desktop.
+
+## Service rollout order
+
+1. NetworkManager: discover and manage Wi-Fi/Ethernet connections and their security from Settings → Network.
+2. BlueZ: radio, discovery, pairing and connected devices from Settings → Bluetooth & Devices.
+3. PipeWire/WirePlumber: input/output routing, device selection, volume and mute from Settings → Sound.
+4. Display and color: outputs, resolution, refresh rate, scaling and profiles from Settings → Display & Video.
+5. Power and battery, then privacy/security and additional system capabilities.
+
+Each provider and page is a separate module. A missing provider must degrade only its own page and must never prevent Settings or the desktop from opening.
+
+## Current implementation status
+
+- Existing Settings category model and single System Settings panel: present.
+- Existing macOS-inspired two-column product specification: present.
+- Modular core Settings registry with Ready/In Progress/Planned states: added.
+- Technology-independent `SettingsSection` and semantic Shell navigation request: added.
+- Dock-to-section hit-testing and dispatch: pending.
+- Full Settings sidebar/page rendering and service controls: pending.
+- NetworkManager provider source exists, but it is not yet a complete interactive Network page.
+- BlueZ and PipeWire/WirePlumber providers: pending.
+
+No build, tests, CI, ISO or physical-hardware validation is claimed for this implementation increment.
