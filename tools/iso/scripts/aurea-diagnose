@@ -75,6 +75,33 @@ section() {
     printf '\nFirmware inventory (present files only):\\n'
     find /usr/lib/firmware -maxdepth 2 -type f 2>/dev/null | sed -n '1,160p' || true
 
+    section "POWER, THERMAL AND LIVE FILESYSTEM"
+    printf 'Virtualization: '
+    systemd-detect-virt 2>&1 || true
+    printf '\nRoot mount: '
+    findmnt -no SOURCE,FSTYPE,OPTIONS / 2>&1 || true
+    df -hT / /run /var/log 2>&1 || true
+    if [[ -d /sys/class/power_supply ]]; then
+        for supply in /sys/class/power_supply/*; do
+            [[ -d "$supply" ]] || continue
+            printf '\n-- %s --\n' "$(basename "$supply")"
+            for attr in type online status capacity voltage_now current_now energy_now power_now; do
+                [[ -r "$supply/$attr" ]] && { printf '%s: ' "$attr"; cat "$supply/$attr"; }
+            done
+        done
+    else
+        echo "No power-supply inventory exposed by the kernel."
+    fi
+    if [[ -d /sys/class/thermal ]]; then
+        for zone in /sys/class/thermal/thermal_zone*; do
+            [[ -d "$zone" ]] || continue
+            printf '\n-- %s --\n' "$(basename "$zone")"
+            [[ -r "$zone/type" ]] && { printf 'type: '; cat "$zone/type"; }
+            [[ -r "$zone/temp" ]] && { printf 'temperature_millidegrees_celsius: '; cat "$zone/temp"; }
+        done
+    fi
+    if command -v sensors >/dev/null 2>&1; then sensors 2>&1 || true; else echo "lm_sensors not installed; kernel thermal zones remain available when exposed."; fi
+
     section "GRAPHICS DEVICES"
     ls -la /dev/dri 2>&1 || true
     for node in /sys/class/drm/*; do
@@ -89,6 +116,18 @@ section() {
     done
     command -v lspci >/dev/null 2>&1 && lspci -nnk || true
     lsmod | grep -E '^(amdgpu|radeon|i915|xe|nouveau|nvidia|nvidia_drm|drm|drm_kms_helper|simpledrm)' || true
+    printf '\nDisplay connector inventory (EDID contents are deliberately not copied):\\n'
+    for connector in /sys/class/drm/card*-*/; do
+        [[ -d "$connector" ]] || continue
+        printf '\n-- %s --\n' "$(basename "$connector")"
+        for attr in status enabled dpms modes; do
+            [[ -r "$connector/$attr" ]] && { printf '%s: ' "$attr"; tr '\n' ' ' < "$connector/$attr"; printf '\n'; }
+        done
+        if [[ -r "$connector/edid" ]]; then
+            printf 'EDID bytes: '
+            wc -c < "$connector/edid"
+        fi
+    done
 
     section "DRM UDEV DETAILS"
     if command -v udevadm >/dev/null 2>&1; then
@@ -137,6 +176,13 @@ section() {
     section "KERNEL GRAPHICS AND BOOT MESSAGES"
     journalctl -b -k --no-pager -o short-monotonic -n 1500 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|radeon|i915|xe|nouveau|nvidia|simpledrm|fbcon|efi|error|fail' || true
     dmesg --color=never 2>&1 | grep -Ei 'drm|kms|gpu|firmware|amdgpu|i915|xe|nouveau|nvidia|simpledrm|fbcon|error|fail' || true
+
+    section "POWER, SUSPEND/RESUME, HOTPLUG AND DEVICE EVENTS"
+    systemd-inhibit --list --no-pager 2>&1 || true
+    journalctl -b --no-pager -o short-monotonic -n 1800 | grep -Ei 'suspend|resume|sleep|wakeup|wake.?up|ACPI|thermal|battery|power.?supply|hotplug|hot.?plug|connector|EDID|drm|usb|type.?c|thunderbolt|bluetooth|hid|input|touchpad|i2c|audio|pipewire|wireplumber|NetworkManager|firmware|timeout|reset|disconnect|reconnect' || true
+    printf '\nPrevious boot power/device events (when persistent journal is available):\\n'
+    journalctl -b -1 --no-pager -o short-monotonic -n 700 2>&1 | grep -Ei 'suspend|resume|sleep|wakeup|ACPI|thermal|power.?supply|hotplug|connector|EDID|drm|usb|type.?c|thunderbolt|bluetooth|hid|input|touchpad|i2c|audio|pipewire|wireplumber|NetworkManager|firmware|timeout|reset|disconnect|reconnect' || true
+    systemctl status NetworkManager.service systemd-udevd.service         pipewire.service wireplumber.service --no-pager -l 2>&1 || true
 
     section "SELINUX AND ACCESS CONTROL"
     if command -v getenforce >/dev/null 2>&1; then getenforce || true; else echo "getenforce unavailable"; fi
