@@ -54,6 +54,7 @@ pub(super) fn build(
     display_color: DisplayColorController,
     dock_presentation: DockPresentationController,
     dock_windows: aurea_desktop_api::desktop::DockWindowsController,
+    dock_previews: aurea_desktop_api::desktop::DockPreviewController,
     desktop_interactions: DesktopInteractionSender,
     touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
@@ -71,6 +72,7 @@ pub(super) fn build(
         desktop_interactions,
         dock_presentation,
         dock_windows,
+        dock_previews,
         tiling_settings,
         clipboard,
     );
