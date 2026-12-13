@@ -6,10 +6,12 @@
 //! Renderer-local backdrop resources. All objects stay on the GLES owner thread.
 
 mod capture;
-mod manager;\npub mod material;
+mod manager;
+pub mod material;
 mod target;
 pub mod shaders;
 pub mod programs;
 
-pub use manager::GlesBackdropManager;\npub use material::{BackdropMaterial, BackdropMaterialKind};
+pub use manager::GlesBackdropManager;
+pub use material::{BackdropMaterial, BackdropMaterialKind};
 pub use target::GlesBackdropTargetError;
