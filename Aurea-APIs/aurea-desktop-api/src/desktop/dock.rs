@@ -306,6 +306,38 @@ mod tests {
     }
 
     #[test]
+    fn system_area_controls_have_fixed_non_overlapping_targets_and_settings_destinations() {
+        use super::DockSystemControl as Control;
+        use crate::desktop_interaction::SettingsSection;
+
+        let dock = presentation();
+        let controls = [Control::Volume, Control::Network, Control::Bluetooth, Control::Clock];
+        let expected = [
+            SettingsSection::Sound,
+            SettingsSection::Network,
+            SettingsSection::BluetoothDevices,
+            SettingsSection::General,
+        ];
+        for (index, control) in controls.into_iter().enumerate() {
+            let icon = dock.system_control_icon_rect(control);
+            let hit = dock.system_control_hit_rect(control);
+            assert_eq!(icon.width, 20.0);
+            assert_eq!(icon.height, 20.0);
+            assert_eq!(hit.width, 40.0);
+            assert_eq!(hit.height, 40.0);
+            assert!(hit.contains((icon.x + 10.0, icon.y + 10.0)));
+            assert_eq!(control.settings_section(), expected[index]);
+            assert!(hit.x >= dock.surface.width - 260.0);
+            assert!(hit.x + hit.width <= dock.surface.width);
+        }
+        for pair in controls.windows(2) {
+            let first = dock.system_control_hit_rect(pair[0]);
+            let second = dock.system_control_hit_rect(pair[1]);
+            assert!(first.x + first.width <= second.x);
+        }
+    }
+
+    #[test]
     fn running_application_icons_are_larger_and_stay_inside_the_center_zone() {
         let dock = presentation();
         let icon = dock.running_application_icon_rect(0, 1, 0.0).unwrap();
