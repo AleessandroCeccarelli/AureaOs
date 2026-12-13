@@ -349,6 +349,11 @@ impl AureaCompositor {
             self.update_snap_assist_hover(location.x.round() as i32, location.y.round() as i32);
         }
 
+        // Dock preview requests follow the same constrained pointer path as
+        // mouse and touchpad input, and are cleared when the pointer leaves
+        // both the pinned icon and the preview panel.
+        self.update_dock_preview_hover(location);
+
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
             scene.surface_under(location).map(|(surface, origin, _)| {
