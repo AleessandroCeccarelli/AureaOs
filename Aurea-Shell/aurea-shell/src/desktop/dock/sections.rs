@@ -21,6 +21,8 @@ pub enum DockSection {
 /// Stable identifiers for the four initial quick-launch entries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum QuickLaunchApp {
+    /// Preinstalled first-party terminal, available from the initial Dock.
+    Terminal,
     Store,
     FileManager,
     Browser,
