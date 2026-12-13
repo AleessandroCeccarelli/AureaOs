@@ -129,10 +129,10 @@ mod tests {
 
         assert_eq!(surface.x, 0.0);
         assert_eq!(surface.width, 1920.0);
-        assert_eq!(surface.y + surface.height, 1068.0);
-        assert!(mark.y < surface.y);
-        assert!(mark.y + mark.height > surface.y + surface.height);
-        assert!(mark.y + mark.height <= 1080.0);
+        assert_eq!(surface.y + surface.height, 1080.0);
+        assert_eq!(mark.y, surface.y);
+        assert!(mark.y + mark.height < surface.y + surface.height);
+        assert_eq!(mark.y + mark.height, 1076.0);
         assert_eq!(mark.x, 20.0);
         let status = layout.system_status();
         assert_eq!(status.y, surface.y);
