@@ -661,7 +661,6 @@ mod scheduler_tests {
         );
     }
 
-
     #[test]
     fn scheduler_rotates_between_processes_instead_of_draining_one_queue() {
         let scheduler = ScanScheduler::new(4);
