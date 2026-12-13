@@ -92,7 +92,7 @@ struct RenderToplevel<'a> {
 }
 
 /// Immutable bounds of the one toplevel that owns keyboard focus.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub struct WindowFocusPresentation {
     pub location: Point<i32, Logical>,
     pub size: smithay::utils::Size<i32, Logical>,
@@ -275,13 +275,14 @@ impl<'a> RenderScene<'a> {
     ) -> Self {
         self.keyboard_focus = focused_surface.and_then(|focused| {
             self.toplevels.iter().find_map(|toplevel| {
-                (toplevel.surface.wl_surface() == focused).then(|| {
-                    let size = Window::new_wayland_window(toplevel.surface.clone()).geometry().size;
-                    (size.w > 0 && size.h > 0).then_some(WindowFocusPresentation {
-                        location: toplevel.location,
-                        size,
-                    })
-                })?
+                if toplevel.surface.wl_surface() != focused {
+                    return None;
+                }
+                let size = Window::new_wayland_window(toplevel.surface.clone()).geometry().size;
+                (size.w > 0 && size.h > 0).then_some(WindowFocusPresentation {
+                    location: toplevel.location,
+                    size,
+                })
             })
         });
         self
