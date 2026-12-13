@@ -143,6 +143,10 @@ pub struct WindowSurfaceStyle {
     pub border_width: f32,
     pub border_color: SemanticColorRole,
     pub surface_color: SemanticColorRole,
+    /// Requested backdrop blur radius in logical pixels; zero disables sampling.
+    pub backdrop_blur_px: f32,
+    /// Requested backdrop saturation percentage (100 means unchanged).
+    pub saturation_percent: f32,
     pub shadow: WindowShadowStyle,
 }
 
@@ -154,6 +158,8 @@ impl Default for WindowSurfaceStyle {
             border_width: metrics::WINDOW_BORDER_WIDTH as f32,
             border_color: SemanticColorRole::SubtleBorder,
             surface_color: SemanticColorRole::WindowSurface,
+            backdrop_blur_px: 0.0,
+            saturation_percent: 100.0,
             shadow: WindowShadowStyle::for_elevation(WindowElevation::Window),
         }
     }
@@ -248,6 +254,10 @@ impl WindowStyleSnapshot {
             && self.surface.corner_radius >= 0.0
             && self.surface.border_width.is_finite()
             && self.surface.border_width >= 0.0
+            && self.surface.backdrop_blur_px.is_finite()
+            && self.surface.backdrop_blur_px >= 0.0
+            && self.surface.saturation_percent.is_finite()
+            && (0.0..=300.0).contains(&self.surface.saturation_percent)
             && self.focus.border_width.is_finite()
             && self.focus.border_width >= 0.0
             && self.focus.corner_radius.is_finite()
