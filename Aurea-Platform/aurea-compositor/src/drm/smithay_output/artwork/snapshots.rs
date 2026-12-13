@@ -1078,6 +1078,12 @@ pub(super) fn overview_panel_snapshot(
                 ],
             ];
             for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
+                let (left, top, right, bottom) = (
+                    usize::try_from(left).expect("Snap Layout card x is non-negative"),
+                    usize::try_from(top).expect("Snap Layout card y is non-negative"),
+                    usize::try_from(right).expect("Snap Layout card right edge is non-negative"),
+                    usize::try_from(bottom).expect("Snap Layout card bottom edge is non-negative"),
+                );
                 // A restrained offset shadow lifts each layout card from the
                 // translucent Mica surface without making the picker feel heavy.
                 fill_rounded_panel_rect(
@@ -1119,6 +1125,12 @@ pub(super) fn overview_panel_snapshot(
                 for (zone_index, (zone_left, zone_top, zone_right, zone_bottom)) in
                     layouts[index].into_iter().enumerate()
                 {
+                    let (zone_left, zone_top, zone_right, zone_bottom) = (
+                        usize::try_from(zone_left).expect("Snap Layout zone x is non-negative"),
+                        usize::try_from(zone_top).expect("Snap Layout zone y is non-negative"),
+                        usize::try_from(zone_right).expect("Snap Layout zone right edge is non-negative"),
+                        usize::try_from(zone_bottom).expect("Snap Layout zone bottom edge is non-negative"),
+                    );
                     if zone_right > zone_left && zone_bottom > zone_top {
                         // The first zone is the initial placement target.
                         // A faint accent underlay lifts it from the miniature
