@@ -32,6 +32,8 @@ pub struct WindowManager {
     /// Recoverable multi-window Snap arrangements, distinct from tab stacks.
     snap_groups: Vec<SnapGroup>,
     next_snap_group_id: u64,
+    /// Interruptible visual transitions keyed by their Wayland toplevel surface.
+    transitions: Vec<(WlSurface, aurea_desktop_api::window_style::WindowTransition)>,
 }
 
 /// A tabbed stack occupying one logical tile.
@@ -93,6 +95,7 @@ struct ManagedToplevel {
 
 mod geometry;
 mod lifecycle;
+mod motion;
 mod queries;
 mod snap_groups;
 mod state;
