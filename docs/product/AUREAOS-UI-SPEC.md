@@ -29,7 +29,7 @@ The interface should avoid unnecessary complexity and decoration. Every visual e
 
 Familiar interaction patterns may be used where they improve usability, but AureaOS must not become a visual copy of another operating system.
 
-The desktop's visual identity should be unmistakably AureaOS through its own wallpaper, brand mark, iconography and composition. The interface follows Windows 11 color continuity: neutral surfaces and graphite text, with blue reserved for interactive states. Brand artwork may retain its established identity colors. The desktop begins as an uncluttered canvas without default file or application icons.
+The desktop's visual identity should be unmistakably AureaOS through its own wallpaper, brand mark, iconography and composition. The interface follows Windows 11 color continuity: neutral surfaces and graphite text, with blue reserved for interactive states. Brand artwork may retain its established identity colors. The desktop begins as an uncluttered canvas without default file or application icons, with the system Trash shortcut as the sole standard desktop icon, positioned near the upper-left corner. The Trash remains independent from the Dock and can later be joined by user-created desktop items.
 
 ## 3. Visual Language
 
@@ -113,23 +113,30 @@ Applications should not introduce unrelated window styles without a clear functi
 
 ## 5. Desktop Shell and Dock
 
-The default desktop is an open, uncluttered canvas. Its main shell element is a full-width dock along the bottom edge, with a restrained neutral translucent surface. The Aurea mark at the left end opens the application launcher. The dock has three clear zones: launcher and workspaces on the left, running applications in the center, and system status and controls on the right.
+The default desktop is an open, uncluttered canvas with the system Trash shortcut near the upper-left corner. Its main shell element is a floating, full-width dock along the bottom edge, with a restrained neutral translucent surface. The Aurea A mark at the far left opens the application launcher and protrudes above and below the dock surface. Immediately to its right is one shared container holding four user-selected favorite application symbols. Running application groups follow those favorites and extend from left to right. The system status area remains aligned at the far right.
 
-The dock should provide access to applications and essential system functions without occupying unnecessary screen space.
+The dock provides access to applications and essential system functions without occupying unnecessary screen space. Application icons use AureaOS original symbol artwork, not permanent square tiles.
 
 ### 5.1 Dock Behavior
 
-The final dock spans the full usable screen width. It supports pinned and running applications, clear active indicators, pointer and keyboard access, and an adaptive visibility behavior:
+The final dock spans the full usable screen width and supports pointer and keyboard access, pinned favorites, grouped running applications and clear active indicators.
 
-- When the desktop has room, the full-width dock floats slightly above the lower edge.
-- When open windows need that space, the dock becomes more compact in height and attaches to the bottom edge.
-- Users may choose to keep it visible or hide it automatically to use the full desktop.
-- In auto-hide mode, it reappears when the pointer reaches the bottom edge or when the user navigates to it with the keyboard.
-- The dock must not cover window controls or important application content.
+- The Aurea A launcher mark is first.
+- Exactly four user-selected favorite application symbols sit immediately after the A inside one shared visual container.
+- Running applications follow the favorite container, extending left-to-right. Each application has one symbol-only button; multiple windows of the same application are grouped under it. A favorite that is running does not appear twice.
+- Do not show permanent application-name labels or permanent square backgrounds around individual application icons.
+- Hovering a running application produces a subtle icon animation and opens a floating preview panel above the dock. The panel displays the application name, the number of open windows and one separate thumbnail per window, with its title where available.
+- Preview thumbnails must represent the latest valid, genuinely rendered state of the corresponding window. They must not be generic illustrations, enlarged icons, fabricated screenshots or stale unrelated buffers. The compositor capture path must support real SHM and DMA-BUF content with correct synchronization. If a valid preview is unavailable, state that clearly instead of inventing an image.
+- Hovering a thumbnail may temporarily Peek its window without changing keyboard focus. Clicking a thumbnail activates that exact window, switches workspace if necessary, restores it if minimized and focuses it.
+- Keep the preview panel open while the pointer moves from the app button into the panel; dismiss it only after the pointer leaves both areas or the user closes it.
 
-The middle area shows running applications with their icons and names. Hovering over a running application displays a small window preview and provides a route back to it.
+The dock supports distinct visibility policies:
+- **Intelligent:** floats above the bottom edge during ordinary use and lowers/retracts out of the way when an application enters full-screen mode. It can be revealed from the screen edge without exiting full-screen.
+- **Always visible:** remains visible during ordinary maximized-window use.
+- **Auto-hide:** fully leaves the visible desktop until pointer or keyboard reveal.
+- The user can also explicitly hide or show the dock. Explicit hiding, auto-hide and intelligent full-screen lowering are separate states.
 
-The final dimensions, timing, and behavior must be validated through implementation and usability testing.
+The dock must not cover window controls or important application content. Motion is brief, consistent with the canonical Dock motion profile in Aurea-Design/DESKTOP-EXPERIENCE-SPEC.md, and honors reduced-motion preferences.
 
 ### 5.2 Launcher Entry Point
 
@@ -149,7 +156,7 @@ The launcher also provides session actions to switch user, log out, restart, and
 
 ### 5.3 System Status Area
 
-The right side of the dock shows the clock, network connection, and audio status. The network indicator reflects the active connection type, such as Wi-Fi or Ethernet. Selecting the status area opens Quick Settings with supported controls for:
+The right side of the dock shows the clock, network connection, audio status and other available device indicators. The network indicator reflects the active connection type, such as Wi-Fi or Ethernet. Selecting the status area opens a coordinated right-side system panel. Its composition follows the desktop concept: notification cards occupy the upper area, Quick Settings controls occupy the main control area, and a media card with album artwork, track information and playback controls appears when media is active. The panel provides supported controls for:
 
 - Time and date.
 - Network connectivity.
