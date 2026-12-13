@@ -171,7 +171,17 @@ done
 HICOLOR_ROOT="$TEMP/rootfs/usr/share/icons/hicolor"
 [[ -s "$HICOLOR_ROOT/scalable/apps/org.aureaos.Terminal.svg" ]] || fail "Aurea Terminal scalable hicolor icon is missing"
 [[ -s "$HICOLOR_ROOT/256x256/apps/org.aureaos.Terminal.png" ]] || fail "Aurea Terminal 256 px hicolor PNG fallback is missing"
-file "$HICOLOR_ROOT/256x256/apps/org.aureaos.Terminal.png" | grep -Eq 'PNG image data, 256 x 256' || fail "Aurea Terminal hicolor PNG fallback has invalid dimensions"
+python3 - "$HICOLOR_ROOT/256x256/apps/org.aureaos.Terminal.png" <<'PY'
+import struct
+import sys
+from pathlib import Path
+
+data = Path(sys.argv[1]).read_bytes()
+if len(data) < 24 or data[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or data[12:16] != b"IHDR":
+    raise SystemExit("Aurea Terminal hicolor PNG fallback is not a valid PNG")
+if struct.unpack(">II", data[16:24]) != (256, 256):
+    raise SystemExit("Aurea Terminal hicolor PNG fallback has invalid dimensions")
+PY
 
 # Verify all cursor theme indexes and representative native Xcursor roles.
 for theme in AureaOS-Light AureaOS-Dark; do
