@@ -684,7 +684,8 @@ mod scheduler_tests {
 
         let admitted = contenders
             .into_iter()
-            .filter(|contender| contender.join().expect("contender thread"))
+            .map(|contender| contender.join().expect("contender thread"))
+            .filter(|was_admitted| *was_admitted)
             .count();
         let mut state = state.lock().expect("admission state lock");
 
