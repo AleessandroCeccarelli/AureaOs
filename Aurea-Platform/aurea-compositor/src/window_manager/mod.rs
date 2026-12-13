@@ -5,45 +5,15 @@
 
 //! Top-level window management.
 
-use crate::tiling::TileRect;
+mod model;
+pub use model::{SnapGroup, TilingTabGroup, WindowManager};
 
-use smithay::{
-    desktop::Window,
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::{Point, Size},
-    wayland::shell::xdg::ToplevelSurface,
-};
+
+use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
 
 pub(crate) use aurea_desktop_api::window_chrome::WindowCaptionAction as CaptionAction;
 
 /// Manages the lifecycle and stacking order of XDG toplevel windows.
-#[derive(Default)]
-pub struct WindowManager {
-    /// Bottom-to-top stacking order; the final entry is visually topmost.
-    toplevels: Vec<ManagedToplevel>,
-    active_workspace: usize,
-    /// Stable ordering used by the tiling tree, independent of visual stacking.
-    next_tiling_order: u64,
-    /// Monotonic identity for Dock entries; never derived from client-controlled metadata.
-    next_dock_window_id: u64,
-    /// Compositor-owned tab groups, scoped to their creating workspace.
-    tab_groups: Vec<TilingTabGroup>,
-    next_tab_group_id: u64,
-    /// Recoverable multi-window Snap arrangements, distinct from tab stacks.
-    snap_groups: Vec<SnapGroup>,
-    next_snap_group_id: u64,
-    /// Interruptible visual transitions keyed by their Wayland toplevel surface.
-    transitions: Vec<(WlSurface, aurea_desktop_api::window_style::WindowTransition)>,
-}
-
-/// A tabbed stack occupying one logical tile.
-#[derive(Clone)]
-pub struct TilingTabGroup {
-    pub id: u64,
-    pub workspace: usize,
-    members: Vec<WlSurface>,
-    active: WlSurface,
-}
 
 impl TilingTabGroup {
     pub fn members(&self) -> &[WlSurface] {
@@ -57,16 +27,6 @@ impl TilingTabGroup {
     }
 }
 
-/// A completed multi-window Snap arrangement. Each member keeps its own
-/// Wayland surface and assigned output-local destination; no surfaces are cloned.
-#[derive(Clone)]
-pub struct SnapGroup {
-    pub id: u64,
-    pub workspace: usize,
-    pub output: TileRect,
-    members: Vec<(WlSurface, TileRect)>,
-}
-
 impl SnapGroup {
     pub fn members(&self) -> &[(WlSurface, TileRect)] {
         &self.members
@@ -75,22 +35,6 @@ impl SnapGroup {
     pub fn member_count(&self) -> usize {
         self.members.len()
     }
-}
-
-struct ManagedToplevel {
-    dock_window_id: u64,
-    surface: ToplevelSurface,
-    mapped: bool,
-    location: Point<i32, smithay::utils::Logical>,
-    workspace: usize,
-    tiling_order: u64,
-    /// User-detached windows are excluded from automatic tiling until reattached.
-    floating: bool,
-    minimized: bool,
-    restore_geometry: Option<(
-        Point<i32, smithay::utils::Logical>,
-        Size<i32, smithay::utils::Logical>,
-    )>,
 }
 
 mod geometry;
