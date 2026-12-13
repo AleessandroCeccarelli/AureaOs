@@ -8,6 +8,11 @@
 mod builder;
 mod cursor;
 
+mod shell;
+mod emoji;
+mod workspace;
+mod system;
+
 
 use super::{cursor, surface_tree};
 use surface_tree::SurfaceTreeSnapshot;
@@ -149,19 +154,9 @@ fn stable_surface_id(surface: &WlSurface) -> String {
 }
 
 impl<'a> RenderScene<'a> {
-    /// Attaches the current Shell-owned grouped Dock preview request.
-    pub fn with_dock_previews(
-        mut self,
-        previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
-    ) -> Self {
-        self.dock_previews = previews;
-        self
-    }
 
-    /// Returns the grouped Dock preview requested by the Shell, if any.
-    pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
-        self.dock_previews.as_ref()
-    }
+
+
 
     /// Captures the keyboard focus independently from pointer hover and Dock peek state.
     pub fn with_keyboard_focus(mut self, focused_surface: Option<&WlSurface>) -> Self {
@@ -201,321 +196,105 @@ impl<'a> RenderScene<'a> {
         self.keyboard_focus
     }
 
-    /// Replaces the desktop state captured for this render frame.
-    pub fn with_desktop(mut self, desktop: DesktopSnapshot) -> Self {
-        self.desktop = desktop;
-        self
-    }
 
-    /// Returns the immutable desktop state captured for this frame.
-    pub fn desktop(&self) -> &DesktopSnapshot {
-        &self.desktop
-    }
 
-    /// Replaces the desktop-entry collection captured for this render frame.
-    pub fn with_desktop_items(mut self, items: DesktopItemsSnapshot) -> Self {
-        self.desktop_items = items;
-        self
-    }
 
-    /// Returns the owned desktop-entry snapshot captured for this frame.
-    pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
-        &self.desktop_items
-    }
 
-    /// Adds the immutable Dock presentation captured for this render frame.
-    pub fn with_dock(mut self, dock: Option<DockPresentation>) -> Self {
-        self.dock = dock;
-        self
-    }
 
-    /// Returns the Dock presentation captured for this render frame.
-    pub fn dock(&self) -> Option<DockPresentation> {
-        self.dock
-    }
 
-    /// Adds the sampled Dock motion state captured for this frame.
-    pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
-        self.dock_motion = motion;
-        self
-    }
 
-    /// Returns the sampled Dock motion state for this frame.
-    pub fn dock_motion(&self) -> DockMotionPresentation {
-        self.dock_motion
-    }
 
-    /// Adds the sampled Launcher transition state captured for this frame.
-    pub fn with_launcher_presentation(mut self, presentation: LauncherPresentation) -> Self {
-        self.launcher = presentation;
-        self
-    }
 
-    /// Returns the Launcher transition state for this frame.
-    pub fn launcher_presentation(&self) -> LauncherPresentation {
-        self.launcher
-    }
 
-    /// Returns whether Launcher artwork should be included in this frame.
-    pub fn launcher_open(&self) -> bool {
-        self.launcher.visible
-    }
 
-    /// Adds the compositor-owned desktop context-menu geometry for this frame.
-    pub fn with_context_menu(
-        mut self,
-        menu: Option<DesktopContextMenuLayout>,
-        theme: DesktopTheme,
-    ) -> Self {
-        self.context_menu = menu;
-        self.context_menu_theme = theme;
-        self
-    }
 
-    /// Adds the active semantic desktop panel to this immutable frame snapshot.
-    pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
-        self.active_panel = panel;
-        self
-    }
 
-    /// Captures the keyboard-focused Snap Layout card for this render frame.
-    pub fn with_snap_layout_selected_index(mut self, index: usize) -> Self {
-        self.snap_layout_selected_index = index.min(5);
-        self
-    }
 
-    /// Returns the focused Snap Layout card index.
-    pub fn snap_layout_selected_index(&self) -> usize {
-        self.snap_layout_selected_index
-    }
 
-    /// Captures the current Emoji Picker search query for this render frame.
-    pub fn with_emoji_picker_query(mut self, query: String) -> Self {
-        self.emoji_picker_query = query.chars().take(64).collect();
-        self
-    }
 
-    /// Captures the active Emoji Picker category for this render frame.
-    pub fn with_emoji_picker_category(mut self, category: String) -> Self {
-        self.emoji_picker_category = category;
-        self
-    }
 
-    /// Captures whether the focused application can receive inserted text.
-    pub fn with_emoji_picker_input_availability(
-        mut self,
-        availability: InputMethodAvailability,
-    ) -> Self {
-        self.emoji_picker_input_availability = availability;
-        self
-    }
 
-    /// Returns input-method availability for this frame.
-    pub fn emoji_picker_input_availability(&self) -> InputMethodAvailability {
-        self.emoji_picker_input_availability
-    }
 
-    /// Returns the active category id.
-    pub fn emoji_picker_category(&self) -> &str {
-        &self.emoji_picker_category
-    }
 
-    /// Captures the recent emoji list for this render frame.
-    pub fn with_emoji_picker_recents(mut self, entries: Vec<String>) -> Self {
-        self.emoji_picker_recents = entries.into_iter().take(12).collect();
-        self
-    }
 
-    /// Returns recent emoji in most-recently-used order.
-    pub fn emoji_picker_recents(&self) -> &[String] {
-        &self.emoji_picker_recents
-    }
 
-    /// Captures the keyboard-highlighted result for this render frame.
-    pub fn with_emoji_picker_selected_index(mut self, index: usize) -> Self {
-        self.emoji_picker_selected_index = index;
-        self
-    }
 
-    /// Returns the highlighted result index captured for this frame.
-    pub fn emoji_picker_selected_index(&self) -> usize {
-        self.emoji_picker_selected_index
-    }
 
-    /// Captures the highlighted Unicode variant for this render frame.
-    pub fn with_emoji_picker_selected_variant_index(mut self, index: usize) -> Self {
-        self.emoji_picker_selected_variant_index = index;
-        self
-    }
 
-    /// Returns the highlighted variant index captured for this frame.
-    pub fn emoji_picker_selected_variant_index(&self) -> usize {
-        self.emoji_picker_selected_variant_index
-    }
 
-    /// Returns the search query captured for this render frame.
-    pub fn emoji_picker_query(&self) -> &str {
-        &self.emoji_picker_query
-    }
 
-    /// Returns the active semantic panel captured for this frame, if any.
-    pub fn active_panel(&self) -> Option<DesktopPanelKind> {
-        self.active_panel
-    }
 
-    /// Adds the immutable window-management preferences for this render frame.
-    pub fn with_window_management(
-        mut self,
-        preferences: aurea_desktop_api::window_management::WindowManagementPreferences,
-        active_workspace: usize,
-    ) -> Self {
-        self.window_management = preferences;
-        self.active_workspace = active_workspace.min(3);
-        self
-    }
 
-    /// Returns the window-management preferences captured for this frame.
-    pub fn window_management(
-        &self,
-    ) -> aurea_desktop_api::window_management::WindowManagementPreferences {
-        self.window_management
-    }
 
-    /// Returns the active workspace captured for this frame.
-    pub fn active_workspace(&self) -> usize {
-        self.active_workspace
-    }
 
-    /// Adds the active first-party interface locale to this immutable frame.
-    pub fn with_locale_tag(mut self, language_tag: &str) -> Self {
-        self.locale = Locale::from_language_tag(language_tag);
-        self
-    }
 
-    /// Returns the active locale captured for this render frame.
-    pub fn locale(&self) -> Locale {
-        self.locale
-    }
 
-    /// Adds the immutable power-confirmation content captured for this frame.
-    pub fn with_power_confirmation(
-        mut self,
-        presentation: Option<PowerConfirmationPresentation>,
-    ) -> Self {
-        self.power_confirmation = presentation;
-        self
-    }
 
-    /// Returns the power request presentation captured for this frame.
-    pub fn power_confirmation(&self) -> Option<PowerConfirmationPresentation> {
-        self.power_confirmation
-    }
 
-    /// Adds the one-based workspace number while its transient OSD is visible.
-    pub fn with_workspace_osd(mut self, workspace: Option<u8>) -> Self {
-        self.workspace_osd = workspace;
-        self
-    }
 
-    /// Returns the workspace number captured for this frame's OSD.
-    pub fn workspace_osd(&self) -> Option<u8> {
-        self.workspace_osd
-    }
 
-    /// Adds the eased progress and direction for a transient workspace transition.
-    pub fn with_workspace_transition(mut self, transition: Option<(f64, i8)>) -> Self {
-        self.workspace_transition = transition;
-        self
-    }
 
-    /// Returns the eased progress and direction for the active transition.
-    pub fn workspace_transition(&self) -> Option<(f64, i8)> {
-        self.workspace_transition
-    }
 
-    /// Adds immutable window-drag preview geometry to this render snapshot.
-    pub fn with_drag_preview(mut self, preview: Option<crate::tiling::drag::DragPreview>) -> Self {
-        self.drag_preview = preview;
-        self
-    }
 
-    /// Returns the drag preview captured for this frame.
-    pub fn drag_preview(&self) -> Option<crate::tiling::drag::DragPreview> {
-        self.drag_preview
-    }
 
-    /// Captures the shared desktop reduced-motion preference for overlay rendering.
-    pub fn with_reduced_motion(mut self, reduced: bool) -> Self {
-        self.reduced_motion = reduced;
-        self
-    }
 
-    /// Returns the reduced-motion policy captured for this frame.
-    pub fn reduced_motion(&self) -> bool {
-        self.reduced_motion
-    }
 
-    /// Captures the system opaque-material policy for floating shell surfaces.
-    pub fn with_reduced_transparency(mut self, reduced: bool) -> Self {
-        self.reduced_transparency = reduced;
-        self
-    }
 
-    /// Returns the reduced-transparency policy captured for this frame.
-    pub fn reduced_transparency(&self) -> bool {
-        self.reduced_transparency
-    }
 
-    /// Adds the current Snap Assist chooser geometry to this render snapshot.
-    pub fn with_snap_assist(mut self, mut presentation: Option<SnapAssistPresentation>) -> Self {
-        if let Some(presentation) = presentation.as_mut() {
-            presentation.candidate_titles = presentation
-                .candidate_ids
-                .iter()
-                .map(|surface_id| {
-                    self.window_chrome
-                        .iter()
-                        .find(|window| &window.surface_id == surface_id)
-                        .map(|window| window.title.clone())
-                        .filter(|title| !title.trim().is_empty())
-                        .unwrap_or_else(|| {
-                            SettingsText::UntitledWindow.resolve(self.locale).to_owned()
-                        })
-                })
-                .collect();
-        }
-        self.snap_assist = presentation;
-        self
-    }
 
-    /// Captures active-workspace Snap group membership for Overview artwork.
-    pub fn with_snap_groups(mut self, groups: Vec<(String, usize)>) -> Self {
-        self.snap_group_members = groups;
-        self
-    }
 
-    /// Returns the number of windows in the Snap group containing this preview.
-    pub fn snap_group_member_count(&self, surface_id: &str) -> Option<usize> {
-        self.snap_group_members
-            .iter()
-            .find_map(|(member, count)| (member == surface_id).then_some(*count))
-    }
 
-    /// Returns the Snap Assist chooser geometry when an offer is active.
-    pub fn snap_assist(&self) -> Option<&SnapAssistPresentation> {
-        self.snap_assist.as_ref()
-    }
 
-    /// Returns the physical horizontal offset for the incoming workspace scene.
-    ///
-    /// The incoming scene starts just outside the output and settles at zero.
-    pub fn workspace_transition_offset(&self, output_width: u32) -> i32 {
-        let Some((progress, direction)) = self.workspace_transition else {
-            return 0;
-        };
-        let remaining = (1.0 - progress.clamp(0.0, 1.0)) * f64::from(output_width);
-        (remaining * f64::from(direction.signum())).round() as i32
-    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     /// Returns the context-menu geometry captured for this frame, if open.
     pub fn context_menu(&self) -> Option<&DesktopContextMenuLayout> {
