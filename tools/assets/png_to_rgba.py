@@ -126,7 +126,6 @@ def decode_rgba8(data: bytes) -> tuple[int, int, bytes]:
         previous = row
 
     return width, height, bytes(pixels)
-    return width, height, bytes(pixels)
 
 
 def main() -> int:
