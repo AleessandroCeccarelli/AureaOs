@@ -5,7 +5,7 @@
 
 //! Dock application hover hit testing and preview-request lifecycle.
 
-use aurea_desktop_api::desktop::{DockPreviewSnapshot, DockPreviewWindow};
+use aurea_desktop_api::desktop::{DockPresentationRect, DockPreviewSnapshot, DockPreviewWindow};
 use smithay::utils::{Logical, Point};
 
 use super::AureaCompositor;
