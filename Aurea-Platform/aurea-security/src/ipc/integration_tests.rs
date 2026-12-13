@@ -201,7 +201,7 @@ fn fake_clamd_repeated(path: &std::path::Path, scans: usize) -> thread::JoinHand
                     .expect("chunk data");
             }
             assert_eq!(received, EICAR);
-            stream.write_all(b"stream: OK\\0").expect("clean verdict");
+            stream.write_all(b"stream: OK\0").expect("clean verdict");
         }
     })
 }
