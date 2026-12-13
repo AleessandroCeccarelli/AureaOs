@@ -80,6 +80,57 @@ impl DockPresentation {
         }
     }
 
+    /// Canonical output-local target for a running application in the center zone.
+    ///
+    /// The left 208 logical pixels and right 260 logical pixels are reserved
+    /// before the center is laid out. Running entries are centered when they
+    /// fit; oversized content is clipped to the center viewport and translated
+    /// by the caller-supplied, non-negative scroll offset.
+    pub fn running_application_icon_rect(
+        self,
+        index: usize,
+        count: usize,
+        scroll_offset: f32,
+    ) -> Option<DockPresentationRect> {
+        const LEFT_RESERVED: f32 = 208.0;
+        const RIGHT_RESERVED: f32 = 260.0;
+        const ICON_SIZE: f32 = 40.0;
+        const ICON_GAP: f32 = 16.0;
+
+        if count == 0 || !scroll_offset.is_finite() || scroll_offset < 0.0 || index >= count {
+            return None;
+        }
+        let center_left = self.surface.x + LEFT_RESERVED;
+        let center_right = self.surface.x + self.surface.width - RIGHT_RESERVED;
+        let center_width = center_right - center_left;
+        if !center_width.is_finite() || center_width <= 0.0 {
+            return None;
+        }
+        let content_width = count as f32 * ICON_SIZE + count.saturating_sub(1) as f32 * ICON_GAP;
+        let max_scroll = (content_width - center_width).max(0.0);
+        let scroll = scroll_offset.min(max_scroll);
+        let origin = if content_width <= center_width {
+            center_left + (center_width - content_width) / 2.0
+        } else {
+            center_left - scroll
+        };
+        let x = origin + index as f32 * (ICON_SIZE + ICON_GAP);
+        let rect = DockPresentationRect {
+            x,
+            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+        };
+        let viewport = DockPresentationRect {
+            x: center_left,
+            y: self.surface.y,
+            width: center_width,
+            height: self.surface.height,
+        };
+        (rect.x + rect.width > viewport.x && rect.x < viewport.x + viewport.width)
+            .then_some(rect)
+    }
+
     /// Validates geometry and material values before they reach a renderer.
     pub fn is_valid(self, output_size: (f32, f32)) -> bool {
         let (width, height) = output_size;
@@ -190,6 +241,27 @@ mod tests {
         assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 26.0) / 2.0);
         assert!(dock.surface.contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0)));
         assert!(dock.is_valid((1920.0, 1080.0)));
+    }
+
+    #[test]
+    fn running_application_icons_are_larger_and_stay_inside_the_center_zone() {
+        let dock = presentation();
+        let icon = dock.running_application_icon_rect(0, 1, 0.0).unwrap();
+        assert_eq!(icon.width, 40.0);
+        assert!(icon.x >= 208.0);
+        assert!(icon.x + icon.width <= dock.surface.width - 260.0);
+        assert!(icon.x > dock.terminal_icon_rect().x);
+    }
+
+    #[test]
+    fn running_application_overflow_scrolls_without_moving_fixed_zones() {
+        let dock = presentation();
+        let first = dock.running_application_icon_rect(0, 40, 0.0).unwrap();
+        let after_scroll = dock.running_application_icon_rect(0, 40, 200.0).unwrap();
+        assert_eq!(first.width, after_scroll.width);
+        assert!(after_scroll.x < first.x);
+        assert_eq!(dock.terminal_icon_rect().x, 112.0);
+        assert_eq!(dock.launcher_mark.x, 18.0);
     }
 
     #[test]
