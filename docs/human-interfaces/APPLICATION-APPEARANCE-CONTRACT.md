@@ -129,3 +129,49 @@ The in-process publisher is implemented. Human Interfaces exposes native style r
 ## Non-negotiable rule
 
 **An application may choose its layout; it may not invent a second AureaOS design system.**
+
+
+## Shared window style and behavior
+
+Top-level windows, dialogs and system-owned window surfaces follow
+`aurea_desktop_api::window_style::WindowStyleSnapshot`. This is the common
+renderer-independent policy contract; Human Interfaces remains the sole owner
+of concrete colors, radii, materials, shadows and motion token values.
+
+The contract covers:
+
+- **Behavior:** activation, caption dragging, maximize/restore, compositor-owned
+  resize and caption controls, and one global keyboard-focus target.
+- **Surface:** semantic surface and border roles, form role, corner radius,
+  border width and elevation class.
+- **Focus:** enabled state, semantic focus color, border width, corner radius
+  and optional high-contrast keyline. Focus follows keyboard ownership, never
+  pointer hover, selection or Dock preview.
+- **Elevation:** separate semantic levels for ordinary windows, floating
+  windows, dialogs and menus. Native renderers resolve these through the
+  Human Interfaces elevation/material resolvers rather than embedding shadow
+  colors or palette-specific blur values.
+- **Motion:** shared hover, standard, entrance and exit profiles. Reduced motion
+  resolves transitions to immediate state changes without changing behavior.
+- **Appearance:** the same Light/Dark scheme, Aurea palette, form profile and
+  accessibility flags used by the rest of the desktop.
+
+First-party applications must consume the host-provided read-only style and
+appearance snapshots. They must not publish competing system-wide values or
+silently replace semantic roles with private palette literals. The compositor
+owns system decorations, keyboard focus, stacking and window lifecycle;
+applications own their document and content surfaces while using the shared
+tokens and component rules.
+
+A style snapshot is applied atomically to every window and popup belonging to
+the same application. A theme or accessibility change must not leave a mixture
+of old and new styles on screen. Applications that cannot resolve a requested
+token must report the missing style rather than silently substitute a
+different global palette.
+
+The in-process `WindowStyleController` and `AppearanceController` are shared
+contracts, not a completed cross-process service. The Shell/Appearance service
+must remain the single policy owner, persist user preferences, publish resolved
+snapshots, and deliver them to separately running applications through the
+desktop service transport. Until that bridge is implemented, do not claim that
+every external application receives live updates automatically.
