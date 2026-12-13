@@ -58,7 +58,7 @@ impl AureaCompositor {
             let Some(dock) = style.presentation(output_size, motion.visible) else {
                 break;
             };
-            if !dock.visible || !dock.surface.contains(local) {
+            if !dock.visible {
                 break;
             }
 
