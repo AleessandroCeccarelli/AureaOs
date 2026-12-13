@@ -150,6 +150,12 @@ impl ShellRuntime {
         let Some(controller) = self.dock_windows.as_ref() else {
             return false;
         };
+        let active_app = self
+            .desktop
+            .dock
+            .window_previews()
+            .active_group()
+            .map(|group| group.app_id.clone());
         let windows = controller
             .snapshot()
             .into_iter()
@@ -161,7 +167,11 @@ impl ShellRuntime {
                 focused: window.focused,
                 minimized: window.minimized,
             });
-        self.desktop.dock.sync_running_apps(windows)
+        let changed = self.desktop.dock.sync_running_apps(windows);
+        if changed && active_app.is_some() {
+            self.set_dock_preview_hover(active_app.as_deref());
+        }
+        changed
     }
 
     /// Creates a runtime that has not been started yet.
