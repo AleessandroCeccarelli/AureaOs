@@ -524,3 +524,52 @@ fn ipc_shutdown_interrupts_active_scan_and_reclaims_connection_handles() {
     std::fs::remove_file(object_path).expect("remove sample");
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
+
+#[test]
+fn broker_restarts_repeatedly_without_stale_socket_or_descriptor_state() {
+    const RESTARTS: usize = 3;
+    let clamd_path = unique_path("restart-clamd.sock");
+    let clamd_worker = fake_clamd_repeated(&clamd_path, RESTARTS);
+    let (object_path, object) = test_object();
+
+    for cycle in 0..RESTARTS {
+        let broker_path = unique_path(&format!("restart-{cycle}-broker.sock"));
+        // SAFETY: geteuid has no preconditions and does not dereference pointers.
+        let current_uid = unsafe { nix::libc::geteuid() };
+        let (registry, coordinator, server) =
+            start_broker(&clamd_path, &broker_path, current_uid);
+        let (shutdown, broker_worker) = serve(server);
+
+        assert_eq!(
+            ShieldIpcClient::with_socket_path(&broker_path)
+                .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest)
+                .expect("scan succeeds after broker start"),
+            ShieldScanOutcome::Clean,
+            "broker restart cycle {cycle} must serve a fresh client"
+        );
+        assert_eq!(
+            registry.len().expect("registry after restart scan"),
+            0,
+            "cycle {cycle} must release every registered descriptor"
+        );
+        assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
+        shutdown.store(true, Ordering::Release);
+        broker_worker
+            .join()
+            .expect("broker exits cleanly after restart cycle");
+        assert!(
+            !broker_path.exists(),
+            "cycle {cycle} must remove its Unix socket on shutdown"
+        );
+        assert_eq!(
+            registry.len().expect("registry after broker shutdown"),
+            0,
+            "cycle {cycle} must not retain descriptor state"
+        );
+    }
+
+    drop(object);
+    clamd_worker.join().expect("fake ClamD serves every restart");
+    std::fs::remove_file(object_path).expect("remove sample");
+    std::fs::remove_file(clamd_path).expect("remove ClamD socket");
+}
