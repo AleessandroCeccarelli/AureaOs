@@ -61,6 +61,15 @@ impl DockManager {
         &mut self.running_apps
     }
 
+    /// Replaces the visible running-window projection with an authoritative
+    /// compositor snapshot, removing entries for windows that have closed.
+    pub fn sync_running_apps(
+        &mut self,
+        windows: impl IntoIterator<Item = super::running_apps::RunningApp>,
+    ) -> bool {
+        self.running_apps.replace_snapshot(windows)
+    }
+
     pub fn window_previews(&self) -> &WindowPreviews {
         &self.window_previews
     }
