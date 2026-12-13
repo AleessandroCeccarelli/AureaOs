@@ -59,6 +59,13 @@ impl WindowManager {
             .filter(|group| group.workspace == self.active_workspace)
     }
 
+    /// Returns the active-workspace Snap group containing a surface.
+    pub fn snap_group_for_surface(&self, surface: &WlSurface) -> Option<u64> {
+        self.active_snap_groups()
+            .find(|group| group.members.iter().any(|(member, _)| member == surface))
+            .map(|group| group.id)
+    }
+
     /// Removes one member from its Snap arrangement. The remaining windows
     /// keep their current placements; groups dissolve when fewer than two
     /// members remain.
