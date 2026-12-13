@@ -119,6 +119,7 @@ pub struct WindowChromePresentation {
     pub location: Point<i32, Logical>,
     pub size: smithay::utils::Size<i32, Logical>,
     pub title: String,
+    pub maximized: bool,
 }
 
 /// One renderable Wayland surface buffer, preserving the scene's stacking order.
@@ -207,6 +208,8 @@ impl<'a> RenderScene<'a> {
                             location,
                             size,
                             title,
+                            maximized: window_manager
+                                .is_toplevel_maximized(surface.wl_surface()),
                         }
                     })
                 })
