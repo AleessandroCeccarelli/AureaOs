@@ -52,8 +52,7 @@ impl DockPreviewManager {
         panel: Option<&super::window_previews::WindowPreviewPanelLayout>,
         trigger: super::window_previews::WindowPreviewRect,
     ) -> bool {
-        let remains_inside = panel
-            .is_some_and(|panel| panel.contains_pointer(point, trigger))
+        let remains_inside = panel.is_some_and(|panel| panel.contains_pointer(point, trigger))
             || trigger.contains(point);
         if !remains_inside {
             self.dismiss();
@@ -114,15 +113,12 @@ mod tests {
 
     #[test]
     fn pointer_can_move_between_trigger_and_preview_without_dismissing() {
-        use crate::desktop::dock::window_previews::{
-            WindowPreviewPanelLayout, WindowPreviewRect,
-        };
+        use crate::desktop::dock::window_previews::{WindowPreviewPanelLayout, WindowPreviewRect};
 
         let apps = apps();
         let mut manager = DockPreviewManager::default();
         manager.hover_application(&apps, Some("org.aurea.terminal"));
-        let layout =
-            WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 2).unwrap();
+        let layout = WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 2).unwrap();
         let trigger = WindowPreviewRect {
             x: 620.0,
             y: 730.0,
@@ -145,15 +141,23 @@ mod tests {
         let apps = apps();
         let mut manager = DockPreviewManager::default();
 
-        assert!(manager
-            .hover_application(&apps, Some("org.aurea.terminal"))
-            .is_some());
-        assert!(manager.hover_application(&apps, Some("org.unknown")).is_none());
+        assert!(
+            manager
+                .hover_application(&apps, Some("org.aurea.terminal"))
+                .is_some()
+        );
+        assert!(
+            manager
+                .hover_application(&apps, Some("org.unknown"))
+                .is_none()
+        );
         assert!(manager.state().active_group().is_none());
 
-        assert!(manager
-            .hover_application(&apps, Some("org.aurea.terminal"))
-            .is_some());
+        assert!(
+            manager
+                .hover_application(&apps, Some("org.aurea.terminal"))
+                .is_some()
+        );
         manager.dismiss();
         assert!(manager.state().active_group().is_none());
     }
