@@ -69,7 +69,7 @@ The earlier private `aurea-shield-clamav` RPM, private executable prefix and cus
 The selected host components are Fedora packages:
 
 - `clamav` / `clamav-lib`: ClamAV utilities and libraries;
-- `clamd`: `/usr/sbin/clamd` and Fedora's `clamd@.service` template;
+- `clamd`: `/usr/bin/clamd` and Fedora's `clamd@.service` template;
 - `clamav-freshclam`: Fedora's FreshClam updater and `clamav-freshclam.service`.
 
 Current host integration points:
