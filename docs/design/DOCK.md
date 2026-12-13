@@ -116,6 +116,14 @@ Visual language:
 - Rendering consumes immutable snapshots; pointer hit-testing consumes the same canonical geometry.
 - Keep focused modules for section geometry, quick launch, running-app projection/grouping, preview requests, system status, essential-control panels, service overflow, motion and rendering. Do not accumulate these concerns in one manager or monolithic file.
 
+
+
+### Implementation update — 13 December 2026 — shared System Area status channel
+
+A technology-independent `DockSystemStatusSnapshot` and thread-safe `DockSystemStatusController` now live in aurea-desktop-api. The compositor creation contract carries the controller through the Shell application root, Wayland server and compositor. Aurea Shell maps its typed `SystemStatus` model into the shared snapshot on the runtime loop; the compositor captures the latest immutable snapshot in each `RenderScene`. The API normalizes bounded volume and wireless signal values, clears Bluetooth activity and connected-device counts when Bluetooth is disabled, deduplicates additional service IDs, and increments a revision only when visible status changes.
+
+This completes the Shell → Desktop API → compositor scene data path, not the service or visual path. NetworkManager, PipeWire/WirePlumber, BlueZ and device-service adapters are not connected by this change. The Dock GLES artwork does not yet draw the right-side controls from this snapshot, and pointer hit-testing/panel actions remain outstanding. No build, tests, CI, ISO or hardware verification was run.
+
 ## 8. Aurea Terminal: first pinned application
 
 Aurea Terminal is the first default Quick Launch entry and is launched through the Shell's application-launch action. Once it has a live window, it also appears independently in Running Applications with the larger icon and running-app interactions. Closing the terminal window removes only the running entry; the Quick Launch pin remains.
