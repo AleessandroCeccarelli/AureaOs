@@ -603,4 +603,27 @@ mod tests {
         std::fs::remove_file(path).expect("remove upload fixture");
     }
 
+
+    #[test]
+    fn metadata_identity_changes_when_scanned_file_is_modified() {
+        let path = std::env::temp_dir().join(format!(
+            "aurea-clamd-mutated-object-{}",
+            std::process::id()
+        ));
+        std::fs::write(&path, b"before").expect("create object fixture");
+        let file = File::open(&path).expect("open object fixture");
+        let before = metadata_identity(&file.metadata().expect("initial metadata"));
+
+        std::fs::write(&path, b"after-with-different-size")
+            .expect("modify object while scan is in progress");
+        let after = metadata_identity(&file.metadata().expect("final metadata"));
+
+        assert_ne!(
+            before, after,
+            "metadata identity must detect an object whose contents changed"
+        );
+        drop(file);
+        std::fs::remove_file(path).expect("remove object fixture");
+    }
+
 }
