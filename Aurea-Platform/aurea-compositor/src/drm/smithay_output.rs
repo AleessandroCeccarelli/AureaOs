@@ -49,7 +49,7 @@ use smithay::{
 use crate::{
     desktop::DesktopIconTextureKey,
     gles::{
-        GlesBackend, desktop_artwork::GlesDesktopArtworkCache, drag_preview::GlesDragPreviewCache,
+        GlesBackend, backdrop::GlesBackdropManager, desktop_artwork::GlesDesktopArtworkCache, drag_preview::GlesDragPreviewCache,
         native_cursor::GlesNativeCursorTexture, tab_strip::GlesTabStripCache,
         wallpaper::GlesWallpaperTextureCache, window_chrome::GlesWindowChromeCache,
         window_focus::GlesWindowFocusManager, window_shadow::GlesWindowShadowCache,
@@ -78,6 +78,7 @@ pub struct SmithayDrmOutput {
     window_chrome_cache: GlesWindowChromeCache,
     window_focus_manager: GlesWindowFocusManager,
     window_shadow_cache: GlesWindowShadowCache,
+    backdrop_manager: GlesBackdropManager,
     native_cursor_texture: Option<GlesNativeCursorTexture>,
     desktop_artwork_snapshots: HashMap<DesktopIconTextureKey, Option<ShmBufferSnapshot>>,
     mode_transition: modeset::KmsModeTransition,
@@ -138,6 +139,7 @@ impl SmithayDrmOutput {
             window_chrome_cache: GlesWindowChromeCache::default(),
             window_focus_manager: GlesWindowFocusManager::default(),
             window_shadow_cache: GlesWindowShadowCache::default(),
+            backdrop_manager: GlesBackdropManager::default(),
             native_cursor_texture: None,
             desktop_artwork_snapshots: HashMap::new(),
             mode_transition: modeset::KmsModeTransition::new(native_modes),
