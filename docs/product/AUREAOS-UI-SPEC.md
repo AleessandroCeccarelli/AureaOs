@@ -156,7 +156,7 @@ The launcher also provides session actions to switch user, log out, restart, and
 
 ### 5.3 System Status Area
 
-The right side of the dock shows the clock, network connection, audio status and other available device indicators. The network indicator reflects the active connection type, such as Wi-Fi or Ethernet. Selecting the status area opens a coordinated right-side system panel. Its composition follows the desktop concept: notification cards occupy the upper area, Quick Settings controls occupy the main control area, and a media card with album artwork, track information and playback controls appears when media is active. The panel provides supported controls for:
+The right side of the dock shows the clock, network connection, audio status and other available device indicators. The network indicator reflects the active connection type, such as Wi-Fi or Ethernet. Selecting the status area opens a coordinated right-side system panel. Its composition follows the desktop concept: notification cards occupy the upper area and Quick Settings controls occupy the main control area. A media card with album artwork, track information and playback controls is shown only while a media session is actively playing. When no media is playing, the media card is completely absent and the remaining panel layout closes the gap naturally; never show an empty player, placeholder card or permanently reserved media area. When playback stops, the card disappears; if playback resumes, it returns with the current session metadata and controls. If multiple sessions are active, present the session currently producing playback, using a deterministic selection policy. The panel provides supported controls for:
 
 - Time and date.
 - Network connectivity.
