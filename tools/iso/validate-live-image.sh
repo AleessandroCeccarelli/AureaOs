@@ -116,6 +116,24 @@ done
 
 # Validate that the Live image carries a source snapshot of the exact repository,
 # including workspace manifests, platform code, terminal code, tests and architecture docs.
+# Validate every retained Fluent RGBA texture, not just two representative glyphs.
+FLUENT_RUNTIME="$TEMP/rootfs/usr/share/aureaos/human-interfaces/symbols/generated/fluent-ui"
+[[ -s "$FLUENT_RUNTIME/EXPORT-MANIFEST.txt" ]] || fail "Fluent symbol export manifest is missing"
+FLUENT_ASSET_COUNT=0
+while IFS= read -r -d '' asset; do
+    filename="$(basename -- "$asset")"
+    size="${filename%.rgba}"
+    size="${size##*-}"
+    case "$size" in 24|36|48|72) ;;
+        *) fail "Fluent symbol has an unexpected raster size: $filename" ;;
+    esac
+    expected_bytes=$((size * size * 4))
+    [[ -s "$asset" ]] || fail "Fluent symbol is empty: $filename"
+    [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Fluent symbol has an invalid RGBA8 length: $filename"
+    FLUENT_ASSET_COUNT=$((FLUENT_ASSET_COUNT + 1))
+done < <(find "$FLUENT_RUNTIME" -maxdepth 1 -type f -name 'ic_fluent_*.rgba' -print0)
+(( FLUENT_ASSET_COUNT > 0 )) || fail "no retained Fluent symbol textures are installed"
+
 SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -s "$TEMP/rootfs/usr/share/aureaos/source-snapshot.txt" ]] || fail "AureaOS source snapshot manifest is missing"
 [[ -s "$SOURCE_ROOT/Cargo.toml" && -s "$SOURCE_ROOT/Cargo.lock" ]] || fail "AureaOS workspace source snapshot is incomplete"
