@@ -465,6 +465,7 @@ fn incomplete_result(request: &ScanRequest, reason: ScanIncompleteReason) -> Sca
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     #[test]
     fn read_reply_rejects_eof_without_protocol_terminator() {
