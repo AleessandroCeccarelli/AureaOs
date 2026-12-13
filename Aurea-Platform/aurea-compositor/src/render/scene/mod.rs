@@ -11,7 +11,7 @@ use surface_tree::SurfaceTreeSnapshot;
 use aurea_desktop_api::window_style::WindowTransitionFrame;
 
 use aurea_desktop_api::{
-    pub(super) desktop::{
+    desktop::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation,
     },
     desktop_interaction::{
