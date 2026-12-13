@@ -182,10 +182,11 @@ impl GlesWindowChromeCache {
             .background
             .as_ref()
             .expect("caption background prepared");
+        // One canonical left-to-right order, shared with pointer hit testing.
         let icons = [
+            self.close.as_ref().expect("close icon prepared"),
             self.minimize.as_ref().expect("minimize icon prepared"),
             self.maximize.as_ref().expect("maximize icon prepared"),
-            self.close.as_ref().expect("close icon prepared"),
         ];
         let mut elements = Vec::with_capacity(scene.window_chrome().len() * 5);
         for window in scene.window_chrome() {
@@ -250,7 +251,7 @@ impl GlesWindowChromeCache {
                     && let Some(texture) = self.titles.get(&cache_key)
                 {
                     elements.push(TextureRenderElement::from_texture_buffer(
-                        (f64::from(x + 16), f64::from(y)),
+                        (f64::from(x + 152), f64::from(y)),
                         texture,
                         Some(1.0),
                         None,
@@ -260,13 +261,10 @@ impl GlesWindowChromeCache {
                 }
             }
 
-            let button_width = 46_i32;
+            let button_width = aurea_desktop_api::window_chrome::CAPTION_CONTROL_WIDTH as i32;
             for (index, icon) in icons.iter().enumerate() {
-                let left = window
-                    .size
-                    .w
-                    .saturating_sub(button_width * (3 - index as i32));
-                let icon_left = left + 11;
+                let left = button_width * index as i32;
+                let icon_left = left + (button_width - 24) / 2;
                 let icon_top = (height - 24) / 2;
                 elements.push(TextureRenderElement::from_texture_buffer(
                     (f64::from(x + icon_left), f64::from(y + icon_top)),
