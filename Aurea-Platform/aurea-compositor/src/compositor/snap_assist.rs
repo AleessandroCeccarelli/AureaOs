@@ -34,6 +34,10 @@ pub(super) struct SnapAssistSession {
     pub(super) offer: SnapAssistOffer,
     pub(super) selection: SnapAssistSelection,
     candidates: Vec<(String, WlSurface, TileRect)>,
+    preset: SnapLayoutPreset,
+    gap: i32,
+    reserved_zones: Vec<TileRect>,
+    dragged_id: String,
     focus_transition: Option<(TileRect, TileRect, std::time::Instant)>,
 }
 
@@ -44,6 +48,10 @@ impl SnapAssistSession {
         workspace: usize,
         offer: SnapAssistOffer,
         candidates: Vec<(String, WlSurface, TileRect)>,
+        preset: SnapLayoutPreset,
+        gap: i32,
+        reserved_zones: Vec<TileRect>,
+        dragged_id: String,
     ) -> Option<Self> {
         let selection = SnapAssistSelection::first(&offer)?;
         Some(Self {
@@ -53,6 +61,10 @@ impl SnapAssistSession {
             offer,
             selection,
             candidates,
+            preset,
+            gap,
+            reserved_zones,
+            dragged_id,
             focus_transition: None,
         })
     }
@@ -450,8 +462,17 @@ impl AureaCompositor {
             .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
             .collect();
 
-        self.snap_assist =
-            SnapAssistSession::new(output_id, output, workspace, offer, retained_candidates);
+        self.snap_assist = SnapAssistSession::new(
+            output_id,
+            output,
+            workspace,
+            offer,
+            retained_candidates,
+            preset,
+            gap,
+            vec![snapped_bounds],
+            dragged_id,
+        );
         self.request_all_output_frames();
     }
 }
@@ -506,7 +527,7 @@ impl AureaCompositor {
 
     /// Applies the currently focused window/zone pair if the offer is still valid.
     pub(super) fn apply_snap_assist_selection(&mut self) -> bool {
-        let Some(session) = self.snap_assist.take() else {
+        let Some(mut session) = self.snap_assist.take() else {
             return false;
         };
         if session.workspace != self.window_manager.active_workspace() {
@@ -572,8 +593,43 @@ impl AureaCompositor {
             (zone.x, zone.y),
             (zone.width, zone.height),
         );
+        if !applied {
+            self.snap_assist = Some(session);
+            self.request_all_output_frames();
+            return false;
+        }
+
+        // Keep Snap Assist alive while another free zone and another candidate
+        // remain. Each explicit placement becomes reserved geometry, and the
+        // placed surface is removed from the candidate pool so it cannot be
+        // offered a second time during the same multi-window arrangement.
+        let selected_id = snap_assist_candidate_id(&surface);
+        session.candidates.retain(|(id, _, _)| id != &selected_id);
+        session.reserved_zones.push(zone);
+        let candidates: Vec<_> = session
+            .candidates
+            .iter()
+            .map(|(id, _, bounds)| SnapAssistWindow {
+                id: id.clone(),
+                bounds: *bounds,
+            })
+            .collect();
+        let next_offer = SnapAssistOffer::new(
+            session.preset,
+            session.output,
+            session.gap,
+            &session.reserved_zones,
+            &candidates,
+            &session.dragged_id,
+        );
+        if let Some(next_selection) = SnapAssistSelection::first(&next_offer) {
+            session.offer = next_offer;
+            session.selection = next_selection;
+            session.focus_transition = None;
+            self.snap_assist = Some(session);
+        }
         self.request_all_output_frames();
-        applied
+        true
     }
 }
 
