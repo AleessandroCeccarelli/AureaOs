@@ -63,12 +63,12 @@ impl DockLayout {
         let surface_y = height - appearance.bottom_inset - appearance.surface_height;
         let mark_size = appearance.launcher_mark_height;
         let mark_y = surface_y - appearance.launcher_mark_overhang;
-        let mark_x = 20.0;
-        if mark_size + mark_x > width {
+        let mark_x = (width - mark_size) / 2.0;
+        if mark_x < 0.0 || mark_size + mark_x > width {
             return None;
         }
 
-        let status_available_width = (width - mark_x - mark_size - 40.0).max(0.0);
+        let status_available_width = (width - 2.0 * (mark_x + mark_size / 2.0) - 40.0).max(0.0);
         let status_width = 176.0_f32.min(status_available_width);
         let status_inset = 20.0_f32.min((width - status_width).max(0.0));
 
@@ -121,7 +121,7 @@ mod tests {
     use crate::desktop::{DesktopTheme, dock::DockAppearance};
 
     #[test]
-    fn dock_spans_the_output_and_launcher_mark_sits_inside_the_shelf() {
+    fn launcher_mark_is_centered_and_protrudes_equally_above_and_below_the_shelf() {
         let appearance = DockAppearance::for_theme(DesktopTheme::Light);
         let layout = DockLayout::for_output((1920.0, 1080.0), appearance).unwrap();
         let surface = layout.surface();
@@ -130,15 +130,17 @@ mod tests {
         assert_eq!(surface.x, 0.0);
         assert_eq!(surface.width, 1920.0);
         assert_eq!(surface.y + surface.height, 1080.0);
-        assert_eq!(mark.y, surface.y);
-        assert!(mark.y + mark.height < surface.y + surface.height);
-        assert_eq!(mark.y + mark.height, 1076.0);
-        assert_eq!(mark.x, 20.0);
+        assert!(mark.y < surface.y);
+        assert!(mark.y + mark.height > surface.y + surface.height);
+        assert_eq!(surface.y - mark.y, 6.0);
+        assert_eq!(mark.y + mark.height - (surface.y + surface.height), 6.0);
+        assert_eq!(mark.x + mark.width / 2.0, surface.width / 2.0);
         let status = layout.system_status();
         assert_eq!(status.y, surface.y);
         assert_eq!(status.height, surface.height);
-        assert!(status.x >= mark.x + mark.width + 20.0);
+        assert!(status.x >= 20.0);
         assert!(status.x + status.width <= surface.width - 20.0);
+        assert!(status.x + status.width < mark.x || status.x > mark.x + mark.width);
     }
 
     #[test]
