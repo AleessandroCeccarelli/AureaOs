@@ -534,5 +534,45 @@ mod tests {
 
         assert!(matches!(error, ClamdClientError::Cancelled));
     }
-}
 
+    #[test]
+    fn upload_write_fails_when_clamd_closes_the_socket() {
+        let (mut writer, reader) = UnixStream::pair().expect("socket pair");
+        drop(reader);
+
+        let error = write_all_cancellable(
+            &mut writer,
+            b"zINSTREAM\\0",
+            &AtomicBool::new(false),
+            Instant::now() + Duration::from_secs(1),
+        )
+        .expect_err("closed peer must fail upload");
+
+        assert!(matches!(error, ClamdClientError::Io(_)));
+    }
+
+    #[test]
+    fn upload_write_observes_cancellation_before_sending() {
+        let (mut writer, mut reader) = UnixStream::pair().expect("socket pair");
+        let cancelled = AtomicBool::new(true);
+
+        let error = write_all_cancellable(
+            &mut writer,
+            b"zINSTREAM\\0",
+            &cancelled,
+            Instant::now() + Duration::from_secs(1),
+        )
+        .expect_err("cancelled upload must stop");
+
+        assert!(matches!(error, ClamdClientError::Cancelled));
+        reader
+            .set_nonblocking(true)
+            .expect("enable nonblocking read");
+        let mut received = [0_u8; 16];
+        assert!(
+            matches!(reader.read(&mut received), Err(ref error) if error.kind() == io::ErrorKind::WouldBlock),
+            "cancelled upload must not send any bytes"
+        );
+    }
+
+}
