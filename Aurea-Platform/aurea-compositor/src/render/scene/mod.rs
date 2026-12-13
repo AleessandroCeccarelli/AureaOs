@@ -26,7 +26,7 @@ use aurea_desktop_api::window_style::WindowTransitionFrame;
 
 use aurea_desktop_api::{
     desktop::{
-        DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, LauncherPresentation,
+        DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, DockWindowSnapshot, LauncherPresentation,
     },
     desktop_interaction::{
         DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation,
@@ -58,6 +58,7 @@ pub struct RenderScene<'a> {
     pub(super) desktop_items: DesktopItemsSnapshot,
     pub(super) dock: Option<DockPresentation>,
     pub(super) dock_previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
+    pub(super) dock_windows: Vec<DockWindowSnapshot>,
     pub(super) dock_motion: DockMotionPresentation,
     pub(super) launcher: LauncherPresentation,
     pub(super) context_menu: Option<DesktopContextMenuLayout>,
