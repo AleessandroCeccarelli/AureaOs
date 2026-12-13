@@ -65,6 +65,7 @@ pub struct RenderScene<'a> {
     workspace_transition: Option<(f64, i8)>,
     drag_preview: Option<crate::tiling::drag::DragPreview>,
     reduced_motion: bool,
+    reduced_transparency: bool,
     snap_assist: Option<SnapAssistPresentation>,
     context_menu_theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
@@ -172,6 +173,7 @@ impl<'a> RenderScene<'a> {
             workspace_transition: None,
             drag_preview: None,
             reduced_motion: false,
+            reduced_transparency: false,
             snap_assist: None,
             context_menu_theme: DesktopTheme::Light,
             window_management:
@@ -482,6 +484,17 @@ impl<'a> RenderScene<'a> {
     /// Returns the reduced-motion policy captured for this frame.
     pub fn reduced_motion(&self) -> bool {
         self.reduced_motion
+    }
+
+    /// Captures the system opaque-material policy for floating shell surfaces.
+    pub fn with_reduced_transparency(mut self, reduced: bool) -> Self {
+        self.reduced_transparency = reduced;
+        self
+    }
+
+    /// Returns the reduced-transparency policy captured for this frame.
+    pub fn reduced_transparency(&self) -> bool {
+        self.reduced_transparency
     }
 
     /// Adds the current Snap Assist chooser geometry to this render snapshot.
