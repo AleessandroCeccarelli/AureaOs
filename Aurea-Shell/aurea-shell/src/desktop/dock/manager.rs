@@ -78,6 +78,23 @@ impl DockManager {
         &mut self.window_previews
     }
 
+    /// Updates the grouped preview request for a running application button.
+    ///
+    /// Passing None clears the preview. Unknown application IDs also clear it,
+    /// preventing a stale preview from surviving after a window closes.
+    pub fn hover_running_application(
+        &mut self,
+        app_id: Option<&str>,
+    ) -> Option<super::window_previews::WindowPreviewGroupRequest> {
+        let group = app_id.and_then(|app_id| {
+            self.running_apps
+                .groups()
+                .into_iter()
+                .find(|group| group.app_id == app_id)
+        });
+        self.window_previews.hover_group(group.as_ref())
+    }
+
     pub fn system_status(&self) -> &SystemStatus {
         &self.system_status
     }
