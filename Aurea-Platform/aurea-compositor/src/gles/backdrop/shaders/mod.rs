@@ -10,7 +10,7 @@
 //! entire pipeline when no translucent surface intersects the damaged area.
 
 mod horizontal;
-mod vertical;
+mod vertical;\nmod saturation;
 
 pub use horizontal::{HORIZONTAL_BLUR_FRAGMENT_SHADER, horizontal_blur_uniforms};
-pub use vertical::{VERTICAL_BLUR_FRAGMENT_SHADER, vertical_blur_uniforms};
+pub use vertical::{VERTICAL_BLUR_FRAGMENT_SHADER, vertical_blur_uniforms};\npub use saturation::{SATURATION_FRAGMENT_SHADER, saturation_uniforms};
