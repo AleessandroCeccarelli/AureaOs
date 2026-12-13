@@ -25,7 +25,7 @@ pub use context_menu::{
 };
 pub use dock::{
     DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode,
-    DockPresentationRect, DockPresentationStyle, LauncherPresentation,
+    DockPresentationRect, DockPresentationStyle, DockSystemControl, LauncherPresentation,
 };
 pub use dock_previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
 pub use dock_system_status::{
