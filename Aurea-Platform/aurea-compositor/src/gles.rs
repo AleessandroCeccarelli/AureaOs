@@ -37,6 +37,8 @@ pub mod wallpaper;
 pub mod window_chrome;
 #[path = "gles/window_focus.rs"]
 pub mod window_focus;
+#[path = "gles/window_shadow.rs"]
+pub mod window_shadow;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
