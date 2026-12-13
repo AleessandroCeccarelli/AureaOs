@@ -104,7 +104,7 @@ dnf5 install -y clamav clamd clamav-freshclam
 for shield_package in clamav clamd clamav-freshclam; do
     rpm -q "$shield_package" >/dev/null 2>&1 || fail "Aurea Shield Fedora package is missing: $shield_package"
 done
-[[ -x /usr/sbin/clamd ]] || fail "Fedora ClamD executable is missing"
+[[ -x /usr/bin/clamd ]] || fail "Fedora ClamD executable is missing"
 command -v freshclam >/dev/null 2>&1 || fail "Fedora FreshClam executable is missing"
 install -D -m 0644 "$SOURCE/packaging/aurea-shield-clamav/clamd.conf" \
     /usr/share/aureaos/shield/clamd.conf.reference
