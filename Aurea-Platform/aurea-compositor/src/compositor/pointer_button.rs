@@ -504,7 +504,7 @@ impl AureaCompositor {
         // real preview activates that mapped toplevel; every other click
         // dismisses the panel without leaking through to an application.
         if state == ButtonState::Pressed
-            && is_desktop_context_button(button)
+            && matches!(button, BTN_LEFT | BTN_RIGHT | BTN_MIDDLE)
             && matches!(
                 self.desktop_interactions.active_panel(),
                 Some(
