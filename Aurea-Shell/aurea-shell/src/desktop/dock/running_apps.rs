@@ -68,7 +68,6 @@ impl RunningAppGroup {
         }
         groups
     }
-
 }
 
 /// Current running-window projection supplied by the compositor.
