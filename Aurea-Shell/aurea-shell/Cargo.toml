@@ -22,3 +22,4 @@ aurea-clipboard = { path = "../../Aurea-APIs/aurea-clipboard" }
 aurea-text-services = { path = "../../Aurea-APIs/aurea-text-services" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 aurea-power-manager = { path = "../../Aurea-APIs/aurea-power-manager" }
+aurea-system-status = { path = "../../Aurea-Platform/aurea-system-status" }
