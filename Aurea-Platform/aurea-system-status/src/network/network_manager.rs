@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Read-only NetworkManager status adapter.
+//!
+//! This worker reads NetworkManager's system-bus properties and publishes
+//! bounded status snapshots. It does not activate connections, change radio
+//! state, inspect credentials or expose network identifiers.
+
+use aurea_desktop_api::desktop::{DockEthernetSpeed, DockNetworkState};
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+    },
+    thread::{self, JoinHandle},
+    time::Duration,
+};
+use zbus::{
+    blocking::{Connection, Proxy},
+    zvariant::OwnedObjectPath,
+};
+
+const NM_DESTINATION: &str = "org.freedesktop.NetworkManager";
+const NM_PATH: &str = "/org/freedesktop/NetworkManager";
+const NM_INTERFACE: &str = "org.freedesktop.NetworkManager";
+const ACTIVE_CONNECTION_INTERFACE: &str = "org.freedesktop.NetworkManager.Connection.Active";
+const DEVICE_INTERFACE: &str = "org.freedesktop.NetworkManager.Device";
+const WIFI_INTERFACE: &str = "org.freedesktop.NetworkManager.Device.Wireless";
+const AP_INTERFACE: &str = "org.freedesktop.NetworkManager.AccessPoint";
+const POLL_INTERVAL: Duration = Duration::from_secs(2);
+
+/// A new network snapshot or an explicit provider availability transition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NetworkStatusEvent {
+    Changed(DockNetworkState),
+}
+
+/// Owns the NetworkManager polling worker and its bounded event receiver.
+pub struct NetworkManagerMonitor {
+    receiver: Receiver<NetworkStatusEvent>,
+    stop: Arc<AtomicBool>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl NetworkManagerMonitor {
+    /// Starts a read-only system-bus monitor. Initial connection failure is
+    /// reported as Unavailable and retried without preventing desktop startup.
+    pub fn start() -> std::io::Result<Self> {
+        let (sender, receiver) = mpsc::sync_channel(4);
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker_stop = Arc::clone(&stop);
+        let worker = thread::Builder::new()
+            .name("aurea-network-status".into())
+            .spawn(move || run_monitor(sender, worker_stop))?;
+        Ok(Self {
+            receiver,
+            stop,
+            worker: Some(worker),
+        })
+    }
+
+    /// Returns the next status event without blocking the Shell loop.
+    pub fn try_recv(&self) -> Result<NetworkStatusEvent, mpsc::TryRecvError> {
+        self.receiver.try_recv()
+    }
+}
+
+impl Drop for NetworkManagerMonitor {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+
+fn run_monitor(sender: Sender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
+    let mut last = None;
+    while !stop.load(Ordering::Acquire) {
+        let snapshot = match Connection::system() {
+            Ok(connection) => read_network_status(&connection).unwrap_or(DockNetworkState::Unavailable),
+            Err(_) => DockNetworkState::Unavailable,
+        };
+        if last != Some(snapshot) {
+            publish_latest(&sender, NetworkStatusEvent::Changed(snapshot));
+            last = Some(snapshot);
+        }
+        let mut elapsed = Duration::ZERO;
+        while elapsed < POLL_INTERVAL && !stop.load(Ordering::Acquire) {
+            let step = Duration::from_millis(100);
+            thread::sleep(step);
+            elapsed += step;
+        }
+    }
+}
+
+fn publish_latest(sender: &Sender<NetworkStatusEvent>, event: NetworkStatusEvent) {
+    match sender.try_send(event) {
+        Ok(()) => {}
+        Err(mpsc::TrySendError::Full(event)) => {
+            // Status is a latest-value stream. Replace stale queued state.
+            let _ = sender.try_send(event);
+        }
+        Err(mpsc::TrySendError::Disconnected(_)) => {}
+    }
+}
+
+fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState> {
+    let manager = Proxy::new(
+        connection,
+        NM_DESTINATION,
+        NM_PATH,
+        NM_INTERFACE,
+    )?;
+    let state: u32 = manager.get_property("State")?;
+    let wireless_enabled: bool = manager.get_property("WirelessEnabled")?;
+    if state <= 20 {
+        return Ok(if !wireless_enabled {
+            DockNetworkState::WirelessDisabled
+        } else {
+            DockNetworkState::Disconnected
+        });
+    }
+
+    let primary: OwnedObjectPath = manager.get_property("PrimaryConnection")?;
+    if primary.as_str() == "/" {
+        return Ok(if wireless_enabled {
+            DockNetworkState::WirelessDisconnected
+        } else {
+            DockNetworkState::WirelessDisabled
+        });
+    }
+    let active = Proxy::new(
+        connection,
+        NM_DESTINATION,
+        primary.as_str(),
+        ACTIVE_CONNECTION_INTERFACE,
+    )?;
+    let connection_type: String = active.get_property("Type")?;
+    let devices: Vec<OwnedObjectPath> = active.get_property("Devices")?;
+
+    match connection_type.as_str() {
+        "802-11-wireless" => read_wireless_status(connection, &devices),
+        "802-3-ethernet" => read_ethernet_status(connection, &devices),
+        _ => Ok(DockNetworkState::Disconnected),
+    }
+}
+
+fn read_wireless_status(
+    connection: &Connection,
+    devices: &[OwnedObjectPath],
+) -> zbus::Result<DockNetworkState> {
+    for device_path in devices {
+        let device = Proxy::new(
+            connection,
+            NM_DESTINATION,
+            device_path.as_str(),
+            DEVICE_INTERFACE,
+        )?;
+        let device_type: u32 = device.get_property("DeviceType")?;
+        if device_type != 2 {
+            continue;
+        }
+        let wireless = Proxy::new(
+            connection,
+            NM_DESTINATION,
+            device_path.as_str(),
+            WIFI_INTERFACE,
+        )?;
+        let access_point: OwnedObjectPath = wireless.get_property("ActiveAccessPoint")?;
+        if access_point.as_str() == "/" {
+            return Ok(DockNetworkState::WirelessDisconnected);
+        }
+        let ap = Proxy::new(
+            connection,
+            NM_DESTINATION,
+            access_point.as_str(),
+            AP_INTERFACE,
+        )?;
+        let strength: u8 = ap.get_property("Strength")?;
+        return Ok(DockNetworkState::Wireless {
+            signal_percent: strength.min(100),
+        });
+    }
+    Ok(DockNetworkState::WirelessDisconnected)
+}
+
+fn read_ethernet_status(
+    connection: &Connection,
+    devices: &[OwnedObjectPath],
+) -> zbus::Result<DockNetworkState> {
+    for device_path in devices {
+        let device = Proxy::new(
+            connection,
+            NM_DESTINATION,
+            device_path.as_str(),
+            DEVICE_INTERFACE,
+        )?;
+        let device_type: u32 = device.get_property("DeviceType")?;
+        if device_type != 1 {
+            continue;
+        }
+        let speed: u32 = device.get_property("Speed")?;
+        let speed = match speed {
+            0 => None,
+            1..=10 => Some(DockEthernetSpeed::Mbps10),
+            11..=100 => Some(DockEthernetSpeed::Mbps100),
+            101..=1000 => Some(DockEthernetSpeed::Mbps1000),
+            1001..=2500 => Some(DockEthernetSpeed::Gbps2_5),
+            _ => Some(DockEthernetSpeed::Gbps10),
+        };
+        return Ok(DockNetworkState::Ethernet { speed });
+    }
+    Ok(DockNetworkState::EthernetDisconnected)
+}
