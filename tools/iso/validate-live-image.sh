@@ -148,7 +148,7 @@ done < <(find "$FLUENT_RUNTIME" -maxdepth 1 -type f -name 'ic_fluent_*.rgba' -pr
 # Aurea Shield ships Fedora's ClamAV engine and its safe provisioning assets.
 # Presence in the image is not equivalent to an enabled scanner: no daemon or
 # updater is enabled by the Live-image build.
-[[ -x "$TEMP/rootfs/usr/sbin/clamd" ]] || fail "Fedora ClamD executable is missing from the Live image"
+[[ -x "$TEMP/rootfs/usr/bin/clamd" ]] || fail "Fedora ClamD executable is missing from the Live image"
 [[ -x "$TEMP/rootfs/usr/bin/freshclam" || -x "$TEMP/rootfs/usr/sbin/freshclam" ]] || fail "Fedora FreshClam executable is missing from the Live image"
 [[ -s "$TEMP/rootfs/usr/lib/systemd/system/clamd@.service" ]] || fail "Fedora ClamD systemd template is missing from the Live image"
 [[ -s "$TEMP/rootfs/usr/lib/systemd/system/clamav-freshclam.service" ]] || fail "Fedora FreshClam systemd unit is missing from the Live image"
