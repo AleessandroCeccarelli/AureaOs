@@ -527,6 +527,8 @@ mod tests {
 
             for _ in 0..(cycle % 7) {
                 state.frame_queued();
+            }
+            if cycle % 7 != 0 {
                 assert!(state.frame_completed());
                 assert!(!state.frame_completed());
             }
