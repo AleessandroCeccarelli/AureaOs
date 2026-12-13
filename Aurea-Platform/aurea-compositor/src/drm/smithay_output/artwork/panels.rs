@@ -67,6 +67,7 @@ impl SmithayDrmOutput {
                 | ((window_management_preferences.automatic_tiling_enabled[active_workspace]
                     as u64)
                     << 1)
+                | ((scene.settings_section() as u64) << 8)
         } else if panel == DesktopPanelKind::PowerConfirmation {
             power_confirmation.map_or(1, |request| {
                 let action = match request.action {
@@ -167,6 +168,7 @@ impl SmithayDrmOutput {
                 scene.context_menu_theme(),
                 window_management_preferences,
                 active_workspace,
+                scene.settings_section(),
                 scene.locale(),
                 scene.emoji_picker_query(),
                 scene.emoji_picker_category(),
