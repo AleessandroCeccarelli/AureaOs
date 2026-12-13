@@ -103,4 +103,13 @@ impl<'a> RenderScene<'a> {
         pub fn active_panel(&self) -> Option<DesktopPanelKind> {
             self.active_panel
         }
+        /// Returns the context-menu geometry captured for this frame, if open.
+        pub fn context_menu(&self) -> Option<&DesktopContextMenuLayout> {
+            self.context_menu.as_ref()
+        }
+
+        /// Returns the appearance variant captured for the context menu.
+        pub fn context_menu_theme(&self) -> DesktopTheme {
+            self.context_menu_theme
+        }
 }
