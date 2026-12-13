@@ -58,13 +58,13 @@ impl RunningApps {
     /// Atomically replaces the Dock projection with the compositor's latest
     /// authoritative window snapshot. The compositor owns lifecycle and focus.
     /// Duplicate IDs are ignored after their first occurrence.
-    pub fn replace_snapshot(
-        &mut self,
-        windows: impl IntoIterator<Item = RunningApp>,
-    ) -> bool {
+    pub fn replace_snapshot(&mut self, windows: impl IntoIterator<Item = RunningApp>) -> bool {
         let mut snapshot = Vec::new();
         for window in windows {
-            if snapshot.iter().any(|existing: &RunningApp| existing.window_id == window.window_id) {
+            if snapshot
+                .iter()
+                .any(|existing: &RunningApp| existing.window_id == window.window_id)
+            {
                 continue;
             }
             snapshot.push(window);
@@ -78,7 +78,10 @@ impl RunningApps {
 
     /// Updates the minimized state of a known compositor window.
     pub fn set_minimized(&mut self, window_id: DockWindowId, minimized: bool) -> bool {
-        let Some(window) = self.windows.iter_mut().find(|window| window.window_id == window_id)
+        let Some(window) = self
+            .windows
+            .iter_mut()
+            .find(|window| window.window_id == window_id)
         else {
             return false;
         };
@@ -101,7 +104,6 @@ impl RunningApps {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::{RunningApp, RunningApps};
@@ -123,7 +125,10 @@ mod tests {
         apps.upsert(window(2, "two"));
         assert!(apps.replace_snapshot([window(2, "two"), window(3, "three")]));
         assert_eq!(
-            apps.windows().iter().map(|item| item.window_id).collect::<Vec<_>>(),
+            apps.windows()
+                .iter()
+                .map(|item| item.window_id)
+                .collect::<Vec<_>>(),
             vec![2, 3]
         );
         assert!(!apps.replace_snapshot([window(2, "two"), window(3, "three")]));
