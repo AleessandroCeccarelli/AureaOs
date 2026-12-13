@@ -8,6 +8,20 @@
 use super::*;
 
 impl<'a> RenderScene<'a> {
+        /// Captures the compositor-owned Dock window snapshot for this frame.
+        pub fn with_dock_windows(
+            mut self,
+            windows: Vec<aurea_desktop_api::desktop::DockWindowSnapshot>,
+        ) -> Self {
+            self.dock_windows = windows;
+            self
+        }
+
+        /// Returns the authoritative running-window snapshot captured for this frame.
+        pub fn dock_windows(&self) -> &[aurea_desktop_api::desktop::DockWindowSnapshot] {
+            &self.dock_windows
+        }
+
         /// Captures the keyboard focus independently from pointer hover and Dock peek state.
         pub fn with_keyboard_focus(mut self, focused_surface: Option<&WlSurface>) -> Self {
             self.keyboard_focus = focused_surface.and_then(|focused| {
