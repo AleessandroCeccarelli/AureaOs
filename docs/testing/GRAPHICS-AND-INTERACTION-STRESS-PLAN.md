@@ -70,6 +70,17 @@ The compositor must keep geometry finite and inside the valid output/work-area b
 | Long soak | At least 30 minutes of animated desktop use with periodic window churn | Stable memory/VRAM trend, no increasing latency or rendering degradation |
 | Recovery | Simulate renderer/output loss where the backend permits, then reinitialize | Clean recovery or controlled fallback; no stale EGL/GBM/DRM resources |
 
+## Manager refactor regression and stress coverage
+
+The manager source layout is intentionally split into focused implementation modules while retaining one authoritative state owner and the existing facade methods. The following deterministic suites protect those boundaries:
+
+- Pointer manager unit tests live in `input/pointing/manager/tests.rs`; stress scenarios live in `input/pointing/manager/stress.rs`. They cover cross-device button ownership, duplicate transitions, 10,000 repeated multi-device button cycles, and 5,000 connect/reclassify/disconnect cycles.
+- Desktop manager unit tests live in `desktop/manager/tests.rs`; stress scenarios live in `desktop/manager/stress.rs`. They cover independent wallpaper state, invalid workspace selection, 20,000 workspace/snapshot switches and 10,000 theme/background updates.
+- Window-manager state and tab-group implementation files are nested below `window_manager/state/` and `window_manager/tab_groups/`; the public `window_manager` facade remains the entry point. Existing behavior tests continue to exercise that facade rather than depending on private implementation paths.
+- Render-scene tests are declared by `render/scene/mod.rs` and resolve to `render/scene/tests.rs`. Surface composition remains a facade whose implementation is split below `render/surface_composition/`.
+
+These are source-level test scenarios, not a report of execution. Run the compositor suite on Fedora after the structural pass is complete; physical DRM/GLES and soak validation still require the real hardware path.
+
 ## Performance and quality telemetry
 
 Capture frame duration, missed presentation deadlines, animation completion latency, CPU time, GPU time when available, backdrop texture dimensions and allocation bytes, cache size, output mode/scale, renderer reset count and memory/VRAM trend.
