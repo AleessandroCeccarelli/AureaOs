@@ -193,41 +193,70 @@ pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapsh
 }
 
 
-/// Renders a compact Fluent accent badge identifying a member of a multi-window
-/// Snap arrangement. The numeral communicates the total group size.
+/// Renders a Fluent Snap Group badge with a rounded material plate,
+/// overlapping-window glyph and a readable member count.
 pub(super) fn snap_group_badge_snapshot(
     member_count: usize,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
-    const WIDTH: usize = 48;
-    const HEIGHT: usize = 28;
-    let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
+    const WIDTH: usize = 64;
+    const HEIGHT: usize = 30;
+    const RADIUS: f32 = 9.0;
+    let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
     let foreground = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    for y in 2..HEIGHT - 2 {
-        for x in 2..WIDTH - 2 {
-            let edge = x < 5 || x >= WIDTH - 5;
-            let alpha = if edge { 224_u16 } else { 246_u16 };
+
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let cx = px.clamp(RADIUS, WIDTH as f32 - RADIUS);
+            let cy = py.clamp(RADIUS, HEIGHT as f32 - RADIUS);
+            let distance = ((px - cx).powi(2) + (py - cy).powi(2)).sqrt();
+            let coverage = (RADIUS + 0.5 - distance).clamp(0.0, 1.0);
+            if coverage <= 0.0 {
+                continue;
+            }
+            let edge = x <= 1 || y <= 1 || x + 2 >= WIDTH || y + 2 >= HEIGHT;
+            let alpha = (coverage * if edge { 218.0 } else { 242.0 }).round() as u8;
             let offset = (y * WIDTH + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
-                (u16::from(accent[0]) * alpha / 255) as u8,
-                (u16::from(accent[1]) * alpha / 255) as u8,
-                (u16::from(accent[2]) * alpha / 255) as u8,
-                alpha as u8,
+                (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[1]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[2]) * u16::from(alpha) / 255) as u8,
+                alpha,
             ]);
         }
     }
+
+    // Two offset Fluent window outlines make the badge read as a group.
+    for (left, top, right, bottom) in [(9_usize, 8_usize, 24_usize, 21_usize), (13, 5, 28, 18)] {
+        for x in left..right {
+            for y in [top, bottom - 1] {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    (u16::from(foreground[0]) * 230 / 255) as u8,
+                    (u16::from(foreground[1]) * 230 / 255) as u8,
+                    (u16::from(foreground[2]) * 230 / 255) as u8,
+                    230,
+                ]);
+            }
+        }
+        for y in top..bottom {
+            for x in [left, right - 1] {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    (u16::from(foreground[0]) * 230 / 255) as u8,
+                    (u16::from(foreground[1]) * 230 / 255) as u8,
+                    (u16::from(foreground[2]) * 230 / 255) as u8,
+                    230,
+                ]);
+            }
+        }
+    }
+
     let count = member_count.min(99).to_string();
-    draw_ui_text(
-        &mut pixels,
-        WIDTH,
-        HEIGHT,
-        &count,
-        18,
-        18,
-        12.0,
-        foreground,
-    )?;
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &count, 48, 19, 12.0, foreground)?;
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS Snap group badge is invalid: {error}"))
 }
