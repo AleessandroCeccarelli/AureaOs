@@ -26,6 +26,10 @@ pub enum ShortcutAction {
     ResetTilingMasterRatio,
     /// Open the Windows-inspired Snap Layout picker.
     ShowSnapLayouts,
+    /// Restore the Snap group containing the focused window.
+    RestoreFocusedSnapGroup,
+    /// Dissolve the Snap group containing the focused window.
+    DissolveFocusedSnapGroup,
     /// Open the desktop overview.
     ShowOverview,
     /// Open the overview of all application windows.
