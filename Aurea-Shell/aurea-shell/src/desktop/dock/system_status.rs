@@ -15,10 +15,54 @@ pub enum NetworkStatus {
     #[default]
     Unavailable,
     Disconnected,
-    Wired,
+    /// Wi-Fi radio is disabled by the user or system policy.
+    WirelessDisabled,
+    /// Wi-Fi is enabled, but no wireless network is currently connected.
+    WirelessDisconnected,
+    /// Wi-Fi is connected; signal quality is expressed as a percentage.
     Wireless {
         signal_percent: u8,
     },
+    /// Ethernet link is active with an optional negotiated link speed.
+    Ethernet {
+        speed: Option<EthernetLinkSpeed>,
+    },
+    /// Compatibility state for callers that know a wired link is active
+    /// but do not yet publish negotiated speed.
+    Wired,
+}
+
+/// Negotiated Ethernet link speed reported by the network service.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum EthernetLinkSpeed {
+    Mbps10,
+    Mbps100,
+    Mbps1000,
+    Gbps2_5,
+    Gbps10,
+}
+
+/// Stable visual quality bucket derived from the actual Wi-Fi signal percentage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum WirelessSignalLevel {
+    #[default]
+    None,
+    Weak,
+    Medium,
+    Good,
+    Full,
+}
+
+impl WirelessSignalLevel {
+    pub const fn from_percent(signal_percent: u8) -> Self {
+        match signal_percent {
+            0 => Self::None,
+            1..=25 => Self::Weak,
+            26..=50 => Self::Medium,
+            51..=75 => Self::Good,
+            _ => Self::Full,
+        }
+    }
 }
 
 /// Audio state supplied by the audio service.
@@ -42,6 +86,15 @@ pub struct BluetoothStatus {
     pub available: bool,
     pub enabled: bool,
     pub connected_devices: u16,
+}
+
+/// Current Bluetooth discovery/pairing activity, separate from radio power.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum BluetoothActivity {
+    #[default]
+    Idle,
+    Discovering,
+    Pairing,
 }
 
 /// A connected peripheral exposed by the device service.
@@ -85,6 +138,7 @@ pub struct SystemStatus {
     audio: AudioStatus,
     network: NetworkStatus,
     bluetooth: BluetoothStatus,
+    bluetooth_activity: BluetoothActivity,
     connected_devices: Vec<ConnectedDevice>,
     additional_services: Vec<SystemService>,
 }
@@ -119,6 +173,29 @@ impl SystemStatus {
         };
     }
 
+    /// Returns the signal bucket used to select the corresponding Fluent glyph.
+    /// Non-wireless states deliberately return None.
+    pub const fn wireless_signal_level(&self) -> WirelessSignalLevel {
+        match self.network {
+            NetworkStatus::Wireless { signal_percent } => {
+                WirelessSignalLevel::from_percent(signal_percent)
+            }
+            _ => WirelessSignalLevel::None,
+        }
+    }
+
+    pub const fn bluetooth_activity(&self) -> BluetoothActivity {
+        self.bluetooth_activity
+    }
+
+    pub fn set_bluetooth_activity(&mut self, activity: BluetoothActivity) {
+        self.bluetooth_activity = if self.bluetooth.enabled {
+            activity
+        } else {
+            BluetoothActivity::Idle
+        };
+    }
+
     pub const fn bluetooth(&self) -> BluetoothStatus {
         self.bluetooth
     }
@@ -128,6 +205,9 @@ impl SystemStatus {
             connected_devices: if status.enabled { status.connected_devices } else { 0 },
             ..status
         };
+        if !self.bluetooth.enabled {
+            self.bluetooth_activity = BluetoothActivity::Idle;
+        }
     }
 
     pub fn connected_devices(&self) -> &[ConnectedDevice] {
