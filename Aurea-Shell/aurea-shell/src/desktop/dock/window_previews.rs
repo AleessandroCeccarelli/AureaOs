@@ -101,16 +101,23 @@ impl WindowPreviewPanelLayout {
         const EDGE_INSET: f32 = 12.0;
         const PANEL_GAP: f32 = 12.0;
 
-        let available_width = (output_width - EDGE_INSET * 2.0).max(CARD_WIDTH);
-        let columns = ((available_width + GAP) / (CARD_WIDTH + GAP))
+        let available_width = output_width - EDGE_INSET * 2.0 - OUTER_PADDING * 2.0;
+        // A preview must remain inside the output on compact displays. Shrink
+        // cards before reducing the number of columns; reject only outputs too
+        // narrow to present a useful, readable card.
+        let card_width = CARD_WIDTH.min(available_width);
+        if card_width < 120.0 {
+            return None;
+        }
+        let columns = ((available_width + GAP) / (card_width + GAP))
             .floor()
             .max(1.0) as usize;
         let columns = columns.min(window_count);
         let rows = window_count.div_ceil(columns);
         let visible_columns = columns as f32;
-        let panel_width =
-            (OUTER_PADDING * 2.0 + visible_columns * CARD_WIDTH + (visible_columns - 1.0) * GAP)
-                .min(output_width - EDGE_INSET * 2.0);
+        let panel_width = OUTER_PADDING * 2.0
+            + visible_columns * card_width
+            + (visible_columns - 1.0) * GAP;
         let panel_height = OUTER_PADDING * 2.0
             + HEADER_HEIGHT
             + rows as f32 * CARD_HEIGHT
@@ -280,6 +287,25 @@ mod tests {
         assert!(previews.hover_group(Some(&group)).is_some());
         assert!(previews.hover_group(None).is_none());
         assert!(previews.active_group().is_none());
+    }
+
+    #[test]
+    fn preview_panel_shrinks_cards_to_fit_compact_outputs() {
+        let layout =
+            super::WindowPreviewPanelLayout::for_group((320.0, 720.0), 650.0, 160.0, 2).unwrap();
+        assert_eq!(layout.cards.len(), 2);
+        assert!(layout.bounds.x >= 12.0);
+        assert!(layout.bounds.x + layout.bounds.width <= 308.0);
+        assert!(layout.cards.iter().all(|card| card.width <= 208.0));
+        assert!(layout.cards.iter().all(|card| card.x + card.width <= 308.0));
+    }
+
+    #[test]
+    fn preview_panel_is_omitted_when_output_is_too_narrow() {
+        assert!(
+            super::WindowPreviewPanelLayout::for_group((140.0, 720.0), 650.0, 70.0, 1)
+                .is_none()
+        );
     }
 
     #[test]
