@@ -141,6 +141,18 @@ while IFS= read -r -d '' asset; do
 done < <(find "$FLUENT_RUNTIME" -maxdepth 1 -type f -name 'ic_fluent_*.rgba' -print0)
 [[ "$FLUENT_ASSET_COUNT" -eq 1440 ]] || fail "expected 1,440 retained Fluent symbol textures (180 SVG variants × 2 themes × 4 sizes), found $FLUENT_ASSET_COUNT"
 
+# Aurea Shield ships Fedora's ClamAV engine and its safe provisioning assets.
+# Presence in the image is not equivalent to an enabled scanner: no daemon or
+# updater is enabled by the Live-image build.
+[[ -x "$TEMP/rootfs/usr/sbin/clamd" ]] || fail "Fedora ClamD executable is missing from the Live image"
+[[ -x "$TEMP/rootfs/usr/bin/freshclam" || -x "$TEMP/rootfs/usr/sbin/freshclam" ]] || fail "Fedora FreshClam executable is missing from the Live image"
+[[ -s "$TEMP/rootfs/usr/lib/systemd/system/clamd@.service" ]] || fail "Fedora ClamD systemd template is missing from the Live image"
+[[ -x "$TEMP/rootfs/usr/bin/aurea-shield-clamd-config" ]] || fail "Aurea Shield ClamD provisioning command is missing from the Live image"
+[[ -s "$TEMP/rootfs/usr/share/aureaos/shield/clamd.conf.reference" ]] || fail "Aurea Shield ClamD reference profile is missing from the installed image"
+grep -Fxq 'StreamMaxLength 100M' "$TEMP/rootfs/usr/share/aureaos/shield/clamd.conf.reference" || fail "Aurea Shield ClamD reference profile is not aligned with the bounded INSTREAM client"
+[[ ! -e "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/clamd@scan.service" ]] || fail "ClamD must not be enabled before Shield broker integration is complete"
+[[ ! -e "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/clamav-freshclam.service" ]] || fail "FreshClam must remain independently managed and disabled in the Live image"
+
 SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -s "$TEMP/rootfs/usr/share/aureaos/source-snapshot.txt" ]] || fail "AureaOS source snapshot manifest is missing"
 [[ -s "$SOURCE_ROOT/Cargo.toml" && -s "$SOURCE_ROOT/Cargo.lock" ]] || fail "AureaOS workspace source snapshot is incomplete"
