@@ -177,6 +177,15 @@ impl SnapAssistSession {
         None
     }
 
+    /// Updates the focused card or free zone from pointer hover without
+    /// committing a placement. Leaving the offered hit regions preserves the
+    /// current choice, allowing the pointer to travel between controls.
+    fn hover_at(&mut self, x: i32, y: i32, reduced_motion: bool) -> bool {
+        let previous = self.selection;
+        let _ = self.select_at(x, y, reduced_motion);
+        self.selection != previous
+    }
+
     /// Removes candidates that have been unmapped, destroyed, or hidden by a
     /// workspace change. The remaining offer keeps its zones and restarts
     /// selection at the first still-valid candidate.
@@ -524,6 +533,21 @@ impl AureaCompositor {
 }
 
 impl AureaCompositor {
+    /// Synchronizes Snap Assist focus with pointer hover. Hit-testing is
+    /// shared with click handling, so the visual highlight and committed
+    /// placement always refer to the same candidate/zone pair.
+    pub(super) fn update_snap_assist_hover(&mut self, x: i32, y: i32) -> bool {
+        let reduced_motion = self.dock_presentation.reduced_motion();
+        let changed = self
+            .snap_assist
+            .as_mut()
+            .is_some_and(|session| session.hover_at(x, y, reduced_motion));
+        if changed {
+            self.request_all_output_frames();
+        }
+        changed
+    }
+
     /// Routes a pointer hit to a zone or commits the selected candidate.
     ///
     /// Clicking a free zone changes the destination; clicking a candidate
