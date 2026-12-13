@@ -264,7 +264,6 @@ fn unauthorized_peer_is_rejected_before_descriptor_registration() {
     std::fs::remove_file(object_path).expect("remove sample");
 }
 
-
 /// A daemon that accepts a complete INSTREAM upload and then disappears without
 /// returning a verdict. The broker must never translate this into Clean.
 fn fake_clamd_disconnect_after_upload(path: &std::path::Path) -> thread::JoinHandle<()> {

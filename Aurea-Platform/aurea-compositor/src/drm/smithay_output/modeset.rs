@@ -475,18 +475,23 @@ mod tests {
         assert!(!state.is_staged());
     }
 
-
     #[test]
     fn duplicate_queue_and_vblank_events_cannot_regress_or_double_complete() {
         let mut state = StagedModeState::default();
         state.stage(11, || Ok::<_, ()>(())).unwrap();
         state.frame_queued();
         state.frame_queued();
-        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Submitted));
+        assert_eq!(
+            state.staged.map(|staged| staged.frame),
+            Some(StagedFrameProgress::Submitted)
+        );
         assert!(state.frame_completed());
         assert!(!state.frame_completed());
         state.frame_queued();
-        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Completed));
+        assert_eq!(
+            state.staged.map(|staged| staged.frame),
+            Some(StagedFrameProgress::Completed)
+        );
         assert!(state.commit());
         assert!(!state.commit());
     }
@@ -507,13 +512,19 @@ mod tests {
                 Err("simulated device loss")
             );
             assert!(state.is_staged(), "failed rollback must retain ownership");
-            assert!(state.is_completed(), "rollback failure must not corrupt frame state");
+            assert!(
+                state.is_completed(),
+                "rollback failure must not corrupt frame state"
+            );
         }
 
-        assert_eq!(state.restore(|mode| {
-            assert_eq!(mode, 11);
-            Ok::<_, ()>(())
-        }), Ok(true));
+        assert_eq!(
+            state.restore(|mode| {
+                assert_eq!(mode, 11);
+                Ok::<_, ()>(())
+            }),
+            Ok(true)
+        );
         assert!(!state.is_staged());
     }
 
@@ -539,12 +550,20 @@ mod tests {
             if cycle % 3 == 0 {
                 assert_eq!(
                     state.empty_frame_action(),
-                    if completed { EmptyFrameAction::KeepStaged } else { EmptyFrameAction::Rollback }
+                    if completed {
+                        EmptyFrameAction::KeepStaged
+                    } else {
+                        EmptyFrameAction::Rollback
+                    }
                 );
-                assert!(state.restore(|mode| {
-                    assert_eq!(mode, previous_mode);
-                    Ok::<_, ()>(())
-                }).unwrap());
+                assert!(
+                    state
+                        .restore(|mode| {
+                            assert_eq!(mode, previous_mode);
+                            Ok::<_, ()>(())
+                        })
+                        .unwrap()
+                );
             } else {
                 if !completed {
                     state.frame_queued();
