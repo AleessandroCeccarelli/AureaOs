@@ -283,6 +283,66 @@ impl SmithayDrmOutput {
             }
         }
 
+        // A restrained Fluent-blue marker belongs to the running icon,
+        // never to its pinned Quick Launch counterpart.
+        if let Some(terminal_index) = running_app_ids
+            .iter()
+            .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"))
+            && let Some(running_rect) =
+                dock.running_application_icon_rect(terminal_index, running_app_ids.len(), 0.0)
+        {
+            let focused = scene.dock_windows().iter().any(|window| {
+                window.focused && window.app_id.to_ascii_lowercase().contains("terminal")
+            });
+            let indicator_width = if focused { 24_u32 } else { 10_u32 };
+            let indicator_key = DesktopIconTextureKey {
+                asset_id: "system:dock-running-indicator",
+                revision: u64::from(focused),
+                pixel_size: 24,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(indicator_key)
+            {
+                let mut pixels = vec![0_u8; 24 * 4 * 4];
+                for pixel in pixels.chunks_exact_mut(4) {
+                    pixel.copy_from_slice(&[0, 103, 192, 255]);
+                }
+                entry.insert(Some(
+                    crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(24, 4, pixels)
+                        .map_err(|error| {
+                            format!("Dock running indicator snapshot is invalid: {error}")
+                        })?,
+                ));
+            }
+            if let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&indicator_key)
+                .and_then(Option::as_ref)
+            {
+                self.desktop_artwork_cache
+                    .prepare(renderer, indicator_key, snapshot.clone())
+                    .map_err(|error| format!("Dock running indicator upload failed: {error}"))?;
+                let x = running_rect.x + (running_rect.width - indicator_width as f32) / 2.0;
+                if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                    &indicator_key,
+                    (
+                        f64::from(x) * scale,
+                        (f64::from(running_rect.y + running_rect.height + 2.0) + offset_y)
+                            * scale,
+                    ),
+                    (
+                        (f64::from(indicator_width) * scale).round() as i32,
+                        (4.0 * scale).round() as i32,
+                    ),
+                    scale,
+                    motion_alpha,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, element.into());
+                }
+            }
+        }
+
         // Render grouped application previews above the Dock. Only the exact
         // requested window IDs are captured; DMA-BUF-only windows are omitted
         // by the bounded SHM snapshot path rather than replaced with fake art.
