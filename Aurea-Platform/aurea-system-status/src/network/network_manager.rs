@@ -75,7 +75,7 @@ impl Drop for NetworkManagerMonitor {
         self.stop.store(true, Ordering::Release);
         // Do not block Shell shutdown on an in-flight system-bus request.
         // The worker observes the stop flag as soon as the bounded D-Bus call returns.
-        self.worker.take();
+        drop(self.worker.take());
     }
 }
 
@@ -131,7 +131,7 @@ fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState
     )?;
     let state: u32 = manager.get_property("State")?;
     let wireless_enabled: bool = manager.get_property("WirelessEnabled")?;
-    if state <= 20 {
+    if state < 50 {
         return Ok(disconnected_network_status(connection, &manager, wireless_enabled)?);
     }
 
