@@ -229,6 +229,8 @@ impl SmithayDrmOutput {
                 (width, height),
             )
         };
+        let panel_width = panel_size.0;
+        let panel_height = panel_size.1;
         if let Some(panel_element) = self.desktop_artwork_cache.render_element(
             &panel_key,
             location,
