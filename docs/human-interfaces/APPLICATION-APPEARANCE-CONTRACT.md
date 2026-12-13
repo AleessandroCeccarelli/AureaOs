@@ -175,3 +175,18 @@ must remain the single policy owner, persist user preferences, publish resolved
 snapshots, and deliver them to separately running applications through the
 desktop service transport. Until that bridge is implemented, do not claim that
 every external application receives live updates automatically.
+
+
+### Native compositor token adapter progress
+
+The DRM compositor now resolves the window material recipe, window corner
+radius, soft/strong elevation shadows and hover/standard/entrance/exit motion
+profiles from Human Interfaces when constructing the immutable render scene.
+The resulting values are carried in `WindowStyleSnapshot`; the native caption
+renderer consumes the shared surface, border and semantic text/hover colors.
+There are no private Light/Dark caption color fallbacks.
+
+This is token resolution and contract propagation, not a claim that every
+effect is already drawn. Per-window blurred shadow composition, rounded
+clipping of the complete client surface tree, runtime accessibility snapshot
+injection and live cross-process appearance delivery remain separate work.
