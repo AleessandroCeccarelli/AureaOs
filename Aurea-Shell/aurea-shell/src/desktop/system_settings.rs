@@ -31,6 +31,46 @@ pub enum SettingsCategory {
 }
 
 impl SettingsCategory {
+    /// Converts the Shell category to the stable Desktop API navigation identifier.
+    pub const fn api_section(self) -> aurea_desktop_api::desktop_interaction::SettingsSection {
+        use aurea_desktop_api::desktop_interaction::SettingsSection as Section;
+        match self {
+            Self::General => Section::General,
+            Self::Appearance => Section::Appearance,
+            Self::DisplayVideo => Section::DisplayVideo,
+            Self::Network => Section::Network,
+            Self::BluetoothDevices => Section::BluetoothDevices,
+            Self::Sound => Section::Sound,
+            Self::Power => Section::Power,
+            Self::KeyboardMouseTouchpad => Section::KeyboardMouseTouchpad,
+            Self::WindowManagement => Section::WindowManagement,
+            Self::PrivacySecurity => Section::PrivacySecurity,
+            Self::Accessibility => Section::Accessibility,
+            Self::About => Section::About,
+        }
+    }
+
+    /// Converts a Desktop API navigation identifier to the Shell-owned category.
+    pub const fn from_api_section(
+        section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    ) -> Self {
+        use aurea_desktop_api::desktop_interaction::SettingsSection as Section;
+        match section {
+            Section::General => Self::General,
+            Section::Appearance => Self::Appearance,
+            Section::DisplayVideo => Self::DisplayVideo,
+            Section::Network => Self::Network,
+            Section::BluetoothDevices => Self::BluetoothDevices,
+            Section::Sound => Self::Sound,
+            Section::Power => Self::Power,
+            Section::KeyboardMouseTouchpad => Self::KeyboardMouseTouchpad,
+            Section::WindowManagement => Self::WindowManagement,
+            Section::PrivacySecurity => Self::PrivacySecurity,
+            Section::Accessibility => Self::Accessibility,
+            Section::About => Self::About,
+        }
+    }
+
     /// Returns the localized category label without using text as an identifier.
     pub const fn label(self, locale: Locale) -> &'static str {
         let text = match self {
