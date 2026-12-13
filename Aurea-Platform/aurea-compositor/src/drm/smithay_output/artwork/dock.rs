@@ -219,7 +219,8 @@ impl SmithayDrmOutput {
         }
         // The first pinned application is Aurea Terminal. Use its original
         // theme-aware transparent artwork rather than a generic Fluent symbol.
-        let terminal_icon = aurea_terminal_application_symbol_asset(scene.context_menu_theme(), scale);
+        let terminal_icon =
+            aurea_terminal_application_symbol_asset(scene.context_menu_theme(), scale);
         let icon_size = 30.0_f64 * scale;
         let icon_x = 112.0_f64 * scale;
         let icon_y =
