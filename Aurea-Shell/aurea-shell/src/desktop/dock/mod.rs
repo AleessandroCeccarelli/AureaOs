@@ -33,8 +33,8 @@ pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
 pub use system_status::{ConnectedDevice, NetworkStatus, SystemStatus};
 pub use window_previews::{
-    WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode, WindowPreviewRequest,
-    WindowPreviews,
+    WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout,
+    WindowPreviewRect, WindowPreviewRequest, WindowPreviews,
 };
 
 /// Compatibility name retained for the desktop state API.
