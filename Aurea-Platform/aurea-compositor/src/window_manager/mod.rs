@@ -19,28 +19,6 @@ use smithay::{
 
 pub(crate) use aurea_desktop_api::window_chrome::WindowCaptionAction as CaptionAction;
 
-impl TilingTabGroup {
-    pub fn members(&self) -> &[WlSurface] {
-        &self.members
-    }
-    pub fn active(&self) -> &WlSurface {
-        &self.active
-    }
-    pub fn member_count(&self) -> usize {
-        self.members.len()
-    }
-}
-
-impl SnapGroup {
-    pub fn members(&self) -> &[(WlSurface, TileRect)] {
-        &self.members
-    }
-
-    pub fn member_count(&self) -> usize {
-        self.members.len()
-    }
-}
-
 mod geometry;
 mod lifecycle;
 mod motion;
