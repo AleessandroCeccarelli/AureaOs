@@ -11,6 +11,7 @@
 //! damage tracking and KMS submission lifecycle.
 
 mod artwork;
+mod backdrop;
 mod capture;
 mod lifecycle;
 mod modeset;
