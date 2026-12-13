@@ -89,9 +89,9 @@ impl From<io::Error> for ClamdClientError {
 /// Kernel-authenticated identity of the peer on the trusted local IPC channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScanPeerIdentity {
-    pid: i32,
-    uid: u32,
-    gid: u32,
+    pub(crate) pid: i32,
+    pub(crate) uid: u32,
+    pub(crate) gid: u32,
 }
 
 impl ScanPeerIdentity {
@@ -115,10 +115,6 @@ impl ScanPeerIdentity {
         self.gid
     }
 
-    #[cfg(test)]
-    pub(crate) const fn for_test(pid: i32, uid: u32, gid: u32) -> Self {
-        Self { pid, uid, gid }
-    }
 }
 
 /// Trusted broker boundary that resolves an opaque handle to a read-only FD.
@@ -671,3 +667,7 @@ mod tests {
         std::fs::remove_file(path).expect("remove object fixture");
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/clamd_client.rs"]
+mod tests;
