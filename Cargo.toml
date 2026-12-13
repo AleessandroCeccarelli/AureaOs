@@ -10,6 +10,7 @@ members = [
     "Aurea-APIs/aurea-color",
     "Aurea-APIs/aurea-desktop-api",
     "Aurea-Platform/aurea-security",
+    "Aurea-Platform/aurea-system-status",
     "Aurea-Platform/aurea-storage-local",
     "Aurea-APIs/aurea-clipboard",
     "Aurea-APIs/aurea-storage",
