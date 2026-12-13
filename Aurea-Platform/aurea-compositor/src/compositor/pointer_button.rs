@@ -670,19 +670,12 @@ impl AureaCompositor {
                         let size = bounds.size();
                         let presentation =
                             style.presentation((size.width as f32, size.height as f32), true)?;
-                        let icon_size = 30.0_f32;
-                        let icon_x = 112.0_f32;
-                        let icon_y = presentation.surface.y
-                            + (presentation.surface.height - icon_size) / 2.0;
+                        let icon = presentation.terminal_icon_rect();
                         let local_pointer = (
                             (location.x - origin.x as f64) as f32,
                             (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                         );
-                        (local_pointer.0 >= icon_x
-                            && local_pointer.0 < icon_x + icon_size
-                            && local_pointer.1 >= icon_y
-                            && local_pointer.1 < icon_y + icon_size)
-                            .then_some(())
+                        icon.contains(local_pointer).then_some(())
                     })
                     .is_some();
                 if terminal_hit {
