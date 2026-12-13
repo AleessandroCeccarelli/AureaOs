@@ -453,8 +453,8 @@ impl AureaCompositor {
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let panel = crate::tiling::snap_layout::snap_layout_panel_rect(
-                            size.width,
-                            size.height,
+                            i32::try_from(size.width).ok()?,
+                            i32::try_from(size.height).ok()?,
                         )?;
                         let sx = panel.width as f32 / 256.0;
                         let sy = panel.height as f32 / 160.0;
