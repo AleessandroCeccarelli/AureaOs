@@ -35,6 +35,8 @@ pub mod tab_strip;
 pub mod wallpaper;
 #[path = "gles/window_chrome.rs"]
 pub mod window_chrome;
+#[path = "gles/window_focus.rs"]
+pub mod window_focus;
 
 use smithay::backend::{
     allocator::{format::FormatSet, gbm::GbmDevice},
