@@ -263,3 +263,69 @@ fn unauthorized_peer_is_rejected_before_descriptor_registration() {
     broker_worker.join().expect("broker thread");
     std::fs::remove_file(object_path).expect("remove sample");
 }
+
+
+/// A daemon that accepts a complete INSTREAM upload and then disappears without
+/// returning a verdict. The broker must never translate this into Clean.
+fn fake_clamd_disconnect_after_upload(path: &std::path::Path) -> thread::JoinHandle<()> {
+    let listener = UnixListener::bind(path).expect("fake ClamD binds");
+    thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("broker connects");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("read timeout");
+        let mut command = Vec::new();
+        loop {
+            let mut byte = [0_u8; 1];
+            stream.read_exact(&mut byte).expect("INSTREAM command");
+            if byte[0] == 0 {
+                break;
+            }
+            command.push(byte[0]);
+        }
+        assert_eq!(command, b"zINSTREAM");
+        loop {
+            let mut length = [0_u8; 4];
+            stream.read_exact(&mut length).expect("chunk length");
+            let length = u32::from_be_bytes(length) as usize;
+            if length == 0 {
+                break;
+            }
+            let mut chunk = vec![0_u8; length];
+            stream.read_exact(&mut chunk).expect("chunk data");
+        }
+        // Drop the socket without a NUL-terminated ClamD verdict.
+    })
+}
+
+#[test]
+fn clamd_disconnect_after_upload_is_never_reported_as_clean() {
+    let clamd_path = unique_path("disconnect-clamd.sock");
+    let broker_path = unique_path("disconnect-broker.sock");
+    let clamd_worker = fake_clamd_disconnect_after_upload(&clamd_path);
+    // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let current_uid = unsafe { nix::libc::geteuid() };
+    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
+    let (shutdown, broker_worker) = serve(server);
+    let (object_path, object) = test_object();
+
+    let result = ShieldIpcClient::with_socket_path(&broker_path)
+        .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest);
+    assert!(
+        result.is_err(),
+        "a daemon disconnect without a verdict must not become a successful clean scan"
+    );
+    assert_eq!(
+        registry.len().expect("registry state after daemon failure"),
+        0,
+        "the broker must revoke the registered descriptor after transport failure"
+    );
+
+    drop(object);
+    assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
+    shutdown.store(true, Ordering::Release);
+    broker_worker.join().expect("broker thread");
+    clamd_worker.join().expect("fake ClamD thread");
+    std::fs::remove_file(object_path).expect("remove sample");
+    std::fs::remove_file(clamd_path).expect("remove ClamD socket");
+}
