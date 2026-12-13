@@ -1,0 +1,52 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS System Status Service
+
+## Status
+
+**Implemented source foundation:** shared Dock status snapshot contract, Shell-to-compositor publication path, initial fixed System Area glyph rendering, and a read-only Fedora NetworkManager status provider. **Not yet build- or hardware-validated.** Audio, Bluetooth, clock scheduling, additional peripheral discovery and interactive controls remain pending.
+
+## Ownership
+
+- `aurea-desktop-api` owns the technology-independent `DockSystemStatusSnapshot` and `DockSystemStatusController`.
+- `aurea-system-status` owns provider lifecycle and platform adapters. Each adapter is isolated by capability.
+- The Shell owns session lifecycle, receives provider events and projects them into its desktop state.
+- The compositor captures immutable snapshots and renders them. It must not probe D-Bus, NetworkManager, PipeWire, BlueZ or hardware.
+- Human Interfaces owns symbol semantics and visual assets.
+
+No provider is allowed to expose credentials, SSIDs, MAC addresses, connection secrets or raw device identifiers to the Dock presentation contract.
+
+## NetworkManager provider
+
+The first provider is read-only and uses the system D-Bus API exposed by Fedora NetworkManager. It runs on a dedicated worker thread, retains its D-Bus connection between polls, retries connection after bus/service loss, and publishes only changed snapshots through a bounded one-slot channel. The Shell drains updates without blocking its event loop.
+
+The provider reads the NetworkManager global state, wireless-radio setting, active connection type, active device and wireless access-point signal strength or Ethernet negotiated speed. It does not activate/deactivate connections, change radio settings, inspect secrets, or expose network names and addresses.
+
+Mapped states:
+
+| NetworkManager observation | AureaOS status |
+|---|---|
+| D-Bus/provider unavailable | `Unavailable` |
+| No active connection and Wi-Fi radio disabled on a wireless device | `WirelessDisabled` |
+| No active connection and wireless device enabled | `WirelessDisconnected` |
+| No active connection and wired device present without wireless device | `EthernetDisconnected` |
+| Active Wi-Fi connection | `Wireless { signal_percent }` |
+| Active Ethernet connection | `Ethernet { speed }` |
+| Other/no matching active connection | `Disconnected` |
+
+Only known Ethernet speed values are mapped; unknown speeds remain `None`. Wireless strength is clamped to 0–100. The provider treats NetworkManager states below connected-local as not connected. A later refinement may distinguish connecting, local-only and internet-validated states once the Dock product model exposes those states.
+
+The current implementation polls at a two-second interval. This is intentionally a small first integration, not the final event-driven subscription strategy. D-Bus calls run off the Shell/compositor event loops. Provider shutdown requests cancellation and does not synchronously wait for a potentially blocked D-Bus call.
+
+## Next adapters
+
+1. **Audio:** PipeWire/WirePlumber default output, mute and volume; device selection and session metadata remain service-owned.
+2. **Bluetooth:** BlueZ adapter power, connected-device count, discovery and pairing lifecycle; pairing remains an explicit user-mediated flow.
+3. **Clock:** locale/time-zone-aware clock and date projection, updated on minute boundaries and time-change events.
+4. **Peripherals:** removable storage, printers and other non-essential indicators, with bounded identity and overflow grouping.
+
+Each adapter must publish only its own typed state, degrade independently when unavailable, and never prevent desktop startup. Audio, network and Bluetooth remain fixed essential Dock controls; only additional services can enter overflow.
+
+## Validation gate
+
+Before claiming runtime availability, build and test on Fedora Linux 45, verify NetworkManager D-Bus property behavior on wired and wireless hardware, test radio-off/disconnect/reconnect/service-restart paths, inspect thread shutdown, and validate the Dock state visually on the Lenovo reference hardware. The current source change has not passed those gates.
