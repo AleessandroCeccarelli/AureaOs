@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Window and Dock preview snapshot collection.
+//! Focused surface-composition operations.
 
 use std::sync::Arc;
 use crate::render::shm_buffer::ShmBufferSnapshot;
@@ -12,6 +12,9 @@ use super::super::surface_tree::collect_surface_tree_snapshots;
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
+    /// Builds bounded previews from committed SHM buffers in mapped
+    /// toplevel surface trees. The largest available tree buffer is used as
+    /// a representative image; the full tree is not yet composited. DMA-BUF-
     /// only windows are omitted until a safe renderer-side capture path exists.
     pub fn window_preview_snapshots(
         &self,
@@ -54,10 +57,10 @@ impl<'a> RenderScene<'a> {
             .collect()
     }
 
+
     /// Returns bounded SHM thumbnails keyed by stable Dock window identity.
     ///
     /// DMA-BUF-only windows are intentionally omitted until their producer
-
     /// synchronization and renderer-side import path can be captured safely.
     pub fn dock_window_preview_snapshots(
         &self,
@@ -94,8 +97,4 @@ impl<'a> RenderScene<'a> {
             })
             .collect()
     }
-
-    /// Returns the topmost client surface under a global logical pointer position.
-    ///
-    /// Smithay applies committed surface geometry and input regions, including
 }
