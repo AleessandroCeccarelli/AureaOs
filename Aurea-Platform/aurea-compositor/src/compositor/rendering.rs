@@ -245,6 +245,7 @@ impl AureaCompositor {
                 style
             })
             .with_dock_previews(self.dock_previews.snapshot())
+            .with_dock_system_status(self.dock_system_status.snapshot().1)
             .with_dock_windows(self.dock_windows.snapshot())
             .with_snap_groups(
                 self.window_manager
