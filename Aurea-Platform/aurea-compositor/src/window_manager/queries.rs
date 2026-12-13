@@ -34,6 +34,21 @@ impl WindowManager {
             .collect()
     }
 
+    /// Resolves a compositor-assigned Dock identity to its live Wayland surface.
+    ///
+    /// The workspace and minimized state are returned with the surface so the
+    /// Dock can activate the exact window without trusting client app metadata.
+    pub fn dock_window_target(&self, window_id: u64) -> Option<(usize, WlSurface, bool)> {
+        self.toplevels
+            .iter()
+            .find(|window| window.dock_window_id == window_id && window.surface.alive() && window.mapped)
+            .map(|window| (
+                window.workspace,
+                window.surface.wl_surface().clone(),
+                window.minimized,
+            ))
+    }
+
     pub fn window_count(&self) -> usize {
         self.toplevels
             .iter()
