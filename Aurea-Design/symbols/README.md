@@ -12,7 +12,11 @@ Separates retained third-party reference symbols from the future AureaOS semanti
 
 ## Current inventory
 
-The retained subset contains 93 concepts and 186 SVG files: Regular and Filled 24 px variants where supplied. The Dock status set includes Speaker 2, Speaker Mute and WiFi 2, added from the official Microsoft Fluent UI System Icons repository at revision `e4d15eae757a9b04c9b22186c0b1806f7a7134cc`. These provide volume, muted-volume and wireless-network states. The subset is curated, not a mirror of the complete upstream Fluent collection.
+The retained subset contains 94 concepts and 188 SVG files: Regular and Filled 24 px variants where supplied. The Dock status set includes Speaker 2, Speaker Mute and WiFi 2, added from the official Microsoft Fluent UI System Icons repository at revision `e4d15eae757a9b04c9b22186c0b1806f7a7134cc`. These provide volume, muted-volume and wireless-network states. The subset is curated, not a mirror of the complete upstream Fluent collection.
+
+
+
+The Dock Bluetooth discovery state uses the dedicated `Bluetooth Searching` Fluent concept. Its 24 px Regular and Filled SVGs are retained under `source/fluent-ui/Bluetooth Searching/SVG/`, preserving the upstream filenames and MIT license. The semantic catalog exposes this as `BluetoothSearching`; the compositor preloads it alongside the ordinary Bluetooth symbol for both themes and all supported output scales.
 
 The upstream MIT license is retained at `source/fluent-ui/LICENSE`. These remain Microsoft Fluent UI assets, not original AureaOS artwork. Preserve the upstream license and provenance; the repository GPL license does not relicense this collection.
 
