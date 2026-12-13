@@ -17,7 +17,7 @@ use std::{
     os::unix::net::UnixListener,
     path::PathBuf,
     sync::{
-        Arc,
+        mpsc, Arc,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -322,6 +322,98 @@ fn clamd_disconnect_after_upload_is_never_reported_as_clean() {
 
     drop(object);
     assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
+    shutdown.store(true, Ordering::Release);
+    broker_worker.join().expect("broker thread");
+    clamd_worker.join().expect("fake ClamD thread");
+    std::fs::remove_file(object_path).expect("remove sample");
+    std::fs::remove_file(clamd_path).expect("remove ClamD socket");
+}
+
+/// Keeps an accepted ClamD scan in flight until the test explicitly releases it.
+fn fake_clamd_wait_for_release(
+    path: &std::path::Path,
+    accepted: mpsc::Sender<()>,
+    release: mpsc::Receiver<()>,
+) -> thread::JoinHandle<()> {
+    let listener = UnixListener::bind(path).expect("fake ClamD binds");
+    thread::spawn(move || {
+        let (mut stream, _) = listener.accept().expect("broker connects");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .expect("read timeout");
+        let mut command = Vec::new();
+        loop {
+            let mut byte = [0_u8; 1];
+            stream.read_exact(&mut byte).expect("command");
+            if byte[0] == 0 {
+                break;
+            }
+            command.push(byte[0]);
+        }
+        assert_eq!(command, b"zINSTREAM");
+        loop {
+            let mut length = [0_u8; 4];
+            stream.read_exact(&mut length).expect("chunk length");
+            let length = u32::from_be_bytes(length) as usize;
+            if length == 0 {
+                break;
+            }
+            let mut chunk = vec![0_u8; length];
+            stream.read_exact(&mut chunk).expect("chunk data");
+        }
+        accepted.send(()).expect("notify accepted scan");
+        release
+            .recv_timeout(Duration::from_secs(5))
+            .expect("test releases ClamD response");
+        stream.write_all(b"stream: OK\\0").expect("clean verdict");
+    })
+}
+
+#[test]
+fn drain_timeout_keeps_admission_closed_until_active_scan_finishes() {
+    let clamd_path = unique_path("drain-timeout-clamd.sock");
+    let broker_path = unique_path("drain-timeout-broker.sock");
+    let (accepted_tx, accepted_rx) = mpsc::channel();
+    let (release_tx, release_rx) = mpsc::channel();
+    let clamd_worker =
+        fake_clamd_wait_for_release(&clamd_path, accepted_tx, release_rx);
+    // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let current_uid = unsafe { nix::libc::geteuid() };
+    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
+    let (shutdown, broker_worker) = serve(server);
+    let (object_path, object) = test_object();
+    let client_path = broker_path.clone();
+
+    let scan_worker = thread::spawn(move || {
+        ShieldIpcClient::with_socket_path(&client_path)
+            .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest)
+            .expect("scan completes after ClamD resumes")
+    });
+
+    accepted_rx
+        .recv_timeout(Duration::from_secs(2))
+        .expect("ClamD received complete scan request");
+
+    assert!(
+        !coordinator.pause_and_drain(Duration::from_millis(20)),
+        "drain must time out while a scan is still active"
+    );
+    assert!(
+        !coordinator.is_accepting(),
+        "a drain timeout must leave admission closed"
+    );
+    assert!(
+        !coordinator.resume_admission(),
+        "admission cannot reopen while the previous scan is outstanding"
+    );
+
+    release_tx.send(()).expect("release fake ClamD");
+    assert_eq!(scan_worker.join().expect("scan client thread"), ShieldScanOutcome::Clean);
+    assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
+    assert_eq!(registry.len().expect("registry drained"), 0);
+    assert!(coordinator.resume_admission());
+    assert!(coordinator.is_accepting());
+
     shutdown.store(true, Ordering::Release);
     broker_worker.join().expect("broker thread");
     clamd_worker.join().expect("fake ClamD thread");
