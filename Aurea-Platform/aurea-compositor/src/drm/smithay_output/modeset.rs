@@ -322,8 +322,6 @@ impl SmithayDrmOutput {
     }
 }
 
-
-
 #[cfg(test)]
 #[path = "../../../tests/unit/drm_modeset.rs"]
 mod tests;

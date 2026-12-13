@@ -424,7 +424,6 @@ fn drain_timeout_keeps_admission_closed_until_active_scan_finishes() {
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
 
-
 #[test]
 fn eight_concurrent_clients_drain_through_four_workers_without_losing_handles() {
     const SCAN_COUNT: usize = 8;
@@ -477,4 +476,3 @@ fn eight_concurrent_clients_drain_through_four_workers_without_losing_handles() 
     std::fs::remove_file(object_path).expect("remove sample");
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
-

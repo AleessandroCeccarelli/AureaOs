@@ -114,7 +114,6 @@ impl ScanPeerIdentity {
     pub const fn gid(self) -> u32 {
         self.gid
     }
-
 }
 
 /// Trusted broker boundary that resolves an opaque handle to a read-only FD.
@@ -457,8 +456,6 @@ fn read_reply(
 fn incomplete_result(request: &ScanRequest, reason: ScanIncompleteReason) -> ScanResult {
     ScanResult::new(request.request_id(), ScanVerdict::Incomplete { reason })
 }
-
-
 
 #[cfg(test)]
 #[path = "../../tests/unit/clamd_client.rs"]

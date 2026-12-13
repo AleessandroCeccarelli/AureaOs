@@ -596,8 +596,6 @@ impl Drop for ScanCoordinator {
     }
 }
 
-
-
 #[cfg(test)]
 #[path = "../../tests/unit/clamd_coordinator.rs"]
 mod scheduler_tests;
