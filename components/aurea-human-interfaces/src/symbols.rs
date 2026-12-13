@@ -66,6 +66,12 @@ pub enum SymbolName {
     /// Fluent microphone glyph used by future voice dictation and audio-input controls.
     AudioInputMicrophone,
     NetworkCheck,
+    /// Fluent Wi-Fi glyph for the Dock network status and connectivity panels.
+    NetworkWireless,
+    /// Fluent speaker glyph for the Dock audio status and volume panel.
+    AudioVolume,
+    /// Fluent muted-speaker glyph for the Dock audio status and volume panel.
+    AudioVolumeMute,
     Notepad,
     MediaPause,
     People,
@@ -154,6 +160,9 @@ impl SymbolName {
             Self::Map => ("Map", "map"),
             Self::AudioInputMicrophone => ("Mic", "mic"),
             Self::NetworkCheck => ("Network Check", "network_check"),
+            Self::NetworkWireless => ("WiFi 2", "wifi_2"),
+            Self::AudioVolume => ("Speaker 2", "speaker_2"),
+            Self::AudioVolumeMute => ("Speaker Mute", "speaker_mute"),
             Self::Notepad => ("Notepad", "notepad"),
             Self::MediaPause => ("Pause", "pause"),
             Self::People => ("People", "people"),
@@ -377,6 +386,24 @@ impl SymbolName {
             ("Network Check", "network_check", SymbolVariant::Filled) => {
                 "Network Check/SVG/ic_fluent_network_check_24_filled.svg"
             }
+            ("Speaker 2", "speaker_2", SymbolVariant::Regular) => {
+                "Speaker 2/SVG/ic_fluent_speaker_2_24_regular.svg"
+            }
+            ("Speaker 2", "speaker_2", SymbolVariant::Filled) => {
+                "Speaker 2/SVG/ic_fluent_speaker_2_24_filled.svg"
+            }
+            ("Speaker Mute", "speaker_mute", SymbolVariant::Regular) => {
+                "Speaker Mute/SVG/ic_fluent_speaker_mute_24_regular.svg"
+            }
+            ("Speaker Mute", "speaker_mute", SymbolVariant::Filled) => {
+                "Speaker Mute/SVG/ic_fluent_speaker_mute_24_filled.svg"
+            }
+            ("WiFi 2", "wifi_2", SymbolVariant::Regular) => {
+                "WiFi 2/SVG/ic_fluent_wifi_2_24_regular.svg"
+            }
+            ("WiFi 2", "wifi_2", SymbolVariant::Filled) => {
+                "WiFi 2/SVG/ic_fluent_wifi_2_24_filled.svg"
+            }
             ("Notepad", "notepad", SymbolVariant::Regular) => {
                 "Notepad/SVG/ic_fluent_notepad_24_regular.svg"
             }
@@ -552,6 +579,22 @@ mod tests {
                 .source(SymbolVariant::Regular)
                 .source_path,
             "Power/SVG/ic_fluent_power_24_regular.svg"
+        );
+    }
+
+    #[test]
+    fn dock_audio_and_network_symbols_resolve_to_retained_fluent_assets() {
+        assert_eq!(
+            SymbolName::AudioVolume.source(SymbolVariant::Regular).source_path,
+            "Speaker 2/SVG/ic_fluent_speaker_2_24_regular.svg"
+        );
+        assert_eq!(
+            SymbolName::AudioVolumeMute.source(SymbolVariant::Filled).source_path,
+            "Speaker Mute/SVG/ic_fluent_speaker_mute_24_filled.svg"
+        );
+        assert_eq!(
+            SymbolName::NetworkWireless.source(SymbolVariant::Regular).source_path,
+            "WiFi 2/SVG/ic_fluent_wifi_2_24_regular.svg"
         );
     }
 
