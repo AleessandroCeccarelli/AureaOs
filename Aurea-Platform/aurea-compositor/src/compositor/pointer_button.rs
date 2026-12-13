@@ -655,6 +655,74 @@ impl AureaCompositor {
                         return;
                     }
                 }
+                // Running application entries live in the center zone and
+                // activate an existing compositor-owned window. They are
+                // deliberately separate from the pinned Quick Launch action.
+                let running_windows = self.dock_windows.snapshot();
+                let mut running_app_ids = Vec::<String>::new();
+                for window in &running_windows {
+                    if !window.app_id.is_empty() && !running_app_ids.contains(&window.app_id) {
+                        running_app_ids.push(window.app_id.clone());
+                    }
+                }
+                let terminal_running_index = running_app_ids
+                    .iter()
+                    .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"));
+                let terminal_running_window = running_windows
+                    .iter()
+                    .filter(|window| {
+                        window.app_id.to_ascii_lowercase().contains("terminal")
+                    })
+                    .find(|window| window.focused)
+                    .or_else(|| {
+                        running_windows.iter().find(|window| {
+                            window.app_id.to_ascii_lowercase().contains("terminal")
+                        })
+                    })
+                    .map(|window| window.window_id);
+                let running_terminal_hit = terminal_running_index
+                    .zip(terminal_running_window)
+                    .is_some_and(|(index, window_id)| {
+                        let hit = self
+                            .output_manager
+                            .registry()
+                            .iter()
+                            .filter(|output| output.is_enabled())
+                            .find_map(|output| {
+                                let bounds = self
+                                    .output_manager
+                                    .logical_bounds(output.id())
+                                    .ok()
+                                    .flatten()?;
+                                let origin = bounds.origin();
+                                let size = bounds.size();
+                                let presentation = style.presentation(
+                                    (size.width as f32, size.height as f32),
+                                    true,
+                                )?;
+                                let icon = presentation.running_application_icon_rect(
+                                    index,
+                                    running_app_ids.len(),
+                                    0.0,
+                                )?;
+                                let local_pointer = (
+                                    (location.x - origin.x as f64) as f32,
+                                    (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
+                                );
+                                icon.contains(local_pointer).then_some(window_id)
+                            });
+                        if let Some(window_id) = hit {
+                            self.activate_dock_window(window_id)
+                        } else {
+                            false
+                        }
+                    });
+                if running_terminal_hit {
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.request_all_output_frames();
+                    return;
+                }
+
                 let terminal_hit = self
                     .output_manager
                     .registry()
