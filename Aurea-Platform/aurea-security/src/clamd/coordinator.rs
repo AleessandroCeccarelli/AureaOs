@@ -634,7 +634,6 @@ mod scheduler_tests {
         }
     }
 
-
     fn admission_state() -> AdmissionState {
         AdmissionState {
             accepting: true,
@@ -652,14 +651,20 @@ mod scheduler_tests {
             reserve_admission_slot(&mut state, key).expect("quota slot available");
         }
         assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
-        assert_eq!(state.process_outstanding.get(&key), Some(&MAX_OUTSTANDING_PER_PROCESS));
+        assert_eq!(
+            state.process_outstanding.get(&key),
+            Some(&MAX_OUTSTANDING_PER_PROCESS)
+        );
 
         assert!(matches!(
             reserve_admission_slot(&mut state, key),
             Err(ScanSubmissionError::ProcessQuotaExceeded)
         ));
         assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
-        assert_eq!(state.process_outstanding.get(&key), Some(&MAX_OUTSTANDING_PER_PROCESS));
+        assert_eq!(
+            state.process_outstanding.get(&key),
+            Some(&MAX_OUTSTANDING_PER_PROCESS)
+        );
     }
 
     #[test]
@@ -715,7 +720,10 @@ mod scheduler_tests {
         reserve_admission_slot(&mut state, process_b).expect("B retains an independent quota");
 
         assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS + 1);
-        assert_eq!(state.process_outstanding.get(&process_a), Some(&MAX_OUTSTANDING_PER_PROCESS));
+        assert_eq!(
+            state.process_outstanding.get(&process_a),
+            Some(&MAX_OUTSTANDING_PER_PROCESS)
+        );
         assert_eq!(state.process_outstanding.get(&process_b), Some(&1));
     }
 
@@ -731,7 +739,10 @@ mod scheduler_tests {
         reserve_admission_slot(&mut state, key).expect("released slot can be reused");
 
         assert_eq!(state.outstanding, MAX_OUTSTANDING_PER_PROCESS);
-        assert_eq!(state.process_outstanding.get(&key), Some(&MAX_OUTSTANDING_PER_PROCESS));
+        assert_eq!(
+            state.process_outstanding.get(&key),
+            Some(&MAX_OUTSTANDING_PER_PROCESS)
+        );
     }
 
     #[test]
@@ -742,10 +753,8 @@ mod scheduler_tests {
         scheduler.stop();
 
         reserve_admission_slot(&mut state, key).expect("reserve before enqueue");
-        let enqueue_result = scheduler.enqueue(job(
-            9,
-            ScanPeerIdentity::for_test(key.0, key.1, key.2),
-        ));
+        let enqueue_result =
+            scheduler.enqueue(job(9, ScanPeerIdentity::for_test(key.0, key.1, key.2)));
         assert!(enqueue_result.is_err(), "stopped scheduler rejects enqueue");
         release_admission_slot(&mut state, key);
 
@@ -763,8 +772,14 @@ mod scheduler_tests {
             let key = if cycle % 2 == 0 { process_a } else { process_b };
             reserve_admission_slot(&mut state, key).expect("single slot stays within quota");
             release_admission_slot(&mut state, key);
-            assert_eq!(state.outstanding, 0, "no global admission debt at cycle {cycle}");
-            assert!(state.process_outstanding.is_empty(), "no per-process debt at cycle {cycle}");
+            assert_eq!(
+                state.outstanding, 0,
+                "no global admission debt at cycle {cycle}"
+            );
+            assert!(
+                state.process_outstanding.is_empty(),
+                "no per-process debt at cycle {cycle}"
+            );
         }
     }
 
