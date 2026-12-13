@@ -124,6 +124,7 @@ pub struct AureaCompositor {
     dock_presentation: DockPresentationController,
     dock_windows: DockWindowsController,
     dock_previews: aurea_desktop_api::desktop::DockPreviewController,
+    dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
     compositor_state: CompositorState,
     display_handle: DisplayHandle,
     shm_state: ShmState,
@@ -279,6 +280,7 @@ impl AureaCompositor {
         dock_presentation: DockPresentationController,
         dock_windows: DockWindowsController,
         dock_previews: aurea_desktop_api::desktop::DockPreviewController,
+        dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
         tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
         clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
@@ -325,6 +327,7 @@ impl AureaCompositor {
             dock_presentation,
             dock_windows,
             dock_previews,
+            dock_system_status,
             compositor_state,
             display_handle: display.clone(),
             shm_state,
