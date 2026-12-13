@@ -79,10 +79,11 @@ Static labels and artwork are presentation only. The power controls are the nota
 
 Human Interfaces owns the SVG/PNG masters and their licensing/provenance. Build-time tools rasterize the runtime assets; the compositor consumes bounded RGBA payloads from `/usr/share/aureaos/human-interfaces`.
 
-The Fedora image hook currently generates/installs:
+The Fedora image hook currently generates/installs (including the full Fluent symbol set required by the compositor preload path):
 - AureaOS Launcher mark.
 - Colosseum Launcher relief for Light and Dark themes.
 - Fluent Settings symbols.
+- The complete retained Fluent semantic symbol subset used by context-menu commands and desktop interactions.
 - Launcher power-action symbols.
 - Trash icon states.
 - Context-menu artwork.
