@@ -474,4 +474,83 @@ mod tests {
         assert!(state.commit());
         assert!(!state.is_staged());
     }
+
+
+    #[test]
+    fn duplicate_queue_and_vblank_events_cannot_regress_or_double_complete() {
+        let mut state = StagedModeState::default();
+        state.stage(11, || Ok::<_, ()>(())).unwrap();
+        state.frame_queued();
+        state.frame_queued();
+        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Submitted));
+        assert!(state.frame_completed());
+        assert!(!state.frame_completed());
+        state.frame_queued();
+        assert_eq!(state.staged.map(|staged| staged.frame), Some(StagedFrameProgress::Completed));
+        assert!(state.commit());
+        assert!(!state.commit());
+    }
+
+    #[test]
+    fn rollback_failure_keeps_original_mode_across_repeated_failures() {
+        let mut state = StagedModeState::default();
+        state.stage(11, || Ok::<_, ()>(())).unwrap();
+        state.frame_queued();
+        assert!(state.frame_completed());
+
+        for _ in 0..32 {
+            assert_eq!(
+                state.restore(|mode| {
+                    assert_eq!(mode, 11);
+                    Err("simulated device loss")
+                }),
+                Err("simulated device loss")
+            );
+            assert!(state.is_staged(), "failed rollback must retain ownership");
+            assert!(state.is_completed(), "rollback failure must not corrupt frame state");
+        }
+
+        assert_eq!(state.restore(|mode| {
+            assert_eq!(mode, 11);
+            Ok::<_, ()>(())
+        }), Ok(true));
+        assert!(!state.is_staged());
+    }
+
+    #[test]
+    fn long_sequence_of_duplicate_and_delayed_kms_events_preserves_invariants() {
+        // Deterministic stress of transaction state; no physical DRM device is touched.
+        for cycle in 0..10_000_u32 {
+            let previous_mode = cycle + 1;
+            let mut state = StagedModeState::default();
+            state.stage(previous_mode, || Ok::<_, ()>(())).unwrap();
+
+            for _ in 0..(cycle % 7) {
+                state.frame_queued();
+                assert!(state.frame_completed());
+                assert!(!state.frame_completed());
+            }
+
+            if cycle % 3 == 0 {
+                assert_eq!(
+                    state.empty_frame_action(),
+                    if cycle % 7 == 0 { EmptyFrameAction::Rollback } else { EmptyFrameAction::KeepStaged }
+                );
+                assert!(state.restore(|mode| {
+                    assert_eq!(mode, previous_mode);
+                    Ok::<_, ()>(())
+                }).unwrap());
+            } else {
+                state.frame_queued();
+                assert!(state.frame_completed());
+                for _ in 0..3 {
+                    assert!(!state.frame_completed());
+                    state.frame_queued();
+                    assert!(state.is_completed());
+                }
+                assert!(state.commit());
+            }
+            assert!(!state.is_staged(), "cycle {cycle} leaked staged mode state");
+        }
+    }
 }
