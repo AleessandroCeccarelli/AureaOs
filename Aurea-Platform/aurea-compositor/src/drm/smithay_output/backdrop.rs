@@ -14,7 +14,17 @@ use crate::gles::backdrop::GlesBackdropTargetError;
 
 use super::SmithayDrmOutput;
 
-impl SmithayDrmOutput {\n    /// Compiles and caches the output's Acrylic shader programs.\n    /// Call once after the GLES renderer is created and before showing glass UI.\n    pub fn initialize_backdrop_materials(\n        &mut self,\n        renderer: &mut GlesRenderer,\n    ) -> Result<(), smithay::backend::renderer::gles::GlesError> {\n        self.backdrop_manager.initialize_programs(renderer)\n    }\n
+impl SmithayDrmOutput {
+    /// Compiles and caches the output's Acrylic shader programs.
+    ///
+    /// Call once after the GLES renderer is created and before showing glass UI.
+    pub fn initialize_backdrop_materials(
+        &mut self,
+        renderer: &mut GlesRenderer,
+    ) -> Result<(), smithay::backend::renderer::gles::GlesError> {
+        self.backdrop_manager.initialize_programs(renderer)
+    }
+
     /// Captures an explicitly prepared set of background layers into the
     /// output-local sampleable texture. The caller must exclude the translucent
     /// surface itself and every foreground element to prevent recursive blur.
@@ -36,7 +46,7 @@ impl SmithayDrmOutput {\n    /// Compiles and caches the output's Acrylic shader
             .map(|_| ())
     }
 
-    /// Retires the output-local backdrop texture at a safe renderer lifecycle boundary.
+    /// Releases the output-local target and shader programs before renderer teardown.
     pub fn clear_backdrop(&mut self) {
         self.backdrop_manager.clear();
     }
