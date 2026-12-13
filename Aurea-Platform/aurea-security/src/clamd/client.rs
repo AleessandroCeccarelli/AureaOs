@@ -542,7 +542,7 @@ mod tests {
 
         let error = write_all_cancellable(
             &mut writer,
-            b"zINSTREAM\\0",
+            b"zINSTREAM\0",
             &AtomicBool::new(false),
             Instant::now() + Duration::from_secs(1),
         )
@@ -558,7 +558,7 @@ mod tests {
 
         let error = write_all_cancellable(
             &mut writer,
-            b"zINSTREAM\\0",
+            b"zINSTREAM\0",
             &cancelled,
             Instant::now() + Duration::from_secs(1),
         )
