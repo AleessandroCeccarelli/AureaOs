@@ -27,9 +27,7 @@ impl SnapBarCard {
             SnapLayoutPreset::ThreeColumns => SettingsText::SnapLayoutThreeColumns,
             SnapLayoutPreset::ThreeAreas => SettingsText::SnapLayoutThreeAreas,
             SnapLayoutPreset::FourAreas => SettingsText::SnapLayoutFourAreas,
-            SnapLayoutPreset::ThreeColumnsPrimary => {
-                SettingsText::SnapLayoutThreeColumnsPrimary
-            },
+            SnapLayoutPreset::ThreeColumnsPrimary => SettingsText::SnapLayoutThreeColumnsPrimary,
         }
     }
 
@@ -39,13 +37,13 @@ impl SnapBarCard {
             SnapLayoutPreset::TwoColumns => SettingsText::SnapLayoutTwoColumnsDescription,
             SnapLayoutPreset::TwoColumnsPrimary => {
                 SettingsText::SnapLayoutTwoColumnsPrimaryDescription
-            },
+            }
             SnapLayoutPreset::ThreeColumns => SettingsText::SnapLayoutThreeColumnsDescription,
             SnapLayoutPreset::ThreeAreas => SettingsText::SnapLayoutThreeAreasDescription,
             SnapLayoutPreset::FourAreas => SettingsText::SnapLayoutFourAreasDescription,
             SnapLayoutPreset::ThreeColumnsPrimary => {
                 SettingsText::SnapLayoutThreeColumnsPrimaryDescription
-            },
+            }
         }
     }
 }
@@ -269,10 +267,7 @@ mod tests {
     #[test]
     fn keyboard_selection_moves_across_the_six_cards_in_visual_order() {
         let bar = SnapBarLayout::centered_at_top(output(), 24, 12).unwrap();
-        assert_eq!(
-            bar.move_selection(None, 0, 0),
-            SnapLayoutPreset::TwoColumns
-        );
+        assert_eq!(bar.move_selection(None, 0, 0), SnapLayoutPreset::TwoColumns);
         assert_eq!(
             bar.move_selection(Some(SnapLayoutPreset::TwoColumns), 1, 0),
             SnapLayoutPreset::TwoColumnsPrimary

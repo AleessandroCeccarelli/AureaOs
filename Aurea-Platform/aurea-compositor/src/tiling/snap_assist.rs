@@ -20,8 +20,7 @@ pub const CANDIDATE_THUMBNAIL_MAX_HEIGHT: i32 = 90;
 
 /// Dimensions of one independent Snap Assist choice card, in logical pixels.
 pub const CANDIDATE_CARD_WIDTH: i32 = CANDIDATE_THUMBNAIL_MAX_WIDTH + 16;
-pub const CANDIDATE_CARD_HEIGHT: i32 =
-    CANDIDATE_TITLE_HEIGHT + CANDIDATE_THUMBNAIL_MAX_HEIGHT + 16;
+pub const CANDIDATE_CARD_HEIGHT: i32 = CANDIDATE_TITLE_HEIGHT + CANDIDATE_THUMBNAIL_MAX_HEIGHT + 16;
 const CANDIDATE_CARD_GAP: i32 = 12;
 
 /// Places candidate cards in a centered, bottom-aligned grid within the owning output.
@@ -40,9 +39,15 @@ pub fn candidate_card_layout(output: TileRect, count: usize) -> Vec<TileRect> {
     let total_height = (rows as i32)
         .saturating_mul(CANDIDATE_CARD_HEIGHT)
         .saturating_add((rows.saturating_sub(1) as i32).saturating_mul(CANDIDATE_CARD_GAP));
-    let start_x = output.x.saturating_add(output.width.saturating_sub(total_width) / 2);
+    let start_x = output
+        .x
+        .saturating_add(output.width.saturating_sub(total_width) / 2);
     let start_y = output.y.saturating_add(
-        output.height.saturating_sub(total_height).saturating_sub(24).max(12),
+        output
+            .height
+            .saturating_sub(total_height)
+            .saturating_sub(24)
+            .max(12),
     );
     (0..count)
         .map(|index| {
@@ -50,9 +55,10 @@ pub fn candidate_card_layout(output: TileRect, count: usize) -> Vec<TileRect> {
             let row = index / columns;
             TileRect {
                 x: start_x.saturating_add((column as i32).saturating_mul(stride)),
-                y: start_y.saturating_add((row as i32).saturating_mul(
-                    CANDIDATE_CARD_HEIGHT.saturating_add(CANDIDATE_CARD_GAP),
-                )),
+                y: start_y.saturating_add(
+                    (row as i32)
+                        .saturating_mul(CANDIDATE_CARD_HEIGHT.saturating_add(CANDIDATE_CARD_GAP)),
+                ),
                 width: CANDIDATE_CARD_WIDTH,
                 height: CANDIDATE_CARD_HEIGHT,
             }
@@ -67,8 +73,7 @@ pub fn candidate_card_columns(output: TileRect, count: usize) -> usize {
     }
     let stride = CANDIDATE_CARD_WIDTH.saturating_add(CANDIDATE_CARD_GAP);
     let available_width = output.width.saturating_sub(32).max(CANDIDATE_CARD_WIDTH);
-    (((available_width.saturating_add(CANDIDATE_CARD_GAP) / stride).max(1)) as usize)
-        .min(count)
+    (((available_width.saturating_add(CANDIDATE_CARD_GAP) / stride).max(1)) as usize).min(count)
 }
 
 /// A visible window that can be offered for an unused Snap zone.
@@ -182,7 +187,9 @@ impl SnapAssistSelection {
         let target_row = (row as isize + delta).clamp(0, rows.saturating_sub(1) as isize) as usize;
         let row_start = target_row.saturating_mul(columns);
         let row_end = row_start.saturating_add(columns).min(length);
-        let target = row_start.saturating_add(column).min(row_end.saturating_sub(1));
+        let target = row_start
+            .saturating_add(column)
+            .min(row_end.saturating_sub(1));
         let changed = target != self.window_index;
         self.window_index = target;
         changed

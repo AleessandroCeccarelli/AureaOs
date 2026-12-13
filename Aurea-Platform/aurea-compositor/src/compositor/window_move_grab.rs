@@ -339,13 +339,10 @@ impl WindowMoveGrab {
         // The Snap Bar extends well below the top-edge activation band. Keep
         // the top snap target alive while the pointer traverses its floating
         // panel, otherwise the lower row disappears before it can be selected.
-        let bar_layout = snap_enabled
-            .then_some(output)
-            .flatten()
-            .and_then(|bounds| {
-                crate::tiling::snap_bar::SnapBarLayout::centered_at_top(bounds, 24, 12)
-                    .map(|bar| (bounds, bar))
-            });
+        let bar_layout = snap_enabled.then_some(output).flatten().and_then(|bounds| {
+            crate::tiling::snap_bar::SnapBarLayout::centered_at_top(bounds, 24, 12)
+                .map(|bar| (bounds, bar))
+        });
         let pointer_over_bar = bar_layout.as_ref().is_some_and(|(_, bar)| {
             let right = bar.bounds.x.saturating_add(bar.bounds.width);
             let bottom = bar.bounds.y.saturating_add(bar.bounds.height);
@@ -411,7 +408,8 @@ impl WindowMoveGrab {
         // otherwise every motion sample restarts the entrance pulse and it
         // never reaches its settled opacity during a continuous drag.
         let mut next_preview = next_preview;
-        if let (Some(current), Some(next)) = (compositor.window_drag_preview, next_preview.as_mut()) {
+        if let (Some(current), Some(next)) = (compositor.window_drag_preview, next_preview.as_mut())
+        {
             // A card hover change is interaction state, not new preview geometry.
             // Keep the bar's entrance timeline running while only its selected
             // preset changes, so moving across cards never fades the whole panel.

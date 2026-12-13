@@ -511,7 +511,9 @@ impl<'a> RenderScene<'a> {
                         .find(|window| &window.surface_id == surface_id)
                         .map(|window| window.title.clone())
                         .filter(|title| !title.trim().is_empty())
-                        .unwrap_or_else(|| SettingsText::UntitledWindow.resolve(self.locale).to_owned())
+                        .unwrap_or_else(|| {
+                            SettingsText::UntitledWindow.resolve(self.locale).to_owned()
+                        })
                 })
                 .collect();
         }

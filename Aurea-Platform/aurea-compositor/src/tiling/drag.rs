@@ -331,11 +331,7 @@ impl DragPreview {
     }
 
     /// Eased accent strength for the currently hovered Snap Bar card.
-    pub fn snap_bar_selection_progress(
-        self,
-        now: std::time::Instant,
-        reduced_motion: bool,
-    ) -> f32 {
+    pub fn snap_bar_selection_progress(self, now: std::time::Instant, reduced_motion: bool) -> f32 {
         if reduced_motion {
             return 1.0;
         }

@@ -97,7 +97,9 @@ impl SettingsText {
             (Locale::Italian, Self::WindowTitle) => "Impostazioni",
             (Locale::Italian, Self::UntitledWindow) => "Finestra senza titolo",
             (Locale::Italian, Self::SnapAssistTitle) => "Completa il layout",
-            (Locale::Italian, Self::SnapAssistHint) => "Seleziona una finestra per riempire l’area libera",
+            (Locale::Italian, Self::SnapAssistHint) => {
+                "Seleziona una finestra per riempire l’area libera"
+            }
             (Locale::Italian, Self::SearchPlaceholder) => "Cerca nelle impostazioni",
             (Locale::Italian, Self::General) => "Generali",
             (Locale::Italian, Self::Appearance) => "Aspetto",
@@ -150,7 +152,9 @@ impl SettingsText {
             (Locale::EnglishUnitedStates, Self::WindowTitle) => "Settings",
             (Locale::EnglishUnitedStates, Self::UntitledWindow) => "Untitled window",
             (Locale::EnglishUnitedStates, Self::SnapAssistTitle) => "Complete your layout",
-            (Locale::EnglishUnitedStates, Self::SnapAssistHint) => "Select a window to fill the available space",
+            (Locale::EnglishUnitedStates, Self::SnapAssistHint) => {
+                "Select a window to fill the available space"
+            }
             (Locale::EnglishUnitedStates, Self::SearchPlaceholder) => "Search settings",
             (Locale::EnglishUnitedStates, Self::General) => "General",
             (Locale::EnglishUnitedStates, Self::Appearance) => "Appearance",
@@ -248,7 +252,9 @@ impl SettingsText {
             (Locale::French, Self::WindowTitle) => "Réglages",
             (Locale::French, Self::UntitledWindow) => "Fenêtre sans titre",
             (Locale::French, Self::SnapAssistTitle) => "Complétez votre disposition",
-            (Locale::French, Self::SnapAssistHint) => "Choisissez une fenêtre pour remplir l’espace libre",
+            (Locale::French, Self::SnapAssistHint) => {
+                "Choisissez une fenêtre pour remplir l’espace libre"
+            }
             (Locale::French, Self::SearchPlaceholder) => "Rechercher dans les réglages",
             (Locale::French, Self::General) => "Général",
             (Locale::French, Self::Appearance) => "Apparence",
@@ -298,7 +304,9 @@ impl SettingsText {
             (Locale::Spanish, Self::WindowTitle) => "Configuración",
             (Locale::Spanish, Self::UntitledWindow) => "Ventana sin título",
             (Locale::Spanish, Self::SnapAssistTitle) => "Completa tu diseño",
-            (Locale::Spanish, Self::SnapAssistHint) => "Selecciona una ventana para ocupar el espacio libre",
+            (Locale::Spanish, Self::SnapAssistHint) => {
+                "Selecciona una ventana para ocupar el espacio libre"
+            }
             (Locale::Spanish, Self::SearchPlaceholder) => "Buscar en la configuración",
             (Locale::Spanish, Self::General) => "General",
             (Locale::Spanish, Self::Appearance) => "Apariencia",
@@ -346,7 +354,9 @@ impl SettingsText {
             (Locale::Portuguese, Self::WindowTitle) => "Configurações",
             (Locale::Portuguese, Self::UntitledWindow) => "Janela sem título",
             (Locale::Portuguese, Self::SnapAssistTitle) => "Conclua o seu esquema",
-            (Locale::Portuguese, Self::SnapAssistHint) => "Selecione uma janela para preencher o espaço livre",
+            (Locale::Portuguese, Self::SnapAssistHint) => {
+                "Selecione uma janela para preencher o espaço livre"
+            }
             (Locale::Portuguese, Self::SearchPlaceholder) => "Pesquisar nas configurações",
             (Locale::Portuguese, Self::General) => "Geral",
             (Locale::Portuguese, Self::Appearance) => "Aparência",
@@ -868,23 +878,41 @@ impl SettingsText {
             (Locale::Italian, Self::SnapLayoutFourAreas) => "4 aree",
             (Locale::Italian, Self::SnapLayoutThreeColumnsPrimary) => "1/4 · 1/2 · 1/4",
             (Locale::Italian, Self::SnapLayoutTwoColumnsDescription) => "Due colonne uguali",
-            (Locale::Italian, Self::SnapLayoutTwoColumnsPrimaryDescription) => "Due colonne con area principale più ampia",
+            (Locale::Italian, Self::SnapLayoutTwoColumnsPrimaryDescription) => {
+                "Due colonne con area principale più ampia"
+            }
             (Locale::Italian, Self::SnapLayoutThreeColumnsDescription) => "Tre colonne uguali",
-            (Locale::Italian, Self::SnapLayoutThreeAreasDescription) => "Area principale a sinistra e due aree sovrapposte a destra",
+            (Locale::Italian, Self::SnapLayoutThreeAreasDescription) => {
+                "Area principale a sinistra e due aree sovrapposte a destra"
+            }
             (Locale::Italian, Self::SnapLayoutFourAreasDescription) => "Quattro aree uguali",
-            (Locale::Italian, Self::SnapLayoutThreeColumnsPrimaryDescription) => "Tre colonne con area centrale più ampia",
+            (Locale::Italian, Self::SnapLayoutThreeColumnsPrimaryDescription) => {
+                "Tre colonne con area centrale più ampia"
+            }
             (Locale::EnglishUnitedStates, Self::SnapLayoutTwoColumns) => "50 / 50",
             (Locale::EnglishUnitedStates, Self::SnapLayoutTwoColumnsPrimary) => "2/3 + 1/3",
             (Locale::EnglishUnitedStates, Self::SnapLayoutThreeColumns) => "3 columns",
             (Locale::EnglishUnitedStates, Self::SnapLayoutThreeAreas) => "1 + 2",
             (Locale::EnglishUnitedStates, Self::SnapLayoutFourAreas) => "4 areas",
             (Locale::EnglishUnitedStates, Self::SnapLayoutThreeColumnsPrimary) => "1/4 · 1/2 · 1/4",
-            (Locale::EnglishUnitedStates, Self::SnapLayoutTwoColumnsDescription) => "Two equal columns",
-            (Locale::EnglishUnitedStates, Self::SnapLayoutTwoColumnsPrimaryDescription) => "Two columns with a wider primary area",
-            (Locale::EnglishUnitedStates, Self::SnapLayoutThreeColumnsDescription) => "Three equal columns",
-            (Locale::EnglishUnitedStates, Self::SnapLayoutThreeAreasDescription) => "Primary area on the left with two stacked areas on the right",
-            (Locale::EnglishUnitedStates, Self::SnapLayoutFourAreasDescription) => "Four equal areas",
-            (Locale::EnglishUnitedStates, Self::SnapLayoutThreeColumnsPrimaryDescription) => "Three columns with a wider center area",
+            (Locale::EnglishUnitedStates, Self::SnapLayoutTwoColumnsDescription) => {
+                "Two equal columns"
+            }
+            (Locale::EnglishUnitedStates, Self::SnapLayoutTwoColumnsPrimaryDescription) => {
+                "Two columns with a wider primary area"
+            }
+            (Locale::EnglishUnitedStates, Self::SnapLayoutThreeColumnsDescription) => {
+                "Three equal columns"
+            }
+            (Locale::EnglishUnitedStates, Self::SnapLayoutThreeAreasDescription) => {
+                "Primary area on the left with two stacked areas on the right"
+            }
+            (Locale::EnglishUnitedStates, Self::SnapLayoutFourAreasDescription) => {
+                "Four equal areas"
+            }
+            (Locale::EnglishUnitedStates, Self::SnapLayoutThreeColumnsPrimaryDescription) => {
+                "Three columns with a wider center area"
+            }
             (Locale::German, Self::SnapLayoutTwoColumns) => "50 / 50",
             (Locale::German, Self::SnapLayoutTwoColumnsPrimary) => "2/3 + 1/3",
             (Locale::German, Self::SnapLayoutThreeColumns) => "3 Spalten",
@@ -892,11 +920,19 @@ impl SettingsText {
             (Locale::German, Self::SnapLayoutFourAreas) => "4 Bereiche",
             (Locale::German, Self::SnapLayoutThreeColumnsPrimary) => "1/4 · 1/2 · 1/4",
             (Locale::German, Self::SnapLayoutTwoColumnsDescription) => "Zwei gleich große Spalten",
-            (Locale::German, Self::SnapLayoutTwoColumnsPrimaryDescription) => "Zwei Spalten mit breiterem Hauptbereich",
-            (Locale::German, Self::SnapLayoutThreeColumnsDescription) => "Drei gleich große Spalten",
-            (Locale::German, Self::SnapLayoutThreeAreasDescription) => "Hauptbereich links mit zwei gestapelten Bereichen rechts",
+            (Locale::German, Self::SnapLayoutTwoColumnsPrimaryDescription) => {
+                "Zwei Spalten mit breiterem Hauptbereich"
+            }
+            (Locale::German, Self::SnapLayoutThreeColumnsDescription) => {
+                "Drei gleich große Spalten"
+            }
+            (Locale::German, Self::SnapLayoutThreeAreasDescription) => {
+                "Hauptbereich links mit zwei gestapelten Bereichen rechts"
+            }
             (Locale::German, Self::SnapLayoutFourAreasDescription) => "Vier gleich große Bereiche",
-            (Locale::German, Self::SnapLayoutThreeColumnsPrimaryDescription) => "Drei Spalten mit breiterem Mittelbereich",
+            (Locale::German, Self::SnapLayoutThreeColumnsPrimaryDescription) => {
+                "Drei Spalten mit breiterem Mittelbereich"
+            }
             (Locale::French, Self::SnapLayoutTwoColumns) => "50 / 50",
             (Locale::French, Self::SnapLayoutTwoColumnsPrimary) => "2/3 + 1/3",
             (Locale::French, Self::SnapLayoutThreeColumns) => "3 colonnes",
@@ -904,11 +940,17 @@ impl SettingsText {
             (Locale::French, Self::SnapLayoutFourAreas) => "4 zones",
             (Locale::French, Self::SnapLayoutThreeColumnsPrimary) => "1/4 · 1/2 · 1/4",
             (Locale::French, Self::SnapLayoutTwoColumnsDescription) => "Deux colonnes égales",
-            (Locale::French, Self::SnapLayoutTwoColumnsPrimaryDescription) => "Deux colonnes avec une zone principale plus large",
+            (Locale::French, Self::SnapLayoutTwoColumnsPrimaryDescription) => {
+                "Deux colonnes avec une zone principale plus large"
+            }
             (Locale::French, Self::SnapLayoutThreeColumnsDescription) => "Trois colonnes égales",
-            (Locale::French, Self::SnapLayoutThreeAreasDescription) => "Zone principale à gauche et deux zones superposées à droite",
+            (Locale::French, Self::SnapLayoutThreeAreasDescription) => {
+                "Zone principale à gauche et deux zones superposées à droite"
+            }
             (Locale::French, Self::SnapLayoutFourAreasDescription) => "Quatre zones égales",
-            (Locale::French, Self::SnapLayoutThreeColumnsPrimaryDescription) => "Trois colonnes avec une zone centrale plus large",
+            (Locale::French, Self::SnapLayoutThreeColumnsPrimaryDescription) => {
+                "Trois colonnes avec une zone centrale plus large"
+            }
             (Locale::Spanish, Self::SnapLayoutTwoColumns) => "50 / 50",
             (Locale::Spanish, Self::SnapLayoutTwoColumnsPrimary) => "2/3 + 1/3",
             (Locale::Spanish, Self::SnapLayoutThreeColumns) => "3 columnas",
@@ -916,11 +958,17 @@ impl SettingsText {
             (Locale::Spanish, Self::SnapLayoutFourAreas) => "4 áreas",
             (Locale::Spanish, Self::SnapLayoutThreeColumnsPrimary) => "1/4 · 1/2 · 1/4",
             (Locale::Spanish, Self::SnapLayoutTwoColumnsDescription) => "Dos columnas iguales",
-            (Locale::Spanish, Self::SnapLayoutTwoColumnsPrimaryDescription) => "Dos columnas con un área principal más amplia",
+            (Locale::Spanish, Self::SnapLayoutTwoColumnsPrimaryDescription) => {
+                "Dos columnas con un área principal más amplia"
+            }
             (Locale::Spanish, Self::SnapLayoutThreeColumnsDescription) => "Tres columnas iguales",
-            (Locale::Spanish, Self::SnapLayoutThreeAreasDescription) => "Área principal a la izquierda y dos áreas apiladas a la derecha",
+            (Locale::Spanish, Self::SnapLayoutThreeAreasDescription) => {
+                "Área principal a la izquierda y dos áreas apiladas a la derecha"
+            }
             (Locale::Spanish, Self::SnapLayoutFourAreasDescription) => "Cuatro áreas iguales",
-            (Locale::Spanish, Self::SnapLayoutThreeColumnsPrimaryDescription) => "Tres columnas con un área central más amplia",
+            (Locale::Spanish, Self::SnapLayoutThreeColumnsPrimaryDescription) => {
+                "Tres columnas con un área central más amplia"
+            }
             (Locale::Portuguese, Self::SnapLayoutTwoColumns) => "50 / 50",
             (Locale::Portuguese, Self::SnapLayoutTwoColumnsPrimary) => "2/3 + 1/3",
             (Locale::Portuguese, Self::SnapLayoutThreeColumns) => "3 colunas",
@@ -928,11 +976,17 @@ impl SettingsText {
             (Locale::Portuguese, Self::SnapLayoutFourAreas) => "4 áreas",
             (Locale::Portuguese, Self::SnapLayoutThreeColumnsPrimary) => "1/4 · 1/2 · 1/4",
             (Locale::Portuguese, Self::SnapLayoutTwoColumnsDescription) => "Duas colunas iguais",
-            (Locale::Portuguese, Self::SnapLayoutTwoColumnsPrimaryDescription) => "Duas colunas com área principal mais larga",
+            (Locale::Portuguese, Self::SnapLayoutTwoColumnsPrimaryDescription) => {
+                "Duas colunas com área principal mais larga"
+            }
             (Locale::Portuguese, Self::SnapLayoutThreeColumnsDescription) => "Três colunas iguais",
-            (Locale::Portuguese, Self::SnapLayoutThreeAreasDescription) => "Área principal à esquerda e duas áreas empilhadas à direita",
+            (Locale::Portuguese, Self::SnapLayoutThreeAreasDescription) => {
+                "Área principal à esquerda e duas áreas empilhadas à direita"
+            }
             (Locale::Portuguese, Self::SnapLayoutFourAreasDescription) => "Quatro áreas iguais",
-            (Locale::Portuguese, Self::SnapLayoutThreeColumnsPrimaryDescription) => "Três colunas com área central mais larga",
+            (Locale::Portuguese, Self::SnapLayoutThreeColumnsPrimaryDescription) => {
+                "Três colunas com área central mais larga"
+            }
             // Locales without a complete catalog consistently use US English.
             (_, text) => text.resolve(Locale::EnglishUnitedStates),
         }

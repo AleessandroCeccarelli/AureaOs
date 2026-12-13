@@ -192,7 +192,6 @@ pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapsh
         .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
 }
 
-
 /// Renders a Fluent Snap Group badge with a rounded material plate,
 /// overlapping-window glyph and a readable member count.
 pub(super) fn snap_group_badge_snapshot(
@@ -291,16 +290,7 @@ pub(super) fn snap_bar_label_snapshot(
     } else {
         semantic_rgb(theme, SemanticColorRole::PrimaryText)
     };
-    draw_ui_text(
-        &mut pixels,
-        WIDTH,
-        HEIGHT,
-        label,
-        12,
-        23,
-        12.0,
-        foreground,
-    )?;
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, 12, 23, 12.0, foreground)?;
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS Snap Bar label artwork is invalid: {error}"))
 }
@@ -330,16 +320,17 @@ pub(super) fn snap_assist_guidance_snapshot(
             if dx * dx + dy * dy > (RADIUS * RADIUS) as i32 {
                 continue;
             }
-            let edge = x <= RADIUS + 2 || x >= WIDTH - RADIUS - 3
-                || y <= RADIUS + 2 || y >= HEIGHT - RADIUS - 3;
+            let edge = x <= RADIUS + 2
+                || x >= WIDTH - RADIUS - 3
+                || y <= RADIUS + 2
+                || y >= HEIGHT - RADIUS - 3;
             let offset = (y * WIDTH + x) * 4;
             if y < 5 {
                 pixels[offset..offset + 4].copy_from_slice(&[0, 0, 0, 30]);
             } else {
                 let color = if edge { border } else { surface };
                 let alpha = if edge { 220 } else { 238 };
-                pixels[offset..offset + 4]
-                    .copy_from_slice(&[color[0], color[1], color[2], alpha]);
+                pixels[offset..offset + 4].copy_from_slice(&[color[0], color[1], color[2], alpha]);
             }
         }
     }
@@ -539,8 +530,10 @@ pub(super) fn snap_assist_focus_ring_snapshot(
     height: u32,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
-    let width = usize::try_from(width).map_err(|_| "Snap Assist focus width is not representable")?;
-    let height = usize::try_from(height).map_err(|_| "Snap Assist focus height is not representable")?;
+    let width =
+        usize::try_from(width).map_err(|_| "Snap Assist focus width is not representable")?;
+    let height =
+        usize::try_from(height).map_err(|_| "Snap Assist focus height is not representable")?;
     if width < 16 || height < 16 || width > 512 || height > 256 {
         return Err("Snap Assist focus dimensions are outside the supported range".to_owned());
     }
@@ -560,7 +553,9 @@ pub(super) fn snap_assist_focus_ring_snapshot(
             let nearest_y = y.clamp(radius, height - radius - 1);
             let dx = x as i64 - nearest_x as i64;
             let dy = y as i64 - nearest_y as i64;
-            if dx * dx + dy * dy > (radius * radius) as i64 { continue; }
+            if dx * dx + dy * dy > (radius * radius) as i64 {
+                continue;
+            }
             let offset = (y * width + x) * 4;
             pixels[offset..offset + 4].copy_from_slice(&[
                 (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
@@ -746,9 +741,8 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
                         continue;
                     }
                     let offset = (y * width + x) * 4;
-                    pixels[offset..offset + 4].copy_from_slice(&[
-                        accent[0], accent[1], accent[2], 220,
-                    ]);
+                    pixels[offset..offset + 4]
+                        .copy_from_slice(&[accent[0], accent[1], accent[2], 220]);
                 }
             }
         }
@@ -1046,12 +1040,42 @@ pub(super) fn overview_panel_snapshot(
             // Every miniature shares the same card bounds used by pointer hit testing.
             let cards = crate::tiling::snap_layout::SNAP_LAYOUT_CARDS.map(|card| card.bounds);
             let layouts: [[(i32, i32, i32, i32); 4]; 6] = [
-                [(29, 54, 57, 78), (61, 54, 89, 78), (0, 0, 0, 0), (0, 0, 0, 0)],
-                [(109, 54, 149, 78), (153, 54, 171, 78), (0, 0, 0, 0), (0, 0, 0, 0)],
-                [(189, 54, 207, 78), (211, 54, 229, 78), (233, 54, 251, 78), (0, 0, 0, 0)],
-                [(29, 104, 69, 128), (73, 104, 89, 115), (73, 117, 89, 128), (0, 0, 0, 0)],
-                [(109, 104, 137, 115), (141, 104, 169, 115), (109, 117, 137, 128), (141, 117, 169, 128)],
-                [(189, 104, 201, 128), (205, 104, 235, 128), (239, 104, 251, 128), (0, 0, 0, 0)],
+                [
+                    (29, 54, 57, 78),
+                    (61, 54, 89, 78),
+                    (0, 0, 0, 0),
+                    (0, 0, 0, 0),
+                ],
+                [
+                    (109, 54, 149, 78),
+                    (153, 54, 171, 78),
+                    (0, 0, 0, 0),
+                    (0, 0, 0, 0),
+                ],
+                [
+                    (189, 54, 207, 78),
+                    (211, 54, 229, 78),
+                    (233, 54, 251, 78),
+                    (0, 0, 0, 0),
+                ],
+                [
+                    (29, 104, 69, 128),
+                    (73, 104, 89, 115),
+                    (73, 117, 89, 128),
+                    (0, 0, 0, 0),
+                ],
+                [
+                    (109, 104, 137, 115),
+                    (141, 104, 169, 115),
+                    (109, 117, 137, 128),
+                    (141, 117, 169, 128),
+                ],
+                [
+                    (189, 104, 201, 128),
+                    (205, 104, 235, 128),
+                    (239, 104, 251, 128),
+                    (0, 0, 0, 0),
+                ],
             ];
             for (index, (left, top, right, bottom)) in cards.into_iter().enumerate() {
                 // A restrained offset shadow lifts each layout card from the
@@ -1138,8 +1162,12 @@ pub(super) fn overview_panel_snapshot(
             }
             // Compact captions sit in each card's lower strip.
             for (label, x, y) in [
-                ("50/50", 42, 87), ("2:1", 126, 87), ("1:1:1", 206, 87),
-                ("2+1", 42, 137), ("2×2", 126, 137), ("1+2+1", 206, 137),
+                ("50/50", 42, 87),
+                ("2:1", 126, 87),
+                ("1:1:1", 206, 87),
+                ("2+1", 42, 137),
+                ("2×2", 126, 137),
+                ("1+2+1", 206, 137),
             ] {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, x, y, 7.0, secondary_text)?;
             }

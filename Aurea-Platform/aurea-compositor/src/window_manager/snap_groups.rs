@@ -33,9 +33,10 @@ impl WindowManager {
                         && window.workspace == self.active_workspace
                         && window.surface.wl_surface() == surface
                 })
-                || self.snap_groups.iter().any(|group| {
-                    group.members.iter().any(|(member, _)| member == surface)
-                })
+                || self
+                    .snap_groups
+                    .iter()
+                    .any(|group| group.members.iter().any(|(member, _)| member == surface))
             {
                 return None;
             }
@@ -70,9 +71,11 @@ impl WindowManager {
     /// keep their current placements; groups dissolve when fewer than two
     /// members remain.
     pub fn detach_from_snap_group(&mut self, surface: &WlSurface) -> bool {
-        let Some(index) = self.snap_groups.iter().position(|group| {
-            group.members.iter().any(|(member, _)| member == surface)
-        }) else {
+        let Some(index) = self
+            .snap_groups
+            .iter()
+            .position(|group| group.members.iter().any(|(member, _)| member == surface))
+        else {
             return false;
         };
         let group = &mut self.snap_groups[index];
@@ -98,7 +101,12 @@ impl WindowManager {
     /// and only while every member remains mapped and alive.
     pub fn restore_snap_group(&mut self, id: u64) -> bool {
         self.remove_dead_toplevels();
-        let Some(group) = self.snap_groups.iter().find(|group| group.id == id).cloned() else {
+        let Some(group) = self
+            .snap_groups
+            .iter()
+            .find(|group| group.id == id)
+            .cloned()
+        else {
             return false;
         };
         if group.workspace != self.active_workspace
@@ -133,16 +141,15 @@ impl WindowManager {
 
     /// Refreshes the saved destination after a member is explicitly resized
     /// or moved by a compositor-owned placement operation.
-    pub fn update_snap_group_member(
-        &mut self,
-        surface: &WlSurface,
-        bounds: TileRect,
-    ) -> bool {
+    pub fn update_snap_group_member(&mut self, surface: &WlSurface, bounds: TileRect) -> bool {
         if bounds.width <= 0 || bounds.height <= 0 {
             return false;
         }
         let Some((_, saved_bounds)) = self.snap_groups.iter_mut().find_map(|group| {
-            group.members.iter_mut().find(|(member, _)| member == surface)
+            group
+                .members
+                .iter_mut()
+                .find(|(member, _)| member == surface)
         }) else {
             return false;
         };

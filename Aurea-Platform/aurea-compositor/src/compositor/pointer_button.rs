@@ -474,21 +474,21 @@ impl AureaCompositor {
                 if let Some((preset, area)) = selection
                     && let Some(surface) = self.window_manager.active_workspace_surface()
                 {
-                        // The hit-tested card already carries its exact displayed preset.
-                        let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
-                        if let Some(zone) = preset.primary_zone(area, gap) {
-                            // Explicit Snap placement opts this window out of
-                            // automatic tiling without changing the workspace policy.
-                            self.window_manager.set_toplevel_floating(&surface, true);
-                            self.window_manager.set_toplevel_geometry(
-                                &surface,
-                                (zone.x, zone.y),
-                                (zone.width, zone.height),
-                            );
-                            self.window_manager.raise_toplevel(&surface);
-                            self.focus_surface(Some(surface));
-                        }
+                    // The hit-tested card already carries its exact displayed preset.
+                    let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
+                    if let Some(zone) = preset.primary_zone(area, gap) {
+                        // Explicit Snap placement opts this window out of
+                        // automatic tiling without changing the workspace policy.
+                        self.window_manager.set_toplevel_floating(&surface, true);
+                        self.window_manager.set_toplevel_geometry(
+                            &surface,
+                            (zone.x, zone.y),
+                            (zone.width, zone.height),
+                        );
+                        self.window_manager.raise_toplevel(&surface);
+                        self.focus_surface(Some(surface));
                     }
+                }
             }
             let _ = self
                 .desktop_interactions
@@ -516,12 +516,7 @@ impl AureaCompositor {
             let snap_group_id = preview_surface.as_ref().and_then(|surface| {
                 self.window_manager
                     .active_snap_groups()
-                    .find(|group| {
-                        group
-                            .members()
-                            .iter()
-                            .any(|(member, _)| member == surface)
-                    })
+                    .find(|group| group.members().iter().any(|(member, _)| member == surface))
                     .map(|group| group.id)
             });
 

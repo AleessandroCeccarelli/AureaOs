@@ -523,7 +523,8 @@ impl DockPresentationController {
 
     /// Publishes the session-wide reduced-transparency preference to renderers.
     pub fn set_reduced_transparency(&self, reduced: bool) -> bool {
-        let mut current = self.reduced_transparency
+        let mut current = self
+            .reduced_transparency
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *current == reduced {
@@ -535,7 +536,8 @@ impl DockPresentationController {
 
     /// Returns whether floating shell surfaces must use opaque materials.
     pub fn reduced_transparency(&self) -> bool {
-        *self.reduced_transparency
+        *self
+            .reduced_transparency
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }

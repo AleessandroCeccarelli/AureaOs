@@ -27,20 +27,24 @@ impl WindowManager {
 
         let mut changed = self.toplevels.len() != previous_toplevel_count;
         let previous_snap_group_count = self.snap_groups.len();
-        let previous_snap_member_count: usize =
-            self.snap_groups.iter().map(|group| group.members.len()).sum();
+        let previous_snap_member_count: usize = self
+            .snap_groups
+            .iter()
+            .map(|group| group.members.len())
+            .sum();
         self.snap_groups.retain_mut(|group| {
             group.members.retain(|(member, _)| {
                 self.toplevels.iter().any(|window| {
-                    window.surface.alive()
-                        && window.mapped
-                        && window.surface.wl_surface() == member
+                    window.surface.alive() && window.mapped && window.surface.wl_surface() == member
                 })
             });
             group.members.len() >= 2
         });
-        let current_snap_member_count: usize =
-            self.snap_groups.iter().map(|group| group.members.len()).sum();
+        let current_snap_member_count: usize = self
+            .snap_groups
+            .iter()
+            .map(|group| group.members.len())
+            .sum();
         changed |= self.snap_groups.len() != previous_snap_group_count
             || current_snap_member_count != previous_snap_member_count;
         self.tab_groups.retain_mut(|group| {

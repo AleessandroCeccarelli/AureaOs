@@ -130,8 +130,7 @@ fn push_surface_rect(
         f64::from(rect.x.saturating_sub(output_origin.0)),
         f64::from(rect.y.saturating_sub(output_origin.1)),
     );
-    let size: Size<i32, smithay::utils::Logical> =
-        (rect.width.max(1), rect.height.max(1)).into();
+    let size: Size<i32, smithay::utils::Logical> = (rect.width.max(1), rect.height.max(1)).into();
     elements.push(TextureRenderElement::from_texture_buffer(
         location,
         texture,
@@ -319,7 +318,10 @@ impl GlesDragPreviewCache {
 
         let reduced_transparency = scene.reduced_transparency();
         self.ensure_surface_texture(renderer, scene.context_menu_theme(), reduced_transparency)?;
-        let surface_texture = self.surface_texture.as_ref().expect("surface texture was prepared");
+        let surface_texture = self
+            .surface_texture
+            .as_ref()
+            .expect("surface texture was prepared");
         // Snap Bar cards share the drag-preview material and output transform.
         // Their entrance has its own full-range opacity: the compact edge-snap
         // preview intentionally uses a much lower steady-state alpha.
@@ -346,11 +348,23 @@ impl GlesDragPreviewCache {
                 bar.bounds.height,
             ) {
                 for segment in rounded_fill_segments(shadow, 18) {
-                    push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * 0.16);
+                    push_surface_rect(
+                        &mut elements,
+                        surface_texture,
+                        segment,
+                        output_origin,
+                        bar_opacity * 0.16,
+                    );
                 }
             }
             for segment in rounded_fill_segments(bar.bounds, 18) {
-                push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * if reduced_transparency { 1.0 } else { 0.22 });
+                push_surface_rect(
+                    &mut elements,
+                    surface_texture,
+                    segment,
+                    output_origin,
+                    bar_opacity * if reduced_transparency { 1.0 } else { 0.22 },
+                );
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
                 append_rect(segment, bar_opacity * 0.52);
@@ -365,7 +379,13 @@ impl GlesDragPreviewCache {
                     card.rect.height,
                 ) {
                     for segment in rounded_fill_segments(shadow, 12) {
-                        push_surface_rect(&mut elements, surface_texture, segment, output_origin, bar_opacity * if active { 0.28 } else { 0.18 });
+                        push_surface_rect(
+                            &mut elements,
+                            surface_texture,
+                            segment,
+                            output_origin,
+                            bar_opacity * if active { 0.28 } else { 0.18 },
+                        );
                     }
                 }
                 for segment in rounded_fill_segments(card.rect, 12) {
@@ -375,7 +395,14 @@ impl GlesDragPreviewCache {
                         surface_texture,
                         segment,
                         output_origin,
-                        bar_opacity * if reduced_transparency { 1.0 } else if active { selected_fill } else { 0.62 },
+                        bar_opacity
+                            * if reduced_transparency {
+                                1.0
+                            } else if active {
+                                selected_fill
+                            } else {
+                                0.62
+                            },
                     );
                 }
 
@@ -400,7 +427,10 @@ impl GlesDragPreviewCache {
                             zone.height,
                         ) {
                             for segment in rounded_fill_segments(shadow, 3) {
-                                append_rect(segment, bar_opacity * if active { 0.30 } else { 0.20 });
+                                append_rect(
+                                    segment,
+                                    bar_opacity * if active { 0.30 } else { 0.20 },
+                                );
                             }
                         }
                         for segment in rounded_fill_segments(zone, 3) {
@@ -424,8 +454,7 @@ impl GlesDragPreviewCache {
 
                 let border = if active { 3 } else { 1 };
                 let selected_edge = 0.68 + 0.32 * selection_progress;
-                let edge_alpha =
-                    bar_opacity * if active { selected_edge } else { 0.58 };
+                let edge_alpha = bar_opacity * if active { selected_edge } else { 0.58 };
                 for segment in rounded_outline_segments(card.rect, 12, border) {
                     append_rect(segment, edge_alpha);
                 }

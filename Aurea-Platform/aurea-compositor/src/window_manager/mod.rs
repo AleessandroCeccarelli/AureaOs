@@ -97,8 +97,8 @@ struct ManagedToplevel {
 mod geometry;
 mod lifecycle;
 mod queries;
-mod state;
 mod snap_groups;
+mod state;
 mod tab_groups;
 mod tiling;
 mod workspace;

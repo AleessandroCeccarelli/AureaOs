@@ -78,7 +78,8 @@ pub struct ShellRuntime {
     tiling_settings: TilingSettingsController,
     reduced_motion: bool,
     reduced_transparency: bool,
-    accessibility_updates: Option<std::sync::mpsc::Receiver<aurea_desktop_api::accessibility::AccessibilitySnapshot>>,
+    accessibility_updates:
+        Option<std::sync::mpsc::Receiver<aurea_desktop_api::accessibility::AccessibilitySnapshot>>,
     appearance_controller: Option<aurea_desktop_api::appearance::AppearanceController>,
     pending_desktop_interactions: VecDeque<DesktopInteraction>,
     desktop_selection: DesktopSelectionController,

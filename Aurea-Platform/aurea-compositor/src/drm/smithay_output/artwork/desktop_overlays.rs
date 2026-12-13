@@ -140,9 +140,8 @@ impl SmithayDrmOutput {
         }
         self.desktop_artwork_cache
             .retain_asset_keys("system:snap-bar-label", &retained);
-        self.desktop_artwork_snapshots.retain(|key, _| {
-            key.asset_id != "system:snap-bar-label" || retained.contains(key)
-        });
+        self.desktop_artwork_snapshots
+            .retain(|key, _| key.asset_id != "system:snap-bar-label" || retained.contains(key));
         Ok(())
     }
 
@@ -351,7 +350,8 @@ impl SmithayDrmOutput {
                     theme,
                 )?));
             }
-            let ring = self.desktop_artwork_snapshots
+            let ring = self
+                .desktop_artwork_snapshots
                 .get(&ring_key)
                 .and_then(Option::as_ref)
                 .ok_or_else(|| "Snap Assist focus ring is unavailable".to_owned())?;

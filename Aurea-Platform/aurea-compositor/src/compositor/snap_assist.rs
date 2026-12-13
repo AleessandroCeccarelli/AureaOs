@@ -90,8 +90,12 @@ impl SnapAssistSession {
             return;
         }
         let bounds = candidate_card_layout(self.output, self.offer.windows.len());
-        let Some(from) = bounds.get(previous_index).copied() else { return; };
-        let Some(to) = bounds.get(self.selection.window_index()).copied() else { return; };
+        let Some(from) = bounds.get(previous_index).copied() else {
+            return;
+        };
+        let Some(to) = bounds.get(self.selection.window_index()).copied() else {
+            return;
+        };
         self.focus_transition = (from != to).then_some((from, to, std::time::Instant::now()));
     }
 
@@ -112,14 +116,21 @@ impl SnapAssistSession {
         }
     }
 
-    pub(super) fn move_focus(&mut self, zone_delta: isize, window_delta: isize, reduced_motion: bool) -> bool {
+    pub(super) fn move_focus(
+        &mut self,
+        zone_delta: isize,
+        window_delta: isize,
+        reduced_motion: bool,
+    ) -> bool {
         let previous_index = self.selection.window_index();
         let zone_changed = self.selection.move_zone(zone_delta, &self.offer);
         let columns = candidate_card_columns(self.output, self.offer.windows.len());
         let window_changed =
             self.selection
                 .move_window_vertical(window_delta, columns, &self.offer);
-        if window_changed { self.begin_focus_transition(previous_index, reduced_motion); }
+        if window_changed {
+            self.begin_focus_transition(previous_index, reduced_motion);
+        }
         zone_changed || window_changed
     }
 
@@ -209,7 +220,9 @@ impl SnapAssistSession {
         let candidate_bounds = candidate_card_layout(self.output, self.offer.windows.len());
         let animated_focus_bounds = self.focus_transition.and_then(|(from, to, started)| {
             let linear = (started.elapsed().as_secs_f64() / 0.170).clamp(0.0, 1.0);
-            if linear >= 1.0 { return None; }
+            if linear >= 1.0 {
+                return None;
+            }
             let eased = 1.0 - (1.0 - linear).powi(3);
             Some(interpolate_rect(from, to, eased))
         });
@@ -227,10 +240,14 @@ impl SnapAssistSession {
 }
 
 fn interpolate_rect(from: TileRect, to: TileRect, progress: f64) -> TileRect {
-    let lerp = |a: i32, b: i32| {
-        (f64::from(a) + (f64::from(b) - f64::from(a)) * progress).round() as i32
-    };
-    TileRect { x: lerp(from.x, to.x), y: lerp(from.y, to.y), width: lerp(from.width, to.width), height: lerp(from.height, to.height) }
+    let lerp =
+        |a: i32, b: i32| (f64::from(a) + (f64::from(b) - f64::from(a)) * progress).round() as i32;
+    TileRect {
+        x: lerp(from.x, to.x),
+        y: lerp(from.y, to.y),
+        width: lerp(from.width, to.width),
+        height: lerp(from.height, to.height),
+    }
 }
 
 /// Stable identity for a candidate across visibility/order changes.
@@ -261,7 +278,10 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
     let title = TileRect {
         x: bounds.x.saturating_add(8),
         y: bounds.y,
-        width: bounds.width.saturating_sub(16).min(CANDIDATE_TITLE_MAX_WIDTH),
+        width: bounds
+            .width
+            .saturating_sub(16)
+            .min(CANDIDATE_TITLE_MAX_WIDTH),
         height: bounds.height.min(CANDIDATE_TITLE_HEIGHT),
     };
     let thumbnail = TileRect {
@@ -280,12 +300,20 @@ fn candidate_card_contains(bounds: TileRect, x: i32, y: i32) -> bool {
 impl AureaCompositor {
     pub(crate) fn snap_assist_focus_animation_active(&self) -> bool {
         !self.dock_presentation.reduced_motion()
-            && self.snap_assist.as_ref().is_some_and(SnapAssistSession::focus_animation_active)
+            && self
+                .snap_assist
+                .as_ref()
+                .is_some_and(SnapAssistSession::focus_animation_active)
     }
 
     pub(crate) fn poll_snap_assist_focus_animation(&mut self) -> bool {
-        let finished = self.snap_assist.as_mut().is_some_and(SnapAssistSession::poll_focus_animation);
-        if finished { self.request_all_output_frames(); }
+        let finished = self
+            .snap_assist
+            .as_mut()
+            .is_some_and(SnapAssistSession::poll_focus_animation);
+        if finished {
+            self.request_all_output_frames();
+        }
         finished
     }
 
