@@ -43,6 +43,24 @@ impl DockPreviewManager {
         self.previews.hover_group(group.as_ref())
     }
 
+    /// Keeps the active preview while the pointer moves from its Dock
+    /// application button into the preview panel. Returns whether the current
+    /// preview remains active after evaluating the pointer position.
+    pub fn update_pointer(
+        &mut self,
+        point: (f32, f32),
+        panel: Option<&super::window_previews::WindowPreviewPanelLayout>,
+        trigger: super::window_previews::WindowPreviewRect,
+    ) -> bool {
+        let remains_inside = panel
+            .is_some_and(|panel| panel.contains_pointer(point, trigger))
+            || trigger.contains(point);
+        if !remains_inside {
+            self.dismiss();
+        }
+        remains_inside && self.previews.active_group().is_some()
+    }
+
     /// Clears hover state when the pointer leaves both the Dock trigger and
     /// the preview surface.
     pub fn dismiss(&mut self) {
@@ -92,6 +110,34 @@ mod tests {
         assert_eq!(request.windows[0].window_id, 21);
         assert_eq!(request.windows[1].window_id, 22);
         assert!(request.windows[1].minimized);
+    }
+
+    #[test]
+    fn pointer_can_move_between_trigger_and_preview_without_dismissing() {
+        use crate::desktop::dock::window_previews::{
+            WindowPreviewPanelLayout, WindowPreviewRect,
+        };
+
+        let apps = apps();
+        let mut manager = DockPreviewManager::default();
+        manager.hover_application(&apps, Some("org.aurea.terminal"));
+        let layout =
+            WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 2).unwrap();
+        let trigger = WindowPreviewRect {
+            x: 620.0,
+            y: 730.0,
+            width: 40.0,
+            height: 40.0,
+        };
+
+        assert!(manager.update_pointer(
+            (layout.bounds.x + 8.0, layout.bounds.y + 8.0),
+            Some(&layout),
+            trigger,
+        ));
+        assert!(manager.state().active_group().is_some());
+        assert!(!manager.update_pointer((20.0, 20.0), Some(&layout), trigger));
+        assert!(manager.state().active_group().is_none());
     }
 
     #[test]
