@@ -179,10 +179,12 @@ impl AureaCompositor {
                         .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let contains_pointer = location.x >= f64::from(origin.x)
-                        && location.y >= f64::from(origin.y)
-                        && location.x < f64::from(origin.x.saturating_add(size.width))
-                        && location.y < f64::from(origin.y.saturating_add(size.height));
+                    let origin_x = origin.x as f64;
+                    let origin_y = origin.y as f64;
+                    let contains_pointer = location.x >= origin_x
+                        && location.y >= origin_y
+                        && location.x < origin_x + f64::from(size.width)
+                        && location.y < origin_y + f64::from(size.height);
                     if !contains_pointer {
                         return None;
                     }
