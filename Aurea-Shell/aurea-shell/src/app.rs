@@ -12,7 +12,7 @@ use std::thread::{self, JoinHandle};
 use aurea_desktop_api::{
     CompositorCreateInfo, CompositorFactory, ShutdownSignal,
     accessibility::{AccessibilityController, AccessibilityProvider, AccessibilitySnapshot},
-    appearance::{AppearanceController, AppearanceProvider, AppearanceSnapshot},
+    appearance::{AppearanceController, AppearanceSnapshot},
     desktop::DockPresentationController,
     desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
