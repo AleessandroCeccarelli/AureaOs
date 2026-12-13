@@ -7,6 +7,8 @@
 
 use super::*;
 
+use aurea_desktop_api::appearance::AppearanceProvider;
+
 impl ShellRuntime {
     pub fn set_dock_presentation_style(&self, style: DockPresentationStyle) -> bool {
         self.dock_presentation.set_style(style)
