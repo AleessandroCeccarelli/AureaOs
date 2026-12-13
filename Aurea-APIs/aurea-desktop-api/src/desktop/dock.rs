@@ -499,6 +499,7 @@ pub struct DockPresentationController {
     launcher: std::sync::Arc<std::sync::Mutex<LauncherTransition>>,
     dock: std::sync::Arc<std::sync::Mutex<DockTransition>>,
     motion: std::sync::Arc<std::sync::RwLock<MotionPolicy>>,
+    reduced_transparency: std::sync::Arc<std::sync::RwLock<bool>>,
 }
 
 impl DockPresentationController {
@@ -518,6 +519,25 @@ impl DockPresentationController {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         motion.entrance.duration_ms == 0 && motion.exit.duration_ms == 0
+    }
+
+    /// Publishes the session-wide reduced-transparency preference to renderers.
+    pub fn set_reduced_transparency(&self, reduced: bool) -> bool {
+        let mut current = self.reduced_transparency
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *current == reduced {
+            return false;
+        }
+        *current = reduced;
+        true
+    }
+
+    /// Returns whether floating shell surfaces must use opaque materials.
+    pub fn reduced_transparency(&self) -> bool {
+        *self.reduced_transparency
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     pub fn set_motion_policy(&self, entrance: MotionStyle, exit: MotionStyle) -> bool {
