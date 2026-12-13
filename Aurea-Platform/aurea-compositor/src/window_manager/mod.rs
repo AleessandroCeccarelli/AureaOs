@@ -24,6 +24,8 @@ pub struct WindowManager {
     active_workspace: usize,
     /// Stable ordering used by the tiling tree, independent of visual stacking.
     next_tiling_order: u64,
+    /// Monotonic identity for Dock entries; never derived from client-controlled metadata.
+    next_dock_window_id: u64,
     /// Compositor-owned tab groups, scoped to their creating workspace.
     tab_groups: Vec<TilingTabGroup>,
     next_tab_group_id: u64,
@@ -74,6 +76,7 @@ impl SnapGroup {
 }
 
 struct ManagedToplevel {
+    dock_window_id: u64,
     surface: ToplevelSurface,
     mapped: bool,
     location: Point<i32, smithay::utils::Logical>,
@@ -115,9 +118,12 @@ impl WindowManager {
         self.remove_dead_toplevels();
         surface.send_configure();
 
+        let dock_window_id = self.next_dock_window_id;
+        self.next_dock_window_id = self.next_dock_window_id.saturating_add(1);
         let tiling_order = self.next_tiling_order;
         self.next_tiling_order = self.next_tiling_order.saturating_add(1);
         self.toplevels.push(ManagedToplevel {
+            dock_window_id,
             surface,
             mapped: false,
             location: Point::from((0, 0)),
