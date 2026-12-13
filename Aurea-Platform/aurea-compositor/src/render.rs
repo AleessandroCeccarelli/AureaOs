@@ -74,6 +74,7 @@ pub struct RenderScene<'a> {
     locale: Locale,
     toplevels: Vec<RenderToplevel<'a>>,
     keyboard_focus: Option<WindowFocusPresentation>,
+    window_style: aurea_desktop_api::window_style::WindowStyleSnapshot,
     tab_groups: Vec<TabGroupPresentation>,
     snap_group_members: Vec<(String, usize)>,
     window_chrome: Vec<WindowChromePresentation>,
@@ -217,6 +218,7 @@ impl<'a> RenderScene<'a> {
                 })
                 .collect(),
             keyboard_focus: None,
+            window_style: aurea_desktop_api::window_style::WindowStyleSnapshot::default(),
             window_chrome: window_manager
                 .visible_toplevels_with_location()
                 .filter_map(|(surface, location)| {
@@ -285,6 +287,20 @@ impl<'a> RenderScene<'a> {
             })
         });
         self
+    }
+
+    /// Captures the canonical shared window style for this render frame.
+    pub fn with_window_style(
+        mut self,
+        style: aurea_desktop_api::window_style::WindowStyleSnapshot,
+    ) -> Self {
+        self.window_style = style;
+        self
+    }
+
+    /// Returns the canonical window behavior and appearance contract.
+    pub fn window_style(&self) -> aurea_desktop_api::window_style::WindowStyleSnapshot {
+        self.window_style
     }
 
     /// Returns bounds for the sole keyboard-focused toplevel, if it is on this workspace.
