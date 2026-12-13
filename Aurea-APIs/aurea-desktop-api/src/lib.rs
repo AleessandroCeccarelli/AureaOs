@@ -100,6 +100,7 @@ pub trait CompositorService: 'static {
 pub struct CompositorCreateInfo {
     pub display_color: DisplayColorController,
     pub dock_presentation: DockPresentationController,
+    pub dock_windows: desktop::DockWindowsController,
     pub interactions: DesktopInteractionSender,
     pub touchpad_settings: std::sync::mpsc::Receiver<input::TouchpadSettingsCommand>,
     pub pointer_settings: std::sync::mpsc::Receiver<input::PointerSettingsCommand>,
