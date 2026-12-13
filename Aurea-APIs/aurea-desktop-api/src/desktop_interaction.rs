@@ -963,6 +963,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn settings_section_navigation_opens_the_single_settings_surface() {
+        let (sender, receiver) = desktop_interaction_channel();
+        sender.open_settings_section(SettingsSection::Network).unwrap();
+
+        assert_eq!(sender.settings_section(), SettingsSection::Network);
+        assert_eq!(sender.active_panel(), Some(DesktopPanelKind::SystemSettings));
+        assert!(matches!(
+            receiver.try_recv().unwrap(),
+            DesktopInteraction::OpenSettingsSection {
+                section: SettingsSection::Network
+            }
+        ));
+
+        receiver.set_settings_section(SettingsSection::Sound);
+        assert_eq!(sender.settings_section(), SettingsSection::Sound);
+    }
+
+    #[test]
     fn input_method_availability_is_shared_and_defaults_to_unavailable() {
         let (sender, receiver) = desktop_interaction_channel();
         let shell = receiver.input_method_availability_controller();
