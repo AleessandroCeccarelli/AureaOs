@@ -110,7 +110,19 @@ impl ShieldAuditJournal {
         let metadata_key = RecordKey::new(METADATA_KEY.to_vec())?;
         let next_sequence = match archive.get(&metadata_key)? {
             Some(value) => decode_metadata(value.as_bytes())?,
-            None => 1,
+            None => {
+                // A missing sequence record is a valid first-run state only
+                // when the event namespace is also empty. Otherwise reopening
+                // at sequence 1 could overwrite orphaned audit evidence.
+                let existing_events = archive.scan_prefix(
+                    EVENT_KEY_PREFIX,
+                    MAX_RETAINED_EVENTS as u32 + 1,
+                )?;
+                if !existing_events.is_empty() {
+                    return Err(ShieldAuditJournalError::InvalidMetadata);
+                }
+                1
+            }
         };
 
         Ok(Self {
