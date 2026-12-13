@@ -9,7 +9,7 @@
 //! private copies of system caption controls.
 
 /// Logical height reserved for the shared caption bar.
-pub const CAPTION_HEIGHT: f64 = 36.0;
+pub const CAPTION_HEIGHT: f64 = crate::window_style::metrics::CAPTION_HEIGHT;
 /// Logical width of each standard caption control hit target.
 pub const CAPTION_CONTROL_WIDTH: f64 = 46.0;
 /// Total logical width reserved for the three controls.
