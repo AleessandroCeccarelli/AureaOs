@@ -163,6 +163,27 @@ mod tests {
     }
 
     #[test]
+    fn snap_group_commands_require_super_ctrl_shift() {
+        let chord = modifiers(true, true, false, true);
+        assert_eq!(
+            resolve(keysyms::KEY_g, chord),
+            Some(ShortcutAction::DissolveFocusedSnapGroup)
+        );
+        assert_eq!(
+            resolve(keysyms::KEY_r, chord),
+            Some(ShortcutAction::RestoreFocusedSnapGroup)
+        );
+        assert_eq!(
+            resolve(keysyms::KEY_g, modifiers(true, true, false, false)),
+            None
+        );
+        assert_eq!(
+            resolve(keysyms::KEY_r, modifiers(true, true, true, true)),
+            None
+        );
+    }
+
+    #[test]
     fn ordinary_application_shortcuts_are_not_intercepted() {
         assert_eq!(
             resolve(keysyms::KEY_c, modifiers(false, true, false, false)),
