@@ -10,6 +10,8 @@ use std::sync::mpsc;
 use std::thread::{self, JoinHandle};
 
 use aurea_desktop_api::{
+    accessibility::{AccessibilityController, AccessibilityProvider, AccessibilitySnapshot},
+    appearance::{AppearanceController, AppearanceProvider, AppearanceSnapshot},
     CompositorCreateInfo, CompositorFactory, ShutdownSignal,
     desktop::DockPresentationController,
     desktop_interaction::desktop_interaction_channel,
@@ -63,6 +65,10 @@ fn run_with_shutdown_handler(
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
 ) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
+    let accessibility = AccessibilityController::new(AccessibilitySnapshot::default());
+    let appearance = AppearanceController::new(
+        AppearanceSnapshot::default().apply_accessibility(&accessibility.snapshot()),
+    );
     let dock_presentation = DockPresentationController::new();
     let tiling_settings = TilingSettingsController::default();
     let (touchpad_settings, touchpad_receiver) = touchpad_settings_channel();
@@ -86,6 +92,7 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Power1 service unavailable; power actions remain disabled: {error}")
         }
     }
+    runtime.connect_accessibility_provider(&accessibility);
     runtime.attach_text_services(text_services);
     runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
@@ -253,7 +260,11 @@ fn run_with_shutdown_handler(
 
     runtime.attach_input_method_client(input_method_client);
 
-    let runtime_result = runtime.run_event_loop_with_interactions(receiver, interaction_receiver);
+    let runtime_result = runtime.run_event_loop_with_accessibility(
+        receiver,
+        interaction_receiver,
+        &accessibility,
+    );
 
     // Stop the private client before tearing down the compositor display.
     runtime.stop_input_method_client();
