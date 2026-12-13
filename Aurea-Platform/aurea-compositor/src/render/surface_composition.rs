@@ -123,7 +123,7 @@ impl<'a> RenderScene<'a> {
             // Smithay yields nested children before their parents; preserve that
             // order here so the deepest/topmost popup wins hit testing.
             for (popup, popup_offset) in popups {
-                let popup_origin = toplevel.location + popup_offset - popup.geometry().loc;
+                let popup_origin = visual_location + popup_offset - popup.geometry().loc;
                 if let Some((surface, location)) = under_from_surface_tree(
                     popup.wl_surface(),
                     point,
