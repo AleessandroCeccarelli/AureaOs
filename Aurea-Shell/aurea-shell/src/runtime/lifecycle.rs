@@ -67,6 +67,7 @@ impl ShellRuntime {
                 self.handle_desktop_interaction(interaction);
             }
             self.sync_dock_windows();
+            self.publish_dock_system_status();
             self.poll_text_insertion_results();
         }
 
