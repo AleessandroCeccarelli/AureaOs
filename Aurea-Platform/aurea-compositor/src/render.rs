@@ -120,6 +120,7 @@ pub struct WindowChromePresentation {
     pub size: smithay::utils::Size<i32, Logical>,
     pub title: String,
     pub maximized: bool,
+    pub hovered_control: Option<aurea_desktop_api::window_chrome::WindowCaptionAction>,
 }
 
 /// One renderable Wayland surface buffer, preserving the scene's stacking order.
@@ -209,6 +210,7 @@ impl<'a> RenderScene<'a> {
                             size,
                             title,
                             maximized: window_manager.is_toplevel_maximized(surface.wl_surface()),
+                            hovered_control: None,
                         }
                     })
                 })
@@ -581,6 +583,19 @@ impl<'a> RenderScene<'a> {
         let Some(pointer_location) = pointer_location else {
             return self;
         };
+
+        // Caption hover is derived from the same API hit geometry as clicks.
+        // This keeps visual feedback and activation aligned at every scale.
+        for window in &mut self.window_chrome {
+            let local_x = pointer_location.x - f64::from(window.location.x);
+            let local_y = pointer_location.y - f64::from(window.location.y);
+            window.hovered_control = aurea_desktop_api::window_chrome::caption_action_at(
+                local_x,
+                local_y,
+                f64::from(window.size.w),
+                f64::from(window.size.h),
+            );
+        }
 
         let cursor_anchor = pointer_location.to_i32_round::<i32>();
 
