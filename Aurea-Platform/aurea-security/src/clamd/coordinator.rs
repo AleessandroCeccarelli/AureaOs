@@ -642,6 +642,93 @@ mod scheduler_tests {
         }
     }
 
+    struct RejectingResolver;
+
+    impl ScanObjectResolver for RejectingResolver {
+        fn resolve_readonly(
+            &self,
+            _object: ScanObjectHandle,
+            _peer: ScanPeerIdentity,
+        ) -> io::Result<std::os::fd::OwnedFd> {
+            Err(io::Error::other("cancelled queued job must never resolve its object"))
+        }
+    }
+
+    #[test]
+    fn cancellation_storm_drains_512_queued_jobs_without_touching_objects() {
+        const JOBS: usize = 512;
+        let scheduler = Arc::new(ScanScheduler::new(JOBS));
+        let peer = ScanPeerIdentity::for_test(7001, 1000, 1000);
+        let process = process_key(peer);
+        let admission = Arc::new((
+            Mutex::new(AdmissionState {
+                accepting: false,
+                outstanding: JOBS,
+                process_outstanding: HashMap::from([(process, JOBS)]),
+            }),
+            Condvar::new(),
+        ));
+        let mut receivers = Vec::with_capacity(JOBS);
+
+        for index in 0..JOBS {
+            let (response, receiver) = std::sync::mpsc::sync_channel(1);
+            let mut request_id = [0_u8; 16];
+            request_id[..8].copy_from_slice(&(index as u64 + 1).to_le_bytes());
+            let mut object_id = [0_u8; 16];
+            object_id[..8].copy_from_slice(&(index as u64 + 1).to_le_bytes());
+            let request = ScanRequest::new(
+                ScanRequestId::new(request_id).expect("valid request id"),
+                ScanObjectHandle::new(object_id).expect("valid object handle"),
+                ScanTrigger::ExplicitUserRequest,
+                ScanWorkClass::OnDemand,
+                ScanResourceBudget::new(1_000, 2_000, 1024, 1024, 1024, 1, 1)
+                    .expect("valid scan budget"),
+            );
+            let cancelled = Arc::new(AtomicBool::new(true));
+            let job = ScanJob {
+                request,
+                peer,
+                cancelled,
+                response,
+            };
+            scheduler.enqueue(job).expect("job fits bounded queue");
+            receivers.push(receiver);
+        }
+
+        scheduler.stop();
+        let worker_scheduler = Arc::clone(&scheduler);
+        let worker_admission = Arc::clone(&admission);
+        let worker = thread::spawn(move || {
+            worker_loop(
+                worker_scheduler,
+                Arc::new(ClamdClient::with_socket_path("/nonexistent/aurea-clamd.sock")),
+                Arc::new(RejectingResolver),
+                worker_admission,
+                None,
+                Arc::new(AtomicBool::new(true)),
+            );
+        });
+
+        for receiver in receivers {
+            let result = receiver
+                .recv_timeout(Duration::from_secs(5))
+                .expect("cancelled queued scan must complete promptly")
+                .expect("cancellation is a verdict, not an engine failure");
+            assert!(matches!(
+                result.verdict(),
+                ScanVerdict::Incomplete {
+                    reason: ScanIncompleteReason::Cancelled
+                }
+            ));
+        }
+
+        worker.join().expect("worker exits after draining cancelled jobs");
+        let (lock, _) = &*admission;
+        let state = lock.lock().expect("admission state lock");
+        assert_eq!(state.outstanding, 0);
+        assert!(state.process_outstanding.is_empty());
+    }
+
     #[test]
     fn process_quota_rejects_the_ninth_outstanding_request() {
         let mut state = admission_state();
