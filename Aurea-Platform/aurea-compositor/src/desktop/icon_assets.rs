@@ -222,7 +222,7 @@ mod tests {
                 2,
             ),
             (
-                SymbolName::Settings,
+                SymbolName::PreferencesSystem,
                 SymbolVariant::Filled,
                 DesktopTheme::Light,
                 3.0,
