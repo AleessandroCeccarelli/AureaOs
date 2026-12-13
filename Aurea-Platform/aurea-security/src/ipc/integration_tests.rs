@@ -166,6 +166,82 @@ fn descriptor_crosses_ipc_broker_and_instream_and_is_revoked() {
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
 
+
+fn fake_clamd_repeated(path: &std::path::Path, scans: usize) -> thread::JoinHandle<()> {
+    let listener = UnixListener::bind(path).expect("fake ClamD binds");
+    thread::spawn(move || {
+        for _ in 0..scans {
+            let (mut stream, _) = listener.accept().expect("broker connects");
+            stream
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .expect("read timeout");
+            let mut command = Vec::new();
+            loop {
+                let mut byte = [0_u8; 1];
+                stream.read_exact(&mut byte).expect("command");
+                if byte[0] == 0 {
+                    break;
+                }
+                command.push(byte[0]);
+            }
+            assert_eq!(command, b"zINSTREAM");
+            let mut received = Vec::new();
+            loop {
+                let mut length = [0_u8; 4];
+                stream.read_exact(&mut length).expect("chunk length");
+                let length = u32::from_be_bytes(length) as usize;
+                if length == 0 {
+                    break;
+                }
+                assert!(received.len() + length <= 1024 * 1024);
+                let start = received.len();
+                received.resize(start + length, 0);
+                stream
+                    .read_exact(&mut received[start..])
+                    .expect("chunk data");
+            }
+            assert_eq!(received, EICAR);
+            stream.write_all(b"stream: OK\\0").expect("clean verdict");
+        }
+    })
+}
+
+#[test]
+fn repeated_daily_scans_release_every_registered_descriptor() {
+    const SCAN_COUNT: usize = 8;
+    let clamd_path = unique_path("repeated-clamd.sock");
+    let broker_path = unique_path("repeated-broker.sock");
+    let clamd_worker = fake_clamd_repeated(&clamd_path, SCAN_COUNT);
+    // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let current_uid = unsafe { nix::libc::geteuid() };
+    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
+    let (shutdown, broker_worker) = serve(server);
+    let (object_path, object) = test_object();
+    let client = ShieldIpcClient::with_socket_path(&broker_path);
+
+    for _ in 0..SCAN_COUNT {
+        assert_eq!(
+            client
+                .scan_open_file(object.as_fd(), ScanTrigger::ExplicitUserRequest)
+                .expect("repeated authorized scan"),
+            ShieldScanOutcome::Clean
+        );
+        assert_eq!(
+            registry.len().expect("registry state after scan"),
+            0,
+            "completed scans must revoke their registered descriptors"
+        );
+    }
+
+    drop(object);
+    assert!(coordinator.pause_and_drain(Duration::from_secs(2)));
+    shutdown.store(true, Ordering::Release);
+    broker_worker.join().expect("broker thread");
+    clamd_worker.join().expect("fake ClamD thread");
+    std::fs::remove_file(object_path).expect("remove sample");
+    std::fs::remove_file(clamd_path).expect("remove ClamD socket");
+}
+
 #[test]
 fn unauthorized_peer_is_rejected_before_descriptor_registration() {
     let clamd_path = unique_path("unused-clamd.sock");
