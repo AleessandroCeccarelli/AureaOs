@@ -92,13 +92,7 @@ impl WindowManager {
     /// Returns visible toplevels with their stable Dock identities.
     pub(crate) fn visible_toplevels_with_dock_id_location(
         &self,
-    ) -> impl Iterator<
-        Item = (
-            &ToplevelSurface,
-            Point<i32, smithay::utils::Logical>,
-            u64,
-        ),
-    > {
+    ) -> impl Iterator<Item = (&ToplevelSurface, Point<i32, smithay::utils::Logical>, u64)> {
         self.toplevels
             .iter()
             .filter(|window| {

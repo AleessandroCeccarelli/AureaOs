@@ -246,7 +246,6 @@ impl SmithayDrmOutput {
             }
         }
 
-
         // Render grouped application previews above the Dock. Only the exact
         // requested window IDs are captured; DMA-BUF-only windows are omitted
         // by the bounded SHM snapshot path rather than replaced with fake art.
@@ -261,7 +260,11 @@ impl SmithayDrmOutput {
             });
             return Ok(());
         };
-        let window_ids = preview.windows.iter().map(|window| window.window_id).collect::<Vec<_>>();
+        let window_ids = preview
+            .windows
+            .iter()
+            .map(|window| window.window_id)
+            .collect::<Vec<_>>();
         let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
         if snapshots.is_empty() {
             return Ok(());
@@ -286,9 +289,8 @@ impl SmithayDrmOutput {
             .max(1)
             .min(visible_count);
         let rows = visible_count.div_ceil(columns);
-        let panel_width = PADDING * 2.0
-            + columns as f32 * card_width
-            + columns.saturating_sub(1) as f32 * GAP;
+        let panel_width =
+            PADDING * 2.0 + columns as f32 * card_width + columns.saturating_sub(1) as f32 * GAP;
         let panel_height = PADDING * 2.0
             + HEADER
             + rows as f32 * CARD_HEIGHT
@@ -307,28 +309,49 @@ impl SmithayDrmOutput {
         };
         let panel_key = DesktopIconTextureKey {
             asset_id: "system:dock-preview-panel",
-            revision: theme_revision ^ dock_surface_revision(
-                surface_rgb, border_rgb, surface_opacity, 18.0, 18.0, 256, 192,
-            ),
+            revision: theme_revision
+                ^ dock_surface_revision(
+                    surface_rgb,
+                    border_rgb,
+                    surface_opacity,
+                    18.0,
+                    18.0,
+                    256,
+                    192,
+                ),
             pixel_size: 256,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(panel_key)
         {
             entry.insert(Some(dock_surface_snapshot(
-                256, 192, surface_rgb, border_rgb, surface_opacity, 18.0, 18.0,
+                256,
+                192,
+                surface_rgb,
+                border_rgb,
+                surface_opacity,
+                18.0,
+                18.0,
             )?));
         }
-        let panel_snapshot = self.desktop_artwork_snapshots.get(&panel_key)
+        let panel_snapshot = self
+            .desktop_artwork_snapshots
+            .get(&panel_key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Dock preview panel snapshot is unavailable".to_owned())?;
-        self.desktop_artwork_cache.prepare(renderer, panel_key, panel_snapshot.clone())
+        self.desktop_artwork_cache
+            .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| format!("Dock preview panel upload failed: {error}"))?;
         if let Some(element) = self.desktop_artwork_cache.render_element(
             &panel_key,
-            (f64::from(panel_x * scale as f32), f64::from(panel_y * scale as f32)),
-            ((f64::from(panel_width) * scale).round() as i32,
-             (f64::from(panel_height) * scale).round() as i32),
+            (
+                f64::from(panel_x * scale as f32),
+                f64::from(panel_y * scale as f32),
+            ),
+            (
+                (f64::from(panel_width) * scale).round() as i32,
+                (f64::from(panel_height) * scale).round() as i32,
+            ),
             scale,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
@@ -336,8 +359,14 @@ impl SmithayDrmOutput {
         }
 
         let mut retained_keys = Vec::new();
-        for (index, (window_id, revision, thumbnail)) in snapshots.iter().take(visible_count).enumerate() {
-            let Some(metadata) = preview.windows.iter().find(|window| window.window_id == *window_id) else {
+        for (index, (window_id, revision, thumbnail)) in
+            snapshots.iter().take(visible_count).enumerate()
+        {
+            let Some(metadata) = preview
+                .windows
+                .iter()
+                .find(|window| window.window_id == *window_id)
+            else {
                 continue;
             };
             let column = index % columns;
@@ -366,23 +395,41 @@ impl SmithayDrmOutput {
                     pixel.copy_from_slice(&[fill[0], fill[1], fill[2], 245]);
                 }
                 crate::render::text::draw_ui_text(
-                    &mut pixels, 256, 142, &metadata.title, 10, 22, 12.0, dock.text_rgb,
+                    &mut pixels,
+                    256,
+                    142,
+                    &metadata.title,
+                    10,
+                    22,
+                    12.0,
+                    dock.text_rgb,
                 )?;
-                entry.insert(Some(crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
-                    256, 142, pixels,
-                ).map_err(|error| format!("Dock preview card snapshot is invalid: {error}"))?));
+                entry.insert(Some(
+                    crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(256, 142, pixels)
+                        .map_err(|error| {
+                            format!("Dock preview card snapshot is invalid: {error}")
+                        })?,
+                ));
             }
-            let card_snapshot = self.desktop_artwork_snapshots.get(&key)
+            let card_snapshot = self
+                .desktop_artwork_snapshots
+                .get(&key)
                 .and_then(Option::as_ref)
                 .ok_or_else(|| "Dock preview card snapshot is unavailable".to_owned())?;
-            self.desktop_artwork_cache.prepare(renderer, key, card_snapshot.clone())
+            self.desktop_artwork_cache
+                .prepare(renderer, key, card_snapshot.clone())
                 .map_err(|error| format!("Dock preview card upload failed: {error}"))?;
             retained_keys.push(key);
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
-                (f64::from(card_x * scale as f32), f64::from(card_y * scale as f32)),
-                ((f64::from(card_width) * scale).round() as i32,
-                 (142.0 * scale).round() as i32),
+                (
+                    f64::from(card_x * scale as f32),
+                    f64::from(card_y * scale as f32),
+                ),
+                (
+                    (f64::from(card_width) * scale).round() as i32,
+                    (142.0 * scale).round() as i32,
+                ),
                 scale,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
@@ -393,14 +440,20 @@ impl SmithayDrmOutput {
                 revision: identity.finish() ^ revision.rotate_left(17) ^ theme_revision,
                 pixel_size: thumbnail.width().max(thumbnail.height()),
             };
-            self.desktop_artwork_cache.prepare(renderer, thumb_key, thumbnail.clone())
+            self.desktop_artwork_cache
+                .prepare(renderer, thumb_key, thumbnail.clone())
                 .map_err(|error| format!("Dock preview thumbnail upload failed: {error}"))?;
             retained_keys.push(thumb_key);
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &thumb_key,
-                (f64::from((card_x + 8.0) * scale as f32), f64::from((card_y + 34.0) * scale as f32)),
-                ((f64::from(card_width - 16.0) * scale).round() as i32,
-                 (100.0 * scale).round() as i32),
+                (
+                    f64::from((card_x + 8.0) * scale as f32),
+                    f64::from((card_y + 34.0) * scale as f32),
+                ),
+                (
+                    (f64::from(card_width - 16.0) * scale).round() as i32,
+                    (100.0 * scale).round() as i32,
+                ),
                 scale,
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
@@ -412,8 +465,7 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache
             .retain_asset_keys("system:dock-preview-panel", &[panel_key]);
         self.desktop_artwork_snapshots.retain(|key, _| {
-            key.asset_id != "system:dock-preview-window"
-                || retained_keys.contains(key)
+            key.asset_id != "system:dock-preview-window" || retained_keys.contains(key)
         });
         Ok(())
     }
