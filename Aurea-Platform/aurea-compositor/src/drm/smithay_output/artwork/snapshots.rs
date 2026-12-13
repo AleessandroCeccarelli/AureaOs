@@ -437,7 +437,7 @@ pub(super) fn snap_assist_title_snapshot(
         // A fine upper highlight and a restrained leading accent give the
         // focused title plate a layered Fluent finish without adding bulk.
         for x in RADIUS..(WIDTH - RADIUS) {
-            let alpha = if x < RADIUS + 28 || x > WIDTH - RADIUS - 28 {
+            let alpha = if !(RADIUS + 28..=WIDTH - RADIUS - 28).contains(&x) {
                 112
             } else {
                 176
