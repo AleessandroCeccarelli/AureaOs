@@ -5,12 +5,9 @@
 
 //! Application identity artwork and original AureaOS launcher mark resolution.
 
-use super::{DesktopIconAssetDescriptor, DesktopIconTextureKey};
-#[cfg(test)]
-use super::{DesktopIconRasterSize, DesktopTheme};
+use super::{DesktopIconAssetDescriptor, DesktopIconRasterSize, DesktopIconTextureKey, DesktopTheme};
 
 /// Resolves the approved Aurea Terminal symbol variant for theme and output density.
-#[cfg(test)]
 pub(crate) fn aurea_terminal_application_symbol_asset(
     theme: DesktopTheme,
     output_scale: f64,
