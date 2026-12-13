@@ -43,7 +43,7 @@ xorriso -osirrox on -indev "$ISO" -extract /boot/grub2/grub.cfg "$TEMP/grub.cfg"
 grep -Fq 'terminal_output gfxterm' "$TEMP/grub.cfg" || fail "generated GRUB menu does not enable gfxterm"
 grep -Fq 'set gfxmode=auto,1920x1080,1600x900,1366x768,1280x800,1280x720,1024x768' "$TEMP/grub.cfg" || fail "generated GRUB menu does not contain the configured firmware-preferred mode and fallbacks"
 grep -Fq 'console=tty0' "$TEMP/grub.cfg" || fail "generated kernel command line does not retain the physical console"
-grep -Fq 'root=live:CDLABEL=CDROM' "$TEMP/grub.cfg" || fail "generated kernel command line does not target KIWI's CDROM Live volume"
+grep -Fq 'root=live:CDLABEL=AUREAOS_ROMA_1_0' "$TEMP/grub.cfg" || fail "generated kernel command line does not target the AureaOS Live volume"
 grep -Fq 'rd.live.image' "$TEMP/grub.cfg" || fail "generated kernel command line is missing rd.live.image"
 grep -Fq 'rhgb' "$TEMP/grub.cfg" || fail "generated kernel command line does not enable the graphical boot splash"
 grep -Fq 'quiet' "$TEMP/grub.cfg" || fail "generated kernel command line does not enable quiet graphical boot"
@@ -57,10 +57,11 @@ grep -Fq 'usr/share/plymouth/themes/aureaos/aureaos.plymouth' "$TEMP/initrd.list
 grep -Fq 'usr/share/plymouth/themes/aureaos/aureaos.script' "$TEMP/initrd.list" || fail "generated initramfs does not contain the AureaOS Plymouth theme script"
 grep -Fq 'usr/lib64/plymouth/script.so' "$TEMP/initrd.list" || fail "generated initramfs does not contain the Plymouth script renderer"
 
-# KIWI's default Live volume ID is CDROM. Ensure the ISO label agrees with the
-# CDLABEL value embedded in the generated kernel command line.
+# Verify the ISO's public identity, not merely the filesystem payload.
 PVD_INFO="$(xorriso -indev "$ISO" -pvd_info 2>&1)" || fail "cannot inspect ISO primary volume descriptor"
-grep -Eiq 'Volume Id.*CDROM' <<<"$PVD_INFO" || fail "ISO volume ID does not match root=live:CDLABEL=CDROM"
+grep -Fq 'AUREAOS_ROMA_1_0' <<<"$PVD_INFO" || fail "ISO volume ID is not the AureaOS volume label"
+grep -Fq 'AureaOS Project' <<<"$PVD_INFO" || fail "ISO publisher metadata is not AureaOS Project"
+grep -Fq 'AureaOS Roma 1.0 Live' <<<"$PVD_INFO" || fail "ISO application metadata is not AureaOS Roma 1.0 Live"
 
 # Validate the actual compressed root and the product payload.
 xorriso -osirrox on -indev "$ISO" -extract /LiveOS/squashfs.img "$TEMP/squashfs.img" >/dev/null 2>&1 || fail "KIWI LiveOS/squashfs.img is missing"
