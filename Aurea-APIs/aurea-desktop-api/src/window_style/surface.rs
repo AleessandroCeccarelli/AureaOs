@@ -3,7 +3,7 @@
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Window surface shape, border and backdrop material hints.
+//! Window surface geometry, border and elevation.
 
 use crate::appearance::{FormRole, SemanticColorRole};
 use super::{metrics, shadow::{WindowElevation, WindowShadowStyle}};
@@ -16,10 +16,6 @@ pub struct WindowSurfaceStyle {
     pub border_width: f32,
     pub border_color: SemanticColorRole,
     pub surface_color: SemanticColorRole,
-    /// Requested backdrop blur radius in logical pixels; zero disables sampling.
-    pub backdrop_blur_px: f32,
-    /// Requested backdrop saturation percentage (100 means unchanged).
-    pub saturation_percent: f32,
     pub shadow: WindowShadowStyle,
 }
 
@@ -31,8 +27,6 @@ impl Default for WindowSurfaceStyle {
             border_width: metrics::WINDOW_BORDER_WIDTH as f32,
             border_color: SemanticColorRole::SubtleBorder,
             surface_color: SemanticColorRole::WindowSurface,
-            backdrop_blur_px: 0.0,
-            saturation_percent: 100.0,
             shadow: WindowShadowStyle::for_elevation(WindowElevation::Window),
         }
     }

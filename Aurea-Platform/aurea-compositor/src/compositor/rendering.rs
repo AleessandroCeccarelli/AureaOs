@@ -163,6 +163,7 @@ impl AureaCompositor {
                 use aurea_desktop_api::{
                     appearance::{ColorScheme, MotionRole},
                     window_style::{WindowElevation, WindowShadowStyle},
+                    backdrop::{BackdropBlur, BackdropSaturation, BackdropPolicy},
                 };
                 use aurea_human_interfaces::{
                     ElevationRole, RadiusRole, resolve_material, resolve_motion, resolve_radius,
@@ -182,14 +183,15 @@ impl AureaCompositor {
                     style.surface.corner_radius = radius;
                 }
                 if let Some(material) = resolve_material(MaterialRole::WindowMica, scheme) {
-                    // Material hints are part of the shared contract. Actual
-                    // backdrop sampling is capability-gated in the GLES path.
-                    if !style.appearance.reduced_transparency {
-                        style.surface.backdrop_blur_px =
-                            material.backdrop_blur_px.unwrap_or(0.0).clamp(0.0, 48.0);
-                        style.surface.saturation_percent =
-                            material.saturation_percent.unwrap_or(100.0).clamp(50.0, 200.0);
-                    }
+                    // Material values enter the dedicated backdrop contract.
+                    style.backdrop.enabled = material.backdrop_blur_px.unwrap_or(0.0) > 0.0;
+                    style.backdrop.blur = BackdropBlur {
+                        radius_px: material.backdrop_blur_px.unwrap_or(0.0).clamp(0.0, 48.0),
+                        ..BackdropBlur::default()
+                    };
+                    style.backdrop.saturation = BackdropSaturation {
+                        percent: material.saturation_percent.unwrap_or(100.0).clamp(50.0, 200.0),
+                    };
                     if let Some(shadow) = material.shadow {
                         style.surface.shadow = WindowShadowStyle {
                             elevation: WindowElevation::Window,
@@ -215,6 +217,11 @@ impl AureaCompositor {
                         opacity: f32::from(shadow.color.alpha) / 255.0,
                     };
                 }
+
+                style.backdrop = BackdropPolicy {
+                    reduced_transparency: style.appearance.reduced_transparency,
+                    ..BackdropPolicy::default()
+                }.resolve(style.backdrop);
 
                 let reduced_motion = style.appearance.reduced_motion;
                 if let Some(motion) = resolve_motion(MotionRole::Hover, scheme, reduced_motion) {

@@ -11,6 +11,7 @@
 pub mod accessibility;
 pub mod ai;
 pub mod appearance;
+pub mod backdrop;
 pub mod application;
 pub mod calendar;
 pub mod clipboard;

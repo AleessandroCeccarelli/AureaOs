@@ -5,7 +5,7 @@
 
 //! Aggregate snapshot joining the independently defined window policies.
 
-use crate::appearance::{AppearanceSnapshot, MotionStyle};
+use crate::{appearance::{AppearanceSnapshot, MotionStyle}, backdrop::{BackdropPolicy, BackdropStyle}};
 use super::{behavior::WindowBehaviorPolicy, focus::WindowFocusStyle, motion::WindowMotionPolicy, shadow::{WindowElevation, WindowShadowStyle}, surface::WindowSurfaceStyle};
 
 /// Complete visual and interaction contract for top-level windows.
@@ -15,6 +15,7 @@ pub struct WindowStyleSnapshot {
     pub appearance: AppearanceSnapshot,
     pub behavior: WindowBehaviorPolicy,
     pub surface: WindowSurfaceStyle,
+    pub backdrop: BackdropStyle,
     pub focus: WindowFocusStyle,
     pub motion: WindowMotionPolicy,
     pub floating_shadow: WindowShadowStyle,
@@ -27,6 +28,7 @@ impl Default for WindowStyleSnapshot {
             appearance: AppearanceSnapshot::default(),
             behavior: WindowBehaviorPolicy::default(),
             surface: WindowSurfaceStyle::default(),
+            backdrop: BackdropStyle::default(),
             focus: WindowFocusStyle::default(),
             motion: WindowMotionPolicy::default(),
             floating_shadow: WindowShadowStyle::for_elevation(WindowElevation::Floating),
@@ -42,6 +44,7 @@ impl WindowStyleSnapshot {
         accessibility: &crate::accessibility::AccessibilitySnapshot,
     ) -> Self {
         self.appearance = self.appearance.apply_accessibility(accessibility);
+        self.backdrop = BackdropPolicy { reduced_transparency: self.appearance.reduced_transparency, ..BackdropPolicy::default() }.resolve(self.backdrop);
         if self.appearance.reduced_motion {
             self.motion = WindowMotionPolicy {
                 hover: MotionStyle { duration_ms: 0, easing: [0.0, 0.0, 1.0, 1.0] },
@@ -58,10 +61,7 @@ impl WindowStyleSnapshot {
             && self.surface.corner_radius >= 0.0
             && self.surface.border_width.is_finite()
             && self.surface.border_width >= 0.0
-            && self.surface.backdrop_blur_px.is_finite()
-            && self.surface.backdrop_blur_px >= 0.0
-            && self.surface.saturation_percent.is_finite()
-            && (0.0..=300.0).contains(&self.surface.saturation_percent)
+            && self.backdrop.is_valid()
             && self.focus.border_width.is_finite()
             && self.focus.border_width >= 0.0
             && self.focus.corner_radius.is_finite()
