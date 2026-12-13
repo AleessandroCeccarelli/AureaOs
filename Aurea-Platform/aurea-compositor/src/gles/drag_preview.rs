@@ -132,8 +132,12 @@ fn push_preview_rect(
         f64::from(rect.y.saturating_sub(output_origin.1)) * output_scale,
     );
     let physical_size = (
-        (f64::from(rect.width) * output_scale).round().clamp(1.0, 16384.0) as i32,
-        (f64::from(rect.height) * output_scale).round().clamp(1.0, 16384.0) as i32,
+        (f64::from(rect.width) * output_scale)
+            .round()
+            .clamp(1.0, 16384.0) as i32,
+        (f64::from(rect.height) * output_scale)
+            .round()
+            .clamp(1.0, 16384.0) as i32,
     );
     let logical_location = (
         physical_location.0 / output_scale,
@@ -309,11 +313,25 @@ impl GlesDragPreviewCache {
                 )
             {
                 for segment in rounded_outline_segments(halo, 22, 2) {
-                    push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, opacity * 0.24);
+                    push_preview_rect(
+                        &mut elements,
+                        texture,
+                        segment,
+                        output_origin,
+                        output_scale,
+                        opacity * 0.24,
+                    );
                 }
             }
             for segment in rounded_fill_segments(rect, 18) {
-                push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, opacity * if is_primary { 0.78 } else { 0.42 });
+                push_preview_rect(
+                    &mut elements,
+                    texture,
+                    segment,
+                    output_origin,
+                    output_scale,
+                    opacity * if is_primary { 0.78 } else { 0.42 },
+                );
             }
             let bright = if is_primary {
                 (opacity + 0.38).min(0.92)
@@ -321,7 +339,14 @@ impl GlesDragPreviewCache {
                 (opacity + 0.18).min(0.58)
             };
             for segment in rounded_outline_segments(rect, 18, if is_primary { 3 } else { 2 }) {
-                push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, bright);
+                push_preview_rect(
+                    &mut elements,
+                    texture,
+                    segment,
+                    output_origin,
+                    output_scale,
+                    bright,
+                );
             }
         }
 
@@ -370,7 +395,14 @@ impl GlesDragPreviewCache {
                 );
             }
             for segment in rounded_outline_segments(bar.bounds, 18, 1) {
-                push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, bar_opacity * 0.52);
+                push_preview_rect(
+                    &mut elements,
+                    texture,
+                    segment,
+                    output_origin,
+                    output_scale,
+                    bar_opacity * 0.52,
+                );
             }
 
             for card in bar.cards {
@@ -441,7 +473,14 @@ impl GlesDragPreviewCache {
                             }
                         }
                         for segment in rounded_fill_segments(zone, 3) {
-                            push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, bar_opacity * if active { 0.96 } else { 0.76 });
+                            push_preview_rect(
+                                &mut elements,
+                                texture,
+                                segment,
+                                output_origin,
+                                output_scale,
+                                bar_opacity * if active { 0.96 } else { 0.76 },
+                            );
                         }
                         // The upper hairline catches light like a Fluent card;
                         // the full outline remains subtle in inactive layouts.
@@ -451,10 +490,24 @@ impl GlesDragPreviewCache {
                             zone.width.saturating_sub(2),
                             1,
                         ) {
-                            push_preview_rect(&mut elements, texture, highlight, output_origin, output_scale, bar_opacity * if active { 0.92 } else { 0.62 });
+                            push_preview_rect(
+                                &mut elements,
+                                texture,
+                                highlight,
+                                output_origin,
+                                output_scale,
+                                bar_opacity * if active { 0.92 } else { 0.62 },
+                            );
                         }
                         for edge in rounded_outline_segments(zone, 3, 1) {
-                            push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, bar_opacity * if active { 0.90 } else { 0.48 });
+                            push_preview_rect(
+                                &mut elements,
+                                texture,
+                                edge,
+                                output_origin,
+                                output_scale,
+                                bar_opacity * if active { 0.90 } else { 0.48 },
+                            );
                         }
                     }
                 }
@@ -463,7 +516,14 @@ impl GlesDragPreviewCache {
                 let selected_edge = 0.68 + 0.32 * selection_progress;
                 let edge_alpha = bar_opacity * if active { selected_edge } else { 0.58 };
                 for segment in rounded_outline_segments(card.rect, 12, border) {
-                    push_preview_rect(&mut elements, texture, segment, output_origin, output_scale, edge_alpha);
+                    push_preview_rect(
+                        &mut elements,
+                        texture,
+                        segment,
+                        output_origin,
+                        output_scale,
+                        edge_alpha,
+                    );
                 }
             }
         }
@@ -529,13 +589,27 @@ impl GlesDragPreviewCache {
                 // A soft outer lift separates the focused window from busy
                 // desktop content; the inner edge below remains crisp.
                 for edge in rounded_outline_segments(halo, 18, 2) {
-                    push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, 0.24);
+                    push_preview_rect(
+                        &mut elements,
+                        texture,
+                        edge,
+                        output_origin,
+                        output_scale,
+                        0.24,
+                    );
                 }
             }
             let border = if selected { 5 } else { 2 };
             let alpha = if selected { 0.98 } else { 0.48 };
             for edge in rounded_outline_segments(*bounds, 14, border) {
-                push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, alpha);
+                push_preview_rect(
+                    &mut elements,
+                    texture,
+                    edge,
+                    output_origin,
+                    output_scale,
+                    alpha,
+                );
             }
         }
 
@@ -550,11 +624,25 @@ impl GlesDragPreviewCache {
             zone.height.saturating_add(10),
         ) {
             for edge in rounded_outline_segments(halo, 23, 2) {
-                push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, 0.22);
+                push_preview_rect(
+                    &mut elements,
+                    texture,
+                    edge,
+                    output_origin,
+                    output_scale,
+                    0.22,
+                );
             }
         }
         for edge in rounded_outline_segments(zone, 18, 5) {
-            push_preview_rect(&mut elements, texture, edge, output_origin, output_scale, 1.0);
+            push_preview_rect(
+                &mut elements,
+                texture,
+                edge,
+                output_origin,
+                output_scale,
+                1.0,
+            );
         }
 
         Ok(elements)
