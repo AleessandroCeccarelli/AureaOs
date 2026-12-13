@@ -325,6 +325,8 @@ export CARGO_INCREMENTAL=0
 export PATH="/usr/bin:/bin"
 
 cd "$SOURCE"
+# Keep the host-side PNG decoder contract covered before generating runtime textures.
+python3 "$SOURCE/tools/assets/tests/test_png_to_rgba.py"
 # The default desktop background is embedded at compile time. Validate the
 # exact source asset here so a broken source snapshot fails before Cargo builds
 # a binary that could only show the fallback desktop color.
