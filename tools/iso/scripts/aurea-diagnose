@@ -68,7 +68,7 @@ section() {
     if command -v lsblk >/dev/null 2>&1; then lsblk -e 7 -o NAME,TYPE,SIZE,RO,RM,FSTYPE,MOUNTPOINTS,MODEL 2>&1 || true; fi
     if command -v lspci >/dev/null 2>&1; then lspci -nnk 2>&1 || true; fi
     if command -v lsusb >/dev/null 2>&1; then lsusb 2>&1 || true; fi
-    if command -v ip >/dev/null 2>&1; then ip -brief link 2>&1 || true; ip -brief address 2>&1 | sed -E 's/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/[MAC REDACTED]/g' || true; fi
+    if command -v ip >/dev/null 2>&1; then ip -brief link 2>&1 | sed -E 's/([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}/[MAC REDACTED]/g' || true; ip -brief address 2>&1 || true; fi
     if command -v rfkill >/dev/null 2>&1; then rfkill list 2>&1 || true; fi
     if command -v wpctl >/dev/null 2>&1; then wpctl status 2>&1 || true; elif command -v pactl >/dev/null 2>&1; then pactl list short 2>&1 || true; fi
     if command -v libinput >/dev/null 2>&1; then libinput list-devices 2>&1 || true; fi
