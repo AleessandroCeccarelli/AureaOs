@@ -366,10 +366,10 @@ impl SmithayDrmOutput {
             aurea_desktop_api::desktop::DockBluetoothActivity::Idle => SymbolName::Bluetooth,
         };
         let system_icons = [
-            (audio_symbol, 20.0_f32, 1.0_f32),
+            (aurea_desktop_api::desktop::DockSystemControl::Volume, audio_symbol, 1.0_f32),
             (
+                aurea_desktop_api::desktop::DockSystemControl::Network,
                 network_symbol,
-                66.0,
                 if matches!(
                     system_status.network,
                     aurea_desktop_api::desktop::DockNetworkState::Unavailable
@@ -380,17 +380,21 @@ impl SmithayDrmOutput {
                 ) { 0.58 } else { 1.0 },
             ),
             (
+                aurea_desktop_api::desktop::DockSystemControl::Bluetooth,
                 bluetooth_symbol,
-                112.0,
                 if system_status.bluetooth.available && system_status.bluetooth.enabled {
                     1.0
                 } else {
                     0.58
                 },
             ),
-            (SymbolName::Clock, 166.0, 1.0),
+            (
+                aurea_desktop_api::desktop::DockSystemControl::Clock,
+                SymbolName::Clock,
+                1.0,
+            ),
         ];
-        for (symbol, slot_offset, status_alpha) in system_icons {
+        for (control, symbol, status_alpha) in system_icons {
             let descriptor = fluent_symbol_asset(
                 symbol,
                 SymbolVariant::Regular,
@@ -408,13 +412,13 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .prepare(renderer, descriptor.key, snapshot)
                 .map_err(|error| format!("Dock System Area symbol upload failed: {error}"))?;
-            let icon_size = (20.0 * scale).round() as i32;
-            let icon_x = (dock.surface.x + dock.surface.width - 260.0 + slot_offset) * scale as f32;
-            let icon_y = (dock.surface.y + (dock.surface.height - 20.0) / 2.0 + offset_y)
-                * scale as f32;
+            let icon_rect = dock.system_control_icon_rect(control);
+            let icon_size = (f64::from(icon_rect.width) * scale).round() as i32;
+            let icon_x = f64::from(icon_rect.x) * scale;
+            let icon_y = (f64::from(icon_rect.y) + offset_y) * scale;
             if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                 &descriptor.key,
-                (f64::from(icon_x), f64::from(icon_y)),
+                (icon_x, icon_y),
                 (icon_size, icon_size),
                 scale,
                 motion_alpha * status_alpha,
