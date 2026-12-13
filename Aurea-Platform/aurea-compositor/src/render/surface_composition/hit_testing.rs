@@ -3,13 +3,17 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Wayland surface hit testing and toplevel lookup.
+//! Focused surface-composition operations.
 
 use smithay::desktop::{PopupManager, WindowSurfaceType, utils::under_from_surface_tree};
 
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
+
+    /// Returns the topmost client surface under a global logical pointer position.
+    ///
+    /// Smithay applies committed surface geometry and input regions, including
     /// subsurface stacking. The returned origin is in global logical coordinates.
     pub fn surface_under(
         &self,
@@ -46,13 +50,9 @@ impl<'a> RenderScene<'a> {
         None
     }
 
+
     /// Returns the topmost toplevel containing a client surface at this point.
     pub fn toplevel_under(&self, point: Point<f64, Logical>) -> Option<&'a ToplevelSurface> {
         self.surface_under(point).map(|(_, _, toplevel)| toplevel)
     }
-
-    /// Imports mapped toplevel surface trees as Smithay render elements.
-    ///
-    /// Window and output positions are stored in logical coordinates. Elements
-    /// are positioned relative to the output origin and converted to physical
 }
