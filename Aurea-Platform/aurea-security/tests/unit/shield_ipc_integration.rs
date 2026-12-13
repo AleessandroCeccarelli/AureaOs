@@ -100,7 +100,7 @@ fn start_broker(
     let registry = Arc::new(ScanObjectRegistry::new());
     let coordinator = Arc::new(
         ScanCoordinator::new(
-            ScanCoordinatorConfig::new(1, 8).expect("coordinator config"),
+            ScanCoordinatorConfig::new(4, 8).expect("coordinator config"),
             Arc::new(ClamdClient::with_socket_path(clamd_path)),
             registry.clone(),
             Arc::new(ScanUidAllowList::new([allowed_uid])),
@@ -423,3 +423,58 @@ fn drain_timeout_keeps_admission_closed_until_active_scan_finishes() {
     std::fs::remove_file(object_path).expect("remove sample");
     std::fs::remove_file(clamd_path).expect("remove ClamD socket");
 }
+
+
+#[test]
+fn eight_concurrent_clients_drain_through_four_workers_without_losing_handles() {
+    const SCAN_COUNT: usize = 8;
+    let clamd_path = unique_path("concurrent-clamd.sock");
+    let broker_path = unique_path("concurrent-broker.sock");
+    let clamd_worker = fake_clamd_repeated(&clamd_path, SCAN_COUNT);
+    // SAFETY: geteuid has no preconditions and does not dereference pointers.
+    let current_uid = unsafe { nix::libc::geteuid() };
+    let (registry, coordinator, server) = start_broker(&clamd_path, &broker_path, current_uid);
+    let (shutdown, broker_worker) = serve(server);
+    let (object_path, object) = test_object();
+    drop(object);
+
+    let mut scans = Vec::with_capacity(SCAN_COUNT);
+    for _ in 0..SCAN_COUNT {
+        let clamd_broker_path = broker_path.clone();
+        let scan_object_path = object_path.clone();
+        scans.push(thread::spawn(move || {
+            let file = OpenOptions::new()
+                .read(true)
+                .open(scan_object_path)
+                .expect("open concurrent scan object");
+            ShieldIpcClient::with_socket_path(&clamd_broker_path)
+                .scan_open_file(file.as_fd(), ScanTrigger::ExplicitUserRequest)
+                .expect("concurrent scan completes")
+        }));
+    }
+
+    for scan in scans {
+        assert_eq!(
+            scan.join().expect("concurrent client thread"),
+            ShieldScanOutcome::Clean
+        );
+    }
+
+    assert_eq!(
+        registry.len().expect("registry after concurrent scans"),
+        0,
+        "all per-connection descriptors must be revoked"
+    );
+    assert!(
+        coordinator.pause_and_drain(Duration::from_secs(5)),
+        "all accepted scans must drain after concurrent load"
+    );
+    assert!(coordinator.resume_admission());
+
+    shutdown.store(true, Ordering::Release);
+    broker_worker.join().expect("broker thread");
+    clamd_worker.join().expect("fake ClamD thread");
+    std::fs::remove_file(object_path).expect("remove sample");
+    std::fs::remove_file(clamd_path).expect("remove ClamD socket");
+}
+
