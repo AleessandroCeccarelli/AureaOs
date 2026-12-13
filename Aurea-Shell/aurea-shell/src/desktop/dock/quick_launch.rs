@@ -50,9 +50,11 @@ impl QuickLaunch {
 impl Default for QuickLaunch {
     fn default() -> Self {
         Self {
-            // Do not display phantom favorites for applications that are not
-            // installed and launchable in the current AureaOS image.
-            entries: Vec::new(),
+            // Aurea Terminal is part of the base AureaOS image and is the
+            // only application guaranteed to be installed in the initial Dock.
+            // Other first-party entries remain opt-in until their applications
+            // are shipped and have a real launch service.
+            entries: vec![QuickLaunchApp::Terminal],
         }
     }
 }
@@ -62,19 +64,22 @@ mod tests {
     use super::{MAX_QUICK_LAUNCH_ENTRIES, QuickLaunch, QuickLaunchApp};
 
     #[test]
-    fn default_has_no_phantom_applications() {
-        assert!(QuickLaunch::default().entries().is_empty());
+    fn default_pins_only_the_preinstalled_aurea_terminal() {
+        assert_eq!(
+            QuickLaunch::default().entries(),
+            &[QuickLaunchApp::Terminal]
+        );
     }
 
     #[test]
     fn favorites_are_unique_and_limited_to_four_slots() {
         let mut favorites = QuickLaunch::default();
+        assert!(!favorites.pin(QuickLaunchApp::Terminal));
         assert!(favorites.pin(QuickLaunchApp::Store));
         assert!(!favorites.pin(QuickLaunchApp::Store));
         assert!(favorites.pin(QuickLaunchApp::FileManager));
         assert!(favorites.pin(QuickLaunchApp::Browser));
-        assert!(favorites.pin(QuickLaunchApp::Mail));
-        assert!(!favorites.pin(QuickLaunchApp::Store));
+        assert!(!favorites.pin(QuickLaunchApp::Mail));
         assert_eq!(favorites.entries().len(), MAX_QUICK_LAUNCH_ENTRIES);
     }
 
