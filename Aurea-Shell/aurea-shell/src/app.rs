@@ -118,8 +118,6 @@ fn run_with_shutdown_handler(
     let compositor_thread = thread::spawn(move || {
         // Create the compositor inside its owning thread.
         let mut compositor = compositor_factory.create(CompositorCreateInfo {
-            accessibility: accessibility.clone(),
-            appearance: appearance.clone(),
             display_color,
             dock_presentation,
             interactions: interaction_sender,
