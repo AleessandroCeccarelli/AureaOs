@@ -7,6 +7,8 @@
 
 use super::*;
 
+mod hit_testing;
+
 
 type TabGroupLayout = (
     u64,
