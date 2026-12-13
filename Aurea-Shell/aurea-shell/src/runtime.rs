@@ -126,21 +126,19 @@ impl ShellRuntime {
         let Some(controller) = self.dock_previews.as_ref() else {
             return false;
         };
-        let snapshot = request.map(|request| {
-            aurea_desktop_api::desktop::DockPreviewSnapshot {
-                app_id: request.app_id,
-                windows: request
-                    .windows
-                    .into_iter()
-                    .map(|window| aurea_desktop_api::desktop::DockPreviewWindow {
-                        window_id: window.window_id,
-                        title: window.title,
-                        workspace: window.workspace,
-                        focused: window.focused,
-                        minimized: window.minimized,
-                    })
-                    .collect(),
-            }
+        let snapshot = request.map(|request| aurea_desktop_api::desktop::DockPreviewSnapshot {
+            app_id: request.app_id,
+            windows: request
+                .windows
+                .into_iter()
+                .map(|window| aurea_desktop_api::desktop::DockPreviewWindow {
+                    window_id: window.window_id,
+                    title: window.title,
+                    workspace: window.workspace,
+                    focused: window.focused,
+                    minimized: window.minimized,
+                })
+                .collect(),
         });
         controller.publish(snapshot)
     }

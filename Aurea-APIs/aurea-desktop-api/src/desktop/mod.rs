@@ -7,8 +7,8 @@
 
 mod context_menu;
 mod dock;
-pub mod dock_windows;
 pub mod dock_previews;
+pub mod dock_windows;
 mod item;
 mod layout;
 mod manager;
@@ -26,8 +26,8 @@ pub use dock::{
     DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode,
     DockPresentationRect, DockPresentationStyle, LauncherPresentation,
 };
-pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use dock_previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
+pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use item::{DesktopItem, DesktopItemId, DesktopItemKind, DesktopPosition};
 pub use layout::{DesktopHitTest, DesktopPoint, DesktopRect};
 pub use manager::{DesktopManager, DesktopManagerError};

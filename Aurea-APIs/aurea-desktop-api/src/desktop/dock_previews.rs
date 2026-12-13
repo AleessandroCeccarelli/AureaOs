@@ -38,9 +38,10 @@ impl DockPreviewController {
     pub fn publish(&self, preview: Option<DockPreviewSnapshot>) -> bool {
         let preview = preview.and_then(|mut preview| {
             let mut ids = std::collections::HashSet::new();
-            preview.windows.retain(|window| ids.insert(window.window_id));
-            (!preview.app_id.trim().is_empty() && !preview.windows.is_empty())
-                .then_some(preview)
+            preview
+                .windows
+                .retain(|window| ids.insert(window.window_id));
+            (!preview.app_id.trim().is_empty() && !preview.windows.is_empty()).then_some(preview)
         });
         let mut current = self
             .snapshot
