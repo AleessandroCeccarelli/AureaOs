@@ -5,7 +5,7 @@
 
 //! Dock application hover hit testing and preview-request lifecycle.
 
-use aurea_desktop_api::desktop::DockPresentationRect;
+use aurea_desktop_api::desktop::{DockPresentationRect, DockPreviewSnapshot, DockPreviewWindow};
 use smithay::utils::{Logical, Point};
 
 use super::AureaCompositor;
@@ -67,6 +67,24 @@ impl AureaCompositor {
                 break;
             }
 
+            let running_windows = self.dock_windows.snapshot();
+            let mut running_app_ids = Vec::<String>::new();
+            for window in &running_windows {
+                if !window.app_id.is_empty() && !running_app_ids.contains(&window.app_id) {
+                    running_app_ids.push(window.app_id.clone());
+                }
+            }
+            if let Some(terminal_index) = running_app_ids
+                .iter()
+                .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"))
+                && let Some(icon) =
+                    dock.running_application_icon_rect(terminal_index, running_app_ids.len(), 0.0)
+                && icon.contains((local.0, local.1 - motion.offset_y))
+            {
+                next = self.running_terminal_preview_snapshot();
+                break;
+            }
+
             if let Some(active) = active.as_ref() {
                 let ids = active
                     .windows
@@ -94,7 +112,18 @@ impl AureaCompositor {
                             + PREVIEW_HEADER
                             + rows as f32 * PREVIEW_CARD_HEIGHT
                             + rows.saturating_sub(1) as f32 * PREVIEW_GAP;
-                        let anchor_x = terminal_trigger.x + terminal_trigger.width / 2.0;
+                        let anchor_x = running_app_ids
+                            .iter()
+                            .position(|app_id| app_id == &active.app_id)
+                            .and_then(|index| {
+                                dock.running_application_icon_rect(
+                                    index,
+                                    running_app_ids.len(),
+                                    0.0,
+                                )
+                            })
+                            .map(|rect| rect.x + rect.width / 2.0)
+                            .unwrap_or(output_size.0 / 2.0);
                         let panel_x = (anchor_x - panel_width / 2.0).clamp(
                             PREVIEW_EDGE,
                             (output_size.0 - PREVIEW_EDGE - panel_width).max(PREVIEW_EDGE),
@@ -119,6 +148,32 @@ impl AureaCompositor {
         }
 
         self.dock_previews.publish(next)
+    }
+
+    fn running_terminal_preview_snapshot(&self) -> Option<DockPreviewSnapshot> {
+        let mut matching = self
+            .dock_windows
+            .snapshot()
+            .into_iter()
+            .filter(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
+            .collect::<Vec<_>>();
+        matching.sort_by_key(|window| window.window_id);
+        if matching.is_empty() {
+            return None;
+        }
+        Some(DockPreviewSnapshot {
+            app_id: matching[0].app_id.clone(),
+            windows: matching
+                .into_iter()
+                .map(|window| DockPreviewWindow {
+                    window_id: window.window_id,
+                    title: window.title,
+                    workspace: window.workspace,
+                    focused: window.focused,
+                    minimized: window.minimized,
+                })
+                .collect(),
+        })
     }
 
 }
