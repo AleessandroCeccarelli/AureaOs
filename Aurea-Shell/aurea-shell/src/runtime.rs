@@ -117,7 +117,7 @@ impl ShellRuntime {
             return false;
         };
         let windows = controller.snapshot().into_iter().map(|window| {
-            crate::desktop::dock::running_apps::RunningApp {
+            crate::desktop::RunningApp {
                 window_id: window.window_id,
                 app_id: window.app_id,
                 title: window.title,
