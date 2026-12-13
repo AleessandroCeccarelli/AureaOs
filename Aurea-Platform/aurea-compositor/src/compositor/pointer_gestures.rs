@@ -538,6 +538,7 @@ mod owner_tests {
             &display.handle(),
             sender,
             aurea_desktop_api::desktop::DockPresentationController::new(),
+            aurea_desktop_api::desktop::DockWindowsController::default(),
             aurea_desktop_api::tiling::TilingSettingsController::default(),
             None,
         );
