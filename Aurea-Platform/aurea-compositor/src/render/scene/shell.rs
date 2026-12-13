@@ -8,6 +8,20 @@
 use super::*;
 
 impl<'a> RenderScene<'a> {
+        /// Attaches the latest Shell-published System Area status snapshot.
+        pub fn with_dock_system_status(
+            mut self,
+            status: aurea_desktop_api::desktop::DockSystemStatusSnapshot,
+        ) -> Self {
+            self.dock_system_status = status;
+            self
+        }
+
+        /// Returns the immutable System Area status captured for this frame.
+        pub fn dock_system_status(&self) -> &aurea_desktop_api::desktop::DockSystemStatusSnapshot {
+            &self.dock_system_status
+        }
+
         /// Attaches the current Shell-owned grouped Dock preview request.
         pub fn with_dock_previews(
             mut self,
