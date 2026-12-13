@@ -123,7 +123,7 @@ FLUENT_ROOT="$TEMP/rootfs/usr/share/aureaos/human-interfaces/symbols/generated/f
 [[ -d "$FLUENT_ROOT" ]] || fail "generated Fluent runtime symbol directory is missing"
 FLUENT_ASSET_COUNT="$(find "$FLUENT_ROOT" -maxdepth 1 -type f -name '*.rgba' | wc -l)"
 [[ "$FLUENT_ASSET_COUNT" -gt 0 ]] || fail "no generated Fluent runtime symbols are installed"
-for required in ic_fluent_document_new_24_regular-light-24.rgba ic_fluent_folder_open_24_regular-light-24.rgba; do
+for required in ic_fluent_document_add_24_regular-light-24.rgba ic_fluent_folder_open_24_regular-light-24.rgba; do
     [[ -s "$FLUENT_ROOT/$required" ]] || fail "required Fluent desktop symbol is missing: $required"
     [[ "$(stat -c '%s' "$FLUENT_ROOT/$required")" == 2304 ]] || fail "required Fluent desktop symbol has an invalid RGBA8 length: $required"
 done
