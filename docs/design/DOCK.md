@@ -23,7 +23,7 @@ The left and right zones are reserved before the center is laid out. Output-size
 
 The AureaOS **A launcher mark** and the Quick Launch entries are permanent, fixed anchors on the left side.
 
-- The A mark is always present and retains its dedicated hit target.
+- The A mark is always present, left-anchored, and retains its dedicated hit target.
 - Quick Launch contains pinned application shortcuts, initially Aurea Terminal only.
 - Quick Launch icons are intentionally smaller than running-application icons.
 - A Quick Launch icon is static: no running badge, window count, preview, hover magnification, progress indicator, or running-state decoration.
@@ -83,8 +83,8 @@ Other indicators may include USB devices, printers, removable storage, device no
 
 The Dock uses a single coherent surface, but distinct icon scales communicate the three zones:
 
-- Quick Launch: compact icons, approximately 24–26 logical px as an initial design target.
-- Running Applications: larger icons, approximately 36–40 logical px as an initial design target.
+- Quick Launch: compact icons, approximately 26 logical px as the current initial design target.
+- Running Applications: larger icons, approximately 40 logical px as the current initial design target.
 - System controls: compact, consistent glyphs, approximately 18–20 logical px as an initial design target.
 
 These values are starting design targets, not hard-coded universal pixel sizes. Rendering must account for output scale and available vertical space.
@@ -126,12 +126,19 @@ The repository already contains separate Shell models for pinned entries, runnin
 
 The following are not considered complete merely because those models exist:
 - left/center/right fixed-zone geometry integrated into both rendering and hit-testing;
-- the A mark and Quick Launch physically anchored on the left;
-- larger running-application icons rendered in the center;
-- live compositor-to-Shell running-window projection and activation end-to-end;
+- generic running-application artwork and icons beyond Aurea Terminal;
+- running-app horizontal scroll gestures and persistent scroll position;
+- live compositor-to-Shell running-window projection for every application identity;
 - center-only horizontal scrolling;
 - essential Volume/Network/Bluetooth panels wired to real service state and actions;
 - overflow grouping and interactive service entries;
 - final visual validation on Fedora hardware.
 
 Implementation must close these integration gaps without weakening the invariants above. No feature should be described as visually or operationally complete until its rendering, input path and state source are connected.
+
+
+### Implementation update — 13 December 2026
+
+The launcher mark is now left-anchored in both the shared compositor presentation geometry and the Shell layout model. Quick Launch uses a 26 px target; running applications use a separate 40 px target. Aurea Terminal now has two distinct representations: the compact pinned icon on the left and, only while a live Terminal toplevel exists, a larger icon in the center. The center icon has a running/focus marker, opens its preview on hover, and activates/restores the selected live window on click. Hovering the pinned Quick Launch icon does not open a preview. The compositor render scene captures the authoritative Dock window snapshot for this purpose.
+
+This is the first end-to-end running-app entry, not a generic app catalog. Rendering, preview and activation are currently specialized to app IDs containing “terminal”; generic application icon resolution, full horizontal scroll input/persistent offset, right-side service indicators and real audio/network/Bluetooth panels remain outstanding.
