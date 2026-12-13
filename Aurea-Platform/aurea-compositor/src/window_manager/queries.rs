@@ -8,6 +8,31 @@
 use super::*;
 
 impl WindowManager {
+    /// Builds the authoritative Dock projection from every live mapped toplevel.
+    /// Window identity is compositor-assigned; app metadata remains client-provided.
+    pub fn dock_window_snapshots(
+        &self,
+        focused_surface: Option<&smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+    ) -> Vec<aurea_desktop_api::desktop::DockWindowSnapshot> {
+        self.toplevels
+            .iter()
+            .filter(|window| window.surface.alive() && window.mapped)
+            .map(|window| {
+                let state = window.surface.current_state();
+                aurea_desktop_api::desktop::DockWindowSnapshot {
+                    window_id: window.dock_window_id,
+                    app_id: state.app_id.clone().unwrap_or_default(),
+                    title: state.title.clone().unwrap_or_default(),
+                    workspace: window.workspace,
+                    focused: focused_surface.is_some_and(|focused| {
+                        focused == window.surface.wl_surface()
+                    }),
+                    minimized: window.minimized,
+                }
+            })
+            .collect()
+    }
+
     pub fn window_count(&self) -> usize {
         self.toplevels
             .iter()
