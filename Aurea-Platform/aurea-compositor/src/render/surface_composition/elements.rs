@@ -3,13 +3,18 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Smithay render-element construction for mapped surfaces.
+//! Focused surface-composition operations.
 
 use smithay::{backend::renderer::{ImportAll, Renderer, element::{Kind, surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree}}}, desktop::PopupManager, utils::Physical};
 
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
+
+    /// Imports mapped toplevel surface trees as Smithay render elements.
+    ///
+    /// Window and output positions are stored in logical coordinates. Elements
+    /// are positioned relative to the output origin and converted to physical
     /// pixels using the target output's scale factor.
     pub fn render_elements<R>(
         &self,
@@ -96,8 +101,4 @@ impl<'a> RenderScene<'a> {
 
         elements
     }
-
-    /// Returns full identities for every surface in every mapped surface tree.
-    ///
-    /// Unlike shm_snapshots, this includes surfaces that currently have no
 }
