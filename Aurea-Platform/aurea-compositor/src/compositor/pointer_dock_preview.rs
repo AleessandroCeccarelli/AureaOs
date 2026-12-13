@@ -121,8 +121,7 @@ impl AureaCompositor {
             break;
         }
 
-        self.dock_previews.publish(next.clone());
-        next.is_some()
+        self.dock_previews.publish(next)
     }
 
     fn terminal_preview_snapshot(&self) -> Option<DockPreviewSnapshot> {
