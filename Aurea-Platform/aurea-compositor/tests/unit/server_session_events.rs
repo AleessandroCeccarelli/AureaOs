@@ -229,3 +229,42 @@ fn physical_device_removal_unregisters_multiple_old_events() {
 
     assert_eq!(received, [3]);
 }
+
+#[test]
+fn long_pause_resume_sequence_recovers_after_intermittent_device_failures() {
+    let mut active = true;
+    let mut devices = manager_with_two();
+
+    // Exercise repeated VT switches while one output intermittently fails
+    // activation. Every device must still be attempted and the session must
+    // remain inactive until a complete activation succeeds.
+    for cycle in 0..1_000 {
+        apply_session_event(SessionEvent::PauseSession, &mut active, &mut devices).unwrap();
+        assert!(!active, "cycle {cycle}: pause must deactivate the session");
+
+        let fail_node_two = cycle % 11 == 0;
+        devices.get_mut(node(2)).unwrap().fail_activation = fail_node_two;
+        let result =
+            apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices);
+
+        if fail_node_two {
+            assert!(matches!(result, Err(DrmDeviceError::ActivationFailed(_))));
+            assert!(!active, "cycle {cycle}: partial activation must not publish an active session");
+        } else {
+            assert!(result.is_ok(), "cycle {cycle}: activation should recover");
+            assert!(active, "cycle {cycle}: successful activation must restore session");
+        }
+    }
+
+    // One final clean cycle proves that a transient failure does not poison
+    // the device manager or prevent later session recovery.
+    devices.get_mut(node(2)).unwrap().fail_activation = false;
+    apply_session_event(SessionEvent::PauseSession, &mut active, &mut devices).unwrap();
+    apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices).unwrap();
+    assert!(active);
+
+    for (_, device) in devices.iter() {
+        assert_eq!(device.pauses, 1_001);
+        assert_eq!(device.activations, 1_001);
+    }
+}
