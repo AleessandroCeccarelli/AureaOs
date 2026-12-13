@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Initial render-scene snapshot construction from WindowManager.
+
+use super::*;
+
+impl<'a> RenderScene<'a> {
+    /// Builds a scene from the window manager's currently mapped toplevels.
+    pub fn from_window_manager(window_manager: &'a WindowManager) -> Self {
+        let transition_now = std::time::Instant::now();
+        Self {
+            desktop: DesktopSnapshot::new(
+                crate::desktop::DesktopSurface::new(
+                    crate::desktop::DesktopTheme::Light.desktop_color(),
+                ),
+                None,
+            ),
+            desktop_items: DesktopItemsSnapshot::default(),
+            dock: None,
+            dock_previews: None,
+            dock_motion: DockMotionPresentation {
+                progress: 1.0,
+                offset_y: 0.0,
+                active: false,
+                visible: true,
+            },
+            launcher: LauncherPresentation {
+                progress: 0.0,
+                visible: false,
+                active: false,
+            },
+            context_menu: None,
+            active_panel: None,
+            snap_layout_selected_index: 0,
+            emoji_picker_query: String::new(),
+            emoji_picker_category: "all".to_owned(),
+            emoji_picker_recents: Vec::new(),
+            emoji_picker_selected_index: 0,
+            emoji_picker_selected_variant_index: 0,
+            emoji_picker_input_availability: InputMethodAvailability::Unavailable,
+            power_confirmation: None,
+            workspace_osd: None,
+            workspace_transition: None,
+            drag_preview: None,
+            reduced_motion: false,
+            reduced_transparency: false,
+            snap_assist: None,
+            context_menu_theme: DesktopTheme::Light,
+            window_management:
+                aurea_desktop_api::window_management::WindowManagementPreferences::default(),
+            active_workspace: 0,
+            locale: Locale::default(),
+            toplevels: window_manager
+                .visible_toplevels_with_dock_id_location()
+                .map(|(surface, location, dock_window_id)| RenderToplevel {
+                    surface,
+                    location,
+                    dock_window_id,
+                    transition: window_manager.window_transition_frame(surface.wl_surface(), transition_now),
+                })
+                .collect(),
+            keyboard_focus: None,
+            window_style: aurea_desktop_api::window_style::WindowStyleSnapshot::default(),
+            window_chrome: window_manager
+                .visible_toplevels_with_location()
+                .filter_map(|(surface, location)| {
+                    let size = Window::new_wayland_window(surface.clone()).geometry().size;
+                    (size.w > 0 && size.h > 0).then(|| {
+                        let title = with_states(surface.wl_surface(), |states| {
+                            states
+                                .data_map
+                                .get::<XdgToplevelSurfaceData>()
+                                .and_then(|data| {
+                                    data.lock()
+                                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                        .title
+                                        .clone()
+                                })
+                        })
+                        .unwrap_or_default();
+                        WindowChromePresentation {
+                            surface_id: stable_surface_id(surface.wl_surface()),
+                            location,
+                            size,
+                            title,
+                            maximized: window_manager.is_toplevel_maximized(surface.wl_surface()),
+                            hovered_control: None,
+                        }
+                    })
+                })
+                .collect(),
+            snap_group_members: Vec::new(),
+            tab_groups: window_manager
+                .active_tab_group_layouts()
+                .into_iter()
+                .map(
+                    |(id, location, size, member_count, active_index)| TabGroupPresentation {
+                        id,
+                        location,
+                        size,
+                        member_count,
+                        active_index,
+                    },
+                )
+                .collect(),
+            cursor_surface: None,
+            native_cursor_location: None,
+            native_cursor_pointer_location: None,
+            native_cursor_asset: None,
+            native_cursor_scale: 1.0,
+            cursor_trail: Vec::new(),
+        }
+    }
+}
