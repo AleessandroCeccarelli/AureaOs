@@ -503,6 +503,16 @@ impl AureaCompositor {
         }
     }
 
+    /// Restores a previously completed Snap group through the normal
+    /// compositor geometry/configure path.
+    pub(super) fn restore_snap_group(&mut self, group_id: u64) -> bool {
+        let restored = self.window_manager.restore_snap_group(group_id);
+        if restored {
+            self.request_all_output_frames();
+        }
+        restored
+    }
+
     /// Dismisses the current offer without changing any window geometry.
     pub(super) fn dismiss_snap_assist(&mut self) -> bool {
         let dismissed = self.snap_assist.take().is_some();
