@@ -163,7 +163,9 @@ impl ShellRuntime {
                 input_kind,
                 allow_reveal: false,
             };
-            if secret_input.active_request_id().as_ref() != Some(&request.id) {
+            if secret_input.active_request_id().as_ref() != Some(&request.id)
+                || self.desktop.panels.active() != Some(DesktopPanel::SystemSettings)
+            {
                 self.desktop.settings.open_category(crate::desktop::SettingsCategory::BluetoothDevices);
                 self.desktop.panels.show(DesktopPanel::SystemSettings);
             }
