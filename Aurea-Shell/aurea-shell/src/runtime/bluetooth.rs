@@ -331,6 +331,9 @@ impl ShellRuntime {
         let Some(status) = latest else { return; };
 
         if status == BluetoothServiceStatus::Unavailable {
+            if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
+                broker.cancel_all_pending();
+            }
             self.desktop.bluetooth.mark_unavailable();
             self.desktop.system_status.set_bluetooth(crate::desktop::BluetoothStatus {
                 available: false, enabled: false, connected_devices: 0,
