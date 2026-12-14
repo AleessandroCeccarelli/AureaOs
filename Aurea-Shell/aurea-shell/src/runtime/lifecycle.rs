@@ -136,6 +136,7 @@ impl ShellRuntime {
             }
         });
         let mut invalid_credential_request = None;
+        let mut superseded_credential_request = None;
         if let Some((request_id, is_passkey)) = credential_prompt {
             let (purpose, input_kind, title, message) = if is_passkey {
                 (
@@ -163,7 +164,13 @@ impl ShellRuntime {
                 input_kind,
                 allow_reveal: false,
             };
-            if secret_input.active_request_id().as_ref() != Some(&request.id)
+            let active_request = secret_input.active_request_id();
+            if active_request.as_ref() != Some(&request.id) {
+                superseded_credential_request = active_request.as_ref()
+                    .and_then(|active| active.as_str().strip_prefix("bluetooth:"))
+                    .and_then(|value| value.parse::<u64>().ok());
+            }
+            if active_request.as_ref() != Some(&request.id)
                 || self.desktop.panels.active() != Some(DesktopPanel::SystemSettings)
             {
                 self.desktop.settings.open_category(crate::desktop::SettingsCategory::BluetoothDevices);
@@ -216,6 +223,12 @@ impl ShellRuntime {
             devices,
             pending_pairings,
         });
+        if let Some(request_id) = superseded_credential_request {
+            let _ = self.respond_to_bluetooth_pairing(
+                request_id,
+                aurea_system_status::PairingDecision::Cancel,
+            );
+        }
         if let Some(request_id) = invalid_credential_request {
             let _ = self.respond_to_bluetooth_pairing(
                 request_id,
