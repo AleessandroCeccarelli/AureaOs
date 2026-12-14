@@ -12,7 +12,7 @@ mod service_permissions;
 
 pub use bluez_agent::BluetoothPairingAgentService;
 
-pub use pairing::{PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind, PairingRequestBroker, PairingRequestError};
+pub use pairing::{PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind, PairingRequestBroker, PairingRequestError, SecretPinCode};
 
 pub use bluez::{
     BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult, BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory, BluetoothInventoryMonitor, BluetoothServiceMonitor,
