@@ -370,7 +370,12 @@ impl ShellRuntime {
         // session boundary. Dropping each response sender makes the broker
         // return Cancelled; it cannot interpret shutdown as approval.
         self.pending_permission_consents.clear();
+        if let Some(presentation) = self.permission_consent_presentation.as_ref() {
+            presentation.set(None);
+        }
         self.permission_consent = None;
+        self.permission_consent_presentation = None;
+        self.permission_consent_adapter = None;
         self.lifecycle.stop()
     }
 }
