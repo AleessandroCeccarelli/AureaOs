@@ -30,6 +30,8 @@ pub use ipc::{
 };
 pub use linux::{
     ApplicationExecutable, ApplicationInstallManifestError, ParsedApplicationInstallManifest,
+    RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
+    RpmSignerIdentity, VerifiedRpmPackage,
     parse_application_install_manifest, AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuthenticatedDbusPermissionGate,
     AuditEvent, AuditEventCorrelator,
     AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
