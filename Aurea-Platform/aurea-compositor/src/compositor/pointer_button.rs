@@ -739,7 +739,8 @@ impl AureaCompositor {
                             } else if (236.0..=440.0).contains(&y) && (875.0..=915.0).contains(&x) {
                                 let row = ((y - 236.0) / 34.0).floor() as usize;
                                 bluetooth.devices.get(row).filter(|peer| peer.paired).and_then(|peer| {
-                                    bluetooth.adapters.first().map(|adapter| {
+                                    let adapter_path = peer.id.rsplit_once('/').map(|(parent, _)| parent)?;
+                                    bluetooth.adapters.iter().find(|adapter| adapter.id == adapter_path).map(|adapter| {
                                         aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::RemoveDevice {
                                             adapter_id: adapter.id.clone(),
                                             device_id: peer.id.clone(),
