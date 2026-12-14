@@ -17,10 +17,12 @@ use std::sync::{
 };
 use std::thread;
 
+mod application;
 mod history;
 mod state;
 mod transfer;
 
+pub use application::{AuthorizedApplicationClipboard, ClipboardApplicationAuthorizer};
 pub use history::{
     ClipboardHistoryEngine, ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation,
     NewHistoryEntry, StorageClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
