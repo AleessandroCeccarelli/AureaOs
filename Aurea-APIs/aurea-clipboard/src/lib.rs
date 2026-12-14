@@ -189,6 +189,9 @@ impl ClipboardService {
                 source.source.cancel();
             }));
         }
+        if revoked_offer.is_some() {
+            self.publish_selection_event();
+        }
         true
     }
 
@@ -322,6 +325,7 @@ impl ClipboardService {
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 removed.source.cancel();
             }));
+            self.publish_selection_event();
         }
     }
 
@@ -473,6 +477,10 @@ impl ClipboardService {
 }
 
 impl ClipboardProvider for ClipboardService {
+    fn subscribe_selection_events(&self) -> Receiver<ClipboardSelectionEvent> {
+        ClipboardService::subscribe_selection_events(self)
+    }
+
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError> {
         let client_value = self
             .next_client
@@ -521,6 +529,7 @@ impl ClipboardProvider for ClipboardService {
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 offer.source.cancel();
             }));
+            self.publish_selection_event();
         }
         self.publish_client_event(ClipboardClientEvent::Disconnected { client });
     }
@@ -579,6 +588,7 @@ impl ClipboardProvider for ClipboardService {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     offer.source.cancel();
                 }));
+                self.publish_selection_event();
             }
             self.publish_client_event(ClipboardClientEvent::PermissionsChanged {
                 client,
@@ -632,6 +642,7 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
+        self.publish_selection_event();
         if history_classification == aurea_desktop_api::clipboard::ClipboardContentClassification::General {
             // Snapshot acquisition is an optional history concern. A buggy or
             // unavailable snapshot implementation must never unwind the live
@@ -733,6 +744,7 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
+        self.publish_selection_event();
         self.enqueue_history_capture(history_source, history_mime_types, history_classification);
         Ok(id)
     }
@@ -755,6 +767,7 @@ impl ClipboardProvider for ClipboardService {
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 previous.source.cancel();
             }));
+            self.publish_selection_event();
         }
         Ok(())
     }
