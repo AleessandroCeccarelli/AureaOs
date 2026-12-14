@@ -48,7 +48,8 @@ pub enum SettingsText {
     BluetoothDevices,
     Sound,
     Power,
-    KeyboardMouseTouchpad,
+    Keyboard,
+    Pointing,
     WindowManagement,
     WindowManagementDescription,
     SnapEnabled,
@@ -108,7 +109,8 @@ impl SettingsText {
             (Locale::Italian, Self::BluetoothDevices) => "Bluetooth e dispositivi",
             (Locale::Italian, Self::Sound) => "Audio",
             (Locale::Italian, Self::Power) => "Alimentazione",
-            (Locale::Italian, Self::KeyboardMouseTouchpad) => "Tastiera e touchpad",
+            (Locale::Italian, Self::Keyboard) => "Tastiera",
+            (Locale::Italian, Self::Pointing) => "Puntamento",
             (Locale::Italian, Self::WindowManagement) => "Finestre e tiling",
             (Locale::Italian, Self::WindowManagementDescription) => {
                 "Organizza le finestre e personalizza gli spazi di lavoro"
@@ -163,7 +165,8 @@ impl SettingsText {
             (Locale::EnglishUnitedStates, Self::BluetoothDevices) => "Bluetooth & Devices",
             (Locale::EnglishUnitedStates, Self::Sound) => "Sound",
             (Locale::EnglishUnitedStates, Self::Power) => "Power",
-            (Locale::EnglishUnitedStates, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
+            (Locale::EnglishUnitedStates, Self::Keyboard) => "Keyboard",
+            (Locale::EnglishUnitedStates, Self::Pointing) => "Pointing",
             (Locale::EnglishUnitedStates, Self::WindowManagement) => "Windows & Tiling",
             (Locale::EnglishUnitedStates, Self::WindowManagementDescription) => {
                 "Arrange windows and customize each workspace"
