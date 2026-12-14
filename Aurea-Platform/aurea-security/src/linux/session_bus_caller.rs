@@ -64,7 +64,16 @@ impl LinuxSessionBusCallerResolver {
             .resolve(bus_peer.process_id)
             .map_err(|_| IdentityResolutionError::ProcessExited)?;
 
-        if process.uid() != bus_peer.user_id
+        // Re-query the same unique sender after procfs collection. If the
+        // original bus connection disappeared while its PID was being
+        // inspected, the daemon no longer resolves that sender. This closes
+        // the disconnect/PID-reuse window between the first lookup and the
+        // kernel snapshot; pidfd lifetime pinning remains separate hardening.
+        let confirmed_peer = self
+            .bus_credentials
+            .credentials_for_sender(message_sender)?;
+        if confirmed_peer != bus_peer
+            || process.uid() != bus_peer.user_id
             || process.process_start_time() == 0
         {
             return Err(IdentityResolutionError::ProcessExited);
