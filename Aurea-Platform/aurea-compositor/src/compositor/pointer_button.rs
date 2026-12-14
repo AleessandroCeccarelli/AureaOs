@@ -682,6 +682,15 @@ impl AureaCompositor {
                             }
                             let x = (px - left as f32) * 960.0 / width as f32;
                             let y = (py - top as f32) * 600.0 / height as f32;
+                            let mut visible_device_rows = Vec::new();
+                            for (index, peer) in bluetooth.devices.iter().filter(|peer| peer.paired).take(2).enumerate() {
+                                visible_device_rows.push((peer, 256.0 + index as f32 * 34.0));
+                            }
+                            let paired_count = visible_device_rows.len();
+                            let nearby_header_y = if paired_count == 0 { 280.0 } else { 256.0 + paired_count as f32 * 34.0 };
+                            for (index, peer) in bluetooth.devices.iter().filter(|peer| !peer.paired).take(2).enumerate() {
+                                visible_device_rows.push((peer, nearby_header_y + 22.0 + index as f32 * 34.0));
+                            }
                             let action = if (124.0..=150.0).contains(&y) && (800.0..=910.0).contains(&x) {
                                 bluetooth.adapters.first().map(|adapter| {
                                     aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetAdapterPowered {
@@ -723,35 +732,32 @@ impl AureaCompositor {
                                         _ => None,
                                     }
                                 })
-                            } else if (256.0..=426.0).contains(&y) && (735.0..=825.0).contains(&x) {
-                                let row = ((y - 256.0) / 34.0).floor() as usize;
-                                bluetooth.devices.get(row).map(|peer| {
-                                    if peer.connected {
-                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::DisconnectDevice { device_id: peer.id.clone() }
-                                    } else if peer.paired {
-                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::ConnectDevice { device_id: peer.id.clone() }
-                                    } else {
-                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::PairDevice { device_id: peer.id.clone() }
-                                    }
+                            } else if let Some((peer, _)) = visible_device_rows.iter().find(|(_, baseline)| {
+                                (baseline - 13.0..=baseline + 8.0).contains(&y) && (735.0..=825.0).contains(&x)
+                            }) {
+                                Some(if peer.connected {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::DisconnectDevice { device_id: peer.id.clone() }
+                                } else if peer.paired {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::ConnectDevice { device_id: peer.id.clone() }
+                                } else {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::PairDevice { device_id: peer.id.clone() }
                                 })
-                            } else if (236.0..=440.0).contains(&y) && (830.0..=870.0).contains(&x) {
-                                let row = ((y - 236.0) / 34.0).floor() as usize;
-                                bluetooth.devices.get(row).filter(|peer| peer.paired).map(|peer| {
-                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetDeviceTrusted {
+                            } else if let Some((peer, _)) = visible_device_rows.iter().find(|(peer, baseline)| {
+                                peer.paired && (baseline - 13.0..=baseline + 8.0).contains(&y) && (830.0..=870.0).contains(&x)
+                            }) {
+                                Some(aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetDeviceTrusted {
+                                    device_id: peer.id.clone(),
+                                    trusted: !peer.trusted,
+                                })
+                            } else if let Some((peer, _)) = visible_device_rows.iter().find(|(peer, baseline)| {
+                                peer.paired && (baseline - 13.0..=baseline + 8.0).contains(&y) && (875.0..=915.0).contains(&x)
+                            }) {
+                                let adapter_path = peer.id.rsplit_once('/').map(|(parent, _)| parent)?;
+                                bluetooth.adapters.iter().find(|adapter| adapter.id == adapter_path).map(|adapter| {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::RemoveDevice {
+                                        adapter_id: adapter.id.clone(),
                                         device_id: peer.id.clone(),
-                                        trusted: !peer.trusted,
                                     }
-                                })
-                            } else if (236.0..=440.0).contains(&y) && (875.0..=915.0).contains(&x) {
-                                let row = ((y - 236.0) / 34.0).floor() as usize;
-                                bluetooth.devices.get(row).filter(|peer| peer.paired).and_then(|peer| {
-                                    let adapter_path = peer.id.rsplit_once('/').map(|(parent, _)| parent)?;
-                                    bluetooth.adapters.iter().find(|adapter| adapter.id == adapter_path).map(|adapter| {
-                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::RemoveDevice {
-                                            adapter_id: adapter.id.clone(),
-                                            device_id: peer.id.clone(),
-                                        }
-                                    })
                                 })
                             } else { None };
                             action
