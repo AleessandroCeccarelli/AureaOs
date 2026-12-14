@@ -10,7 +10,7 @@
 //! accepted from the wire. The server derives identity from SO_PEERCRED.
 
 pub const CLIPBOARD_PROTOCOL_VERSION: u8 = 1;
-pub const CLIPBOARD_HEADER_BYTES: usize = 8;
+pub const CLIPBOARD_HEADER_BYTES: usize = 10;
 pub const CLIPBOARD_MAX_CONTROL_BYTES: usize = 4 * 1024;
 pub const CLIPBOARD_MAX_FRAME_BYTES: usize =
     aurea_desktop_api::clipboard::MAX_CLIPBOARD_CHUNK_BYTES + CLIPBOARD_MAX_CONTROL_BYTES;
@@ -88,14 +88,14 @@ pub fn encode_header(
     operation: ClipboardOperation,
     payload_len: usize,
 ) -> Result<[u8; CLIPBOARD_HEADER_BYTES], ClipboardProtocolError> {
-    if payload_len > CLIPBOARD_MAX_FRAME_BYTES || payload_len > u16::MAX as usize {
+    if payload_len > CLIPBOARD_MAX_FRAME_BYTES || payload_len > u32::MAX as usize {
         return Err(ClipboardProtocolError::PayloadTooLarge);
     }
     let mut header = [0_u8; CLIPBOARD_HEADER_BYTES];
     header[..4].copy_from_slice(CLIPBOARD_MAGIC);
     header[4] = CLIPBOARD_PROTOCOL_VERSION;
     header[5] = operation as u8;
-    header[6..8].copy_from_slice(&(payload_len as u16).to_be_bytes());
+    header[6..10].copy_from_slice(&(payload_len as u32).to_be_bytes());
     Ok(header)
 }
 
@@ -133,7 +133,7 @@ mod tests {
     #[test]
     fn rejects_oversized_frames_before_payload_allocation() {
         let mut header = encode_header(ClipboardOperation::Current, 0).unwrap();
-        header[6..8].copy_from_slice(&u16::MAX.to_be_bytes());
+        header[6..10].copy_from_slice(&u32::MAX.to_be_bytes());
         assert_eq!(decode_header(&header), Err(ClipboardProtocolError::PayloadTooLarge));
     }
 
