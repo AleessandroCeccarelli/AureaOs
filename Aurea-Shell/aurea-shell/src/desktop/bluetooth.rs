@@ -147,6 +147,7 @@ mod tests {
             paired: false,
             connected: false,
             trusted: false,
+            service_uuids: Vec::new(),
         }
     }
 
