@@ -14,3 +14,4 @@ license = "GPL-3.0-or-later"
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
 aurea-storage = { path = "../aurea-storage" }
+nix = { version = "=0.32.0", default-features = false, features = ["socket"] }
