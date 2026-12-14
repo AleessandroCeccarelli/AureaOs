@@ -782,6 +782,45 @@ fn malformed_mime_identifiers_are_rejected_before_publication() {
 }
 
 #[test]
+fn live_copy_and_paste_survive_history_storage_failure() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+
+    // The receiver is intentionally dropped: the asynchronous history store
+    // will fail its insert, but this must not affect the live selection.
+    let (inserted, receiver) = mpsc::channel();
+    drop(receiver);
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    service.configure_history(enabled_history_policy(), store).unwrap();
+
+    let payload = b"live clipboard remains available";
+    let offer_id = service
+        .write(
+            offer(),
+            Arc::new(BytesSource(payload.to_vec())),
+        )
+        .expect("history failure must not reject a successful live copy");
+
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+    let stream = service
+        .read(offer_id, &mime)
+        .expect("current selection must remain readable after history failure");
+    let mut pasted = Vec::new();
+    loop {
+        match stream.recv_timeout(Duration::from_secs(2)).unwrap() {
+            ClipboardTransferEvent::Chunk(chunk) => pasted.extend_from_slice(&chunk),
+            ClipboardTransferEvent::Finished => break,
+            ClipboardTransferEvent::Failed(error) => panic!("live paste failed: {error:?}"),
+        }
+    }
+    assert_eq!(pasted, payload);
+    assert_eq!(service.snapshot().offer.unwrap().id(), offer_id);
+}
+
+#[test]
 fn oversized_history_candidate_is_dropped_without_truncating_or_storing() {
     let service = ClipboardService::new();
     service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
