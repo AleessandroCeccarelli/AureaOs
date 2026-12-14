@@ -23,8 +23,8 @@ use super::application_manifest::parse_application_install_manifest;
 const ARCHIVE_ID: &str = "aurea-application-registry";
 const ARCHIVE_SCHEMA: u32 = 1;
 const KEY_PREFIX: &[u8] = b"application-v1/";
-const MAX_RECORD_BYTES: u64 = 96 * 1024;
-const MAX_ARCHIVE_BYTES: u64 = 32 * 1024 * 1024;
+const MAX_RECORD_BYTES: u64 = 256 * 1024;
+const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_APPLICATIONS: u32 = 4096;
 const SCAN_LIMIT: u32 = MAX_APPLICATIONS + 1;
 
@@ -146,11 +146,14 @@ impl ApplicationRegistryStore {
         }
         let mut applications = records
             .iter()
-            .map(|record| {
+            .map(|stored| {
                 let decoded: ApplicationRegistryRecord =
-                    serde_json::from_slice(record.value.as_bytes())
+                    serde_json::from_slice(stored.value.as_bytes())
                         .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
                 validate_record(&decoded)?;
+                if registry_key(&decoded.application_id)?.as_bytes() != stored.key.as_bytes() {
+                    return Err(ApplicationRegistryError::InvalidRecord);
+                }
                 Ok(decoded)
             })
             .collect::<Result<Vec<_>, ApplicationRegistryError>>()?;
