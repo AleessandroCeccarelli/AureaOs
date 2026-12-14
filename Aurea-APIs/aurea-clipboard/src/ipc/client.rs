@@ -16,8 +16,9 @@ use std::{
 };
 
 use aurea_desktop_api::clipboard::{
-    ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType,
-    ClipboardWriteOffer, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery,
+    ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardWriteOffer,
+    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 
 use super::{
@@ -60,8 +61,31 @@ impl ClipboardIpcClient {
         Ok(Self { stream })
     }
 
-    pub fn current_metadata(&mut self) -> Result<Vec<u8>, ClipboardIpcClientError> {
-        self.request(ClipboardIpcRequest::Current)
+    pub fn current(&mut self) -> Result<Option<ClipboardOffer>, ClipboardIpcClientError> {
+        let bytes = self.request(ClipboardIpcRequest::Current)?;
+        let mut cursor = ResponseCursor::new(&bytes);
+        match cursor.read_u8()? {
+            0 => {
+                cursor.finish()?;
+                Ok(None)
+            }
+            1 => {
+                let id = ClipboardOfferId::from_provider(cursor.read_u64()?);
+                let count = cursor.read_u8()? as usize;
+                if count == 0 || count > aurea_desktop_api::clipboard::MAX_CLIPBOARD_MIME_TYPES {
+                    return Err(ClipboardIpcClientError::InvalidResponse);
+                }
+                let mut mime_types = Vec::with_capacity(count);
+                for _ in 0..count {
+                    mime_types.push(cursor.read_mime()?);
+                }
+                cursor.finish()?;
+                ClipboardOffer::new(id, mime_types)
+                    .map(Some)
+                    .map_err(|_| ClipboardIpcClientError::InvalidResponse)
+            }
+            _ => Err(ClipboardIpcClientError::InvalidResponse),
+        }
     }
 
     pub fn begin_write(
@@ -115,8 +139,38 @@ impl ClipboardIpcClient {
     pub fn list_history(
         &mut self,
         query: ClipboardHistoryQuery,
-    ) -> Result<Vec<u8>, ClipboardIpcClientError> {
-        self.request(ClipboardIpcRequest::ListHistory { query })
+    ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardIpcClientError> {
+        let bytes = self.request(ClipboardIpcRequest::ListHistory { query })?;
+        let mut cursor = ResponseCursor::new(&bytes);
+        let count = cursor.read_u16()? as usize;
+        let mut entries = Vec::with_capacity(count);
+        for _ in 0..count {
+            let id = ClipboardHistoryEntryId::from_service(cursor.read_u64()?);
+            let created_at_unix_millis = cursor.read_u64()?;
+            let content_bytes = cursor.read_u64()?;
+            let mime_count = cursor.read_u8()? as usize;
+            if mime_count == 0 || mime_count > aurea_desktop_api::clipboard::MAX_CLIPBOARD_MIME_TYPES {
+                return Err(ClipboardIpcClientError::InvalidResponse);
+            }
+            let mut mime_types = Vec::with_capacity(mime_count);
+            for _ in 0..mime_count {
+                mime_types.push(cursor.read_mime()?);
+            }
+            let text_preview = match cursor.read_u8()? {
+                0 => None,
+                1 => Some(cursor.read_string()?),
+                _ => return Err(ClipboardIpcClientError::InvalidResponse),
+            };
+            entries.push(ClipboardHistoryEntry {
+                id,
+                created_at_unix_millis,
+                mime_types,
+                content_bytes,
+                text_preview,
+            });
+        }
+        cursor.finish()?;
+        Ok(entries)
     }
 
     pub fn clear_history(&mut self) -> Result<(), ClipboardIpcClientError> {
@@ -223,5 +277,57 @@ impl ClipboardIpcClient {
         let mut payload = vec![0_u8; length];
         self.stream.read_exact(&mut payload)?;
         Ok((status, payload))
+    }
+}
+
+
+struct ResponseCursor<'a> {
+    bytes: &'a [u8],
+    offset: usize,
+}
+
+impl<'a> ResponseCursor<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, offset: 0 }
+    }
+
+    fn take(&mut self, length: usize) -> Result<&'a [u8], ClipboardIpcClientError> {
+        let end = self.offset.checked_add(length)
+            .filter(|end| *end <= self.bytes.len())
+            .ok_or(ClipboardIpcClientError::InvalidResponse)?;
+        let value = &self.bytes[self.offset..end];
+        self.offset = end;
+        Ok(value)
+    }
+
+    fn read_u8(&mut self) -> Result<u8, ClipboardIpcClientError> {
+        Ok(self.take(1)?[0])
+    }
+
+    fn read_u16(&mut self) -> Result<u16, ClipboardIpcClientError> {
+        Ok(u16::from_be_bytes(self.take(2)?.try_into().unwrap()))
+    }
+
+    fn read_u64(&mut self) -> Result<u64, ClipboardIpcClientError> {
+        Ok(u64::from_be_bytes(self.take(8)?.try_into().unwrap()))
+    }
+
+    fn read_string(&mut self) -> Result<String, ClipboardIpcClientError> {
+        let length = self.read_u16()? as usize;
+        String::from_utf8(self.take(length)?.to_vec())
+            .map_err(|_| ClipboardIpcClientError::InvalidResponse)
+    }
+
+    fn read_mime(&mut self) -> Result<ClipboardMimeType, ClipboardIpcClientError> {
+        ClipboardMimeType::new(self.read_string()?)
+            .map_err(|_| ClipboardIpcClientError::InvalidResponse)
+    }
+
+    fn finish(self) -> Result<(), ClipboardIpcClientError> {
+        if self.offset == self.bytes.len() {
+            Ok(())
+        } else {
+            Err(ClipboardIpcClientError::InvalidResponse)
+        }
     }
 }
