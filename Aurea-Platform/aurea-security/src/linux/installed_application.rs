@@ -10,6 +10,7 @@
 use std::{
     fs,
     fs::File,
+    os::fd::OwnedFd,
     io::{self, Read},
     path::PathBuf,
 };
@@ -20,6 +21,7 @@ use aurea_desktop_api::application::{
 };
 
 use super::{LinuxProcessIdentityResolver, SystemdCgroupUnitResolver, VerifiedSystemdUnit};
+use super::process_identity::ensure_pidfd_alive;
 
 const PROCFS_ROOT: &str = "/proc";
 const MAX_EXECUTABLE_PATH_BYTES: usize = 4096;
@@ -39,6 +41,12 @@ pub struct LinuxProcessApplicationEvidence {
     pub group_id: u32,
     pub process_start_time: u64,
     pub executable: PathBuf,
+    /// Device and inode of the executable opened through /proc/PID/exe.
+    /// These identify the actual executable object, not just its pathname.
+    pub executable_device: u64,
+    pub executable_inode: u64,
+    pub executable_mode: u32,
+    pub executable_size: u64,
     /// Raw, bounded /proc/PID/cgroup contents, retained for authoritative
     /// systemd-scope/Flatpak attribution by the catalog adapter.
     pub cgroup_membership: String,
@@ -127,6 +135,24 @@ impl LinuxInstalledUnixApplicationResolver {
         {
             return Err(IdentityResolutionError::ApplicationNotInstalled);
         }
+        // Open the kernel-provided exe magic link and capture identity from the
+        // resulting descriptor. The catalog must match this device/inode to
+        // the exact package-owned executable declaration; path text is not proof.
+        let executable_file = File::open(process_dir.join("exe"))
+            .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
+        let executable_metadata = executable_file
+            .metadata()
+            .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
+        if !executable_metadata.is_file() || executable_metadata.mode() & 0o111 == 0 {
+            return Err(IdentityResolutionError::ApplicationNotInstalled);
+        }
+        let executable_device = executable_metadata.dev();
+        let executable_inode = executable_metadata.ino();
+        let executable_mode = executable_metadata.mode();
+        let executable_size = executable_metadata.len();
+        if executable_inode == 0 {
+            return Err(IdentityResolutionError::ApplicationNotInstalled);
+        }
 
         let mut cgroup_membership = String::new();
         File::open(process_dir.join("cgroup"))
@@ -180,6 +206,10 @@ impl LinuxInstalledUnixApplicationResolver {
             group_id: credentials.group_id,
             process_start_time: credentials.process_start_time,
             executable,
+            executable_device,
+            executable_inode,
+            executable_mode,
+            executable_size,
             cgroup_membership,
             mountinfo,
             systemd_unit_candidates,
@@ -354,7 +384,18 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
             return Err(IdentityResolutionError::SessionUnavailable);
         }
 
-        self.verify_peer(credentials)?;
+        let (pinned_identity, process_handle) = self
+            .processes
+            .resolve_pinned(credentials.process_id)
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        if pinned_identity.process_start_time() != credentials.process_start_time
+            || pinned_identity.uid() != credentials.user_id
+            || pinned_identity.gid() != credentials.group_id
+        {
+            return Err(IdentityResolutionError::ProcessExited);
+        }
+        ensure_pidfd_alive(&process_handle)
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
         let evidence = self.collect_evidence(credentials)?;
         let verified_systemd_units = match &self.systemd {
             Some(resolver) => resolver
@@ -366,7 +407,8 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
             .catalog
             .resolve_process(&evidence, session_id, &verified_systemd_units)
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
-        self.verify_peer(credentials)?;
+        ensure_pidfd_alive(&process_handle)
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
 
         // Ensure the executable and namespace/cgroup evidence did not change
         // while the trusted catalog was being consulted.
@@ -374,6 +416,8 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
         if evidence != final_evidence {
             return Err(IdentityResolutionError::ProcessExited);
         }
+        ensure_pidfd_alive(&process_handle)
+            .map_err(|_| IdentityResolutionError::ProcessExited)?;
 
         match matches.len() {
             0 => Err(IdentityResolutionError::ApplicationNotInstalled),
