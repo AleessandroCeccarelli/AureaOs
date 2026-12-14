@@ -380,6 +380,58 @@ mod tests {
     }
 
     #[test]
+    fn secure_input_controller_snapshot_never_contains_entered_secret() {
+        let controller = SecretInputController::default();
+        let request = SecretRequestPresentation {
+            id: SecretRequestId::new("bluetooth:42").unwrap(),
+            purpose: SecretPurpose::BluetoothPasskey,
+            title: "Enter passkey".to_owned(),
+            message: None,
+            service_label: "Bluetooth".to_owned(),
+            input_kind: SecretInputKind::NumericCode { digits: 6 },
+            allow_reveal: false,
+        };
+        controller.set_request(request).unwrap();
+        for character in "012345".chars() {
+            assert!(controller.push_character(character));
+        }
+        let snapshot = controller.snapshot().unwrap();
+        assert_eq!(snapshot.entered_bytes, 6);
+        assert!(!format!("{snapshot:?}").contains("012345"));
+        assert!(controller.submit().is_ok());
+        let (_, response) = controller.take_response().unwrap();
+        let SecretRequestResponse::Submitted(secret) = response else {
+            panic!("expected submitted secret");
+        };
+        assert_eq!(secret.numeric_value(), Some(12345));
+        assert!(controller.take_response().is_none());
+    }
+
+    #[test]
+    fn secure_input_controller_rejects_non_numeric_passkey_characters() {
+        let controller = SecretInputController::default();
+        controller.set_request(SecretRequestPresentation {
+            id: SecretRequestId::new("bluetooth:43").unwrap(),
+            purpose: SecretPurpose::BluetoothPasskey,
+            title: "Enter passkey".to_owned(),
+            message: None,
+            service_label: "Bluetooth".to_owned(),
+            input_kind: SecretInputKind::NumericCode { digits: 6 },
+            allow_reveal: false,
+        }).unwrap();
+        assert!(!controller.push_character('x'));
+        assert!(controller.push_character('1'));
+        assert!(controller.backspace());
+        assert_eq!(controller.snapshot().unwrap().entered_bytes, 0);
+        controller.cancel();
+        assert!(matches!(
+            controller.take_response().unwrap().1,
+            SecretRequestResponse::Cancelled
+        ));
+        assert!(!controller.is_active());
+    }
+
+    #[test]
     fn bluetooth_secret_request_metadata_is_validated() {
         let request = SecretRequestPresentation {
             id: SecretRequestId::new("bluetooth-pairing-1").expect("request id"),
