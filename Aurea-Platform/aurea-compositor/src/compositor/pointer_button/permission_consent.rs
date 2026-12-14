@@ -42,7 +42,11 @@ impl AureaCompositor {
                 let y = (location.y - origin.y as f64) as f32 - top;
                 let inside = x >= 0.0 && x < panel_width && y >= 0.0 && y < panel_height;
                 if !inside {
-                    return Some(None);
+                    return Some(request.as_ref().map(|request| {
+                        DesktopInteraction::DenyApplicationPermission {
+                            request_id: request.request_id,
+                        }
+                    }));
                 }
                 if button != BTN_LEFT {
                     return Some(None);
@@ -67,16 +71,6 @@ impl AureaCompositor {
         if let Some(Some(interaction)) = control {
             if let Err(error) = self.desktop_interactions.send(interaction) {
                 tracing::debug!("Shell permission-consent receiver is unavailable: {error}");
-            }
-        } else if control.is_none() {
-            // A click outside the active output's consent surface is a denial,
-            // never an implicit approval.
-            if let Some(request) = request {
-                let _ = self.desktop_interactions.send(
-                    DesktopInteraction::DenyApplicationPermission {
-                        request_id: request.request_id,
-                    },
-                );
             }
         }
 
