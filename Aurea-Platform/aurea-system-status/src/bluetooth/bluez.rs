@@ -132,6 +132,11 @@ impl BluetoothController {
         device_proxy(device_path)?.call::<_, _, ()>("Pair", &())
     }
 
+    /// Changes BlueZ trust independently from pairing and connection.
+    pub fn set_device_trusted(&self, device_path: &str, trusted: bool) -> zbus::Result<()> {
+        device_proxy(device_path)?.set_property("Trusted", trusted)
+    }
+
     /// Connects a known BlueZ device object.
     pub fn connect_device(&self, device_path: &str) -> zbus::Result<()> {
         device_proxy(device_path)?.call::<_, _, ()>("Connect", &())
@@ -168,6 +173,7 @@ pub enum BluetoothCommand {
     StartDiscovery { adapter_path: String },
     StopDiscovery { adapter_path: String },
     PairDevice { device_path: String },
+    SetDeviceTrusted { device_path: String, trusted: bool },
     ConnectDevice { device_path: String },
     DisconnectDevice { device_path: String },
     RemoveDevice { adapter_path: String, device_path: String },
@@ -180,6 +186,7 @@ pub enum BluetoothCommandKind {
     StartDiscovery,
     StopDiscovery,
     PairDevice,
+    SetDeviceTrusted,
     ConnectDevice,
     DisconnectDevice,
     RemoveDevice,
@@ -192,6 +199,7 @@ impl BluetoothCommand {
             Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
             Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
             Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,
+            Self::SetDeviceTrusted { .. } => BluetoothCommandKind::SetDeviceTrusted,
             Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
             Self::DisconnectDevice { .. } => BluetoothCommandKind::DisconnectDevice,
             Self::RemoveDevice { .. } => BluetoothCommandKind::RemoveDevice,
@@ -235,6 +243,8 @@ impl BluetoothCommandService {
                             controller.stop_discovery(&adapter_path),
                         BluetoothCommand::PairDevice { device_path } =>
                             controller.pair_device(&device_path),
+                        BluetoothCommand::SetDeviceTrusted { device_path, trusted } =>
+                            controller.set_device_trusted(&device_path, trusted),
                         BluetoothCommand::ConnectDevice { device_path } =>
                             controller.connect_device(&device_path),
                         BluetoothCommand::DisconnectDevice { device_path } =>
