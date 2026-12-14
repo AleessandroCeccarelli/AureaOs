@@ -8,10 +8,10 @@
 use super::{
     ClipboardClientId, ClipboardClientEvent, ClipboardContentClassification, ClipboardError,
     ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardReadStream,
-    ClipboardSelectionEvent, ClipboardSnapshot, ClipboardTransferSender, MAX_CLIPBOARD_MIME_TYPES,
+    ClipboardSelectionEvent, ClipboardSnapshot, ClipboardTransferSender,
 };
 use super::types::validate_mime_types;
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{self, Receiver};
 
 pub trait ClipboardProvider: Send + Sync {
     /// Subscribes to coalesced selection changes. The default implementation
