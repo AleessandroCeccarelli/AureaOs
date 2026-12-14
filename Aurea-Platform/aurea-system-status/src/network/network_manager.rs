@@ -249,19 +249,31 @@ fn read_ethernet_status(
         let speed_mbps: u32 = wired.get_property("Speed")?;
         // NetworkManager reports negotiated Ethernet speed in Mbit/s.
         // Preserve unknown/unsupported speeds rather than inventing a tier.
-        let speed = ethernet_speed(speed_mbps);\n        return Ok(DockNetworkState::Ethernet { speed });\n    }\n    Ok(DockNetworkState::EthernetDisconnected)\n}\n\nfn ethernet_speed(speed_mbps: u32) -> Option<DockEthernetSpeed> {\n    match speed_mbps {
-            10 => Some(DockEthernetSpeed::Mbps10),
-            100 => Some(DockEthernetSpeed::Mbps100),
-            1000 => Some(DockEthernetSpeed::Mbps1000),
-            2500 => Some(DockEthernetSpeed::Gbps2_5),
-            10000 => Some(DockEthernetSpeed::Gbps10),
-            _ => None,
-        };
-        return Ok(DockNetworkState::Ethernet { speed });
+        return Ok(DockNetworkState::Ethernet {
+            speed: ethernet_speed(speed_mbps),
+        });
     }
     Ok(DockNetworkState::EthernetDisconnected)
 }
 
+fn ethernet_speed(speed_mbps: u32) -> Option<DockEthernetSpeed> {
+    match speed_mbps {
+        10 => Some(DockEthernetSpeed::Mbps10),
+        100 => Some(DockEthernetSpeed::Mbps100),
+        1000 => Some(DockEthernetSpeed::Mbps1000),
+        2500 => Some(DockEthernetSpeed::Gbps2_5),
+        10000 => Some(DockEthernetSpeed::Gbps10),
+        _ => None,
+    }
+}
+
+fn is_connected_local_or_better(state: u32) -> bool {
+    state >= NM_STATE_CONNECTED_LOCAL
+}
+
+fn normalize_wireless_strength(strength: u8) -> u8 {
+    strength.min(100)
+}
 
 #[cfg(test)]
 mod tests {
