@@ -127,6 +127,11 @@ impl BluetoothController {
         adapter_proxy(adapter_path)?.call::<_, _, ()>("StopDiscovery", &())
     }
 
+    /// Starts explicit BlueZ pairing. Agent1 handles all user confirmation.
+    pub fn pair_device(&self, device_path: &str) -> zbus::Result<()> {
+        device_proxy(device_path)?.call::<_, _, ()>("Pair", &())
+    }
+
     /// Connects a known BlueZ device object.
     pub fn connect_device(&self, device_path: &str) -> zbus::Result<()> {
         device_proxy(device_path)?.call::<_, _, ()>("Connect", &())
@@ -162,7 +167,7 @@ pub enum BluetoothCommand {
     SetPowered { adapter_path: String, powered: bool },
     StartDiscovery { adapter_path: String },
     StopDiscovery { adapter_path: String },
-    ConnectDevice { device_path: String },
+    PairDevice { device_path: String },\n    ConnectDevice { device_path: String },
     DisconnectDevice { device_path: String },
     RemoveDevice { adapter_path: String, device_path: String },
 }
@@ -184,7 +189,7 @@ impl BluetoothCommand {
             Self::SetPowered { .. } => BluetoothCommandKind::SetPowered,
             Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
             Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
-            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
+            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,\n            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
             Self::DisconnectDevice { .. } => BluetoothCommandKind::DisconnectDevice,
             Self::RemoveDevice { .. } => BluetoothCommandKind::RemoveDevice,
         }
