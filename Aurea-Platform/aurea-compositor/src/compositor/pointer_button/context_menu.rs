@@ -8,7 +8,7 @@
 use super::*;
 
 impl AureaCompositor {
-    pub(super) fn context_menu_layout(
+    pub(crate) fn context_menu_layout(
         &self,
         anchor: DesktopPosition,
     ) -> Option<DesktopContextMenuLayout> {
