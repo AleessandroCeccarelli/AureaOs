@@ -24,6 +24,7 @@ pub enum DbusPermissionGateError {
     Identity(IdentityResolutionError),
     CapabilityNotDeclared,
     GrantMissing,
+    RequestDenied,
     BrokerUnavailable,
 }
 
@@ -115,10 +116,36 @@ fn map_broker_error(error: PermissionBrokerError) -> DbusPermissionGateError {
         PermissionBrokerError::IdentityUnavailable => DbusPermissionGateError::Identity(
             IdentityResolutionError::ApplicationNotInstalled,
         ),
-        PermissionBrokerError::PermissionDenied => DbusPermissionGateError::GrantMissing,
+        PermissionBrokerError::PermissionDenied => DbusPermissionGateError::RequestDenied,
         PermissionBrokerError::InvalidRequest
         | PermissionBrokerError::PolicyUnavailable
         | PermissionBrokerError::StorageUnavailable
         | PermissionBrokerError::GrantNotFound => DbusPermissionGateError::BrokerUnavailable,
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn broker_denial_is_not_reported_as_missing_grant() {
+        assert_eq!(
+            map_broker_error(PermissionBrokerError::PermissionDenied),
+            DbusPermissionGateError::RequestDenied
+        );
+    }
+
+    #[test]
+    fn storage_and_policy_failures_remain_unavailable() {
+        assert_eq!(
+            map_broker_error(PermissionBrokerError::StorageUnavailable),
+            DbusPermissionGateError::BrokerUnavailable
+        );
+        assert_eq!(
+            map_broker_error(PermissionBrokerError::PolicyUnavailable),
+            DbusPermissionGateError::BrokerUnavailable
+        );
     }
 }
