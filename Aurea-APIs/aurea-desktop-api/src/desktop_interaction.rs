@@ -58,6 +58,7 @@ pub struct BluetoothDevicePresentation {
     pub paired: bool,
     pub connected: bool,
     pub trusted: bool,
+    pub service_uuids: Vec<String>,
 }
 
 /// Pairing prompt data safe to render. User-entered secrets are never included.
