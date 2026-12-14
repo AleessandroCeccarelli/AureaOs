@@ -957,6 +957,22 @@ fn bluetooth_service_label(uuid: &str) -> &'static str {
 }
 
 /// Dedicated high-resolution canvas for the unified System Settings surface.
+/// Draws an AureaOS semantic toggle using the active Settings palette.
+fn draw_bluetooth_toggle(
+    pixels: &mut [u8],
+    x: usize,
+    y: usize,
+    enabled: bool,
+    accent: [u8; 4],
+    border: [u8; 4],
+    thumb: [u8; 4],
+) {
+    let track = if enabled { accent } else { border };
+    fill_rounded_panel_rect(pixels, x, y, x + 44, y + 20, 10, track);
+    let thumb_x = if enabled { x + 26 } else { x + 4 };
+    fill_rounded_panel_rect(pixels, thumb_x, y + 3, thumb_x + 14, y + 17, 7, thumb);
+}
+
 fn system_settings_snapshot(
     theme: DesktopTheme,
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
@@ -1008,10 +1024,12 @@ fn system_settings_snapshot(
         if let Some(adapter) = bluetooth.adapters.first() {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Bluetooth", 326, 112, 12.0, primary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "On" } else { "Off" }, 340, 140, 9.0, secondary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "Turn off" } else { "Turn on" }, 812, 140, 9.0, accent)?;
+            // Native AureaOS switches: semantic accent track when enabled,
+            // neutral track when disabled, and a high-contrast thumb.
+            draw_bluetooth_toggle(&mut pixels, 864, 131, adapter.powered, accent, border, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Visibility", 326, 170, 10.0, primary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discoverable { "Visible to nearby devices" } else { "Hidden" }, 440, 170, 9.0, secondary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discoverable { "Hide" } else { "Make visible" }, 812, 170, 9.0, accent)?;
+            draw_bluetooth_toggle(&mut pixels, 864, 161, adapter.discoverable, accent, border, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Find devices", 326, 204, 10.0, primary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discovering { "Stop searching" } else { "Search for devices" }, 812, 204, 9.0, accent)?;
         } else {
