@@ -142,6 +142,7 @@ impl SmithayDrmOutput {
             0
         };
         let panel_revision = base_panel_revision
+            ^ bluetooth_revision.rotate_left(11)
             ^ snap_selection_revision
             ^ (locale_revision << 32)
             ^ emoji_query_revision
