@@ -241,6 +241,7 @@ dependencies = [
  "aurea-capture",
  "serde",
  "unicode-segmentation",
+ "zeroize",
 ]
 
 [[package]]
@@ -304,6 +305,7 @@ dependencies = [
  "ctrlc",
  "wayland-client",
  "wayland-protocols-misc",
+ "zeroize",
 ]
 
 [[package]]
