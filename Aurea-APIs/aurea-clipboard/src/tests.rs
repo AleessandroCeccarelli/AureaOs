@@ -497,6 +497,10 @@ struct RecordingHistoryStore {
 }
 
 impl ClipboardHistoryStore for RecordingHistoryStore {
+    fn persistence_mode(&self) -> HistoryPersistenceMode {
+        HistoryPersistenceMode::SessionOnly
+    }
+
     fn recover(&self) -> Result<HistoryRecovery, ClipboardError> {
         Ok(HistoryRecovery::default())
     }
