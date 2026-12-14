@@ -73,18 +73,38 @@ impl ShellRuntime {
             let settings_section = self.desktop.settings.category().api_section();
             interactions.set_settings_section(settings_section);
             let active_panel = if !self.pending_permission_consents.is_empty() {
-                Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ApplicationPermissionConsent)
+                Some(
+                    aurea_desktop_api::desktop_interaction::DesktopPanelKind::ApplicationPermissionConsent,
+                )
             } else {
                 self.desktop.panels.active().map(|panel| match panel {
-                DesktopPanel::Overview => aurea_desktop_api::desktop_interaction::DesktopPanelKind::Overview,
-                DesktopPanel::AppExpose => aurea_desktop_api::desktop_interaction::DesktopPanelKind::AppExpose,
-                DesktopPanel::SnapLayouts => aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts,
-                DesktopPanel::ContextMenu => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ContextMenu,
-                DesktopPanel::SystemSettings => aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings,
-                DesktopPanel::PowerConfirmation => aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation,
-                DesktopPanel::EmojiPicker => aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker,
-                DesktopPanel::ClipboardHistory => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory,
-                DesktopPanel::ClipboardHistoryClearConfirmation => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation,
+                    DesktopPanel::Overview => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::Overview
+                    }
+                    DesktopPanel::AppExpose => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::AppExpose
+                    }
+                    DesktopPanel::SnapLayouts => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts
+                    }
+                    DesktopPanel::ContextMenu => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::ContextMenu
+                    }
+                    DesktopPanel::SystemSettings => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings
+                    }
+                    DesktopPanel::PowerConfirmation => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation
+                    }
+                    DesktopPanel::EmojiPicker => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker
+                    }
+                    DesktopPanel::ClipboardHistory => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory
+                    }
+                    DesktopPanel::ClipboardHistoryClearConfirmation => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation
+                    }
                 })
             };
             interactions.set_active_panel(active_panel);
