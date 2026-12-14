@@ -201,3 +201,12 @@ attestation and privileged ledger writing remain outside this reader.
 The Linux process identity resolver now opens a pidfd for the target PID before reading `/proc/<pid>/stat` and `status`. It checks the pinned process handle before and after the bounded `stat/status/stat` snapshot. If that exact process exits while metadata is collected, resolution fails closed even if the numeric PID is reused. PID zero and values outside the Linux PID range are rejected before the syscall.
 
 This reduces PID-reuse ambiguity during process identity collection. It does not authenticate the process executable, establish package ownership, or replace descriptor-based executable/manifest verification. The pidfd is a lifetime pin and liveness signal, not a package-trust proof. Regression tests cover resolving the current process, checking a live pidfd and rejecting PID zero.
+
+
+## 14. Pinned process and executable object evidence
+
+`LinuxInstalledUnixApplicationResolver` now holds the pidfd returned by the process identity resolver across systemd corroboration and trusted catalog lookup. It checks the pinned process before and after the catalog operation and rejects a process that exits during attribution. This closes the earlier gap where the pidfd was dropped immediately after the initial procfs snapshot.
+
+The resolver also opens `/proc/<pid>/exe` and records device, inode, mode and size from the opened file descriptor. The catalog receives these values alongside the executable path and must bind the exact device/inode to one manifest-declared package executable. The resolver recollects the evidence after catalog lookup and rejects any change, including an exec transition or namespace/cgroup change.
+
+These are kernel-derived file/process identity signals, not package provenance. The native RPM catalog must still verify unique package ownership and approved installation provenance; no production RPM application is authenticated by this change alone.
