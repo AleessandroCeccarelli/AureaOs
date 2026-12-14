@@ -97,6 +97,12 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: NetworkManager status monitor unavailable: {error}");
         }
     }
+    match aurea_system_status::BluetoothServiceMonitor::start() {
+        Ok(monitor) => runtime.attach_bluetooth_monitor(monitor),
+        Err(error) => {
+            eprintln!("AureaOS: BlueZ status monitor unavailable: {error}");
+        }
+    }
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
         Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
