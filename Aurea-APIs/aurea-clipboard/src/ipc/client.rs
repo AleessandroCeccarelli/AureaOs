@@ -92,7 +92,7 @@ impl ClipboardIpcClient {
                 Ok(None)
             }
             1 => {
-                let id = ClipboardOfferId::from_provider(cursor.read_u64()?);
+                let id = ClipboardOfferId::from_provider(cursor.read_nonzero_u64()?);
                 let count = cursor.read_u8()? as usize;
                 if count == 0 || count > aurea_desktop_api::clipboard::MAX_CLIPBOARD_MIME_TYPES {
                     return Err(ClipboardIpcClientError::InvalidResponse);
@@ -146,6 +146,7 @@ impl ClipboardIpcClient {
             .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         let offer_id = u64::from_be_bytes(bytes);
         if offer_id == 0 {
+            let _ = self.stream.shutdown(Shutdown::Both);
             return Err(ClipboardIpcClientError::InvalidResponse);
         }
         Ok(offer_id)
@@ -165,7 +166,7 @@ impl ClipboardIpcClient {
         let count = cursor.read_u16()? as usize;
         let mut entries = Vec::with_capacity(count);
         for _ in 0..count {
-            let id = ClipboardHistoryEntryId::from_service(cursor.read_u64()?);
+            let id = ClipboardHistoryEntryId::from_service(cursor.read_nonzero_u64()?);
             let created_at_unix_millis = cursor.read_u64()?;
             let content_bytes = cursor.read_u64()?;
             let mime_count = cursor.read_u8()? as usize;
@@ -351,6 +352,14 @@ impl<'a> ResponseCursor<'a> {
         Ok(u64::from_be_bytes(self.take(8)?.try_into().unwrap()))
     }
 
+    fn read_nonzero_u64(&mut self) -> Result<u64, ClipboardIpcClientError> {
+        let value = self.read_u64()?;
+        if value == 0 {
+            return Err(ClipboardIpcClientError::InvalidResponse);
+        }
+        Ok(value)
+    }
+
     fn read_string(&mut self) -> Result<String, ClipboardIpcClientError> {
         let length = self.read_u16()? as usize;
         String::from_utf8(self.take(length)?.to_vec())
@@ -406,6 +415,35 @@ mod tests {
             trailing.finish(),
             Err(ClipboardIpcClientError::InvalidResponse)
         ));
+    }
+
+    #[test]
+    fn response_cursor_rejects_zero_identifiers() {
+        let mut cursor = ResponseCursor::new(&[0; 8]);
+        assert!(matches!(
+            cursor.read_nonzero_u64(),
+            Err(ClipboardIpcClientError::InvalidResponse)
+        ));
+    }
+
+    #[test]
+    fn client_rejects_unknown_and_malformed_response_statuses() {
+        use std::os::unix::net::UnixStream;
+
+        for frame in [
+            vec![9, 0, 0, 0, 0],
+            vec![RESPONSE_STREAM_CHUNK, 0, 0, 0, 0],
+            vec![RESPONSE_STREAM_FINISHED, 0, 0, 0, 1, b'x'],
+            vec![RESPONSE_REJECTED, 0, 0, 0, 1, b'x'],
+        ] {
+            let (mut writer, reader) = UnixStream::pair().unwrap();
+            writer.write_all(&frame).unwrap();
+            let mut client = ClipboardIpcClient { stream: reader };
+            assert!(matches!(
+                client.read_response(),
+                Err(ClipboardIpcClientError::InvalidResponse)
+            ));
+        }
     }
 
     #[test]
