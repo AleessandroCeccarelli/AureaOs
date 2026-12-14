@@ -71,7 +71,8 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | [Power Management Service](POWER-MANAGEMENT-SERVICE.md) | Power-management service API, authorization, policy and Fedora logind adapter status. |
 | [System Time and Time Zones](SYSTEM-TIME-AND-TIMEZONES.md) | Exploratory separation of wall clock, monotonic clock and civil-time responsibilities. |
 | [File Intelligence and Metadata](FILE-INTELLIGENCE-AND-METADATA.md) | Proposed file catalog, metadata, indexing and permission-aware query architecture. |
-| [Aurea Wallet](AUREA-WALLET.md) | Credential and wallet product architecture, threat boundaries and planned secure storage. |
+| [Aurea Wallet](AUREA-WALLET.md) | Credential and wallet product architecture, threat boundaries, Secure Vault and connectivity credential ownership. |
+| [Connectivity and Security](AUREA-CONNECTIVITY-SECURITY-ARCHITECTURE.md) | Wi-Fi, Bluetooth, Proxy and VPN security policies, provider boundaries and Wallet integration. |
 | [Aurea Intelligence](AUREA-INTELLIGENCE-AND-SYSTEM-AI.md) | System AI context, consent, privacy and action authorization boundaries; Roma's sole provider is ChatGPT. |
 | [AureaOS Roma — Aurea AI, Provider Packages and Contact Bus](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md) / [Italiano](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.it.md) | Approved Roma decision: AureaOS-owned capabilities, Aurea AI policy and permissions, detachable provider packages, and a transport-only contact bus. |
 | [Aurea Intelligence Third-Party Developer API](AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md) | Public app integration, AI client/action APIs, capability permissions and EU privacy requirements. |
