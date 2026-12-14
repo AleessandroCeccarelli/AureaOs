@@ -43,9 +43,9 @@ pub struct HistoryRecovery {
     pub discarded_entries: u64,
 }
 
-/// Durable storage boundary. Implementations must provide transactional writes,
-/// bounded reads, per-user isolation and crash-safe recovery. The contract does
-/// not select SQLite or any other persistence technology.
+/// Storage boundary for durable and explicitly session-only implementations.
+/// Durable adapters must provide transactional writes, bounded reads, per-user
+/// isolation and crash-safe recovery. The contract selects no database engine.
 pub trait ClipboardHistoryStore: Send + Sync {
     /// Declares whether this backend is volatile or durable. The engine rejects
     /// a mismatch with the user's persistence preference.
