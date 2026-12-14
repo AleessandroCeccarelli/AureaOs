@@ -20,7 +20,6 @@ impl AureaCompositor {
             && self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker)
         {
-            let location = pointer.current_location();
             let panel_hit = self
                 .output_manager
                 .registry()
