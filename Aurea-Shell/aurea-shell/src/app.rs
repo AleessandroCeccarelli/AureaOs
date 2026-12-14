@@ -118,7 +118,13 @@ fn run_with_shutdown_handler(
     let (pairing_broker, pairing_agent_client) =
         aurea_system_status::PairingRequestBroker::new();
     runtime.attach_bluetooth_pairing_broker(pairing_broker);
-    match aurea_system_status::BluetoothPairingAgentService::start(pairing_agent_client) {
+    let bluetooth_service_permissions =
+        aurea_system_status::BluetoothServicePermissionController::default();
+    runtime.attach_bluetooth_service_permissions(bluetooth_service_permissions.clone());
+    match aurea_system_status::BluetoothPairingAgentService::start(
+        pairing_agent_client,
+        bluetooth_service_permissions,
+    ) {
         Ok(service) => runtime.attach_bluetooth_pairing_agent(service),
         Err(error) => {
             eprintln!("AureaOS: Bluetooth pairing agent unavailable: {error}");
