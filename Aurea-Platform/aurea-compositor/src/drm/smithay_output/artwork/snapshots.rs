@@ -1051,7 +1051,11 @@ fn system_settings_snapshot(
         for device in paired_devices {
             paired_count += 1;
             let state = if device.connected { "Connected" } else { "Paired" };
-            let line = format!("{}  ·  {}", device.name, state);
+            let battery = device.battery_percentage.map(|percentage| {
+                let label = if locale.language_tag().starts_with("it") { "Batteria" } else { "Battery" };
+                format!("  ·  {label} {percentage}%")
+            }).unwrap_or_default();
+            let line = format!("{}  ·  {}{}", device.name, state, battery);
             fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 24, 6, border);
             fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 22, 5, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
