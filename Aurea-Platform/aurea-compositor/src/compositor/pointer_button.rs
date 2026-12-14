@@ -717,8 +717,8 @@ impl AureaCompositor {
                                         _ => None,
                                     }
                                 })
-                            } else if (242.0..=460.0).contains(&y) && (735.0..=825.0).contains(&x) {
-                                let row = ((y - 242.0) / 34.0).floor() as usize;
+                            } else if (236.0..=440.0).contains(&y) && (735.0..=825.0).contains(&x) {
+                                let row = ((y - 236.0) / 34.0).floor() as usize;
                                 bluetooth.devices.get(row).map(|peer| {
                                     if peer.connected {
                                         aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::DisconnectDevice { device_id: peer.id.clone() }
