@@ -366,7 +366,7 @@ impl SmithayDrmOutput {
             aurea_desktop_api::desktop::DockBluetoothActivity::Idle => SymbolName::Bluetooth,
         };
         let system_icons = [
-            (aurea_desktop_api::desktop::DockSystemControl::Volume, audio_symbol, 1.0_f32),
+            (aurea_desktop_api::desktop::DockSystemControl::Volume, audio_symbol, if system_status.audio.available { 1.0_f32 } else { 0.58 }),
             (
                 aurea_desktop_api::desktop::DockSystemControl::Network,
                 network_symbol,
