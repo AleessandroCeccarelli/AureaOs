@@ -142,6 +142,15 @@ pub enum ClipboardClientEvent {
     },
 }
 
+/// Coalescible notification that the authoritative selection changed.
+///
+/// The revision is a wake-up/freshness hint only: consumers must call
+/// `ClipboardProvider::snapshot` on receipt instead of trusting queued metadata.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipboardSelectionEvent {
+    pub revision: u64,
+}
+
 /// Current clipboard permission state for one operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ClipboardPermission {
@@ -633,6 +642,13 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
 /// is a freshness token, not an authorization credential. Providers must
 /// reject stale IDs and must not expose payloads through snapshots or diagnostics.
 pub trait ClipboardProvider: Send + Sync {
+    /// Subscribes to coalesced selection changes. The default implementation
+    /// returns a closed receiver for providers that do not publish events.
+    fn subscribe_selection_events(&self) -> Receiver<ClipboardSelectionEvent> {
+        let (_sender, receiver) = mpsc::channel();
+        receiver
+    }
+
     /// Registers a Wayland client with the session's default clipboard grants.
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError>;
 
