@@ -568,6 +568,48 @@ impl AureaCompositor {
             }
         }
 
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+            && self.desktop_interactions.settings_section()
+                == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
+            && self.desktop_interactions.secret_input_controller().is_active()
+        {
+            let location = pointer.current_location();
+            let target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let width = (size.width.saturating_mul(88) / 100).min(1280).max(1);
+                    let height = (width.saturating_mul(82) / 88).min(size.height.saturating_sub(32).max(1));
+                    let left = (size.width - width) / 2;
+                    let top = (size.height - height) / 2;
+                    let px = (location.x - origin.x as f64) as f32;
+                    let py = (location.y - origin.y as f64) as f32;
+                    if px < left as f32 || px >= (left + width) as f32
+                        || py < top as f32 || py >= (top + height) as f32 {
+                        return None;
+                    }
+                    let x = (px - left as f32) * 960.0 / width as f32;
+                    let y = (py - top as f32) * 600.0 / height as f32;
+                    Some((x, y))
+                });
+            if let Some((x, y)) = target {
+                let controller = self.desktop_interactions.secret_input_controller();
+                if (492.0..=518.0).contains(&y) && (700.0..=790.0).contains(&x) {
+                    let _ = controller.submit();
+                } else if (492.0..=518.0).contains(&y) && (800.0..=890.0).contains(&x) {
+                    controller.cancel();
+                }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.request_all_output_frames();
+                return;
+            }
+        }
+
         if state == ButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
             let style = self.dock_presentation.style();
