@@ -56,24 +56,31 @@ impl ShellRuntime {
 
     /// Returns the user's explicit decision to the waiting BlueZ Agent1 call.
     pub fn respond_to_bluetooth_pairing(
-        &self,
+        &mut self,
         request_id: u64,
         decision: PairingDecision,
     ) -> Result<(), String> {
         let broker = self.bluetooth_pairing_broker.as_ref()
             .ok_or_else(|| "Bluetooth pairing is unavailable".to_owned())?;
         broker.respond(request_id, decision).map_err(|error| format!("Bluetooth pairing request could not be completed: {error:?}"))?;
-        // Clear only after the broker accepts the explicit user decision.
-        // The Agent1 callback remains responsible for the final BlueZ outcome.
-        // Desktop state is updated by the caller's next lifecycle/render pass.
+        self.desktop.bluetooth.remove_pairing_prompt(request_id);
         Ok(())
     }
 
     /// Cancels pending prompts for a peer when BlueZ cancels or releases it.
-    pub fn cancel_bluetooth_pairing_for_device(&self, device_id: &str) -> usize {
-        self.bluetooth_pairing_broker.as_ref()
+    pub fn cancel_bluetooth_pairing_for_device(&mut self, device_id: &str) -> usize {
+        let cancelled = self.bluetooth_pairing_broker.as_ref()
             .map(|broker| broker.cancel_device(device_id))
-            .unwrap_or(0)
+            .unwrap_or(0);
+        let request_ids: Vec<u64> = self.desktop.bluetooth.pending_pairing_prompts()
+            .iter()
+            .filter(|prompt| prompt.device_id == device_id)
+            .map(|prompt| prompt.request_id)
+            .collect();
+        for request_id in request_ids {
+            self.desktop.bluetooth.remove_pairing_prompt(request_id);
+        }
+        cancelled
     }
 
 
