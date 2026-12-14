@@ -118,6 +118,22 @@ impl<'a> RenderScene<'a> {
         self.active_panel
     }
 
+    /// Adds the active application permission request captured for this frame.
+    pub fn with_permission_consent(
+        mut self,
+        presentation: Option<aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
+    ) -> Self {
+        self.permission_consent = presentation;
+        self
+    }
+
+    /// Returns the application permission request captured for this frame.
+    pub fn permission_consent(
+        &self,
+    ) -> Option<&aurea_desktop_api::desktop_interaction::PermissionConsentPresentation> {
+        self.permission_consent.as_ref()
+    }
+
     /// Adds the selected Settings page to this immutable frame snapshot.
     pub fn with_settings_section(mut self, section: SettingsSection) -> Self {
         self.settings_section = section;
