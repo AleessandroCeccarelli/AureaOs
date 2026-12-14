@@ -130,6 +130,14 @@ impl SecretInput {
         self.kind
     }
 
+    /// Parses a validated numeric code without exposing its backing text.
+    pub fn numeric_value(&self) -> Option<u32> {
+        if !matches!(self.kind, SecretInputKind::NumericCode { .. }) {
+            return None;
+        }
+        self.value.parse().ok()
+    }
+
     /// Transfers the secret to the trusted service adapter at the final
     /// protocol boundary. Callers must not log or persist the returned value.
     pub fn into_inner(mut self) -> String {
