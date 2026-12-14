@@ -309,7 +309,11 @@ impl StorageClipboardHistoryStore {
 
 fn metadata_id(key: &[u8]) -> Option<u64> {
     let suffix = key.strip_prefix(META_PREFIX)?;
-    (suffix.len() == 8).then(|| u64::from_be_bytes(suffix.try_into().ok()?))
+    if suffix.len() != 8 {
+        return None;
+    }
+    let bytes: [u8; 8] = suffix.try_into().ok()?;
+    Some(u64::from_be_bytes(bytes))
 }
 
 fn encode_metadata(
