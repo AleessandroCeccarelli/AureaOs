@@ -106,6 +106,7 @@ impl ShellRuntime {
             paired: device.paired,
             connected: device.connected,
             trusted: device.trusted,
+            service_uuids: device.service_uuids.clone(),
         }).collect();
 
         let pending_pairings = inventory.pending_pairing_prompts().iter().map(|prompt| {
