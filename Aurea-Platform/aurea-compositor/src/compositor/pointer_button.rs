@@ -733,7 +733,7 @@ impl AureaCompositor {
                                     }
                                 })
                             } else if let Some((peer, _)) = visible_device_rows.iter().find(|(_, baseline)| {
-                                (baseline - 13.0..=baseline + 8.0).contains(&y) && (735.0..=825.0).contains(&x)
+                                (*baseline - 13.0..=*baseline + 8.0).contains(&y) && (735.0..=825.0).contains(&x)
                             }) {
                                 Some(if peer.connected {
                                     aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::DisconnectDevice { device_id: peer.id.clone() }
