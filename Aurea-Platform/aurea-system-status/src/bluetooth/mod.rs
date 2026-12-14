@@ -8,6 +8,6 @@
 mod bluez;
 
 pub use bluez::{
-    BluetoothAdapter, BluetoothDevice, BluetoothInventory, BluetoothServiceMonitor,
+    BluetoothAdapter, BluetoothDevice, BluetoothInventory, BluetoothInventoryMonitor, BluetoothServiceMonitor,
     BluetoothServiceStatus, read_bluetooth_inventory,
 };
