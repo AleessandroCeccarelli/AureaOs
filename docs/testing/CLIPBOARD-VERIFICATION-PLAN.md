@@ -77,6 +77,34 @@ The history capture allowlist currently includes plain UTF-8 text variants and `
 
 The existing test module already covers client lifecycle, permission changes, cancellation, stale offers, bounded streaming, source failure/panic, stable history snapshots, sensitive-content exclusion and persistence-mode mismatch. Additional tests in this change cover byte-for-byte live PNG/GIF paste and the current history boundary (PNG eligible, GIF excluded, Sensitive PNG excluded).
 
+## Classic copy/paste is the primary service path
+
+The Dock history panel is an optional utility surface. It is not part of the ordinary copy/paste transaction and must never be required to use the clipboard.
+
+The live selection path has priority:
+- `Ctrl+C` publishes the focused application's current selection immediately.
+- `Ctrl+X` performs the focused application's cut operation when that control supports editing.
+- `Ctrl+V` requests the current live selection and negotiates the MIME type with the focused destination.
+- Context-menu Copy, Cut and Paste must dispatch to the same focused application/control semantics as their keyboard equivalents.
+- Copy in one Wayland client and paste in another must work without opening the history panel or enabling history.
+- Replacing the live selection must make the new offer available to subsequent paste requests. A read already bound to the previous generation must either finish under its valid lease or fail explicitly; it must never return bytes from a different offer.
+- If history is disabled, full, slow, unavailable, or its snapshot/store worker fails or panics, the live offer must still publish and remain readable.
+- Clearing history must not clear the current live selection.
+
+### Fedora manual verification sequence
+
+1. Disable Clipboard History. Copy a text selection in one native application and paste it into another using only `Ctrl+C` and `Ctrl+V`.
+2. Repeat in the reverse direction, then repeat with a third-party native Wayland application.
+3. Repeat with multi-MIME content (for example text plus HTML) and confirm that the destination receives its preferred advertised representation.
+4. Repeat with a PNG selection and verify byte integrity; verify GIF remains live-transfer-only and is not retained in history.
+5. Keep a paste transfer active while the source replaces its selection; confirm cancellation/freshness behaviour and that the next paste receives only the new offer.
+6. Enable history and repeat the same operations. Confirm that the Dock panel is not involved in normal paste and that selecting an older history item changes the live selection only after the user explicitly chooses it.
+7. Force history storage unavailable and repeat copy/paste. Confirm no user-visible failure in the live path.
+8. Clear history while retaining a current live offer, then paste that offer successfully.
+9. Test empty selection, source/client disconnect, destination disconnect, permission denial and session shutdown.
+
+Record the exact applications/toolkits and MIME types used. A test with two AureaOS-owned components alone is not sufficient evidence of third-party interoperability.
+
 ## Release gates
 
 Clipboard must not be described as fully production-ready until:
@@ -95,6 +123,6 @@ Run the focused crate tests on Fedora after pulling the branch, then run the rel
 
 ## Additional tests added on main
 
-Additional coverage now verifies: partial payload followed by source failure ends in a Failed event rather than successful completion; malformed MIME identifiers are rejected; oversized history candidates are dropped without truncation; text context-menu Cut/Copy/Paste enabled states follow focused-control capabilities; folder-background Paste is enabled only for a capable destination; and the shared Ctrl+X/Ctrl+C/Ctrl+V shortcuts remain canonical.
+Additional coverage now verifies: history snapshot panic and history-store insertion failure do not interrupt live copy/paste; partial payload followed by source failure ends in a Failed event rather than successful completion; malformed MIME identifiers are rejected; oversized history candidates are dropped without truncation; text context-menu Cut/Copy/Paste enabled states follow focused-control capabilities; folder-background Paste is enabled only for a capable destination; and the shared Ctrl+X/Ctrl+C/Ctrl+V shortcuts remain canonical.
 
 These tests exercise API contracts and menu models. They do not prove that the rendered menu is connected to the live service. Runtime application-menu integration still requires authenticated IPC and dispatch back to the application that owns the focused control. The compositor must not inspect or infer private client content.
