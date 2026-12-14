@@ -8,7 +8,12 @@
 //! Parsing validates syntax and semantic declarations only. It does not
 //! authenticate RPM ownership, signatures, installer provenance or files.
 
+use std::collections::BTreeSet;
 use std::path::Path;
+
+use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
+use serde::Deserializer;
+use std::fmt;
 
 use aurea_desktop_api::application::{ApplicationManifest, ManifestError};
 
@@ -74,6 +79,9 @@ pub fn parse_application_install_manifest(
         return Err(ApplicationInstallManifestError::TooLarge);
     }
     std::str::from_utf8(bytes).map_err(|_| ApplicationInstallManifestError::InvalidUtf8)?;
+
+    validate_json_structure(bytes)
+        .map_err(|_| ApplicationInstallManifestError::InvalidJson)?;
 
     let document: InstallManifestDocument = serde_json::from_slice(bytes)
         .map_err(|_| ApplicationInstallManifestError::InvalidJson)?;
@@ -174,6 +182,41 @@ mod tests {
             parse_application_install_manifest(input.as_bytes()),
             Err(ApplicationInstallManifestError::InvalidJson)
         );
+    }
+
+    #[test]
+    fn rejects_duplicate_keys_in_nested_unknown_objects() {
+        let input = br#"{"schema_version":1,"application":{"id":"org.aureaos.example","name":"Example","version":"1.0.0","api_version":{"major":1,"minor":2},"capabilities":["notifications"]},"executables":[{"id":"main","path":"usr/bin/example"}],"metadata":{"x":1,"x":2}}"#;
+        assert_eq!(
+            parse_application_install_manifest(input),
+            Err(ApplicationInstallManifestError::InvalidJson)
+        );
+    }
+
+    #[test]
+    fn rejects_duplicate_keys_with_equivalent_escapes() {
+        let input = br#"{"schema_version":1,"application":{"id":"org.aureaos.example","name":"Example","version":"1.0.0","api_version":{"major":1,"minor":2},"capabilities":["notifications"]},"executables":[{"id":"main","path":"usr/bin/example"}],"metadata":{"x":1,"\\u0078":2}}"#;
+        assert_eq!(
+            parse_application_install_manifest(input),
+            Err(ApplicationInstallManifestError::InvalidJson)
+        );
+    }
+
+    #[test]
+    fn rejects_nesting_deeper_than_sixteen_containers() {
+        let nested = format!(
+            r#"{{"schema_version":1,"application":{{"id":"org.aureaos.example","name":"Example","version":"1.0.0","api_version":{{"major":1,"minor":2}},"capabilities":["notifications"]}},"executables":[{{"id":"main","path":"usr/bin/example"}}],"metadata":{}}}"#,
+            format!("{}0{}", "[".repeat(16), "]".repeat(16))
+        );
+        assert_eq!(
+            parse_application_install_manifest(nested.as_bytes()),
+            Err(ApplicationInstallManifestError::InvalidJson)
+        );
+    }
+
+    #[test]
+    fn accepts_manifest_with_at_most_sixteen_container_levels() {
+        assert!(validate_json_structure(VALID).is_ok());
     }
 
     #[test]
