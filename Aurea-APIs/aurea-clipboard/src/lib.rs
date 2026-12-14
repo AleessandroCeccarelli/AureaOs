@@ -574,7 +574,7 @@ impl ClipboardProvider for ClipboardService {
         offer: ClipboardWriteOffer,
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
-        let history_source = source.history_snapshot();
+        let history_source = Arc::clone(&source);
         let history_mime_types = offer.mime_types().to_vec();
         let history_classification = offer.classification();
         let (id, previous) = {
@@ -602,7 +602,7 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
-        if let Some(history_source) = history_source {
+        if let Some(history_source) = history_source.history_snapshot() {
             self.enqueue_history_capture(history_source, history_mime_types, history_classification);
         }
         Ok(id)
