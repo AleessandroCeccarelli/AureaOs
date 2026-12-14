@@ -35,6 +35,20 @@ Declaring a capability does not grant it. The permission broker authenticates th
 
 The API exposes bounded metadata in history listings; payloads are read through bounded streams. It does not expose storage paths, database handles, native Wayland objects or service internals.
 
+## User interaction and consistent behavior
+
+Clipboard is a shared system service. It does not belong to Terminal or to any individual application. Every native application must use the same `ApplicationClipboard` contract; Terminal is an ordinary client and must not create a parallel provider.
+
+The intended behavior for AureaOS native text components is:
+1. select text with the primary mouse button and drag;
+2. right-click the selection to open the consistent AureaOS context menu, offering Copy and Cut when applicable;
+3. right-click the destination to open the context menu, offering Paste when a compatible readable offer exists;
+4. Paste reads from the central service and respects permissions, MIME negotiation, transfer limits and stream cancellation.
+
+Selection remains the responsibility of the component that displays the text; content transfer belongs to the Clipboard service. The Compositor provides the standard Wayland path for compatible applications, but must not arbitrarily intercept or reinterpret the internal gestures of third-party applications. External applications retain their own menus and interaction behavior; AureaOS provides interoperability through `wl_data_device` and supported MIME/selection atoms.
+
+Native applications should share the same context-menu design, while action availability remains contextual: Copy/Cut require a valid selection and Paste requires a compatible readable offer. No action may simulate keystrokes or bypass the central Clipboard service to transfer content.
+
 ## History and persistence policy
 
 History is opt-in through a user-visible policy. The policy controls whether history is enabled, whether it survives session/restart, maximum entry count, maximum item size and retention duration. History is disabled by default. The engine requires an explicitly session-only store when persistence is disabled and a durable store when persistence is enabled; it rejects mismatched configurations. The session-only store is a deliberate bounded backend (500 items / 512 MiB), not a fallback when durable storage fails. The service clamps every value to platform limits.
