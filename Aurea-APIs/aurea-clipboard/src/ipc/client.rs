@@ -438,7 +438,9 @@ mod tests {
         write_frame(&mut peer, RESPONSE_STREAM_CHUNK, b"world");
         write_frame(&mut peer, RESPONSE_STREAM_FINISHED, &[]);
 
-        let mut client = ClipboardIpcClient { stream: client_stream };
+        let mut client = ClipboardIpcClient {
+            stream: client_stream,
+        };
         let mut output = Vec::new();
         let total = client
             .read_to(
@@ -462,7 +464,9 @@ mod tests {
         write_frame(&mut peer, RESPONSE_STREAM_CHUNK, b"partial");
         write_frame(&mut peer, RESPONSE_FAILED, &[]);
 
-        let mut client = ClipboardIpcClient { stream: client_stream };
+        let mut client = ClipboardIpcClient {
+            stream: client_stream,
+        };
         let mut output = Vec::new();
         assert!(matches!(
             client.read_to(
