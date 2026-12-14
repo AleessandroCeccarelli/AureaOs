@@ -23,7 +23,7 @@ impl AureaCompositor {
     }
 
     /// Synthesizes releases for buttons still held by a device being removed.
-    pub(super) fn release_pointer_buttons_for_device(&mut self, device: InputDeviceId, time: u32) {
+    pub(crate) fn release_pointer_buttons_for_device(&mut self, device: InputDeviceId, time: u32) {
         let buttons = self.pointer_manager.take_buttons_released_by_device(device);
         if buttons.is_empty() {
             return;
