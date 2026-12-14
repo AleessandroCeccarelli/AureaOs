@@ -93,6 +93,9 @@ impl BluetoothSettingsController {
     pub fn set(&self, mut snapshot: BluetoothSettingsPresentation) {
         snapshot.adapters.truncate(4);
         snapshot.devices.truncate(12);
+        for device in &mut snapshot.devices {
+            device.service_uuids.truncate(16);
+        }
         snapshot.pending_pairings.truncate(4);
         *self.snapshot.write().unwrap_or_else(std::sync::PoisonError::into_inner) = snapshot;
     }
