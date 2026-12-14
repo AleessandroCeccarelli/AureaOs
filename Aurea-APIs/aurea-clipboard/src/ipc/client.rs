@@ -384,7 +384,7 @@ mod tests {
 
     #[test]
     fn response_cursor_validates_mime_types() {
-        let mut valid = ResponseCursor::new(&[0x00, 0x10, b't', b'e', b'x', b't', b'/', b'p', b'l', b'a', b'i', b'n']);
+        let mut valid = ResponseCursor::new(&[0x00, 0x0a, b't', b'e', b'x', b't', b'/', b'p', b'l', b'a', b'i', b'n']);
         assert!(valid.read_mime().is_ok());
 
         let mut invalid = ResponseCursor::new(&[0x00, 0x00]);
