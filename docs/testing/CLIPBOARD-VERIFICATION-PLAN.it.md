@@ -91,3 +91,16 @@ Clipboard non deve essere dichiarato completamente pronto per la produzione finc
 ## Esecuzione e registrazione dei test
 
 Dopo il pull su Fedora, eseguire i test del crate interessato, quindi i controlli workspace pertinenti e gli scenari d'integrazione su sessione e hardware. Registrare toolchain, commit, comandi, risultati e test saltati. Lo stato della CI GitHub non sostituisce la verifica Fedora. Non dichiarare mai superati test non eseguiti realmente.
+
+
+## Incremento dei test aggiunto su main
+
+Sono stati aggiunti anche:
+- verifica che uno stream che invia alcuni byte e poi fallisce termini con `Failed`, mai con `Finished` (nessun incollaggio dichiarato riuscito su dati incompleti);
+- rifiuto di identificativi MIME malformati prima della pubblicazione;
+- esclusione dalla cronologia di un candidato che supera il limite, senza troncamento;
+- verifica del modello del menu contestuale testo: Copia, Taglia e Incolla riflettono le capability del controllo con focus;
+- verifica che Incolla nel menu dello sfondo cartella sia attivo solo quando la destinazione dichiara di poter ricevere;
+- verifica delle scorciatoie condivise Ctrl+X, Ctrl+C e Ctrl+V.
+
+Questi sono test dei contratti e del comportamento dei modelli, non dimostrano ancora che il menu grafico sia collegato al servizio live. L'integrazione runtime del menu applicativo richiede il canale IPC e il dispatch verso l'applicazione proprietaria del controllo; il Compositor non deve leggere o indovinare il contenuto privato del client.
