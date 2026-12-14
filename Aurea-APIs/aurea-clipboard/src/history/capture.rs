@@ -11,6 +11,7 @@
 
 use std::sync::{
     Arc, Mutex, RwLock,
+    atomic::{AtomicU64, Ordering},
     mpsc::{self, SyncSender, TrySendError},
 };
 use std::thread;
@@ -51,6 +52,7 @@ struct CaptureRequest {
     source: Arc<dyn ClipboardWriteSource>,
     mime_types: Vec<ClipboardMimeType>,
     classification: ClipboardContentClassification,
+    generation: u64,
 }
 
 /// Session-level history engine. It owns one bounded worker queue and delegates
@@ -59,6 +61,8 @@ pub struct ClipboardHistoryEngine {
     queue: SyncSender<CaptureRequest>,
     policy: Arc<RwLock<EffectiveHistoryPolicy>>,
     store: Arc<dyn ClipboardHistoryStore>,
+    generation: Arc<AtomicU64>,
+    commit_gate: Arc<Mutex<()>>,
 }
 
 impl ClipboardHistoryEngine {
@@ -80,6 +84,8 @@ impl ClipboardHistoryEngine {
         let shared_policy = Arc::new(RwLock::new(effective));
         let worker_policy = Arc::clone(&shared_policy);
         let worker_store = Arc::clone(&store);
+        let worker_generation = Arc::clone(&generation);
+        let worker_commit_gate = Arc::clone(&commit_gate);
         thread::Builder::new()
             .name("aurea-clipboard-history".to_owned())
             .spawn(move || {
@@ -91,23 +97,44 @@ impl ClipboardHistoryEngine {
                     if !policy.permits_capture(request.classification, 1) {
                         continue;
                     }
+                    let request_generation = request.generation;
                     if let Some(entry) = capture_request(request, policy) {
+                        let _commit = worker_commit_gate
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        let current_policy = *worker_policy
+                            .read()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        if worker_generation.load(Ordering::Acquire) != request_generation
+                            || !current_policy.permits_capture(
+                                ClipboardContentClassification::General,
+                                entry.representations.iter()
+                                    .map(|representation| representation.payload.len() as u64)
+                                    .sum(),
+                            )
+                        {
+                            continue;
+                        }
                         // Storage failure is intentionally isolated from the
                         // live clipboard path; no in-memory fallback is kept.
                         if worker_store.insert(entry).is_ok() {
                             let _ = worker_store
-                                .delete_expired(expiry_cutoff(policy.retention_seconds));
-                            let _ = worker_store.enforce_entry_limit(policy.maximum_entries);
+                                .delete_expired(expiry_cutoff(current_policy.retention_seconds));
+                            let _ = worker_store.enforce_entry_limit(current_policy.maximum_entries);
                         }
                     }
                 }
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
 
+        let generation = Arc::new(AtomicU64::new(1));
+        let commit_gate = Arc::new(Mutex::new(()));
         Ok(Self {
             queue,
             policy: shared_policy,
             store,
+            generation,
+            commit_gate,
         })
     }
 
@@ -131,6 +158,7 @@ impl ClipboardHistoryEngine {
                 source,
                 mime_types,
                 classification,
+                generation: self.generation.load(Ordering::Acquire),
             })
             .map_err(|error| match error {
                 TrySendError::Full(_) => ClipboardError::TooManyTransfers,
@@ -142,6 +170,10 @@ impl ClipboardHistoryEngine {
     pub fn set_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
         let effective = EffectiveHistoryPolicy::from_user_policy(policy);
         validate_persistence_mode(effective, self.store.persistence_mode())?;
+        let _commit = self.commit_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.generation.fetch_add(1, Ordering::AcqRel);
         *self
             .policy
             .write()
@@ -188,6 +220,10 @@ impl ClipboardHistoryEngine {
 
     /// Clears retained records without touching the live selection.
     pub fn clear(&self) -> Result<(), ClipboardError> {
+        let _commit = self.commit_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.generation.fetch_add(1, Ordering::AcqRel);
         self.store.clear()
     }
 }
