@@ -25,9 +25,10 @@ impl ClipboardWriteSource for BytesSource {
 }
 
 fn offer() -> ClipboardWriteOffer {
-    ClipboardWriteOffer::new(vec![
-        ClipboardMimeType::new("text/plain;charset=utf-8").unwrap(),
-    ])
+    ClipboardWriteOffer::new_classified(
+        vec![ClipboardMimeType::new("text/plain;charset=utf-8").unwrap()],
+        ClipboardContentClassification::General,
+    )
     .unwrap()
 }
 
