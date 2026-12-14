@@ -1018,7 +1018,7 @@ fn system_settings_snapshot(
             let empty = if bluetooth.available { "No devices discovered" } else { "Connect to Bluetooth to see devices" };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 340, y as i32, 9.0, secondary)?;
         } else {
-            for device in bluetooth.devices.iter().take(6) {
+            for device in bluetooth.devices.iter().take(5) {
                 let state = if device.connected {
                     "Connected"
                 } else if device.paired {
