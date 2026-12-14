@@ -105,8 +105,10 @@ connection rather than attempting stream resynchronization.
 
 The transport response envelope is one status byte followed by a 32-bit
 big-endian payload length and bounded payload bytes. The concrete dispatcher
-and streaming response path are described below. A client SDK and full Shell /
-compositor integration are not implemented yet.
+and streaming response path are described below. A synchronous Unix-socket client SDK now exposes typed selection and history
+metadata, staged writes, chunked writes and sink-based streaming reads. Full
+Shell / compositor integration and an end-to-end app-to-app test are not
+implemented yet.
 Validation remains on the Fedora development machine after pulling from
 GitHub.
 
