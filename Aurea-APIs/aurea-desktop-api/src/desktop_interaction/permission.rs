@@ -21,15 +21,26 @@ pub struct PermissionConsentPresentation {
 #[derive(Debug, Clone, Default)]
 pub struct PermissionConsentController {
     request: std::sync::Arc<std::sync::RwLock<Option<PermissionConsentPresentation>>>,
+    revision: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl PermissionConsentController {
     /// Publishes or clears the request displayed by the trusted system surface.
     pub fn set(&self, request: Option<PermissionConsentPresentation>) {
-        *self
+        let mut current = self
             .request
             .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = request;
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *current != request {
+            *current = request;
+            self.revision
+                .fetch_add(1, std::sync::atomic::Ordering::Release);
+        }
+    }
+
+    /// Monotonic generation used by the compositor to schedule a fresh frame.
+    pub fn revision(&self) -> u64 {
+        self.revision.load(std::sync::atomic::Ordering::Acquire)
     }
 
     /// Returns an owned snapshot suitable for one immutable render frame.
