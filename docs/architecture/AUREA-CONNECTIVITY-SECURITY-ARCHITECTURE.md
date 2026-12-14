@@ -16,7 +16,10 @@ The Shell owns user intent and confirmation. Platform providers own NetworkManag
 - **aurea-system-status:** provider adapters and asynchronous command workers. Each domain has its own module and typed request/result model.
 - **NetworkManager:** authoritative network configuration, Wi-Fi scanning/association, IP configuration, proxy integration and VPN lifecycle through its supported D-Bus API and plugins.
 - **BlueZ:** Bluetooth controller, discovery, pairing, device and service authorization through its D-Bus API.
-- **Secret storage:** use the system secret agent/keyring integration for passwords, EAP credentials, VPN secrets and private-key passphrases. Never place secrets in logs, Dock snapshots, ordinary settings JSON, command-line arguments or crash diagnostics.
+- **Aurea Wallet:** authoritative user-facing credential manager and Secure Vault for saved Wi-Fi secrets and supported network credentials. Users can inspect and delete saved connectivity entries from Wallet.
+- **Secret Agent / Credential Broker:** narrow authenticated bridge between Wallet and NetworkManager/BlueZ. It releases only the requested secret or consent decision after Wallet authorization; it never exposes the vault database or master keys.
+- **BlueZ bond storage:** BlueZ remains the cryptographic owner of Bluetooth link/bond keys. Wallet holds the user-facing device credential record and coordinates forget/removal; raw bond keys are never copied into Wallet.
+- **Other secrets:** VPN credentials, proxy authentication and EAP private-key passphrases are stored in Wallet's Secure Vault. Never place secrets in logs, Dock snapshots, ordinary settings JSON, command-line arguments or crash diagnostics.
 
 A provider must degrade independently. A missing optional VPN plugin must not disable Wi-Fi or prevent session startup.
 
@@ -149,3 +152,14 @@ Do not mark a module Ready until it has been built and tested on the Fedora targ
 For VPN and proxy test DNS leaks, IPv4/IPv6 behavior, split routes, captive portals, reconnect, suspend/resume, kill-switch fail-closed behavior, invalid PAC files, proxy authentication failure and credential redaction. Hardware-dependent capabilities must be detected at runtime; unsupported features must be hidden or explicitly marked unavailable.
 
 No feature may be called secure merely because a protocol name is present. Security depends on negotiated mode, peer capability, certificate validation, platform support and tested failure behavior.
+
+
+## Wallet integration and credential lifecycle
+
+Aurea Wallet is the user-facing authority for saved Wi-Fi and supported connectivity secrets. It provides a dedicated Connectivity collection with Wi-Fi and Bluetooth entries, reveal/copy controls subject to reauthentication, individual and bulk deletion, and clear pending/error states. System Settings remains the place to configure and operate networks and devices; Wallet is the place to inspect and manage saved credentials.
+
+NetworkManager remains the owner of network profiles and active connection state. A Wallet-backed Secret Agent supplies requested Wi-Fi/EAP secrets through authenticated, narrowly scoped requests. A user may choose save, use once, update or forget. The integration must avoid a second independently managed password store and must verify profile/credential deletion with NetworkManager.
+
+BlueZ remains the owner of Bluetooth pairing and link keys in its protected system storage. Wallet must not copy/export those keys. Wallet stores a protected user-facing pairing record/reference; a forget action goes through the authorized broker to BlueZ, and the Wallet entry is removed only after BlueZ confirms the bond is gone. Pairing/trust/connection remain distinct states.
+
+VPN and proxy credentials, including private-key passphrases and proxy authentication, also belong in the Wallet Secure Vault. NetworkManager plugins receive only the secrets required for their specific operation. A locked Wallet blocks reveal and new secret retrieval; existing connections may continue according to session policy. See [Aurea Wallet](AUREA-WALLET.md) for the credential-management contract.
