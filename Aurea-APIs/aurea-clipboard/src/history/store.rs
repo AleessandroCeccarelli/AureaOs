@@ -29,6 +29,13 @@ pub struct NewHistoryEntry {
     pub text_preview: Option<String>,
 }
 
+/// Whether a history store survives process/session restarts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HistoryPersistenceMode {
+    SessionOnly,
+    Durable,
+}
+
 /// Result of backend recovery during service startup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct HistoryRecovery {
@@ -40,6 +47,10 @@ pub struct HistoryRecovery {
 /// bounded reads, per-user isolation and crash-safe recovery. The contract does
 /// not select SQLite or any other persistence technology.
 pub trait ClipboardHistoryStore: Send + Sync {
+    /// Declares whether this backend is volatile or durable. The engine rejects
+    /// a mismatch with the user's persistence preference.
+    fn persistence_mode(&self) -> HistoryPersistenceMode;
+
     /// Reconcile incomplete transactions and return only readable records.
     fn recover(&self) -> Result<HistoryRecovery, ClipboardError>;
 
