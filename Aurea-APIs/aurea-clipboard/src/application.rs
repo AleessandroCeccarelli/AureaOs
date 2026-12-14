@@ -75,6 +75,20 @@ pub struct AuthorizedApplicationClipboard {
 }
 
 impl AuthorizedApplicationClipboard {
+    /// Registers an application-scoped provider client and binds it to the
+    /// already-authenticated permission authorizer.
+    pub fn register(
+        service: Arc<ClipboardService>,
+        authorizer: Arc<dyn ClipboardApplicationAuthorizer>,
+    ) -> Result<Self, ClipboardError> {
+        let client = service.register_client()?;
+        Ok(Self {
+            service,
+            client,
+            authorizer,
+        })
+    }
+
     pub fn new(
         service: Arc<ClipboardService>,
         client: ClipboardClientId,
@@ -89,6 +103,12 @@ impl AuthorizedApplicationClipboard {
 
     fn authorize(&self, capability: ApplicationCapability) -> Result<(), ClipboardError> {
         self.authorizer.authorize(capability)
+    }
+}
+
+impl Drop for AuthorizedApplicationClipboard {
+    fn drop(&mut self) {
+        self.service.unregister_client(self.client);
     }
 }
 
