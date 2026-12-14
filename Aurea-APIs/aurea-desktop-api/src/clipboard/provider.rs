@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Trusted in-process provider and application-owned payload-source contracts.
+
+use super::{
+    ClipboardClientId, ClipboardClientEvent, ClipboardContentClassification, ClipboardError,
+    ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardReadStream,
+    ClipboardSelectionEvent, ClipboardSnapshot, ClipboardTransferSender, MAX_CLIPBOARD_MIME_TYPES,
+};
+use super::types::validate_mime_types;
+use std::sync::mpsc::Receiver;
+
+pub trait ClipboardProvider: Send + Sync {
+    /// Subscribes to coalesced selection changes. The default implementation
+    /// returns a closed receiver for providers that do not publish events.
+    fn subscribe_selection_events(&self) -> Receiver<ClipboardSelectionEvent> {
+        let (_sender, receiver) = mpsc::channel();
+        receiver
+    }
+
+    /// Registers a Wayland client with the session's default clipboard grants.
+    fn register_client(&self) -> Result<ClipboardClientId, ClipboardError>;
+
+    /// Revokes all grants and ownership associated with a disconnected client.
+    fn unregister_client(&self, client: ClipboardClientId);
+
+    /// Returns one client's current read/write grants.
+    fn client_permissions(
+        &self,
+        client: ClipboardClientId,
+    ) -> Result<(ClipboardPermission, ClipboardPermission), ClipboardError>;
+
+    /// Changes one client's read/write grants. Revocation cancels active reads.
+    fn set_client_permissions(
+        &self,
+        client: ClipboardClientId,
+        read: ClipboardPermission,
+        write: ClipboardPermission,
+    ) -> Result<bool, ClipboardError>;
+
+    /// Returns whether this client may receive the current clipboard selection.
+    fn client_can_read(&self, client: ClipboardClientId) -> bool;
+
+    /// Publishes an offer owned by one authenticated client.
+    fn write_for(
+        &self,
+        client: ClipboardClientId,
+        offer: ClipboardWriteOffer,
+        source: std::sync::Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError>;
+
+    fn snapshot(&self) -> ClipboardSnapshot;
+
+    /// Starts an asynchronous read for a trusted in-process caller.
+    fn read(
+        &self,
+        offer: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Starts an asynchronous read on behalf of one authenticated Wayland client.
+    fn read_for(
+        &self,
+        client: ClipboardClientId,
+        offer: ClipboardOfferId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardReadStream, ClipboardError>;
+
+    /// Returns the current offer only when it is still owned by this client.
+    ///
+    /// Ownership and metadata are read under one provider state lock so protocol
+    /// adapters cannot pair a stale native source with a newer application's offer.
+    fn owned_offer(
+        &self,
+        client: ClipboardClientId,
+    ) -> Result<Option<ClipboardOffer>, ClipboardError>;
+
+    /// Replaces the active selection with a new MIME offer.
+    ///
+    /// The provider becomes responsible for serving its representations and
+    /// for releasing the source when it is superseded, cleared or revoked.
+    fn write(
+        &self,
+        offer: ClipboardWriteOffer,
+        source: std::sync::Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError>;
+
+    fn clear(&self) -> Result<(), ClipboardError>;
+}
+
+/// Application-owned source for one clipboard offer.
+///
+/// The provider invokes this callback on a worker when a client requests one
+/// of the advertised MIME representations. Implementations must stream bounded
+/// chunks, must not retain a UI-thread borrow, and must check
+/// `ClipboardTransferSender::is_cancelled` during long-running operations.
+pub trait ClipboardWriteSource: Send + Sync {
+    /// Streams payload chunks for the requested representation.
+    ///
+    /// The provider owns transfer completion and failure signaling. Sources
+    /// must send data chunks only; the provider emits exactly one terminal
+    /// event after this method returns.
+    fn stream(
+        &self,
+        mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError>;
+
+    /// Stops producing data when this offer is replaced or cleared.
+    ///
+    /// Implementations should make cancellation prompt and idempotent.
+    /// The default is suitable for immutable, self-contained sources.
+    fn cancel(&self) {}
+
+    /// Creates an immutable, independently valid source lease for history
+    /// capture. Returning None opts out of history capture. Implementations
+    /// must never return the live selection object when its lifetime is tied
+    /// to a Wayland source that can be cancelled by a later selection.
+    ///
+    /// The returned source must remain readable after the live offer is
+    /// replaced or cleared, and its payload must be bounded by the advertised
+    /// MIME/transfer limits. This hook is called synchronously and must be
+    /// cheap: clone an immutable buffer or a stable snapshot handle only.
+    fn history_snapshot(&self) -> Option<std::sync::Arc<dyn ClipboardWriteSource>> {
+        None
+    }
+
+    /// Returns whether the source can still serve representations.
+    ///
+    /// The default is appropriate for self-contained immutable sources.
+    /// Protocol adapters should return false after their owning client exits
+    /// or the native selection is cancelled.
+    fn is_valid(&self) -> bool {
+        true
+    }
+}
+
+/// A new clipboard selection supplied by an authorized application.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipboardWriteOffer {
+    mime_types: Vec<ClipboardMimeType>,
+    classification: ClipboardContentClassification,
+}
+
+impl ClipboardWriteOffer {
+    /// Creates an offer with conservative sensitivity by default. Sources
+    /// must opt into General explicitly after applying their own data policy.
+    pub fn new(mime_types: Vec<ClipboardMimeType>) -> Result<Self, ClipboardError> {
+        Self::new_classified(mime_types, ClipboardContentClassification::Sensitive)
+    }
+
+    /// Creates an offer with an explicit sensitivity classification.
+    pub fn new_classified(
+        mime_types: Vec<ClipboardMimeType>,
+        classification: ClipboardContentClassification,
+    ) -> Result<Self, ClipboardError> {
+        validate_mime_types(&mime_types)?;
+        Ok(Self {
+            mime_types,
+            classification,
+        })
+    }
+
+    pub fn mime_types(&self) -> &[ClipboardMimeType] {
+        &self.mime_types
+    }
+
+    pub fn classification(&self) -> ClipboardContentClassification {
+        self.classification
+    }
+}
