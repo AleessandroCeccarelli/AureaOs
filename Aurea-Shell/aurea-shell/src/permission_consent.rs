@@ -26,7 +26,8 @@ const MAX_PENDING_CONSENT_REQUESTS: usize = 16;
 const CONSENT_RESPONSE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Sanitized request presented to the trusted Shell surface.
-pub type PermissionConsentPresentation = aurea_desktop_api::desktop_interaction::PermissionConsentPresentation;
+pub type PermissionConsentPresentation =
+    aurea_desktop_api::desktop_interaction::PermissionConsentPresentation;
 
 /// One pending request; only the Shell-owned response sender can resolve it.
 pub struct PendingPermissionConsent {

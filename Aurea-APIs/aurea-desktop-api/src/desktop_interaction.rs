@@ -15,8 +15,8 @@ mod input_method;
 mod interaction;
 mod locale;
 mod panel;
-mod power;
 mod permission;
+mod power;
 mod selection;
 mod settings;
 
@@ -37,7 +37,7 @@ pub use input_method::{InputMethodAvailability, InputMethodAvailabilityControlle
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use panel::DesktopPanelKind;
-pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
 pub use permission::{PermissionConsentController, PermissionConsentPresentation};
+pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
 pub use selection::DesktopSelectionController;
 pub use settings::{DesktopPosition, SettingsSection};
