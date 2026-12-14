@@ -297,7 +297,8 @@ impl ShellRuntime {
         self.dock_presentation
             .set_launcher_open(self.desktop.launcher.is_open());
 
-        self.pending_desktop_interactions.push_back(retained_interaction);
+        self.pending_desktop_interactions
+            .push_back(retained_interaction);
     }
 
     /// Retrieves the next semantic desktop action received from the compositor.
