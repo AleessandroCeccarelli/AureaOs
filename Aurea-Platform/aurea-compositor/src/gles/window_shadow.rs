@@ -21,7 +21,7 @@ use smithay::backend::renderer::{
     },
     gles::{GlesRenderer, GlesTexture},
 };
-use smithay::utils::Transform;
+use smithay::utils::{Size, Transform};
 
 use crate::render::RenderScene;
 
@@ -122,7 +122,7 @@ impl GlesWindowShadowCache {
                     renderer,
                     &pixels,
                     Fourcc::Abgr8888,
-                    (width as u32, height as u32),
+                    Size::from((width, height)),
                     false,
                     1,
                     Transform::Normal,
