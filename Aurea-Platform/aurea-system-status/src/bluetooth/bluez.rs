@@ -14,13 +14,107 @@ use std::{
     thread::{self, JoinHandle},
     time::Duration,
 };
-use zbus::blocking::{Connection, Proxy};
+use zbus::blocking::{fdo::ObjectManagerProxy, Connection, Proxy};
 
 const BLUEZ_NAME: &str = "org.bluez";
 const DBUS_NAME: &str = "org.freedesktop.DBus";
 const DBUS_PATH: &str = "/org/freedesktop/DBus";
 const DBUS_INTERFACE: &str = "org.freedesktop.DBus";
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
+
+
+const ADAPTER_INTERFACE: &str = "org.bluez.Adapter1";
+const DEVICE_INTERFACE: &str = "org.bluez.Device1";
+
+/// A BlueZ adapter discovered through ObjectManager.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BluetoothAdapter {
+    pub object_path: String,
+    pub name: Option<String>,
+    pub powered: bool,
+    pub discoverable: bool,
+    pub discovering: bool,
+}
+
+/// A Bluetooth peer known to BlueZ. Address is intentionally not exposed;
+/// the stable D-Bus object path is used as the session-local identifier.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BluetoothDevice {
+    pub object_path: String,
+    pub name: Option<String>,
+    pub paired: bool,
+    pub connected: bool,
+    pub trusted: bool,
+}
+
+/// Read-only inventory returned by BlueZ ObjectManager.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BluetoothInventory {
+    pub adapters: Vec<BluetoothAdapter>,
+    pub devices: Vec<BluetoothDevice>,
+}
+
+impl BluetoothInventory {
+    pub fn service_available(&self) -> bool {
+        true
+    }
+
+    pub fn powered_adapter_count(&self) -> usize {
+        self.adapters.iter().filter(|adapter| adapter.powered).count()
+    }
+
+    pub fn connected_device_count(&self) -> usize {
+        self.devices.iter().filter(|device| device.connected).count()
+    }
+}
+
+/// Reads the current adapter and device inventory from BlueZ. This operation
+/// is intended for the provider worker, never for the compositor or Shell UI.
+pub fn read_bluetooth_inventory() -> zbus::Result<BluetoothInventory> {
+    let connection = Connection::system()?;
+    let manager = ObjectManagerProxy::new(&connection, BLUEZ_NAME, "/")?;
+    let objects = manager.get_managed_objects()?;
+    let mut inventory = BluetoothInventory::default();
+
+    for (path, interfaces) in objects {
+        if let Some(properties) = interfaces.iter().find(|(name, _)| name.as_str() == ADAPTER_INTERFACE).map(|(_, properties)| properties) {
+            inventory.adapters.push(BluetoothAdapter {
+                object_path: path.to_string(),
+                name: property_string(properties, "Alias").or_else(|| property_string(properties, "Name")),
+                powered: property_bool(properties, "Powered").unwrap_or(false),
+                discoverable: property_bool(properties, "Discoverable").unwrap_or(false),
+                discovering: property_bool(properties, "Discovering").unwrap_or(false),
+            });
+        }
+        if let Some(properties) = interfaces.iter().find(|(name, _)| name.as_str() == DEVICE_INTERFACE).map(|(_, properties)| properties) {
+            inventory.devices.push(BluetoothDevice {
+                object_path: path.to_string(),
+                name: property_string(properties, "Alias").or_else(|| property_string(properties, "Name")),
+                paired: property_bool(properties, "Paired").unwrap_or(false),
+                connected: property_bool(properties, "Connected").unwrap_or(false),
+                trusted: property_bool(properties, "Trusted").unwrap_or(false),
+            });
+        }
+    }
+
+    inventory.adapters.sort_by(|left, right| left.object_path.cmp(&right.object_path));
+    inventory.devices.sort_by(|left, right| left.name.cmp(&right.name).then_with(|| left.object_path.cmp(&right.object_path)));
+    Ok(inventory)
+}
+
+fn property_bool(
+    properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+    key: &str,
+) -> Option<bool> {
+    properties.get(key).and_then(|value| bool::try_from(value.clone()).ok())
+}
+
+fn property_string(
+    properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+    key: &str,
+) -> Option<String> {
+    properties.get(key).and_then(|value| String::try_from(value.clone()).ok())
+}
 
 /// Availability of the BlueZ system service, not an adapter power state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
