@@ -127,7 +127,7 @@ mod tests {
         let pending = runtime.pending_permission_consents();
         assert_eq!(pending.len(), 1);
         assert_eq!(pending[0].request_id, 44);
-        let _second_answer = consent.enqueue_test_request(
+        let second_answer = consent.enqueue_test_request(
             crate::permission_consent::PermissionConsentPresentation {
                 request_id: 45,
                 application_id: "it.aurea.files".to_owned(),
@@ -155,6 +155,21 @@ mod tests {
         assert_eq!(
             answer.try_recv(),
             Ok(aurea_desktop_api::application::ConsentDecision::Approved)
+        );
+        let next = runtime.pending_permission_consents();
+        assert_eq!(next.len(), 1);
+        assert_eq!(next[0].request_id, 45);
+        runtime.publish_permission_consent_presentation();
+        assert_eq!(presentation.snapshot().unwrap().request_id, 45);
+        runtime
+            .respond_to_permission_consent(
+                45,
+                aurea_desktop_api::application::ConsentDecision::Denied,
+            )
+            .unwrap();
+        assert_eq!(
+            second_answer.try_recv(),
+            Ok(aurea_desktop_api::application::ConsentDecision::Denied)
         );
         assert!(runtime.pending_permission_consents().is_empty());
         runtime.publish_permission_consent_presentation();
