@@ -121,3 +121,10 @@ The current page renders live adapter availability/power, discovered or paired p
 
 
 The Bluetooth Settings page routes adapter power and discovery controls, peer Pair/Connect/Disconnect actions, explicit trust/untrust toggles, Forget for paired peers, and Accept/Reject decisions for passkey comparison or service authorization through typed `DesktopInteraction` messages. Forget resolves the owning adapter from the BlueZ device object path instead of assuming the first adapter. The Shell validates current adapter/device identities and dispatches operations through the dedicated BlueZ worker; pairing decisions return through the Agent1 broker. PIN/passkey entry prompts remain intentionally non-actionable until a secure transient input surface is implemented.
+
+
+## Bluetooth Settings: visibility, discovery and service authorization
+
+The Bluetooth & Devices page follows a single-pane settings flow: a master adapter power control, a separate Visible/Hidden control backed by BlueZ `Adapter1.Discoverable`, an explicit Search for devices action backed by discovery, then distinct Known and paired devices and Nearby devices lists. Device rows keep connection, trust and Forget actions separate. Power-off, visibility and scanning are independent states; making the computer hidden does not disable Bluetooth or prevent an explicitly initiated scan.
+
+BlueZ Agent1 `AuthorizeService` requests are presented with the requested service UUID and explicit Allow/Reject decisions. This is the security boundary for access to individual Bluetooth services (for example, profiles exposed by a paired accessory); pairing or device trust alone is not treated as blanket authorization. The current implementation asks at request time and does not yet persist per-service allow/deny rules. A persistent permission matrix must be added only with a well-defined service/profile inventory and policy storage, rather than pretending BlueZ's device-wide `Trusted` flag is a per-function permission.
