@@ -2,7 +2,7 @@
 
 # AureaOS Application Installation Manifest
 
-- Status: version 1 format specified; a bounded Rust parser with a strict JSON pre-scan and unit tests is implemented. Installer consumption and runtime RPM catalog integration remain pending.
+- Status: version 1 manifest parser and a bounded RPM provenance-ledger parser are implemented with strict JSON validation and unit tests. The privileged ledger writer, filesystem authentication, native RPM catalog and runtime integration remain pending.
 - Encoding: UTF-8 JSON.
 - Canonical location: package-owned `/usr/share/aureaos/applications/<application-id>/manifest.json`.
 - Maximum file size: 64 KiB.
@@ -125,3 +125,23 @@ from the installed database, reject zero or multiple owners, compare
 device/inode and package file metadata, and correlate the result with a
 root-owned installer provenance ledger. The adapter must not mutate RPM
 keys or the RPM database during identity resolution.
+
+
+## 9. RPM provenance ledger parser
+
+The security crate now exposes `parse_rpm_provenance_ledger`. Version 1 accepts
+a bounded JSON envelope containing 1–4096 package provenance records. The
+parser reuses the manifest's strict JSON structural pass, so duplicate keys at
+any nesting level and excessive nesting are rejected before typed
+deserialization. Unknown fields, unsupported versions, incomplete or
+unapproved records, malformed package identity fields and duplicate package
+instances are rejected.
+
+This is a content parser and policy validator only. It does not authenticate
+the ledger's filesystem location, owner, mode or parent directories; it does
+not provide atomic writes or transaction hooks; and it does not query RPM or
+verify package signatures. The future privileged installer must write the
+ledger atomically after a completed, verified transaction. The runtime catalog
+must open it without following symlinks, validate the descriptor and trusted
+directory chain, and fail closed on any mismatch. No application may be
+authenticated from this parser's output alone.
