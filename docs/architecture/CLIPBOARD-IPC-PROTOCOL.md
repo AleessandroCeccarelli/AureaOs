@@ -30,6 +30,13 @@ chunks no larger than `MAX_CLIPBOARD_CHUNK_BYTES`; a single frame is never
 used to carry an entire clipboard object. The overall transfer remains subject
 to the existing 256 MiB ceiling and 30-second idle timeout.
 
+A `WriteChunk` payload contains the nonzero connection-scoped transfer ID,
+a length-prefixed validated MIME type, and one non-empty bounded byte chunk.
+The MIME type is repeated on every chunk so one offer can carry independent
+representations (for example, `text/plain` and `text/html`) without
+conflating their byte streams. A receiver must reject a MIME type that was not
+declared by the corresponding begin-write offer.
+
 ## Operations
 
 | Code | Operation | Intended capability |
