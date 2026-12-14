@@ -816,3 +816,10 @@ This is persistence infrastructure, not yet an authenticated installed-applicati
 - Implemented pidfd acquisition before procfs identity collection and liveness checks around the stable stat/status/stat snapshot.
 - Added regression tests for current-process resolution, live pidfd checks and PID-zero rejection.
 - Remaining: executable descriptor identity, native RPM ownership/provenance catalog and privileged installer transaction writer. This change alone does not authenticate an installed application.
+
+
+### Installed application executable attribution
+
+- Process lifetime is now pinned with pidfd throughout trusted catalog lookup, rather than only during the initial `/proc` read.
+- Executable evidence now includes device/inode/mode/size from an opened `/proc/PID/exe` descriptor and is compared before/after catalog resolution.
+- Remaining: native RPM ownership/provenance catalog and privileged installer transaction writer. No production RPM attribution is enabled yet.
