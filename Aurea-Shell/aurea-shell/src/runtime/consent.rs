@@ -119,10 +119,14 @@ mod tests {
         );
 
         runtime.poll_permission_consents();
-        assert!(runtime.respond_to_permission_consent(
-            43,
-            aurea_desktop_api::application::ConsentDecision::Approved,
-        ).is_err());
+        assert!(
+            runtime
+                .respond_to_permission_consent(
+                    43,
+                    aurea_desktop_api::application::ConsentDecision::Approved,
+                )
+                .is_err()
+        );
         assert_eq!(runtime.pending_permission_consents().len(), 1);
         let pending = runtime.pending_permission_consents();
         assert_eq!(pending.len(), 1);
@@ -138,10 +142,14 @@ mod tests {
         );
         runtime.poll_permission_consents();
         assert_eq!(runtime.pending_permission_consents().len(), 2);
-        assert!(runtime.respond_to_permission_consent(
-            45,
-            aurea_desktop_api::application::ConsentDecision::Approved,
-        ).is_err());
+        assert!(
+            runtime
+                .respond_to_permission_consent(
+                    45,
+                    aurea_desktop_api::application::ConsentDecision::Approved,
+                )
+                .is_err()
+        );
         assert_eq!(runtime.pending_permission_consents()[0].request_id, 44);
         runtime.publish_permission_consent_presentation();
         assert_eq!(presentation.snapshot().unwrap().request_id, 44);

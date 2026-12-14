@@ -50,9 +50,14 @@ fn capability_label(
     }
 }
 
-fn scope_label(scope: aurea_desktop_api::application::PermissionScope, language: &str) -> &'static str {
+fn scope_label(
+    scope: aurea_desktop_api::application::PermissionScope,
+    language: &str,
+) -> &'static str {
     match (language, scope) {
-        ("it", aurea_desktop_api::application::PermissionScope::Session) => "solo per questa sessione",
+        ("it", aurea_desktop_api::application::PermissionScope::Session) => {
+            "solo per questa sessione"
+        }
         ("it", aurea_desktop_api::application::PermissionScope::Persistent) => "in modo permanente",
         (_, aurea_desktop_api::application::PermissionScope::Session) => "for this session",
         (_, aurea_desktop_api::application::PermissionScope::Persistent) => "persistently",
@@ -86,7 +91,9 @@ pub(super) fn permission_consent_snapshot(
     let accent_text = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
 
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    pixels.chunks_exact_mut(4).for_each(|pixel| pixel.copy_from_slice(&background));
+    pixels
+        .chunks_exact_mut(4)
+        .for_each(|pixel| pixel.copy_from_slice(&background));
     fill_rounded_panel_rect(&mut pixels, 12, 12, 244, 148, 14, subtle_border);
     fill_rounded_panel_rect(&mut pixels, 18, 18, 238, 142, 12, background);
 
@@ -101,22 +108,73 @@ pub(super) fn permission_consent_snapshot(
     };
 
     if let Some(request) = request {
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 24, 35, 10.0, primary_text)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &shorten(&request.application_id, 34), 24, 52, 8.0, primary_text)?;
         draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            &format!("{} · {}", capability_label(request.capability, language), scope_label(request.scope, language)),
-            24, 68, 7.0, secondary_text,
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            heading,
+            24,
+            35,
+            10.0,
+            primary_text,
         )?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &shorten(&request.purpose, 42), 24, 87, 7.0, secondary_text)?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            &shorten(&request.application_id, 34),
+            24,
+            52,
+            8.0,
+            primary_text,
+        )?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            &format!(
+                "{} · {}",
+                capability_label(request.capability, language),
+                scope_label(request.scope, language)
+            ),
+            24,
+            68,
+            7.0,
+            secondary_text,
+        )?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            &shorten(&request.purpose, 42),
+            24,
+            87,
+            7.0,
+            secondary_text,
+        )?;
         fill_rounded_panel_rect(&mut pixels, 24, 118, 124, 140, 7, accent);
         fill_rounded_panel_rect(&mut pixels, 132, 118, 232, 140, 7, elevated_surface);
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, allow, 52, 132, 8.0, accent_text)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, deny, 168, 132, 8.0, primary_text)?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            deny,
+            168,
+            132,
+            8.0,
+            primary_text,
+        )?;
     } else {
         draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            "Permission request unavailable", 24, 54, 8.0, secondary_text,
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            "Permission request unavailable",
+            24,
+            54,
+            8.0,
+            secondary_text,
         )?;
     }
 

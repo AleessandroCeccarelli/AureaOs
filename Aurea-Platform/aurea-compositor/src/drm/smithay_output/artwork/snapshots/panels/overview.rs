@@ -40,8 +40,9 @@ pub(super) fn overview_panel_snapshot(
     const HEIGHT: usize = 160;
     let material = match panel {
         DesktopPanelKind::SnapLayouts => MaterialRole::SnapBar,
-        DesktopPanelKind::SystemSettings
-        | DesktopPanelKind::PowerConfirmation => MaterialRole::WindowMica,
+        DesktopPanelKind::SystemSettings | DesktopPanelKind::PowerConfirmation => {
+            MaterialRole::WindowMica
+        }
         DesktopPanelKind::Overview
         | DesktopPanelKind::AppExpose
         | DesktopPanelKind::EmojiPicker
