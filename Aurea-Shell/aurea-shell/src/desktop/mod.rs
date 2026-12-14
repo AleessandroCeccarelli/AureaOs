@@ -16,7 +16,7 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use bluetooth::{BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState};
+pub use bluetooth::{BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState, BluetoothPairingPromptKind, BluetoothPairingPromptState};
 pub use dock::{
     AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockPreviewManager, DockRect, DockSection, DockState, DockWindowId,
