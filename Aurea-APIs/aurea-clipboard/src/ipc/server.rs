@@ -53,9 +53,13 @@ const RESPONSE_FAILED: u8 = 2;
 pub trait ClipboardIpcRequestHandler: Send + Sync {
     fn handle(
         &self,
+        connection_id: u64,
         clipboard: &dyn ApplicationClipboard,
         request: ClipboardIpcRequest,
     ) -> Result<Vec<u8>, ClipboardIpcHandlerError>;
+
+    /// Drops every transfer owned by a disconnected authenticated peer.
+    fn disconnect(&self, _connection_id: u64) {}
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,7 +152,7 @@ impl ClipboardIpcServer {
                         .name("aurea-clipboard-ipc".to_owned())
                         .spawn(move || {
                             let _guard = ActiveConnectionGuard(active_connections);
-                            let _ = serve_connection(stream, service, resolver, permissions, handler);
+                            let _ = serve_connection(stream, connection_id, service, resolver, permissions, handler);
                         })
                     {
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
@@ -193,6 +197,7 @@ impl Drop for ActiveConnectionGuard {
 
 fn serve_connection(
     mut stream: UnixStream,
+    connection_id: u64,
     service: Arc<ClipboardService>,
     resolver: Arc<AuthenticatedUnixCallerResolver>,
     permissions: Arc<dyn PermissionBroker>,
