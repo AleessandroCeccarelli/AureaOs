@@ -19,7 +19,7 @@ use aurea_desktop_api::clipboard::{
     ClipboardHistoryQuery, ClipboardMimeType,
 };
 use aurea_storage::{
-    Record, RecordKey, RecordValue, StorageArchive, StorageError,
+    Durability, Record, RecordKey, RecordValue, StorageArchive, StorageError,
 };
 
 use super::store::{
@@ -49,9 +49,13 @@ impl StorageClipboardHistoryStore {
     pub fn new(
         archive: Arc<dyn StorageArchive>,
         maximum_record_bytes: u64,
+        durability: Durability,
     ) -> Result<Self, ClipboardError> {
         if maximum_record_bytes == 0 {
             return Err(ClipboardError::InvalidOffer);
+        }
+        if durability != Durability::Durable {
+            return Err(ClipboardError::ProviderUnavailable);
         }
         Ok(Self {
             archive,
