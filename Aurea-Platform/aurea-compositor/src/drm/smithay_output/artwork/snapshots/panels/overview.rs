@@ -863,7 +863,3 @@ pub(super) fn overview_panel_snapshot(
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
 }
-
-/// Builds the first real Launcher content layer without inventing app entries.
-/// Search and section labels are visual scaffolding until Shell input and Quaero
-/// provide live state; no result or favorite is fabricated here.
