@@ -190,6 +190,7 @@ impl SmithayDrmOutput {
             entry.insert(Some(overview_panel_snapshot(
                 panel,
                 power_confirmation,
+                permission_consent,
                 scene.context_menu_theme(),
                 window_management_preferences,
                 active_workspace,
