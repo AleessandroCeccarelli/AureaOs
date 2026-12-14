@@ -86,14 +86,14 @@ impl ShellRuntime {
                 }
             }
 
-            let kind = match prompt.kind {
+            let kind = match &prompt.kind {
                 aurea_system_status::PairingPromptKind::RequestPinCode => crate::desktop::BluetoothPairingPromptKind::RequestPinCode,
                 aurea_system_status::PairingPromptKind::RequestPasskey => crate::desktop::BluetoothPairingPromptKind::RequestPasskey,
-                aurea_system_status::PairingPromptKind::ConfirmPasskey { passkey } => crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey },
+                aurea_system_status::PairingPromptKind::ConfirmPasskey { passkey } => crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey: *passkey },
                 aurea_system_status::PairingPromptKind::AuthorizePairing => crate::desktop::BluetoothPairingPromptKind::AuthorizePairing,
-                aurea_system_status::PairingPromptKind::AuthorizeService { uuid } => crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid },
-                aurea_system_status::PairingPromptKind::DisplayPasskey { passkey, entered } => crate::desktop::BluetoothPairingPromptKind::DisplayPasskey { passkey, entered },
-                aurea_system_status::PairingPromptKind::DisplayPinCode { pin_code } => crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code },
+                aurea_system_status::PairingPromptKind::AuthorizeService { uuid } => crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid: uuid.clone() },
+                aurea_system_status::PairingPromptKind::DisplayPasskey { passkey, entered } => crate::desktop::BluetoothPairingPromptKind::DisplayPasskey { passkey: *passkey, entered: *entered },
+                aurea_system_status::PairingPromptKind::DisplayPinCode { pin_code } => crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code: pin_code.clone() },
             };
             self.desktop.bluetooth.upsert_pairing_prompt(crate::desktop::BluetoothPairingPromptState {
                 request_id: prompt.request_id,
