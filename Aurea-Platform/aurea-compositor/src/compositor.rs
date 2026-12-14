@@ -218,6 +218,7 @@ pub struct AureaCompositor {
     #[cfg(feature = "drm")]
     pointer_gesture_owner: pointer_gestures::PointerGestureOwner,
     desktop_interactions: DesktopInteractionSender,
+    permission_consent_revision: u64,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
     desktop_click_tracker: DesktopClickTracker,
     /// Pointer buttons consumed by compositor-owned desktop panels.
@@ -339,6 +340,9 @@ impl AureaCompositor {
         tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
         clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
+        let permission_consent_revision = desktop_interactions
+            .permission_consent_controller()
+            .revision();
         let clipboard_selection_events = clipboard_provider
             .as_ref()
             .map(|provider| provider.subscribe_selection_events());
@@ -460,6 +464,7 @@ impl AureaCompositor {
             pointer_gesture_owner: pointer_gestures::PointerGestureOwner::default(),
             desktop_selection: desktop_interactions.selection_controller(),
             desktop_interactions,
+            permission_consent_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
             desktop_panel_consumed_buttons: HashSet::new(),
             pointer_shake: PointerShakeManager::default(),
