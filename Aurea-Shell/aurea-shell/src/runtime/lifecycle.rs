@@ -61,6 +61,7 @@ impl ShellRuntime {
 
             self.poll_accessibility_updates();
             self.receive_power_requests();
+            self.poll_permission_consents();
             self.receive_power_result();
             self.publish_power_confirmation();
 
