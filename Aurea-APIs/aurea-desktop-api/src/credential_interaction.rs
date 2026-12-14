@@ -280,7 +280,8 @@ impl SecretInputController {
         while start > 0 && state.buffer[start] & 0b1100_0000 == 0b1000_0000 {
             start -= 1;
         }
-        state.buffer[start..state.len].zeroize();
+        let end = state.len;
+        state.buffer[start..end].zeroize();
         state.len = start;
         true
     }
