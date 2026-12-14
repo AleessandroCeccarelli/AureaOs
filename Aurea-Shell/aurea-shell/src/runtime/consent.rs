@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Shell
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Application permission consent handoff owned by the Shell runtime.
+
+use super::*;
+
+const MAX_PENDING_SHELL_CONSENTS: usize = 16;
+
+impl ShellRuntime {
+    /// Attaches the trusted endpoint paired with the broker's consent adapter.
+    pub fn attach_permission_consent(
+        &mut self,
+        controller: crate::permission_consent::PermissionConsentController,
+    ) {
+        self.permission_consent = Some(controller);
+    }
+
+    /// Returns the sanitized requests awaiting an explicit user decision.
+    pub fn pending_permission_consents(
+        &self,
+    ) -> Vec<crate::permission_consent::PermissionConsentPresentation> {
+        self.pending_permission_consents
+            .iter()
+            .map(|request| request.presentation.clone())
+            .collect()
+    }
+
+    /// Resolves one request selected by the trusted Shell consent surface.
+    pub fn respond_to_permission_consent(
+        &mut self,
+        request_id: u64,
+        decision: aurea_desktop_api::application::ConsentDecision,
+    ) -> Result<(), String> {
+        let index = self
+            .pending_permission_consents
+            .iter()
+            .position(|request| request.presentation.request_id == request_id)
+            .ok_or_else(|| "No matching application permission request is pending".to_owned())?;
+        let request = self
+            .pending_permission_consents
+            .remove(index)
+            .expect("pending consent index was checked");
+        request
+            .respond(decision)
+            .map_err(|_| "The application permission request has already expired".to_owned())
+    }
+
+    pub(super) fn poll_permission_consents(&mut self) {
+        let Some(controller) = self.permission_consent.as_ref() else {
+            return;
+        };
+        while self.pending_permission_consents.len() < MAX_PENDING_SHELL_CONSENTS {
+            match controller.try_recv() {
+                Ok(request) => self.pending_permission_consents.push_back(request),
+                Err(std::sync::mpsc::TryRecvError::Empty)
+                | Err(std::sync::mpsc::TryRecvError::Disconnected) => break,
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::permission_consent::ShellPermissionConsent;
+
+    #[test]
+    fn shell_runtime_exposes_only_the_matching_pending_consent() {
+        let (consent, controller) = ShellPermissionConsent::new();
+        let mut runtime = ShellRuntime::new();
+        runtime.attach_permission_consent(controller);
+
+        let (response, answer) = std::sync::mpsc::sync_channel(1);
+        consent.queue.sender.try_send(
+            crate::permission_consent::PendingPermissionConsent {
+                presentation: crate::permission_consent::PermissionConsentPresentation {
+                    request_id: 44,
+                    application_id: "it.aurea.terminal".to_owned(),
+                    capability: aurea_desktop_api::application::ApplicationCapability::ClipboardRead,
+                    scope: aurea_desktop_api::application::PermissionScope::Session,
+                    purpose: "Read the current clipboard selection".to_owned(),
+                },
+                response,
+            }
+        ).unwrap();
+
+        runtime.poll_permission_consents();
+        let pending = runtime.pending_permission_consents();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0].request_id, 44);
+
+        runtime.respond_to_permission_consent(
+            44,
+            aurea_desktop_api::application::ConsentDecision::Approved,
+        ).unwrap();
+        assert_eq!(
+            answer.try_recv(),
+            Ok(aurea_desktop_api::application::ConsentDecision::Approved)
+        );
+        assert!(runtime.pending_permission_consents().is_empty());
+    }
+}
