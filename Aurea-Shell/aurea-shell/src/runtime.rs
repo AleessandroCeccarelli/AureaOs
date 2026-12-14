@@ -110,6 +110,7 @@ pub struct ShellRuntime {
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
+    last_clipboard_history_badge_refresh: Option<Instant>,
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
 }
@@ -375,6 +376,7 @@ impl ShellRuntime {
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
             clipboard_service: None,
+            last_clipboard_history_badge_refresh: None,
             emoji_recents_controller: None,
         }
     }
