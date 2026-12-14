@@ -1033,8 +1033,10 @@ fn system_settings_snapshot(
                 fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
                 fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
-                if device.trusted {
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Trusted", 820, y as i32, 7.0, secondary)?;
+                let action = if device.connected { "Disconnect" } else if device.paired { "Connect" } else { "Pair" };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, action, 760, y as i32, 8.0, accent)?;
+                if device.paired {
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.trusted { "Trusted" } else { "Not trusted" }, 830, y as i32, 7.0, secondary)?;
                 }
                 y += 34;
             }
@@ -1056,6 +1058,10 @@ fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, device_id.rsplit('/').next().unwrap_or("Bluetooth device"), 344, 500, 8.0, secondary)?;
             if let Pairing::ConfirmPasskey { passkey } | Pairing::DisplayPasskey { passkey, .. } = prompt {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &format!("{passkey:06}"), 760, 500, 12.0, primary)?;
+            }
+            if matches!(prompt, Pairing::ConfirmPasskey { .. } | Pairing::AuthorizePairing | Pairing::AuthorizeService { .. }) {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Accept", 720, 512, 8.0, accent)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Reject", 820, 512, 8.0, secondary)?;
             }
         }
     }
