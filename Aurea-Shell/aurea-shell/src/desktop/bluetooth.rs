@@ -57,6 +57,14 @@ impl std::fmt::Debug for BluetoothPairingPromptKind {
     }
 }
 
+impl Drop for BluetoothPairingPromptKind {
+    fn drop(&mut self) {
+        if let Self::DisplayPinCode { pin_code } = self {
+            zeroize::Zeroize::zeroize(pin_code);
+        }
+    }
+}
+
 /// A pending Agent1 request surfaced to the unified System Settings page.
 ///
 /// PIN/passkey input is deliberately not stored here; it is submitted directly
