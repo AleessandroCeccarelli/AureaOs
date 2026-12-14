@@ -167,7 +167,8 @@ pub enum BluetoothCommand {
     SetPowered { adapter_path: String, powered: bool },
     StartDiscovery { adapter_path: String },
     StopDiscovery { adapter_path: String },
-    PairDevice { device_path: String },\n    ConnectDevice { device_path: String },
+    PairDevice { device_path: String },
+    ConnectDevice { device_path: String },
     DisconnectDevice { device_path: String },
     RemoveDevice { adapter_path: String, device_path: String },
 }
@@ -189,7 +190,9 @@ impl BluetoothCommand {
             Self::SetPowered { .. } => BluetoothCommandKind::SetPowered,
             Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
             Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
-            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,\n            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,\n            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
+            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,
+            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,
+            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
             Self::DisconnectDevice { .. } => BluetoothCommandKind::DisconnectDevice,
             Self::RemoveDevice { .. } => BluetoothCommandKind::RemoveDevice,
         }
@@ -230,7 +233,9 @@ impl BluetoothCommandService {
                             controller.start_discovery(&adapter_path),
                         BluetoothCommand::StopDiscovery { adapter_path } =>
                             controller.stop_discovery(&adapter_path),
-                        BluetoothCommand::PairDevice { device_path } =>\n                            controller.pair_device(&device_path),\n                        BluetoothCommand::ConnectDevice { device_path } =>
+                        BluetoothCommand::PairDevice { device_path } =>
+                            controller.pair_device(&device_path),
+                        BluetoothCommand::ConnectDevice { device_path } =>
                             controller.connect_device(&device_path),
                         BluetoothCommand::DisconnectDevice { device_path } =>
                             controller.disconnect_device(&device_path),
