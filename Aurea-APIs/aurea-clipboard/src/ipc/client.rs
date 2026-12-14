@@ -10,6 +10,7 @@
 
 use std::{
     io::{self, Read, Write},
+    net::Shutdown,
     os::unix::net::UnixStream,
     path::Path,
 };
@@ -20,7 +21,7 @@ use aurea_desktop_api::clipboard::{
 };
 
 use super::{
-    ClipboardIpcRequest, CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
+    ClipboardIpcRequest, CLIPBOARD_MAX_FRAME_BYTES,
     ClipboardOperation, encode_header,
 };
 
@@ -54,6 +55,8 @@ pub struct ClipboardIpcClient {
 impl ClipboardIpcClient {
     pub fn connect(path: impl AsRef<Path>) -> Result<Self, ClipboardIpcClientError> {
         let stream = UnixStream::connect(path)?;
+        stream.set_read_timeout(Some(std::time::Duration::from_secs(35)))?;
+        stream.set_write_timeout(Some(std::time::Duration::from_secs(10)))?;
         Ok(Self { stream })
     }
 
@@ -165,25 +168,33 @@ impl ClipboardIpcClient {
             .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         self.send_request(operation, &payload)?;
 
-        let mut total = 0_u64;
-        loop {
-            let (status, chunk) = self.read_response()?;
-            match status {
-                RESPONSE_STREAM_CHUNK => {
-                    if chunk.is_empty() || chunk.len() > MAX_CLIPBOARD_CHUNK_BYTES {
-                        return Err(ClipboardIpcClientError::InvalidResponse);
+        let result = (|| {
+            let mut total = 0_u64;
+            loop {
+                let (status, chunk) = self.read_response()?;
+                match status {
+                    RESPONSE_STREAM_CHUNK => {
+                        if chunk.is_empty() || chunk.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+                            return Err(ClipboardIpcClientError::InvalidResponse);
+                        }
+                        total = total.checked_add(chunk.len() as u64)
+                            .filter(|value| *value <= MAX_CLIPBOARD_TRANSFER_BYTES)
+                            .ok_or(ClipboardIpcClientError::TransferTooLarge)?;
+                        sink.write_all(&chunk)?;
                     }
-                    total = total.checked_add(chunk.len() as u64)
-                        .filter(|value| *value <= MAX_CLIPBOARD_TRANSFER_BYTES)
-                        .ok_or(ClipboardIpcClientError::TransferTooLarge)?;
-                    sink.write_all(&chunk)?;
+                    RESPONSE_STREAM_FINISHED if chunk.is_empty() => return Ok(total),
+                    RESPONSE_REJECTED => return Err(ClipboardIpcClientError::Rejected),
+                    RESPONSE_FAILED => return Err(ClipboardIpcClientError::Unavailable),
+                    _ => return Err(ClipboardIpcClientError::InvalidResponse),
                 }
-                RESPONSE_STREAM_FINISHED if chunk.is_empty() => return Ok(total),
-                RESPONSE_REJECTED => return Err(ClipboardIpcClientError::Rejected),
-                RESPONSE_FAILED => return Err(ClipboardIpcClientError::Unavailable),
-                _ => return Err(ClipboardIpcClientError::InvalidResponse),
             }
+        })();
+        if result.is_err() {
+            // A partial stream cannot be resumed safely. Closing the socket
+            // cancels the provider stream and prevents framing desynchronization.
+            let _ = self.stream.shutdown(Shutdown::Both);
         }
+        result
     }
 
     fn send_request(
