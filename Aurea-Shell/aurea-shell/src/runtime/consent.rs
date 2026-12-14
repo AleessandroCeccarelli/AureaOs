@@ -51,15 +51,17 @@ impl ShellRuntime {
         request_id: u64,
         decision: aurea_desktop_api::application::ConsentDecision,
     ) -> Result<(), String> {
-        let index = self
+        if !self
             .pending_permission_consents
-            .iter()
-            .position(|request| request.presentation.request_id == request_id)
-            .ok_or_else(|| "No matching application permission request is pending".to_owned())?;
+            .front()
+            .is_some_and(|request| request.presentation.request_id == request_id)
+        {
+            return Err("The application permission request is not the active prompt".to_owned());
+        }
         let request = self
             .pending_permission_consents
-            .remove(index)
-            .expect("pending consent index was checked");
+            .pop_front()
+            .expect("active consent was checked");
         request
             .respond(decision)
             .map_err(|_| "The application permission request has already expired".to_owned())
