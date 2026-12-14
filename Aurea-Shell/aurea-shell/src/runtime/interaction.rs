@@ -30,6 +30,8 @@ impl ShellRuntime {
                 let result = match action {
                     Action::SetAdapterPowered { adapter_id, powered } =>
                         self.set_bluetooth_adapter_powered(&adapter_id, powered).map(|_| ()),
+                    Action::SetAdapterDiscoverable { adapter_id, discoverable } =>
+                        self.set_bluetooth_adapter_discoverable(&adapter_id, discoverable).map(|_| ()),
                     Action::StartDiscovery { adapter_id } =>
                         self.start_bluetooth_discovery(&adapter_id).map(|_| ()),
                     Action::StopDiscovery { adapter_id } =>
