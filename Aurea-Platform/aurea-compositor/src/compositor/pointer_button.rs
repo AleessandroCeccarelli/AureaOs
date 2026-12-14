@@ -274,8 +274,12 @@ impl AureaCompositor {
                 let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
             } else if panel_hit.is_none() {
                 let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
-                // Outside click is intentionally allowed to continue to its
-                // underlying target, matching other non-modal shell panels.
+                // Consume the dismissing click. In particular, a click on the
+                // Dock badge must not dismiss and immediately reopen the panel
+                // through normal Dock hit testing in the same event.
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.request_all_output_frames();
+                return;
             } else {
                 // The panel surface owns clicks even where no control exists.
                 self.desktop_panel_consumed_buttons.insert((device, button));
