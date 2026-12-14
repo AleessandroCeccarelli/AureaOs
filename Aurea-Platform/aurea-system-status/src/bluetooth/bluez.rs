@@ -102,6 +102,59 @@ pub fn read_bluetooth_inventory() -> zbus::Result<BluetoothInventory> {
     Ok(inventory)
 }
 
+
+/// Explicit BlueZ control boundary.
+///
+/// These methods perform blocking D-Bus calls. Invoke them from a dedicated
+/// service worker, never from the Shell event loop or compositor thread.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BluetoothController;
+
+impl BluetoothController {
+    /// Changes adapter radio power. BlueZ may reject this when rfkill blocks it.
+    pub fn set_powered(&self, adapter_path: &str, powered: bool) -> zbus::Result<()> {
+        let proxy = adapter_proxy(adapter_path)?;
+        proxy.set_property("Powered", powered)
+    }
+
+    /// Starts discovery on the selected adapter.
+    pub fn start_discovery(&self, adapter_path: &str) -> zbus::Result<()> {
+        adapter_proxy(adapter_path)?.call::<_, _, ()>("StartDiscovery", &())
+    }
+
+    /// Stops discovery on the selected adapter.
+    pub fn stop_discovery(&self, adapter_path: &str) -> zbus::Result<()> {
+        adapter_proxy(adapter_path)?.call::<_, _, ()>("StopDiscovery", &())
+    }
+
+    /// Connects a known BlueZ device object.
+    pub fn connect_device(&self, device_path: &str) -> zbus::Result<()> {
+        device_proxy(device_path)?.call::<_, _, ()>("Connect", &())
+    }
+
+    /// Disconnects a connected BlueZ device object.
+    pub fn disconnect_device(&self, device_path: &str) -> zbus::Result<()> {
+        device_proxy(device_path)?.call::<_, _, ()>("Disconnect", &())
+    }
+
+    /// Removes a device and its stored pairing from the selected adapter.
+    pub fn remove_device(&self, adapter_path: &str, device_path: &str) -> zbus::Result<()> {
+        let device_path = zbus::zvariant::OwnedObjectPath::try_from(device_path.to_owned())
+            .map_err(|error| zbus::Error::Failure(error.to_string()))?;
+        adapter_proxy(adapter_path)?.call::<_, _, ()>("RemoveDevice", &(device_path,))
+    }
+}
+
+fn adapter_proxy(path: &str) -> zbus::Result<Proxy<'static>> {
+    let connection = Connection::system()?;
+    Proxy::new_owned(connection, BLUEZ_NAME, path.to_owned(), ADAPTER_INTERFACE)
+}
+
+fn device_proxy(path: &str) -> zbus::Result<Proxy<'static>> {
+    let connection = Connection::system()?;
+    Proxy::new_owned(connection, BLUEZ_NAME, path.to_owned(), DEVICE_INTERFACE)
+}
+
 /// Periodically publishes the latest BlueZ adapter/device inventory.
 pub struct BluetoothInventoryMonitor {
     receiver: Receiver<BluetoothInventory>,
