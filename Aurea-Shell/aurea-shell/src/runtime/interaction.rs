@@ -234,6 +234,22 @@ impl ShellRuntime {
                     eprintln!("AureaOS: power cancellation failed: {error}");
                 }
             }
+            DesktopInteraction::ApproveApplicationPermission { request_id } => {
+                if let Err(error) = self.respond_to_permission_consent(
+                    request_id,
+                    aurea_desktop_api::application::ConsentDecision::Approved,
+                ) {
+                    eprintln!("AureaOS: application permission approval rejected: {error}");
+                }
+            }
+            DesktopInteraction::DenyApplicationPermission { request_id } => {
+                if let Err(error) = self.respond_to_permission_consent(
+                    request_id,
+                    aurea_desktop_api::application::ConsentDecision::Denied,
+                ) {
+                    eprintln!("AureaOS: application permission denial rejected: {error}");
+                }
+            }
             DesktopInteraction::PowerActionRequested { action } => {
                 self.desktop.dismiss_panels();
                 match self.power_confirmation_handle.as_ref() {
