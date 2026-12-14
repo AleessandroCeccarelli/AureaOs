@@ -32,7 +32,6 @@ fn is_desktop_context_button(button: u32) -> bool {
 // BTN_SIDE/BTN_EXTRA and BTN_FORWARD/BTN_BACK are intentionally not
 // intercepted by desktop chrome: they are delivered unchanged to Wayland clients.
 
-
 mod context_menu;
 mod emoji_picker;
 mod releases;
@@ -81,10 +80,14 @@ impl AureaCompositor {
         // input inside its bounds and dismiss it on outside clicks without leaving
         // an invisible input grab over the desktop.
 
-        if self.handle_emoji_picker_pointer_button(device, button, state, pointer.current_location()) {
+        if self.handle_emoji_picker_pointer_button(
+            device,
+            button,
+            state,
+            pointer.current_location(),
+        ) {
             return;
         }
-
 
         // Clipboard history is a lightweight compositor-owned panel.
         // Its header close affordance and outside-click dismissal both close
@@ -1148,7 +1151,6 @@ impl AureaCompositor {
         );
         pointer.frame(self);
     }
-
 }
 
 #[cfg(test)]
