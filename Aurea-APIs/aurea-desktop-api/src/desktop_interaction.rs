@@ -1019,6 +1019,7 @@ pub struct DesktopInteractionReceiver {
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
     settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
+    active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
     emoji_picker_recents: EmojiPickerRecentsController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
@@ -1064,6 +1065,11 @@ impl DesktopInteractionReceiver {
     /// Returns the shared input-method availability projection for Shell publication.
     pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
         self.input_method_availability.clone()
+    }
+
+    /// Publishes the Shell's authoritative transient panel to compositor frames.
+    pub fn set_active_panel(&self, panel: Option<DesktopPanelKind>) {
+        *self.active_panel.write().unwrap_or_else(std::sync::PoisonError::into_inner) = panel;
     }
 
     /// Receives the next interaction without blocking.
@@ -1112,6 +1118,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             locale_preference,
             active_locale,
             settings_section,
+            active_panel: active_panel.clone(),
             emoji_picker_recents,
             input_method_availability,
             bluetooth_settings,
