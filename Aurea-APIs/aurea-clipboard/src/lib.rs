@@ -27,7 +27,8 @@ pub use application::{
 };
 pub use history::{
     ClipboardHistoryEngine, ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation,
-    NewHistoryEntry, StorageClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
+    HistoryPersistenceMode, NewHistoryEntry, StorageClipboardHistoryStore,
+    VolatileClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
     MAX_HISTORY_QUERY_ENTRIES, MAX_HISTORY_REPRESENTATIONS,
 };
 use state::{ActiveOffer, ClientPermissions, State};
@@ -101,8 +102,7 @@ impl ClipboardService {
     pub fn set_history_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
         let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let engine = history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
-        engine.set_policy(policy);
-        Ok(())
+        engine.set_policy(policy)
     }
 
     /// Returns bounded history metadata through the trusted service boundary.
