@@ -36,7 +36,7 @@ use crate::{
 
 use super::{
     ClipboardIpcRequest, CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
-    ClipboardProtocolError, decode_header, decode_request,
+    decode_header, decode_request,
 };
 
 const MAX_CONNECTIONS: usize = 32;
@@ -225,12 +225,11 @@ fn serve_connection(
 
         let decoded = match decode_header(&header) {
             Ok(decoded) => decoded,
-            Err(error) => {
+            Err(_error) => {
+                // A rejected header leaves the stream boundary untrustworthy:
+                // close rather than attempting to resynchronize on attacker data.
                 write_response(&mut stream, RESPONSE_REJECTED, &[])?;
-                if matches!(error, ClipboardProtocolError::InvalidMagic | ClipboardProtocolError::UnsupportedVersion) {
-                    return Ok(());
-                }
-                continue;
+                return Ok(());
             }
         };
 
