@@ -98,13 +98,27 @@ impl RpmProvenancePolicy {
             && self.approved_origins.contains(&provenance.origin)
             && valid_sha256(&provenance.package.header_digest_sha256)
             && valid_sha256(&provenance.manifest_sha256)
-            && !provenance.package.name.is_empty()
-            && !provenance.package.version.is_empty()
-            && !provenance.package.release.is_empty()
-            && !provenance.package.architecture.is_empty()
-            && !provenance.transaction_id.is_empty()
-            && !provenance.application_id.is_empty()
+            && valid_rpm_atom(&provenance.package.name)
+            && valid_rpm_atom(&provenance.package.version)
+            && valid_rpm_atom(&provenance.package.release)
+            && valid_rpm_atom(&provenance.package.architecture)
+            && valid_bounded_text(&provenance.transaction_id, 256)
+            && valid_bounded_text(&provenance.application_id, 255)
     }
+}
+
+fn valid_rpm_atom(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 256
+        && value.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-')
+        })
+}
+
+fn valid_bounded_text(value: &str, max_bytes: usize) -> bool {
+    !value.is_empty()
+        && value.len() <= max_bytes
+        && !value.chars().any(char::is_control)
 }
 
 fn valid_sha256(value: &str) -> bool {
