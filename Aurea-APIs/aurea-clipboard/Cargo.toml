@@ -13,3 +13,4 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../aurea-desktop-api" }
+aurea-storage = { path = "../aurea-storage" }
