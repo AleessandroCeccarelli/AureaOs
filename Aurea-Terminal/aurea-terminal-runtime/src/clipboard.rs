@@ -31,6 +31,12 @@ struct TextClipboardSource {
 }
 
 impl ClipboardWriteSource for TextClipboardSource {
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        Some(Arc::new(Self {
+            text: Arc::clone(&self.text),
+        }))
+    }
+
     fn stream(
         &self,
         _mime_type: &ClipboardMimeType,
