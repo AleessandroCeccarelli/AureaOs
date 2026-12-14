@@ -451,8 +451,6 @@ pub enum SettingsSection {
     About,
 }
 
-/// A desktop-level intent resolved from a physical input gesture.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 /// User intent emitted by native Bluetooth Settings controls.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BluetoothSettingsAction {
@@ -468,7 +466,9 @@ pub enum BluetoothSettingsAction {
     RejectPairing { request_id: u64 },
 }
 
-/// Typed compositor-to-Shell Bluetooth Settings command.
+/// A desktop-level intent resolved from a physical input gesture.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// Typed compositor-to-Shell desktop interaction.
 pub enum DesktopInteraction {
     WorkspaceChanged {
         index: u8,
