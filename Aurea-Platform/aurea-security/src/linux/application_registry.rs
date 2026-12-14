@@ -11,7 +11,8 @@
 
 use std::sync::Mutex;
 
-use aurea_desktop_api::application::{ApplicationId, ApplicationManifest};
+use aurea_desktop_api::application::ApplicationId;
+use sha2::{Digest, Sha256};
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
@@ -264,8 +265,12 @@ fn validate_record(record: &ApplicationRegistryRecord) -> Result<(), Application
 
     let parsed = parse_application_install_manifest(&record.manifest_bytes)
         .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+    let actual_digest = Sha256::digest(&record.manifest_bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
     if parsed.application.id != record.application_id
-        || parsed.application != deserialize_application(&record.manifest_bytes)?
+        || !actual_digest.eq_ignore_ascii_case(&record.manifest_sha256)
         || parsed.executables.len() != record.executables.len()
     {
         return Err(ApplicationRegistryError::InvalidRecord);
@@ -277,25 +282,6 @@ fn validate_record(record: &ApplicationRegistryRecord) -> Result<(), Application
         }
     }
     Ok(())
-}
-
-fn deserialize_application(
-    bytes: &[u8],
-) -> Result<ApplicationManifest, ApplicationRegistryError> {
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct ManifestEnvelope {
-        schema_version: u32,
-        application: ApplicationManifest,
-        executables: Vec<RegistryExecutable>,
-    }
-    let envelope: ManifestEnvelope =
-        serde_json::from_slice(bytes).map_err(|_| ApplicationRegistryError::InvalidRecord)?;
-    if envelope.schema_version != 1 || envelope.executables.is_empty() {
-        return Err(ApplicationRegistryError::InvalidRecord);
-    }
-    envelope.application.validate().map_err(|_| ApplicationRegistryError::InvalidRecord)?;
-    Ok(envelope.application)
 }
 
 fn valid_sha256(value: &str) -> bool {
