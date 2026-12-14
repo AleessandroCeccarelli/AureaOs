@@ -91,6 +91,15 @@ impl ShellRuntime {
         })
     }
 
+    /// Starts secure pairing for a known peer. BlueZ Agent1 mediates all
+    /// PIN, passkey and confirmation prompts; trust is not granted implicitly.
+    pub fn pair_bluetooth_device(&self, device_id: &str) -> Result<u64, String> {
+        self.require_bluetooth_device(device_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::PairDevice {
+            device_path: device_id.to_owned(),
+        })
+    }
+
     /// Connects a device already present in the current inventory.
     pub fn connect_bluetooth_device(&self, device_id: &str) -> Result<u64, String> {
         self.require_bluetooth_device(device_id)?;
