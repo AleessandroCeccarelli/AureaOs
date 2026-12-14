@@ -5,6 +5,7 @@
 //
 // Shell runtime composition root. Domain behavior lives in focused submodules.
 
+mod bluetooth;
 mod clipboard;
 mod interaction;
 mod lifecycle;
