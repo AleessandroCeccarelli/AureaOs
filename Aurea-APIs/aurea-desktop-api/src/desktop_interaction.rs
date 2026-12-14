@@ -458,6 +458,18 @@ pub enum SettingsSection {
     About,
 }
 
+/// Session decision for one Bluetooth profile exposed by a paired peer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BluetoothServiceAccess {
+    /// Ask whenever BlueZ requests authorization for this profile.
+    #[default]
+    Ask,
+    /// Allow this profile for the current desktop session.
+    Allow,
+    /// Block this profile for the current desktop session.
+    Block,
+}
+
 /// User intent emitted by native Bluetooth Settings controls.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BluetoothSettingsAction {
@@ -469,6 +481,11 @@ pub enum BluetoothSettingsAction {
     ConnectDevice { device_id: String },
     DisconnectDevice { device_id: String },
     SetDeviceTrusted { device_id: String, trusted: bool },
+    SetServiceAccess {
+        device_id: String,
+        service_uuid: String,
+        access: BluetoothServiceAccess,
+    },
     RemoveDevice { adapter_id: String, device_id: String },
     AcceptPairing { request_id: u64 },
     RejectPairing { request_id: u64 },
