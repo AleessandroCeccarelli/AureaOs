@@ -24,8 +24,9 @@ use zbus::{
     DBusError,
 };
 
-use super::pairing::{
-    PairingAgentClient, PairingDecision, PairingPromptKind, PairingRequestError,
+use super::{
+    pairing::{PairingAgentClient, PairingDecision, PairingPromptKind, PairingRequestError},
+    service_permissions::{BluetoothServicePermission, BluetoothServicePermissionController},
 };
 
 const BLUEZ_NAME: &str = "org.bluez";
@@ -63,6 +64,7 @@ impl From<PairingRequestError> for BluezAgentError {
 
 struct BluezAgent {
     client: PairingAgentClient,
+    service_permissions: BluetoothServicePermissionController,
 }
 
 impl BluezAgent {
@@ -156,7 +158,15 @@ impl BluezAgent {
         device: OwnedObjectPath,
         uuid: String,
     ) -> Result<(), BluezAgentError> {
-        self.accepted(&device, PairingPromptKind::AuthorizeService { uuid })
+        match self.service_permissions.permission(&device.to_string(), &uuid) {
+            BluetoothServicePermission::Allow => Ok(()),
+            BluetoothServicePermission::Block => Err(BluezAgentError::Rejected(
+                "AureaOS Settings blocks access to this Bluetooth service".into(),
+            )),
+            BluetoothServicePermission::Ask => {
+                self.accepted(&device, PairingPromptKind::AuthorizeService { uuid })
+            }
+        }
     }
 
     fn cancel(&self) {
@@ -172,14 +182,17 @@ pub struct BluetoothPairingAgentService {
 
 impl BluetoothPairingAgentService {
     /// Starts Agent1 registration and owns its D-Bus connection on a worker.
-    pub fn start(client: PairingAgentClient) -> std::io::Result<Self> {
+    pub fn start(
+        client: PairingAgentClient,
+        service_permissions: BluetoothServicePermissionController,
+    ) -> std::io::Result<Self> {
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = Arc::clone(&stop);
         let worker = thread::Builder::new()
             .name("aurea-bluez-agent1".into())
             .spawn(move || {
                 while !worker_stop.load(Ordering::Acquire) {
-                    match run_agent(client.clone(), Arc::clone(&worker_stop)) {
+                    match run_agent(client.clone(), service_permissions.clone(), Arc::clone(&worker_stop)) {
                         Ok(()) => break,
                         Err(error) => {
                             eprintln!("AureaOS: BlueZ Agent1 unavailable; retrying: {error}");
@@ -199,9 +212,13 @@ impl Drop for BluetoothPairingAgentService {
     }
 }
 
-fn run_agent(client: PairingAgentClient, stop: Arc<AtomicBool>) -> zbus::Result<()> {
+fn run_agent(
+    client: PairingAgentClient,
+    service_permissions: BluetoothServicePermissionController,
+    stop: Arc<AtomicBool>,
+) -> zbus::Result<()> {
     let connection = Connection::system()?;
-    connection.object_server().at(AGENT_PATH, BluezAgent { client })?;
+    connection.object_server().at(AGENT_PATH, BluezAgent { client, service_permissions })?;
 
     let manager = Proxy::new(
         &connection,
