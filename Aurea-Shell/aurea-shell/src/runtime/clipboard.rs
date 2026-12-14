@@ -62,4 +62,54 @@ impl ShellRuntime {
             write,
         )
     }
+
+    /// Updates the user-selected history policy through the central clipboard service.
+    ///
+    /// The history engine validates persistence mode against the configured store;
+    /// a failed update leaves the previous policy active.
+    pub fn set_clipboard_history_policy(
+        &self,
+        policy: aurea_desktop_api::clipboard::ClipboardHistoryPolicy,
+    ) -> Result<(), ClipboardError> {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.set_history_policy(policy)
+    }
+
+    /// Lists bounded clipboard-history metadata for trusted Shell presentation.
+    pub fn clipboard_history(
+        &self,
+        query: aurea_desktop_api::clipboard::ClipboardHistoryQuery,
+    ) -> Result<Vec<aurea_desktop_api::clipboard::ClipboardHistoryEntry>, ClipboardError> {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.history(query)
+    }
+
+    /// Reads one representation for a trusted Shell history action.
+    pub fn read_clipboard_history(
+        &self,
+        entry: aurea_desktop_api::clipboard::ClipboardHistoryEntryId,
+        mime_type: &aurea_desktop_api::clipboard::ClipboardMimeType,
+    ) -> Result<Vec<u8>, ClipboardError> {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.read_history(entry, mime_type)
+    }
+
+    /// Removes every retained item without changing the active selection.
+    pub fn clear_clipboard_history(&self) -> Result<(), ClipboardError> {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.clear_history()
+    }
+
 }
