@@ -90,12 +90,15 @@ impl SystemClipboardIpcHandler {
             return Err(ClipboardIpcHandlerError::Rejected);
         }
         let mut writes = self.writes.lock().map_err(|_| ClipboardIpcHandlerError::Failed)?;
-        let pending = writes.get_mut(&(connection_id, transfer_id))
-            .ok_or(ClipboardIpcHandlerError::Rejected)?;
-        if !pending.offer.mime_types().contains(&mime_type) {
-            return Err(ClipboardIpcHandlerError::Rejected);
-        }
-        let next_total = pending.total_bytes
+        let key = (connection_id, transfer_id);
+        let pending_total = {
+            let pending = writes.get(&key).ok_or(ClipboardIpcHandlerError::Rejected)?;
+            if !pending.offer.mime_types().contains(&mime_type) {
+                return Err(ClipboardIpcHandlerError::Rejected);
+            }
+            pending.total_bytes
+        };
+        let next_total = pending_total
             .checked_add(bytes.len() as u64)
             .ok_or(ClipboardIpcHandlerError::Rejected)?;
         let connection_bytes = writes.iter()
@@ -109,6 +112,7 @@ impl SystemClipboardIpcHandler {
         {
             return Err(ClipboardIpcHandlerError::Unavailable);
         }
+        let pending = writes.get_mut(&key).ok_or(ClipboardIpcHandlerError::Rejected)?;
         let representation = pending.representations.entry(mime_type).or_default();
         representation.try_reserve(bytes.len())
             .map_err(|_| ClipboardIpcHandlerError::Unavailable)?;
