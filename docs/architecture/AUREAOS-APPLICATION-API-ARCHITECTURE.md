@@ -115,6 +115,9 @@ The current Rust type is the source contract for the first implementation. A can
 
 ## 6. Permission and security model
 
+The user-facing home for permission inspection, consent history and revocation is the single **System Settings → Privacy & Security** category. The modular provider architecture, device permissions and system-wide policy direction are specified in [AureaOS Privacy & Security — Unified Access Control Architecture](AUREAOS-PRIVACY-SECURITY-ACCESS-CONTROL.md). The existing application PermissionBroker remains the application-grant foundation and must be integrated into that center rather than replaced by a parallel app-permission implementation.
+
+
 - Default deny: no capability is granted merely because it appears in a manifest.
 - Least privilege: applications request the narrowest operation and resource scope.
 - User mediation: sensitive capabilities require a clear AureaOS-owned consent surface.
