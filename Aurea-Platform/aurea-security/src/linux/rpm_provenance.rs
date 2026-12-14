@@ -10,7 +10,8 @@
 
 use std::collections::BTreeSet;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RpmFileIdentity {
     pub device_major: u32,
     pub device_minor: u32,
@@ -23,7 +24,8 @@ impl RpmFileIdentity {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RpmPackageInstance {
     pub name: String,
     pub epoch: Option<u64>,
@@ -34,13 +36,15 @@ pub struct RpmPackageInstance {
     pub header_digest_sha256: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RpmSignerIdentity {
     /// Full OpenPGP fingerprint, normalized to uppercase hexadecimal.
     pub fingerprint: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RpmInstallProvenance {
     pub package: RpmPackageInstance,
     pub signer: RpmSignerIdentity,
