@@ -31,6 +31,15 @@ impl AureaCompositor {
                 let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
+                let output_x = location.x - origin.x as f64;
+                let output_y = location.y - origin.y as f64;
+                if output_x < 0.0
+                    || output_y < 0.0
+                    || output_x >= size.width as f64
+                    || output_y >= size.height as f64
+                {
+                    return None;
+                }
                 let panel_width = (size.width as f32 * 0.75).clamp(1.0, 960.0);
                 let panel_height = (panel_width * 62.0 / 75.0)
                     .min((size.height as f32 - 32.0).max(1.0));
