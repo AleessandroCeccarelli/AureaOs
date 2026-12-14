@@ -85,3 +85,8 @@ Se la persistenza fallisce, copia e incolla continuano a funzionare e la cronolo
 8. Validare recupero della persistenza, revoca, trasferimenti grandi, interoperabilità tra app ed esclusione dei contenuti sensibili.
 
 Il motore di acquisizione e l'adattatore generico sono implementati, ma non costituiscono ancora una funzione pronta all'uso: Shell non configura un archivio persistente concreto, il trasporto IPC e il pannello Cronologia restano da completare.
+
+
+## Piano di verifica
+
+La matrice dettagliata dei test sul ciclo di vita, sicurezza, integrità, perdita/recupero, MIME e incollaggio è mantenuta nel [Piano di verifica Clipboard](../testing/CLIPBOARD-VERIFICATION-PLAN.it.md). Il piano distingue i test implementati dai criteri di rilascio che richiedono ancora esecuzione su Fedora e integrazione end-to-end.
