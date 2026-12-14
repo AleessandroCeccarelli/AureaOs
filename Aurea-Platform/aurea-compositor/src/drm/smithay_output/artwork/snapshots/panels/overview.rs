@@ -765,6 +765,31 @@ pub(super) fn overview_panel_snapshot(
                 primary_text,
             )?;
         }
+        DesktopPanelKind::ApplicationPermissionConsent => {
+            // The consent-specific content is added only when the immutable
+            // request snapshot is threaded into this renderer. Never fabricate
+            // an application identity or display an approval control without it.
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Application permission",
+                24,
+                38,
+                11.0,
+                primary_text,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Waiting for request details",
+                24,
+                58,
+                8.0,
+                secondary_text,
+            )?;
+        }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
             let foreground = primary_text;
