@@ -17,7 +17,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
     time::Duration,
@@ -73,7 +73,7 @@ pub struct ClipboardIpcServer {
     resolver: Arc<AuthenticatedUnixCallerResolver>,
     permissions: Arc<dyn PermissionBroker>,
     handler: Arc<dyn ClipboardIpcRequestHandler>,
-    active_connections: Arc<AtomicUsize>,
+    active_connections: Arc<AtomicUsize>,\n    next_connection_id: AtomicU64,
 }
 
 impl ClipboardIpcServer {
@@ -123,7 +123,7 @@ impl ClipboardIpcServer {
             resolver,
             permissions,
             handler,
-            active_connections: Arc::new(AtomicUsize::new(0)),
+            active_connections: Arc::new(AtomicUsize::new(0)),\n            next_connection_id: AtomicU64::new(1),
         })
     }
 
@@ -138,7 +138,7 @@ impl ClipboardIpcServer {
                         drop(stream);
                         continue;
                     }
-                    let service = Arc::clone(&self.service);
+                    let connection_id = match self.next_connection_id.fetch_update(\n                        Ordering::AcqRel, Ordering::Acquire, |current| current.checked_add(1),\n                    ) {\n                        Ok(id) if id != 0 => id,\n                        _ => { drop(stream); self.active_connections.fetch_sub(1, Ordering::AcqRel); continue; }\n                    };\n                    let service = Arc::clone(&self.service);
                     let resolver = Arc::clone(&self.resolver);
                     let permissions = Arc::clone(&self.permissions);
                     let handler = Arc::clone(&self.handler);
@@ -201,7 +201,7 @@ fn serve_connection(
     stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
     stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
 
-    let peer = peer_credentials(&stream)?;
+    let _handler_guard = HandlerConnectionGuard { handler: Arc::clone(&handler), connection_id };\n    let peer = peer_credentials(&stream)?;
     let clipboard = AuthorizedApplicationClipboard::register_authenticated_unix_peer(
         service,
         resolver.as_ref(),
@@ -243,7 +243,7 @@ fn serve_connection(
             }
         };
 
-        match handler.handle(&clipboard, request) {
+        match handler.handle(connection_id, &clipboard, request) {
             Ok(response) if response.len() <= CLIPBOARD_MAX_FRAME_BYTES => {
                 write_response(&mut stream, RESPONSE_OK, &response)?;
             }
@@ -346,4 +346,16 @@ fn write_response(stream: &mut UnixStream, status: u8, payload: &[u8]) -> io::Re
     stream.write_all(&[status])?;
     stream.write_all(&length.to_be_bytes())?;
     stream.write_all(payload)
+}
+
+
+struct HandlerConnectionGuard {
+    handler: Arc<dyn ClipboardIpcRequestHandler>,
+    connection_id: u64,
+}
+
+impl Drop for HandlerConnectionGuard {
+    fn drop(&mut self) {
+        self.handler.disconnect(self.connection_id);
+    }
 }
