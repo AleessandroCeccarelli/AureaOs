@@ -990,15 +990,6 @@ fn system_settings_snapshot(
 
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
         use aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind as Pairing;
-        let status = if !bluetooth.available {
-            "Bluetooth service unavailable"
-        } else if bluetooth.adapters.iter().any(|adapter| adapter.powered) {
-            "Bluetooth is on"
-        } else {
-            "Bluetooth is off"
-        };
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, status, 326, 112, 11.0, secondary)?;
-
         if let Some(adapter) = bluetooth.adapters.first() {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Bluetooth", 326, 112, 12.0, primary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "On" } else { "Off" }, 340, 140, 9.0, secondary)?;
@@ -1071,6 +1062,7 @@ fn system_settings_snapshot(
             }
         }
     }
+    if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
     fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
     fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
     fill_rounded_panel_rect(&mut pixels, 354, 126, 660, 129, 2, border);
@@ -1089,6 +1081,7 @@ fn system_settings_snapshot(
         fill_rounded_panel_rect(&mut pixels, left + 22, 418, right - 60, 422, 2, border);
     }
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 324, 536, 10.0, secondary)?;
+    }
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS System Settings artwork is invalid: {error}"))
 }
