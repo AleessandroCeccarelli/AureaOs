@@ -103,7 +103,7 @@ Un fork completo di Smithay o un compositor Wayland interamente proprietario non
 
 **EN**
 
-The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `a0dac56eee7ff361dd707c64f987fd7feb24b210`. The exact revision is declared in `Aurea-Platform/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
+The compositor uses the AureaOS Smithay compatibility fork, based on Smithay 0.7.0 and pinned to immutable revision `de538167e1b59220bb46b7c934cc7dec4148d82a`. The exact revision is declared in `Aurea-Platform/aurea-compositor/Cargo.toml` and recorded in `Cargo.lock`.
 
 The fork adds the narrow `TextInputActivation` lifecycle hook to the 0.7 dispatch model. It emits callbacks after committed activation/deactivation and uses an idempotence guard so repeated requests do not create duplicate lifecycle notifications. The exact implementation and maintenance details are in [Smithay 0.7 — Text Input Lifecycle Hook](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md).
 
@@ -206,3 +206,10 @@ Non tentare una riscrittura generale del compositor nell'ambito di questo piano.
 - [Smithay 0.7.0 API documentation](https://docs.rs/smithay/0.7.0/smithay/)
 - [Wayland protocol specifications](https://wayland.freedesktop.org/)
 - [Freedesktop specifications](https://specifications.freedesktop.org/)
+
+
+## 6.2 Clipboard selection recipient identity / Identità del destinatario Clipboard
+
+The Smithay 0.7 compatibility fork also carries the exact requesting Wayland `ClientId` into `SelectionHandler::send_selection`. This is required because the provider must authorize the actual client issuing each compositor-owned selection receive request; mutable keyboard focus is not an adequate substitute. AureaOS maps the supplied identity to its session capability and performs the read through `read_for`. The patch contract, exact fork revision and Fedora verification requirements are normative in [Smithay 0.7 — Selection Recipient Identity Patch](SMITHAY-07-SELECTION-RECIPIENT-PATCH.md). Source integration is complete; compilation and runtime validation remain pending.
+
+Il fork di compatibilità Smithay 0.7 inoltra inoltre il `ClientId` Wayland esatto del richiedente a `SelectionHandler::send_selection`. È necessario perché il provider deve autorizzare il client effettivo che invia ogni richiesta di lettura di una selezione compositor-owned; il focus tastiera mutabile non è un sostituto adeguato. AureaOS converte l'identità nella capability di sessione e legge tramite `read_for`. Il contratto della patch, la revisione esatta del fork e le verifiche Fedora sono normativi in [Smithay 0.7 — Patch per l'identità del destinatario della selezione](SMITHAY-07-SELECTION-RECIPIENT-PATCH.md). L'integrazione sorgente è completata; compilazione e validazione runtime restano da eseguire.
