@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Bluetooth status provider boundary and BlueZ system-bus adapter.
+
+mod bluez;
+
+pub use bluez::{BluetoothServiceMonitor, BluetoothServiceStatus};
