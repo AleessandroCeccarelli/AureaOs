@@ -382,6 +382,7 @@ impl ShellRuntime {
         let devices = inventory.devices.into_iter().map(|device| crate::desktop::BluetoothDeviceState {
             id: device.object_path, name: device.name, paired: device.paired,
             connected: device.connected, trusted: device.trusted,
+            battery_percentage: device.battery_percentage,
             service_uuids: device.service_uuids,
         }).collect();
 
