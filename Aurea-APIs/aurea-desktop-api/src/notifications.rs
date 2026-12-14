@@ -161,3 +161,130 @@ pub trait NotificationCenterProvider: NotificationProvider {
     fn do_not_disturb(&self) -> Result<DoNotDisturbMode, NotificationError>;
     fn clear_history(&self) -> Result<(), NotificationError>;
 }
+
+
+/// Stable category used by system notification policy and grouping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum NotificationCategory {
+    #[default]
+    General,
+    Communication,
+    Calendar,
+    Media,
+    Download,
+    Security,
+    System,
+}
+
+/// Lifetime policy requested by a trusted producer.
+///
+/// The service may shorten a lifetime to satisfy system policy. Producers
+/// cannot force a notification to remain visible indefinitely.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum NotificationLifetime {
+    /// Use the system default for the notification urgency.
+    #[default]
+    SystemDefault,
+    Short,
+    Long,
+}
+
+/// Delivery decision made by the system notification policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotificationDeliveryDecision {
+    /// Present normally through Aurea System OSD.
+    Present,
+    /// Keep in notification history/center without interrupting the user.
+    CenterOnly,
+    /// Suppress delivery and do not add to history.
+    Suppress,
+}
+
+/// Central, deterministic delivery policy.
+///
+/// This is a policy primitive for the notification service, not a replacement
+/// for producer authorization, rate limiting, quiet-hours scheduling or OSD
+/// presentation. Critical notifications bypass DND filtering but remain
+/// subject to service authorization and abuse controls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct NotificationPolicy {
+    do_not_disturb: DoNotDisturbMode,
+}
+
+impl NotificationPolicy {
+    pub const fn new(do_not_disturb: DoNotDisturbMode) -> Self {
+        Self { do_not_disturb }
+    }
+
+    pub const fn do_not_disturb(&self) -> DoNotDisturbMode {
+        self.do_not_disturb
+    }
+
+    pub fn set_do_not_disturb(&mut self, mode: DoNotDisturbMode) {
+        self.do_not_disturb = mode;
+    }
+
+    pub const fn decide(
+        &self,
+        urgency: NotificationUrgency,
+        category: NotificationCategory,
+    ) -> NotificationDeliveryDecision {
+        if matches!(urgency, NotificationUrgency::Critical) {
+            return NotificationDeliveryDecision::Present;
+        }
+
+        match self.do_not_disturb {
+            DoNotDisturbMode::Off => NotificationDeliveryDecision::Present,
+            DoNotDisturbMode::PriorityOnly => {
+                if matches!(category, NotificationCategory::Communication | NotificationCategory::Calendar | NotificationCategory::Security | NotificationCategory::System) {
+                    NotificationDeliveryDecision::Present
+                } else {
+                    NotificationDeliveryDecision::CenterOnly
+                }
+            }
+            DoNotDisturbMode::AlarmsOnly => {
+                if matches!(category, NotificationCategory::Calendar) {
+                    NotificationDeliveryDecision::Present
+                } else {
+                    NotificationDeliveryDecision::CenterOnly
+                }
+            }
+        }
+    }
+}
+
+/// Acknowledgement returned after a notification action is dispatched.
+///
+/// Action identifiers are resolved by the notification service against the
+/// original notification and its authenticated producer. Applications never
+/// supply an arbitrary callback or executable command in a notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotificationActionResult {
+    Accepted,
+    Rejected,
+    Unavailable,
+}
+
+/// Lifecycle events emitted by the system notification service.
+///
+/// Consumers receive metadata only; notification payloads and producer
+/// credentials are not exposed through lifecycle events.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotificationLifecycleEvent {
+    Published {
+        id: NotificationId,
+        urgency: NotificationUrgency,
+        category: NotificationCategory,
+    },
+    Dismissed {
+        id: NotificationId,
+    },
+    Expired {
+        id: NotificationId,
+    },
+    ActionInvoked {
+        id: NotificationId,
+        action_id: String,
+    },
+    HistoryCleared,
+}
