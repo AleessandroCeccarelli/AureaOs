@@ -165,6 +165,8 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::SystemSettings => "system:settings-panel",
                 DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
                 DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
+                DesktopPanelKind::ClipboardHistory => "system:clipboard-history-panel",
+                DesktopPanelKind::ClipboardHistoryClearConfirmation => "system:clipboard-history-clear-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
@@ -224,6 +226,8 @@ impl SmithayDrmOutput {
             let (width_ratio, height_ratio, max_width) = match panel {
                 DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
                 DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
+                DesktopPanelKind::ClipboardHistory => (42_i32, 58_i32, 560_i32),
+                DesktopPanelKind::ClipboardHistoryClearConfirmation => (42_i32, 36_i32, 560_i32),
                 _ => (75_i32, 62_i32, 960_i32),
             };
             let width = output_size
