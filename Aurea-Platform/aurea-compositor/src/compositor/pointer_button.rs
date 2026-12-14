@@ -597,17 +597,19 @@ impl AureaCompositor {
                     let y = (py - top as f32) * 600.0 / height as f32;
                     Some((x, y))
                 });
+            let controller = self.desktop_interactions.secret_input_controller();
             if let Some((x, y)) = target {
-                let controller = self.desktop_interactions.secret_input_controller();
                 if (492.0..=518.0).contains(&y) && (700.0..=790.0).contains(&x) {
                     let _ = controller.submit();
                 } else if (492.0..=518.0).contains(&y) && (800.0..=890.0).contains(&x) {
                     controller.cancel();
                 }
-                self.desktop_panel_consumed_buttons.insert((device, button));
-                self.request_all_output_frames();
-                return;
             }
+            // A pending system credential prompt is modal: pointer clicks never
+            // reach the application underneath, including clicks outside Settings.
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            self.request_all_output_frames();
+            return;
         }
 
         if state == ButtonState::Pressed && button == BTN_LEFT {
