@@ -88,13 +88,13 @@ If persistence fails, clipboard copy/paste continues and history reports unavail
 1. Keep the current Wayland selection provider as the single live clipboard authority.
 2. Implemented: bounded history capture worker and backend-neutral store interface; integrated stable snapshot capture for Aurea Terminal copies.
 3. Implemented: generic `StorageClipboardHistoryStore` adapter over Aurea Storage contracts. Remaining: select/approve the concrete backend under the redb release gate and inject the per-user archive from Shell.
-4. Complete immutable snapshot support for native Wayland/application sources.
-4. Wire the application IPC/API adapter through the permission broker.
-5. Add Shell settings for enablement, retention, limits and a clear-history action.
-6. Integrate first-party applications through the same public API; publish third-party developer documentation.
-7. Validate persistence recovery, revocation, large transfers, multi-app interoperability and sensitive-content exclusion.
+4. Implement trusted per-application classification and registration for native Wayland clients; the deferred-cancellation lease is already present.
+5. Wire the authenticated application IPC adapter through the permission broker.
+6. Add Shell settings for enablement, retention, limits and a clear-history action.
+7. Integrate first-party applications through the same public API; publish third-party developer documentation.
+8. Validate persistence recovery, revocation, large transfers, multi-app interoperability and sensitive-content exclusion.
 
-The current engine and generic archive adapter are implemented, but they are not yet a running end-user history feature: Shell does not configure a concrete persistent archive, Wayland selections without a stable snapshot are excluded, and third-party IPC and the history panel remain outstanding.
+The current engine and generic archive adapter are implemented, but they are not yet a running end-user history feature: Shell does not configure a concrete persistent archive, native Wayland offers remain conservatively classified as Sensitive until a trusted per-application classification path exists, and third-party IPC and the history panel remain outstanding.
 
 
 ## Storage infrastructure boundary
