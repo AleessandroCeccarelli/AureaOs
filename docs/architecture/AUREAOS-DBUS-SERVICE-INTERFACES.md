@@ -275,3 +275,35 @@ pinned with pidfd, and the trusted Fedora RPM/AureaOS manifest catalog is not
 implemented. The resolver can be composed only with an authoritative
 fail-closed catalog. It must not be wired to a permissive path-based catalog
 or exposed as production authorization before those gates are satisfied.
+
+## 12. Shared authenticated D-Bus permission gate
+
+The Linux platform layer now exposes
+`AuthenticatedDbusPermissionGate` from
+`Aurea-Platform/aurea-security/src/linux/dbus_permission_gate.rs`.
+It reads the unique sender exclusively from the incoming zbus message
+header, resolves that sender through `LinuxSessionBusCallerResolver`, and
+passes the resulting opaque `AuthenticatedApplication` to the existing
+`PermissionBroker`.
+
+The gate provides three deliberately separate operations:
+
+- `request_capability`: verifies the installed manifest declaration and
+  delegates policy, consent and grant creation to the authoritative broker.
+- `authorize`: re-resolves the sender for each protected operation, checks
+  the trusted manifest declaration and calls `has_active_grant` against
+  current broker state. It returns an operation-scoped caller context; the
+  service must not cache it as an authorization token.
+- `end_authenticated_session`: ends only the authenticated application's
+  session grants. This is reserved for trusted session-lifecycle handling
+  and must not be exposed as an unrestricted application method.
+
+Identity failures, missing declarations, missing grants, explicit broker
+denials and broker/storage failures remain distinct outcomes. No caller
+identity or grant result is accepted from application payload data.
+
+This is the shared authorization adapter, not yet a running D-Bus service.
+It still depends on a production trusted installed-application catalog,
+approved durable grant storage, a trusted consent surface and pidfd-backed
+process lifetime hardening. Do not expose protected methods until those
+dependencies are composed and verified on Fedora 45.
