@@ -34,9 +34,8 @@ pub use ipc::{
 };
 pub use linux::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, ApplicationExecutable,
-    ApplicationRegistryError, ApplicationRegistryRecord, ApplicationRegistryStore, RegistryExecutable,
-    RegistryPackageBackend,
-    ApplicationInstallManifestError, AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
+    ApplicationInstallManifestError, ApplicationRegistryError, ApplicationRegistryRecord,
+    ApplicationRegistryStore, AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
     AuditEventCorrelatorError, AuditEventKey, AuditEventState, AuditFieldParseError,
     AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields, AuditRecord, AuditRecordError,
     AuditRecordKind, AuditRecordParseError, AuditSubjectError, AuthenticatedDbusPermissionGate,
@@ -47,8 +46,9 @@ pub use linux::{
     LinuxProcessApplicationEvidence, LinuxProcessIdentityResolver, LinuxSessionBusCallerResolver,
     LogindSessionProviderError, LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES,
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
-    ParsedApplicationInstallManifest, ProcessIdentityError, RpmFileIdentity, RpmInstallProvenance,
-    RpmPackageInstance, RpmProvenancePolicy, RpmSignerIdentity, SessionBusCredentialProvider,
+    ParsedApplicationInstallManifest, ProcessIdentityError, RegistryExecutable,
+    RegistryPackageBackend, RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance,
+    RpmProvenancePolicy, RpmSignerIdentity, SessionBusCredentialProvider,
     SessionBusCredentialProviderError, SystemFlatpakBranchDirectory, SystemFlatpakDeployment,
     SystemFlatpakInstallation, SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError,
     TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, TrustedInstalledApplicationCatalog,

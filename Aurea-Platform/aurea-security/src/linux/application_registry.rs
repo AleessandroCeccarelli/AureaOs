@@ -12,11 +12,11 @@
 use std::sync::Mutex;
 
 use aurea_desktop_api::application::ApplicationId;
-use sha2::{Digest, Sha256};
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
     StorageError, StorageLimits,
 };
+use sha2::{Digest, Sha256};
 
 use super::application_manifest::parse_application_install_manifest;
 
@@ -77,7 +77,9 @@ pub enum ApplicationRegistryError {
 impl std::fmt::Display for ApplicationRegistryError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Storage(error) => write!(formatter, "application registry storage failed: {error:?}"),
+            Self::Storage(error) => {
+                write!(formatter, "application registry storage failed: {error:?}")
+            }
             Self::InvalidRecord => formatter.write_str("application registry record is invalid"),
             Self::NotFound => formatter.write_str("application is not registered"),
             Self::AlreadyRegistered => formatter.write_str("application is already registered"),
@@ -130,7 +132,10 @@ impl ApplicationRegistryStore {
         &self,
         application_id: &ApplicationId,
     ) -> Result<Option<ApplicationRegistryRecord>, ApplicationRegistryError> {
-        let _guard = self.lock.lock().map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let key = registry_key(application_id)?;
         self.archive
             .get(&key)?
@@ -139,7 +144,10 @@ impl ApplicationRegistryStore {
     }
 
     pub fn list(&self) -> Result<Vec<ApplicationRegistryRecord>, ApplicationRegistryError> {
-        let _guard = self.lock.lock().map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let records = self.archive.scan_prefix(KEY_PREFIX, SCAN_LIMIT)?;
         if records.len() > MAX_APPLICATIONS as usize {
             return Err(ApplicationRegistryError::CapacityExceeded);
@@ -158,7 +166,9 @@ impl ApplicationRegistryStore {
             })
             .collect::<Result<Vec<_>, ApplicationRegistryError>>()?;
         applications.sort_by(|left, right| {
-            left.application_id.as_str().cmp(right.application_id.as_str())
+            left.application_id
+                .as_str()
+                .cmp(right.application_id.as_str())
         });
         Ok(applications)
     }
@@ -171,7 +181,10 @@ impl ApplicationRegistryStore {
         record: ApplicationRegistryRecord,
     ) -> Result<(), ApplicationRegistryError> {
         validate_record(&record)?;
-        let _guard = self.lock.lock().map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let key = registry_key(&record.application_id)?;
         if self.archive.get(&key)?.is_some() {
             return Err(ApplicationRegistryError::AlreadyRegistered);
@@ -180,7 +193,8 @@ impl ApplicationRegistryStore {
         if count >= MAX_APPLICATIONS as usize {
             return Err(ApplicationRegistryError::CapacityExceeded);
         }
-        let bytes = serde_json::to_vec(&record).map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let bytes =
+            serde_json::to_vec(&record).map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let value = RecordValue::new(bytes, MAX_RECORD_BYTES)?;
         let mut transaction = self.archive.begin_write()?;
         transaction.put(key, value)?;
@@ -196,12 +210,16 @@ impl ApplicationRegistryStore {
         record: ApplicationRegistryRecord,
     ) -> Result<(), ApplicationRegistryError> {
         validate_record(&record)?;
-        let _guard = self.lock.lock().map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let key = registry_key(&record.application_id)?;
         if self.archive.get(&key)?.is_none() {
             return Err(ApplicationRegistryError::NotFound);
         }
-        let bytes = serde_json::to_vec(&record).map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let bytes =
+            serde_json::to_vec(&record).map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let value = RecordValue::new(bytes, MAX_RECORD_BYTES)?;
         let mut transaction = self.archive.begin_write()?;
         transaction.put(key, value)?;
@@ -216,7 +234,10 @@ impl ApplicationRegistryStore {
         &self,
         application_id: &ApplicationId,
     ) -> Result<bool, ApplicationRegistryError> {
-        let _guard = self.lock.lock().map_err(|_| ApplicationRegistryError::InvalidRecord)?;
+        let _guard = self
+            .lock
+            .lock()
+            .map_err(|_| ApplicationRegistryError::InvalidRecord)?;
         let key = registry_key(application_id)?;
         if self.archive.get(&key)?.is_none() {
             return Ok(false);
@@ -305,10 +326,7 @@ mod tests {
     fn registry_key_is_scoped_to_aurea_application_id() {
         let id = ApplicationId::new("org.aureaos.example").unwrap();
         let key = registry_key(&id).unwrap();
-        assert_eq!(
-            key.as_bytes(),
-            b"application-v1/org.aureaos.example"
-        );
+        assert_eq!(key.as_bytes(), b"application-v1/org.aureaos.example");
     }
 
     #[test]
@@ -323,7 +341,8 @@ mod tests {
             "capabilities": []
           },
           "executables": [{ "id": "main", "path": "usr/bin/example" }]
-        }"#.to_vec();
+        }"#
+        .to_vec();
         let digest = Sha256::digest(&manifest)
             .iter()
             .map(|byte| format!("{byte:02x}"))
