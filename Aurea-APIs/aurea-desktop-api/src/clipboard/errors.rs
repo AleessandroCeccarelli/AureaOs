@@ -21,4 +21,3 @@ pub enum ClipboardError {
     TransportFailure,
 }
 
-/// One bounded event in an incremental clipboard transfer.
