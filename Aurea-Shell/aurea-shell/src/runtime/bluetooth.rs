@@ -100,6 +100,19 @@ impl ShellRuntime {
         })
     }
 
+    /// Changes trust explicitly; pairing never grants trust automatically.
+    pub fn set_bluetooth_device_trusted(
+        &self,
+        device_id: &str,
+        trusted: bool,
+    ) -> Result<u64, String> {
+        self.require_bluetooth_device(device_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::SetDeviceTrusted {
+            device_path: device_id.to_owned(),
+            trusted,
+        })
+    }
+
     /// Connects a device already present in the current inventory.
     pub fn connect_bluetooth_device(&self, device_id: &str) -> Result<u64, String> {
         self.require_bluetooth_device(device_id)?;
