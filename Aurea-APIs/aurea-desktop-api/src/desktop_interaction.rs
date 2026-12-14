@@ -536,7 +536,9 @@ pub enum DesktopInteraction {
     OpenSystemSettings,
     /// Opens the single System Settings surface at one service-owned section.
     OpenSettingsSection { section: SettingsSection },
-    /// Executes one explicit action from the native Bluetooth Settings page.\n    BluetoothSettingsAction(BluetoothSettingsAction),\n    /// Applies a user-selected interface locale; keyboard layout is unaffected.
+    /// Executes one explicit action from the native Bluetooth Settings page.
+    BluetoothSettingsAction(BluetoothSettingsAction),
+    /// Applies a user-selected interface locale; keyboard layout is unaffected.
     SetLocale {
         language_tag: String,
     },
