@@ -25,6 +25,7 @@ const POLL_INTERVAL: Duration = Duration::from_secs(5);
 
 const ADAPTER_INTERFACE: &str = "org.bluez.Adapter1";
 const DEVICE_INTERFACE: &str = "org.bluez.Device1";
+const BATTERY_INTERFACE: &str = "org.bluez.Battery1";
 
 /// A BlueZ adapter discovered through ObjectManager.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +46,8 @@ pub struct BluetoothDevice {
     pub paired: bool,
     pub connected: bool,
     pub trusted: bool,
+    /// Last battery percentage reported by BlueZ Battery1, when supported.
+    pub battery_percentage: Option<u8>,
     /// Service/profile UUIDs advertised by this peer through BlueZ Device1.
     pub service_uuids: Vec<String>,
 }
@@ -89,12 +92,17 @@ pub fn read_bluetooth_inventory() -> zbus::Result<BluetoothInventory> {
             });
         }
         if let Some(properties) = interfaces.iter().find(|(name, _)| name.as_str() == DEVICE_INTERFACE).map(|(_, properties)| properties) {
+            let battery_percentage = interfaces.iter()
+                .find(|(name, _)| name.as_str() == BATTERY_INTERFACE)
+                .and_then(|(_, battery)| property_u8(battery, "Percentage"))
+                .filter(|percentage| *percentage <= 100);
             inventory.devices.push(BluetoothDevice {
                 object_path: path.to_string(),
                 name: property_string(properties, "Alias").or_else(|| property_string(properties, "Name")),
                 paired: property_bool(properties, "Paired").unwrap_or(false),
                 connected: property_bool(properties, "Connected").unwrap_or(false),
                 trusted: property_bool(properties, "Trusted").unwrap_or(false),
+                battery_percentage,
                 service_uuids: properties.get("UUIDs")
                     .and_then(|value| Vec::<String>::try_from(value.clone()).ok())
                     .unwrap_or_default(),
@@ -350,6 +358,13 @@ fn property_bool(
     key: &str,
 ) -> Option<bool> {
     properties.get(key).and_then(|value| bool::try_from(value.clone()).ok())
+}
+
+fn property_u8(
+    properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
+    key: &str,
+) -> Option<u8> {
+    properties.get(key).and_then(|value| u8::try_from(value.clone()).ok())
 }
 
 fn property_string(
