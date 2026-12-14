@@ -781,6 +781,43 @@ fn malformed_mime_identifiers_are_rejected_before_publication() {
     assert!(ClipboardMimeType::new("image/gif").is_ok());
 }
 
+struct PanickingHistorySnapshotSource;
+
+impl ClipboardWriteSource for PanickingHistorySnapshotSource {
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        panic!("history snapshot failure fixture");
+    }
+
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        sink.send_chunk(b"still live".to_vec())?;
+        Ok(())
+    }
+}
+
+#[test]
+fn live_copy_and_paste_survive_history_snapshot_panic() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let offer_id = service
+        .write(offer(), Arc::new(PanickingHistorySnapshotSource))
+        .expect("history snapshot panic must not reject live copy");
+
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+    let stream = service.read(offer_id, &mime).unwrap();
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Chunk(b"still live".to_vec())
+    );
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Finished
+    );
+}
+
 #[test]
 fn live_copy_and_paste_survive_history_storage_failure() {
     let service = ClipboardService::new();
