@@ -941,6 +941,21 @@ fn settings_section_presentation(
     (index, label.resolve(locale))
 }
 
+fn bluetooth_service_label(uuid: &str) -> &'static str {
+    let short = uuid.rsplit('-').next().unwrap_or(uuid);
+    match short.to_ascii_lowercase().as_str() {
+        "110a" => "Audio source",
+        "110b" => "Audio output",
+        "111e" => "Hands-free",
+        "111f" => "Hands-free gateway",
+        "1105" => "File transfer",
+        "1124" => "Input / HID",
+        "180a" => "Device information",
+        "180f" => "Battery",
+        _ => "Other service",
+    }
+}
+
 /// Dedicated high-resolution canvas for the unified System Settings surface.
 fn system_settings_snapshot(
     theme: DesktopTheme,
@@ -1015,6 +1030,13 @@ fn system_settings_snapshot(
             fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
             fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
+            let services = device.service_uuids.iter().take(3)
+                .map(|uuid| bluetooth_service_label(uuid))
+                .collect::<Vec<_>>()
+                .join(" · ");
+            if !services.is_empty() {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &services, 340, (y + 12) as i32, 7.0, secondary)?;
+            }
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.connected { "Disconnect" } else { "Connect" }, 760, y as i32, 8.0, accent)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.trusted { "Untrust" } else { "Trust" }, 830, y as i32, 7.0, secondary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Forget", 878, y as i32, 7.0, secondary)?;
