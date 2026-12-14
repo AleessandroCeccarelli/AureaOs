@@ -708,8 +708,6 @@ impl AureaCompositor {
                         == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
                 {
                     let bluetooth = self.desktop_interactions.bluetooth_settings_controller().snapshot();
-                    let secret_input = self.desktop_interactions.secret_input_controller();
-                    let mut secret_action_handled = false;
                     let hit = self.output_manager.registry().iter()
                         .filter(|output| output.is_enabled())
                         .find_map(|output| {
@@ -728,17 +726,6 @@ impl AureaCompositor {
                             }
                             let x = (px - left as f32) * 960.0 / width as f32;
                             let y = (py - top as f32) * 600.0 / height as f32;
-                            if secret_input.snapshot().is_some() && (492.0..=518.0).contains(&y) {
-                                if (700.0..=790.0).contains(&x) {
-                                    let _ = secret_input.submit();
-                                    secret_action_handled = true;
-                                    return None;
-                                } else if (800.0..=890.0).contains(&x) {
-                                    secret_input.cancel();
-                                    secret_action_handled = true;
-                                    return None;
-                                }
-                            }
                             let mut visible_device_rows = Vec::new();
                             for (index, peer) in bluetooth.devices.iter().filter(|peer| peer.paired).take(2).enumerate() {
                                 visible_device_rows.push((peer, 256.0 + index as f32 * 34.0));
@@ -843,11 +830,6 @@ impl AureaCompositor {
                             } else { None };
                             action
                         });
-                    if secret_action_handled {
-                        self.desktop_panel_consumed_buttons.insert((device, button));
-                        self.request_all_output_frames();
-                        return;
-                    }
                     if let Some(action) = hit {
                         if self.desktop_interactions.send(
                             aurea_desktop_api::desktop_interaction::DesktopInteraction::BluetoothSettingsAction(action)
