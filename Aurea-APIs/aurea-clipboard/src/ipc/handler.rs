@@ -195,7 +195,7 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
             }
             ClipboardIpcRequest::ClearHistory => {
                 clipboard.clear_history().map_err(map_clipboard_error)?;
-                Ok(Vec::new())
+                Ok(ClipboardIpcResponse::Payload(Vec::new()))
             }
             ClipboardIpcRequest::ListHistory { query } => {
                 let entries = clipboard.history(query).map_err(map_clipboard_error)?;
