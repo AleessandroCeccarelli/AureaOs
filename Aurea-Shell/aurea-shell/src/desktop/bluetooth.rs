@@ -25,6 +25,7 @@ pub struct BluetoothDeviceState {
     pub paired: bool,
     pub connected: bool,
     pub trusted: bool,
+    pub service_uuids: Vec<String>,
 }
 
 /// Safe, presentation-independent details for a pending pairing confirmation.
