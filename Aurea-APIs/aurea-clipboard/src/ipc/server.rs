@@ -235,11 +235,7 @@ impl Drop for ClipboardIpcServer {
         // Never unlink a path that no longer names the socket created by this
         // server. The private runtime directory prevents untrusted peers from
         // racing this check with a replacement.
-        let _ = remove_owned_socket(
-            &self.socket_path,
-            self.socket_device,
-            self.socket_inode,
-        );
+        let _ = remove_owned_socket(&self.socket_path, self.socket_device, self.socket_inode);
     }
 }
 
@@ -250,10 +246,7 @@ fn remove_owned_socket(path: &Path, device: u64, inode: u64) -> io::Result<()> {
         Err(error) => return Err(error),
     };
 
-    if metadata.file_type().is_socket()
-        && metadata.dev() == device
-        && metadata.ino() == inode
-    {
+    if metadata.file_type().is_socket() && metadata.dev() == device && metadata.ino() == inode {
         fs::remove_file(path)?;
     }
     Ok(())
