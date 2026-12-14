@@ -999,26 +999,21 @@ fn system_settings_snapshot(
         };
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, status, 326, 112, 11.0, secondary)?;
 
-        let mut y = 154usize;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Adapters", 326, y as i32, 12.0, primary)?;
-        y += 18;
-        if bluetooth.adapters.is_empty() {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No Bluetooth adapter found", 340, y as i32, 9.0, secondary)?;
-            y += 22;
+        if let Some(adapter) = bluetooth.adapters.first() {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Bluetooth", 326, 112, 12.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "On" } else { "Off" }, 340, 140, 9.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "Turn off" } else { "Turn on" }, 812, 140, 9.0, accent)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Visibility", 326, 170, 10.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discoverable { "Visible to nearby devices" } else { "Hidden" }, 440, 170, 9.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discoverable { "Hide" } else { "Make visible" }, 812, 170, 9.0, accent)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Find devices", 326, 204, 10.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discovering { "Stop searching" } else { "Search for devices" }, 812, 204, 9.0, accent)?;
         } else {
-            for adapter in bluetooth.adapters.iter().take(2) {
-                let state = if adapter.powered { "On" } else { "Off" };
-                let line = format!("{}  ·  {}", adapter.name, state);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, secondary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "Turn off" } else { "Turn on" }, 748, y as i32, 8.0, accent)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discovering { "Stop scan" } else { "Scan" }, 832, y as i32, 8.0, secondary)?;
-                y += 18;
-            }
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Bluetooth adapter unavailable", 326, 140, 10.0, secondary)?;
         }
 
-        y += 8;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Devices", 326, y as i32, 12.0, primary)?;
-        y += 20;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Known and paired devices", 326, 232, 11.0, primary)?;
+        let mut y = 256usize;
         if bluetooth.devices.is_empty() {
             let empty = if bluetooth.available { "No devices discovered" } else { "Connect to Bluetooth to see devices" };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 340, y as i32, 9.0, secondary)?;
