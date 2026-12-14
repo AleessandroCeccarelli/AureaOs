@@ -10,6 +10,7 @@
 //! Unix caller resolver and authorize each operation before touching the
 //! in-process provider.
 
+mod client;
 mod handler;
 mod payload;
 mod protocol;
@@ -28,3 +29,5 @@ pub use server::{
 };
 
 pub use handler::SystemClipboardIpcHandler;
+
+pub use client::{ClipboardIpcClient, ClipboardIpcClientError};
