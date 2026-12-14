@@ -14,6 +14,8 @@ pub enum DesktopPanelKind {
     ContextMenu,
     SystemSettings,
     PowerConfirmation,
+    /// Trusted system surface for an application's capability request.
+    ApplicationPermissionConsent,
     EmojiPicker,
     /// Dock-anchored clipboard history panel.
     ClipboardHistory,
