@@ -128,32 +128,33 @@ impl ShellRuntime {
             }).collect(),
         }).collect();
 
-        let credential_prompt = inventory.pending_pairing_prompts().iter().find(|prompt| {
-            matches!(
-                &prompt.kind,
-                crate::desktop::BluetoothPairingPromptKind::RequestPinCode
-                    | crate::desktop::BluetoothPairingPromptKind::RequestPasskey
-            )
+        let credential_prompt = inventory.pending_pairing_prompts().iter().find_map(|prompt| {
+            match &prompt.kind {
+                crate::desktop::BluetoothPairingPromptKind::RequestPinCode => Some((prompt.request_id, false)),
+                crate::desktop::BluetoothPairingPromptKind::RequestPasskey => Some((prompt.request_id, true)),
+                _ => None,
+            }
         });
-        if let Some(prompt) = credential_prompt {
-            let (purpose, input_kind, title, message) = match &prompt.kind {
-                crate::desktop::BluetoothPairingPromptKind::RequestPinCode => (
-                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin,
-                    aurea_desktop_api::credential_interaction::SecretInputKind::BluetoothPin,
-                    "Enter Bluetooth PIN",
-                    "Enter the PIN requested by this device.",
-                ),
-                crate::desktop::BluetoothPairingPromptKind::RequestPasskey => (
+        let mut invalid_credential_request = None;
+        if let Some((request_id, is_passkey)) = credential_prompt {
+            let (purpose, input_kind, title, message) = if is_passkey {
+                (
                     aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey,
                     aurea_desktop_api::credential_interaction::SecretInputKind::NumericCode { digits: 6 },
                     "Enter Bluetooth passkey",
                     "Enter the six-digit code shown by the device.",
-                ),
-                _ => unreachable!(),
+                )
+            } else {
+                (
+                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin,
+                    aurea_desktop_api::credential_interaction::SecretInputKind::BluetoothPin,
+                    "Enter Bluetooth PIN",
+                    "Enter the PIN requested by this device.",
+                )
             };
             let request = aurea_desktop_api::credential_interaction::SecretRequestPresentation {
                 id: aurea_desktop_api::credential_interaction::SecretRequestId::new(
-                    format!("bluetooth:{}", prompt.request_id),
+                    format!("bluetooth:{request_id}"),
                 ).expect("bounded Bluetooth request identifier"),
                 purpose,
                 title: title.to_owned(),
@@ -167,10 +168,7 @@ impl ShellRuntime {
                 self.desktop.panels.show(DesktopPanel::SystemSettings);
             }
             if secret_input.set_request(request).is_err() {
-                let _ = self.respond_to_bluetooth_pairing(
-                    prompt.request_id,
-                    aurea_system_status::PairingDecision::Reject,
-                );
+                invalid_credential_request = Some(request_id);
                 secret_input.discard();
             }
         } else {
@@ -203,6 +201,12 @@ impl ShellRuntime {
             devices,
             pending_pairings,
         });
+        if let Some(request_id) = invalid_credential_request {
+            let _ = self.respond_to_bluetooth_pairing(
+                request_id,
+                aurea_system_status::PairingDecision::Reject,
+            );
+        }
     }
 
     /// Publishes only the semantic power action and lifecycle state to the compositor.
