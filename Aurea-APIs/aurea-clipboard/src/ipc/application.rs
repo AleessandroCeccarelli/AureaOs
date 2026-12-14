@@ -18,11 +18,10 @@ use std::{
 };
 
 use aurea_desktop_api::clipboard::{
-    ApplicationClipboard, CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError,
-    ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType,
-    ClipboardOffer, ClipboardOfferId, ClipboardReadStream, ClipboardTransferEvent,
-    ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
-    clipboard_read_stream,
+    ApplicationClipboard, CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardHistoryEntry,
+    ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer,
+    ClipboardOfferId, ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender,
+    ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, clipboard_read_stream,
 };
 
 use super::client::{ClipboardIpcClient, ClipboardIpcClientError};
@@ -47,18 +46,14 @@ impl UnixClipboardApplication {
         ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)
     }
 
-    fn start_read(
-        &self,
-        request: ReadRequest,
-    ) -> Result<ClipboardReadStream, ClipboardError> {
+    fn start_read(&self, request: ReadRequest) -> Result<ClipboardReadStream, ClipboardError> {
         let path = self.socket_path.clone();
         let (sender, stream) = clipboard_read_stream();
         thread::Builder::new()
             .name("aurea-clipboard-ipc-read".to_owned())
             .spawn(move || {
                 let result = (|| {
-                    let mut client =
-                        ClipboardIpcClient::connect(path).map_err(map_client_error)?;
+                    let mut client = ClipboardIpcClient::connect(path).map_err(map_client_error)?;
                     let mut writer = ClipboardStreamWriter {
                         sender: sender.clone(),
                     };
@@ -202,7 +197,9 @@ impl ApplicationClipboard for UnixClipboardApplication {
         &self,
         query: ClipboardHistoryQuery,
     ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        self.connect()?.list_history(query).map_err(map_client_error)
+        self.connect()?
+            .list_history(query)
+            .map_err(map_client_error)
     }
 
     fn read_history(
