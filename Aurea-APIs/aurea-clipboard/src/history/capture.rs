@@ -349,7 +349,7 @@ fn make_preview(payload: &[u8]) -> Option<String> {
         if preview.len() >= TEXT_PREVIEW_BYTES {
             break;
         }
-        if !character.is_control() || matches!(character, '\\n' | '\\t') {
+        if !character.is_control() || matches!(character, '\n' | '\t') {
             preview.push(character);
         }
     }
