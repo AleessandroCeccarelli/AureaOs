@@ -455,9 +455,18 @@ impl SmithayDrmOutput {
                     scheme,
                 ).expect("Dock badge foreground token must resolve");
                 let fill = [accent.red, accent.green, accent.blue, 248];
-                crate::render::text::fill_rounded_panel_rect(
-                    &mut pixels, 0, 0, 64, 28, 12, fill,
-                );
+                for y in 0..28_usize {
+                    for x in 0..64_usize {
+                        let nearest_x = x.clamp(12, 51);
+                        let nearest_y = y.clamp(12, 15);
+                        let dx = x as i32 - nearest_x as i32;
+                        let dy = y as i32 - nearest_y as i32;
+                        if dx * dx + dy * dy <= 144 {
+                            let offset = (y * 64 + x) * 4;
+                            pixels[offset..offset + 4].copy_from_slice(&fill);
+                        }
+                    }
+                }
                 crate::render::text::draw_ui_text(
                     &mut pixels, 64, 28, &count.to_string(), 24, 19, 12.0,
                     [foreground.red, foreground.green, foreground.blue],
