@@ -41,6 +41,67 @@ impl PowerConfirmationController {
     }
 }
 
+/// Sanitized Bluetooth adapter row for the native Settings render snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BluetoothAdapterPresentation {
+    pub id: String,
+    pub name: String,
+    pub powered: bool,
+    pub discovering: bool,
+}
+
+/// Sanitized Bluetooth peer row for the native Settings render snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BluetoothDevicePresentation {
+    pub id: String,
+    pub name: String,
+    pub paired: bool,
+    pub connected: bool,
+    pub trusted: bool,
+}
+
+/// Pairing prompt data safe to render. User-entered secrets are never included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BluetoothPairingPresentationKind {
+    RequestPinCode,
+    RequestPasskey,
+    ConfirmPasskey { passkey: u32 },
+    AuthorizePairing,
+    AuthorizeService { uuid: String },
+    DisplayPasskey { passkey: u32, entered: u16 },
+    DisplayPinCode { pin_code: String },
+}
+
+/// Complete bounded Bluetooth data snapshot consumed by the Settings renderer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BluetoothSettingsPresentation {
+    pub available: bool,
+    pub adapters: Vec<BluetoothAdapterPresentation>,
+    pub devices: Vec<BluetoothDevicePresentation>,
+    pub pending_pairings: Vec<(u64, String, BluetoothPairingPresentationKind)>,
+}
+
+/// Shared Shell-to-compositor Bluetooth Settings projection.
+#[derive(Debug, Clone, Default)]
+pub struct BluetoothSettingsController {
+    snapshot: std::sync::Arc<std::sync::RwLock<BluetoothSettingsPresentation>>,
+}
+
+impl BluetoothSettingsController {
+    /// Publishes an owned, bounded snapshot without exposing user-entered secrets.
+    pub fn set(&self, mut snapshot: BluetoothSettingsPresentation) {
+        snapshot.adapters.truncate(4);
+        snapshot.devices.truncate(12);
+        snapshot.pending_pairings.truncate(4);
+        *self.snapshot.write().unwrap_or_else(std::sync::PoisonError::into_inner) = snapshot;
+    }
+
+    /// Returns an owned frame-safe copy.
+    pub fn snapshot(&self) -> BluetoothSettingsPresentation {
+        self.snapshot.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+}
+
 /// Identifies the transient desktop panel currently requested for presentation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DesktopPanelKind {
@@ -587,6 +648,11 @@ pub struct DesktopInteractionSender {
 }
 
 impl DesktopInteractionSender {
+    /// Returns the shared Bluetooth Settings snapshot controller.
+    pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
+        self.bluetooth_settings.clone()
+    }
+
     /// Returns the shared input-method availability projection for compositor reads.
     pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
         self.input_method_availability.clone()
@@ -880,6 +946,11 @@ pub struct DesktopInteractionReceiver {
 }
 
 impl DesktopInteractionReceiver {
+    /// Returns the Shell-owned Bluetooth Settings publication endpoint.
+    pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
+        self.bluetooth_settings.clone()
+    }
+
     /// Returns the shared active interface locale projection.
     pub fn active_locale_controller(&self) -> ActiveLocaleController {
         self.active_locale.clone()
@@ -929,7 +1000,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
     let emoji_picker_recents = EmojiPickerRecentsController::default();
-    let input_method_availability = InputMethodAvailabilityController::default();
+    let input_method_availability = InputMethodAvailabilityController::default();\n    let bluetooth_settings = BluetoothSettingsController::default();
     (
         DesktopInteractionSender {
             sender,
