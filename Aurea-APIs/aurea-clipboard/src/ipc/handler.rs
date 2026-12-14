@@ -316,7 +316,7 @@ mod tests {
     fn pending_write_is_bound_to_its_authenticated_connection() {
         let handler = SystemClipboardIpcHandler::new();
         let transfer_id = begin(&handler, 10);
-        assert_eq!(
+        assert!(matches!(
             handler.write_chunk(
                 11,
                 transfer_id,
@@ -324,7 +324,7 @@ mod tests {
                 b"not yours".to_vec(),
             ),
             Err(ClipboardIpcHandlerError::Rejected)
-        );
+        ));
         assert_eq!(handler.writes.lock().unwrap().len(), 1);
     }
 
@@ -332,7 +332,7 @@ mod tests {
     fn write_rejects_mime_types_not_declared_by_the_offer() {
         let handler = SystemClipboardIpcHandler::new();
         let transfer_id = begin(&handler, 10);
-        assert_eq!(
+        assert!(matches!(
             handler.write_chunk(
                 10,
                 transfer_id,
@@ -340,7 +340,7 @@ mod tests {
                 b"<b>unexpected</b>".to_vec(),
             ),
             Err(ClipboardIpcHandlerError::Rejected)
-        );
+        ));
     }
 
     #[test]
