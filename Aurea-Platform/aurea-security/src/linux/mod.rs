@@ -5,6 +5,7 @@
 
 //! Read-only adapters over Linux kernel interfaces.
 
+mod application_manifest;
 mod audit;
 mod dbus_permission_gate;
 mod flatpak_deployment;
@@ -17,6 +18,11 @@ mod process_identity;
 mod session_bus_caller;
 mod session_bus_credentials;
 mod systemd_scope;
+
+pub use application_manifest::{
+    ApplicationExecutable, ApplicationInstallManifestError, ParsedApplicationInstallManifest,
+    parse_application_install_manifest,
+};
 
 pub use dbus_permission_gate::{
     AuthenticatedDbusPermissionGate, DbusPermissionGateError,
