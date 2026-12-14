@@ -602,3 +602,23 @@ fn sensitive_clipboard_offers_never_enter_history() {
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
 }
+
+
+#[test]
+fn durable_history_preference_rejects_a_session_only_store() {
+    let service = ClipboardService::new();
+    let (inserted, _receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    let policy = ClipboardHistoryPolicy {
+        persist_across_restarts: true,
+        ..enabled_history_policy()
+    };
+
+    assert_eq!(
+        service.configure_history(policy, store),
+        Err(ClipboardError::ProviderUnavailable)
+    );
+}
