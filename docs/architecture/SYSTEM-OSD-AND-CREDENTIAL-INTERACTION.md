@@ -1,160 +1,187 @@
-# AureaOS System OSD and Credential Interaction
+# AureaOS System OSD, Notifications and Credential Ownership
 
 ## Status
 
-Architecture decision and shared API foundation. This document does not claim
-that the OSD surface, secure keyboard field, NetworkManager SecretAgent or
-end-to-end credential delivery are implemented yet.
+Architecture decision and shared API foundation. The shared notification and
+credential contracts exist, but the system OSD runtime, push-delivery
+integration, trusted credential UI and platform adapters are not yet complete.
 
 ## Product rule
 
-AureaOS has one system-owned interaction service for transient desktop
-surfaces and one credential interaction path for secrets. Bluetooth, Wi-Fi,
-VPN and future system authentication must not each invent their own password
-dialog, keyboard handling or secret transport.
+OSD, local notifications and push notifications are system-level capabilities.
+They share the Aurea Desktop API and are presented consistently by AureaOS,
+regardless of which first-party or authorized third-party application
+originated them.
 
-The visual reference is Windows 11: concise native prompts, clear service
-identity, explicit primary/cancel actions, predictable focus, and notifications
-that do not impersonate interactive dialogs. AureaOS keeps its own Fluent-based
-visual identity, semantic theme tokens, rounded translucent surfaces, blur,
-shadow, motion and accessibility behavior.
+Authentication is a separate domain. The authentication service remains the
+owner of authentication workflows, credential requests, policy and secret
+delivery. Bluetooth, Wi-Fi, VPN and other clients request authentication from
+that service. They do not own password dialogs, and the OSD does not become an
+authentication service or a credential store.
 
-## Service boundaries
+The visual reference is Windows 11: concise native prompts, clear source
+identity, explicit actions, predictable focus and unobtrusive notifications.
+AureaOS keeps its own Fluent-based identity, semantic theme tokens, rounded
+translucent surfaces, blur, shadow, motion and accessibility behavior.
 
-### System OSD and Notifications
+## System-level notification architecture
+
+### Aurea System OSD
+
+The OSD is the system-owned presentation layer. It renders and coordinates
+system surfaces such as:
+- notification toasts and notification-center entries;
+- push-notification presentations;
+- transient status and progress feedback;
+- system-owned non-authentication notices and confirmations.
+
+It owns placement, stacking, animation, display lifetime, monitor/workspace
+awareness, accessibility and visual consistency. It does not implement
+application-specific business logic, push network transports, BlueZ or
+NetworkManager authentication protocols.
+
+### Aurea Notifications service
+
+The notification service is the system-level broker and policy owner. It
+accepts notification requests through the shared Desktop API, authenticates
+and identifies producers at the IPC boundary, validates content and actions,
+applies urgency and Do Not Disturb policy, groups notifications, manages
+history and dispatches user actions to the originating authorized producer.
 
 The existing `aurea_desktop_api::notifications` module is the producer-facing
-notification contract. The system notification service owns source identity,
-presentation, grouping, history, urgency, actions and dismissal. Notifications
-are passive unless an explicit action is selected. They must not be used as a
-substitute for credential prompts.
+contract. Applications and system components use this API; they must not
+create their own notification surfaces or private notification centers.
 
-The OSD presentation layer is responsible for native transient surfaces:
-notifications, progress/status feedback and interactive system prompts. It
-must not own NetworkManager or BlueZ protocol logic.
+### Push notifications
 
-### Credential Interaction Broker
+Push delivery is also system-level. A dedicated push-delivery adapter/service
+will receive remote events, validate the registered application/service
+identity and subscription, apply delivery policy, and submit an ordinary
+notification request to Aurea Notifications. The OSD then presents it using
+the same system pipeline as local notifications.
 
-The new `aurea_desktop_api::credential_interaction` module defines the shared
-secret-entry vocabulary:
+Push transport/provider integration is deliberately separate from both the
+OSD renderer and the notification API. Provider credentials and subscription
+secrets belong to the relevant protected system service, not notification
+payloads or application-visible notification history. The transport/provider
+choice and registration lifecycle must be specified before implementation;
+this document does not assume a particular vendor or protocol.
 
-- opaque request identifiers;
-- purpose and input-kind metadata;
-- bounded, validated presentation metadata;
-- a non-cloneable, non-serializable, redacted `SecretInput`;
-- submitted, cancelled and timed-out outcomes.
+### Shared API rule
 
-The API contract is transport-independent. A future trusted IPC service must
-authenticate the requesting peer, bind every response to that peer and request
-ID, enforce timeouts/rate limits, reject stale requests and never broadcast
-secret values to ordinary desktop clients.
+The Desktop API is the stable contract for first-party applications and
+authorized third-party integrations. Keep contracts technology-independent
+and modular:
+- notification producers publish requests and receive opaque identifiers;
+- the notification center exposes user-level controls and history operations;
+- push adapters deliver validated events into the notification service;
+- OSD presentation remains an internal system responsibility.
 
-The request presentation contains no secret. Secret values must not enter
-notification history, clipboard, clipboard history, application text
-insertion, logs, crash reports, AI context, screenshots or ordinary settings
-snapshots. The trusted input surface should be excluded from Aurea Capture and
-other visual-awareness consumers.
+No application may spoof another producer's identity, choose its own trusted
+urgency, rewrite timestamps/history, or bypass system policy.
+
+## Authentication ownership and boundaries
+
+The authentication service remains the sole owner of authentication
+transactions and credential handling. The OSD may display a trusted
+authentication surface only when explicitly invoked by that service, but it
+does not own the request lifecycle, decide whether a peer is trusted, store
+credentials, or deliver secrets to Bluetooth/Wi-Fi itself.
+
+Bluetooth, Wi-Fi and VPN integrations are protocol adapters/clients:
+1. a platform operation requests authentication;
+2. its adapter forwards the request to the authentication service;
+3. the authentication service validates the requester and owns the transaction;
+4. a trusted system surface is presented through the OSD/compositor when user
+   input or confirmation is required;
+5. the response returns to the authentication service;
+6. the authentication service returns the result only to the matching
+   platform operation.
+
+The existing `aurea_desktop_api::credential_interaction` module is a shared
+contract foundation, not a transfer of ownership to the OSD. Its broker and
+transport must be hosted by the authentication service (or a tightly scoped
+authentication subsystem), with authenticated peer identity, request binding,
+timeouts, cancellation, stale-request rejection and fail-closed behavior.
 
 ### Trusted input surface
 
 Use the existing physical keyboard and active XKB layout. Do not create a
 second keyboard implementation. The compositor routes key events to the
-active trusted system prompt while it owns input focus; unrelated Wayland
-clients must not receive those events.
+active trusted authentication prompt while it owns input focus; unrelated
+Wayland clients must not receive those events.
 
-The prompt supports:
-- password/passphrase input with bounded UTF-8 length and optional reveal;
-- numeric passkeys with exact digit count;
-- legacy Bluetooth PIN input with strict bounded printable ASCII;
-- explicit Submit and Cancel;
-- Escape cancellation and predictable Tab/Enter behavior;
-- clearing the input buffer after submission, cancellation or timeout.
+The prompt supports bounded password/passphrase input, exact-length numeric
+codes, bounded Bluetooth PIN input, explicit Submit/Cancel, Escape
+cancellation and predictable Tab/Enter behavior. It uses a dedicated protected
+input state, never generic text insertion or clipboard APIs.
 
-The UI must use a dedicated protected input state, not
-`DesktopInteraction::CommitInputText`, the generic clipboard path or an
-ordinary application text field. The secure-input claim is limited to the
-AureaOS-owned buffers and routing: final D-Bus protocol adapters may need to
-create protocol-required strings, whose copies are outside the UI buffer's
-zeroization guarantee.
+Secrets must not enter notification payloads/history, clipboard, application
+text insertion, logs, crash reports, AI context, screenshots or ordinary
+settings snapshots. Protected prompt contents are excluded from Aurea Capture
+and visual-awareness consumers. Zeroization is best-effort for owned buffers;
+protocol libraries and external copies are outside that guarantee.
 
-## Platform adapters
+## Platform adapters owned by authentication
 
 ### Bluetooth
 
-BlueZ `org.bluez.Agent1` remains the protocol adapter. Map RequestPinCode and
-RequestPasskey to the trusted input surface; map RequestConfirmation to a
-numeric comparison dialog; map RequestAuthorization and AuthorizeService to
-explicit allow/deny prompts; map DisplayPinCode and DisplayPasskey to
-read-only code presentation. Do not auto-accept Just Works or silently trust
-a peer.
+BlueZ `org.bluez.Agent1` is a platform adapter. RequestPinCode and
+RequestPasskey become authentication-service requests; RequestConfirmation
+becomes a numeric comparison; RequestAuthorization and AuthorizeService
+require explicit allow/deny; DisplayPinCode and DisplayPasskey are read-only
+presentations. Do not auto-accept Just Works or silently trust a peer.
 
-The Agent1 capability must reflect the actual UI capability. Keep
-`DisplayYesNo` until the secure keyboard input route is connected and
-available; then advertise `KeyboardDisplay`.
+The Agent1 capability must reflect the actual trusted input capability. Keep
+`DisplayYesNo` until secure keyboard entry is fully connected and available;
+only then advertise `KeyboardDisplay`.
 
 ### Wi-Fi and VPN
 
 The current NetworkManager integration is read-only status monitoring. It is
 not a SecretAgent and does not currently receive `GetSecrets` requests.
 
-Add a dedicated NetworkManager SecretAgent adapter using the supported
-NetworkManager D-Bus AgentManager/SecretAgent protocol. It must translate
-`GetSecrets` into a Credential Interaction request and return the submitted
-secret only to the matching NetworkManager invocation. Handle cancellation,
-request flags, existing saved secrets, retry after authentication failure,
-connection identity and stale requests. Never put secrets in the network
-status monitor or its snapshots.
+A dedicated NetworkManager SecretAgent adapter must forward credential
+requests to the authentication service and return a submitted secret only to
+the matching NetworkManager invocation. Handle cancellation, request flags,
+saved-secret behavior, retry after authentication failure, connection identity
+and stale requests. Never put secrets in network status snapshots.
 
-VPN credential requests should use the same path where NetworkManager's
-SecretAgent protocol is applicable. Other VPN providers require their own
-thin adapter to the same broker, not a second UI.
+VPN providers that use NetworkManager follow the same adapter path. Other
+providers use thin protocol adapters to the authentication service, not
+separate credential dialogs.
 
 ### System authentication
 
-PAM integration is a later adapter. It must use a trusted system-owned
-authentication conversation and must not expose administrator or unlock
-passwords to application surfaces.
-
-## Windows behavior as UX reference
-
-Adopt the user-visible flow, not Microsoft's internal implementation:
-
-1. User initiates Connect/Pair/Unlock.
-2. The system shows a contextual prompt naming the network/device/service.
-3. The user enters the requested value with the normal keyboard.
-4. The system offers explicit primary and cancel actions.
-5. The secret is delivered only to the waiting platform operation.
-6. The prompt closes on success, cancellation, timeout or peer disappearance.
-7. A failed authentication gives a useful error and permits a deliberate retry.
-
-Passive notifications remain separate from this flow. Critical system prompts
-may be visually elevated and must not silently disappear while the user is
-entering a value.
+PAM and unlock/administrator authentication are future adapters to the same
+authentication owner. They must not expose credentials to application
+surfaces.
 
 ## Implementation sequence
 
-1. Shared API contract: completed in
-   `aurea_desktop_api::credential_interaction`.
-2. Connect a bounded request/response broker to Shell and the compositor's
-   trusted input surface.
-3. Implement OSD surface lifecycle, focus, keyboard routing and accessibility.
-4. Connect BlueZ PIN/passkey requests to the broker; only then change Agent1
-   capability to `KeyboardDisplay`.
-5. Implement NetworkManager SecretAgent and connect Wi-Fi/VPN requests.
-6. Add notification-service presentation and action routing on the same OSD
-   layer, without merging passive notification history with secrets.
-7. Add targeted tests for queue saturation, peer authorization, cancellation,
-   timeout, buffer clearing, redaction and protocol response routing; then
-   validate on real hardware.
+1. Shared notification API: existing producer and notification-center
+   contracts in `aurea_desktop_api::notifications`.
+2. Define a separate shared push-delivery API and provider registration model;
+   keep transport/provider-specific code outside the OSD and notification
+   renderer.
+3. Implement the system notification broker: producer identity, validation,
+   policy, grouping, history, action dispatch and Do Not Disturb.
+4. Implement Aurea System OSD presentation and notification-center surfaces.
+5. Define and implement the authentication-service broker and trusted prompt
+   contract independently from notification history and push delivery.
+6. Connect BlueZ and NetworkManager adapters to the authentication service.
+7. Add targeted tests for authorization, queue limits, cancellation, timeout,
+   action routing, push identity validation, secret redaction and stale
+   requests; then validate on real hardware.
 
-## Security invariants
+## Security and ownership invariants
 
+- OSD renders system-owned surfaces; it is not the owner of authentication.
+- Aurea Notifications owns notification policy and history.
+- Push delivery is system-level and feeds the same notification pipeline.
+- The authentication service owns authentication transactions and secrets.
+- Bluetooth/Wi-Fi/VPN are protocol clients/adapters, not credential owners.
+- Notification producers cannot spoof source identity or bypass system policy.
+- Secrets never enter notification history, push payloads, logs, AI context,
+  clipboard, screenshots or generic application input.
 - Fail closed on unavailable UI, expired requests, full queues or lost peers.
-- No silent acceptance, automatic trust or secret persistence by default.
-- No secret in Debug output, telemetry, notification history or general logs.
-- Secret requests are short-lived and scoped to one authenticated caller.
-- The system input surface owns keyboard focus until completion/cancellation.
-- AI, screen capture, clipboard and ordinary application text insertion cannot
-  read protected prompt contents.
-- Zeroization is best-effort for owned buffers; do not claim it erases copies
-  made by allocators, D-Bus libraries, drivers or the kernel.
