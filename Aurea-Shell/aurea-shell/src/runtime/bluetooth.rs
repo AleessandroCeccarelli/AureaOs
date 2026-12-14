@@ -6,9 +6,43 @@
 //! BlueZ service lifecycle and projection into the Shell's semantic status model.
 
 use super::ShellRuntime;
-use aurea_system_status::{BluetoothCommand, BluetoothCommandResult, BluetoothCommandService, BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus};
+use aurea_system_status::{BluetoothCommand, BluetoothCommandResult, BluetoothCommandService, BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus, PairingDecision, PairingPrompt, PairingRequestBroker};
 
 impl ShellRuntime {
+    /// Attaches the Settings-facing endpoint for BlueZ Agent1 prompts.
+    pub fn attach_bluetooth_pairing_broker(&mut self, broker: PairingRequestBroker) {
+        self.bluetooth_pairing_broker = Some(broker);
+    }
+
+    /// Drains pending pairing prompts without blocking the Shell event loop.
+    pub fn take_bluetooth_pairing_prompts(&self) -> Vec<PairingPrompt> {
+        let Some(broker) = self.bluetooth_pairing_broker.as_ref() else { return Vec::new(); };
+        let mut prompts = Vec::new();
+        while let Ok(prompt) = broker.try_recv() {
+            prompts.push(prompt);
+        }
+        prompts
+    }
+
+    /// Returns the user's explicit decision to the waiting BlueZ Agent1 call.
+    pub fn respond_to_bluetooth_pairing(
+        &self,
+        request_id: u64,
+        decision: PairingDecision,
+    ) -> Result<(), String> {
+        let broker = self.bluetooth_pairing_broker.as_ref()
+            .ok_or_else(|| "Bluetooth pairing is unavailable".to_owned())?;
+        broker.respond(request_id, decision).map_err(|error| format!("Bluetooth pairing request could not be completed: {error:?}"))
+    }
+
+    /// Cancels pending prompts for a peer when BlueZ cancels or releases it.
+    pub fn cancel_bluetooth_pairing_for_device(&self, device_id: &str) -> usize {
+        self.bluetooth_pairing_broker.as_ref()
+            .map(|broker| broker.cancel_device(device_id))
+            .unwrap_or(0)
+    }
+
+
     /// Attaches the asynchronous BlueZ command worker.
     pub fn attach_bluetooth_command_service(&mut self, service: BluetoothCommandService) {
         self.bluetooth_commands = Some(service);
