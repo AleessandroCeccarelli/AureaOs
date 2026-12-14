@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Clipboard IPC
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Local application transport contracts for the Clipboard service.
+//!
+//! The protocol is deliberately transport-only. A future server must derive
+//! caller identity from the accepted socket, resolve it through the trusted
+//! Unix caller resolver and authorize each operation before touching the
+//! in-process provider.
+
+mod protocol;
+
+pub use protocol::{
+    ClipboardFrameHeader, ClipboardOperation, ClipboardProtocolError,
+    CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_CONTROL_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
+    CLIPBOARD_PROTOCOL_VERSION, decode_header, encode_header,
+};
