@@ -59,7 +59,13 @@ impl SettingsModuleRegistry {
                 module("appearance", Category::Appearance, Availability::InProgress),
                 module("display-video", Category::DisplayVideo, Availability::InProgress),
                 module("network", Category::Network, Availability::InProgress),
+                module("network-wifi", Category::Network, Availability::InProgress),
+                module("network-ethernet", Category::Network, Availability::Planned),
+                module("network-proxy", Category::Network, Availability::Planned),
+                module("network-vpn", Category::Network, Availability::Planned),
                 module("bluetooth-devices", Category::BluetoothDevices, Availability::InProgress),
+                module("bluetooth-pairing", Category::BluetoothDevices, Availability::InProgress),
+                module("bluetooth-discovery", Category::BluetoothDevices, Availability::InProgress),
                 module("sound", Category::Sound, Availability::InProgress),
                 module("power", Category::Power, Availability::InProgress),
                 module("keyboard-mouse-touchpad", Category::KeyboardMouseTouchpad, Availability::InProgress),
@@ -129,8 +135,8 @@ mod tests {
     #[test]
     fn core_registry_keeps_service_pages_inside_one_settings_navigation() {
         let registry = SettingsModuleRegistry::default();
-        assert_eq!(registry.modules_for(SettingsCategory::Network).count(), 1);
-        assert_eq!(registry.modules_for(SettingsCategory::BluetoothDevices).count(), 1);
+        assert!(registry.modules_for(SettingsCategory::Network).count() >= 4);
+        assert!(registry.modules_for(SettingsCategory::BluetoothDevices).count() >= 3);
         assert_eq!(registry.modules_for(SettingsCategory::Sound).count(), 1);
     }
 
