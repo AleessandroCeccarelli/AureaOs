@@ -9,8 +9,6 @@
 //! only on the bounded pairing broker and always fail closed on timeout,
 //! cancellation or an unavailable Settings consumer.
 
-use zeroize::Zeroize;
-
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
