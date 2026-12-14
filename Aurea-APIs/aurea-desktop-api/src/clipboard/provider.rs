@@ -7,7 +7,7 @@
 
 use super::types::validate_mime_types;
 use super::{
-    ClipboardClientEvent, ClipboardClientId, ClipboardContentClassification, ClipboardError,
+    ClipboardClientId, ClipboardContentClassification, ClipboardError,
     ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardReadStream,
     ClipboardSelectionEvent, ClipboardSnapshot, ClipboardTransferSender,
 };
