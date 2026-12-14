@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
 use std::thread;
 
-use aurea_desktop_api::clipboard::{ClipboardError, ClipboardProvider, ClipboardReadStream};
+use aurea_desktop_api::clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::{
     RecordOutcome, TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
@@ -117,8 +117,8 @@ impl AureaTerminalApplication {
         }
     }
 
-    /// Attach the Shell-owned clipboard provider. No private clipboard is created.
-    pub fn attach_clipboard(&mut self, provider: Arc<dyn ClipboardProvider>) {
+    /// Attach the capability-checked shared Clipboard API. No private service is created.
+    pub fn attach_clipboard(&mut self, provider: Arc<dyn ApplicationClipboard>) {
         self.clipboard = Some(TerminalClipboard::new(provider));
     }
 
