@@ -127,6 +127,28 @@ impl AureaCompositor {
             serial,
             time_millis,
             |compositor, modifiers, key| {
+                // The system credential surface owns the keyboard while active.
+                // No key event is forwarded to the focused Wayland application.
+                if compositor.desktop_interactions.secret_input_controller().is_active() {
+                    if state == KeyState::Pressed {
+                        let controller = compositor.desktop_interactions.secret_input_controller();
+                        let raw = key.modified_sym().raw();
+                        match raw {
+                            0xff1b => controller.cancel(),
+                            0xff08 => { controller.backspace(); }
+                            0xff0d | 0xff8d => { let _ = controller.submit(); }
+                            _ => {
+                                if let Some(character) = keysym_to_unicode(raw) {
+                                    controller.push_character(character);
+                                }
+                            }
+                        }
+                        compositor.request_all_output_frames();
+                    }
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
                 if state == KeyState::Pressed && key.modified_sym().raw() == 0xff7f {
                     num_lock_toggled = true;
                 }
