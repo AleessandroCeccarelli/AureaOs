@@ -6,9 +6,39 @@
 //! BlueZ service lifecycle and projection into the Shell's semantic status model.
 
 use super::ShellRuntime;
-use aurea_system_status::{BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus};
+use aurea_system_status::{BluetoothCommand, BluetoothCommandResult, BluetoothCommandService, BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus};
 
 impl ShellRuntime {
+    /// Attaches the asynchronous BlueZ command worker.
+    pub fn attach_bluetooth_command_service(&mut self, service: BluetoothCommandService) {
+        self.bluetooth_commands = Some(service);
+    }
+
+    /// Queues a Bluetooth operation without blocking the Shell event loop.
+    pub fn submit_bluetooth_command(&self, command: BluetoothCommand) -> Result<u64, String> {
+        let service = self.bluetooth_commands.as_ref().ok_or_else(|| "Bluetooth controls are unavailable".to_owned())?;
+        service.submit(command).map_err(|error| match error {
+            std::sync::mpsc::TrySendError::Full(_) => "Bluetooth service is busy".to_owned(),
+            std::sync::mpsc::TrySendError::Disconnected(_) => "Bluetooth service is unavailable".to_owned(),
+        })
+    }
+
+    /// Returns completed Bluetooth operations accumulated by the runtime.
+    pub fn take_bluetooth_command_results(&mut self) -> Vec<BluetoothCommandResult> {
+        self.completed_bluetooth_commands.drain(..).collect()
+    }
+
+    /// Collects worker completions without blocking the Shell event loop.
+    pub fn poll_bluetooth_command_results(&mut self) {
+        let Some(service) = self.bluetooth_commands.as_ref() else { return; };
+        while let Ok(result) = service.try_recv() {
+            if self.completed_bluetooth_commands.len() == 32 {
+                self.completed_bluetooth_commands.pop_front();
+            }
+            self.completed_bluetooth_commands.push_back(result);
+        }
+    }
+
     /// Attaches the read-only BlueZ availability provider to the session.
     pub fn attach_bluetooth_monitor(&mut self, monitor: BluetoothServiceMonitor) {
         self.bluetooth_monitor = Some(monitor);
