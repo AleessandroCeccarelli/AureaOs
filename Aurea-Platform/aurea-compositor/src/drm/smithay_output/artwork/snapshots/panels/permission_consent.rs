@@ -7,6 +7,70 @@
 
 use super::*;
 
+fn capability_label(
+    capability: aurea_desktop_api::application::ApplicationCapability,
+    language: &str,
+) -> &'static str {
+    use aurea_desktop_api::application::ApplicationCapability as Capability;
+    match (language, capability) {
+        ("it", Capability::ClipboardRead) => "Leggere gli appunti",
+        ("it", Capability::ClipboardWrite) => "Modificare gli appunti",
+        ("it", Capability::ClipboardHistoryRead) => "Leggere la cronologia appunti",
+        ("it", Capability::ClipboardHistoryClear) => "Cancellare la cronologia appunti",
+        ("it", Capability::Camera) => "Accedere alla fotocamera",
+        ("it", Capability::MicrophoneCapture) => "Usare il microfono",
+        ("it", Capability::AudioCapture) => "Acquisire l'audio",
+        ("it", Capability::ScreenCapture) => "Acquisire lo schermo",
+        ("it", Capability::Notifications) => "Inviare notifiche",
+        ("it", Capability::Location) => "Accedere alla posizione",
+        ("it", Capability::FileRead) => "Leggere file",
+        ("it", Capability::FileWrite) => "Modificare file",
+        (_, Capability::ClipboardRead) => "Read clipboard",
+        (_, Capability::ClipboardWrite) => "Write clipboard",
+        (_, Capability::ClipboardHistoryRead) => "Read clipboard history",
+        (_, Capability::ClipboardHistoryClear) => "Clear clipboard history",
+        (_, Capability::Camera) => "Access camera",
+        (_, Capability::MicrophoneCapture) => "Use microphone",
+        (_, Capability::AudioCapture) => "Capture audio",
+        (_, Capability::ScreenCapture) => "Capture screen",
+        (_, Capability::Notifications) => "Send notifications",
+        (_, Capability::Location) => "Access location",
+        (_, Capability::FileRead) => "Read files",
+        (_, Capability::FileWrite) => "Write files",
+        (_, Capability::AppearanceRead) => "Read appearance settings",
+        (_, Capability::AppearanceControl) => "Change appearance",
+        (_, Capability::WindowManagement) => "Manage windows",
+        (_, Capability::WorkspaceRead) => "Read workspaces",
+        (_, Capability::NetworkClient) => "Access the network",
+        (_, Capability::AudioPlayback) => "Play audio",
+        (_, Capability::CredentialBroker) => "Use credential services",
+        (_, Capability::DeviceInformation) => "Read device information",
+        (_, Capability::SecurityScan) => "Request a security scan",
+        (_, Capability::AiInference) => "Use local AI inference",
+        (_, Capability::AiRemoteProcessing) => "Send data to a remote AI provider",
+        (_, Capability::AiActionProvider) => "Provide AI actions",
+    }
+}
+
+fn scope_label(scope: aurea_desktop_api::application::PermissionScope, language: &str) -> &'static str {
+    match (language, scope) {
+        ("it", aurea_desktop_api::application::PermissionScope::Session) => "solo per questa sessione",
+        ("it", aurea_desktop_api::application::PermissionScope::Persistent) => "in modo permanente",
+        (_, aurea_desktop_api::application::PermissionScope::Session) => "for this session",
+        (_, aurea_desktop_api::application::PermissionScope::Persistent) => "persistently",
+    }
+}
+
+fn shorten(value: &str, max_chars: usize) -> String {
+    let mut chars = value.chars();
+    let prefix: String = chars.by_ref().take(max_chars).collect();
+    if chars.next().is_some() {
+        format!("{prefix}…")
+    } else {
+        prefix
+    }
+}
+
 pub(super) fn permission_consent_snapshot(
     theme: DesktopTheme,
     locale: Locale,
@@ -40,13 +104,13 @@ pub(super) fn permission_consent_snapshot(
 
     if let Some(request) = request {
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 24, 35, 10.0, primary_text)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &request.application_id, 24, 52, 8.0, primary_text)?;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &shorten(&request.application_id, 34), 24, 52, 8.0, primary_text)?;
         draw_ui_text(
             &mut pixels, WIDTH, HEIGHT,
-            &format!("{:?} · {:?}", request.capability, request.scope),
+            &format!("{} · {}", capability_label(request.capability, language), scope_label(request.scope, language)),
             24, 68, 7.0, secondary_text,
         )?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &request.purpose, 24, 87, 7.0, secondary_text)?;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &shorten(&request.purpose, 42), 24, 87, 7.0, secondary_text)?;
         fill_rounded_panel_rect(&mut pixels, 24, 118, 124, 140, 7, accent);
         fill_rounded_panel_rect(&mut pixels, 132, 118, 232, 140, 7, elevated_surface);
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, allow, 52, 132, 8.0, accent_text)?;
