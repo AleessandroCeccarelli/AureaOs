@@ -191,7 +191,6 @@ impl BluetoothCommand {
             Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
             Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
             Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,
-            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,
             Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
             Self::DisconnectDevice { .. } => BluetoothCommandKind::DisconnectDevice,
             Self::RemoveDevice { .. } => BluetoothCommandKind::RemoveDevice,
