@@ -5,7 +5,9 @@
 
 //! Keyboard-focus indicator rendering modules.
 
+#[path = "window_focus/geometry.rs"]
 mod geometry;
+#[path = "window_focus/manager.rs"]
 mod manager;
 
 pub use manager::GlesWindowFocusManager;
