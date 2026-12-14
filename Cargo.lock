@@ -291,6 +291,7 @@ dependencies = [
  "ostree",
  "serde",
  "serde_json",
+ "sha2",
  "zbus",
  "zeroize",
 ]
