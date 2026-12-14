@@ -23,7 +23,7 @@ use aurea_desktop_api::clipboard::{
 };
 
 use super::{
-    ClipboardIpcHandlerError, ClipboardIpcRequest, ClipboardIpcRequestHandler,
+    ClipboardIpcHandlerError, ClipboardIpcRequest, ClipboardIpcRequestHandler, ClipboardIpcResponse,
 };
 
 const MAX_PENDING_WRITES_PER_CONNECTION: usize = 4;
@@ -52,7 +52,7 @@ impl SystemClipboardIpcHandler {
         &self,
         connection_id: u64,
         offer: ClipboardWriteOffer,
-    ) -> Result<Vec<u8>, ClipboardIpcHandlerError> {
+    ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
         let mut writes = self.writes.lock().map_err(|_| ClipboardIpcHandlerError::Failed)?;
         if writes.len() >= MAX_PENDING_WRITES_GLOBAL
             || writes.keys().filter(|(connection, _)| *connection == connection_id).count()
@@ -76,7 +76,7 @@ impl SystemClipboardIpcHandler {
                 total_bytes: 0,
             },
         );
-        Ok(transfer_id.to_be_bytes().to_vec())
+        Ok(ClipboardIpcResponse::Payload(transfer_id.to_be_bytes().to_vec()))
     }
 
     fn write_chunk(
@@ -118,7 +118,7 @@ impl SystemClipboardIpcHandler {
             .map_err(|_| ClipboardIpcHandlerError::Unavailable)?;
         representation.extend_from_slice(&bytes);
         pending.total_bytes = next_total;
-        Ok(Vec::new())
+        Ok(ClipboardIpcResponse::Payload(Vec::new()))
     }
 
     fn finish_write(
@@ -141,7 +141,7 @@ impl SystemClipboardIpcHandler {
         });
         let offer_id = clipboard.write(pending.offer, source)
             .map_err(map_clipboard_error)?;
-        Ok(offer_id.value().to_be_bytes().to_vec())
+        Ok(ClipboardIpcResponse::Payload(offer_id.value().to_be_bytes().to_vec()))
     }
 
     pub fn disconnect(&self, connection_id: u64) {
@@ -167,7 +167,7 @@ impl SystemClipboardIpcHandler {
                 }
             }
         }
-        Ok(output)
+        Ok(ClipboardIpcResponse::Payload(output))
     }
 }
 
@@ -224,11 +224,13 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
                 }
                 Ok(output)
             }
-            // Read operations need a server-driven chunk stream. Returning a
-            // bounded metadata frame here would silently truncate real data.
-            ClipboardIpcRequest::ReadCurrent { .. }
-            | ClipboardIpcRequest::ReadHistory { .. } => {
-                Err(ClipboardIpcHandlerError::Unavailable)
+            ClipboardIpcRequest::ReadCurrent { mime_type } => {
+                let stream = clipboard.read_current(&mime_type).map_err(map_clipboard_error)?;
+                Ok(ClipboardIpcResponse::Stream(stream))
+            }
+            ClipboardIpcRequest::ReadHistory { entry, mime_type } => {
+                let stream = clipboard.read_history(entry, &mime_type).map_err(map_clipboard_error)?;
+                Ok(ClipboardIpcResponse::Stream(stream))
             }
         }
     }
