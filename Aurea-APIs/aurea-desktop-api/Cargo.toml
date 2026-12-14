@@ -16,3 +16,4 @@ license = "GPL-3.0-or-later"
 unicode-segmentation = "=1.13.3"
 aurea-capture = { path = "../aurea-capture" }
 serde = { version = "1", features = ["derive"] }
+zeroize = "1"
