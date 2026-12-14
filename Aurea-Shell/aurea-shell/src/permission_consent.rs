@@ -84,6 +84,24 @@ impl ShellPermissionConsent {
     }
 }
 
+impl ShellPermissionConsent {
+    #[cfg(test)]
+    pub(crate) fn enqueue_test_request(
+        &self,
+        presentation: PermissionConsentPresentation,
+    ) -> Receiver<ConsentDecision> {
+        let (response, answer) = mpsc::sync_channel(1);
+        self.queue
+            .sender
+            .try_send(PendingPermissionConsent {
+                presentation,
+                response,
+            })
+            .expect("test consent queue has capacity");
+        answer
+    }
+}
+
 impl PermissionConsentController {
     /// Retrieves one request without blocking the graphical event loop.
     pub fn try_recv(&self) -> Result<PendingPermissionConsent, TryRecvError> {
