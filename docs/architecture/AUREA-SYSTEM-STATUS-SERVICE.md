@@ -4,7 +4,7 @@
 
 ## Status
 
-**Implemented source foundation:** shared Dock status snapshot contract, Shell-to-compositor publication path, initial fixed System Area glyph rendering, and a read-only Fedora NetworkManager status provider. **Not yet build- or hardware-validated.** Audio, Bluetooth, clock scheduling, additional peripheral discovery and interactive controls remain pending.
+**Implemented source foundation:** shared Dock status snapshot contract, Shell-to-compositor publication path, read-only NetworkManager provider, BlueZ service and inventory monitors, and Shell-owned Bluetooth inventory projection. **Not yet build- or hardware-validated.** Audio device controls, Bluetooth interactive operations, clock scheduling and additional peripheral discovery remain pending.
 
 ## Ownership
 
@@ -77,4 +77,4 @@ The Bluetooth provider now includes a read-only ObjectManager inventory query an
 
 Device Bluetooth addresses are intentionally not copied into the Shell-facing inventory; the D-Bus object path is used as the session-local identity. The inventory monitor publishes complete snapshots only when they change and never blocks the Shell event loop.
 
-This is inventory groundwork, not yet a user-facing Bluetooth settings implementation. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration. The current Shell Dock projection continues to report service availability only until the inventory consumer is connected.
+This is inventory groundwork, not yet a user-facing Bluetooth settings implementation. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration. The Shell now starts both BlueZ monitors, drains inventory snapshots during the normal lifecycle loop, and maps provider records into a technology-independent `BluetoothInventoryState` owned by `DesktopState`. The Dock Bluetooth projection is derived from actual powered-adapter and connected-device counts; when BlueZ becomes unavailable, stale inventory is cleared. The Settings surface can consume adapter and peer records without depending on `aurea-system-status` or BlueZ types. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration.
