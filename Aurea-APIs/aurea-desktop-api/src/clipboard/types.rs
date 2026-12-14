@@ -308,7 +308,3 @@ pub(super) fn validate_mime_types(mime_types: &[ClipboardMimeType]) -> Result<()
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
