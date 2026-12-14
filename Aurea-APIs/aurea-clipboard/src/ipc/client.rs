@@ -475,7 +475,7 @@ mod tests {
         ));
         assert_eq!(output, b"partial");
         let mut byte = [0_u8; 1];
-        assert!(peer.read(&mut byte).is_err());
+        assert_eq!(peer.read(&mut byte).unwrap(), 0);
     }
 
     #[test]
