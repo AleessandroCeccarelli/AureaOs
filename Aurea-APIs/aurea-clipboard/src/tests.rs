@@ -27,7 +27,7 @@ impl ClipboardWriteSource for BytesSource {
 fn offer() -> ClipboardWriteOffer {
     ClipboardWriteOffer::new_classified(
         vec![ClipboardMimeType::new("text/plain;charset=utf-8").unwrap()],
-        ClipboardContentClassification::General,
+        aurea_desktop_api::clipboard::ClipboardContentClassification::General,
     )
     .unwrap()
 }
