@@ -48,6 +48,19 @@ impl ShellRuntime {
             .map_err(|_| "The application permission request has already expired".to_owned())
     }
 
+    /// Publishes the first queued request as an immutable compositor snapshot.
+    /// The Shell remains authoritative; the compositor receives display data only.
+    pub(super) fn publish_permission_consent_presentation(&self) {
+        let Some(controller) = self.permission_consent_presentation.as_ref() else {
+            return;
+        };
+        controller.set(
+            self.pending_permission_consents
+                .front()
+                .map(|request| request.presentation.clone()),
+        );
+    }
+
     pub(super) fn poll_permission_consents(&mut self) {
         let Some(controller) = self.permission_consent.as_ref() else {
             return;
