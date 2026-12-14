@@ -85,6 +85,8 @@ mod tests {
         let (consent, controller) = ShellPermissionConsent::new();
         let mut runtime = ShellRuntime::new();
         runtime.attach_permission_consent(controller);
+        let presentation = aurea_desktop_api::desktop_interaction::PermissionConsentController::default();
+        runtime.permission_consent_presentation = Some(presentation.clone());
 
         let answer = consent.enqueue_test_request(
             crate::permission_consent::PermissionConsentPresentation {
@@ -100,6 +102,8 @@ mod tests {
         let pending = runtime.pending_permission_consents();
         assert_eq!(pending.len(), 1);
         assert_eq!(pending[0].request_id, 44);
+        runtime.publish_permission_consent_presentation();
+        assert_eq!(presentation.snapshot().unwrap().request_id, 44);
 
         runtime
             .respond_to_permission_consent(
@@ -112,5 +116,7 @@ mod tests {
             Ok(aurea_desktop_api::application::ConsentDecision::Approved)
         );
         assert!(runtime.pending_permission_consents().is_empty());
+        runtime.publish_permission_consent_presentation();
+        assert!(presentation.snapshot().is_none());
     }
 }
