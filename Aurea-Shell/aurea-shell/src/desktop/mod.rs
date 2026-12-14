@@ -155,6 +155,7 @@ impl DesktopState {
             border_rgb: appearance.border_rgb,
             text_rgb: appearance.text_rgb,
             corner_radius: appearance.corner_radius,
+            clipboard_history_count: self.dock.clipboard_history().available_entries(),
         })
     }
 
