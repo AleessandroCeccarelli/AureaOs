@@ -81,6 +81,7 @@ impl PairingDecision {
 }
 
 struct PendingPrompt {
+    device_path: String,
     kind: PairingPromptKind,
     response: SyncSender<PairingDecision>,
 }
@@ -112,7 +113,9 @@ impl PairingAgentClient {
         let (response_sender, response_receiver) = mpsc::sync_channel(1);
         {
             let mut pending = self.inner.pending.lock().map_err(|_| PairingRequestError::Unavailable)?;
+            let device_path = device_path.into();
             pending.insert(request_id, PendingPrompt {
+                device_path: device_path.clone(),
                 kind: kind.clone(),
                 response: response_sender,
             });
@@ -120,7 +123,7 @@ impl PairingAgentClient {
 
         let prompt = PairingPrompt {
             request_id,
-            device_path: device_path.into(),
+            device_path,
             kind,
         };
         if let Err(error) = self.inner.prompts.try_send(prompt) {
@@ -204,14 +207,21 @@ impl PairingRequestBroker {
         true
     }
 
-    /// Cancels all prompts for a device, for adapter removal or agent release.
+    /// Cancels every pending prompt belonging to a device.
     pub fn cancel_device(&self, device_path: &str) -> usize {
         let Ok(mut pending) = self.inner.pending.lock() else { return 0; };
-        // Device association is tracked by the prompt queue consumer; callers
-        // should cancel by request ID when handling a concrete Agent1 callback.
-        let _ = device_path;
-        let _ = &mut pending;
-        0
+        let request_ids: Vec<u64> = pending
+            .iter()
+            .filter_map(|(id, entry)| (entry.device_path == device_path).then_some(*id))
+            .collect();
+        let mut cancelled = 0;
+        for request_id in request_ids {
+            if let Some(entry) = pending.remove(&request_id) {
+                let _ = entry.response.try_send(PairingDecision::Cancel);
+                cancelled += 1;
+            }
+        }
+        cancelled
     }
 
     /// Number of requests still awaiting a user decision.
