@@ -165,3 +165,21 @@ the directory descriptor through trusted no-follow traversal from a fixed
 root-owned path, and the installer still needs an atomic privileged writer
 and transaction integration. It does not authenticate RPM ownership or
 signature verification, and it does not complete the native RPM catalog.
+
+
+## 11. Fixed RPM provenance directory traversal
+
+The security crate now exposes `open_system_rpm_provenance_directory`.
+It anchors traversal at the filesystem root and opens the fixed directory
+chain `/var/lib/aureaos/installer` one component at a time with
+`openat(O_DIRECTORY | O_NOFOLLOW)`. Each opened descriptor is checked with
+`fstat` for directory type, root ownership and absence of group/world write
+permissions. The returned owned descriptor pins the final directory object
+and can be passed directly to `read_rpm_provenance_ledger`; no caller-supplied
+path is accepted.
+
+The directory tree is intentionally not created by this reader. The future
+privileged installer must provision it with restrictive ownership and modes.
+If a component is absent, a symlink, writable by group/others, or not
+root-owned, opening fails closed. This establishes a safe fixed-path reader
+boundary, not the installer writer or package provenance itself.
