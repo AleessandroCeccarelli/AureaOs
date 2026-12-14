@@ -101,7 +101,7 @@ impl BluezAgent {
 
     fn request_pin_code(&self, device: OwnedObjectPath) -> Result<String, BluezAgentError> {
         match self.request(&device, PairingPromptKind::RequestPinCode)? {
-            PairingDecision::ProvidePinCode(pin) => Ok(pin),
+            PairingDecision::ProvidePinCode(pin) => Ok(pin.expose().to_owned()),
             PairingDecision::Reject | PairingDecision::Cancel => {
                 Err(BluezAgentError::Rejected("PIN entry was rejected".into()))
             }
