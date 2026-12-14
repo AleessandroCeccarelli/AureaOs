@@ -750,7 +750,7 @@ impl AureaCompositor {
                                     trusted: !peer.trusted,
                                 })
                             } else if let Some((peer, _)) = visible_device_rows.iter().find(|(peer, baseline)| {
-                                peer.paired && (baseline - 13.0..=baseline + 8.0).contains(&y) && (875.0..=915.0).contains(&x)
+                                peer.paired && (*baseline - 13.0..=*baseline + 8.0).contains(&y) && (875.0..=915.0).contains(&x)
                             }) {
                                 let adapter_path = peer.id.rsplit_once('/').map(|(parent, _)| parent)?;
                                 bluetooth.adapters.iter().find(|adapter| adapter.id == adapter_path).map(|adapter| {
