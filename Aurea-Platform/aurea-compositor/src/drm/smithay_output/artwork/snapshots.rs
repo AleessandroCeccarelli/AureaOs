@@ -941,6 +941,98 @@ fn settings_section_presentation(
     (index, label.resolve(locale))
 }
 
+/// Full-resolution native Settings canvas. Kept separate from the compact
+/// overview artwork so the Settings surface can grow without changing the
+/// pixel geometry of unrelated desktop panels.
+fn system_settings_snapshot(
+    theme: DesktopTheme,
+    section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 960;
+    const HEIGHT: usize = 600;
+    const SIDEBAR: usize = 276;
+    let background = material_rgba(theme, MaterialRole::WindowMica);
+    let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
+    let panel = semantic_rgba(theme, SemanticColorRole::PanelSurface);
+    let elevated = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
+    let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+
+    let (chunks, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in chunks { *pixel = background; }
+
+    // Persistent macOS-inspired navigation rail, rendered with AureaOS
+    // Fluent spacing, Mica material and semantic accent tokens.
+    fill_rounded_panel_rect(&mut pixels, 12, 12, WIDTH - 12, HEIGHT - 12, 20, border);
+    fill_rounded_panel_rect(&mut pixels, 14, 14, WIDTH - 14, HEIGHT - 14, 18, background);
+    fill_rounded_panel_rect(&mut pixels, 18, 18, SIDEBAR, HEIGHT - 18, 14, panel);
+    fill_panel_rect(&mut pixels, SIDEBAR, 18, SIDEBAR + 2, HEIGHT - 18, border);
+
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 42, 58, 18.0, primary)?;
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::General.resolve(locale), 42, 104, 11.0, secondary)?;
+
+    let categories = [
+        SettingsText::General, SettingsText::Appearance, SettingsText::DisplayVideo,
+        SettingsText::Network, SettingsText::BluetoothDevices, SettingsText::Sound,
+        SettingsText::Power, SettingsText::KeyboardMouseTouchpad,
+        SettingsText::WindowManagement, SettingsText::PrivacySecurity,
+        SettingsText::Accessibility, SettingsText::About,
+    ];
+    let (selected, title) = settings_section_presentation(section, locale);
+    let row_top = 132usize;
+    let row_height = 32usize;
+    for (index, label) in categories.iter().enumerate() {
+        let top = row_top + index * row_height;
+        if index == selected {
+            fill_rounded_panel_rect(
+                &mut pixels, 30, top - 20, SIDEBAR - 20, top + 8, 8,
+                [accent[0], accent[1], accent[2], 72],
+            );
+            fill_rounded_panel_rect(
+                &mut pixels, 30, top - 16, 33, top + 4, 2, accent,
+            );
+        }
+        draw_ui_text(
+            &mut pixels, WIDTH, HEIGHT, label.resolve(locale),
+            48, top, 10.0, if index == selected { primary } else { secondary },
+        )?;
+    }
+
+    // Main page header and search affordance.
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
+    fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
+    fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "⌕", 346, 132, 16.0, secondary)?;
+    fill_rounded_panel_rect(&mut pixels, 378, 126, 660, 128, 1, border);
+
+    // Page content is deliberately neutral until each service module
+    // contributes its own typed state and real controls.
+    fill_rounded_panel_rect(&mut pixels, 324, 170, 916, 310, 12, border);
+    fill_rounded_panel_rect(&mut pixels, 326, 172, 914, 308, 11, elevated);
+    fill_rounded_panel_rect(&mut pixels, 354, 204, 430, 210, 2, accent);
+    fill_rounded_panel_rect(&mut pixels, 354, 232, 850, 236, 2, border);
+    fill_rounded_panel_rect(&mut pixels, 354, 254, 790, 258, 2, border);
+    fill_rounded_panel_rect(&mut pixels, 354, 276, 720, 280, 2, border);
+
+    for (left, top, right, bottom) in [
+        (324, 338, 510, 470), (526, 338, 712, 470), (728, 338, 916, 470),
+    ] {
+        fill_rounded_panel_rect(&mut pixels, left, top + 4, right, bottom + 4, 10, border);
+        fill_rounded_panel_rect(&mut pixels, left + 2, top, right - 2, bottom, 9, elevated);
+        fill_rounded_panel_rect(&mut pixels, left + 22, top + 28, right - 24, top + 32, 2, border);
+        fill_rounded_panel_rect(&mut pixels, left + 22, top + 52, right - 42, top + 56, 2, border);
+        fill_rounded_panel_rect(&mut pixels, left + 22, top + 76, right - 60, top + 80, 2, border);
+    }
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 324, 536, 10.0, secondary)?;
+
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS System Settings artwork is invalid: {error}"))
+}
+
 pub(super) fn overview_panel_snapshot(
     panel: DesktopPanelKind,
     power_confirmation: Option<
@@ -958,7 +1050,1062 @@ pub(super) fn overview_panel_snapshot(
     emoji_selected_variant_index: usize,
     input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
     snap_layout_selected_index: usize,
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Raster snapshot builders shared by the Smithay output artwork presenters.
+
+use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
+use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
+
+use super::*;
+
+fn color_scheme(theme: DesktopTheme) -> ColorScheme {
+    match theme {
+        DesktopTheme::Light => ColorScheme::Light,
+        DesktopTheme::Dark => ColorScheme::Dark,
+    }
+}
+
+fn semantic_rgb(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 3] {
+    let color = resolve_color(role, color_scheme(theme))
+        .expect("canonical AureaOS semantic color token must resolve");
+    [color.red, color.green, color.blue]
+}
+
+fn semantic_rgba(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 4] {
+    let color = resolve_color(role, color_scheme(theme))
+        .expect("canonical AureaOS semantic color token must resolve");
+    [color.red, color.green, color.blue, color.alpha]
+}
+
+fn material_rgba(theme: DesktopTheme, role: MaterialRole) -> [u8; 4] {
+    let color = resolve_material(role, color_scheme(theme))
+        .and_then(|material| material.fill)
+        .expect("canonical AureaOS material fill must resolve");
+    [color.red, color.green, color.blue, color.alpha]
+}
+
+pub(super) fn dock_surface_revision(
+    surface: [u8; 3],
+    border: [u8; 3],
+    opacity: f32,
+    radius_x: f32,
+    radius_y: f32,
+    width: u32,
+    height: u32,
+) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    use std::hash::{Hash, Hasher};
+    surface.hash(&mut hasher);
+    border.hash(&mut hasher);
+    opacity.to_bits().hash(&mut hasher);
+    radius_x.to_bits().hash(&mut hasher);
+    radius_y.to_bits().hash(&mut hasher);
+    width.hash(&mut hasher);
+    height.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Rasterizes a restrained rounded translucent Dock plate with a fine edge.
+pub(super) fn dock_surface_snapshot(
+    width: u32,
+    height: u32,
+    surface_rgb: [u8; 3],
+    border_rgb: [u8; 3],
+    opacity: f32,
+    radius_x: f32,
+    radius_y: f32,
 ) -> Result<ShmBufferSnapshot, String> {
+    let width = usize::try_from(width).map_err(|_| "Dock width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Dock height is not representable")?;
+    if width == 0 || height == 0 || width > 8192 || height > 1024 {
+        return Err("Dock surface dimensions are outside the supported range".to_owned());
+    }
+    let alpha = opacity.clamp(0.0, 1.0);
+    let radius_x = radius_x.clamp(0.0, width as f32 / 2.0);
+    let radius_y = radius_y.clamp(0.0, height as f32 / 2.0);
+    let mut pixels = vec![0_u8; width * height * 4];
+    for y in 0..height {
+        for x in 0..width {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let left = px < radius_x;
+            let right = px > width as f32 - radius_x;
+            let top = py < radius_y;
+            // The Dock is an edge-to-edge bottom shelf: only its upper corners
+            // are rounded. Its lower edge meets the display edge cleanly.
+            let in_corner = (left || right) && top;
+            let mut coverage = 1.0_f32;
+            if in_corner && radius_x > 0.0 && radius_y > 0.0 {
+                let cx = if left {
+                    radius_x
+                } else {
+                    width as f32 - radius_x
+                };
+                let cy = radius_y;
+                let dx = (px - cx) / radius_x;
+                let dy = (py - cy) / radius_y;
+                let distance = (dx * dx + dy * dy).sqrt();
+                let pixel_scale = radius_x.min(radius_y);
+                coverage = ((1.0 - distance) * pixel_scale + 0.5).clamp(0.0, 1.0);
+            }
+            if coverage <= 0.0 {
+                continue;
+            }
+            let edge = x < 2 || y < 2 || x + 2 >= width || y + 2 >= height;
+            let color = if edge { border_rgb } else { surface_rgb };
+            let effective_alpha = alpha * coverage * if edge { 0.58 } else { 1.0 };
+            let a = (effective_alpha * 255.0).round() as u8;
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(color[0]) * u16::from(a) / 255) as u8,
+                (u16::from(color[1]) * u16::from(a) / 255) as u8,
+                (u16::from(color[2]) * u16::from(a) / 255) as u8,
+                a,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
+}
+
+/// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
+pub(super) fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 256;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let normalized = (x as f32 / (WIDTH - 1) as f32 - 0.5).abs() * 2.0;
+            let edge = (1.0 - normalized).clamp(0.0, 1.0);
+            let alpha = (edge * edge * 30.0).round() as u8;
+            let offset = (y * WIDTH + x) * 4;
+            let red = (116_u16 * u16::from(alpha) / 255) as u8;
+            let green = (164_u16 * u16::from(alpha) / 255) as u8;
+            let blue = (210_u16 * u16::from(alpha) / 255) as u8;
+            pixels[offset..offset + 4].copy_from_slice(&[red, green, blue, alpha]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS workspace transition artwork is invalid: {error}"))
+}
+
+/// Rasterizes a white seven-segment workspace digit on a subtle dark plate.
+pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 256;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    for y in 18..238 {
+        for x in 18..238 {
+            let edge = x < 22 || y < 22 || x >= 234 || y >= 234;
+            let alpha = if edge { 184 } else { 160 };
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[12, 18, 28, alpha]);
+        }
+    }
+
+    let segments: [[bool; 7]; 5] = [
+        [true, true, true, true, true, true, false],
+        [false, true, true, false, false, false, false],
+        [true, true, false, true, true, false, true],
+        [true, true, true, true, false, false, true],
+        [false, true, true, false, false, true, true],
+    ];
+    let active = segments.get(usize::from(workspace)).ok_or_else(|| {
+        format!("Workspace OSD received unsupported workspace number {workspace}")
+    })?;
+    let bars = [
+        (80, 46, 176, 62),
+        (168, 58, 184, 124),
+        (168, 132, 184, 198),
+        (80, 194, 176, 210),
+        (72, 132, 88, 198),
+        (72, 58, 88, 124),
+        (80, 120, 176, 136),
+    ];
+    for (enabled, (left, top, right, bottom)) in active.iter().zip(bars) {
+        if !enabled {
+            continue;
+        }
+        for y in top..bottom {
+            for x in left..right {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[255, 255, 255, 255]);
+            }
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS workspace OSD is invalid: {error}"))
+}
+
+/// Renders a Fluent Snap Group badge with a rounded material plate,
+/// overlapping-window glyph and a readable member count.
+pub(super) fn snap_group_badge_snapshot(
+    member_count: usize,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 64;
+    const HEIGHT: usize = 30;
+    const RADIUS: f32 = 9.0;
+    let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let foreground = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let px = x as f32 + 0.5;
+            let py = y as f32 + 0.5;
+            let cx = px.clamp(RADIUS, WIDTH as f32 - RADIUS);
+            let cy = py.clamp(RADIUS, HEIGHT as f32 - RADIUS);
+            let distance = ((px - cx).powi(2) + (py - cy).powi(2)).sqrt();
+            let coverage = (RADIUS + 0.5 - distance).clamp(0.0, 1.0);
+            if coverage <= 0.0 {
+                continue;
+            }
+            let edge = x <= 1 || y <= 1 || x + 2 >= WIDTH || y + 2 >= HEIGHT;
+            let alpha = (coverage * if edge { 218.0 } else { 242.0 }).round() as u8;
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[1]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[2]) * u16::from(alpha) / 255) as u8,
+                alpha,
+            ]);
+        }
+    }
+
+    // Two offset Fluent window outlines make the badge read as a group.
+    for (left, top, right, bottom) in [(9_usize, 8_usize, 24_usize, 21_usize), (13, 5, 28, 18)] {
+        for x in left..right {
+            for y in [top, bottom - 1] {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    (u16::from(foreground[0]) * 230 / 255) as u8,
+                    (u16::from(foreground[1]) * 230 / 255) as u8,
+                    (u16::from(foreground[2]) * 230 / 255) as u8,
+                    230,
+                ]);
+            }
+        }
+        for y in top..bottom {
+            for x in [left, right - 1] {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    (u16::from(foreground[0]) * 230 / 255) as u8,
+                    (u16::from(foreground[1]) * 230 / 255) as u8,
+                    (u16::from(foreground[2]) * 230 / 255) as u8,
+                    230,
+                ]);
+            }
+        }
+    }
+
+    let count = member_count.min(99).to_string();
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &count, 48, 19, 12.0, foreground)?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap group badge is invalid: {error}"))
+}
+
+pub(super) fn snap_assist_preview_revision(candidate_id: &str, revision: u64) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    candidate_id.hash(&mut hasher);
+    revision.hash(&mut hasher);
+    hasher.finish()
+}
+
+pub(super) fn title_revision(title: &str, index: usize) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    title.hash(&mut hasher);
+    index.hash(&mut hasher);
+    hasher.finish()
+}
+
+/// Rasterizes a compact, transparent Snap Bar caption using semantic theme colors.
+pub(super) fn snap_bar_label_snapshot(
+    label: &str,
+    selected: bool,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 320;
+    const HEIGHT: usize = 36;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let foreground = if selected {
+        semantic_rgb(theme, SemanticColorRole::TextOnAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::PrimaryText)
+    };
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, 12, 23, 12.0, foreground)?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Bar label artwork is invalid: {error}"))
+}
+
+/// Renders the localized instruction surface shown while Snap Assist is active.
+pub(super) fn snap_assist_guidance_snapshot(
+    theme: DesktopTheme,
+    locale: aurea_human_interfaces::localization::Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 520;
+    const HEIGHT: usize = 72;
+    const RADIUS: usize = 12;
+    let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
+    let border = semantic_rgb(theme, SemanticColorRole::SubtleBorder);
+    let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+
+    // Rounded shadow and glass-like surface, matching the floating Snap Layout picker.
+    for y in 2..HEIGHT {
+        for x in 2..WIDTH - 2 {
+            let nx = x.clamp(RADIUS + 2, WIDTH - RADIUS - 3);
+            let ny = y.clamp(RADIUS + 2, HEIGHT - RADIUS - 3);
+            let dx = x as i32 - nx as i32;
+            let dy = y as i32 - ny as i32;
+            if dx * dx + dy * dy > (RADIUS * RADIUS) as i32 {
+                continue;
+            }
+            let edge = x <= RADIUS + 2
+                || x >= WIDTH - RADIUS - 3
+                || y <= RADIUS + 2
+                || y >= HEIGHT - RADIUS - 3;
+            let offset = (y * WIDTH + x) * 4;
+            if y < 5 {
+                pixels[offset..offset + 4].copy_from_slice(&[0, 0, 0, 30]);
+            } else {
+                let color = if edge { border } else { surface };
+                let alpha = if edge { 220 } else { 238 };
+                pixels[offset..offset + 4].copy_from_slice(&[color[0], color[1], color[2], alpha]);
+            }
+        }
+    }
+
+    // A slim accent rail gives the instruction a clear anchor without turning
+    // the overlay into another opaque application window.
+    for y in 20..52 {
+        let offset = (y * WIDTH + 18) * 4;
+        pixels[offset..offset + 4].copy_from_slice(&[accent[0], accent[1], accent[2], 255]);
+    }
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::SnapAssistTitle.resolve(locale),
+        32,
+        31,
+        13.0,
+        primary,
+    )?;
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        SettingsText::SnapAssistHint.resolve(locale),
+        32,
+        51,
+        8.0,
+        secondary,
+    )?;
+
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist guidance artwork is invalid: {error}"))
+}
+
+/// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
+pub(super) fn snap_assist_title_snapshot(
+    title: &str,
+    selected: bool,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 320;
+    const HEIGHT: usize = 36;
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    // Resolve both states from the shared appearance contract so Snap Assist
+    // remains legible and coherent in light and dark desktop themes.
+    let background = if selected {
+        semantic_rgb(theme, SemanticColorRole::PrimaryAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::ElevatedSurface)
+    };
+    let foreground = if selected {
+        semantic_rgb(theme, SemanticColorRole::TextOnAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::PrimaryText)
+    };
+    let marker_color = if selected {
+        semantic_rgb(theme, SemanticColorRole::TextOnAccent)
+    } else {
+        semantic_rgb(theme, SemanticColorRole::PrimaryAccent)
+    };
+    let marker_cutout = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let (fill_alpha, edge_alpha) = if selected { (244, 255) } else { (224, 240) };
+    // Rounded title plates echo the floating Snap Layout cards. Transparent
+    // corners preserve the live desktop instead of producing hard rectangles.
+    const RADIUS: usize = 7;
+    let radius_squared = (RADIUS * RADIUS) as i64;
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let nearest_x = if x < RADIUS {
+                RADIUS
+            } else if x >= WIDTH - RADIUS {
+                WIDTH - RADIUS - 1
+            } else {
+                x
+            };
+            let nearest_y = if y < RADIUS {
+                RADIUS
+            } else if y >= HEIGHT - RADIUS {
+                HEIGHT - RADIUS - 1
+            } else {
+                y
+            };
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > radius_squared {
+                continue;
+            }
+            let alpha = if y < 1 || y + 1 == HEIGHT {
+                edge_alpha
+            } else {
+                fill_alpha
+            };
+            let offset = (y * WIDTH + x) * 4;
+            // A restrained vertical tint gives the title plate a little
+            // material depth while keeping selected and idle states calm.
+            let highlight = if selected { 12_i16 } else { 7_i16 };
+            let shade = highlight * (HEIGHT.saturating_sub(y) as i16) / HEIGHT as i16;
+            let color = background.map(|channel| (i16::from(channel) + shade).clamp(0, 255) as u8);
+            pixels[offset..offset + 4].copy_from_slice(&[color[0], color[1], color[2], alpha]);
+        }
+    }
+    if selected {
+        // A fine upper highlight and a restrained leading accent give the
+        // focused title plate a layered Fluent finish without adding bulk.
+        for x in RADIUS..(WIDTH - RADIUS) {
+            let alpha = if !(RADIUS + 28..=WIDTH - RADIUS - 28).contains(&x) {
+                112
+            } else {
+                176
+            };
+            for y in 1..3 {
+                let offset = (y * WIDTH + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    foreground[0],
+                    foreground[1],
+                    foreground[2],
+                    alpha,
+                ]);
+            }
+        }
+        for y in (RADIUS + 2)..(HEIGHT - RADIUS - 2) {
+            let offset = (y * WIDTH + 2) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                foreground[0],
+                foreground[1],
+                foreground[2],
+                232,
+            ]);
+        }
+    }
+    // A compact Fluent selection marker makes keyboard/pointer focus
+    // recognizable without relying on the background color alone.
+    let text_left = if selected {
+        let center = (10_i32, 18_i32);
+        for y in 13..23 {
+            for x in 5..15 {
+                let dx = x - center.0;
+                let dy = y - center.1;
+                if dx * dx + dy * dy <= 25 {
+                    let offset = (y as usize * WIDTH + x as usize) * 4;
+                    pixels[offset..offset + 4].copy_from_slice(&[
+                        marker_color[0],
+                        marker_color[1],
+                        marker_color[2],
+                        255,
+                    ]);
+                }
+            }
+        }
+        // Cut a small Fluent check into the selection dot so the active
+        // candidate is identifiable by shape as well as color.
+        for (x, y) in [
+            (7_usize, 18_usize),
+            (8, 19),
+            (9, 20),
+            (10, 19),
+            (11, 18),
+            (12, 17),
+        ] {
+            let offset = (y * WIDTH + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                marker_cutout[0],
+                marker_cutout[1],
+                marker_cutout[2],
+                255,
+            ]);
+        }
+        22
+    } else {
+        12
+    };
+    let label = if title.chars().count() > 38 {
+        let shortened = title.chars().take(35).collect::<String>();
+        format!("{shortened}…")
+    } else {
+        title.to_owned()
+    };
+    draw_ui_text(
+        &mut pixels,
+        WIDTH,
+        HEIGHT,
+        &label,
+        text_left,
+        23,
+        12.0,
+        foreground,
+    )?;
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist title artwork is invalid: {error}"))
+}
+
+/// Rasterizes a theme-aware rounded backing plate for a Snap Assist thumbnail.
+/// Draws only the animated focus outline; card contents remain untouched beneath it.
+pub(super) fn snap_assist_focus_ring_snapshot(
+    width: u32,
+    height: u32,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    let width =
+        usize::try_from(width).map_err(|_| "Snap Assist focus width is not representable")?;
+    let height =
+        usize::try_from(height).map_err(|_| "Snap Assist focus height is not representable")?;
+    if width < 16 || height < 16 || width > 512 || height > 256 {
+        return Err("Snap Assist focus dimensions are outside the supported range".to_owned());
+    }
+    let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+    let mut pixels = vec![0_u8; width * height * 4];
+    let radius = 10_usize;
+    for y in 1..height.saturating_sub(1) {
+        for x in 1..width.saturating_sub(1) {
+            let edge = x.min(width - 1 - x).min(y).min(height - 1 - y);
+            let alpha = match edge {
+                1 => 92_u8,
+                2 => 58_u8,
+                3 => 28_u8,
+                _ => continue,
+            };
+            let nearest_x = x.clamp(radius, width - radius - 1);
+            let nearest_y = y.clamp(radius, height - radius - 1);
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > (radius * radius) as i64 {
+                continue;
+            }
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[1]) * u16::from(alpha) / 255) as u8,
+                (u16::from(accent[2]) * u16::from(alpha) / 255) as u8,
+                alpha,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist focus ring is invalid: {error}"))
+}
+
+pub(super) fn snap_assist_thumbnail_frame_snapshot(
+    width: u32,
+    height: u32,
+    theme: DesktopTheme,
+    selected: bool,
+) -> Result<ShmBufferSnapshot, String> {
+    let width =
+        usize::try_from(width).map_err(|_| "Snap Assist frame width is not representable")?;
+    let height =
+        usize::try_from(height).map_err(|_| "Snap Assist frame height is not representable")?;
+    if width < 16 || height < 16 || width > 512 || height > 256 {
+        return Err("Snap Assist frame dimensions are outside the supported range".to_owned());
+    }
+    let surface = semantic_rgb(theme, SemanticColorRole::ElevatedSurface);
+    let border = semantic_rgb(
+        theme,
+        if selected {
+            SemanticColorRole::PrimaryAccent
+        } else {
+            SemanticColorRole::SubtleBorder
+        },
+    );
+    let highlight = semantic_rgb(
+        theme,
+        if selected {
+            SemanticColorRole::TextOnAccent
+        } else {
+            SemanticColorRole::PrimaryText
+        },
+    );
+    let mut pixels = vec![0_u8; width * height * 4];
+
+    // A soft, offset silhouette gives each preview separation from bright
+    // wallpaper without introducing a heavy opaque card.
+    let shadow_left = 2_usize;
+    let shadow_top = 3_usize;
+    let shadow_right = width.saturating_sub(2);
+    let shadow_bottom = height.saturating_sub(1);
+    let shadow_radius = 10_usize;
+    for y in shadow_top..shadow_bottom {
+        for x in shadow_left..shadow_right {
+            let nearest_x = if x < shadow_left + shadow_radius {
+                shadow_left + shadow_radius
+            } else if x >= shadow_right.saturating_sub(shadow_radius) {
+                shadow_right.saturating_sub(shadow_radius + 1)
+            } else {
+                x
+            };
+            let nearest_y = if y < shadow_top + shadow_radius {
+                shadow_top + shadow_radius
+            } else if y >= shadow_bottom.saturating_sub(shadow_radius) {
+                shadow_bottom.saturating_sub(shadow_radius + 1)
+            } else {
+                y
+            };
+            let dx = x as i64 - nearest_x as i64;
+            let dy = y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > (shadow_radius * shadow_radius) as i64 {
+                continue;
+            }
+            let distance_to_edge = (x - shadow_left)
+                .min(shadow_right - 1 - x)
+                .min(y - shadow_top)
+                .min(shadow_bottom - 1 - y);
+            let alpha = if distance_to_edge <= 1 {
+                54_u8
+            } else if distance_to_edge <= 3 {
+                34_u8
+            } else {
+                18_u8
+            };
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[0, 0, 0, alpha]);
+        }
+    }
+
+    // The active card receives a soft accent halo outside its plate and
+    // a crisp inner keyline. This keeps focus legible over both bright and
+    // dark desktop content without turning the entire thumbnail into a slab.
+    if selected {
+        let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+        for y in 1..height.saturating_sub(1) {
+            for x in 1..width.saturating_sub(1) {
+                let edge_distance = x.min(width - 1 - x).min(y).min(height - 1 - y);
+                let alpha = match edge_distance {
+                    1 => 54_u8,
+                    2 => 34_u8,
+                    _ => continue,
+                };
+                let offset = (y * width + x) * 4;
+                pixels[offset..offset + 4].copy_from_slice(&[
+                    (u16::from(accent[0]) * u16::from(alpha) / 255) as u8,
+                    (u16::from(accent[1]) * u16::from(alpha) / 255) as u8,
+                    (u16::from(accent[2]) * u16::from(alpha) / 255) as u8,
+                    alpha,
+                ]);
+            }
+        }
+    }
+
+    // The visible plate is inset from the shadow and keeps the shared theme
+    // surface, subtle border and restrained Fluent top reflection.
+    let inset = 4_usize;
+    let plate_width = width - inset * 2;
+    let plate_height = height - inset * 2;
+    let radius = 8_usize.min(plate_width / 2).min(plate_height / 2);
+    let radius_squared = (radius * radius) as i64;
+    for local_y in 0..plate_height {
+        for local_x in 0..plate_width {
+            let nearest_x = if local_x < radius {
+                radius
+            } else if local_x >= plate_width - radius {
+                plate_width - radius - 1
+            } else {
+                local_x
+            };
+            let nearest_y = if local_y < radius {
+                radius
+            } else if local_y >= plate_height - radius {
+                plate_height - radius - 1
+            } else {
+                local_y
+            };
+            let dx = local_x as i64 - nearest_x as i64;
+            let dy = local_y as i64 - nearest_y as i64;
+            if dx * dx + dy * dy > radius_squared {
+                continue;
+            }
+            let x = local_x + inset;
+            let y = local_y + inset;
+            let edge = local_x < 2
+                || local_y < 2
+                || local_x + 2 >= plate_width
+                || local_y + 2 >= plate_height;
+            let top_glint = local_y == 2 && local_x >= radius && local_x + radius < plate_width;
+            let color = if top_glint {
+                highlight
+            } else if edge {
+                border
+            } else {
+                surface
+            };
+            let alpha = if top_glint {
+                144_u8
+            } else if edge && selected {
+                248_u8
+            } else if edge {
+                216_u8
+            } else {
+                232_u8
+            };
+            let offset = (y * width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(color[0]) * u16::from(alpha) / 255) as u8,
+                (u16::from(color[1]) * u16::from(alpha) / 255) as u8,
+                (u16::from(color[2]) * u16::from(alpha) / 255) as u8,
+                alpha,
+            ]);
+        }
+    }
+    if selected {
+        // A second fine keyline sits just inside the selected plate. It gives
+        // the focused card a stable silhouette even when its preview is busy.
+        let accent = semantic_rgb(theme, SemanticColorRole::PrimaryAccent);
+        let line = 6_usize;
+        if width > line * 2 && height > line * 2 {
+            for y in line..height - line {
+                for x in line..width - line {
+                    if x != line && x != width - line - 1 && y != line && y != height - line - 1 {
+                        continue;
+                    }
+                    let offset = (y * width + x) * 4;
+                    pixels[offset..offset + 4]
+                        .copy_from_slice(&[accent[0], accent[1], accent[2], 220]);
+                }
+            }
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS Snap Assist thumbnail frame is invalid: {error}"))
+}
+
+/// Builds a full-output translucent black layer using premultiplied RGBA.
+pub(super) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 256;
+    const ALPHA: u8 = 112;
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in pixel_chunks {
+        *pixel = [0, 0, 0, ALPHA];
+    }
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
+}
+
+pub(super) fn context_menu_labels_key(
+    menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> DesktopIconTextureKey {
+    use std::hash::{Hash, Hasher};
+
+    let bounds = menu.placement().bounds();
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    locale.language_tag().hash(&mut hasher);
+    match theme {
+        DesktopTheme::Light => 1_u8,
+        DesktopTheme::Dark => 2_u8,
+    }
+    .hash(&mut hasher);
+    bounds.width().hash(&mut hasher);
+    bounds.height().hash(&mut hasher);
+    for item in menu.items() {
+        item.command().hash(&mut hasher);
+        item.is_enabled().hash(&mut hasher);
+        item.region().hash(&mut hasher);
+        let row = item.bounds();
+        row.origin().x.hash(&mut hasher);
+        row.origin().y.hash(&mut hasher);
+        row.width().hash(&mut hasher);
+        row.height().hash(&mut hasher);
+    }
+    DesktopIconTextureKey {
+        asset_id: "system:context-menu-localized-labels",
+        revision: hasher.finish(),
+        pixel_size: bounds.width(),
+    }
+}
+
+pub(super) fn context_menu_labels_snapshot(
+    menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    use aurea_desktop_api::desktop::DesktopContextMenuRegion;
+
+    let bounds = menu.placement().bounds();
+    let width =
+        usize::try_from(bounds.width()).map_err(|_| "Context menu width is not representable")?;
+    let height =
+        usize::try_from(bounds.height()).map_err(|_| "Context menu height is not representable")?;
+    if width == 0 || height == 0 || width > 2048 || height > 4096 {
+        return Err(
+            "Context menu label surface dimensions are outside the supported range".to_owned(),
+        );
+    }
+
+    let foreground = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let mut pixels = vec![0_u8; width * height * 4];
+    let origin = bounds.origin();
+    for item in menu.items() {
+        // The primary command strip is intentionally icon-led, like a compact
+        // command bar. Secondary rows always pair the semantic glyph with text.
+        if matches!(item.region(), DesktopContextMenuRegion::Primary) {
+            continue;
+        }
+        let presentation = aurea_human_interfaces::MenuCommandPresentation::new(item.command());
+        let label = presentation.label(locale);
+        let row = item.bounds();
+        let row_origin = row.origin();
+        let x = 48;
+        let baseline = usize::try_from(row_origin.y.saturating_sub(origin.y))
+            .unwrap_or(0)
+            .saturating_add(24)
+            .min(height.saturating_sub(1)) as i32;
+        draw_ui_text(
+            &mut pixels,
+            width,
+            height,
+            label,
+            x,
+            baseline,
+            14.0,
+            if item.is_enabled() {
+                foreground
+            } else {
+                semantic_rgb(theme, SemanticColorRole::SecondaryText)
+            },
+        )?;
+    }
+    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
+        .map_err(|error| format!("AureaOS localized context-menu labels are invalid: {error}"))
+}
+
+pub(super) fn launcher_power_label_key(
+    action: PowerAction,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> DesktopIconTextureKey {
+    let action_name = match action {
+        PowerAction::Shutdown => "shutdown",
+        PowerAction::Restart => "restart",
+        PowerAction::Suspend => "suspend",
+    };
+    let theme_name = match theme {
+        DesktopTheme::Light => "light",
+        DesktopTheme::Dark => "dark",
+    };
+    let revision = locale.language_tag().bytes().fold(0_u64, |hash, byte| {
+        hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+    });
+    let asset_id = match (action_name, theme_name) {
+        ("shutdown", "light") => "system:launcher-power-label:shutdown:light",
+        ("shutdown", "dark") => "system:launcher-power-label:shutdown:dark",
+        ("restart", "light") => "system:launcher-power-label:restart:light",
+        ("restart", "dark") => "system:launcher-power-label:restart:dark",
+        ("suspend", "light") => "system:launcher-power-label:suspend:light",
+        ("suspend", "dark") => "system:launcher-power-label:suspend:dark",
+        _ => unreachable!("power action and theme mapping is exhaustive"),
+    };
+    DesktopIconTextureKey {
+        asset_id,
+        revision,
+        pixel_size: 96,
+    }
+}
+
+pub(super) fn launcher_power_label_snapshot(
+    action: PowerAction,
+    theme: DesktopTheme,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const SIZE: usize = 96;
+    let label = match action {
+        PowerAction::Shutdown => SettingsText::PowerShutdown.resolve(locale),
+        PowerAction::Restart => SettingsText::PowerRestart.resolve(locale),
+        PowerAction::Suspend => SettingsText::PowerSuspend.resolve(locale),
+    };
+    let foreground = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let mut pixels = vec![0_u8; SIZE * SIZE * 4];
+    let estimated_width = (label.chars().count() as i32 * 7).min(SIZE as i32);
+    let origin_x = ((SIZE as i32 - estimated_width) / 2).max(0);
+    draw_ui_text(
+        &mut pixels,
+        SIZE,
+        SIZE,
+        label,
+        origin_x,
+        82,
+        11.0,
+        foreground,
+    )?;
+    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
+        .map_err(|error| format!("AureaOS Launcher power label is invalid: {error}"))
+}
+
+/// Builds a neutral panel plate. Real application thumbnails are supplied
+/// separately from committed Wayland SHM snapshots.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The snapshot compositor receives independent, immutable presentation inputs; keeping them explicit avoids coupling the artwork renderer to mutable compositor state."
+)]
+fn settings_section_presentation(
+    section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    locale: Locale,
+) -> (usize, &'static str) {
+    use aurea_desktop_api::desktop_interaction::SettingsSection as Section;
+    let (index, label) = match section {
+        Section::General => (0, SettingsText::General),
+        Section::Appearance => (1, SettingsText::Appearance),
+        Section::DisplayVideo => (2, SettingsText::DisplayVideo),
+        Section::Network => (3, SettingsText::Network),
+        Section::BluetoothDevices => (4, SettingsText::BluetoothDevices),
+        Section::Sound => (5, SettingsText::Sound),
+        Section::Power => (6, SettingsText::Power),
+        Section::KeyboardMouseTouchpad => (7, SettingsText::KeyboardMouseTouchpad),
+        Section::WindowManagement => (8, SettingsText::WindowManagement),
+        Section::PrivacySecurity => (9, SettingsText::PrivacySecurity),
+        Section::Accessibility => (10, SettingsText::Accessibility),
+        Section::About => (11, SettingsText::About),
+    };
+    (index, label.resolve(locale))
+}
+
+/// Full-resolution native Settings canvas. Kept separate from the compact
+/// overview artwork so the Settings surface can grow without changing the
+/// pixel geometry of unrelated desktop panels.
+fn system_settings_snapshot(
+    theme: DesktopTheme,
+    section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    locale: Locale,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 960;
+    const HEIGHT: usize = 600;
+    const SIDEBAR: usize = 276;
+    let background = material_rgba(theme, MaterialRole::WindowMica);
+    let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
+    let panel = semantic_rgba(theme, SemanticColorRole::PanelSurface);
+    let elevated = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
+    let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+
+    let (chunks, remainder) = pixels.as_chunks_mut::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in chunks { *pixel = background; }
+
+    // Persistent macOS-inspired navigation rail, rendered with AureaOS
+    // Fluent spacing, Mica material and semantic accent tokens.
+    fill_rounded_panel_rect(&mut pixels, 12, 12, WIDTH - 12, HEIGHT - 12, 20, border);
+    fill_rounded_panel_rect(&mut pixels, 14, 14, WIDTH - 14, HEIGHT - 14, 18, background);
+    fill_rounded_panel_rect(&mut pixels, 18, 18, SIDEBAR, HEIGHT - 18, 14, panel);
+    fill_panel_rect(&mut pixels, SIDEBAR, 18, SIDEBAR + 2, HEIGHT - 18, border);
+
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 42, 58, 18.0, primary)?;
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, SettingsText::General.resolve(locale), 42, 104, 11.0, secondary)?;
+
+    let categories = [
+        SettingsText::General, SettingsText::Appearance, SettingsText::DisplayVideo,
+        SettingsText::Network, SettingsText::BluetoothDevices, SettingsText::Sound,
+        SettingsText::Power, SettingsText::KeyboardMouseTouchpad,
+        SettingsText::WindowManagement, SettingsText::PrivacySecurity,
+        SettingsText::Accessibility, SettingsText::About,
+    ];
+    let (selected, title) = settings_section_presentation(section, locale);
+    let row_top = 132usize;
+    let row_height = 32usize;
+    for (index, label) in categories.iter().enumerate() {
+        let top = row_top + index * row_height;
+        if index == selected {
+            fill_rounded_panel_rect(
+                &mut pixels, 30, top - 20, SIDEBAR - 20, top + 8, 8,
+                [accent[0], accent[1], accent[2], 72],
+            );
+            fill_rounded_panel_rect(
+                &mut pixels, 30, top - 16, 33, top + 4, 2, accent,
+            );
+        }
+        draw_ui_text(
+            &mut pixels, WIDTH, HEIGHT, label.resolve(locale),
+            48, top, 10.0, if index == selected { primary } else { secondary },
+        )?;
+    }
+
+    // Main page header and search affordance.
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
+    fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
+    fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "⌕", 346, 132, 16.0, secondary)?;
+    fill_rounded_panel_rect(&mut pixels, 378, 126, 660, 128, 1, border);
+
+    // Page content is deliberately neutral until each service module
+    // contributes its own typed state and real controls.
+    fill_rounded_panel_rect(&mut pixels, 324, 170, 916, 310, 12, border);
+    fill_rounded_panel_rect(&mut pixels, 326, 172, 914, 308, 11, elevated);
+    fill_rounded_panel_rect(&mut pixels, 354, 204, 430, 210, 2, accent);
+    fill_rounded_panel_rect(&mut pixels, 354, 232, 850, 236, 2, border);
+    fill_rounded_panel_rect(&mut pixels, 354, 254, 790, 258, 2, border);
+    fill_rounded_panel_rect(&mut pixels, 354, 276, 720, 280, 2, border);
+
+    for (left, top, right, bottom) in [
+        (324, 338, 510, 470), (526, 338, 712, 470), (728, 338, 916, 470),
+    ] {
+        fill_rounded_panel_rect(&mut pixels, left, top + 4, right, bottom + 4, 10, border);
+        fill_rounded_panel_rect(&mut pixels, left + 2, top, right - 2, bottom, 9, elevated);
+        fill_rounded_panel_rect(&mut pixels, left + 22, top + 28, right - 24, top + 32, 2, border);
+        fill_rounded_panel_rect(&mut pixels, left + 22, top + 52, right - 42, top + 56, 2, border);
+        fill_rounded_panel_rect(&mut pixels, left + 22, top + 76, right - 60, top + 80, 2, border);
+    }
+    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 324, 536, 10.0, secondary)?;
+
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS System Settings artwork is invalid: {error}"))
+}
+
+pub(super) fn overview_panel_snapshot(
+    panel: DesktopPanelKind,
+    power_confirmation: Option<
+        aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
+    >,
+    theme: DesktopTheme,
+    window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
+    active_workspace: usize,
+    settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    locale: Locale,
+    emoji_query: &str,
+    emoji_category: &str,
+    emoji_recents: &[String],
+    emoji_selected_index: usize,
+    emoji_selected_variant_index: usize,
+    input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
+    snap_layout_selected_index: usize,
+ ) -> Result<ShmBufferSnapshot, String> {
+    if panel == DesktopPanelKind::SystemSettings {
+        return system_settings_snapshot(theme, settings_section, locale);
+    }
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
     let material = match panel {
