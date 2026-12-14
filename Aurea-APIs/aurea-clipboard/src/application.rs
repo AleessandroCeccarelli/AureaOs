@@ -15,7 +15,8 @@ use std::time::{Duration, Instant};
 use aurea_desktop_api::{
     application::{
         ApplicationCapability, AuthenticatedApplication, AuthenticatedUnixCallerResolver,
-        PermissionBroker, UnixPeerCredentials,
+        CapabilityRequest, PermissionBroker, PermissionDecision, PermissionScope,
+        UnixPeerCredentials,
     },
     clipboard::{
         ApplicationClipboard, CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardClientId, ClipboardError,
@@ -53,8 +54,40 @@ impl ClipboardApplicationAuthorizer for BrokerClipboardAuthorizer {
             return Err(ClipboardError::PermissionDenied);
         }
         match self.broker.has_active_grant(&self.caller, capability) {
-            Ok(true) => Ok(()),
-            Ok(false) => Err(ClipboardError::PermissionDenied),
+            Ok(true) => return Ok(()),
+            Ok(false) => {}
+            Err(aurea_desktop_api::application::PermissionBrokerError::PermissionDenied) => {
+                return Err(ClipboardError::PermissionDenied);
+            }
+            Err(_) => return Err(ClipboardError::ProviderUnavailable),
+        }
+
+        let purpose = match capability {
+            ApplicationCapability::ClipboardRead => {
+                "Read the current shared clipboard selection"
+            }
+            ApplicationCapability::ClipboardWrite => {
+                "Publish content to the shared system clipboard"
+            }
+            ApplicationCapability::ClipboardHistoryRead => {
+                "Read retained clipboard history"
+            }
+            ApplicationCapability::ClipboardHistoryClear => {
+                "Clear retained clipboard history"
+            }
+            _ => return Err(ClipboardError::PermissionDenied),
+        };
+        let request = CapabilityRequest {
+            capability,
+            scope: PermissionScope::Session,
+            purpose: purpose.to_owned(),
+        };
+        match self.broker.request_capability(&self.caller, request) {
+            Ok(PermissionDecision::Granted) => Ok(()),
+            Ok(PermissionDecision::Denied) => Err(ClipboardError::PermissionDenied),
+            Ok(PermissionDecision::RequiresUserConsent) => {
+                Err(ClipboardError::PermissionRequired)
+            }
             Err(aurea_desktop_api::application::PermissionBrokerError::PermissionDenied) => {
                 Err(ClipboardError::PermissionDenied)
             }

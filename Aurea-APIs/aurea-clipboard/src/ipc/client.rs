@@ -288,9 +288,16 @@ impl ClipboardIpcClient {
                 }
             }
         })();
-        if result.is_err() {
-            // A partial stream cannot be resumed safely. Closing the socket
-            // cancels the provider stream and prevents framing desynchronization.
+        if matches!(
+            result,
+            Err(
+                ClipboardIpcClientError::Io(_)
+                    | ClipboardIpcClientError::InvalidResponse
+                    | ClipboardIpcClientError::TransferTooLarge
+            )
+        ) {
+            // A partial stream cannot be resumed safely. Terminal permission
+            // and service responses remain framed and do not poison the socket.
             let _ = self.stream.shutdown(Shutdown::Both);
         }
         result

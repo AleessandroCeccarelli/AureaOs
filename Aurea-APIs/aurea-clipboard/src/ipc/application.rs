@@ -12,7 +12,7 @@
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex},
     thread,
 };
 
@@ -29,42 +29,60 @@ use super::client::{ClipboardIpcClient, ClipboardIpcClientError};
 ///
 /// The socket path must be supplied by trusted application launch/session
 /// configuration. It is not accepted from clipboard request payloads.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct UnixClipboardApplication {
     socket_path: PathBuf,
+    client: Arc<Mutex<Option<ClipboardIpcClient>>>,
 }
 
 impl UnixClipboardApplication {
     pub fn new(path: impl AsRef<Path>) -> Self {
         Self {
             socket_path: path.as_ref().to_path_buf(),
+            client: Arc::new(Mutex::new(None)),
         }
     }
 
-    fn connect(&self) -> Result<ClipboardIpcClient, ClipboardError> {
-        ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)
+    fn with_client<T>(
+        &self,
+        operation: impl FnOnce(&mut ClipboardIpcClient) -> Result<T, ClipboardIpcClientError>,
+    ) -> Result<T, ClipboardError> {
+        let mut slot = self
+            .client
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if slot.is_none() {
+            *slot = Some(
+                ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?,
+            );
+        }
+        let result = operation(slot.as_mut().expect("Clipboard client was just initialized"));
+        if result.as_ref().is_err_and(is_fatal_transport_error) {
+            *slot = None;
+        }
+        result.map_err(map_client_error)
     }
 
     fn start_read(&self, request: ReadRequest) -> Result<ClipboardReadStream, ClipboardError> {
-        let path = self.socket_path.clone();
+        let adapter = self.clone();
         let (sender, stream) = clipboard_read_stream();
         thread::Builder::new()
             .name("aurea-clipboard-ipc-read".to_owned())
             .spawn(move || {
                 let result = (|| {
-                    let mut client = ClipboardIpcClient::connect(path).map_err(map_client_error)?;
-                    let mut writer = ClipboardStreamWriter {
-                        sender: sender.clone(),
-                    };
-                    match request {
-                        ReadRequest::Current(mime_type) => {
-                            client.read_current_to(mime_type, &mut writer)
+                    adapter.with_client(|client| {
+                        let mut writer = ClipboardStreamWriter {
+                            sender: sender.clone(),
+                        };
+                        match request {
+                            ReadRequest::Current(mime_type) => {
+                                client.read_current_to(mime_type, &mut writer)
+                            }
+                            ReadRequest::History(entry, mime_type) => {
+                                client.read_history_to(entry, mime_type, &mut writer)
+                            }
                         }
-                        ReadRequest::History(entry, mime_type) => {
-                            client.read_history_to(entry, mime_type, &mut writer)
-                        }
-                    }
-                    .map_err(map_client_error)?;
+                    })?;
                     Ok::<(), ClipboardError>(())
                 })();
                 match result {
@@ -112,8 +130,8 @@ impl ApplicationClipboard for UnixClipboardApplication {
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
         let mime_types = offer.mime_types().to_vec();
-        let mut client = self.connect()?;
-        let transfer_id = client.begin_write(offer).map_err(map_client_error)?;
+        self.with_client(|client| {
+            let transfer_id = client.begin_write(offer)?;
 
         for mime_type in mime_types {
             let (source_sender, source_stream) = clipboard_read_stream();
@@ -175,14 +193,14 @@ impl ApplicationClipboard for UnixClipboardApplication {
             transfer_result?;
         }
 
-        client
-            .finish_write(transfer_id)
-            .map(ClipboardOfferId::from_provider)
-            .map_err(map_client_error)
+            client
+                .finish_write(transfer_id)
+                .map(ClipboardOfferId::from_provider)
+        })
     }
 
     fn current(&self) -> Result<Option<ClipboardOffer>, ClipboardError> {
-        self.connect()?.current().map_err(map_client_error)
+        self.with_client(ClipboardIpcClient::current)
     }
 
     fn read_current(
@@ -196,9 +214,7 @@ impl ApplicationClipboard for UnixClipboardApplication {
         &self,
         query: ClipboardHistoryQuery,
     ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        self.connect()?
-            .list_history(query)
-            .map_err(map_client_error)
+        self.with_client(|client| client.list_history(query))
     }
 
     fn read_history(
@@ -210,8 +226,17 @@ impl ApplicationClipboard for UnixClipboardApplication {
     }
 
     fn clear_history(&self) -> Result<(), ClipboardError> {
-        self.connect()?.clear_history().map_err(map_client_error)
+        self.with_client(ClipboardIpcClient::clear_history)
     }
+}
+
+fn is_fatal_transport_error(error: &ClipboardIpcClientError) -> bool {
+    matches!(
+        error,
+        ClipboardIpcClientError::Io(_)
+            | ClipboardIpcClientError::InvalidResponse
+            | ClipboardIpcClientError::TransferTooLarge
+    )
 }
 
 fn map_client_error(error: ClipboardIpcClientError) -> ClipboardError {
