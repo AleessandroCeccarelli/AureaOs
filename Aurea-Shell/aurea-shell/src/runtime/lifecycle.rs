@@ -88,8 +88,8 @@ impl ShellRuntime {
         controller: &aurea_desktop_api::desktop_interaction::BluetoothSettingsController,
     ) {
         use aurea_desktop_api::desktop_interaction::{
-            BluetoothAdapterPresentation, BluetoothDevicePresentation,
-            BluetoothPairingPresentationKind, BluetoothSettingsPresentation,
+            BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,
+            BluetoothServiceAccess, BluetoothSettingsPresentation,
         };
 
         let inventory = &self.desktop.bluetooth;
@@ -108,6 +108,17 @@ impl ShellRuntime {
             connected: device.connected,
             trusted: device.trusted,
             service_uuids: device.service_uuids.clone(),
+            service_access: device.service_uuids.iter().map(|uuid| {
+                let access = self.bluetooth_service_permissions.as_ref()
+                    .map(|permissions| permissions.permission(&device.id, uuid))
+                    .unwrap_or_default();
+                let access = match access {
+                    aurea_system_status::BluetoothServicePermission::Ask => BluetoothServiceAccess::Ask,
+                    aurea_system_status::BluetoothServicePermission::Allow => BluetoothServiceAccess::Allow,
+                    aurea_system_status::BluetoothServicePermission::Block => BluetoothServiceAccess::Block,
+                };
+                (uuid.clone(), access)
+            }).collect(),
         }).collect();
 
         let pending_pairings = inventory.pending_pairing_prompts().iter().map(|prompt| {
