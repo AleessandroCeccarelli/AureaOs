@@ -29,7 +29,7 @@ use aurea_desktop_api::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, DockSystemStatusSnapshot, DockWindowSnapshot, LauncherPresentation,
     },
     desktop_interaction::{
-        BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation, SettingsSection,
+        BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation, SecretInputSnapshot, SettingsSection,
     },
 };
 
@@ -66,6 +66,7 @@ pub struct RenderScene<'a> {
     pub(super) active_panel: Option<DesktopPanelKind>,
     pub(super) settings_section: SettingsSection,
     pub(super) bluetooth_settings: BluetoothSettingsPresentation,
+    pub(super) secret_input: Option<SecretInputSnapshot>,
     pub(super) snap_layout_selected_index: usize,
     pub(super) emoji_picker_query: String,
     pub(super) emoji_picker_category: String,
