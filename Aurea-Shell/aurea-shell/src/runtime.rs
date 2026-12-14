@@ -6,6 +6,7 @@
 // Shell runtime composition root. Domain behavior lives in focused submodules.
 
 mod bluetooth;
+mod consent;
 mod clipboard;
 mod interaction;
 mod lifecycle;
@@ -111,6 +112,8 @@ pub struct ShellRuntime {
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
+    permission_consent: Option<crate::permission_consent::PermissionConsentController>,
+    pending_permission_consents: VecDeque<crate::permission_consent::PendingPermissionConsent>,
     last_clipboard_history_badge_refresh: Option<Instant>,
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
@@ -382,6 +385,8 @@ impl ShellRuntime {
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
             clipboard_service: None,
+            permission_consent: None,
+            pending_permission_consents: VecDeque::new(),
             last_clipboard_history_badge_refresh: None,
             emoji_recents_controller: None,
         }
