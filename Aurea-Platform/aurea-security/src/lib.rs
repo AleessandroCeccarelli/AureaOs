@@ -34,6 +34,8 @@ pub use ipc::{
 };
 pub use linux::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, ApplicationExecutable,
+    ApplicationRegistryError, ApplicationRegistryRecord, ApplicationRegistryStore, RegistryExecutable,
+    RegistryPackageBackend,
     ApplicationInstallManifestError, AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
     AuditEventCorrelatorError, AuditEventKey, AuditEventState, AuditFieldParseError,
     AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields, AuditRecord, AuditRecordError,
