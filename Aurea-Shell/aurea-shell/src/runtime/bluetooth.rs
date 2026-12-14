@@ -103,6 +103,40 @@ impl ShellRuntime {
         }
     }
 
+    /// Delivers one-shot secrets from the compositor-owned input surface
+    /// directly to the matching BlueZ Agent1 request.
+    pub fn poll_bluetooth_secret_input(
+        &mut self,
+        controller: &aurea_desktop_api::credential_interaction::SecretInputController,
+    ) {
+        use aurea_desktop_api::credential_interaction::{
+            SecretInputKind, SecretRequestResponse,
+        };
+        let Some((request_id, response)) = controller.take_response() else {
+            return;
+        };
+        let Some(request_id) = request_id.as_str()
+            .strip_prefix("bluetooth:")
+            .and_then(|value| value.parse::<u64>().ok())
+        else {
+            return;
+        };
+
+        let decision = match response {
+            SecretRequestResponse::Submitted(secret) => match secret.kind() {
+                SecretInputKind::BluetoothPin => PairingDecision::ProvidePinCode(secret),
+                SecretInputKind::NumericCode { digits: 6 } => PairingDecision::ProvidePasskey(secret),
+                _ => PairingDecision::Reject,
+            },
+            SecretRequestResponse::Cancelled | SecretRequestResponse::TimedOut => {
+                PairingDecision::Cancel
+            }
+        };
+        if let Err(error) = self.respond_to_bluetooth_pairing(request_id, decision) {
+            tracing::warn!(%error, "Bluetooth credential response could not be delivered");
+        }
+    }
+
     /// Drains pending pairing prompts without blocking the Shell event loop.
     fn take_bluetooth_pairing_prompts(&self) -> Vec<PairingPrompt> {
         let Some(broker) = self.bluetooth_pairing_broker.as_ref() else { return Vec::new(); };
