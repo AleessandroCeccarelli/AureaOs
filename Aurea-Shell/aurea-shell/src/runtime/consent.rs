@@ -117,6 +117,11 @@ mod tests {
         );
 
         runtime.poll_permission_consents();
+        assert!(runtime.respond_to_permission_consent(
+            43,
+            aurea_desktop_api::application::ConsentDecision::Approved,
+        ).is_err());
+        assert_eq!(runtime.pending_permission_consents().len(), 1);
         let pending = runtime.pending_permission_consents();
         assert_eq!(pending.len(), 1);
         assert_eq!(pending[0].request_id, 44);
