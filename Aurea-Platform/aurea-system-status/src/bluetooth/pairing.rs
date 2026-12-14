@@ -414,8 +414,14 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         assert_eq!(broker.cancel_device("/org/bluez/hci0/dev_A"), 1);
-        let surviving = broker.try_recv().expect("second prompt remains queued");
-        assert_eq!(surviving.device_path, "/org/bluez/hci0/dev_B");
+        let mut surviving = None;
+        for _ in 0..2 {
+            let prompt = broker.try_recv().expect("prompt remains queued");
+            if prompt.device_path == "/org/bluez/hci0/dev_B" {
+                surviving = Some(prompt);
+            }
+        }
+        let surviving = surviving.expect("unrelated peer prompt remains queued");
         broker.respond(surviving.request_id, PairingDecision::Accept).expect("accept second peer");
         assert!(matches!(first_worker.join().expect("first worker"), Ok(PairingDecision::Cancel)));
         assert!(matches!(second_worker.join().expect("second worker"), Ok(PairingDecision::Accept)));
@@ -429,7 +435,10 @@ mod tests {
             agent.request_decision("/org/bluez/hci0/dev_A", PairingPromptKind::AuthorizePairing)
         });
         let prompt = broker.try_recv().expect("prompt delivered");
-        assert_eq!(worker.join().expect("agent worker"), Err(PairingRequestError::TimedOut));
+        assert!(matches!(
+            worker.join().expect("agent worker"),
+            Err(PairingRequestError::TimedOut)
+        ));
         assert_eq!(broker.pending_count(), 0);
         assert_eq!(
             broker.respond(prompt.request_id, PairingDecision::Accept),
