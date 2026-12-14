@@ -93,3 +93,35 @@ The parser must have tests for valid fixtures, duplicate keys at nested levels, 
 ## 7. Security status
 
 The parser is implemented in `Aurea-Platform/aurea-security/src/linux/application_manifest.rs`. It enforces the 64 KiB input bound, UTF-8, schema version, typed application validation, unknown-field rejection, duplicate typed-field rejection, executable count/ID/path constraints and package-relative path normalization. Unit tests cover valid input, unknown fields, duplicate application fields, unsupported versions and unsafe paths. The parser does not yet implement installer writes, RPM database access, signature verification, provenance storage or process-to-package attribution. JSON duplicate object keys that collide only through unknown nested metadata are rejected by the strict typed schema where applicable; any future free-form metadata must use an explicit duplicate-key-rejecting parser. Until those components exist and are verified on Fedora 45, `LinuxInstalledUnixApplicationResolver` remains a fail-closed integration seam and must not authenticate RPM applications in production.
+
+
+## 8. RPM adapter implementation boundary
+
+The security crate now defines `RpmPackageInstance`, `RpmFileIdentity`,
+`RpmSignerIdentity`, `RpmInstallProvenance`, `RpmProvenancePolicy` and
+`VerifiedRpmPackage` in `linux/rpm_provenance.rs`. The policy rejects
+unapproved signer fingerprints/origins, incomplete transactions, malformed
+SHA-256 digests and manifest-digest mismatches. The verified-evidence type
+has private fields and can only be constructed inside the Linux security
+module by a future backend adapter.
+
+These are typed contracts and policy checks, not a native RPM implementation.
+No RPM database query or cryptographic signature check is performed yet.
+
+The candidate native binding is the Rust `librpm` wrapper from
+`rpm-software-management/librpm.rs`. Its current API exposes RPM database
+queries, package file metadata and signature/digest verification for RPM
+package files. Its own README currently lists Fedora 44 among tested
+distributions, not Fedora 45; integration must therefore be gated on a
+Fedora 45 build and hardware/image validation. The crate requires the native
+RPM development library and bindgen at build time. We must verify exact
+database header verification behavior and installed-package provenance
+semantics before depending on it; verifying a downloaded RPM file is not
+automatically equivalent to proving the signer of an already-installed
+rpmdb header.
+
+The next adapter must use librpm directly, enumerate exact file ownership
+from the installed database, reject zero or multiple owners, compare
+device/inode and package file metadata, and correlate the result with a
+root-owned installer provenance ledger. The adapter must not mutate RPM
+keys or the RPM database during identity resolution.
