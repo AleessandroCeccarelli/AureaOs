@@ -19,6 +19,7 @@ use std::thread;
 
 mod application;
 mod history;
+pub mod ipc;
 mod state;
 mod transfer;
 
