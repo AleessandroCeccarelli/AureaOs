@@ -195,7 +195,7 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_keys_with_equivalent_escapes() {
-        let input = br#"{"schema_version":1,"application":{"id":"org.aureaos.example","name":"Example","version":"1.0.0","api_version":{"major":1,"minor":2},"capabilities":["notifications"]},"executables":[{"id":"main","path":"usr/bin/example"}],"metadata":{"x":1,"\\u0078":2}}"#;
+        let input = br#"{"schema_version":1,"application":{"id":"org.aureaos.example","name":"Example","version":"1.0.0","api_version":{"major":1,"minor":2},"capabilities":["notifications"]},"executables":[{"id":"main","path":"usr/bin/example"}],"metadata":{"x":1,"\u0078":2}}"#;
         assert_eq!(
             parse_application_install_manifest(input),
             Err(ApplicationInstallManifestError::InvalidJson)
