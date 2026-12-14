@@ -216,7 +216,8 @@ impl SettingsText {
             (Locale::German, Self::BluetoothDevices) => "Bluetooth und Geräte",
             (Locale::German, Self::Sound) => "Sound",
             (Locale::German, Self::Power) => "Energie",
-            (Locale::German, Self::KeyboardMouseTouchpad) => "Tastatur und Touchpad",
+            (Locale::German, Self::Keyboard) => "Tastatur",
+            (Locale::German, Self::Pointing) => "Zeigegeräte",
             (Locale::German, Self::WindowManagement) => "Fenster und Kacheln",
             (Locale::German, Self::WindowManagementDescription) => {
                 "Fenster anordnen und Arbeitsbereiche anpassen"
