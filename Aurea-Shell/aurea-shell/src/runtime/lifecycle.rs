@@ -46,6 +46,7 @@ impl ShellRuntime {
     ) -> Result<(), ShellError> {
         self.desktop_selection = interactions.selection_controller();
         self.power_confirmation = interactions.power_confirmation_controller();
+        self.permission_consent_presentation = Some(interactions.permission_consent_controller());
         self.locale_preference = interactions.locale_preference_controller();
         self.active_locale = interactions.active_locale_controller();
         self.active_locale
@@ -62,6 +63,7 @@ impl ShellRuntime {
             self.poll_accessibility_updates();
             self.receive_power_requests();
             self.poll_permission_consents();
+            self.publish_permission_consent_presentation();
             self.receive_power_result();
             self.publish_power_confirmation();
 
@@ -70,7 +72,10 @@ impl ShellRuntime {
             }
             let settings_section = self.desktop.settings.category().api_section();
             interactions.set_settings_section(settings_section);
-            let active_panel = self.desktop.panels.active().map(|panel| match panel {
+            let active_panel = if !self.pending_permission_consents.is_empty() {
+                Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ApplicationPermissionConsent)
+            } else {
+                self.desktop.panels.active().map(|panel| match panel {
                 DesktopPanel::Overview => aurea_desktop_api::desktop_interaction::DesktopPanelKind::Overview,
                 DesktopPanel::AppExpose => aurea_desktop_api::desktop_interaction::DesktopPanelKind::AppExpose,
                 DesktopPanel::SnapLayouts => aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts,
@@ -80,7 +85,8 @@ impl ShellRuntime {
                 DesktopPanel::EmojiPicker => aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker,
                 DesktopPanel::ClipboardHistory => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory,
                 DesktopPanel::ClipboardHistoryClearConfirmation => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation,
-            });
+                })
+            };
             interactions.set_active_panel(active_panel);
             self.poll_network_status();
             self.poll_bluetooth_status();
