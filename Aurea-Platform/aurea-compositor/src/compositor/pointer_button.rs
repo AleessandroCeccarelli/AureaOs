@@ -599,9 +599,9 @@ impl AureaCompositor {
                 });
             let controller = self.desktop_interactions.secret_input_controller();
             if let Some((x, y)) = target {
-                if (492.0..=518.0).contains(&y) && (700.0..=790.0).contains(&x) {
+                if button == BTN_LEFT && (492.0..=518.0).contains(&y) && (700.0..=790.0).contains(&x) {
                     let _ = controller.submit();
-                } else if (492.0..=518.0).contains(&y) && (800.0..=890.0).contains(&x) {
+                } else if button == BTN_LEFT && (492.0..=518.0).contains(&y) && (800.0..=890.0).contains(&x) {
                     controller.cancel();
                 }
             }
