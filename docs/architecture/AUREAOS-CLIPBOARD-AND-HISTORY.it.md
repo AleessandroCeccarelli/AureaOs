@@ -4,7 +4,7 @@
 
 ## Stato
 
-Il provider Clipboard condiviso, i contratti API per le applicazioni, la pipeline di acquisizione asincrona e l'adattatore generico verso Aurea Storage sono implementati. Il backend persistente concreto non è ancora approvato/configurato per Clipboard; restano da completare il trasporto IPC applicativo, le impostazioni Shell, il pannello Cronologia e il percorso attendibile di classificazione/registrazione per i client Wayland di terze parti. Questo documento distingue i contratti dal comportamento realmente disponibile.
+Il provider Clipboard condiviso, il percorso Wayland standard `wl_data_device`, i contratti API per le applicazioni, la pipeline di acquisizione asincrona e l'adattatore generico verso Aurea Storage sono implementati. Il Compositor registra i client Wayland autenticati, associa loro identità provider e instrada le offerte e le letture attraverso il provider centrale. Il percorso Wayland classico è quindi il trasporto effettivo per le applicazioni compatibili; non va confuso con l'IPC applicativo `ApplicationClipboard`, per il quale esistono la facade e la risoluzione delle credenziali ma non ancora un server/client IPC di produzione. Il bridge Clipboard del Terminale è implementato come componente runtime, ma non risulta ancora collegato a un provider applicativo autenticato nel bootstrap dell'app. Restano inoltre da completare la propagazione delle offerte originate direttamente tramite `ApplicationClipboard` verso il data-device Wayland, il backend persistente concreto, le impostazioni Shell e il pannello Cronologia. Questo documento distingue i contratti dal comportamento realmente disponibile.
 
 ## Proprietà e responsabilità
 
