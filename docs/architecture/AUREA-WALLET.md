@@ -1086,3 +1086,75 @@ The Secure Vault must protect stored information, the Credential Broker must con
 Aurea Wallet is not an optional extra.
 
 **AureaOS Roma 1.0 will not ship without Aurea Wallet.**
+
+
+## 22. System Connectivity Credentials — Wi-Fi and Bluetooth
+
+Aurea Wallet is the user-facing owner of saved connectivity credentials on AureaOS. Wi-Fi and Bluetooth credentials must be discoverable, understandable, reviewable and removable by the user from Wallet. They must not be hidden in opaque NetworkManager or BlueZ configuration with no corresponding Wallet management entry.
+
+This scope extends the Secure Vault to system connectivity secrets without changing the rule that network and device controls remain in System Settings.
+
+### 22.1 Wi-Fi credential records
+
+Wallet must support secure records for saved Wi-Fi networks, including where applicable:
+
+- WPA2/WPA3-Personal passphrases and SAE credentials.
+- 802.1X identity and password material.
+- EAP-TLS client certificate references and private-key references/passphrases.
+- Other EAP method secrets supported by the installed NetworkManager/EAP backend.
+- User-visible network label, security type, last-used metadata and the associated NetworkManager profile reference.
+
+Network names and profile metadata are not themselves passwords, but they can reveal sensitive location or behavior. Wallet must allow the user to review and delete these records, and the UI must avoid exposing unnecessary network history.
+
+### 22.2 Bluetooth credential records and ownership
+
+Bluetooth bond keys are cryptographic protocol material owned and managed by BlueZ. AureaOS must not copy, export or maintain a second independent copy of link keys in Wallet: doing so would create competing sources of truth and could break BlueZ's security lifecycle.
+
+Instead, Wallet must manage a protected Bluetooth credential entry/reference for each paired device, including user-visible device identity, pairing/trust status, associated BlueZ device reference and the action to forget the device. The actual bond keys remain in BlueZ's protected system storage with strict service ownership and filesystem permissions.
+
+When the user deletes a Bluetooth credential from Wallet, the Wallet Credential Broker requests the authorized BlueZ forget/remove operation. BlueZ deletes its bond material; Wallet then removes the associated record after the provider confirms the device is no longer paired. If BlueZ is unavailable or deletion fails, Wallet must show the failure and retain an accurate pending/error state rather than falsely reporting deletion.
+
+### 22.3 Single credential authority and provider integration
+
+Wallet's Secure Vault is the authoritative user-facing store for Wi-Fi secrets. NetworkManager remains the authoritative network connection/profile manager, but it must obtain secrets through a Wallet-backed Secret Agent integration. Where NetworkManager requires secret persistence or caching, the integration must use a documented, tightly scoped hand-off/reference mechanism and avoid creating a second independently managed plaintext or encrypted password store.
+
+The Secret Agent must:
+- Authenticate the requesting system service and identify the exact connection/profile.
+- Request only the secret fields required for that operation.
+- Respect Wallet lock state and user authentication policy.
+- Support explicit save, use-once, update and forget decisions.
+- Return secrets only to the authorized NetworkManager request path.
+- Avoid logs, diagnostics, shell arguments, environment variables and ordinary settings files.
+- Clear transient secret buffers as soon as practical.
+
+For Bluetooth, the Wallet Broker coordinates user-facing consent and lifecycle actions with BlueZ Agent1 and BlueZ's pairing store; it does not handle raw link keys.
+
+### 22.4 User management and deletion
+
+Wallet must provide a dedicated **Connectivity** collection with separate Wi-Fi and Bluetooth lists. Users must be able to:
+
+- Inspect saved Wi-Fi network records and security type.
+- Reveal a Wi-Fi password only after explicit reauthentication and a clear reveal action.
+- Copy a Wi-Fi password only after explicit user action; clipboard clearing/expiry policy should be applied where supported.
+- Delete a saved Wi-Fi credential and request removal of its saved NetworkManager profile when the user chooses that scope.
+- Inspect paired Bluetooth devices, trust status and last-known connection metadata.
+- Forget a Bluetooth device, causing BlueZ to remove the bond keys and Wallet to remove the corresponding record.
+- Delete individual records or use a clearly confirmed bulk cleanup action.
+- Understand when a credential is in use, locked, pending deletion or unavailable because its provider is offline.
+
+Deleting a credential and deleting a connection/profile are related but distinct actions. The UI must explain the scope before confirming. Deletion must be propagated to the owning provider and verified; it must not merely hide a Wallet row while leaving a reusable secret or bond behind.
+
+### 22.5 Authorization and lifecycle
+
+Connectivity secret access is a system operation, not a general application permission. Ordinary applications and Aurea AI must never receive Wallet database access, vault keys, raw Bluetooth bond keys or unrestricted connectivity secret APIs.
+
+NetworkManager and BlueZ integrations use narrow, authenticated service identities and typed requests. The user must be able to revoke saved credentials without granting those services broad access to the rest of Wallet.
+
+Wallet locking must prevent secret reveal and secret retrieval. System connectivity may continue using already-authorized active connections according to the session policy, but new secret retrieval, reveal, export or credential modification must follow Wallet unlock and authorization requirements.
+
+### 22.6 Recovery and backup
+
+Connectivity credential backup is opt-in and must be included only in an explicitly selected encrypted Wallet backup. Bluetooth bond keys remain subject to BlueZ/device pairing semantics and must not be assumed portable to another machine. Restoring a Bluetooth device entry must not fabricate a valid bond; the device must be paired again when required.
+
+Wi-Fi credentials may be restored only after vault unlock and user authorization. Imported profiles must be validated and must not silently activate during restore.
+
