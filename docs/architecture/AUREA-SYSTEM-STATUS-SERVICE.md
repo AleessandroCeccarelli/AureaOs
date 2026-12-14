@@ -69,3 +69,12 @@ The BlueZ availability monitor is started by the Shell application entry point a
 This deliberately preserves the distinction between service availability and adapter state: BlueZ being present does not imply that a controller is powered, discoverable, paired or connected. Those states must come from the next ObjectManager-backed adapter/device snapshot implementation.
 
 The PipeWire endpoint monitor is currently available as an independent provider but is not yet projected into user-facing audio state. The Dock audio volume/mute fields must only be populated by a real PipeWire/WirePlumber control adapter, never by inferring values from socket presence.
+
+
+## BlueZ adapter and device inventory
+
+The Bluetooth provider now includes a read-only ObjectManager inventory query and a dedicated bounded polling monitor. It projects BlueZ `Adapter1` objects into adapter records (object path, display alias/name, powered, discoverable and discovering) and `Device1` objects into device records (object path, alias/name, paired, connected and trusted). Records are sorted deterministically before publication.
+
+Device Bluetooth addresses are intentionally not copied into the Shell-facing inventory; the D-Bus object path is used as the session-local identity. The inventory monitor publishes complete snapshots only when they change and never blocks the Shell event loop.
+
+This is inventory groundwork, not yet a user-facing Bluetooth settings implementation. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration. The current Shell Dock projection continues to report service availability only until the inventory consumer is connected.
