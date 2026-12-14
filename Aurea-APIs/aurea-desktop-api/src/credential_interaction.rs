@@ -10,11 +10,12 @@
 //! serializable, cloneable or printable. Concrete IPC providers must bind
 //! each response to the authenticated requesting service and request ID.
 
-use std::fmt;
+use std::{fmt, time::{Duration, Instant}};
 use zeroize::Zeroize;
 
 /// Maximum accepted UTF-8 bytes in one interactive secret.
 pub const MAX_SECRET_INPUT_BYTES: usize = 256;
+const SECRET_INPUT_TIMEOUT: Duration = Duration::from_secs(75);
 
 /// Opaque identifier for one interactive secret request.
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -202,6 +203,7 @@ struct SecretInputState {
     buffer: [u8; MAX_SECRET_INPUT_BYTES],
     len: usize,
     response: Option<(SecretRequestId, SecretRequestResponse)>,
+    deadline: Option<Instant>,
 }
 
 impl Drop for SecretInputState {
@@ -224,6 +226,7 @@ impl SecretInputController {
         state.len = 0;
         state.response = None;
         state.request = Some(request);
+        state.deadline = Some(Instant::now() + SECRET_INPUT_TIMEOUT);
         Ok(())
     }
 
@@ -305,6 +308,7 @@ impl SecretInputController {
         state.buffer.zeroize();
         state.len = 0;
         state.response = Some((request_id, SecretRequestResponse::Submitted(secret)));
+        state.deadline = None;
         Ok(())
     }
 
@@ -313,10 +317,30 @@ impl SecretInputController {
         if let Some(request) = state.request.as_ref() {
             if state.response.is_none() {
                 state.response = Some((request.id.clone(), SecretRequestResponse::Cancelled));
+                state.deadline = None;
             }
         }
         state.buffer.zeroize();
         state.len = 0;
+    }
+
+    /// Converts an expired credential request into a one-shot cancellation.
+    /// The timeout is shorter than the BlueZ broker deadline so the Shell can
+    /// answer Agent1 before the provider itself times out.
+    pub fn expire(&self) -> bool {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let expired = state.request.is_some()
+            && state.response.is_none()
+            && state.deadline.is_some_and(|deadline| Instant::now() >= deadline);
+        if expired {
+            if let Some(request) = state.request.as_ref() {
+                state.response = Some((request.id.clone(), SecretRequestResponse::TimedOut));
+            }
+            state.deadline = None;
+            state.buffer.zeroize();
+            state.len = 0;
+        }
+        expired
     }
 
     pub fn take_response(&self) -> Option<(SecretRequestId, SecretRequestResponse)> {
@@ -324,6 +348,7 @@ impl SecretInputController {
         let response = state.response.take();
         if response.is_some() {
             state.request = None;
+            state.deadline = None;
             state.buffer.zeroize();
             state.len = 0;
         }
@@ -336,6 +361,7 @@ impl SecretInputController {
         let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         state.request = None;
         state.response = None;
+        state.deadline = None;
         state.buffer.zeroize();
         state.len = 0;
     }
