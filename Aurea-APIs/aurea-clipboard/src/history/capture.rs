@@ -79,7 +79,8 @@ impl ClipboardHistoryEngine {
             store.enforce_entry_limit(effective.maximum_entries)?;
         }
 
-        let (queue, receiver) = mpsc::sync_channel::<CaptureRequest>(HISTORY_CAPTURE_QUEUE_CAPACITY);
+        let (queue, receiver) =
+            mpsc::sync_channel::<CaptureRequest>(HISTORY_CAPTURE_QUEUE_CAPACITY);
         let shared_policy = Arc::new(RwLock::new(effective));
         let generation = Arc::new(AtomicU64::new(1));
         let commit_gate = Arc::new(Mutex::new(()));
