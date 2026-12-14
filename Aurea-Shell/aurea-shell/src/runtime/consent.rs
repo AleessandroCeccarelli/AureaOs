@@ -28,6 +28,13 @@ impl ShellRuntime {
         self.permission_consent = Some(controller);
     }
 
+    /// Returns the broker adapter retained for this session.
+    pub fn permission_consent_adapter(
+        &self,
+    ) -> Option<crate::permission_consent::ShellPermissionConsent> {
+        self.permission_consent_adapter.clone()
+    }
+
     /// Returns the sanitized requests awaiting an explicit user decision.
     pub fn pending_permission_consents(
         &self,
