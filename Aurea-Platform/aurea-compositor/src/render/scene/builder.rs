@@ -37,6 +37,7 @@ impl<'a> RenderScene<'a> {
             context_menu: None,
             active_panel: None,
             settings_section: SettingsSection::General,
+            bluetooth_settings: BluetoothSettingsPresentation::default(),
             snap_layout_selected_index: 0,
             emoji_picker_query: String::new(),
             emoji_picker_category: "all".to_owned(),
