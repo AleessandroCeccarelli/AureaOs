@@ -715,9 +715,15 @@ pub struct DesktopInteractionSender {
     emoji_picker_recents: EmojiPickerRecentsController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
+    secret_input: crate::credential_interaction::SecretInputController,
 }
 
 impl DesktopInteractionSender {
+    /// Returns the shared secure credential-input controller.
+    pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
+        self.secret_input.clone()
+    }
+
     /// Returns the shared Bluetooth Settings snapshot controller.
     pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
         self.bluetooth_settings.clone()
@@ -1014,9 +1020,15 @@ pub struct DesktopInteractionReceiver {
     emoji_picker_recents: EmojiPickerRecentsController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
+    secret_input: crate::credential_interaction::SecretInputController,
 }
 
 impl DesktopInteractionReceiver {
+    /// Returns the Shell endpoint for the transient secure credential surface.
+    pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
+        self.secret_input.clone()
+    }
+
     /// Returns the Shell-owned Bluetooth Settings publication endpoint.
     pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
         self.bluetooth_settings.clone()
@@ -1073,6 +1085,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let emoji_picker_recents = EmojiPickerRecentsController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
+    let secret_input = crate::credential_interaction::SecretInputController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -1088,6 +1101,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             emoji_picker_recents: emoji_picker_recents.clone(),
             input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
+            secret_input: secret_input.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
@@ -1099,6 +1113,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             emoji_picker_recents,
             input_method_availability,
             bluetooth_settings,
+            secret_input,
         },
     )
 }
