@@ -150,3 +150,10 @@ The macOS-inspired System Settings visual surface is a separate future UI task. 
 - Submit `DesktopInteractionSender::set_locale(locale.language_tag())`. The Shell validates the canonical tag, updates `SystemSettings` immediately, and persists it in `~/.config/aureaos/locale.conf`. Read `DesktopInteractionSender::locale_preference_status()` to distinguish Pending, Saved and Failed; only show a confirmed selection after Saved.
 - Locale selection must not modify the independent keyboard-layout preference.
 - The panel must surface a persistence error rather than showing a selection as saved when the Shell rejected the request.
+
+
+### Bluetooth & Devices interaction model
+
+The Bluetooth category uses a macOS-inspired sequence inside the AureaOS Settings shell: a master Bluetooth power control; a distinct visibility control (Visible / Hidden); an explicit nearby-device search action; then separate Known and paired devices and Nearby devices sections. Power, discoverability and scanning remain independent controls. Paired device rows expose connection, trust and Forget actions without conflating those states.
+
+Requests to access an individual Bluetooth service/profile are mediated by BlueZ Agent1 and shown as an explicit service authorization prompt with the requested UUID and Allow / Reject choices. Device pairing or trust is never a blanket grant for every service. Persistent per-service permission switches require a later service inventory and policy store; they must not be simulated using BlueZ's device-wide Trusted property.
