@@ -7,8 +7,8 @@
 
 use super::types::validate_mime_types;
 use super::{
-    ClipboardClientId, ClipboardContentClassification, ClipboardError,
-    ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardReadStream,
+    ClipboardClientId, ClipboardContentClassification, ClipboardError, ClipboardMimeType,
+    ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardReadStream,
     ClipboardSelectionEvent, ClipboardSnapshot, ClipboardTransferSender,
 };
 use std::sync::mpsc::{self, Receiver};
