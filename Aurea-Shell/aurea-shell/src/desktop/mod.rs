@@ -5,6 +5,7 @@
 
 //! Platform-independent desktop state shared by native shell surfaces.
 
+mod bluetooth;
 mod dock;
 mod launcher;
 mod night_light;
@@ -15,6 +16,7 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
+pub use bluetooth::{BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState};
 pub use dock::{
     AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
     DockMotionFrame, DockPreviewManager, DockRect, DockSection, DockState, DockWindowId,
@@ -49,6 +51,7 @@ pub enum DesktopTheme {
 pub struct DesktopState {
     pub dock: DockState,
     pub system_status: SystemStatus,
+    pub bluetooth: BluetoothInventoryState,
     pub launcher: LauncherState,
     pub workspaces: WorkspaceManager,
     pub panels: DesktopPanelState,
