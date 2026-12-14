@@ -232,8 +232,31 @@ impl ClipboardIpcServer {
 
 impl Drop for ClipboardIpcServer {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.socket_path);
+        // Never unlink a path that no longer names the socket created by this
+        // server. The private runtime directory prevents untrusted peers from
+        // racing this check with a replacement.
+        let _ = remove_owned_socket(
+            &self.socket_path,
+            self.socket_device,
+            self.socket_inode,
+        );
     }
+}
+
+fn remove_owned_socket(path: &Path, device: u64, inode: u64) -> io::Result<()> {
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+
+    if metadata.file_type().is_socket()
+        && metadata.dev() == device
+        && metadata.ino() == inode
+    {
+        fs::remove_file(path)?;
+    }
+    Ok(())
 }
 
 struct ActiveConnectionGuard(Arc<AtomicUsize>);
@@ -447,6 +470,55 @@ struct HandlerConnectionGuard {
 impl Drop for HandlerConnectionGuard {
     fn drop(&mut self) {
         self.handler.disconnect(self.connection_id);
+    }
+}
+
+#[cfg(test)]
+mod socket_cleanup_tests {
+    use super::*;
+    use std::os::unix::net::UnixListener;
+
+    #[test]
+    fn cleanup_does_not_remove_a_replacement_path() {
+        let directory = std::env::temp_dir().join(format!(
+            "aurea-clipboard-socket-cleanup-{}-{}",
+            std::process::id(),
+            std::thread::current().name().unwrap_or("test")
+        ));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir(&directory).unwrap();
+
+        let path = directory.join("clipboard.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let original = fs::symlink_metadata(&path).unwrap();
+        fs::rename(&path, directory.join("original.sock")).unwrap();
+        fs::write(&path, b"replacement").unwrap();
+
+        remove_owned_socket(&path, original.dev(), original.ino()).unwrap();
+
+        assert_eq!(fs::read(&path).unwrap(), b"replacement");
+        drop(listener);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn cleanup_removes_the_original_socket() {
+        let directory = std::env::temp_dir().join(format!(
+            "aurea-clipboard-socket-owned-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir(&directory).unwrap();
+
+        let path = directory.join("clipboard.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        let metadata = fs::symlink_metadata(&path).unwrap();
+
+        remove_owned_socket(&path, metadata.dev(), metadata.ino()).unwrap();
+
+        assert!(!path.exists());
+        drop(listener);
+        fs::remove_dir_all(directory).unwrap();
     }
 }
 
