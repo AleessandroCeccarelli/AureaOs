@@ -390,10 +390,9 @@ mod tests {
     #[test]
     fn write_revocation_cancels_the_application_source_mid_transfer() {
         let cancelled = Arc::new(AtomicBool::new(false));
-        let original: Arc<dyn ClipboardWriteSource> =
-            Arc::new(CancellationObservedSource {
-                cancelled: Arc::clone(&cancelled),
-            });
+        let original: Arc<dyn ClipboardWriteSource> = Arc::new(CancellationObservedSource {
+            cancelled: Arc::clone(&cancelled),
+        });
         let guarded = AuthorizedWriteSource {
             source: original,
             authorizer: Arc::new(RevokeOnSecondCheck {
