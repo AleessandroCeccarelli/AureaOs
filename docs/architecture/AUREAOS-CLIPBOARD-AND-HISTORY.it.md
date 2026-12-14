@@ -4,7 +4,7 @@
 
 ## Stato
 
-Il provider Clipboard condiviso, i contratti API per le applicazioni, la pipeline di acquisizione asincrona e l'adattatore generico verso Aurea Storage sono implementati. Il backend persistente concreto non è ancora approvato/configurato per Clipboard; restano da completare l'IPC applicativo, le impostazioni Shell e il pannello Cronologia. Questo documento distingue i contratti dal comportamento realmente disponibile.
+Il provider Clipboard condiviso, i contratti API per le applicazioni, la pipeline di acquisizione asincrona e l'adattatore generico verso Aurea Storage sono implementati. Il backend persistente concreto non è ancora approvato/configurato per Clipboard; restano da completare il trasporto IPC applicativo, le impostazioni Shell, il pannello Cronologia e il percorso attendibile di classificazione/registrazione per i client Wayland di terze parti. Questo documento distingue i contratti dal comportamento realmente disponibile.
 
 ## Proprietà e responsabilità
 
@@ -37,7 +37,7 @@ L'API espone metadati limitati negli elenchi; i payload vengono letti tramite st
 
 ## Cronologia e policy di persistenza
 
-La cronologia è attivabile tramite un'impostazione visibile all'utente. La policy controlla se la cronologia è attiva, se sopravvive alla sessione/al riavvio, il numero massimo di elementi, la dimensione massima di ogni elemento e il periodo di conservazione. Il servizio applica sempre i limiti massimi della piattaforma.
+La cronologia è attivabile tramite un'impostazione visibile all'utente. La policy controlla se la cronologia è attiva, se sopravvive alla sessione/al riavvio, il numero massimo di elementi, la dimensione massima di ogni elemento e il periodo di conservazione. La cronologia è disattivata per impostazione predefinita. Il motore richiede uno store solo-sessione quando la persistenza è disattivata e uno store durevole quando è attiva; rifiuta configurazioni incoerenti. Lo store volatile è un backend esplicito e limitato (500 elementi / 512 MiB), non un ripiego automatico in caso di guasto dello storage persistente. Il servizio applica sempre i limiti massimi della piattaforma.
 
 Solo i contenuti classificati esplicitamente come `General` possono essere conservati. `ClipboardWriteOffer::new` assegna `Sensitive` per impostazione predefinita; un'app deve scegliere `new_classified(..., General)` solo dopo aver applicato la propria policy sui dati. I contenuti `Sensitive` ed `Ephemeral` non devono mai entrare nella cronologia persistente. Le rappresentazioni MIME acquisite sono ammesse da una allowlist; le offerte Wayland prive di classificazione attendibile restano `Sensitive` e vengono escluse. In caso di dubbio, il contenuto viene escluso.
 
