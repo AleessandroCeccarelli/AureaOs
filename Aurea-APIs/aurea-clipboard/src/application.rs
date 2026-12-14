@@ -66,6 +66,82 @@ impl ClipboardApplicationAuthorizer for BrokerClipboardAuthorizer {
     }
 }
 
+/// Revalidates the write capability while an application-owned source is
+/// streaming. Its history snapshot wraps the source's independent lease too.
+struct AuthorizedWriteSource {
+    source: Arc<dyn ClipboardWriteSource>,
+    authorizer: Arc<dyn ClipboardApplicationAuthorizer>,
+}
+
+impl ClipboardWriteSource for AuthorizedWriteSource {
+    fn stream(
+        &self,
+        mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        self.authorizer.authorize(ApplicationCapability::ClipboardWrite)?;
+        let (producer_sender, producer_stream) = clipboard_read_stream();
+        let source = Arc::clone(&self.source);
+        let mime_type = mime_type.clone();
+        let worker_sender = producer_sender.clone();
+        thread::Builder::new()
+            .name("aurea-clipboard-authorized-source".to_owned())
+            .spawn(move || {
+                let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    source.stream(&mime_type, worker_sender.clone())
+                }));
+                match result {
+                    Ok(Ok(())) => { let _ = worker_sender.finish(); }
+                    Ok(Err(error)) => { let _ = worker_sender.fail(error); }
+                    Err(_) => { let _ = worker_sender.fail(ClipboardError::TransportFailure); }
+                }
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+
+        let mut last_progress = Instant::now();
+        loop {
+            if sink.is_cancelled() {
+                let _ = producer_sender.cancel(ClipboardError::TransferClosed);
+                return Err(ClipboardError::TransferClosed);
+            }
+            match producer_stream.recv_timeout(Duration::from_millis(100)) {
+                Ok(ClipboardTransferEvent::Chunk(chunk)) => {
+                    self.authorizer.authorize(ApplicationCapability::ClipboardWrite)?;
+                    sink.send_chunk(chunk)?;
+                    last_progress = Instant::now();
+                }
+                Ok(ClipboardTransferEvent::Finished) => return Ok(()),
+                Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+                        let _ = producer_sender.cancel(ClipboardError::TransportFailure);
+                        return Err(ClipboardError::TransportFailure);
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    return Err(ClipboardError::TransferClosed);
+                }
+            }
+        }
+    }
+
+    fn cancel(&self) {
+        self.source.cancel();
+    }
+
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        let source = self.source.history_snapshot()?;
+        Some(Arc::new(Self {
+            source,
+            authorizer: Arc::clone(&self.authorizer),
+        }))
+    }
+
+    fn is_valid(&self) -> bool {
+        self.source.is_valid()
+    }
+}
+
 /// Application-scoped facade. The client ID is issued by the trusted provider;
 /// the authorizer binds each call to the authenticated application principal.
 pub struct AuthorizedApplicationClipboard {
@@ -119,6 +195,10 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
         self.authorize(ApplicationCapability::ClipboardWrite)?;
+        let source: Arc<dyn ClipboardWriteSource> = Arc::new(AuthorizedWriteSource {
+            source,
+            authorizer: Arc::clone(&self.authorizer),
+        });
         self.service.write_for(self.client, offer, source)
     }
 
