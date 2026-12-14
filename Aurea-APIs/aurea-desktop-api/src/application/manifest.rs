@@ -45,6 +45,7 @@ impl ApplicationId {
 
 /// Machine-readable application metadata supplied during installation.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ApplicationManifest {
     pub id: ApplicationId,
     pub name: String,
