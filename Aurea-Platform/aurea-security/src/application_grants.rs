@@ -22,6 +22,7 @@ const RECORD_PREFIX: &[u8] = b"grant-v1/";
 const MAX_RECORD_BYTES: u64 = 4096;
 const MAX_ARCHIVE_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_GRANTS: u32 = 4096;
+const GRANT_SCAN_LIMIT: u32 = MAX_GRANTS + 1;
 
 /// Transactional persistent implementation of the application grant repository.
 ///
@@ -45,7 +46,7 @@ impl StorageGrantRepository {
                     limits: StorageLimits {
                         maximum_record_bytes: MAX_RECORD_BYTES,
                         maximum_archive_bytes: MAX_ARCHIVE_BYTES,
-                        maximum_scan_records: MAX_GRANTS,
+                        maximum_scan_records: GRANT_SCAN_LIMIT,
                     },
                 },
             )
@@ -94,6 +95,14 @@ impl StorageGrantRepository {
         RecordValue::new(bytes, MAX_RECORD_BYTES).map_err(map_storage_error)
     }
 
+    fn scan_application(&self, application_id: &ApplicationId) -> Result<Vec<aurea_storage::Record>, GrantRepositoryError> {
+        let records = self.archive.scan_prefix(&Self::prefix(application_id), GRANT_SCAN_LIMIT).map_err(map_storage_error)?;
+        if records.len() > MAX_GRANTS as usize {
+            return Err(GrantRepositoryError::Unavailable);
+        }
+        Ok(records)
+    }
+
     fn persist(&self, key: RecordKey, value: RecordValue) -> Result<(), GrantRepositoryError> {
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         transaction.put(key, value).map_err(map_storage_error)?;
@@ -105,7 +114,7 @@ impl StorageGrantRepository {
 impl GrantRepository for StorageGrantRepository {
     fn list_for_application(&self, application_id: &ApplicationId) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
         let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
-        let records = self.archive.scan_prefix(&Self::prefix(application_id), MAX_GRANTS).map_err(map_storage_error)?;
+        let records = self.scan_application(application_id)?;
         let mut grants = records.iter()
             .map(|record| Self::decode_record(record.value.as_bytes(), application_id))
             .collect::<Result<Vec<_>, _>>()?;
