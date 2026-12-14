@@ -118,7 +118,11 @@ impl SecretInput {
         };
         if valid {
             Some(Self { value, kind })
-        } else {\n            let mut rejected = value;\n            rejected.zeroize();\n            None\n        }
+        } else {
+            let mut rejected = value;
+            rejected.zeroize();
+            None
+        }
     }
 
     /// Returns the validated input class without exposing its contents.
