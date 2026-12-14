@@ -133,3 +133,28 @@ BlueZ Agent1 `AuthorizeService` requests are presented with the requested servic
 ### Bluetooth service/profile inventory
 
 The BlueZ `Device1.UUIDs` property is projected as a bounded list of advertised service/profile identifiers for each device. The Settings presentation currently recognizes common audio, hands-free, HID, file-transfer, battery and device-information profiles; unknown UUIDs remain visible as an unclassified service rather than being silently discarded. The list is descriptive and is not itself an authorization grant. Actual access is mediated at use time by Agent1 `AuthorizeService`, which presents the requested UUID and requires an explicit user Allow/Reject decision. No service is pre-authorized by pairing or device trust. Persistent per-profile Allow/Ask/Block policy remains a separate follow-up; until that policy store is implemented, each authorization request is decided explicitly and no durable permission is implied.
+
+
+## Bluetooth per-service authorization policy
+
+The BlueZ Agent1 authorization path now consults a dedicated, shared
+`BluetoothServicePermissionController` before presenting an
+`AuthorizeService` prompt. Each peer/service pair has one of three decisions:
+
+- **Ask** (default): require a fresh explicit Settings decision for every request.
+- **Allow**: accept requests for that exact service on that exact peer during the
+  current desktop session.
+- **Block**: reject requests for that exact service on that exact peer during the
+  current desktop session.
+
+The Shell validates that the peer is still present, paired, and currently
+advertises the requested service UUID before changing a rule. The BlueZ Agent1
+worker and Shell share the same policy controller, so the decision is enforced
+at the D-Bus authorization boundary rather than being a visual preference.
+Rules are removed when the corresponding session-local BlueZ object disappears.
+
+**Persistence is intentionally not implemented yet.** BlueZ object paths are
+session-local and are not suitable persistent identities. Rules currently reset
+with the desktop session; durable preferences require a separately designed,
+privacy-reviewed device identity and protected settings store. The Settings UI
+controls for choosing these three rules are the next integration step.
