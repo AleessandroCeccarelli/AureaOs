@@ -168,7 +168,7 @@ impl SystemClipboardIpcHandler {
             return Err(ClipboardIpcHandlerError::Rejected);
         }
         let source = Arc::new(BufferedClipboardSource {
-            representations: pending.representations,
+            representations: Arc::new(pending.representations),
         });
         let offer_id = clipboard
             .write(pending.offer, source)
@@ -287,7 +287,9 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
 }
 
 struct BufferedClipboardSource {
-    representations: HashMap<ClipboardMimeType, Vec<u8>>,
+    // History snapshots share the immutable staged payload instead of cloning
+    // potentially tens of MiB for every representation.
+    representations: Arc<HashMap<ClipboardMimeType, Vec<u8>>>,
 }
 
 impl ClipboardWriteSource for BufferedClipboardSource {
@@ -311,7 +313,7 @@ impl ClipboardWriteSource for BufferedClipboardSource {
 
     fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
         Some(Arc::new(Self {
-            representations: self.representations.clone(),
+            representations: Arc::clone(&self.representations),
         }))
     }
 }
