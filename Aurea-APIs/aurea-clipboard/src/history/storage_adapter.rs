@@ -230,10 +230,9 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
             })
             .filter(|entry| query.before.is_none_or(|before| entry.id.value() < before.value()))
             .collect::<Vec<_>>();
-        entries.sort_by(|left, right| {
-            right.created_at_unix_millis.cmp(&left.created_at_unix_millis)
-                .then_with(|| right.id.value().cmp(&left.id.value()))
-        });
+        // IDs are monotonic within the archive and therefore provide a
+        // stable pagination order even if the wall clock moves backwards.
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.id.value()));
         entries.truncate(usize::from(query.limit.clamp(1, 100)));
         Ok(entries)
     }
@@ -267,10 +266,7 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
 
     fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError> {
         let mut entries = self.decoded_records()?;
-        entries.sort_by(|left, right| {
-            right.1.entry.created_at_unix_millis.cmp(&left.1.entry.created_at_unix_millis)
-                .then_with(|| right.0.cmp(&left.0))
-        });
+        entries.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
         let remove = entries.into_iter()
             .skip(usize::from(maximum_entries))
             .map(|(id, decoded)| (id, decoded.representation_count))
