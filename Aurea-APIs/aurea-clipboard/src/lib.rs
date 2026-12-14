@@ -602,7 +602,9 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
-        if let Some(history_source) = history_source.history_snapshot() {
+        if history_classification == aurea_desktop_api::clipboard::ClipboardContentClassification::General
+            && let Some(history_source) = history_source.history_snapshot()
+        {
             self.enqueue_history_capture(history_source, history_mime_types, history_classification);
         }
         Ok(id)
