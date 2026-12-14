@@ -6,6 +6,7 @@
 //! Focused surface-composition operations.
 
 use super::super::surface_tree::collect_surface_tree_snapshots;
+use smithay::reexports::wayland_server::Resource;
 use crate::render::shm_buffer::ShmBufferSnapshot;
 use std::sync::Arc;
 
