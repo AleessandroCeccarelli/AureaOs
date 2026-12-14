@@ -232,3 +232,31 @@ Error messages must not disclose secrets, private credential metadata or another
 9. Add service activation, lifecycle recovery, audit events and conformance tests.
 
 This document defines the first interface contract. It does not claim that any D-Bus name, object, method or service is currently available at runtime.
+
+## 11. Linux session-bus credential adapter — implementation status
+
+The trusted Linux adapter
+`Aurea-Platform/aurea-security/src/linux/session_bus_credentials.rs`
+implements `BusCredentialProvider` using the user session bus and the
+standard D-Bus daemon methods `GetConnectionUnixUser` and
+`GetConnectionUnixProcessID`. It accepts only a syntactically valid unique
+sender name, obtains both values from the bus daemon, and rejects a zero PID.
+The adapter owns its session-bus connection and is intended to run on a
+dedicated trusted-service worker.
+
+This adapter supplies only UID/PID credentials. It does not identify an
+installed application, prove package provenance, pin process lifetime with
+pidfd, establish the logind session, or authorize a capability. The existing
+`AuthenticatedCallerResolver` must still combine it with trusted session
+and installed-application resolvers; the Permission Broker must still check
+the current grant at operation time.
+
+The Linux logind peer-session provider and process-attribution resolver
+already provide the next injected boundaries. The production Fedora
+application catalog remains unavailable until the canonical installer
+manifest format and RPM/Flatpak provenance backend are implemented. Until
+that gate is met, the full caller identity chain must remain fail-closed and
+must not be enabled as production application authorization.
+
+No D-Bus daemon integration test, Cargo test, formatting, build, cargo check,
+CI or ISO validation is claimed by this source change.
