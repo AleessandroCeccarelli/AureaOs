@@ -453,6 +453,22 @@ pub enum SettingsSection {
 
 /// A desktop-level intent resolved from a physical input gesture.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// User intent emitted by native Bluetooth Settings controls.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BluetoothSettingsAction {
+    SetAdapterPowered { adapter_id: String, powered: bool },
+    StartDiscovery { adapter_id: String },
+    StopDiscovery { adapter_id: String },
+    PairDevice { device_id: String },
+    ConnectDevice { device_id: String },
+    DisconnectDevice { device_id: String },
+    SetDeviceTrusted { device_id: String, trusted: bool },
+    RemoveDevice { adapter_id: String, device_id: String },
+    AcceptPairing { request_id: u64 },
+    RejectPairing { request_id: u64 },
+}
+
+/// Typed compositor-to-Shell Bluetooth Settings command.
 pub enum DesktopInteraction {
     WorkspaceChanged {
         index: u8,
@@ -467,7 +483,7 @@ pub enum DesktopInteraction {
     OpenSystemSettings,
     /// Opens the single System Settings surface at one service-owned section.
     OpenSettingsSection { section: SettingsSection },
-    /// Applies a user-selected interface locale; keyboard layout is unaffected.
+    /// Executes one explicit action from the native Bluetooth Settings page.\n    BluetoothSettingsAction(BluetoothSettingsAction),\n    /// Applies a user-selected interface locale; keyboard layout is unaffected.
     SetLocale {
         language_tag: String,
     },
