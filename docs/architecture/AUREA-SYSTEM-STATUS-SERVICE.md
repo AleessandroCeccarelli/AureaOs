@@ -50,3 +50,13 @@ Each adapter must publish only its own typed state, degrade independently when u
 ## Validation gate
 
 Before claiming runtime availability, build and test on Fedora Linux 45, verify NetworkManager D-Bus property behavior on wired and wireless hardware, test radio-off/disconnect/reconnect/service-restart paths, inspect thread shutdown, and validate the Dock state visually on the Lenovo reference hardware. The current source change has not passed those gates.
+
+
+## Additional service presence adapters
+
+The provider crate now exposes two independent read-only monitors:
+
+- **BlueZ** checks ownership of `org.bluez` on the system bus. This reports service availability only; it does not claim that a Bluetooth adapter is powered, discoverable or paired.
+- **PipeWire** checks the standard per-user `$XDG_RUNTIME_DIR/pipewire-0` socket. This reports endpoint availability only; it does not claim that an output device is selected, unmuted or active.
+
+Both publish bounded latest-value events on dedicated workers and can be consumed without blocking the Shell loop. The Settings pages remain the sole user-facing place for service configuration. Device enumeration and real control actions are separate follow-up work; no synthetic device states are presented.
