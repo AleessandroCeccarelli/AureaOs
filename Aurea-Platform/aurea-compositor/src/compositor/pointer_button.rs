@@ -34,10 +34,10 @@ fn is_desktop_context_button(button: u32) -> bool {
 
 mod context_menu;
 mod emoji_picker;
-mod releases;
 mod power_confirmation;
-mod system_settings;
+mod releases;
 mod snap_layouts;
+mod system_settings;
 mod window_preview;
 
 impl AureaCompositor {
@@ -214,15 +214,30 @@ impl AureaCompositor {
                 .send(DesktopInteraction::DismissContextMenu);
         }
 
-        if self.handle_power_confirmation_pointer_button(device, button, state, pointer.current_location()) {
+        if self.handle_power_confirmation_pointer_button(
+            device,
+            button,
+            state,
+            pointer.current_location(),
+        ) {
             return;
         }
 
-        if self.handle_system_settings_pointer_button(device, button, state, pointer.current_location()) {
+        if self.handle_system_settings_pointer_button(
+            device,
+            button,
+            state,
+            pointer.current_location(),
+        ) {
             return;
         }
 
-        if self.handle_snap_layouts_pointer_button(device, button, state, pointer.current_location()) {
+        if self.handle_snap_layouts_pointer_button(
+            device,
+            button,
+            state,
+            pointer.current_location(),
+        ) {
             return;
         }
 
