@@ -166,7 +166,11 @@ impl ClipboardIpcServer {
 
     /// Accepts authenticated clients until shutdown is requested.
     pub fn serve_until(&self, shutdown: &AtomicBool) -> io::Result<()> {
-        while !shutdown.load(Ordering::Acquire) {
+        let serve_result = loop {
+            if shutdown.load(Ordering::Acquire) {
+                break Ok(());
+            }
+
             match self.listener.accept() {
                 Ok((stream, _)) => {
                     let active = self.active_connections.fetch_add(1, Ordering::AcqRel);
@@ -192,7 +196,7 @@ impl ClipboardIpcServer {
                         Err(error) => {
                             drop(stream);
                             self.active_connections.fetch_sub(1, Ordering::AcqRel);
-                            return Err(error);
+                            break Err(error);
                         }
                     };
                     self.active_streams
@@ -229,29 +233,36 @@ impl ClipboardIpcServer {
                             .unwrap_or_else(std::sync::PoisonError::into_inner)
                             .remove(&connection_id);
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
-                        return Err(error);
+                        break Err(error);
                     }
                 }
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                     thread::sleep(ACCEPT_POLL_INTERVAL);
                 }
-                Err(error) => return Err(error),
+                Err(error) => break Err(error),
             }
-        }
+        };
 
-        // Session shutdown is an explicit cancellation boundary: interrupt
-        // idle reads and active transfers before waiting for peer cleanup.
-        {
-            let streams = self
-                .active_streams
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            for stream in streams.values() {
-                let _ = stream.shutdown(std::net::Shutdown::Both);
-            }
-        }
+        // Every exit path, including listener and thread-spawn failures, is a
+        // cancellation boundary for peers already accepted by this server.
+        self.interrupt_active_connections();
+        let drain_result = self.wait_for_active_connections();
 
+        serve_result.and(drain_result)
+    }
+
+    fn interrupt_active_connections(&self) {
+        let streams = self
+            .active_streams
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for stream in streams.values() {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+        }
+    }
+
+    fn wait_for_active_connections(&self) -> io::Result<()> {
         let deadline = std::time::Instant::now() + SHUTDOWN_DRAIN_TIMEOUT;
         while self.active_connections.load(Ordering::Acquire) != 0 {
             if std::time::Instant::now() >= deadline {
@@ -268,6 +279,10 @@ impl ClipboardIpcServer {
 
 impl Drop for ClipboardIpcServer {
     fn drop(&mut self) {
+        // A dropped server must not leave detached peer workers blocked on
+        // sockets whose listener is no longer being serviced.
+        self.interrupt_active_connections();
+
         // Never unlink a path that no longer names the socket created by this
         // server. The private runtime directory prevents untrusted peers from
         // racing this check with a replacement.
