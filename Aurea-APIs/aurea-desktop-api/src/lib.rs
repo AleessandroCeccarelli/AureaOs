@@ -39,6 +39,7 @@ pub mod tiling;
 pub mod time;
 pub mod window_chrome;
 pub mod window_management;
+#[path = "window_style.rs"]
 pub mod window_style;
 pub mod windows;
 
