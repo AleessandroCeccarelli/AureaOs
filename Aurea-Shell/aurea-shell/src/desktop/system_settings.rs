@@ -23,7 +23,8 @@ pub enum SettingsCategory {
     BluetoothDevices,
     Sound,
     Power,
-    KeyboardMouseTouchpad,
+    Keyboard,
+    Pointing,
     WindowManagement,
     PrivacySecurity,
     Accessibility,
@@ -42,7 +43,8 @@ impl SettingsCategory {
             Self::BluetoothDevices => Section::BluetoothDevices,
             Self::Sound => Section::Sound,
             Self::Power => Section::Power,
-            Self::KeyboardMouseTouchpad => Section::KeyboardMouseTouchpad,
+            Self::Keyboard => Section::Keyboard,
+            Self::Pointing => Section::Pointing,
             Self::WindowManagement => Section::WindowManagement,
             Self::PrivacySecurity => Section::PrivacySecurity,
             Self::Accessibility => Section::Accessibility,
@@ -63,7 +65,8 @@ impl SettingsCategory {
             Section::BluetoothDevices => Self::BluetoothDevices,
             Section::Sound => Self::Sound,
             Section::Power => Self::Power,
-            Section::KeyboardMouseTouchpad => Self::KeyboardMouseTouchpad,
+            Section::Keyboard => Self::Keyboard,
+            Section::Pointing => Self::Pointing,
             Section::WindowManagement => Self::WindowManagement,
             Section::PrivacySecurity => Self::PrivacySecurity,
             Section::Accessibility => Self::Accessibility,
@@ -81,7 +84,8 @@ impl SettingsCategory {
             Self::BluetoothDevices => SettingsText::BluetoothDevices,
             Self::Sound => SettingsText::Sound,
             Self::Power => SettingsText::Power,
-            Self::KeyboardMouseTouchpad => SettingsText::KeyboardMouseTouchpad,
+            Self::Keyboard => SettingsText::Keyboard,
+            Self::Pointing => SettingsText::Pointing,
             Self::WindowManagement => SettingsText::WindowManagement,
             Self::PrivacySecurity => SettingsText::PrivacySecurity,
             Self::Accessibility => SettingsText::Accessibility,
@@ -192,7 +196,8 @@ mod tests {
             SettingsCategory::BluetoothDevices,
             SettingsCategory::Sound,
             SettingsCategory::Power,
-            SettingsCategory::KeyboardMouseTouchpad,
+            SettingsCategory::Keyboard,
+            SettingsCategory::Pointing,
             SettingsCategory::WindowManagement,
             SettingsCategory::PrivacySecurity,
             SettingsCategory::Accessibility,
@@ -205,7 +210,7 @@ mod tests {
     #[test]
     fn changing_locale_does_not_change_the_selected_settings_category() {
         let mut settings = SystemSettings::default();
-        settings.open_category(SettingsCategory::KeyboardMouseTouchpad);
+        settings.open_category(SettingsCategory::Keyboard);
         settings.set_locale(Locale::Italian);
         assert_eq!(settings.locale(), Locale::Italian);
         assert_eq!(settings.category(), SettingsCategory::KeyboardMouseTouchpad);
