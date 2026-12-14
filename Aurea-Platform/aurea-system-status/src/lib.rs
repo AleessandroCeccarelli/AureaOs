@@ -8,6 +8,10 @@
 //! Provider workers publish technology-independent snapshots. Shell and the
 //! compositor never perform D-Bus discovery or hardware probing themselves.
 
+pub mod audio;
+pub mod bluetooth;
 pub mod network;
 
+pub use audio::{AudioServiceMonitor, AudioServiceStatus};
+pub use bluetooth::{BluetoothServiceMonitor, BluetoothServiceStatus};
 pub use network::{NetworkManagerMonitor, NetworkStatusEvent};
