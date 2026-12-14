@@ -655,6 +655,74 @@ impl AureaCompositor {
                         return;
                     }
                 }
+                // Native Bluetooth Settings actions use the same centered
+                // panel geometry as artwork. Device actions are explicit and
+                // never infer trust from successful pairing.
+                if self.desktop_interactions.active_panel()
+                    == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+                    && self.desktop_interactions.settings_section()
+                        == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
+                {
+                    let bluetooth = self.desktop_interactions.bluetooth_settings_controller().snapshot();
+                    let hit = self.output_manager.registry().iter()
+                        .filter(|output| output.is_enabled())
+                        .find_map(|output| {
+                            let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                            let origin = bounds.origin();
+                            let size = bounds.size();
+                            let width = (size.width.saturating_mul(88) / 100).min(1280).max(1);
+                            let height = (width.saturating_mul(82) / 88).min(size.height.saturating_sub(32).max(1));
+                            let left = (size.width - width) / 2;
+                            let top = (size.height - height) / 2;
+                            let px = (location.x - origin.x as f64) as f32;
+                            let py = (location.y - origin.y as f64) as f32;
+                            if px < left as f32 || px >= (left + width) as f32
+                                || py < top as f32 || py >= (top + height) as f32 {
+                                return None;
+                            }
+                            let x = (px - left as f32) * 960.0 / width as f32;
+                            let y = (py - top as f32) * 600.0 / height as f32;
+                            let action = if (492.0..=518.0).contains(&y) {
+                                bluetooth.pending_pairings.first().and_then(|(request_id, _, prompt)| {
+                                    match prompt {
+                                        aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind::ConfirmPasskey { .. }
+                                        | aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind::AuthorizePairing
+                                        | aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind::AuthorizeService { .. } => {
+                                            if (700.0..=790.0).contains(&x) {
+                                                Some(aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::AcceptPairing { request_id: *request_id })
+                                            } else if (800.0..=890.0).contains(&x) {
+                                                Some(aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::RejectPairing { request_id: *request_id })
+                                            } else { None }
+                                        }
+                                        _ => None,
+                                    }
+                                })
+                            } else if (242.0..=460.0).contains(&y) && (735.0..=825.0).contains(&x) {
+                                let row = ((y - 242.0) / 34.0).floor() as usize;
+                                bluetooth.devices.get(row).map(|peer| {
+                                    if peer.connected {
+                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::DisconnectDevice { device_id: peer.id.clone() }
+                                    } else if peer.paired {
+                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::ConnectDevice { device_id: peer.id.clone() }
+                                    } else {
+                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::PairDevice { device_id: peer.id.clone() }
+                                    }
+                                })
+                            } else { None };
+                            action
+                        });
+                    if let Some(action) = hit {
+                        if self.desktop_interactions.send(
+                            aurea_desktop_api::desktop_interaction::DesktopInteraction::BluetoothSettingsAction(action)
+                        ).is_err() {
+                            tracing::debug!("Shell Bluetooth Settings receiver is no longer available");
+                        }
+                        self.desktop_panel_consumed_buttons.insert((device, button));
+                        self.request_all_output_frames();
+                        return;
+                    }
+                }
+
                 // Fixed System Area targets navigate into the single
                 // System Settings window. They never open service mini-panels.
                 let settings_section = self
