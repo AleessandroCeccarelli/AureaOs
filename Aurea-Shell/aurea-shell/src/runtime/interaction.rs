@@ -117,6 +117,34 @@ impl ShellRuntime {
                     self.desktop.panels.show(DesktopPanel::EmojiPicker);
                 }
             }
+            DesktopInteraction::OpenClipboardHistory => {
+                // Do not open an empty history surface or expose a stale badge.
+                let has_entries = self.clipboard_service.as_ref().and_then(|service| {
+                    service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
+                        before: None,
+                        limit: 1,
+                    }).ok()
+                }).is_some_and(|entries| !entries.is_empty());
+                if has_entries {
+                    self.desktop.launcher.close();
+                    self.desktop.panels.show(DesktopPanel::ClipboardHistory);
+                } else {
+                    self.desktop.panels.close();
+                }
+            }
+            DesktopInteraction::ClearClipboardHistory => {
+                if self.desktop.panels.active()
+                    == Some(DesktopPanel::ClipboardHistoryClearConfirmation)
+                {
+                    if let Err(error) = self.clear_clipboard_history() {
+                        eprintln!("AureaOS: clipboard history could not be cleared: {error}");
+                    } else {
+                        self.desktop.panels.close();
+                        self.last_clipboard_history_badge_refresh = None;
+                        self.refresh_clipboard_history_dock_badge();
+                    }
+                }
+            }
             DesktopInteraction::CommitInputText {
                 ref selection,
                 target,
