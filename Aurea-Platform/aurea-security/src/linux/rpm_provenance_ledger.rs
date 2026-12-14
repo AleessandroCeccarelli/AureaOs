@@ -28,6 +28,7 @@ use super::{
 const MAX_LEDGER_BYTES: usize = 1024 * 1024;
 const MAX_LEDGER_RECORDS: usize = 4096;
 const LEDGER_FILE_NAME: &str = "rpm-provenance.json";
+const LEDGER_DIRECTORY_COMPONENTS: &[&str] = &["var", "lib", "aureaos", "installer"];
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RpmProvenanceLedger {
@@ -85,6 +86,37 @@ fn same_file_snapshot(before: &nix::libc::stat, after: &nix::libc::stat) -> bool
         && before.st_mtime_nsec == after.st_mtime_nsec
         && before.st_ctime == after.st_ctime
         && before.st_ctime_nsec == after.st_ctime_nsec
+}
+
+fn open_trusted_directory_child(parent: &OwnedFd, component: &str) -> io::Result<OwnedFd> {
+    let child = openat(
+        parent,
+        component,
+        OFlag::O_RDONLY
+            | OFlag::O_CLOEXEC
+            | OFlag::O_NOFOLLOW
+            | OFlag::O_DIRECTORY
+            | OFlag::O_NONBLOCK,
+        nix::sys::stat::Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+    verify_ledger_directory(&child)?;
+    Ok(child)
+}
+
+/// Opens AureaOS' fixed RPM installer-state directory without following any
+/// symlink in the path. Every component is opened relative to the preceding
+/// pinned descriptor and checked as a root-owned, non-group/world-writable
+/// directory. The installer is responsible for creating this directory tree
+/// with restrictive permissions before writing the ledger.
+pub fn open_system_rpm_provenance_directory() -> io::Result<OwnedFd> {
+    let root = File::open("/")?;
+    verify_ledger_directory(&root)?;
+    let mut current: OwnedFd = root.into();
+    for component in LEDGER_DIRECTORY_COMPONENTS {
+        current = open_trusted_directory_child(&current, component)?;
+    }
+    Ok(current)
 }
 
 /// Reads the fixed RPM provenance ledger leaf relative to an already-open,
