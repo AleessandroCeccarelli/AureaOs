@@ -267,6 +267,9 @@ impl AureaCompositor {
             .with_bluetooth_settings(
                 self.desktop_interactions.bluetooth_settings_controller().snapshot(),
             )
+            .with_secret_input(
+                self.desktop_interactions.secret_input_controller().snapshot(),
+            )
             .with_snap_layout_selected_index(self.snap_layout_selected_index)
             .with_emoji_picker_query(
                 self.desktop_interactions
