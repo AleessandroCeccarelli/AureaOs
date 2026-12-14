@@ -174,8 +174,14 @@ impl BluetoothPairingAgentService {
         let worker = thread::Builder::new()
             .name("aurea-bluez-agent1".into())
             .spawn(move || {
-                if let Err(error) = run_agent(client, worker_stop) {
-                    eprintln!("AureaOS: BlueZ Agent1 unavailable: {error}");
+                while !worker_stop.load(Ordering::Acquire) {
+                    match run_agent(client.clone(), Arc::clone(&worker_stop)) {
+                        Ok(()) => break,
+                        Err(error) => {
+                            eprintln!("AureaOS: BlueZ Agent1 unavailable; retrying: {error}");
+                            thread::sleep(Duration::from_secs(3));
+                        }
+                    }
                 }
             })?;
         Ok(Self { stop, worker: Some(worker) })
