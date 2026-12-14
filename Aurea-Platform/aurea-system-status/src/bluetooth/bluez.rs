@@ -117,6 +117,11 @@ impl BluetoothController {
         proxy.set_property("Powered", powered)
     }
 
+    /// Controls whether this adapter advertises itself as visible to nearby peers.
+    pub fn set_discoverable(&self, adapter_path: &str, discoverable: bool) -> zbus::Result<()> {
+        adapter_proxy(adapter_path)?.set_property("Discoverable", discoverable)
+    }
+
     /// Starts discovery on the selected adapter.
     pub fn start_discovery(&self, adapter_path: &str) -> zbus::Result<()> {
         adapter_proxy(adapter_path)?.call::<_, _, ()>("StartDiscovery", &())
@@ -170,6 +175,7 @@ fn device_proxy(path: &str) -> zbus::Result<Proxy<'static>> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BluetoothCommand {
     SetPowered { adapter_path: String, powered: bool },
+    SetDiscoverable { adapter_path: String, discoverable: bool },
     StartDiscovery { adapter_path: String },
     StopDiscovery { adapter_path: String },
     PairDevice { device_path: String },
@@ -183,6 +189,7 @@ pub enum BluetoothCommand {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BluetoothCommandKind {
     SetPowered,
+    SetDiscoverable,
     StartDiscovery,
     StopDiscovery,
     PairDevice,
@@ -196,6 +203,7 @@ impl BluetoothCommand {
     pub fn kind(&self) -> BluetoothCommandKind {
         match self {
             Self::SetPowered { .. } => BluetoothCommandKind::SetPowered,
+            Self::SetDiscoverable { .. } => BluetoothCommandKind::SetDiscoverable,
             Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
             Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
             Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,
@@ -237,6 +245,8 @@ impl BluetoothCommandService {
                     let result = match command {
                         BluetoothCommand::SetPowered { adapter_path, powered } =>
                             controller.set_powered(&adapter_path, powered),
+                        BluetoothCommand::SetDiscoverable { adapter_path, discoverable } =>
+                            controller.set_discoverable(&adapter_path, discoverable),
                         BluetoothCommand::StartDiscovery { adapter_path } =>
                             controller.start_discovery(&adapter_path),
                         BluetoothCommand::StopDiscovery { adapter_path } =>
