@@ -82,7 +82,7 @@ pub struct PairingPrompt {
 }
 
 /// Explicit decision returned by the user-facing Settings flow.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub enum PairingDecision {
     Accept,
     Reject,
