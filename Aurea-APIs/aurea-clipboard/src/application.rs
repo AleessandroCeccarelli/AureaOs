@@ -135,9 +135,22 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
             }
             match producer_stream.recv_timeout(Duration::from_millis(100)) {
                 Ok(ClipboardTransferEvent::Chunk(chunk)) => {
-                    self.authorizer
-                        .authorize(ApplicationCapability::ClipboardWrite)?;
-                    sink.send_chunk(chunk)?;
+                    if let Err(error) = self
+                        .authorizer
+                        .authorize(ApplicationCapability::ClipboardWrite)
+                    {
+                        // Revocation must stop the producer as well as deny
+                        // delivery of this chunk. Otherwise a source that keeps
+                        // producing can remain blocked on the abandoned relay.
+                        let _ = producer_sender.cancel(error);
+                        self.source.cancel();
+                        return Err(error);
+                    }
+                    if let Err(error) = sink.send_chunk(chunk) {
+                        let _ = producer_sender.cancel(ClipboardError::TransferClosed);
+                        self.source.cancel();
+                        return Err(error);
+                    }
                     last_progress = Instant::now();
                 }
                 Ok(ClipboardTransferEvent::Finished) => return Ok(()),
@@ -145,10 +158,12 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                     if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
                         let _ = producer_sender.cancel(ClipboardError::TransportFailure);
+                        self.source.cancel();
                         return Err(ClipboardError::TransportFailure);
                     }
                 }
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                    self.source.cancel();
                     return Err(ClipboardError::TransferClosed);
                 }
             }
