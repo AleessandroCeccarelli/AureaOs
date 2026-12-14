@@ -156,11 +156,12 @@ The macOS-inspired System Settings visual surface is a separate future UI task. 
 
 The Privacy & Security experience follows the information architecture and interaction pattern demonstrated by the supplied macOS screenshots. This is the functional and navigational reference; all artwork, typography, colors, surfaces, spacing and effects remain native AureaOS.
 
-The experience has three levels inside the same System Settings window:
+The experience has three levels inside the same System Settings window. **macOS is the reference for functions, information architecture and interaction behavior; AureaOS is the exclusive visual identity.** Do not imitate iOS or macOS artwork, window chrome, typography or palette.
 
 1. **Privacy & Security overview.** Show an introductory card, followed by grouped category rows. Each row has a Human Interfaces symbol, localized title, concise access summary/count and a disclosure affordance. Examples include Location Services, App Tracking / data sharing, Calendars, Contacts, Files & Folders, Camera, Microphone, Screen & System Audio, Bluetooth Services, Clipboard, Notifications and AI & Context. The overview summarizes actual provider data; it must not fabricate counts.
 2. **Resource page.** Selecting a category opens its own page. Sensitive resources such as Location, Camera and Microphone begin with a master system switch, followed by explanatory text and resource-specific options. A master switch disables that resource system-wide; it does not erase individual app decisions.
 3. **Per-application access list.** Below the resource controls, list only installed applications that have declared or requested that capability. Each row uses the app's Human Interfaces icon and display name, with an individual switch or disclosure row according to the permission model. The switch reflects the effective grant and changes it through the central broker; it is never a decorative local UI state. Show usage context such as "While using" or "In use" only when the provider can reliably report it. An application that has never requested access may be omitted or shown in a separate clearly labelled section, but must not be presented as already authorized.
+
 
 For **Location Services**, the page must provide:
 - A system-wide Location Services switch.
