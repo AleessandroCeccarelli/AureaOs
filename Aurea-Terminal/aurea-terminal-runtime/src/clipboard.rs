@@ -25,7 +25,13 @@ pub const MAX_TERMINAL_CLIPBOARD_TEXT_BYTES: usize = 16 * 1024 * 1024;
 /// Idle timeout while collecting a clipboard text transfer on a worker.
 pub const TERMINAL_CLIPBOARD_READ_TIMEOUT: Duration = Duration::from_secs(30);
 
-const TEXT_MIME_TYPES: [&str; 2] = ["text/plain;charset=utf-8", "text/plain"];
+// Prefer modern MIME types, while advertising UTF8_STRING for clients that
+// still use the established Wayland/X11 text-selection atom.
+const TEXT_MIME_TYPES: [&str; 3] = [
+    "text/plain;charset=utf-8",
+    "text/plain",
+    "UTF8_STRING",
+];
 
 struct TextClipboardSource {
     text: Arc<[u8]>,
@@ -110,9 +116,12 @@ impl TerminalClipboard {
         }
         let bytes: Arc<[u8]> = Arc::from(text.as_bytes());
 
-        let mime_type = ClipboardMimeType::new(TEXT_MIME_TYPES[0])?;
+        let mime_types = TEXT_MIME_TYPES
+            .iter()
+            .map(|candidate| ClipboardMimeType::new(*candidate))
+            .collect::<Result<Vec<_>, _>>()?;
         let offer = ClipboardWriteOffer::new_classified(
-            vec![mime_type],
+            mime_types,
             ClipboardContentClassification::General,
         )?;
         let source = Arc::new(TextClipboardSource { text: bytes });
