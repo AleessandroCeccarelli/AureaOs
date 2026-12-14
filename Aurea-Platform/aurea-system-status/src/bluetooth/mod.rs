@@ -7,4 +7,7 @@
 
 mod bluez;
 
-pub use bluez::{BluetoothServiceMonitor, BluetoothServiceStatus};
+pub use bluez::{
+    BluetoothAdapter, BluetoothDevice, BluetoothInventory, BluetoothServiceMonitor,
+    BluetoothServiceStatus, read_bluetooth_inventory,
+};
