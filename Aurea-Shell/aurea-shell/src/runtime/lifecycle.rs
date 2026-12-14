@@ -70,6 +70,7 @@ impl ShellRuntime {
             interactions.set_settings_section(settings_section);
             self.poll_network_status();
             self.poll_bluetooth_status();
+            self.poll_bluetooth_inventory();
             self.sync_dock_windows();
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
