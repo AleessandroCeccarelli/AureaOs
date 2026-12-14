@@ -113,7 +113,7 @@ impl SecretInput {
                     && value.bytes().all(|byte| byte.is_ascii_graphic())
             }
         };
-        valid.then_some(Self(value))
+        if valid {\n            Some(Self(value))\n        } else {\n            let mut rejected = value;\n            rejected.zeroize();\n            None\n        }
     }
 
     /// Transfers the secret to the trusted service adapter at the final
