@@ -133,6 +133,17 @@ impl<'a> RenderScene<'a> {
             self
         }
 
+        /// Attaches the redacted state of the active secure credential prompt.
+        pub fn with_secret_input(mut self, snapshot: Option<aurea_desktop_api::credential_interaction::SecretInputSnapshot>) -> Self {
+            self.secret_input = snapshot;
+            self
+        }
+
+        /// Returns only metadata and entered-byte count for the secure prompt.
+        pub fn secret_input(&self) -> Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot> {
+            self.secret_input.as_ref()
+        }
+
         /// Returns the immutable Bluetooth Settings snapshot for this frame.
         pub fn bluetooth_settings(&self) -> &BluetoothSettingsPresentation {
             &self.bluetooth_settings
