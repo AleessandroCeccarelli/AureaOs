@@ -823,3 +823,10 @@ This is persistence infrastructure, not yet an authenticated installed-applicati
 - Process lifetime is now pinned with pidfd throughout trusted catalog lookup, rather than only during the initial `/proc` read.
 - Executable evidence now includes device/inode/mode/size from an opened `/proc/PID/exe` descriptor and is compared before/after catalog resolution.
 - Remaining: native RPM ownership/provenance catalog and privileged installer transaction writer. No production RPM attribution is enabled yet.
+
+
+### RPM executable file identity primitive
+
+- Added a shared RPM device-major/device-minor/inode comparison against kernel `st_dev` and inode values, including rejection of invalid zero inodes.
+- Added process resolver coverage for PIDs outside the Linux `pid_t` range.
+- Still blocked on a real Fedora 45 librpm adapter that proves unique installed-package ownership and correlates verified headers with the privileged provenance ledger. The helper is not itself a catalog.
