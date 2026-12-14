@@ -16,6 +16,7 @@ mod interaction;
 mod locale;
 mod panel;
 mod power;
+mod permission;
 mod selection;
 mod settings;
 
@@ -37,5 +38,6 @@ pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use panel::DesktopPanelKind;
 pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
+pub use permission::{PermissionConsentController, PermissionConsentPresentation};
 pub use selection::DesktopSelectionController;
 pub use settings::{DesktopPosition, SettingsSection};
