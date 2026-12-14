@@ -30,7 +30,8 @@ chunks no larger than `MAX_CLIPBOARD_CHUNK_BYTES`; a single frame is never
 used to carry an entire clipboard object. The overall transfer remains subject
 to the existing 256 MiB ceiling and 30-second idle timeout.
 
-A `WriteChunk` payload contains the nonzero connection-scoped transfer ID,
+A `BeginWrite` response contains a server-issued nonzero transfer ID. A
+`WriteChunk` payload contains that connection-scoped transfer ID,
 a length-prefixed validated MIME type, and one non-empty bounded byte chunk.
 The MIME type is repeated on every chunk so one offer can carry independent
 representations (for example, `text/plain` and `text/html`) without
@@ -49,13 +50,14 @@ declared by the corresponding begin-write offer.
 | 6 | List history metadata | ClipboardHistoryRead |
 | 7 | Read history representation | ClipboardHistoryRead, rechecked during streaming |
 | 8 | Clear history | ClipboardHistoryClear |
-| 9 | Cancel transfer | Same connection's active transfer only |
+| 9 | Cancel pending write | Same connection's staged write only; an active read is cancelled by closing its socket |
 
 The operation codes are a stable initial vocabulary. Strict typed request
 codecs are implemented; the trusted server dispatches decoded requests through
 an injected handler that receives only the authenticated
-`ApplicationClipboard` facade. The operation-specific handler implementation
-and streaming transfer registry remain separate work.
+`ApplicationClipboard` facade. The concrete control dispatcher and bounded read-stream response path are
+implemented; the application client SDK and end-to-end integration remain
+separate work.
 
 ## Server requirements
 
@@ -102,9 +104,9 @@ injected handler with only the authorized facade; invalid headers close the
 connection rather than attempting stream resynchronization.
 
 The transport response envelope is one status byte followed by a 32-bit
-big-endian payload length and bounded payload bytes. Operation-specific
-response codecs, the concrete handler, streaming transfer registry and client
-SDK are not implemented yet. These changes have not been built or tested.
+big-endian payload length and bounded payload bytes. The concrete dispatcher
+and streaming response path are described below. A client SDK and full Shell /
+compositor integration are not implemented yet.
 Validation remains on the Fedora development machine after pulling from
 GitHub.
 
