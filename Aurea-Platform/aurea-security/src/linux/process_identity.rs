@@ -43,7 +43,7 @@ impl LinuxProcessIdentityResolver {
     /// record brackets the status read so a PID change during collection
     /// invalidates the entire snapshot.
     pub fn resolve(&self, pid: u32) -> Result<SubjectIdentity, ProcessIdentityError> {
-        self.resolve_snapshot(pid).map(|(identity, _)| identity)
+        self.resolve_snapshot(pid).map(|(identity, _, _)| identity)
     }
 
     /// Corroborates Audit-reported real/effective IDs against one stable
@@ -57,7 +57,7 @@ impl LinuxProcessIdentityResolver {
         let Some(pid) = fields.pid() else {
             return Ok(None);
         };
-        let (identity, ids) = self.resolve_snapshot(pid)?;
+        let (identity, ids, _process_handle) = self.resolve_snapshot(pid)?;
         if fields.uid().is_some_and(|uid| uid != ids.real_uid)
             || fields
                 .effective_uid()
@@ -72,10 +72,18 @@ impl LinuxProcessIdentityResolver {
         Ok(Some(identity))
     }
 
+    pub(super) fn resolve_pinned(
+        &self,
+        pid: u32,
+    ) -> Result<(SubjectIdentity, OwnedFd), ProcessIdentityError> {
+        let (identity, _, process_handle) = self.resolve_snapshot(pid)?;
+        Ok((identity, process_handle))
+    }
+
     fn resolve_snapshot(
         &self,
         pid: u32,
-    ) -> Result<(SubjectIdentity, ProcessIds), ProcessIdentityError> {
+    ) -> Result<(SubjectIdentity, ProcessIds, OwnedFd), ProcessIdentityError> {
         if pid == 0 || pid > i32::MAX as u32 {
             return Err(ProcessIdentityError::InvalidPid);
         }
@@ -106,7 +114,7 @@ impl LinuxProcessIdentityResolver {
             initial_start_time,
         )
         .map_err(|_| ProcessIdentityError::MalformedProcData)?;
-        Ok((identity, ids))
+        Ok((identity, ids, process_handle))
     }
 }
 
@@ -129,7 +137,7 @@ fn open_pidfd(pid: u32) -> Result<OwnedFd, ProcessIdentityError> {
 }
 
 /// Fails if the process pinned by pidfd has exited.
-fn ensure_pidfd_alive(pidfd: &OwnedFd) -> Result<(), ProcessIdentityError> {
+pub(super) fn ensure_pidfd_alive(pidfd: &OwnedFd) -> Result<(), ProcessIdentityError> {
     let mut descriptor = nix::libc::pollfd {
         fd: std::os::fd::AsRawFd::as_raw_fd(pidfd),
         events: nix::libc::POLLIN,
