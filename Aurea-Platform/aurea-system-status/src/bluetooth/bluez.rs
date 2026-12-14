@@ -189,7 +189,7 @@ impl BluetoothCommand {
             Self::SetPowered { .. } => BluetoothCommandKind::SetPowered,
             Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
             Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
-            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,\n            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
+            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,\n            Self::PairDevice { .. } => BluetoothCommandKind::PairDevice,\n            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
             Self::DisconnectDevice { .. } => BluetoothCommandKind::DisconnectDevice,
             Self::RemoveDevice { .. } => BluetoothCommandKind::RemoveDevice,
         }
@@ -230,7 +230,7 @@ impl BluetoothCommandService {
                             controller.start_discovery(&adapter_path),
                         BluetoothCommand::StopDiscovery { adapter_path } =>
                             controller.stop_discovery(&adapter_path),
-                        BluetoothCommand::ConnectDevice { device_path } =>
+                        BluetoothCommand::PairDevice { device_path } =>\n                            controller.pair_device(&device_path),\n                        BluetoothCommand::ConnectDevice { device_path } =>
                             controller.connect_device(&device_path),
                         BluetoothCommand::DisconnectDevice { device_path } =>
                             controller.disconnect_device(&device_path),
