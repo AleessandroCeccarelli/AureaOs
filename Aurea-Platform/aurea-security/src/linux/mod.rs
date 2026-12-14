@@ -13,6 +13,7 @@ mod flatpak_ostree;
 mod installed_application;
 mod logind_session;
 mod process_identity;
+mod session_bus_credentials;
 mod systemd_scope;
 
 pub use audit::{
@@ -42,6 +43,10 @@ pub use flatpak_filesystem::{
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
+
+pub use session_bus_credentials::{
+    SessionBusCredentialProvider, SessionBusCredentialProviderError,
+};
 
 pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
 
