@@ -45,6 +45,8 @@ pub struct BluetoothDevice {
     pub paired: bool,
     pub connected: bool,
     pub trusted: bool,
+    /// Service/profile UUIDs advertised by this peer through BlueZ Device1.
+    pub service_uuids: Vec<String>,
 }
 
 /// Read-only inventory returned by BlueZ ObjectManager.
@@ -93,6 +95,9 @@ pub fn read_bluetooth_inventory() -> zbus::Result<BluetoothInventory> {
                 paired: property_bool(properties, "Paired").unwrap_or(false),
                 connected: property_bool(properties, "Connected").unwrap_or(false),
                 trusted: property_bool(properties, "Trusted").unwrap_or(false),
+                service_uuids: properties.get("UUIDs")
+                    .and_then(|value| Vec::<String>::try_from(value.clone()).ok())
+                    .unwrap_or_default(),
             });
         }
     }
