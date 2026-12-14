@@ -25,6 +25,34 @@ impl ShellRuntime {
             DesktopInteraction::ShowContextMenu { position } => {
                 self.desktop.panels.show_context_menu(position);
             }
+            DesktopInteraction::BluetoothSettingsAction(action) => {
+                use aurea_desktop_api::desktop_interaction::BluetoothSettingsAction as Action;
+                let result = match action {
+                    Action::SetAdapterPowered { adapter_id, powered } =>
+                        self.set_bluetooth_adapter_powered(&adapter_id, powered).map(|_| ()),
+                    Action::StartDiscovery { adapter_id } =>
+                        self.start_bluetooth_discovery(&adapter_id).map(|_| ()),
+                    Action::StopDiscovery { adapter_id } =>
+                        self.stop_bluetooth_discovery(&adapter_id).map(|_| ()),
+                    Action::PairDevice { device_id } =>
+                        self.pair_bluetooth_device(&device_id).map(|_| ()),
+                    Action::ConnectDevice { device_id } =>
+                        self.connect_bluetooth_device(&device_id).map(|_| ()),
+                    Action::DisconnectDevice { device_id } =>
+                        self.disconnect_bluetooth_device(&device_id).map(|_| ()),
+                    Action::SetDeviceTrusted { device_id, trusted } =>
+                        self.set_bluetooth_device_trusted(&device_id, trusted).map(|_| ()),
+                    Action::RemoveDevice { adapter_id, device_id } =>
+                        self.remove_bluetooth_device(&adapter_id, &device_id).map(|_| ()),
+                    Action::AcceptPairing { request_id } =>
+                        self.respond_to_bluetooth_pairing(request_id, aurea_system_status::PairingDecision::Accept),
+                    Action::RejectPairing { request_id } =>
+                        self.respond_to_bluetooth_pairing(request_id, aurea_system_status::PairingDecision::Reject),
+                };
+                if let Err(error) = result {
+                    eprintln!("AureaOS: Bluetooth Settings action failed: {error}");
+                }
+            }
             DesktopInteraction::SetLocale { ref language_tag } => {
                 let result = self.apply_locale_tag(language_tag);
                 if let Err(error) = &result {
