@@ -977,6 +977,7 @@ fn system_settings_snapshot(
     theme: DesktopTheme,
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
+    secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 960;
@@ -1117,6 +1118,18 @@ fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Accept", 720, 512, 8.0, accent)?;
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Reject", 820, 512, 8.0, secondary)?;
             }
+            if let Some(input) = secret_input {
+                let title = match input.request.purpose {
+                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin => "Enter Bluetooth PIN",
+                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey => "Enter six-digit passkey",
+                    _ => "Enter system credential",
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 344, 476, 10.0, primary)?;
+                let masked = "•".repeat(input.entered_bytes.min(16));
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &masked, 344, 500, 12.0, primary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Submit", 720, 512, 8.0, accent)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Cancel", 820, 512, 8.0, secondary)?;
+            }
         }
     }
     if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
@@ -1163,7 +1176,7 @@ pub(super) fn overview_panel_snapshot(
     snap_layout_selected_index: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, locale);
     }
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
