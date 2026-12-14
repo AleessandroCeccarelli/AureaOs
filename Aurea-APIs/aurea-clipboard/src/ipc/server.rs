@@ -516,6 +516,39 @@ mod socket_cleanup_tests {
     use std::os::unix::net::UnixListener;
 
     #[test]
+    fn connection_guard_removes_control_stream_and_releases_capacity() {
+        let (stream, _peer) = UnixStream::pair().unwrap();
+        let streams = Arc::new(Mutex::new(HashMap::from([(41, stream)])));
+        let active = Arc::new(AtomicUsize::new(1));
+
+        let guard = ActiveConnectionGuard {
+            active_connections: Arc::clone(&active),
+            active_streams: Arc::clone(&streams),
+            connection_id: 41,
+        };
+        drop(guard);
+
+        assert!(streams.lock().unwrap().is_empty());
+        assert_eq!(active.load(Ordering::Acquire), 0);
+    }
+
+    #[test]
+    fn shutdown_of_registered_control_stream_interrupts_peer_read() {
+        let (stream, mut peer) = UnixStream::pair().unwrap();
+        let control = stream.try_clone().unwrap();
+        let streams = HashMap::from([(7, control)]);
+
+        streams
+            .get(&7)
+            .unwrap()
+            .shutdown(std::net::Shutdown::Both)
+            .unwrap();
+
+        let mut byte = [0_u8; 1];
+        assert_eq!(peer.read(&mut byte).unwrap(), 0);
+    }
+
+    #[test]
     fn cleanup_does_not_remove_a_replacement_path() {
         let directory = std::env::temp_dir().join(format!(
             "aurea-clipboard-socket-cleanup-{}-{}",
