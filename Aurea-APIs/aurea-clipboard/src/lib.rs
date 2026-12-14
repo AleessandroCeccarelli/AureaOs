@@ -672,6 +672,7 @@ impl ClipboardProvider for ClipboardService {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         ClipboardSnapshot {
             offer: state.active.as_ref().map(|offer| offer.metadata.clone()),
+            owner: state.active.as_ref().and_then(|offer| offer.owner),
             read_permission: state.read_permission,
             write_permission: state.write_permission,
         }
