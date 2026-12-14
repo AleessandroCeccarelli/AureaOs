@@ -91,3 +91,10 @@ Clipboard must not be described as fully production-ready until:
 ## Test execution and reporting
 
 Run the focused crate tests on Fedora after pulling the branch, then run the relevant workspace checks and hardware/session integration scenarios. Record the exact toolchain, commit, commands, results and any skipped tests. Do not treat GitHub CI status as a substitute for Fedora verification. Never claim tests passed unless they were actually executed.
+
+
+## Additional tests added on main
+
+Additional coverage now verifies: partial payload followed by source failure ends in a Failed event rather than successful completion; malformed MIME identifiers are rejected; oversized history candidates are dropped without truncation; text context-menu Cut/Copy/Paste enabled states follow focused-control capabilities; folder-background Paste is enabled only for a capable destination; and the shared Ctrl+X/Ctrl+C/Ctrl+V shortcuts remain canonical.
+
+These tests exercise API contracts and menu models. They do not prove that the rendered menu is connected to the live service. Runtime application-menu integration still requires authenticated IPC and dispatch back to the application that owns the focused control. The compositor must not inspect or infer private client content.
