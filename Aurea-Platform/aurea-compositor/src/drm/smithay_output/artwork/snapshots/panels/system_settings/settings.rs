@@ -7,7 +7,7 @@
 
 use super::*;
 
-fn settings_section_presentation(
+pub(super) fn settings_section_presentation(
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     locale: Locale,
 ) -> (usize, &'static str) {
@@ -79,6 +79,7 @@ fn system_settings_snapshot(
     let sidebar = semantic_rgba(theme, SemanticColorRole::PanelSurface);
     let elevated = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
+    let accent_rgb = [accent[0], accent[1], accent[2]];
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
     for pixel in pixels.chunks_exact_mut(4) {
         pixel.copy_from_slice(&background);
@@ -126,7 +127,7 @@ fn system_settings_snapshot(
             HEIGHT,
             label.resolve(locale),
             52,
-            baseline,
+            i32::try_from(baseline).map_err(|_| "Settings sidebar baseline exceeds text coordinates")?,
             10.0,
             if index == selected {
                 primary
@@ -248,7 +249,7 @@ fn system_settings_snapshot(
                 812,
                 204,
                 9.0,
-                accent,
+                accent_rgb,
             )?;
         } else {
             draw_ui_text(
@@ -384,7 +385,7 @@ fn system_settings_snapshot(
                 760,
                 y as i32,
                 8.0,
-                accent,
+                accent_rgb,
             )?;
             draw_ui_text(
                 &mut pixels,
@@ -478,7 +479,7 @@ fn system_settings_snapshot(
                 760,
                 y as i32,
                 8.0,
-                accent,
+                accent_rgb,
             )?;
             y += 34;
         }
@@ -607,7 +608,7 @@ fn system_settings_snapshot(
                     720,
                     512,
                     8.0,
-                    accent,
+                    accent_rgb,
                 )?;
                 draw_ui_text(
                     &mut pixels,
