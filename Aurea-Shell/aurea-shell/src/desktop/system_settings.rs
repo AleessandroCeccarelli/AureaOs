@@ -213,6 +213,6 @@ mod tests {
         settings.open_category(SettingsCategory::Keyboard);
         settings.set_locale(Locale::Italian);
         assert_eq!(settings.locale(), Locale::Italian);
-        assert_eq!(settings.category(), SettingsCategory::KeyboardMouseTouchpad);
+        assert_eq!(settings.category(), SettingsCategory::Keyboard);
     }
 }
