@@ -138,12 +138,24 @@ Bluetooth & Devices is split into `bluetooth-devices`, `bluetooth-pairing`, and 
 ## Implementation order
 
 1. Preserve the existing read-only NetworkManager status adapter; add typed Wi-Fi scan and connection models/actions.
-2. Build the BlueZ Agent1 request broker and Settings confirmation flow, then add capability-aware pairing and service authorization.
+2. BlueZ Agent1 broker, D-Bus interface, default-agent registration and explicit PairDevice action are now in place. Next, connect Settings prompt presentation/decisions and validate capability-aware pairing and service authorization on Fedora hardware.
 3. Add Ethernet profile management and network credential handling through the secret agent.
 4. Add proxy modes, PAC validation, authentication and bypass rules.
 5. Add VPN profile management, starting with WireGuard, then maintained OpenVPN and IKEv2 backends.
 6. Add full-tunnel/split-tunnel controls, DNS policy and optional fail-closed kill switch.
 7. Complete audit of secret handling, lifecycle, permission boundaries, recovery and hardware compatibility.
+
+## Bluetooth Agent1 implementation status
+
+Implemented in `aurea-system-status`:
+
+- Typed, bounded pairing broker with request IDs, timeout, validation and fail-closed behavior.
+- BlueZ Agent1 D-Bus interface for PIN/passkey requests, passkey display, numeric confirmation, incoming authorization, service authorization, Cancel and Release.
+- AgentManager1 registration and default-agent request on a dedicated worker, with retry when BlueZ is not yet available and unregister on session shutdown.
+- Explicit asynchronous `PairDevice` operation; pairing is not conflated with connecting and does not automatically grant trust.
+- Shell APIs to retrieve pending prompts, submit explicit decisions and cancel peer requests.
+
+Still pending: a complete Settings confirmation surface, handling of all adapter I/O capability combinations, OOB pairing where a real authenticated OOB transport exists, and physical Fedora validation. Do not mark Bluetooth pairing Ready until those steps are complete.
 
 ## Security and validation gates
 
