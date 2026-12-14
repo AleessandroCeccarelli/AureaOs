@@ -428,6 +428,62 @@ impl SmithayDrmOutput {
             }
         }
 
+        // Clipboard history is a badge on the existing Clock/System Area slot,
+        // never a permanent application icon. Its count and visibility come
+        // from the immutable Shell presentation snapshot.
+        if let Some(badge_rect) = dock.clipboard_history_badge_rect() {
+            let count = dock.clipboard_history_count.min(99);
+            let badge_key = DesktopIconTextureKey {
+                asset_id: "system:dock-clipboard-history-badge",
+                revision: u64::from(count)
+                    ^ match scheme {
+                        ColorScheme::Light => 1_u64 << 48,
+                        ColorScheme::Dark => 0,
+                    },
+                pixel_size: 64,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(badge_key)
+            {
+                let mut pixels = vec![0_u8; 64 * 28 * 4];
+                let accent = aurea_human_interfaces::resolve_color(
+                    aurea_desktop_api::appearance::SemanticColorRole::PrimaryAccent,
+                    scheme,
+                ).expect("Dock badge accent token must resolve");
+                let foreground = aurea_human_interfaces::resolve_color(
+                    aurea_desktop_api::appearance::SemanticColorRole::TextOnAccent,
+                    scheme,
+                ).expect("Dock badge foreground token must resolve");
+                let fill = [accent.red, accent.green, accent.blue, 248];
+                crate::render::text::fill_rounded_panel_rect(
+                    &mut pixels, 0, 0, 64, 28, 12, fill,
+                );
+                crate::render::text::draw_ui_text(
+                    &mut pixels, 64, 28, &count.to_string(), 24, 19, 12.0,
+                    [foreground.red, foreground.green, foreground.blue],
+                )?;
+                entry.insert(Some(
+                    crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(64, 28, pixels)
+                        .map_err(|error| format!("Dock clipboard badge snapshot is invalid: {error}"))?,
+                ));
+            }
+            if let Some(snapshot) = self.desktop_artwork_snapshots.get(&badge_key).and_then(Option::as_ref) {
+                self.desktop_artwork_cache.prepare(renderer, badge_key, snapshot.clone())
+                    .map_err(|error| format!("Dock clipboard badge upload failed: {error}"))?;
+                if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                    &badge_key,
+                    (f64::from(badge_rect.x) * scale, (f64::from(badge_rect.y) + offset_y) * scale),
+                    ((f64::from(badge_rect.width) * scale).round() as i32,
+                     (f64::from(badge_rect.height) * scale).round() as i32),
+                    scale,
+                    motion_alpha,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, element.into());
+                }
+            }
+        }
+
         // Render grouped application previews above the Dock. Only the exact
         // requested window IDs are captured; DMA-BUF-only windows are omitted
         // by the bounded SHM snapshot path rather than replaced with fake art.
