@@ -330,6 +330,8 @@ impl ShellRuntime {
         // authorization request immediately instead of leaving Agent1 blocked
         // until its timeout.
         let previous_prompts = self.desktop.bluetooth.pending_pairing_prompts().to_vec();
+        let previous_device_ids: std::collections::BTreeSet<String> = self.desktop.bluetooth.devices()
+            .iter().map(|device| device.id.clone()).collect();
         self.desktop.bluetooth.replace(adapters, devices);
 
         let stale_device_ids: std::collections::BTreeSet<String> = previous_prompts
@@ -351,9 +353,9 @@ impl ShellRuntime {
                 .iter().map(|device| device.id.as_str()).collect();
             // Policies are keyed by session-local object paths and are discarded
             // when the corresponding BlueZ object disappears.
-            for previous in previous_prompts {
-                if !current.contains(previous.device_id.as_str()) {
-                    permissions.remove_device(&previous.device_id);
+            for previous_id in previous_device_ids {
+                if !current.contains(previous_id.as_str()) {
+                    permissions.remove_device(&previous_id);
                 }
             }
         }
