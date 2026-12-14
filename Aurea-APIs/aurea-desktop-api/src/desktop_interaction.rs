@@ -500,7 +500,7 @@ pub enum SettingsSection {
 }
 
 /// Session decision for one Bluetooth profile exposed by a paired peer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum BluetoothServiceAccess {
     /// Ask whenever BlueZ requests authorization for this profile.
     #[default]
