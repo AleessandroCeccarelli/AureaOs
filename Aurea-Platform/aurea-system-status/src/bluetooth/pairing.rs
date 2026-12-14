@@ -10,7 +10,7 @@
 //! behalf of the user. The D-Bus Agent1 adapter will use PairingAgentClient;
 //! Shell/Settings consumes prompts through PairingRequestBroker.
 
-use zeroize::Zeroize;
+use aurea_desktop_api::credential_interaction::{SecretInput, SecretInputKind};
 
 use std::{
     collections::HashMap,
@@ -80,55 +80,25 @@ pub struct PairingPrompt {
     pub kind: PairingPromptKind,
 }
 
-/// Short-lived PIN material. Debug output is always redacted and the owned
-/// buffer is overwritten when the value is dropped.
-pub struct SecretPinCode(String);
-
-impl SecretPinCode {
-    /// Validates and stores a PIN for one pairing response.
-    pub fn new(value: String) -> Result<Self, PairingRequestError> {
-        if value.is_empty() || value.len() > MAX_PIN_BYTES || value.as_bytes().contains(&0) {
-            let mut value = value;
-            value.zeroize();
-            return Err(PairingRequestError::InvalidDecision);
-        }
-        Ok(Self(value))
-    }
-
-    /// Borrows the PIN only for the final BlueZ D-Bus response conversion.
-    pub(crate) fn expose(&self) -> &str {
-        &self.0
-    }
-}
-
-impl std::fmt::Debug for SecretPinCode {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("SecretPinCode([REDACTED])")
-    }
-}
-
-impl Drop for SecretPinCode {
-    fn drop(&mut self) {
-        self.0.zeroize();
-    }
-}
-
 /// Explicit decision returned by the user-facing Settings flow.
 #[derive(Debug, PartialEq, Eq)]
 pub enum PairingDecision {
     Accept,
     Reject,
-    ProvidePinCode(SecretPinCode),
-    ProvidePasskey(u32),
+    ProvidePinCode(SecretInput),
+    ProvidePasskey(SecretInput),
     Cancel,
 }
 
 impl PairingDecision {
     fn is_valid_for(&self, kind: &PairingPromptKind) -> bool {
         match (kind, self) {
-            (PairingPromptKind::RequestPinCode, Self::ProvidePinCode(_)) => true,
-            (PairingPromptKind::RequestPasskey, Self::ProvidePasskey(value)) => {
-                *value <= MAX_PASSKEY
+            (PairingPromptKind::RequestPinCode, Self::ProvidePinCode(secret)) => {
+                secret.kind() == SecretInputKind::BluetoothPin
+            }
+            (PairingPromptKind::RequestPasskey, Self::ProvidePasskey(secret)) => {
+                secret.kind() == SecretInputKind::NumericCode { digits: 6 }
+                    && secret.as_str().parse::<u32>().is_ok_and(|value| value <= MAX_PASSKEY)
             }
             (PairingPromptKind::ConfirmPasskey { .. }, Self::Accept | Self::Reject | Self::Cancel)
             | (PairingPromptKind::AuthorizePairing, Self::Accept | Self::Reject | Self::Cancel)
