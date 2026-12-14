@@ -305,6 +305,13 @@ impl PairingRequestBroker {
         cancelled
     }
 
+    /// Reports whether a request ID still owns a live Agent1 response channel.
+    pub fn is_pending(&self, request_id: u64) -> bool {
+        self.inner.pending.lock()
+            .map(|pending| pending.contains_key(&request_id))
+            .unwrap_or(false)
+    }
+
     /// Number of requests still awaiting a user decision.
     pub fn pending_count(&self) -> usize {
         self.inner.pending.lock().map(|pending| pending.len()).unwrap_or(0)
