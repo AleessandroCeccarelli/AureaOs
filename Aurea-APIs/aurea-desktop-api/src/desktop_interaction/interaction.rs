@@ -59,6 +59,10 @@ pub enum DesktopInteraction {
     ConfirmPowerRequest,
     /// Cancels the currently displayed Shell power request.
     CancelPowerRequest,
+    /// Approves the currently displayed application capability request by ID.
+    ApproveApplicationPermission { request_id: u64 },
+    /// Denies the currently displayed application capability request by ID.
+    DenyApplicationPermission { request_id: u64 },
     /// Dismisses the desktop context menu without affecting other panels.
     DismissContextMenu,
     /// Activates a command selected from the desktop context menu.
