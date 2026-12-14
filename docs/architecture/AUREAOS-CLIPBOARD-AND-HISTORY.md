@@ -4,7 +4,7 @@
 
 ## Status
 
-The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification, policy clamping, bounded capture worker and backend-neutral storage interface are implemented. The generic Aurea Storage adapter is implemented, but no concrete persistent backend has been approved/configured for Clipboard History. The application IPC adapter, Shell settings/UI and complete Wayland-source snapshot integration are **not yet implemented**. This document distinguishes implemented runtime behavior from remaining integration work.
+The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification, policy clamping, bounded capture worker and backend-neutral storage interface are implemented. The generic Aurea Storage adapter is implemented, but no concrete persistent backend has been approved/configured for Clipboard History. The application IPC transport, Shell settings/UI and trusted per-application classification/registration path for third-party Wayland clients are **not yet implemented**. This document distinguishes implemented runtime behavior from remaining integration work.
 
 ## Ownership
 
@@ -37,7 +37,7 @@ The API exposes bounded metadata in history listings; payloads are read through 
 
 ## History and persistence policy
 
-History is opt-in through a user-visible policy. The policy controls whether history is enabled, whether it survives session/restart, maximum entry count, maximum item size and retention duration. The service clamps every value to platform limits.
+History is opt-in through a user-visible policy. The policy controls whether history is enabled, whether it survives session/restart, maximum entry count, maximum item size and retention duration. History is disabled by default. The engine requires an explicitly session-only store when persistence is disabled and a durable store when persistence is enabled; it rejects mismatched configurations. The session-only store is a deliberate bounded backend (500 items / 512 MiB), not a fallback when durable storage fails. The service clamps every value to platform limits.
 
 Only content explicitly classified as General is eligible. `ClipboardWriteOffer::new` defaults to Sensitive; an application must opt into General with `new_classified` after applying its own data policy. Sensitive and Ephemeral content must never enter persistent history. MIME capture is allowlisted and unclassified Wayland offers remain Sensitive by default. Uncertain content is excluded (fail closed).
 
