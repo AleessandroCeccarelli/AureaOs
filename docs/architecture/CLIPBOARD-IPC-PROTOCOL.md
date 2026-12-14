@@ -73,8 +73,14 @@ applications can connect.
 ## Implementation status
 
 The versioned frame header and operation vocabulary are published in
-`Aurea-APIs/aurea-clipboard/src/ipc/protocol.rs`. Header validation tests are
-included with that module. The Unix listener, peer-credential adapter, typed
-operation codecs, streaming handlers and client SDK are not implemented yet.
-No build or tests have been run on GitHub; validation belongs on the Fedora
+`Aurea-APIs/aurea-clipboard/src/ipc/protocol.rs`. Header validation tests cover
+invalid magic/version/operation, oversized lengths and the 16-bit boundary of
+the 32-bit payload length. Strict typed request codecs are published in
+`Aurea-APIs/aurea-clipboard/src/ipc/payload.rs`; they validate MIME values,
+classification tags, history limits, transfer IDs and bounded chunks, and
+reject truncated or trailing bytes.
+
+The Unix listener, socket-derived peer-credential adapter, response codecs,
+streaming handlers and client SDK are not implemented yet. No build or tests
+have been run for these latest changes; validation belongs on the Fedora
 development machine after pulling the commits.
