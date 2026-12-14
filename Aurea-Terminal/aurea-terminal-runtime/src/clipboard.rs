@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aurea_desktop_api::clipboard::{
-    ClipboardContentClassification, ClipboardError, ClipboardMimeType, ClipboardProvider,
+    ApplicationClipboard, ClipboardContentClassification, ClipboardError, ClipboardMimeType,
     ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
     ClipboardWriteSource,
     MAX_CLIPBOARD_CHUNK_BYTES,
@@ -55,12 +55,12 @@ impl ClipboardWriteSource for TextClipboardSource {
 
 /// Shared clipboard operations used by Aurea Terminal frontends.
 pub struct TerminalClipboard {
-    provider: Arc<dyn ClipboardProvider>,
+    provider: Arc<dyn ApplicationClipboard>,
 }
 
 impl TerminalClipboard {
-    /// Attach the trusted in-process provider supplied by AureaOS Shell.
-    pub fn new(provider: Arc<dyn ClipboardProvider>) -> Self {
+    /// Attach the capability-checked application Clipboard API.
+    pub fn new(provider: Arc<dyn ApplicationClipboard>) -> Self {
         Self { provider }
     }
 
@@ -126,8 +126,7 @@ impl TerminalClipboard {
     /// the caller. The Shell permission UI must resolve consent; this bridge
     /// never silently grants clipboard access.
     pub fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
-        let snapshot = self.provider.snapshot();
-        let offer = snapshot.offer.ok_or(ClipboardError::ProviderUnavailable)?;
+        let offer = self.provider.current()?.ok_or(ClipboardError::ProviderUnavailable)?;
         let mime_type = TEXT_MIME_TYPES
             .iter()
             .find_map(|candidate| {
@@ -136,7 +135,7 @@ impl TerminalClipboard {
             })
             .ok_or(ClipboardError::UnsupportedMimeType)?;
 
-        self.provider.read(offer.id(), &mime_type)
+        self.provider.read_current(&mime_type)
     }
 
     /// Collect a previously requested text stream on a worker thread.
