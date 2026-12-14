@@ -134,7 +134,7 @@ impl ShellRuntime {
             }
         };
         if let Err(error) = self.respond_to_bluetooth_pairing(request_id, decision) {
-            tracing::warn!(%error, "Bluetooth credential response could not be delivered");
+            eprintln!("AureaOS: Bluetooth credential response could not be delivered: {error}");
         }
     }
 
