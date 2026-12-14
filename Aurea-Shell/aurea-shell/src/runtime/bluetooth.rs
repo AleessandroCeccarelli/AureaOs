@@ -39,6 +39,22 @@ impl ShellRuntime {
                 continue;
             }
 
+            // The desktop prompt list is deliberately bounded. When it
+            // reaches capacity, cancel the oldest Agent1 request as well as
+            // evicting its visual entry; otherwise BlueZ could wait for a
+            // decision that can no longer be delivered by Settings.
+            if self.desktop.bluetooth.pending_pairing_prompts().len()
+                >= crate::desktop::BluetoothInventoryState::MAX_PENDING_PAIRING_PROMPTS
+            {
+                if let Some(oldest) = self.desktop.bluetooth.pending_pairing_prompts().first() {
+                    let request_id = oldest.request_id;
+                    if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
+                        broker.cancel(request_id);
+                    }
+                    self.desktop.bluetooth.remove_pairing_prompt(request_id);
+                }
+            }
+
             let kind = match prompt.kind {
                 aurea_system_status::PairingPromptKind::RequestPinCode => crate::desktop::BluetoothPairingPromptKind::RequestPinCode,
                 aurea_system_status::PairingPromptKind::RequestPasskey => crate::desktop::BluetoothPairingPromptKind::RequestPasskey,
