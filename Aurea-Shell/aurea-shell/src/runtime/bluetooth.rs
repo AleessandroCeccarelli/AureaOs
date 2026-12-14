@@ -112,6 +112,7 @@ impl ShellRuntime {
         use aurea_desktop_api::credential_interaction::{
             SecretInputKind, SecretRequestResponse,
         };
+        controller.expire();
         let Some((request_id, response)) = controller.take_response() else {
             return;
         };
