@@ -134,7 +134,7 @@ impl DockPresentation {
 
     /// Canonical glyph geometry for a fixed System Area control.
     pub fn system_control_icon_rect(self, control: DockSystemControl) -> DockPresentationRect {
-        const RIGHT_RESERVED: f32 = 260.0;
+        const RIGHT_RESERVED: f32 = 282.0;
         const ICON_SIZE: f32 = 20.0;
         DockPresentationRect {
             x: self.surface.x + self.surface.width - RIGHT_RESERVED + control.slot_offset(),
@@ -161,7 +161,7 @@ impl DockPresentation {
 
     /// Canonical output-local target for a running application in the center zone.
     ///
-    /// The left 208 logical pixels and right 260 logical pixels are reserved
+    /// The left 208 logical pixels and right 282 logical pixels are reserved
     /// before the center is laid out. Running entries are centered when they
     /// fit; oversized content is clipped to the center viewport and translated
     /// by the caller-supplied, non-negative scroll offset.
@@ -172,7 +172,7 @@ impl DockPresentation {
         scroll_offset: f32,
     ) -> Option<DockPresentationRect> {
         const LEFT_RESERVED: f32 = 208.0;
-        const RIGHT_RESERVED: f32 = 260.0;
+        const RIGHT_RESERVED: f32 = 282.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
 
@@ -331,6 +331,8 @@ mod tests {
         assert!(badge.x + badge.width <= quick_controls.x);
         assert!(badge.x < quick_controls.x);
         assert_eq!(quick_controls.x - (badge.x + badge.width), 6.0);
+        let center_right = dock.surface.x + dock.surface.width - 282.0;
+        assert!(badge.x >= center_right, "badge must stay outside the running-app viewport");
     }
 
     #[test]
@@ -355,7 +357,7 @@ mod tests {
             assert_eq!(hit.height, 40.0);
             assert!(hit.contains((icon.x + 10.0, icon.y + 10.0)));
             assert_eq!(control.settings_section(), expected[index]);
-            assert!(hit.x >= dock.surface.width - 260.0);
+            assert!(hit.x >= dock.surface.width - 282.0);
             assert!(hit.x + hit.width <= dock.surface.width);
         }
         for pair in controls.windows(2) {
