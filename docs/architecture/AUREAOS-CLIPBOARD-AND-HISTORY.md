@@ -108,3 +108,8 @@ The integration is intentionally staged:
 - The eventual adapter maps one complete clipboard history item to one atomic storage transaction.
 - History payloads remain subject to Clipboard's privacy, MIME allowlist, size limits and retention policy; generic storage does not weaken those rules.
 - The live Wayland selection remains independent from durable history and must continue to work if persistent storage is unavailable.
+
+
+## Verification plan
+
+The detailed data-lifecycle, security, integrity, loss/recovery, MIME and paste test matrix is maintained in [Clipboard Verification and Data-Lifecycle Test Plan](../testing/CLIPBOARD-VERIFICATION-PLAN.md). The plan distinguishes implemented tests from release gates that still require Fedora execution and end-to-end integration.
