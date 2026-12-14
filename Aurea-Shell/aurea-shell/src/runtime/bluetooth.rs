@@ -14,6 +14,14 @@ impl ShellRuntime {
         self.bluetooth_pairing_broker = Some(broker);
     }
 
+    /// Retains the registered BlueZ Agent1 worker for the session lifetime.
+    pub fn attach_bluetooth_pairing_agent(
+        &mut self,
+        service: aurea_system_status::BluetoothPairingAgentService,
+    ) {
+        self.bluetooth_pairing_agent = Some(service);
+    }
+
     /// Drains pending pairing prompts without blocking the Shell event loop.
     pub fn take_bluetooth_pairing_prompts(&self) -> Vec<PairingPrompt> {
         let Some(broker) = self.bluetooth_pairing_broker.as_ref() else { return Vec::new(); };
