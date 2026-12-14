@@ -4,9 +4,14 @@ use aurea_desktop_api::clipboard::{
 };
 use std::{sync::atomic::AtomicUsize, time::Duration};
 
+#[derive(Clone)]
 struct BytesSource(Vec<u8>);
 
 impl ClipboardWriteSource for BytesSource {
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        Some(Arc::new(self.clone()))
+    }
+
     fn stream(
         &self,
         _mime_type: &ClipboardMimeType,
@@ -482,4 +487,113 @@ fn replacing_and_clearing_offer_updates_the_single_authoritative_snapshot() {
     assert_eq!(service.snapshot().offer.unwrap().id(), second);
     service.clear().unwrap();
     assert!(service.snapshot().offer.is_none());
+}
+
+
+struct RecordingHistoryStore {
+    inserted: mpsc::Sender<NewHistoryEntry>,
+    next_id: AtomicU64,
+}
+
+impl ClipboardHistoryStore for RecordingHistoryStore {
+    fn recover(&self) -> Result<HistoryRecovery, ClipboardError> {
+        Ok(HistoryRecovery::default())
+    }
+
+    fn insert(&self, entry: NewHistoryEntry) -> Result<ClipboardHistoryEntryId, ClipboardError> {
+        self.inserted.send(entry).map_err(|_| ClipboardError::TransportFailure)?;
+        Ok(ClipboardHistoryEntryId::from_service(
+            self.next_id.fetch_add(1, Ordering::AcqRel),
+        ))
+    }
+
+    fn list(
+        &self,
+        _query: aurea_desktop_api::clipboard::ClipboardHistoryQuery,
+    ) -> Result<Vec<aurea_desktop_api::clipboard::ClipboardHistoryEntry>, ClipboardError> {
+        Ok(Vec::new())
+    }
+
+    fn read(
+        &self,
+        _entry: ClipboardHistoryEntryId,
+        _mime_type: &ClipboardMimeType,
+        _maximum_bytes: u64,
+    ) -> Result<Vec<u8>, ClipboardError> {
+        Err(ClipboardError::ProviderUnavailable)
+    }
+
+    fn delete_expired(&self, _cutoff_unix_millis: u64) -> Result<u64, ClipboardError> {
+        Ok(0)
+    }
+
+    fn enforce_entry_limit(&self, _maximum_entries: u16) -> Result<u64, ClipboardError> {
+        Ok(0)
+    }
+
+    fn clear(&self) -> Result<(), ClipboardError> {
+        Ok(())
+    }
+}
+
+fn enabled_history_policy() -> ClipboardHistoryPolicy {
+    ClipboardHistoryPolicy {
+        enabled: true,
+        persist_across_restarts: false,
+        maximum_entries: 20,
+        maximum_entry_bytes: 1024,
+        retention_seconds: 3600,
+    }
+}
+
+#[test]
+fn history_worker_captures_only_from_a_stable_source_snapshot() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let (inserted, receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    service.configure_history(enabled_history_policy(), store).unwrap();
+
+    service
+        .write(
+            offer(),
+            Arc::new(BytesSource(b"captured history".to_vec())),
+        )
+        .unwrap();
+
+    let entry = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(entry.representations.len(), 1);
+    assert_eq!(entry.representations[0].payload, b"captured history");
+    assert_eq!(entry.text_preview.as_deref(), Some("captured history"));
+}
+
+#[test]
+fn sensitive_clipboard_offers_never_enter_history() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let (inserted, receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    service.configure_history(enabled_history_policy(), store).unwrap();
+
+    let sensitive_offer = ClipboardWriteOffer::new_classified(
+        vec![ClipboardMimeType::new("text/plain;charset=utf-8").unwrap()],
+        aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive,
+    ).unwrap();
+    service
+        .write(
+            sensitive_offer,
+            Arc::new(BytesSource(b"do not retain".to_vec())),
+        )
+        .unwrap();
+
+    assert!(matches!(
+        receiver.recv_timeout(Duration::from_millis(150)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
 }
