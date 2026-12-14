@@ -13,6 +13,8 @@ use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}};
 use std::time::Duration;
 
+/// One bounded event in an incremental clipboard transfer.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ClipboardTransferEvent {
     Chunk(Vec<u8>),
     Finished,
@@ -322,7 +324,6 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
 /// grants. A future Shell permission surface may change those grants; it must
 /// never expose this capability directly to untrusted processes. An offer ID
 /// is a freshness token, not an authorization credential. Providers must
-/// reject stale IDs and must not expose payloads through snapshots or diagnostics.
 
 #[cfg(test)]
 mod tests {

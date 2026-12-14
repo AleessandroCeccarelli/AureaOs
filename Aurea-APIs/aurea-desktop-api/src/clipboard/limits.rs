@@ -19,6 +19,3 @@ pub const MAX_CLIPBOARD_TRANSFER_BYTES: u64 = 256 * 1024 * 1024;
 pub const CLIPBOARD_TRANSFER_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Bounded in-flight chunks per transfer (at most 512 KiB per direction).
 pub const CLIPBOARD_TRANSFER_QUEUE_CHUNKS: usize = 8;
-
-/// Opaque generation-aware identity for the current clipboard offer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -5,6 +5,8 @@
 
 //! Stable error vocabulary shared by clipboard providers and clients.
 
+/// Typed failures shared by clipboard clients and providers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClipboardError {
     InvalidMimeType,
     InvalidOffer,
@@ -20,4 +22,3 @@ pub enum ClipboardError {
     ProviderUnavailable,
     TransportFailure,
 }
-

@@ -10,6 +10,8 @@ use super::{
     MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_MIME_TYPE_BYTES,
 };
 
+/// Opaque generation-aware identity for the current clipboard offer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ClipboardOfferId(u64);
 
 impl ClipboardOfferId {
@@ -294,9 +296,6 @@ pub trait ApplicationClipboard: Send + Sync {
     /// Clears retained history. Does not alter the current clipboard selection.
     fn clear_history(&self) -> Result<(), ClipboardError>;
 }
-
-/// Typed failures shared by clipboard clients and providers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 
 pub(super) fn validate_mime_types(mime_types: &[ClipboardMimeType]) -> Result<(), ClipboardError> {
     if mime_types.is_empty() || mime_types.len() > MAX_CLIPBOARD_MIME_TYPES {
