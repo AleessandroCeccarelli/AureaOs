@@ -183,3 +183,14 @@ privileged installer must provision it with restrictive ownership and modes.
 If a component is absent, a symlink, writable by group/others, or not
 root-owned, opening fails closed. This establishes a safe fixed-path reader
 boundary, not the installer writer or package provenance itself.
+
+
+## 12. Single-entry trusted RPM ledger loading
+
+Catalog callers can now use `load_system_rpm_provenance_ledger`, which
+combines fixed-root directory traversal and descriptor-relative ledger reading
+in one operation. This is the preferred entry point over manually composing
+the lower-level open/read functions and reduces the chance that a caller
+forgets to authenticate the directory chain. It still validates recorded
+signer/origin policy only; actual RPM signature verification, transaction
+attestation and privileged ledger writing remain outside this reader.
