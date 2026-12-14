@@ -11,6 +11,7 @@
 //! Shell/Settings consumes prompts through PairingRequestBroker.
 
 use aurea_desktop_api::credential_interaction::{SecretInput, SecretInputKind};
+use zeroize::Zeroize;
 
 use std::{
     collections::HashMap,
