@@ -12,7 +12,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
-        mpsc::{self, Receiver, RecvTimeoutError, SyncSender, TryRecvError},
+        mpsc::{self, RecvTimeoutError, SyncSender, TryRecvError},
     },
     time::Duration,
 };
@@ -89,7 +89,7 @@ impl ShellPermissionConsent {
     pub(crate) fn enqueue_test_request(
         &self,
         presentation: PermissionConsentPresentation,
-    ) -> Receiver<ConsentDecision> {
+    ) -> mpsc::Receiver<ConsentDecision> {
         let (response, answer) = mpsc::sync_channel(1);
         self.queue
             .sender
