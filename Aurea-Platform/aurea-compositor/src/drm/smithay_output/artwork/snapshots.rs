@@ -1022,7 +1022,11 @@ fn system_settings_snapshot(
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
         use aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind as Pairing;
         if let Some(adapter) = bluetooth.adapters.first() {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Bluetooth", 326, 112, 12.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &adapter.name, 326, 112, 12.0, primary)?;
+            let paired_total = bluetooth.devices.iter().filter(|device| device.paired).count();
+            let connected_total = bluetooth.devices.iter().filter(|device| device.connected).count();
+            let device_summary = format!("{paired_total} paired  ·  {connected_total} connected");
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &device_summary, 440, 112, 8.0, secondary)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "On" } else { "Off" }, 340, 140, 9.0, secondary)?;
             // Native AureaOS switches: semantic accent track when enabled,
             // neutral track when disabled, and a high-contrast thumb.
@@ -1064,7 +1068,9 @@ fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No known paired devices", 340, y as i32, 8.0, secondary)?;
             y += 24;
         }
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Nearby devices", 326, y as i32, 10.0, primary)?;
+        let nearby_total = bluetooth.devices.iter().filter(|device| !device.paired).count();
+        let nearby_heading = format!("Nearby devices  ·  {nearby_total} found");
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &nearby_heading, 326, y as i32, 10.0, primary)?;
         y += 22;
         let mut nearby_count = 0usize;
         for device in nearby_devices {
