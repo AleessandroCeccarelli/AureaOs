@@ -150,6 +150,7 @@ mod dock_launcher_material_tests {
             border_rgb: [255, 255, 255],
             text_rgb: [26, 26, 26],
             corner_radius: 12.0,
+            clipboard_history_count: 0,
         }
     }
 
