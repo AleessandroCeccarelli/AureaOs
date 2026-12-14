@@ -226,13 +226,18 @@ impl ClipboardIpcClient {
             .encode_payload()
             .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         self.send_request(operation, &payload)?;
-        let (status, response) = self.read_response()?;
-        match status {
-            RESPONSE_OK => Ok(response),
-            RESPONSE_REJECTED => Err(ClipboardIpcClientError::Rejected),
-            RESPONSE_FAILED => Err(ClipboardIpcClientError::Unavailable),
-            _ => Err(ClipboardIpcClientError::InvalidResponse),
+        let response = self.read_response();
+        let result = match response {
+            Ok((RESPONSE_OK, payload)) => Ok(payload),
+            Ok((RESPONSE_REJECTED, _)) => Err(ClipboardIpcClientError::Rejected),
+            Ok((RESPONSE_FAILED, _)) => Err(ClipboardIpcClientError::Unavailable),
+            Ok(_) => Err(ClipboardIpcClientError::InvalidResponse),
+            Err(error) => Err(error),
+        };
+        if matches!(result, Err(ClipboardIpcClientError::InvalidResponse | ClipboardIpcClientError::Io(_))) {
+            let _ = self.stream.shutdown(Shutdown::Both);
         }
+        result
     }
 
     fn read_to(
@@ -296,7 +301,15 @@ impl ClipboardIpcClient {
         if length > CLIPBOARD_MAX_FRAME_BYTES {
             return Err(ClipboardIpcClientError::InvalidResponse);
         }
-        if status == RESPONSE_STREAM_FINISHED && length != 0 {
+        match status {
+            RESPONSE_OK | RESPONSE_REJECTED | RESPONSE_FAILED
+                if length <= CLIPBOARD_MAX_FRAME_BYTES => {}
+            RESPONSE_STREAM_CHUNK
+                if length > 0 && length <= MAX_CLIPBOARD_CHUNK_BYTES => {}
+            RESPONSE_STREAM_FINISHED if length == 0 => {}
+            _ => return Err(ClipboardIpcClientError::InvalidResponse),
+        }
+        if matches!(status, RESPONSE_REJECTED | RESPONSE_FAILED) && length != 0 {
             return Err(ClipboardIpcClientError::InvalidResponse);
         }
         let mut payload = vec![0_u8; length];
