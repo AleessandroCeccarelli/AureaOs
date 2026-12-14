@@ -105,6 +105,17 @@ impl ShellRuntime {
 
     /// Removes every retained item without changing the active selection.
     pub fn refresh_clipboard_history_dock_badge(&mut self) {
+        // The Shell loop wakes every 50 ms; history metadata can involve a
+        // bounded store scan, so avoid repeating that work on every tick.
+        const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
+        let now = Instant::now();
+        if self.last_clipboard_history_badge_refresh.is_some_and(|last| {
+            now.saturating_duration_since(last) < REFRESH_INTERVAL
+        }) {
+            return;
+        }
+        self.last_clipboard_history_badge_refresh = Some(now);
+
         let count = self.clipboard_service.as_ref().and_then(|service| {
             service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
                 before: None,
