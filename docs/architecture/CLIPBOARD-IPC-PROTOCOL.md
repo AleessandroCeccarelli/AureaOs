@@ -107,3 +107,29 @@ response codecs, the concrete handler, streaming transfer registry and client
 SDK are not implemented yet. These changes have not been built or tested.
 Validation remains on the Fedora development machine after pulling from
 GitHub.
+
+
+## Concrete control dispatcher status
+
+`SystemClipboardIpcHandler` now implements the control path for current
+selection metadata, staged writes, write chunks, write completion, cancellation,
+history listing and history clearing. A write is not published to the active
+selection until every MIME representation declared by the offer has been
+received and `FinishWrite` succeeds. The source then serves the immutable
+buffer through the provider's bounded stream interface.
+
+Pending transfer identifiers are paired with a server-issued authenticated
+connection identifier. A peer cannot address another connection's staged
+write, and disconnect cleanup discards only that peer's pending state. Pending
+write staging is capped at four writes per connection, sixteen globally,
+32 MiB per connection and 64 MiB globally; each individual completed offer
+remains subject to the 256 MiB transfer contract. The connection's existing
+socket read timeout bounds abandoned transactions.
+
+The read operations (`ReadCurrent` and `ReadHistory`) are deliberately not
+implemented by this control dispatcher yet. They return an unavailable status
+rather than materializing a potentially large object into one response frame.
+The next transport change must add a server-driven chunk response protocol,
+including transfer start, chunk, terminal status, cancellation and permission
+rechecks while streaming. The dispatcher and its tests have not yet been
+verified by a successful CI run or a Fedora build.
