@@ -5,15 +5,18 @@
 
 //! Durable permission-grant storage adapter backed by Aurea Storage.
 
-use std::{sync::Mutex, time::{SystemTime, UNIX_EPOCH}};
+use std::{
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use aurea_desktop_api::application::{
-    ApplicationCapability, ApplicationId, GrantRepository, GrantRepositoryError,
-    GrantIdGenerator, PermissionClock, PermissionGrantId, PermissionGrantRecord, PermissionScope,
+    ApplicationCapability, ApplicationId, GrantIdGenerator, GrantRepository, GrantRepositoryError,
+    PermissionClock, PermissionGrantId, PermissionGrantRecord, PermissionScope,
 };
 use aurea_storage::{
-    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive,
-    StorageBackend, StorageError, StorageLimits,
+    ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive, StorageBackend,
+    StorageError, StorageLimits,
 };
 
 const ARCHIVE_ID: &str = "aurea-application-permissions";
@@ -65,19 +68,29 @@ impl StorageGrantRepository {
         prefix
     }
 
-    fn key(application_id: &ApplicationId, grant_id: PermissionGrantId) -> Result<RecordKey, GrantRepositoryError> {
+    fn key(
+        application_id: &ApplicationId,
+        grant_id: PermissionGrantId,
+    ) -> Result<RecordKey, GrantRepositoryError> {
         let mut key = Self::prefix(application_id);
         key.extend_from_slice(format!("{:032x}", grant_id.as_u128()).as_bytes());
         RecordKey::new(key).map_err(map_storage_error)
     }
 
-    fn decode_record(bytes: &[u8], application_id: &ApplicationId) -> Result<PermissionGrantRecord, GrantRepositoryError> {
+    fn decode_record(
+        bytes: &[u8],
+        application_id: &ApplicationId,
+    ) -> Result<PermissionGrantRecord, GrantRepositoryError> {
         let record: PermissionGrantRecord =
             serde_json::from_slice(bytes).map_err(|_| GrantRepositoryError::CorruptRecord)?;
         if &record.application_id != application_id
             || !record.has_valid_scope_binding()
-            || record.expires_unix_seconds.is_some_and(|expiry| expiry <= record.created_unix_seconds)
-            || record.revoked_unix_seconds.is_some_and(|revoked| revoked < record.created_unix_seconds)
+            || record
+                .expires_unix_seconds
+                .is_some_and(|expiry| expiry <= record.created_unix_seconds)
+            || record
+                .revoked_unix_seconds
+                .is_some_and(|revoked| revoked < record.created_unix_seconds)
         {
             return Err(GrantRepositoryError::CorruptRecord);
         }
@@ -86,8 +99,12 @@ impl StorageGrantRepository {
 
     fn encode_record(record: &PermissionGrantRecord) -> Result<RecordValue, GrantRepositoryError> {
         if !record.has_valid_scope_binding()
-            || record.expires_unix_seconds.is_some_and(|expiry| expiry <= record.created_unix_seconds)
-            || record.revoked_unix_seconds.is_some_and(|revoked| revoked < record.created_unix_seconds)
+            || record
+                .expires_unix_seconds
+                .is_some_and(|expiry| expiry <= record.created_unix_seconds)
+            || record
+                .revoked_unix_seconds
+                .is_some_and(|revoked| revoked < record.created_unix_seconds)
         {
             return Err(GrantRepositoryError::CorruptRecord);
         }
@@ -95,8 +112,14 @@ impl StorageGrantRepository {
         RecordValue::new(bytes, MAX_RECORD_BYTES).map_err(map_storage_error)
     }
 
-    fn scan_application(&self, application_id: &ApplicationId) -> Result<Vec<aurea_storage::Record>, GrantRepositoryError> {
-        let records = self.archive.scan_prefix(&Self::prefix(application_id), GRANT_SCAN_LIMIT).map_err(map_storage_error)?;
+    fn scan_application(
+        &self,
+        application_id: &ApplicationId,
+    ) -> Result<Vec<aurea_storage::Record>, GrantRepositoryError> {
+        let records = self
+            .archive
+            .scan_prefix(&Self::prefix(application_id), GRANT_SCAN_LIMIT)
+            .map_err(map_storage_error)?;
         if records.len() > MAX_GRANTS as usize {
             return Err(GrantRepositoryError::Unavailable);
         }
@@ -112,26 +135,45 @@ impl StorageGrantRepository {
 }
 
 impl GrantRepository for StorageGrantRepository {
-    fn list_for_application(&self, application_id: &ApplicationId) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
-        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
+    fn list_for_application(
+        &self,
+        application_id: &ApplicationId,
+    ) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
         let records = self.scan_application(application_id)?;
-        let mut grants = records.iter()
+        let mut grants = records
+            .iter()
             .map(|record| Self::decode_record(record.value.as_bytes(), application_id))
             .collect::<Result<Vec<_>, _>>()?;
         grants.sort_by_key(|record| (record.created_unix_seconds, record.id.as_u128()));
         Ok(grants)
     }
 
-    fn find_for_application(&self, application_id: &ApplicationId, grant_id: PermissionGrantId) -> Result<Option<PermissionGrantRecord>, GrantRepositoryError> {
-        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
+    fn find_for_application(
+        &self,
+        application_id: &ApplicationId,
+        grant_id: PermissionGrantId,
+    ) -> Result<Option<PermissionGrantRecord>, GrantRepositoryError> {
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
         let key = Self::key(application_id, grant_id)?;
-        self.archive.get(&key).map_err(map_storage_error)?
+        self.archive
+            .get(&key)
+            .map_err(map_storage_error)?
             .map(|value| Self::decode_record(value.as_bytes(), application_id))
             .transpose()
     }
 
     fn store(&self, record: PermissionGrantRecord) -> Result<(), GrantRepositoryError> {
-        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
         let key = Self::key(&record.application_id, record.id)?;
         if self.archive.get(&key).map_err(map_storage_error)?.is_some() {
             return Err(GrantRepositoryError::TransactionFailed);
@@ -139,29 +181,59 @@ impl GrantRepository for StorageGrantRepository {
         self.persist(key, Self::encode_record(&record)?)
     }
 
-    fn revoke(&self, application_id: &ApplicationId, grant_id: PermissionGrantId, revoked_unix_seconds: u64) -> Result<bool, GrantRepositoryError> {
-        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
+    fn revoke(
+        &self,
+        application_id: &ApplicationId,
+        grant_id: PermissionGrantId,
+        revoked_unix_seconds: u64,
+    ) -> Result<bool, GrantRepositoryError> {
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
         let key = Self::key(application_id, grant_id)?;
-        let Some(value) = self.archive.get(&key).map_err(map_storage_error)? else { return Ok(false); };
+        let Some(value) = self.archive.get(&key).map_err(map_storage_error)? else {
+            return Ok(false);
+        };
         let mut record = Self::decode_record(value.as_bytes(), application_id)?;
-        if record.revoked_unix_seconds.is_some() { return Ok(false); }
-        if revoked_unix_seconds < record.created_unix_seconds { return Err(GrantRepositoryError::CorruptRecord); }
+        if record.revoked_unix_seconds.is_some() {
+            return Ok(false);
+        }
+        if revoked_unix_seconds < record.created_unix_seconds {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
         record.revoked_unix_seconds = Some(revoked_unix_seconds);
         self.persist(key, Self::encode_record(&record)?)?;
         Ok(true)
     }
 
-    fn remove_session_grants(&self, application_id: &ApplicationId, session_id: &str) -> Result<u64, GrantRepositoryError> {
-        if session_id.is_empty() { return Err(GrantRepositoryError::CorruptRecord); }
-        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
-        let records = self.archive.scan_prefix(&Self::prefix(application_id), MAX_GRANTS).map_err(map_storage_error)?;
+    fn remove_session_grants(
+        &self,
+        application_id: &ApplicationId,
+        session_id: &str,
+    ) -> Result<u64, GrantRepositoryError> {
+        if session_id.is_empty() {
+            return Err(GrantRepositoryError::CorruptRecord);
+        }
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        let records = self
+            .archive
+            .scan_prefix(&Self::prefix(application_id), MAX_GRANTS)
+            .map_err(map_storage_error)?;
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         let mut removed = 0_u64;
         for stored in records {
             let record = Self::decode_record(stored.value.as_bytes(), application_id)?;
-            if record.scope == PermissionScope::Session && record.session_id.as_deref() == Some(session_id) {
+            if record.scope == PermissionScope::Session
+                && record.session_id.as_deref() == Some(session_id)
+            {
                 transaction.delete(&stored.key).map_err(map_storage_error)?;
-                removed = removed.checked_add(1).ok_or(GrantRepositoryError::TransactionFailed)?;
+                removed = removed
+                    .checked_add(1)
+                    .ok_or(GrantRepositoryError::TransactionFailed)?;
             }
         }
         if removed > 0 {
@@ -173,9 +245,21 @@ impl GrantRepository for StorageGrantRepository {
         Ok(removed)
     }
 
-    fn has_active_grant(&self, application_id: &ApplicationId, capability: ApplicationCapability, session_id: Option<&str>, now_unix_seconds: u64) -> Result<bool, GrantRepositoryError> {
-        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
-        let records = self.archive.scan_prefix(&Self::prefix(application_id), MAX_GRANTS).map_err(map_storage_error)?;
+    fn has_active_grant(
+        &self,
+        application_id: &ApplicationId,
+        capability: ApplicationCapability,
+        session_id: Option<&str>,
+        now_unix_seconds: u64,
+    ) -> Result<bool, GrantRepositoryError> {
+        let _guard = self
+            .transaction_lock
+            .lock()
+            .map_err(|_| GrantRepositoryError::Unavailable)?;
+        let records = self
+            .archive
+            .scan_prefix(&Self::prefix(application_id), MAX_GRANTS)
+            .map_err(map_storage_error)?;
         for stored in records {
             let record = Self::decode_record(stored.value.as_bytes(), application_id)?;
             if record.capability == capability
@@ -205,13 +289,14 @@ fn map_storage_error(error: StorageError) -> GrantRepositoryError {
     }
 }
 
-
 /// System wall clock for broker-issued grant metadata.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SystemPermissionClock;
 
 impl PermissionClock for SystemPermissionClock {
-    fn now_unix_seconds(&self) -> Result<u64, aurea_desktop_api::application::PermissionBrokerError> {
+    fn now_unix_seconds(
+        &self,
+    ) -> Result<u64, aurea_desktop_api::application::PermissionBrokerError> {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|duration| duration.as_secs())
@@ -227,8 +312,9 @@ impl GrantIdGenerator for RandomPermissionGrantIdGenerator {
     fn next_id(&self) -> Result<u128, aurea_desktop_api::application::PermissionBrokerError> {
         loop {
             let mut bytes = [0_u8; 16];
-            getrandom::fill(&mut bytes)
-                .map_err(|_| aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?;
+            getrandom::fill(&mut bytes).map_err(|_| {
+                aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable
+            })?;
             let value = u128::from_be_bytes(bytes);
             if value != 0 {
                 return Ok(value);
