@@ -32,13 +32,14 @@ fn is_desktop_context_button(button: u32) -> bool {
 // BTN_SIDE/BTN_EXTRA and BTN_FORWARD/BTN_BACK are intentionally not
 // intercepted by desktop chrome: they are delivered unchanged to Wayland clients.
 
-impl AureaCompositor {
-    /// Sends a physical button event and focuses/raises the clicked toplevel.
 
 mod context_menu;
 mod emoji_picker;
 mod releases;
 mod window_preview;
+
+impl AureaCompositor {
+    /// Sends a physical button event and focuses/raises the clicked toplevel.
 
     pub fn handle_pointer_button(
         &mut self,
