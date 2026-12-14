@@ -210,3 +210,10 @@ This reduces PID-reuse ambiguity during process identity collection. It does not
 The resolver also opens `/proc/<pid>/exe` and records device, inode, mode and size from the opened file descriptor. The catalog receives these values alongside the executable path and must bind the exact device/inode to one manifest-declared package executable. The resolver recollects the evidence after catalog lookup and rejects any change, including an exec transition or namespace/cgroup change.
 
 These are kernel-derived file/process identity signals, not package provenance. The native RPM catalog must still verify unique package ownership and approved installation provenance; no production RPM application is authenticated by this change alone.
+
+
+## 15. RPM file identity comparison primitive
+
+`RpmFileIdentity::matches_kernel_file` now compares the RPM database's device-major/device-minor/inode tuple against the `st_dev` and inode obtained from the opened `/proc/PID/exe` descriptor. It decodes Linux `dev_t` using the kernel's extended major/minor layout and rejects zero inodes. This is a shared comparison primitive for a future native RPM catalog; it does not enumerate RPM file owners, authenticate the RPM header, or prove signer provenance.
+
+The process identity resolver also rejects PIDs outside the Linux `pid_t` range before calling `pidfd_open`, with a regression test for the upper boundary.
