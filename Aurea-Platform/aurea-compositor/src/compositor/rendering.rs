@@ -81,6 +81,20 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
 impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 
 impl AureaCompositor {
+    /// Schedules a frame whenever the Shell publishes a new consent prompt.
+    pub fn poll_permission_consent_updates(&mut self) -> bool {
+        let revision = self
+            .desktop_interactions
+            .permission_consent_controller()
+            .revision();
+        if revision == self.permission_consent_revision {
+            return false;
+        }
+        self.permission_consent_revision = revision;
+        self.request_all_output_frames();
+        true
+    }
+
     /// Returns whether the Launcher transition still needs animation frames.
     pub fn launcher_animation_active(&self) -> bool {
         self.dock_presentation
