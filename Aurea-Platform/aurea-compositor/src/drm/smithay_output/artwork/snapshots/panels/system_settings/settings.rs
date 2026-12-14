@@ -127,7 +127,8 @@ fn system_settings_snapshot(
             HEIGHT,
             label.resolve(locale),
             52,
-            i32::try_from(baseline).map_err(|_| "Settings sidebar baseline exceeds text coordinates")?,
+            i32::try_from(baseline)
+                .map_err(|_| "Settings sidebar baseline exceeds text coordinates")?,
             10.0,
             if index == selected {
                 primary

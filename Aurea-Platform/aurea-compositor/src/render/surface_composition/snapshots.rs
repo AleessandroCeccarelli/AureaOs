@@ -6,9 +6,9 @@
 //! Focused surface-composition operations.
 
 use super::super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_snapshots};
-use crate::render::surface_tree;
 #[cfg(feature = "drm")]
 use crate::render::OrderedSurfaceBufferSnapshot;
+use crate::render::surface_tree;
 use std::collections::HashMap;
 
 use super::*;
