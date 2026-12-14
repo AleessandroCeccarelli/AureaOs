@@ -652,3 +652,77 @@ fn explicit_session_store_starts_with_an_empty_history() {
         Err(ClipboardError::ProviderUnavailable)
     );
 }
+
+
+fn classified_offer(mime: &str, classification: aurea_desktop_api::clipboard::ClipboardContentClassification) -> ClipboardWriteOffer {
+    ClipboardWriteOffer::new_classified(
+        vec![ClipboardMimeType::new(mime).unwrap()],
+        classification,
+    ).unwrap()
+}
+
+#[test]
+fn image_and_gif_payloads_survive_live_copy_and_paste_byte_for_byte() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+
+    for (mime_name, payload) in [
+        ("image/png", b"\\x89PNG\\r\\n\\x1a\\nAureaOS-image".as_slice()),
+        ("image/gif", b"GIF89aAureaOS-animation".as_slice()),
+    ] {
+        let mime = ClipboardMimeType::new(mime_name).unwrap();
+        let id = service.write(
+            classified_offer(mime_name, aurea_desktop_api::clipboard::ClipboardContentClassification::General),
+            Arc::new(BytesSource(payload.to_vec())),
+        ).unwrap();
+
+        let stream = service.read(id, &mime).unwrap();
+        let mut pasted = Vec::new();
+        loop {
+            match stream.recv_timeout(Duration::from_secs(1)).unwrap() {
+                ClipboardTransferEvent::Chunk(chunk) => pasted.extend_from_slice(&chunk),
+                ClipboardTransferEvent::Finished => break,
+                ClipboardTransferEvent::Failed(error) => panic!("paste failed: {error:?}"),
+            }
+        }
+        assert_eq!(pasted, payload, "payload changed for {mime_name}");
+    }
+}
+
+#[test]
+fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let (inserted, receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    service.configure_history(enabled_history_policy(), store).unwrap();
+
+    let png = b"\\x89PNG\\r\\n\\x1a\\nimage-payload".to_vec();
+    service.write(
+        classified_offer("image/png", aurea_desktop_api::clipboard::ClipboardContentClassification::General),
+        Arc::new(BytesSource(png.clone())),
+    ).unwrap();
+
+    let entry = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(entry.representations.len(), 1);
+    assert_eq!(entry.representations[0].mime_type.as_str(), "image/png");
+    assert_eq!(entry.representations[0].payload, png);
+    assert!(entry.text_preview.is_none(), "binary image data must not produce a text preview");
+
+    service.write(
+        classified_offer("image/gif", aurea_desktop_api::clipboard::ClipboardContentClassification::General),
+        Arc::new(BytesSource(b"GIF89a-sensitive-animation".to_vec())),
+    ).unwrap();
+    service.write(
+        classified_offer("image/png", aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive),
+        Arc::new(BytesSource(b"\\x89PNG\\r\\n\\x1a\\nsecret-image".to_vec())),
+    ).unwrap();
+
+    assert!(matches!(
+        receiver.recv_timeout(Duration::from_millis(200)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+}
