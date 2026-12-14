@@ -23,8 +23,8 @@ mod transfer;
 
 pub use history::{
     ClipboardHistoryEngine, ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation,
-    NewHistoryEntry, HISTORY_CAPTURE_QUEUE_CAPACITY, MAX_HISTORY_QUERY_ENTRIES,
-    MAX_HISTORY_REPRESENTATIONS,
+    NewHistoryEntry, StorageClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
+    MAX_HISTORY_QUERY_ENTRIES, MAX_HISTORY_REPRESENTATIONS,
 };
 use state::{ActiveOffer, ClientPermissions, State};
 use transfer::{ActiveTransfer, ActiveTransferGuard};
