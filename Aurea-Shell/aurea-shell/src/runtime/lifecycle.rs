@@ -72,6 +72,7 @@ impl ShellRuntime {
             self.poll_bluetooth_status();
             self.poll_bluetooth_inventory();
             self.poll_bluetooth_command_results();
+            self.poll_bluetooth_pairing_prompts();
             self.sync_dock_windows();
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
