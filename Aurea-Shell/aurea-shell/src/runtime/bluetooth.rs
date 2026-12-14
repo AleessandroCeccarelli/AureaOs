@@ -136,6 +136,15 @@ impl ShellRuntime {
         })
     }
 
+    /// Controls whether the adapter is visible to nearby Bluetooth devices.
+    pub fn set_bluetooth_adapter_discoverable(&self, adapter_id: &str, discoverable: bool) -> Result<u64, String> {
+        self.require_bluetooth_adapter(adapter_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::SetDiscoverable {
+            adapter_path: adapter_id.to_owned(),
+            discoverable,
+        })
+    }
+
     /// Starts discovery on a known adapter.
     pub fn start_bluetooth_discovery(&self, adapter_id: &str) -> Result<u64, String> {
         self.require_bluetooth_adapter(adapter_id)?;
