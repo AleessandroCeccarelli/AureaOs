@@ -20,11 +20,26 @@ impl WindowManager {
             .iter()
             .filter(|window| window.surface.alive() && window.mapped)
             .map(|window| {
-                let state = window.surface.current_state();
+                let (app_id, title) = smithay::wayland::compositor::with_states(
+                    window.surface.wl_surface(),
+                    |states| {
+                        states
+                            .data_map
+                            .get::<smithay::wayland::shell::xdg::XdgToplevelSurfaceData>()
+                            .map(|data| {
+                                let data = data.lock().unwrap();
+                                (
+                                    data.app_id.clone().unwrap_or_default(),
+                                    data.title.clone().unwrap_or_default(),
+                                )
+                            })
+                            .unwrap_or_default()
+                    },
+                );
                 aurea_desktop_api::desktop::DockWindowSnapshot {
                     window_id: window.dock_window_id,
-                    app_id: state.app_id.clone().unwrap_or_default(),
-                    title: state.title.clone().unwrap_or_default(),
+                    app_id,
+                    title,
                     workspace: window.workspace,
                     focused: focused_surface
                         .is_some_and(|focused| focused == window.surface.wl_surface()),
