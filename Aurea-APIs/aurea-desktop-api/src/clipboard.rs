@@ -254,6 +254,14 @@ pub struct ClipboardHistoryQuery {
 /// operation against the caller's application identity and declared capability.
 /// This interface is distinct from the trusted in-process ClipboardProvider.
 pub trait ApplicationClipboard: Send + Sync {
+    /// Publishes a MIME-typed offer through the system permission broker.
+    /// The caller retains no authority over the provider after publication.
+    fn write(
+        &self,
+        offer: ClipboardWriteOffer,
+        source: std::sync::Arc<dyn ClipboardWriteSource>,
+    ) -> Result<ClipboardOfferId, ClipboardError>;
+
     /// Returns metadata for the current selection without exposing payload bytes.
     fn current(&self) -> Result<Option<ClipboardOffer>, ClipboardError>;
 
