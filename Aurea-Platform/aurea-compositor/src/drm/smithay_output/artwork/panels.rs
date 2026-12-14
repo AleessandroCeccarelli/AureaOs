@@ -89,6 +89,12 @@ impl SmithayDrmOutput {
         } else {
             1
         };
+        let secret_input_revision = scene.secret_input().map_or(0_u64, |input| {
+            let id_revision = input.request.id.as_str().bytes().fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+            });
+            id_revision ^ (input.entered_bytes as u64).rotate_left(19)
+        });
         let bluetooth_revision = format!("{:?}", scene.bluetooth_settings())
             .bytes()
             .fold(0_u64, |hash, byte| hash.wrapping_mul(33).wrapping_add(u64::from(byte)));
@@ -143,6 +149,7 @@ impl SmithayDrmOutput {
         };
         let panel_revision = base_panel_revision
             ^ bluetooth_revision.rotate_left(11)
+            ^ secret_input_revision.rotate_left(23)
             ^ snap_selection_revision
             ^ (locale_revision << 32)
             ^ emoji_query_revision
@@ -174,6 +181,7 @@ impl SmithayDrmOutput {
                 active_workspace,
                 scene.settings_section(),
                 scene.bluetooth_settings(),
+                scene.secret_input(),
                 scene.locale(),
                 scene.emoji_picker_query(),
                 scene.emoji_picker_category(),
