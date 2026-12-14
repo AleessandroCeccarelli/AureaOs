@@ -1163,6 +1163,18 @@ mod tests {
     }
 
     #[test]
+    fn shell_can_publish_active_panel_state_to_compositor() {
+        let (sender, receiver) = desktop_interaction_channel();
+        assert_eq!(sender.active_panel(), None);
+
+        receiver.set_active_panel(Some(DesktopPanelKind::SystemSettings));
+        assert_eq!(sender.active_panel(), Some(DesktopPanelKind::SystemSettings));
+
+        receiver.set_active_panel(None);
+        assert_eq!(sender.active_panel(), None);
+    }
+
+    #[test]
     fn settings_section_navigation_opens_the_single_settings_surface() {
         let (sender, receiver) = desktop_interaction_channel();
         sender.open_settings_section(SettingsSection::Network).unwrap();
