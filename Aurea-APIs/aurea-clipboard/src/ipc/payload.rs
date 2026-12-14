@@ -195,7 +195,7 @@ pub fn decode_request(
                 _ => return Err(ClipboardPayloadError::InvalidValue),
             };
             let limit = cursor.read_u16()?;
-            if usize::from(limit) > crate::MAX_HISTORY_QUERY_ENTRIES {
+            if limit > crate::MAX_HISTORY_QUERY_ENTRIES {
                 return Err(ClipboardPayloadError::InvalidValue);
             }
             ClipboardIpcRequest::ListHistory {
