@@ -23,6 +23,6 @@ pub use protocol::{
 pub use payload::{ClipboardIpcRequest, ClipboardPayloadError, decode_request};
 
 pub use server::{
-    ClipboardIpcHandlerError, ClipboardIpcRequestHandler, ClipboardIpcServer,
+    ClipboardIpcHandlerError, ClipboardIpcRequestHandler, ClipboardIpcResponse, ClipboardIpcServer,
 };
 \npub use handler::SystemClipboardIpcHandler;\n
