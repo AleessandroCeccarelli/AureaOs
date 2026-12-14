@@ -126,10 +126,26 @@ write staging is capped at four writes per connection, sixteen globally,
 remains subject to the 256 MiB transfer contract. The connection's existing
 socket read timeout bounds abandoned transactions.
 
-The read operations (`ReadCurrent` and `ReadHistory`) are deliberately not
-implemented by this control dispatcher yet. They return an unavailable status
-rather than materializing a potentially large object into one response frame.
-The next transport change must add a server-driven chunk response protocol,
-including transfer start, chunk, terminal status, cancellation and permission
-rechecks while streaming. The dispatcher and its tests have not yet been
-verified by a successful CI run or a Fedora build.
+The read operations (`ReadCurrent` and `ReadHistory`) now return provider-owned
+bounded streams. The server emits one response envelope per data chunk
+(status 3), followed by a terminal success envelope (status 4), or a failure
+envelope (status 2). The server never aggregates a complete clipboard object
+in memory. The application facade rechecks the relevant permission while
+relaying each chunk; disconnect drops the read stream and cancels its producer.
+The response stream is synchronous per connection, so a client cancels an
+in-flight read by closing that connection. A separate out-of-band cancellation
+channel is not part of protocol v1.
+
+The dispatcher and its tests have not yet been verified by a successful CI run
+or a Fedora build.
+
+
+## Streaming response envelope
+
+Each response remains a status byte, a 32-bit big-endian payload length and
+payload bytes. Status 0 is a single control payload; status 1 is rejected;
+status 2 is failed; status 3 carries one non-empty bounded read chunk; status 4
+terminates a successful read stream and has an empty payload. The receiver
+must not treat status 3 as the end of the read. A failed or disconnected stream
+must discard partial data unless the consuming application explicitly
+supports partial results.
