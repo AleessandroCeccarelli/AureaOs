@@ -151,6 +151,11 @@ mod tests {
         assert!(registry.modules_for(SettingsCategory::Network).count() >= 4);
         assert!(registry.modules_for(SettingsCategory::BluetoothDevices).count() >= 3);
         assert_eq!(registry.modules_for(SettingsCategory::Sound).count(), 1);
+        assert!(registry.modules_for(SettingsCategory::PrivacySecurity).count() >= 10);
+        assert!(registry.modules().iter().any(|module|
+            module.id == "bluetooth-service-permissions"
+                && module.category == SettingsCategory::PrivacySecurity
+        ));
     }
 
     #[test]
