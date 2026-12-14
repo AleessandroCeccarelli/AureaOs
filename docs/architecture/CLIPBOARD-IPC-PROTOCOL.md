@@ -44,10 +44,11 @@ to the existing 256 MiB ceiling and 30-second idle timeout.
 | 8 | Clear history | ClipboardHistoryClear |
 | 9 | Cancel transfer | Same connection's active transfer only |
 
-The operation codes are a stable initial vocabulary, not a claim that the
-server handlers or payload schemas are complete. Each operation still needs
-a strict typed payload/response codec and a server implementation before
-applications can connect.
+The operation codes are a stable initial vocabulary. Strict typed request
+codecs are implemented; the trusted server dispatches decoded requests through
+an injected handler that receives only the authenticated
+`ApplicationClipboard` facade. The operation-specific handler implementation
+and streaming transfer registry remain separate work.
 
 ## Server requirements
 
@@ -80,7 +81,22 @@ the 32-bit payload length. Strict typed request codecs are published in
 classification tags, history limits, transfer IDs and bounded chunks, and
 reject truncated or trailing bytes.
 
-The Unix listener, socket-derived peer-credential adapter, response codecs,
-streaming handlers and client SDK are not implemented yet. No build or tests
-have been run for these latest changes; validation belongs on the Fedora
-development machine after pulling the commits.
+The Unix listener and connection lifecycle are implemented in
+`Aurea-APIs/aurea-clipboard/src/ipc/server.rs`. It binds only in a private
+service-owned runtime directory, sets the socket to mode 0600, refuses to
+replace an existing path, caps concurrent connections, and applies bounded
+I/O and shutdown deadlines. Each accepted connection obtains PID/UID/GID from
+kernel `SO_PEERCRED`, brackets procfs identity collection with process
+start-time checks, and resolves the verified peer through
+`AuthenticatedUnixCallerResolver` before constructing one
+`AuthorizedApplicationClipboard`. The facade is dropped on disconnect, which
+unregisters the provider client. Every decoded request is passed to an
+injected handler with only the authorized facade; invalid headers close the
+connection rather than attempting stream resynchronization.
+
+The transport response envelope is one status byte followed by a 32-bit
+big-endian payload length and bounded payload bytes. Operation-specific
+response codecs, the concrete handler, streaming transfer registry and client
+SDK are not implemented yet. These changes have not been built or tested.
+Validation remains on the Fedora development machine after pulling from
+GitHub.
