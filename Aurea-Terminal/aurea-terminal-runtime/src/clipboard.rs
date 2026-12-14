@@ -13,8 +13,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aurea_desktop_api::clipboard::{
-    ClipboardError, ClipboardMimeType, ClipboardProvider, ClipboardReadStream,
-    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+    ClipboardContentClassification, ClipboardError, ClipboardMimeType, ClipboardProvider,
+    ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
+    ClipboardWriteSource,
     MAX_CLIPBOARD_CHUNK_BYTES,
 };
 use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
@@ -110,7 +111,10 @@ impl TerminalClipboard {
         let bytes: Arc<[u8]> = Arc::from(text.as_bytes());
 
         let mime_type = ClipboardMimeType::new(TEXT_MIME_TYPES[0])?;
-        let offer = ClipboardWriteOffer::new(vec![mime_type])?;
+        let offer = ClipboardWriteOffer::new_classified(
+            vec![mime_type],
+            ClipboardContentClassification::General,
+        )?;
         let source = Arc::new(TextClipboardSource { text: bytes });
         self.provider.write(offer, source)?;
         Ok(())
