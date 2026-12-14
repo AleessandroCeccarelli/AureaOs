@@ -69,6 +69,7 @@ impl ShellRuntime {
             let settings_section = self.desktop.settings.category().api_section();
             interactions.set_settings_section(settings_section);
             self.poll_network_status();
+            self.poll_bluetooth_status();
             self.sync_dock_windows();
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
