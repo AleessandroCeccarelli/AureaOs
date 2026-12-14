@@ -7,7 +7,7 @@
 
 use smithay::desktop::{PopupManager, WindowSurfaceType, utils::under_from_surface_tree};
 
-use super::super::*;
+use super::*;
 
 impl<'a> RenderScene<'a> {
     /// Returns the topmost client surface under a global logical pointer position.

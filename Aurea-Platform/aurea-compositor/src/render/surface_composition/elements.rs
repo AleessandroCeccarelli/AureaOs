@@ -17,7 +17,7 @@ use smithay::{
     utils::Physical,
 };
 
-use super::super::*;
+use super::*;
 
 impl<'a> RenderScene<'a> {
     /// Imports mapped toplevel surface trees as Smithay render elements.

@@ -8,7 +8,7 @@
 use super::super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_snapshots};
 use std::collections::HashMap;
 
-use super::super::*;
+use super::*;
 
 impl<'a> RenderScene<'a> {
     /// Returns full identities for every surface in every mapped surface tree.

@@ -30,7 +30,7 @@ fn default_named_cursor_is_present_in_the_scene_at_the_pointer_location() {
 
     assert_eq!(
         scene.native_cursor_location(),
-        Some(cursor::default_cursor_origin(pointer))
+        Some(render_cursor::default_cursor_origin(pointer))
     );
     assert_eq!(scene.native_cursor_pointer_location(), Some(pointer));
     assert_eq!(scene.native_cursor_asset(), Some("default"));

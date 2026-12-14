@@ -9,7 +9,7 @@ use super::super::surface_tree::collect_surface_tree_snapshots;
 use crate::render::shm_buffer::ShmBufferSnapshot;
 use std::sync::Arc;
 
-use super::super::*;
+use super::*;
 
 impl<'a> RenderScene<'a> {
     /// Builds bounded previews from committed SHM buffers in mapped

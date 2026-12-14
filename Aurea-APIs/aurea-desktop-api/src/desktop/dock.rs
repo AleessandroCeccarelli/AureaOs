@@ -293,6 +293,7 @@ mod tests {
             border_rgb: [255, 255, 255],
             text_rgb: [26, 26, 26],
             corner_radius: 12.0,
+            clipboard_history_count: 0,
         }
     }
 
@@ -314,7 +315,7 @@ mod tests {
 
     #[test]
     fn terminal_icon_hit_target_is_canonical_and_inside_the_dock_surface() {
-        let dock = presentation();
+        let mut dock = presentation();
         let icon = dock.terminal_icon_rect();
         assert_eq!(icon.x, 112.0);
         assert_eq!(icon.width, 26.0);

@@ -5,6 +5,8 @@
 
 //! Surface-composition manager delegating to focused rendering modules.
 
+use crate::render::RenderScene;
+
 use crate::render::surface_tree::SurfaceTreeSnapshot;
 use smithay::{
     desktop::PopupManager,
