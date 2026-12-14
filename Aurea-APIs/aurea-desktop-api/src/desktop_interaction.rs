@@ -6,6 +6,7 @@
 //! Semantic interactions exchanged between the compositor and desktop shell.
 
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
+use zeroize::Zeroize;
 
 use crate::menus::MenuCommand;
 pub use crate::power::{PowerAction, PowerRequestState};
@@ -91,6 +92,14 @@ impl std::fmt::Debug for BluetoothPairingPresentationKind {
                 .finish(),
             Self::DisplayPasskey { .. } => formatter.write_str("DisplayPasskey([REDACTED])"),
             Self::DisplayPinCode { .. } => formatter.write_str("DisplayPinCode([REDACTED])"),
+        }
+    }
+}
+
+impl Drop for BluetoothPairingPresentationKind {
+    fn drop(&mut self) {
+        if let Self::DisplayPinCode { pin_code } = self {
+            pin_code.zeroize();
         }
     }
 }
