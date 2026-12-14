@@ -10,6 +10,7 @@
 //! by compositor-side services.
 
 mod appearance;
+mod clipboard_history;
 mod launcher_mark;
 mod layout;
 mod manager;
@@ -26,6 +27,7 @@ mod window_previews;
 mod zones;
 
 pub use appearance::DockAppearance;
+pub use clipboard_history::ClipboardHistoryDockState;
 pub use launcher_mark::LauncherMark;
 pub use layout::{DockLayout, DockRect};
 pub use manager::{DockManager, DockMode};
