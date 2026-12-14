@@ -9,6 +9,7 @@
 //! never carry process, user, group, session or application identity.
 
 use std::{
+    collections::HashMap,
     fs,
     io::{self, Read, Write},
     os::unix::{
@@ -18,7 +19,7 @@ use std::{
     },
     path::{Path, PathBuf},
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
@@ -88,6 +89,7 @@ pub struct ClipboardIpcServer {
     permissions: Arc<dyn PermissionBroker>,
     handler: Arc<dyn ClipboardIpcRequestHandler>,
     active_connections: Arc<AtomicUsize>,
+    active_streams: Arc<Mutex<HashMap<u64, UnixStream>>>,
     next_connection_id: AtomicU64,
     socket_device: u64,
     socket_inode: u64,
@@ -155,6 +157,7 @@ impl ClipboardIpcServer {
             permissions,
             handler,
             active_connections: Arc::new(AtomicUsize::new(0)),
+            active_streams: Arc::new(Mutex::new(HashMap::new())),
             next_connection_id: AtomicU64::new(1),
             socket_device,
             socket_inode,
@@ -184,6 +187,19 @@ impl ClipboardIpcServer {
                             continue;
                         }
                     };
+                    let control_stream = match stream.try_clone() {
+                        Ok(stream) => stream,
+                        Err(error) => {
+                            drop(stream);
+                            self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                            return Err(error);
+                        }
+                    };
+                    self.active_streams
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .insert(connection_id, control_stream);
+                    let active_streams = Arc::clone(&self.active_streams);
                     let service = Arc::clone(&self.service);
                     let resolver = Arc::clone(&self.resolver);
                     let permissions = Arc::clone(&self.permissions);
@@ -193,7 +209,11 @@ impl ClipboardIpcServer {
                     if let Err(error) = thread::Builder::new()
                         .name("aurea-clipboard-ipc".to_owned())
                         .spawn(move || {
-                            let _guard = ActiveConnectionGuard(active_connections);
+                            let _guard = ActiveConnectionGuard {
+                                active_connections,
+                                active_streams,
+                                connection_id,
+                            };
                             let _ = serve_connection(
                                 stream,
                                 connection_id,
@@ -204,6 +224,10 @@ impl ClipboardIpcServer {
                             );
                         })
                     {
+                        self.active_streams
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .remove(&connection_id);
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
                         return Err(error);
                     }
@@ -213,6 +237,18 @@ impl ClipboardIpcServer {
                     thread::sleep(ACCEPT_POLL_INTERVAL);
                 }
                 Err(error) => return Err(error),
+            }
+        }
+
+        // Session shutdown is an explicit cancellation boundary: interrupt
+        // idle reads and active transfers before waiting for peer cleanup.
+        {
+            let streams = self
+                .active_streams
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for stream in streams.values() {
+                let _ = stream.shutdown(std::net::Shutdown::Both);
             }
         }
 
@@ -252,11 +288,19 @@ fn remove_owned_socket(path: &Path, device: u64, inode: u64) -> io::Result<()> {
     Ok(())
 }
 
-struct ActiveConnectionGuard(Arc<AtomicUsize>);
+struct ActiveConnectionGuard {
+    active_connections: Arc<AtomicUsize>,
+    active_streams: Arc<Mutex<HashMap<u64, UnixStream>>>,
+    connection_id: u64,
+}
 
 impl Drop for ActiveConnectionGuard {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
+        self.active_streams
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&self.connection_id);
+        self.active_connections.fetch_sub(1, Ordering::AcqRel);
     }
 }
 
