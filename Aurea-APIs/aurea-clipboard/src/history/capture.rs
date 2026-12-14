@@ -25,7 +25,7 @@ use aurea_desktop_api::clipboard::{
 
 use super::policy::EffectiveHistoryPolicy;
 use super::store::{
-    ClipboardHistoryStore, HistoryRepresentation, NewHistoryEntry,
+    ClipboardHistoryStore, HistoryPersistenceMode, HistoryRepresentation, NewHistoryEntry,
 };
 
 /// Maximum number of pending captures. New copies are not allowed to build an
@@ -68,8 +68,9 @@ impl ClipboardHistoryEngine {
         policy: ClipboardHistoryPolicy,
         store: Arc<dyn ClipboardHistoryStore>,
     ) -> Result<Self, ClipboardError> {
-        let recovery = store.recover()?;
         let effective = EffectiveHistoryPolicy::from_user_policy(policy);
+        validate_persistence_mode(effective, store.persistence_mode())?;
+        let recovery = store.recover()?;
         if effective.enabled {
             let _ = store.delete_expired(expiry_cutoff(effective.retention_seconds));
             let _ = store.enforce_entry_limit(effective.maximum_entries);
@@ -138,20 +139,18 @@ impl ClipboardHistoryEngine {
     }
 
     /// Applies a new user policy immediately to future captures and reads.
-    pub fn set_policy(&self, policy: ClipboardHistoryPolicy) {
+    pub fn set_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
+        let effective = EffectiveHistoryPolicy::from_user_policy(policy);
+        validate_persistence_mode(effective, self.store.persistence_mode())?;
         *self
             .policy
             .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) =
-            EffectiveHistoryPolicy::from_user_policy(policy);
-        let effective = *self
-            .policy
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = effective;
         if effective.enabled {
             let _ = self.store.delete_expired(expiry_cutoff(effective.retention_seconds));
             let _ = self.store.enforce_entry_limit(effective.maximum_entries);
         }
+        Ok(())
     }
 
     /// Lists metadata only. The store must enforce per-user isolation and cursor
@@ -326,4 +325,19 @@ fn now_unix_millis() -> u64 {
 
 fn expiry_cutoff(retention_seconds: u64) -> u64 {
     now_unix_millis().saturating_sub(retention_seconds.saturating_mul(1000))
+}
+
+
+fn validate_persistence_mode(
+    policy: EffectiveHistoryPolicy,
+    store_mode: HistoryPersistenceMode,
+) -> Result<(), ClipboardError> {
+    if !policy.enabled {
+        return Ok(());
+    }
+    match (policy.persist_across_restarts, store_mode) {
+        (true, HistoryPersistenceMode::Durable)
+        | (false, HistoryPersistenceMode::SessionOnly) => Ok(()),
+        _ => Err(ClipboardError::ProviderUnavailable),
+    }
 }
