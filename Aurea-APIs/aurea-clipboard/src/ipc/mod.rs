@@ -5,10 +5,10 @@
 
 //! Local application transport contracts for the Clipboard service.
 //!
-//! The protocol is deliberately transport-only. A future server must derive
-//! caller identity from the accepted socket, resolve it through the trusted
-//! Unix caller resolver and authorize each operation before touching the
-//! in-process provider.
+//! The protocol is deliberately transport-only. The server derives caller
+//! identity from the accepted socket, resolves it through the trusted Unix
+//! caller resolver and authorizes each operation before touching the provider.
+//! The client SDK is synchronous and must be used from worker threads.
 
 mod client;
 mod handler;
