@@ -73,19 +73,15 @@ mod tests {
         let mut runtime = ShellRuntime::new();
         runtime.attach_permission_consent(controller);
 
-        let (response, answer) = std::sync::mpsc::sync_channel(1);
-        consent.queue.sender.try_send(
-            crate::permission_consent::PendingPermissionConsent {
-                presentation: crate::permission_consent::PermissionConsentPresentation {
-                    request_id: 44,
-                    application_id: "it.aurea.terminal".to_owned(),
-                    capability: aurea_desktop_api::application::ApplicationCapability::ClipboardRead,
-                    scope: aurea_desktop_api::application::PermissionScope::Session,
-                    purpose: "Read the current clipboard selection".to_owned(),
-                },
-                response,
-            }
-        ).unwrap();
+        let answer = consent.enqueue_test_request(
+            crate::permission_consent::PermissionConsentPresentation {
+                request_id: 44,
+                application_id: "it.aurea.terminal".to_owned(),
+                capability: aurea_desktop_api::application::ApplicationCapability::ClipboardRead,
+                scope: aurea_desktop_api::application::PermissionScope::Session,
+                purpose: "Read the current clipboard selection".to_owned(),
+            },
+        );
 
         runtime.poll_permission_consents();
         let pending = runtime.pending_permission_consents();
