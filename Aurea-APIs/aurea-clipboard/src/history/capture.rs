@@ -82,6 +82,8 @@ impl ClipboardHistoryEngine {
 
         let (queue, receiver) = mpsc::sync_channel(HISTORY_CAPTURE_QUEUE_CAPACITY);
         let shared_policy = Arc::new(RwLock::new(effective));
+        let generation = Arc::new(AtomicU64::new(1));
+        let commit_gate = Arc::new(Mutex::new(()));
         let worker_policy = Arc::clone(&shared_policy);
         let worker_store = Arc::clone(&store);
         let worker_generation = Arc::clone(&generation);
@@ -127,8 +129,6 @@ impl ClipboardHistoryEngine {
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
 
-        let generation = Arc::new(AtomicU64::new(1));
-        let commit_gate = Arc::new(Mutex::new(()));
         Ok(Self {
             queue,
             policy: shared_policy,
