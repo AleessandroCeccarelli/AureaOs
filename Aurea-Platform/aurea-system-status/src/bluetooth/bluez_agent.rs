@@ -30,6 +30,9 @@ use super::{
 };
 
 const BLUEZ_NAME: &str = "org.bluez";
+const DBUS_NAME: &str = "org.freedesktop.DBus";
+const DBUS_PATH: &str = "/org/freedesktop/DBus";
+const DBUS_INTERFACE: &str = "org.freedesktop.DBus";
 const AGENT_MANAGER_PATH: &str = "/org/bluez";
 const AGENT_MANAGER_INTERFACE: &str = "org.bluez.AgentManager1";
 const AGENT_PATH: &str = "/org/aureaos/Bluetooth/Agent";
@@ -196,7 +199,15 @@ impl BluetoothPairingAgentService {
                         Ok(()) => break,
                         Err(error) => {
                             eprintln!("AureaOS: BlueZ Agent1 unavailable; retrying: {error}");
-                            thread::sleep(Duration::from_secs(3));
+                            // Keep shutdown responsive while backing off. A
+                            // single long sleep would leave a detached worker
+                            // alive for the entire retry interval.
+                            for _ in 0..30 {
+                                if worker_stop.load(Ordering::Acquire) {
+                                    break;
+                                }
+                                thread::sleep(Duration::from_millis(100));
+                            }
                         }
                     }
                 }
@@ -232,7 +243,22 @@ fn run_agent(
         return Err(error);
     }
 
+    // A system-bus connection can remain alive after bluetoothd exits. In
+    // that case AgentManager1 has forgotten our registration even though the
+    // local D-Bus connection still looks healthy. Verify BlueZ ownership and
+    // re-register through the outer retry loop when the daemon disappears.
+    let bus = Proxy::new(&connection, DBUS_NAME, DBUS_PATH, DBUS_INTERFACE)?;
+    let mut next_owner_check = std::time::Instant::now();
+
     while !stop.load(Ordering::Acquire) {
+        if std::time::Instant::now() >= next_owner_check {
+            let owner = bus.call::<_, _, String>("GetNameOwner", &(BLUEZ_NAME,));
+            if let Err(error) = owner {
+                let _ = manager.call::<_, _, ()>("UnregisterAgent", &(AGENT_PATH,));
+                return Err(error);
+            }
+            next_owner_check = std::time::Instant::now() + Duration::from_secs(2);
+        }
         thread::sleep(Duration::from_millis(100));
     }
 
