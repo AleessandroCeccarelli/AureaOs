@@ -78,3 +78,12 @@ The Bluetooth provider now includes a read-only ObjectManager inventory query an
 Device Bluetooth addresses are intentionally not copied into the Shell-facing inventory; the D-Bus object path is used as the session-local identity. The inventory monitor publishes complete snapshots only when they change and never blocks the Shell event loop.
 
 This is inventory groundwork, not yet a user-facing Bluetooth settings implementation. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration. The Shell now starts both BlueZ monitors, drains inventory snapshots during the normal lifecycle loop, and maps provider records into a technology-independent `BluetoothInventoryState` owned by `DesktopState`. The Dock Bluetooth projection is derived from actual powered-adapter and connected-device counts; when BlueZ becomes unavailable, stale inventory is cleared. The Settings surface can consume adapter and peer records without depending on `aurea-system-status` or BlueZ types. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration.
+
+
+## Bluetooth command boundary
+
+The BlueZ adapter now exposes a typed control boundary for adapter power, discovery start/stop, known-device connect/disconnect and removal of a device with its stored pairing. The D-Bus calls use zbus blocking proxies and are therefore isolated behind `BluetoothCommandService`, which owns a dedicated worker and a bounded request queue. Shell callers submit commands without waiting for D-Bus; completion events carry a request ID, operation kind and success/error result.
+
+The Shell starts this worker with the session, exposes non-blocking submission and drains completions during its event loop. Completed results are retained in a small bounded Shell queue for the Settings interaction layer. A full command queue is reported as busy rather than silently dropping the request.
+
+Pairing is deliberately not exposed yet: a correct user-mediated pairing flow needs a registered BlueZ Agent1 implementation for confirmation, PIN/passkey and cancellation. The current controls do not fabricate pairing success or bypass that interaction. These operations are source-level foundations and have not yet been build- or hardware-validated.
