@@ -68,7 +68,7 @@ impl SystemClipboardIpcHandler {
         }
         let transfer_id = self
             .next_transfer
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| ClipboardIpcHandlerError::Unavailable)?;

@@ -10,6 +10,7 @@
 //! caller resolver and authorizes each operation before touching the provider.
 //! The client SDK is synchronous and must be used from worker threads.
 
+mod application;
 mod client;
 mod handler;
 mod payload;
@@ -30,4 +31,5 @@ pub use server::{
 
 pub use handler::SystemClipboardIpcHandler;
 
+pub use application::UnixClipboardApplication;
 pub use client::{ClipboardIpcClient, ClipboardIpcClientError};

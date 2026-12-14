@@ -30,7 +30,7 @@ impl ClipboardService {
     pub(super) fn publish_selection_event(&self) {
         let revision = self
             .selection_revision
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |value| {
                 value.checked_add(1)
             })
             .map(|previous| previous + 1)

@@ -98,7 +98,7 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
 
         let id = self
             .next_id
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| ClipboardError::TransportFailure)?;

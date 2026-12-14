@@ -88,7 +88,7 @@ fn run_monitor(sender: SyncSender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
             connection = Connection::system().ok();
         }
         let snapshot = match connection.as_ref() {
-            Some(connection) => match read_network_status(connection) {
+            Some(bus_connection) => match read_network_status(bus_connection) {
                 Ok(snapshot) => snapshot,
                 Err(_) => {
                     connection = None;
