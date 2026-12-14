@@ -602,10 +602,23 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
-        if history_classification == aurea_desktop_api::clipboard::ClipboardContentClassification::General
-            && let Some(history_source) = history_source.history_snapshot()
-        {
-            self.enqueue_history_capture(history_source, history_mime_types, history_classification);
+        if history_classification == aurea_desktop_api::clipboard::ClipboardContentClassification::General {
+            // Snapshot acquisition is an optional history concern. A buggy or
+            // unavailable snapshot implementation must never unwind the live
+            // Wayland selection publication that has already succeeded.
+            let history_source = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                history_source.history_snapshot()
+            }))
+            .unwrap_or(None);
+            if let Some(history_source) = history_source {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    self.enqueue_history_capture(
+                        history_source,
+                        history_mime_types,
+                        history_classification,
+                    );
+                }));
+            }
         }
         Ok(id)
     }
