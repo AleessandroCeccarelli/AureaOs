@@ -27,6 +27,7 @@ A passing unit test is necessary but not sufficient. Protocol interoperability, 
 - Invalid MIME syntax, duplicate/unsupported MIME types and malformed offers.
 - Empty payload, zero-length chunks, oversized chunks and aggregate payload over policy limit.
 - Source disappears, becomes invalid, panics, blocks or returns a transport error.
+- A Wayland source advertises a MIME type but never writes to the receive fd; the idle timeout must terminate the worker, and a subsequent copy/paste must still succeed.
 - Offer replacement while a read or history snapshot is in progress.
 - Confirm that acquisition does not synchronously block the compositor/event loop.
 
@@ -152,7 +153,7 @@ for out-of-process Aurea applications remains a separate integration task.
 
 ### Lifecycle checks for the compositor-owned selection bridge
 
-The Smithay implementation pinned by AureaOS updates data-device focus through `set_data_device_focus`; the compositor invokes it from `SeatHandler::focus_changed`. Smithay documents that a focus change offers the current selection to that client. Accordingly, the current `send_selection` recipient lookup uses the seat's current keyboard focus and then resolves the corresponding provider-issued Clipboard client capability. This is valid for the standard focused `wl_data_device` path; do not generalize it to a future data-control protocol without adding an explicit requesting-client identity to that transport.
+The Smithay fork pinned by AureaOS passes the exact requesting `ClientId` into `SelectionHandler::send_selection`. The compositor maps that identity to the provider-issued Clipboard client capability and authorizes the read with `read_for`; it does not infer the recipient from mutable keyboard focus. Keyboard focus still determines which client is offered the current selection through the standard `wl_data_device` path, but the receive request itself is authorized against its actual caller. Any future data-control transport must preserve the same explicit requesting-client identity.
 
 Client disconnect handling removes the Wayland `ClientId` mapping and calls `ClipboardProvider::unregister_client`, which revokes the capability, cancels that client's transfers and clears an offer owned by that client. Provider selection notifications then cause the compositor to refresh the authoritative snapshot. Offer IDs are carried as Smithay selection user data, so a delayed request cannot silently read bytes from a replacement offer: `read_for` rejects a stale ID.
 
