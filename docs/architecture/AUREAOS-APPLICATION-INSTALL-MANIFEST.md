@@ -194,3 +194,10 @@ the lower-level open/read functions and reduces the chance that a caller
 forgets to authenticate the directory chain. It still validates recorded
 signer/origin policy only; actual RPM signature verification, transaction
 attestation and privileged ledger writing remain outside this reader.
+
+
+## 13. PIDFD-pinned process identity snapshots
+
+The Linux process identity resolver now opens a pidfd for the target PID before reading `/proc/<pid>/stat` and `status`. It checks the pinned process handle before and after the bounded `stat/status/stat` snapshot. If that exact process exits while metadata is collected, resolution fails closed even if the numeric PID is reused. PID zero and values outside the Linux PID range are rejected before the syscall.
+
+This reduces PID-reuse ambiguity during process identity collection. It does not authenticate the process executable, establish package ownership, or replace descriptor-based executable/manifest verification. The pidfd is a lifetime pin and liveness signal, not a package-trust proof. Regression tests cover resolving the current process, checking a live pidfd and rejecting PID zero.
