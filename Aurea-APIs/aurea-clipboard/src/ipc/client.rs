@@ -41,6 +41,27 @@ pub enum ClipboardIpcClientError {
     TransferTooLarge,
 }
 
+impl std::fmt::Display for ClipboardIpcClientError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(error) => write!(formatter, "Clipboard IPC transport error: {error}"),
+            Self::Rejected => formatter.write_str("Clipboard IPC request was rejected"),
+            Self::Unavailable => formatter.write_str("Clipboard service is unavailable"),
+            Self::InvalidResponse => formatter.write_str("Clipboard IPC returned an invalid response"),
+            Self::TransferTooLarge => formatter.write_str("Clipboard transfer exceeded the client limit"),
+        }
+    }
+}
+
+impl std::error::Error for ClipboardIpcClientError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
 impl From<io::Error> for ClipboardIpcClientError {
     fn from(error: io::Error) -> Self {
         Self::Io(error)
@@ -329,5 +350,44 @@ impl<'a> ResponseCursor<'a> {
         } else {
             Err(ClipboardIpcClientError::InvalidResponse)
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn response_cursor_decodes_big_endian_fields_and_utf8() {
+        let bytes = [0x12, 0x34, 0x00, 0x03, b'a', b'b', b'c'];
+        let mut cursor = ResponseCursor::new(&bytes);
+        assert_eq!(cursor.read_u16().unwrap(), 0x1234);
+        assert_eq!(cursor.read_string().unwrap(), "abc");
+        assert!(cursor.finish().is_ok());
+    }
+
+    #[test]
+    fn response_cursor_rejects_truncated_fields() {
+        let mut cursor = ResponseCursor::new(&[0x00, 0x04, b'a']);
+        assert!(matches!(cursor.read_string(), Err(ClipboardIpcClientError::InvalidResponse)));
+    }
+
+    #[test]
+    fn response_cursor_rejects_invalid_utf8_and_trailing_bytes() {
+        let mut invalid_utf8 = ResponseCursor::new(&[0x00, 0x01, 0xff]);
+        assert!(matches!(invalid_utf8.read_string(), Err(ClipboardIpcClientError::InvalidResponse)));
+
+        let trailing = ResponseCursor::new(&[0xaa, 0xbb]);
+        assert!(matches!(trailing.finish(), Err(ClipboardIpcClientError::InvalidResponse)));
+    }
+
+    #[test]
+    fn response_cursor_validates_mime_types() {
+        let mut valid = ResponseCursor::new(&[0x00, 0x10, b't', b'e', b'x', b't', b'/', b'p', b'l', b'a', b'i', b'n']);
+        assert!(valid.read_mime().is_ok());
+
+        let mut invalid = ResponseCursor::new(&[0x00, 0x00]);
+        assert!(matches!(invalid.read_mime(), Err(ClipboardIpcClientError::InvalidResponse)));
     }
 }
