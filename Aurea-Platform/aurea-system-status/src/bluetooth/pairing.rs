@@ -98,7 +98,7 @@ impl PairingDecision {
             }
             (PairingPromptKind::RequestPasskey, Self::ProvidePasskey(secret)) => {
                 secret.kind() == SecretInputKind::NumericCode { digits: 6 }
-                    && secret.as_str().parse::<u32>().is_ok_and(|value| value <= MAX_PASSKEY)
+                    && secret.numeric_value().is_some_and(|value| value <= MAX_PASSKEY)
             }
             (PairingPromptKind::ConfirmPasskey { .. }, Self::Accept | Self::Reject | Self::Cancel)
             | (PairingPromptKind::AuthorizePairing, Self::Accept | Self::Reject | Self::Cancel)
