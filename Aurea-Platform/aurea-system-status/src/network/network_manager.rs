@@ -33,6 +33,7 @@ const WIRED_INTERFACE: &str = "org.freedesktop.NetworkManager.Device.Wired";
 const WIFI_INTERFACE: &str = "org.freedesktop.NetworkManager.Device.Wireless";
 const AP_INTERFACE: &str = "org.freedesktop.NetworkManager.AccessPoint";
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
+const NM_STATE_CONNECTED_LOCAL: u32 = 50;
 
 /// A new network snapshot or an explicit provider availability transition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -131,7 +132,7 @@ fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState
     )?;
     let state: u32 = manager.get_property("State")?;
     let wireless_enabled: bool = manager.get_property("WirelessEnabled")?;
-    if state < 50 {
+    if !is_connected_local_or_better(state) {
         return Ok(disconnected_network_status(connection, &manager, wireless_enabled)?);
     }
 
@@ -218,7 +219,7 @@ fn read_wireless_status(
         )?;
         let strength: u8 = ap.get_property("Strength")?;
         return Ok(DockNetworkState::Wireless {
-            signal_percent: strength.min(100),
+            signal_percent: normalize_wireless_strength(strength),
         });
     }
     Ok(DockNetworkState::WirelessDisconnected)
@@ -248,7 +249,7 @@ fn read_ethernet_status(
         let speed_mbps: u32 = wired.get_property("Speed")?;
         // NetworkManager reports negotiated Ethernet speed in Mbit/s.
         // Preserve unknown/unsupported speeds rather than inventing a tier.
-        let speed = match speed_mbps {
+        let speed = ethernet_speed(speed_mbps);\n        return Ok(DockNetworkState::Ethernet { speed });\n    }\n    Ok(DockNetworkState::EthernetDisconnected)\n}\n\nfn ethernet_speed(speed_mbps: u32) -> Option<DockEthernetSpeed> {\n    match speed_mbps {
             10 => Some(DockEthernetSpeed::Mbps10),
             100 => Some(DockEthernetSpeed::Mbps100),
             1000 => Some(DockEthernetSpeed::Mbps1000),
@@ -259,4 +260,80 @@ fn read_ethernet_status(
         return Ok(DockNetworkState::Ethernet { speed });
     }
     Ok(DockNetworkState::EthernetDisconnected)
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_manager_state_requires_connected_local_or_better() {
+        assert!(!is_connected_local_or_better(0));
+        assert!(!is_connected_local_or_better(20));
+        assert!(!is_connected_local_or_better(30));
+        assert!(!is_connected_local_or_better(40));
+        assert!(is_connected_local_or_better(50));
+        assert!(is_connected_local_or_better(60));
+        assert!(is_connected_local_or_better(70));
+    }
+
+    #[test]
+    fn ethernet_speed_maps_only_known_negotiated_rates() {
+        assert_eq!(ethernet_speed(10), Some(DockEthernetSpeed::Mbps10));
+        assert_eq!(ethernet_speed(100), Some(DockEthernetSpeed::Mbps100));
+        assert_eq!(ethernet_speed(1000), Some(DockEthernetSpeed::Mbps1000));
+        assert_eq!(ethernet_speed(2500), Some(DockEthernetSpeed::Gbps2_5));
+        assert_eq!(ethernet_speed(10000), Some(DockEthernetSpeed::Gbps10));
+        assert_eq!(ethernet_speed(0), None);
+        assert_eq!(ethernet_speed(250), None);
+        assert_eq!(ethernet_speed(5000), None);
+    }
+
+    #[test]
+    fn wireless_signal_is_clamped_to_the_protocol_range() {
+        assert_eq!(normalize_wireless_strength(0), 0);
+        assert_eq!(normalize_wireless_strength(1), 1);
+        assert_eq!(normalize_wireless_strength(75), 75);
+        assert_eq!(normalize_wireless_strength(100), 100);
+        assert_eq!(normalize_wireless_strength(255), 100);
+    }
+
+    #[test]
+    fn status_channel_is_bounded_and_never_blocks_on_backpressure() {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let disconnected = DockNetworkState::Disconnected;
+        let unavailable = DockNetworkState::Unavailable;
+
+        assert!(publish_latest(
+            &sender,
+            NetworkStatusEvent::Changed(disconnected)
+        ));
+        assert!(!publish_latest(
+            &sender,
+            NetworkStatusEvent::Changed(unavailable)
+        ));
+        assert_eq!(
+            receiver.try_recv(),
+            Ok(NetworkStatusEvent::Changed(disconnected))
+        );
+        assert!(publish_latest(
+            &sender,
+            NetworkStatusEvent::Changed(unavailable)
+        ));
+        assert_eq!(
+            receiver.try_recv(),
+            Ok(NetworkStatusEvent::Changed(unavailable))
+        );
+    }
+
+    #[test]
+    fn status_channel_reports_a_gone_consumer() {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        drop(receiver);
+        assert!(!publish_latest(
+            &sender,
+            NetworkStatusEvent::Changed(DockNetworkState::Unavailable)
+        ));
+    }
 }
