@@ -809,3 +809,10 @@ This is persistence infrastructure, not yet an authenticated installed-applicati
 
 
 **Sicurezza applicazioni — caricamento ledger RPM a ingresso unico — 14 dicembre 2026:** aggiunta `load_system_rpm_provenance_ledger`, che compone traversal no-follow dalla root e lettura descriptor-relative del ledger in un'unica API. È l'ingresso raccomandato per il futuro catalogo RPM e riduce il rischio che un chiamante salti l'autenticazione della catena di directory. Non verifica ancora firme RPM né transazioni e non scrive il ledger. Patch pubblicate su `main`; la CI del commit precedente era ancora in esecuzione al momento dell'ultimo controllo.
+
+
+### Linux process identity: pidfd pinning
+
+- Implemented pidfd acquisition before procfs identity collection and liveness checks around the stable stat/status/stat snapshot.
+- Added regression tests for current-process resolution, live pidfd checks and PID-zero rejection.
+- Remaining: executable descriptor identity, native RPM ownership/provenance catalog and privileged installer transaction writer. This change alone does not authenticate an installed application.
