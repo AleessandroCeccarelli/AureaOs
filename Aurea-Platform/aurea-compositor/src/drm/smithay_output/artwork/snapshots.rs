@@ -1166,6 +1166,7 @@ pub(super) fn overview_panel_snapshot(
     active_workspace: usize,
     settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
+    secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
     emoji_query: &str,
     emoji_category: &str,
