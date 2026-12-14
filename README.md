@@ -149,6 +149,7 @@ The main documentation files are:
 - [Development procedures](docs/development/README.md) — operational procedures, verification records, known limitations, and current next actions.
 - [Documentazione in italiano](docs/it/README.md) — visione, filosofia, scelte tecnologiche, roadmap e interoperabilità.
 - [Application and Component Catalog](docs/product/APPLICATION-CATALOG.md) — authoritative inventory of first-party apps, tools, desktop components, services, and shared design resources.
+- [Privacy & Security Access Control](docs/architecture/AUREAOS-PRIVACY-SECURITY-ACCESS-CONTROL.md) — unified permission center, modular providers, application/device grants, consent, revocation and enforcement boundaries.
 - [Application API Architecture](docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) — shared system experiences, application contracts, permissions and API compatibility.
 - [Application Developer Guide](docs/development/APP-DEVELOPER-GUIDE.md) — integration rules and the current application API foundation.
 - [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, Rust-native desktop and sole Smithay GLES2/EGL renderer; no software-renderer fallback.
