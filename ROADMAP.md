@@ -760,7 +760,7 @@ Added a bounded, session-local ShellPermissionConsent adapter in Aurea-Shell/aur
 
 ShellRuntime now owns the controller endpoint, drains requests without blocking its event loop, exposes the pending presentation data and accepts a decision only for a matching pending request ID. Shell shutdown drops pending responses so unanswered requests are cancelled rather than carried across sessions. Unit tests cover queue delivery, explicit response delivery, expired response rejection and the Shell runtime handoff.
 
-This is a handoff foundation only. It is not yet instantiated alongside a production PermissionBrokerService, connected to an authenticated application transport, projected into the compositor graphical consent panel, backed by durable grant storage or enforced by the Clipboard service at every operation. The consent adapter must be called from a broker worker, not the graphical event loop, because it waits for the user's response. No build, formatting, test, CI, ISO or hardware validation is claimed by this change.
+The consent handoff foundation is now projected into a dedicated compositor panel with explicit pointer decisions and frame-revision signaling. It is still not instantiated alongside a production PermissionBrokerService, connected to an authenticated application transport, backed by durable grant storage or enforced by the Clipboard service at every operation. The consent adapter must be called from a broker worker, not the graphical event loop, because it waits for the user's response. Cargo, CI, ISO and hardware validation remain pending.
 
 ## Compositor-owned application consent surface — 14 December 2026
 
