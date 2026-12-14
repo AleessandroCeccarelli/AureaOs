@@ -3,10 +3,12 @@
 // AureaOS — strict RPM provenance ledger reader
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Bounded parser and policy validator for the installer's RPM provenance ledger.
+//! Bounded parser and descriptor-authenticated reader for the installer's RPM
+//! provenance ledger.
 //!
-//! This module validates ledger contents only. It does not establish file
-//! ownership, authenticate the ledger's filesystem location or write records.
+//! This module authenticates the fixed directory chain and ledger file
+//! metadata before parsing. It does not write records, query RPM, or verify
+//! package signatures.
 
 use std::{
     collections::BTreeSet,
@@ -171,6 +173,18 @@ pub fn read_rpm_provenance_ledger(
 
     parse_rpm_provenance_ledger(&bytes, policy)
         .map_err(|_| permission_denied("RPM provenance ledger content is invalid"))
+}
+
+/// Opens AureaOS' fixed installer-state directory and reads its RPM
+/// provenance ledger using the descriptor-anchored, no-follow path. This is
+/// the preferred entry point for catalog code: callers cannot accidentally
+/// substitute an arbitrary directory pathname or forget the directory-chain
+/// verification step.
+pub fn load_system_rpm_provenance_ledger(
+    policy: &RpmProvenancePolicy,
+) -> io::Result<RpmProvenanceLedger> {
+    let directory = open_system_rpm_provenance_directory()?;
+    read_rpm_provenance_ledger(&directory, policy)
 }
 
 /// Parses a ledger snapshot and validates every record against the active
