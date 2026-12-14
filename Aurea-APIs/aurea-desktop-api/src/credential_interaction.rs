@@ -178,6 +178,154 @@ pub enum SecretRequestError {
 }
 
 
+
+/// Redacted, render-safe view of an active system credential request.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SecretInputSnapshot {
+    pub request: SecretRequestPresentation,
+    pub entered_bytes: usize,
+}
+
+/// Shared compositor-owned input surface state.
+///
+/// The secret itself stays in a fixed-size, zeroized buffer. Snapshots expose
+/// metadata and length only; the raw contents can leave this controller only
+/// as a validated, one-shot SecretInput response.
+#[derive(Clone, Default)]
+pub struct SecretInputController {
+    inner: std::sync::Arc<std::sync::Mutex<SecretInputState>>,
+}
+
+#[derive(Default)]
+struct SecretInputState {
+    request: Option<SecretRequestPresentation>,
+    buffer: [u8; MAX_SECRET_INPUT_BYTES],
+    len: usize,
+    response: Option<(SecretRequestId, SecretRequestResponse)>,
+}
+
+impl Drop for SecretInputState {
+    fn drop(&mut self) {
+        self.buffer.zeroize();
+        self.len = 0;
+    }
+}
+
+impl SecretInputController {
+    pub fn set_request(&self, request: SecretRequestPresentation) -> Result<(), SecretRequestError> {
+        if !request.validate() {
+            return Err(SecretRequestError::InvalidRequest);
+        }
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.buffer.zeroize();
+        state.len = 0;
+        state.response = None;
+        state.request = Some(request);
+        Ok(())
+    }
+
+    pub fn snapshot(&self) -> Option<SecretInputSnapshot> {
+        let state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        Some(SecretInputSnapshot {
+            request: state.request.clone()?,
+            entered_bytes: state.len,
+        })
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).request.is_some()
+    }
+
+    /// Appends one printable character after enforcing the request's input policy.
+    pub fn push_character(&self, character: char) -> bool {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(request) = state.request.as_ref() else { return false; };
+        let mut encoded = [0_u8; 4];
+        let bytes = character.encode_utf8(&mut encoded).as_bytes();
+        let valid = match request.input_kind {
+            SecretInputKind::NumericCode { .. } => character.is_ascii_digit(),
+            SecretInputKind::BluetoothPin => character.is_ascii_graphic(),
+            SecretInputKind::Password { .. } => !character.is_control() && character != '\0',
+        };
+        let max_bytes = match request.input_kind {
+            SecretInputKind::Password { max_bytes } => max_bytes as usize,
+            SecretInputKind::NumericCode { digits } => digits as usize,
+            SecretInputKind::BluetoothPin => 16,
+        };
+        if !valid || state.len.saturating_add(bytes.len()) > max_bytes
+            || state.len.saturating_add(bytes.len()) > MAX_SECRET_INPUT_BYTES {
+            return false;
+        }
+        let start = state.len;
+        state.buffer[start..start + bytes.len()].copy_from_slice(bytes);
+        state.len += bytes.len();
+        true
+    }
+
+    pub fn backspace(&self) -> bool {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.request.is_none() || state.len == 0 { return false; }
+        let mut start = state.len - 1;
+        while start > 0 && state.buffer[start] & 0b1100_0000 == 0b1000_0000 {
+            start -= 1;
+        }
+        state.buffer[start..state.len].zeroize();
+        state.len = start;
+        true
+    }
+
+    pub fn clear(&self) {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.buffer.zeroize();
+        state.len = 0;
+    }
+
+    /// Validates and queues the one-shot response for the Shell broker consumer.
+    pub fn submit(&self) -> Result<(), SecretRequestError> {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let request = state.request.take().ok_or(SecretRequestError::Unavailable)?;
+        let value = String::from_utf8(state.buffer[..state.len].to_vec())
+            .map_err(|_| SecretRequestError::InvalidRequest)?;
+        state.buffer.zeroize();
+        state.len = 0;
+        let secret = SecretInput::new(value, request.input_kind)
+            .ok_or(SecretRequestError::InvalidRequest)?;
+        state.response = Some((request.id, SecretRequestResponse::Submitted(secret)));
+        Ok(())
+    }
+
+    pub fn cancel(&self) {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(request) = state.request.take() {
+            state.response = Some((request.id, SecretRequestResponse::Cancelled));
+        }
+        state.buffer.zeroize();
+        state.len = 0;
+    }
+
+    pub fn take_response(&self) -> Option<(SecretRequestId, SecretRequestResponse)> {
+        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).response.take()
+    }
+
+    /// Clears the active request and any unconsumed secret on peer removal,
+    /// BlueZ cancellation, timeout or session shutdown.
+    pub fn discard(&self) {
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.request = None;
+        state.response = None;
+        state.buffer.zeroize();
+        state.len = 0;
+    }
+}
+
+impl fmt::Debug for SecretInputController {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SecretInputController")
+            .field("active", &self.is_active())
+            .finish()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
