@@ -427,6 +427,27 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_requests_from_one_connection_respect_its_slot_limit() {
+        let handler = Arc::new(SystemClipboardIpcHandler::new());
+        let mut threads = Vec::new();
+
+        for _ in 0..32 {
+            let handler = Arc::clone(&handler);
+            threads.push(std::thread::spawn(move || {
+                handler.begin_write(900, offer()).is_ok()
+            }));
+        }
+
+        let accepted = threads
+            .into_iter()
+            .map(|worker| worker.join().expect("worker panicked"))
+            .filter(|accepted| *accepted)
+            .count();
+        assert_eq!(accepted, MAX_PENDING_WRITES_PER_CONNECTION);
+        assert_eq!(handler.writes.lock().unwrap().len(), MAX_PENDING_WRITES_PER_CONNECTION);
+    }
+
+    #[test]
     fn one_connection_cannot_monopolize_pending_write_slots() {
         let handler = SystemClipboardIpcHandler::new();
         for _ in 0..MAX_PENDING_WRITES_PER_CONNECTION {
