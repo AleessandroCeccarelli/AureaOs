@@ -190,7 +190,10 @@ mod tests {
                 *byte = state as u8;
             }
             let result = std::panic::catch_unwind(|| decode_header(&header));
-            assert!(result.is_ok(), "header decoder panicked at case {iteration}");
+            assert!(
+                result.is_ok(),
+                "header decoder panicked at case {iteration}"
+            );
             if let Ok(decoded) = result.unwrap() {
                 assert!(decoded.payload_len <= CLIPBOARD_MAX_FRAME_BYTES);
             }

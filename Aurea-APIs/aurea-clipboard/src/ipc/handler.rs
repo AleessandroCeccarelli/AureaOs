@@ -423,7 +423,10 @@ mod tests {
             .filter(|accepted| *accepted)
             .count();
         assert_eq!(accepted, MAX_PENDING_WRITES_GLOBAL);
-        assert_eq!(handler.writes.lock().unwrap().len(), MAX_PENDING_WRITES_GLOBAL);
+        assert_eq!(
+            handler.writes.lock().unwrap().len(),
+            MAX_PENDING_WRITES_GLOBAL
+        );
     }
 
     #[test]
@@ -444,7 +447,10 @@ mod tests {
             .filter(|accepted| *accepted)
             .count();
         assert_eq!(accepted, MAX_PENDING_WRITES_PER_CONNECTION);
-        assert_eq!(handler.writes.lock().unwrap().len(), MAX_PENDING_WRITES_PER_CONNECTION);
+        assert_eq!(
+            handler.writes.lock().unwrap().len(),
+            MAX_PENDING_WRITES_PER_CONNECTION
+        );
     }
 
     #[test]
