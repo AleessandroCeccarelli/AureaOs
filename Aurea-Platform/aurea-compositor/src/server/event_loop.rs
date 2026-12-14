@@ -471,6 +471,7 @@ impl WaylandServer {
                     .map_err(io::Error::other)?;
 
                 super::text_insertion::process_requests(&mut self.state);
+                self.state.compositor.poll_clipboard_selection_events();
                 self.state.compositor.poll_animated_media();
 
                 #[cfg(feature = "drm")]
