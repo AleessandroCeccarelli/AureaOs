@@ -22,6 +22,19 @@ impl RpmFileIdentity {
     pub fn is_valid(&self) -> bool {
         self.inode != 0
     }
+
+    /// Compares RPM's major/minor/inode tuple with a kernel device and inode.
+    /// Linux encodes device numbers in dev_t using the generic kernel layout.
+    pub fn matches_kernel_file(&self, device: u64, inode: u64) -> bool {
+        if !self.is_valid() || inode == 0 {
+            return false;
+        }
+        let major = ((device >> 8) & 0x0fff) | ((device >> 32) & 0xffff_f000);
+        let minor = (device & 0x00ff) | ((device >> 12) & 0xffff_ff00);
+        self.inode == inode
+            && self.device_major as u64 == major
+            && self.device_minor as u64 == minor
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -237,6 +250,20 @@ mod tests {
         let (policy, mut provenance) = fixture();
         provenance.manifest_sha256 = "not-a-digest".into();
         assert!(!policy.accepts(&provenance));
+    }
+
+    #[test]
+    fn rpm_file_identity_matches_linux_device_and_inode() {
+        let identity = RpmFileIdentity {
+            device_major: 8,
+            device_minor: 1,
+            inode: 42,
+        };
+        // Linux dev_t encoding for major 8, minor 1.
+        assert!(identity.matches_kernel_file((8u64 << 8) | 1, 42));
+        assert!(!identity.matches_kernel_file((8u64 << 8) | 1, 43));
+        assert!(!identity.matches_kernel_file((8u64 << 8) | 2, 42));
+        assert!(!identity.matches_kernel_file((8u64 << 8) | 1, 0));
     }
 
     #[test]
