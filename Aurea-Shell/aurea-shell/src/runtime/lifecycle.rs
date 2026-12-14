@@ -93,6 +93,7 @@ impl ShellRuntime {
             );
             self.sync_dock_windows();
             self.publish_dock_system_status();
+            self.refresh_clipboard_history_dock_badge();
             self.poll_text_insertion_results();
         }
 
