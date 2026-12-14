@@ -16,6 +16,7 @@ pub mod application;
 pub mod calendar;
 pub mod clipboard;
 pub mod credentials;
+pub mod credential_interaction;
 pub mod desktop;
 pub mod desktop_interaction;
 pub mod display;
