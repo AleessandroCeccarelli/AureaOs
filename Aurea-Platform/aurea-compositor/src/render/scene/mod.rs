@@ -23,13 +23,14 @@ pub use presentation::OrderedSurfaceBufferSnapshot;
 use super::{cursor, surface_tree};
 use surface_tree::SurfaceTreeSnapshot;
 use aurea_desktop_api::window_style::WindowTransitionFrame;
+use aurea_desktop_api::credential_interaction::SecretInputSnapshot;
 
 use aurea_desktop_api::{
     desktop::{
         DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, DockSystemStatusSnapshot, DockWindowSnapshot, LauncherPresentation,
     },
     desktop_interaction::{
-        BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation, SecretInputSnapshot, SettingsSection,
+        BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation, SettingsSection,
     },
 };
 
