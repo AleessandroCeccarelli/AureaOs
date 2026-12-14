@@ -142,28 +142,6 @@ impl PermissionConsent for ShellPermissionConsent {
 mod tests {
     use super::*;
 
-    fn pending(
-        sender: &SyncSender<PendingPermissionConsent>,
-    ) -> PendingPermissionConsent {
-        let (response, answer) = mpsc::sync_channel(1);
-        sender
-            .try_send(PendingPermissionConsent {
-                presentation: PermissionConsentPresentation {
-                    request_id: 7,
-                    application_id: "it.aurea.testapp".to_owned(),
-                    capability: ApplicationCapability::ClipboardRead,
-                    scope: PermissionScope::Session,
-                    purpose: "Read the current clipboard selection".to_owned(),
-                },
-                response,
-            })
-            .unwrap();
-        let receiver = answer;
-        let _ = receiver;
-        // The controller owns the only public receive path.
-        unreachable!("pending helper is not used")
-    }
-
     #[test]
     fn shell_controller_receives_only_bounded_pending_requests() {
         let (consent, shell) = ShellPermissionConsent::new();
