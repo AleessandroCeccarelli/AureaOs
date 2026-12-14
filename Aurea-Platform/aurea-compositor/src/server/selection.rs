@@ -193,6 +193,7 @@ impl ClipboardWriteSource for WaylandClipboardSource {
             .send(mime_type.as_str().to_owned(), writer.into());
 
         let mut buffer = vec![0_u8; MAX_CLIPBOARD_CHUNK_BYTES];
+        let mut last_progress = Instant::now();
         loop {
             if sink.is_cancelled() {
                 return Err(ClipboardError::TransferClosed);
@@ -200,14 +201,32 @@ impl ClipboardWriteSource for WaylandClipboardSource {
 
             match reader.read(&mut buffer) {
                 Ok(0) => return Ok(()),
-                Ok(read) => sink.send_chunk(buffer[..read].to_vec())?,
+                Ok(read) => {
+                    sink.send_chunk(buffer[..read].to_vec())?;
+                    last_progress = Instant::now();
+                }
                 Err(error)
                     if matches!(
                         error.kind(),
                         std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
                     ) =>
                 {
-                    continue;
+                    // A Wayland source that advertises a MIME type but never
+                    // writes to its receive fd must not pin a provider worker
+                    // indefinitely. Also stop promptly if the source client
+                    // disappears while the fd remains open.
+                    if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+                        return Err(ClipboardError::TransportFailure);
+                    }
+                    let source_alive = self
+                        .shared
+                        .source
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .is_alive();
+                    if !source_alive {
+                        return Err(ClipboardError::TransferClosed);
+                    }
                 }
                 Err(_) => return Err(ClipboardError::TransportFailure),
             }
