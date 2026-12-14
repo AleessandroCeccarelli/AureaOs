@@ -5,7 +5,6 @@
 //
 // Shell runtime composition root. Domain behavior lives in focused submodules.
 
-mod audio;
 mod bluetooth;
 mod clipboard;
 mod interaction;
@@ -80,7 +79,6 @@ pub struct ShellRuntime {
     dock_presentation: DockPresentationController,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
-    audio_monitor: Option<aurea_system_status::AudioServiceMonitor>,
     bluetooth_monitor: Option<aurea_system_status::BluetoothServiceMonitor>,
     bluetooth_inventory_monitor: Option<aurea_system_status::BluetoothInventoryMonitor>,
     bluetooth_commands: Option<aurea_system_status::BluetoothCommandService>,
@@ -185,7 +183,6 @@ impl ShellRuntime {
         controller.publish(DockSystemStatusSnapshot {
             clock_text: status.clock_text().map(str::to_owned),
             audio: DockAudioSnapshot {
-                available: audio.available,
                 muted: audio.muted,
                 volume_percent: audio.volume_percent,
                 output_name: audio.output_name.clone(),
@@ -348,7 +345,6 @@ impl ShellRuntime {
             dock_presentation,
             dock_system_status: None,
             network_monitor: None,
-            audio_monitor: None,
             bluetooth_monitor: None,
             bluetooth_inventory_monitor: None,
             bluetooth_commands: None,
