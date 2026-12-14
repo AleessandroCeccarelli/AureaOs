@@ -470,6 +470,9 @@ impl WaylandServer {
                     .dispatch(dispatch_interval, &mut self.state)
                     .map_err(io::Error::other)?;
 
+                #[cfg(feature = "drm")]
+                self.state.compositor.poll_permission_consent_updates();
+
                 super::text_insertion::process_requests(&mut self.state);
                 self.state.compositor.poll_clipboard_selection_events();
                 self.state.compositor.poll_animated_media();
