@@ -29,7 +29,8 @@ pub use ipc::{
     ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
 };
 pub use linux::{
-    AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
+    AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuthenticatedDbusPermissionGate,
+    AuditEvent, AuditEventCorrelator,
     AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
     AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields,
     AuditRecord, AuditRecordError, AuditRecordKind, AuditRecordParseError, AuditSubjectError,
@@ -38,7 +39,7 @@ pub use linux::{
     LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource, LinuxAuditSourceError,
     LinuxInstalledUnixApplicationResolver, LinuxMountInfoEntry, LinuxProcessApplicationEvidence,
     LinuxProcessIdentityResolver, LogindSessionProviderError, LogindUnixPeerSessionProvider,
-    LinuxSessionBusCallerResolver, SessionBusCredentialProvider,
+    LinuxSessionBusCallerResolver, DbusPermissionGateError, SessionBusCredentialProvider,
     SessionBusCredentialProviderError,
     MAX_AUDIT_DATAGRAM_BYTES, MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS,
     MAX_RECORDS_PER_AUDIT_EVENT, ProcessIdentityError, SystemFlatpakBranchDirectory,
