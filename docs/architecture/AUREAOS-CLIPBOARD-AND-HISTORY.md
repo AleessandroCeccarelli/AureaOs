@@ -4,7 +4,7 @@
 
 ## Status
 
-The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification, policy clamping, bounded capture worker and backend-neutral storage interface are implemented. The generic Aurea Storage adapter is implemented, but no concrete persistent backend has been approved/configured for Clipboard History. The application IPC transport, Shell settings/UI and trusted per-application classification/registration path for third-party Wayland clients are **not yet implemented**. This document distinguishes implemented runtime behavior from remaining integration work.
+The shared session provider, native Wayland `wl_data_device` path, application-facing API, bounded history capture pipeline and generic Aurea Storage adapter are implemented. The compositor mirrors native Wayland offers into the provider and projects authenticated `ApplicationClipboard`-owned offers back into Smithay's data-device selection without echoing native owners. The Unix IPC protocol, bounded server/client transport and `UnixClipboardApplication` adapter are implemented as components, but the production Shell bootstrap is not composed: there is no production installed-application resolver plus PermissionBrokerService wired to the listener, and first-party application startup does not yet inject the authenticated adapter. Clipboard History remains volatile/session-only and disabled by default; no concrete persistent backend or Shell history settings/panel is ready. The Wayland live path and IPC composition still require build, cross-client and hardware verification. This document distinguishes implemented source from verified runtime behavior.
 
 ## Ownership
 
