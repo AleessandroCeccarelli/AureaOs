@@ -128,3 +128,23 @@ Run the focused crate tests on Fedora after pulling the branch, then run the rel
 Additional coverage now verifies: history snapshot panic and history-store insertion failure do not interrupt live copy/paste; partial payload followed by source failure ends in a Failed event rather than successful completion; malformed MIME identifiers are rejected; oversized history candidates are dropped without truncation; text context-menu Cut/Copy/Paste enabled states follow focused-control capabilities; folder-background Paste is enabled only for a capable destination; and the shared Ctrl+X/Ctrl+C/Ctrl+V shortcuts remain canonical.
 
 These tests exercise API contracts and menu models. They do not prove that the rendered menu is connected to the live service. Runtime application-menu integration still requires authenticated IPC and dispatch back to the application that owns the focused control. The compositor must not inspect or infer private client content.
+
+
+## Compositor-owned application selection bridge
+
+The compositor now subscribes to the Clipboard provider's coalesced selection
+notifications and polls them on the Calloop thread. Provider snapshots expose
+the active offer owner: native Wayland-owned selections are left to Smithay,
+while provider/application-owned offers are published with
+`set_data_device_selection`. The Smithay selection user data carries the
+opaque offer ID. When a Wayland client requests that compositor-owned offer,
+`send_selection` resolves the recipient from the seat's current keyboard
+focus, maps it to the registered Clipboard client, and calls the normal
+per-client `read_for` path before relaying bounded chunks on a worker thread.
+
+This is source-level integration only; it has not been compiled or exercised
+on Fedora. The verification sequence above must prove both directions:
+application API to third-party Wayland paste, and native Wayland copy to
+application API reads. Also verify focus changes, permission revocation,
+selection replacement, and clear while a transfer is active. The IPC transport
+for out-of-process Aurea applications remains a separate integration task.
