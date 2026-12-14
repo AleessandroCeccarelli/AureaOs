@@ -166,6 +166,7 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::SnapLayouts => "system:snap-layouts-panel",
                 DesktopPanelKind::SystemSettings => "system:settings-panel",
                 DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
+                DesktopPanelKind::ApplicationPermissionConsent => "system:application-permission-consent-panel",
                 DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
                 DesktopPanelKind::ClipboardHistory => "system:clipboard-history-panel",
                 DesktopPanelKind::ClipboardHistoryClearConfirmation => {
