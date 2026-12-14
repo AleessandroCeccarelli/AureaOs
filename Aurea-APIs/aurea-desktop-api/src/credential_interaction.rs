@@ -299,7 +299,6 @@ impl SecretInputController {
             return Err(SecretRequestError::InvalidRequest);
         };
         let request_id = request.id.clone();
-        state.request = None;
         state.buffer.zeroize();
         state.len = 0;
         state.response = Some((request_id, SecretRequestResponse::Submitted(secret)));
@@ -308,15 +307,24 @@ impl SecretInputController {
 
     pub fn cancel(&self) {
         let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(request) = state.request.take() {
-            state.response = Some((request.id, SecretRequestResponse::Cancelled));
+        if let Some(request) = state.request.as_ref() {
+            if state.response.is_none() {
+                state.response = Some((request.id.clone(), SecretRequestResponse::Cancelled));
+            }
         }
         state.buffer.zeroize();
         state.len = 0;
     }
 
     pub fn take_response(&self) -> Option<(SecretRequestId, SecretRequestResponse)> {
-        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).response.take()
+        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let response = state.response.take();
+        if response.is_some() {
+            state.request = None;
+            state.buffer.zeroize();
+            state.len = 0;
+        }
+        response
     }
 
     /// Clears the active request and any unconsumed secret on peer removal,
