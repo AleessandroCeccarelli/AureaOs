@@ -512,7 +512,7 @@ pub enum BluetoothServiceAccess {
 }
 
 /// User intent emitted by native Bluetooth Settings controls.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum BluetoothSettingsAction {
     SetAdapterPowered {
         adapter_id: String,
