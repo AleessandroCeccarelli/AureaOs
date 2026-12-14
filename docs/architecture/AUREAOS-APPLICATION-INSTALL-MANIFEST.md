@@ -145,3 +145,23 @@ ledger atomically after a completed, verified transaction. The runtime catalog
 must open it without following symlinks, validate the descriptor and trusted
 directory chain, and fail closed on any mismatch. No application may be
 authenticated from this parser's output alone.
+
+
+## 10. Descriptor-safe RPM provenance ledger reader
+
+The security crate now exposes `read_rpm_provenance_ledger`. It accepts an
+already-open descriptor for the trusted installer-state directory and opens
+only the fixed `rpm-provenance.json` leaf with `openat(O_NOFOLLOW)`. It
+rejects non-root-owned or group/world-writable directories, symlink or
+non-regular leaves, writable or multiply-linked files, empty/oversized
+content, and metadata changes during the bounded descriptor read. The
+before/after snapshot compares device, inode, ownership, mode, link count,
+size, and second plus nanosecond modification/change timestamps. Parsed
+content still passes through the strict versioned ledger parser and active
+signer/origin policy.
+
+This closes the leaf-file access primitive only. The caller must still obtain
+the directory descriptor through trusted no-follow traversal from a fixed
+root-owned path, and the installer still needs an atomic privileged writer
+and transaction integration. It does not authenticate RPM ownership or
+signature verification, and it does not complete the native RPM catalog.
