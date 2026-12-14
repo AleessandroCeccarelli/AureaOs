@@ -85,7 +85,7 @@ impl SystemClipboardIpcHandler {
         transfer_id: u64,
         mime_type: ClipboardMimeType,
         bytes: Vec<u8>,
-    ) -> Result<Vec<u8>, ClipboardIpcHandlerError> {
+    ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardIpcHandlerError::Rejected);
         }
@@ -126,7 +126,7 @@ impl SystemClipboardIpcHandler {
         connection_id: u64,
         transfer_id: u64,
         clipboard: &dyn ApplicationClipboard,
-    ) -> Result<Vec<u8>, ClipboardIpcHandlerError> {
+    ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
         let pending = self.writes.lock()
             .map_err(|_| ClipboardIpcHandlerError::Failed)?
             .remove(&(connection_id, transfer_id))
@@ -152,7 +152,7 @@ impl SystemClipboardIpcHandler {
 
     fn current(
         clipboard: &dyn ApplicationClipboard,
-    ) -> Result<Vec<u8>, ClipboardIpcHandlerError> {
+    ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
         let offer = clipboard.current().map_err(map_clipboard_error)?;
         let mut output = Vec::new();
         match offer {
@@ -177,7 +177,7 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
         connection_id: u64,
         clipboard: &dyn ApplicationClipboard,
         request: ClipboardIpcRequest,
-    ) -> Result<Vec<u8>, ClipboardIpcHandlerError> {
+    ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
         match request {
             ClipboardIpcRequest::Current => Self::current(clipboard),
             ClipboardIpcRequest::BeginWrite { offer } => self.begin_write(connection_id, offer),
@@ -191,7 +191,7 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
                 self.writes.lock().map_err(|_| ClipboardIpcHandlerError::Failed)?
                     .remove(&(connection_id, transfer_id))
                     .ok_or(ClipboardIpcHandlerError::Rejected)?;
-                Ok(Vec::new())
+                Ok(ClipboardIpcResponse::Payload(Vec::new()))
             }
             ClipboardIpcRequest::ClearHistory => {
                 clipboard.clear_history().map_err(map_clipboard_error)?;
@@ -222,7 +222,7 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
                         return Err(ClipboardIpcHandlerError::Failed);
                     }
                 }
-                Ok(output)
+                Ok(ClipboardIpcResponse::Payload(output))
             }
             ClipboardIpcRequest::ReadCurrent { mime_type } => {
                 let stream = clipboard.read_current(&mime_type).map_err(map_clipboard_error)?;
