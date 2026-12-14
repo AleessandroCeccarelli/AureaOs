@@ -405,6 +405,44 @@ mod tests {
     }
 
     #[test]
+    fn concurrent_connections_cannot_exceed_global_pending_write_limit() {
+        let handler = Arc::new(SystemClipboardIpcHandler::new());
+        let workers = 64_u64;
+        let mut threads = Vec::new();
+
+        for connection in 1..=workers {
+            let handler = Arc::clone(&handler);
+            threads.push(std::thread::spawn(move || {
+                handler.begin_write(connection, offer()).is_ok()
+            }));
+        }
+
+        let accepted = threads
+            .into_iter()
+            .filter(|worker| worker.join().expect("worker panicked"))
+            .count();
+        assert_eq!(accepted, MAX_PENDING_WRITES_GLOBAL);
+        assert_eq!(handler.writes.lock().unwrap().len(), MAX_PENDING_WRITES_GLOBAL);
+    }
+
+    #[test]
+    fn one_connection_cannot_monopolize_pending_write_slots() {
+        let handler = SystemClipboardIpcHandler::new();
+        for _ in 0..MAX_PENDING_WRITES_PER_CONNECTION {
+            handler.begin_write(77, offer()).unwrap();
+        }
+
+        assert!(matches!(
+            handler.begin_write(77, offer()),
+            Err(ClipboardIpcHandlerError::Unavailable)
+        ));
+        assert_eq!(
+            handler.writes.lock().unwrap().len(),
+            MAX_PENDING_WRITES_PER_CONNECTION
+        );
+    }
+
+    #[test]
     fn pending_write_memory_is_bounded_per_connection_and_globally() {
         assert!(MAX_PENDING_WRITE_BYTES_PER_CONNECTION <= MAX_PENDING_WRITE_BYTES_GLOBAL);
         assert!(MAX_PENDING_WRITE_BYTES_GLOBAL < MAX_CLIPBOARD_TRANSFER_BYTES);
