@@ -14,7 +14,8 @@ use std::time::{Duration, Instant};
 
 use aurea_desktop_api::{
     application::{
-        ApplicationCapability, AuthenticatedApplication, PermissionBroker,
+        ApplicationCapability, AuthenticatedApplication, AuthenticatedUnixCallerResolver,
+        PermissionBroker, UnixPeerCredentials,
     },
     clipboard::{
         ApplicationClipboard, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
@@ -175,6 +176,26 @@ impl AuthorizedApplicationClipboard {
             client,
             authorizer,
         }
+    }
+
+    /// Creates an application facade from credentials obtained by a trusted
+    /// Unix-domain transport from the accepted socket's SO_PEERCRED record.
+    ///
+    /// The caller must never populate `peer` from request bytes. The resolver
+    /// binds PID/UID/GID and process start time to one active session and one
+    /// installed application; every Clipboard operation then rechecks the
+    /// authoritative permission broker.
+    pub fn register_authenticated_unix_peer(
+        service: Arc<ClipboardService>,
+        resolver: &AuthenticatedUnixCallerResolver,
+        peer: UnixPeerCredentials,
+        permissions: Arc<dyn PermissionBroker>,
+    ) -> Result<Self, ClipboardError> {
+        let caller = resolver
+            .resolve(peer)
+            .map_err(|_| ClipboardError::PermissionDenied)?;
+        let authorizer = Arc::new(BrokerClipboardAuthorizer::new(permissions, caller));
+        Self::register(service, authorizer)
     }
 
     fn authorize(&self, capability: ApplicationCapability) -> Result<(), ClipboardError> {
