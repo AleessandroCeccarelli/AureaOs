@@ -94,9 +94,25 @@ pub struct DockPresentation {
     pub border_rgb: [u8; 3],
     pub text_rgb: [u8; 3],
     pub corner_radius: f32,
+    /// Number of retained clipboard entries; zero means no Dock affordance.
+    pub clipboard_history_count: u16,
 }
 
 impl DockPresentation {
+    /// Badge geometry attached to the existing Dock system area when history exists.
+    pub fn clipboard_history_badge_rect(self) -> Option<DockPresentationRect> {
+        if !self.visible || self.clipboard_history_count == 0 {
+            return None;
+        }
+        let clock = self.system_control_icon_rect(DockSystemControl::Clock);
+        Some(DockPresentationRect {
+            x: clock.x + clock.width - 4.0,
+            y: clock.y - 7.0,
+            width: 22.0,
+            height: 18.0,
+        })
+    }
+
     /// Canonical hit target for the first pinned application, Aurea Terminal.
     ///
     /// The shell renderer and compositor input path both consume this geometry;
@@ -303,6 +319,10 @@ mod tests {
         assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 26.0) / 2.0);
         assert!(dock.surface.contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0)));
         assert!(dock.is_valid((1920.0, 1080.0)));
+        assert_eq!(dock.clipboard_history_badge_rect(), None);
+        dock.clipboard_history_count = 4;
+        let badge = dock.clipboard_history_badge_rect().unwrap();
+        assert!(dock.surface.contains((badge.x + badge.width / 2.0, badge.y + badge.height / 2.0)));
     }
 
     #[test]
@@ -449,6 +469,7 @@ impl DockPresentationStyle {
             border_rgb: self.border_rgb,
             text_rgb: self.text_rgb,
             corner_radius: self.corner_radius.min(self.surface_height.min(width) / 2.0),
+            clipboard_history_count: 0,
         };
 
         surface.is_valid(output_size).then_some(surface)
