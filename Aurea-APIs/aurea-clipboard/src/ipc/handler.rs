@@ -365,6 +365,23 @@ mod tests {
     }
 
     #[test]
+    fn history_snapshot_shares_immutable_staged_representations() {
+        let representations = Arc::new(HashMap::from([(
+            ClipboardMimeType::new("text/plain").unwrap(),
+            vec![b'x'; 1024],
+        )]));
+        let source = BufferedClipboardSource {
+            representations: Arc::clone(&representations),
+        };
+
+        let snapshot = source.history_snapshot().expect("general content is snapshotable");
+
+        assert_eq!(Arc::strong_count(&representations), 3);
+        drop(snapshot);
+        assert_eq!(Arc::strong_count(&representations), 2);
+    }
+
+    #[test]
     fn pending_write_is_bound_to_its_authenticated_connection() {
         let handler = SystemClipboardIpcHandler::new();
         let transfer_id = begin(&handler, 10);
