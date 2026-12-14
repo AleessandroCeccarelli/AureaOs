@@ -232,6 +232,64 @@ impl AureaCompositor {
             // Continue normal routing so the outside click still reaches its target.
         }
 
+        // Clipboard history is a lightweight compositor-owned panel.
+        // Its header close affordance and outside-click dismissal both close
+        // the panel; clicking the Dock badge toggles it independently.
+        if state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+            && matches!(
+                self.desktop_interactions.active_panel(),
+                Some(
+                    aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory
+                        | aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation
+                )
+            )
+        {
+            let location = pointer.current_location();
+            let panel_hit = self
+                .output_manager
+                .registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.58).clamp(1.0, 720.0);
+                    let panel_height =
+                        (panel_width * 54.0 / 58.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let x = (location.x - origin.x as f64) as f32;
+                    let y = (location.y - origin.y as f64) as f32;
+                    if !(x >= left && x < left + panel_width && y >= top && y < top + panel_height) {
+                        return None;
+                    }
+                    let artwork_x = (x - left) / panel_width * 256.0;
+                    let artwork_y = (y - top) / panel_height * 160.0;
+                    Some((216.0..238.0).contains(&artwork_x)
+                        && (22.0..42.0).contains(&artwork_y))
+                });
+            if button == BTN_LEFT && panel_hit == Some(true) {
+                let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
+            } else if panel_hit.is_none() {
+                let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
+                // Outside click is intentionally allowed to continue to its
+                // underlying target, matching other non-modal shell panels.
+            } else {
+                // The panel surface owns clicks even where no control exists.
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.request_all_output_frames();
+                return;
+            }
+            if panel_hit == Some(true) {
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                self.request_all_output_frames();
+                return;
+            }
+            self.request_all_output_frames();
+        }
+
         // Snap Assist owns primary/secondary pointer input while its offer
         // is visible. A zone click changes destination; a window click commits.
         if state == ButtonState::Pressed
