@@ -455,6 +455,7 @@ pub enum SettingsSection {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BluetoothSettingsAction {
     SetAdapterPowered { adapter_id: String, powered: bool },
+    SetAdapterDiscoverable { adapter_id: String, discoverable: bool },
     StartDiscovery { adapter_id: String },
     StopDiscovery { adapter_id: String },
     PairDevice { device_id: String },
