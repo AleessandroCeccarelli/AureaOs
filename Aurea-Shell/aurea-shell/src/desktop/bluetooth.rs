@@ -25,6 +25,8 @@ pub struct BluetoothDeviceState {
     pub paired: bool,
     pub connected: bool,
     pub trusted: bool,
+    /// Last battery percentage reported by the provider, if the peer exposes it.
+    pub battery_percentage: Option<u8>,
     pub service_uuids: Vec<String>,
 }
 
