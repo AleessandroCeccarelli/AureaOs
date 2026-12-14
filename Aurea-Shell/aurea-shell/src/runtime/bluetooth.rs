@@ -256,7 +256,28 @@ impl ShellRuntime {
             connected: device.connected, trusted: device.trusted,
         }).collect();
 
+        // Keep the Agent1 broker and the visible Settings model in sync. If a
+        // peer vanished between two BlueZ snapshots, cancel its outstanding
+        // authorization request immediately instead of leaving Agent1 blocked
+        // until its timeout.
+        let previous_prompts = self.desktop.bluetooth.pending_pairing_prompts().to_vec();
         self.desktop.bluetooth.replace(adapters, devices);
+
+        let stale_device_ids: std::collections::BTreeSet<String> = previous_prompts
+            .iter()
+            .filter(|prompt| {
+                !self.desktop.bluetooth.devices().iter()
+                    .any(|device| device.id == prompt.device_id)
+            })
+            .map(|prompt| prompt.device_id.clone())
+            .collect();
+
+        if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
+            for device_id in stale_device_ids {
+                broker.cancel_device(&device_id);
+            }
+        }
+
         self.sync_bluetooth_dock_status();
     }
 
