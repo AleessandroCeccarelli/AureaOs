@@ -12,7 +12,7 @@ use std::{
     fs,
     io::{self, Read, Write},
     os::unix::{
-        fs::MetadataExt,
+        fs::{FileTypeExt, MetadataExt},
         net::{UnixListener, UnixStream},
         prelude::PermissionsExt,
     },
@@ -89,6 +89,8 @@ pub struct ClipboardIpcServer {
     handler: Arc<dyn ClipboardIpcRequestHandler>,
     active_connections: Arc<AtomicUsize>,
     next_connection_id: AtomicU64,
+    socket_device: u64,
+    socket_inode: u64,
 }
 
 impl ClipboardIpcServer {
@@ -132,6 +134,17 @@ impl ClipboardIpcServer {
             let _ = fs::remove_file(path);
             return Err(error);
         }
+        let socket_metadata = fs::symlink_metadata(path)?;
+        if !socket_metadata.file_type().is_socket() {
+            drop(listener);
+            let _ = fs::remove_file(path);
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Clipboard listener path is not a Unix socket",
+            ));
+        }
+        let socket_device = socket_metadata.dev();
+        let socket_inode = socket_metadata.ino();
         listener.set_nonblocking(true)?;
 
         Ok(Self {
@@ -143,6 +156,8 @@ impl ClipboardIpcServer {
             handler,
             active_connections: Arc::new(AtomicUsize::new(0)),
             next_connection_id: AtomicU64::new(1),
+            socket_device,
+            socket_inode,
         })
     }
 

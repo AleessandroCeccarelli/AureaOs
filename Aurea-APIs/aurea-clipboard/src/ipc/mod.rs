@@ -15,6 +15,7 @@ mod client;
 mod handler;
 mod payload;
 mod protocol;
+mod runtime;
 mod server;
 
 pub use protocol::{
@@ -24,6 +25,8 @@ pub use protocol::{
 };
 
 pub use payload::{ClipboardIpcRequest, ClipboardPayloadError, decode_request};
+
+pub use runtime::ClipboardIpcRuntime;
 
 pub use server::{
     ClipboardIpcHandlerError, ClipboardIpcRequestHandler, ClipboardIpcResponse, ClipboardIpcServer,
