@@ -152,6 +152,35 @@ The macOS-inspired System Settings visual surface is a separate future UI task. 
 - The panel must surface a persistence error rather than showing a selection as saved when the Shell rejected the request.
 
 
+### Privacy & Security interaction model — macOS reference
+
+The Privacy & Security experience follows the information architecture and interaction pattern demonstrated by the supplied macOS screenshots. This is the functional and navigational reference; all artwork, typography, colors, surfaces, spacing and effects remain native AureaOS.
+
+The experience has three levels inside the same System Settings window:
+
+1. **Privacy & Security overview.** Show an introductory card, followed by grouped category rows. Each row has a Human Interfaces symbol, localized title, concise access summary/count and a disclosure affordance. Examples include Location Services, App Tracking / data sharing, Calendars, Contacts, Files & Folders, Camera, Microphone, Screen & System Audio, Bluetooth Services, Clipboard, Notifications and AI & Context. The overview summarizes actual provider data; it must not fabricate counts.
+2. **Resource page.** Selecting a category opens its own page. Sensitive resources such as Location, Camera and Microphone begin with a master system switch, followed by explanatory text and resource-specific options. A master switch disables that resource system-wide; it does not erase individual app decisions.
+3. **Per-application access list.** Below the resource controls, list only installed applications that have declared or requested that capability. Each row uses the app's Human Interfaces icon and display name, with an individual switch or disclosure row according to the permission model. The switch reflects the effective grant and changes it through the central broker; it is never a decorative local UI state. Show usage context such as "While using" or "In use" only when the provider can reliably report it. An application that has never requested access may be omitted or shown in a separate clearly labelled section, but must not be presented as already authorized.
+
+For **Location Services**, the page must provide:
+- A system-wide Location Services switch.
+- A separate Location Alerts / location-related notifications destination when a provider exists.
+- A concise explanation of the location sources used by AureaOS, but only those actually implemented and available (for example GNSS/GPS, Wi-Fi positioning or Bluetooth positioning must not be claimed without a working provider).
+- A separate location-sharing destination only when an actual sharing service exists.
+- The per-app list with each app's effective authorization, access scope and usage indicator where available.
+
+For **Camera** and **Microphone**, use the same structure: a master resource switch and per-app toggles. Do not copy Location-only options into unrelated resource pages. An app may have access to one resource and be denied another; permissions are independent.
+
+For **Files & Folders**, **Contacts**, **Calendars**, **Clipboard** and other scoped resources, use disclosure rows when the permission needs a more detailed scope selector rather than forcing every resource into a binary switch. For example, file access should show the selected folders or portal grants; clipboard read, write and history are distinct capabilities.
+
+The central overview's counts and summaries must be computed from the policy/provider snapshots: for example, number of apps with access, apps allowed only while in use, or apps currently using a resource. Do not display fabricated activity history or access counts. If usage telemetry is not yet available, omit the indicator instead of guessing.
+
+All changes go through the shared access-control broker and the owning provider. Master switches, per-app decisions, temporary grants, usage indicators and revocation must be reflected in the next authoritative snapshot. Revoking a grant must also stop an active capture/session when relevant. Provider absence, unknown app identity or storage failure must fail closed for sensitive capabilities.
+
+### Privacy & Security visual language
+
+Use the supplied screenshots as the hierarchy reference: calm page background, a clear centered page title, large grouped rounded cards, generous vertical spacing, subtle separators, concise secondary text and recognizable category/app symbols. Recreate this with AureaOS semantic tokens, Human Interfaces assets and typography—not iOS status bars, iOS navigation chrome, copied app artwork or hard-coded iOS green switches. Use AureaOS accent and semantic state colors consistently in Light and Dark themes. Keep the content scrollable and preserve comfortable touch targets as well as pointer and keyboard access.
+
 ### Bluetooth & Devices interaction model
 
 The Bluetooth category uses a macOS-inspired sequence inside the AureaOS Settings shell: a master Bluetooth power control; a distinct visibility control (Visible / Hidden); an explicit nearby-device search action; then separate Known and paired devices and Nearby devices sections. Power, discoverability and scanning remain independent controls. Paired device rows expose connection, trust and Forget actions without conflating those states.
