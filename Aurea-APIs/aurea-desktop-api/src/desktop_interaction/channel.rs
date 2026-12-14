@@ -1,0 +1,437 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Compositor-to-Shell interaction channel and shared projections.
+
+use super::*;
+use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
+
+#[derive(Clone)]
+pub struct DesktopInteractionSender {
+    sender: Sender<DesktopInteraction>,
+    selection: DesktopSelectionController,
+    context_menu_open: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    context_menu_position: std::sync::Arc<std::sync::RwLock<Option<DesktopPosition>>>,
+    active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
+    settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
+    power_confirmation: PowerConfirmationController,
+    locale_preference: LocalePreferenceController,
+    active_locale: ActiveLocaleController,
+    emoji_picker_search: EmojiPickerSearchController,
+    emoji_picker_recents: EmojiPickerRecentsController,
+    input_method_availability: InputMethodAvailabilityController,
+    bluetooth_settings: BluetoothSettingsController,
+    secret_input: crate::credential_interaction::SecretInputController,
+}
+
+impl DesktopInteractionSender {
+    /// Returns the shared secure credential-input controller.
+    pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
+        self.secret_input.clone()
+    }
+
+    /// Returns the shared Bluetooth Settings snapshot controller.
+    pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
+        self.bluetooth_settings.clone()
+    }
+
+    /// Returns the shared input-method availability projection for compositor reads.
+    pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
+        self.input_method_availability.clone()
+    }
+
+    /// Requests an interface language change using its canonical BCP 47 tag.
+    ///
+    /// The Shell validates and persists the tag. This is the integration point
+    /// used by the future System Settings language picker.
+    pub fn set_locale(
+        &self,
+        language_tag: impl Into<String>,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        let language_tag = language_tag.into();
+        self.locale_preference.mark_pending(language_tag.clone());
+        let result = self.send(DesktopInteraction::SetLocale {
+            language_tag: language_tag.clone(),
+        });
+        if result.is_err() {
+            self.locale_preference.complete(
+                language_tag,
+                Err("The AureaOS Shell is not available".to_owned()),
+            );
+        }
+        result
+    }
+
+    /// Returns the latest language preference request status.
+    pub fn locale_preference_status(&self) -> LocalePreferenceStatus {
+        self.locale_preference.snapshot()
+    }
+
+    /// Returns the shared active interface locale projection.
+    pub fn active_locale_controller(&self) -> ActiveLocaleController {
+        self.active_locale.clone()
+    }
+
+    /// Mirrors the Shell's authoritative selected category into compositor frames.
+    pub fn set_settings_section(&self, section: SettingsSection) {
+        *self
+            .settings_section
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = section;
+    }
+
+    /// Returns the shared locale preference status controller.
+    pub fn locale_preference_controller(&self) -> LocalePreferenceController {
+        self.locale_preference.clone()
+    }
+
+    /// Returns the shared desktop selection projection.
+    pub fn selection_controller(&self) -> DesktopSelectionController {
+        self.selection.clone()
+    }
+
+    /// Returns the currently selected Settings section for compositor rendering.
+    pub fn settings_section(&self) -> SettingsSection {
+        *self
+            .settings_section
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Opens the unified System Settings surface at a requested section.
+    pub fn open_settings_section(
+        &self,
+        section: SettingsSection,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        self.send(DesktopInteraction::OpenSettingsSection { section })
+    }
+
+    /// Returns whether the desktop context menu is currently requested.
+    pub fn context_menu_is_open(&self) -> bool {
+        self.context_menu_open
+            .load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Returns the shared power-confirmation projection.
+    pub fn power_confirmation_controller(&self) -> PowerConfirmationController {
+        self.power_confirmation.clone()
+    }
+
+    /// Returns the latest power-confirmation snapshot.
+    pub fn power_confirmation(&self) -> Option<PowerConfirmationPresentation> {
+        self.power_confirmation.snapshot()
+    }
+
+    /// Returns the shared Emoji Picker search controller.
+    pub fn emoji_picker_search_controller(&self) -> EmojiPickerSearchController {
+        self.emoji_picker_search.clone()
+    }
+
+    /// Returns the shared recent-emoji projection.
+    pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
+        self.emoji_picker_recents.clone()
+    }
+
+    /// Returns the active panel kind as an owned frame-safe snapshot.
+    pub fn active_panel(&self) -> Option<DesktopPanelKind> {
+        *self
+            .active_panel
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Returns the global logical anchor of the currently open desktop menu.
+    pub fn context_menu_position(&self) -> Option<DesktopPosition> {
+        *self
+            .context_menu_position
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Sends one completed desktop interaction.
+    pub fn send(
+        &self,
+        interaction: DesktopInteraction,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        let selection = match &interaction {
+            DesktopInteraction::DesktopItemSelected { id } => Some(Some(id.clone())),
+            DesktopInteraction::DesktopSelectionCleared => Some(None),
+            _ => None,
+        };
+        let result = self.sender.send(interaction.clone());
+        if result.is_ok() {
+            match interaction {
+                DesktopInteraction::ShowOverview => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::Overview);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::ShowAppExpose => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::AppExpose);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::OpenSystemSettings => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::SystemSettings);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::OpenSettingsSection { section } => {
+                    *self
+                        .settings_section
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = section;
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::SystemSettings);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::PowerActionRequested { .. } => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::PowerConfirmation);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::CancelPowerRequest => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::ToggleEmojiPicker => {
+                    let mut panel = self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    *panel = if *panel == Some(DesktopPanelKind::EmojiPicker) {
+                        None
+                    } else {
+                        Some(DesktopPanelKind::EmojiPicker)
+                    };
+                    self.emoji_picker_search.clear();
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::CommitInputText { .. } => {
+                    self.emoji_picker_search.reset_selection();
+                }
+                DesktopInteraction::ShowSnapLayouts => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::SnapLayouts);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::ShowContextMenu { position } => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::ContextMenu);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(position);
+                    self.context_menu_open
+                        .store(true, std::sync::atomic::Ordering::Release);
+                }
+                DesktopInteraction::DismissActivePanel
+                | DesktopInteraction::DismissContextMenu
+                | DesktopInteraction::ContextMenuCommandSelected { .. } => {
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                }
+                _ => {}
+            }
+        }
+        if result.is_ok()
+            && let Some(selection) = selection
+        {
+            self.selection.set_selected_item(selection);
+        }
+        result
+    }
+}
+
+/// Receives semantic interactions on the shell thread.
+pub struct DesktopInteractionReceiver {
+    receiver: Receiver<DesktopInteraction>,
+    selection: DesktopSelectionController,
+    power_confirmation: PowerConfirmationController,
+    locale_preference: LocalePreferenceController,
+    active_locale: ActiveLocaleController,
+    settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
+    active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
+    emoji_picker_recents: EmojiPickerRecentsController,
+    input_method_availability: InputMethodAvailabilityController,
+    bluetooth_settings: BluetoothSettingsController,
+    secret_input: crate::credential_interaction::SecretInputController,
+}
+
+impl DesktopInteractionReceiver {
+    /// Returns the Shell endpoint for the transient secure credential surface.
+    pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
+        self.secret_input.clone()
+    }
+
+    /// Returns the Shell-owned Bluetooth Settings publication endpoint.
+    pub fn bluetooth_settings_controller(&self) -> BluetoothSettingsController {
+        self.bluetooth_settings.clone()
+    }
+
+    /// Returns the shared active interface locale projection.
+    pub fn active_locale_controller(&self) -> ActiveLocaleController {
+        self.active_locale.clone()
+    }
+
+    /// Returns the shared locale preference status controller.
+    pub fn locale_preference_controller(&self) -> LocalePreferenceController {
+        self.locale_preference.clone()
+    }
+
+    /// Returns the shared desktop selection projection.
+    pub fn selection_controller(&self) -> DesktopSelectionController {
+        self.selection.clone()
+    }
+
+    /// Returns the shared Shell-to-compositor power projection.
+    pub fn power_confirmation_controller(&self) -> PowerConfirmationController {
+        self.power_confirmation.clone()
+    }
+
+    /// Returns the shared recent-emoji projection for Shell publication.
+    pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
+        self.emoji_picker_recents.clone()
+    }
+
+    /// Returns the shared input-method availability projection for Shell publication.
+    pub fn input_method_availability_controller(&self) -> InputMethodAvailabilityController {
+        self.input_method_availability.clone()
+    }
+
+    /// Publishes the Shell's authoritative transient panel to compositor frames.
+    pub fn set_active_panel(&self, panel: Option<DesktopPanelKind>) {
+        *self
+            .active_panel
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = panel;
+    }
+
+    /// Receives the next interaction without blocking.
+    pub fn try_recv(&self) -> Result<DesktopInteraction, TryRecvError> {
+        self.receiver.try_recv()
+    }
+}
+
+/// Creates the compositor-to-shell interaction channel.
+pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopInteractionReceiver) {
+    let (sender, receiver) = mpsc::channel();
+    let selection = DesktopSelectionController::default();
+    let context_menu_open = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let context_menu_position = std::sync::Arc::new(std::sync::RwLock::new(None));
+    let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
+    let settings_section = std::sync::Arc::new(std::sync::RwLock::new(SettingsSection::General));
+    let power_confirmation = PowerConfirmationController::default();
+    let locale_preference = LocalePreferenceController::default();
+    let active_locale = ActiveLocaleController::default();
+    let emoji_picker_search = EmojiPickerSearchController::default();
+    let emoji_picker_recents = EmojiPickerRecentsController::default();
+    let input_method_availability = InputMethodAvailabilityController::default();
+    let bluetooth_settings = BluetoothSettingsController::default();
+    let secret_input = crate::credential_interaction::SecretInputController::default();
+    (
+        DesktopInteractionSender {
+            sender,
+            selection: selection.clone(),
+            context_menu_open: context_menu_open.clone(),
+            context_menu_position: context_menu_position.clone(),
+            active_panel: active_panel.clone(),
+            settings_section: settings_section.clone(),
+            power_confirmation: power_confirmation.clone(),
+            locale_preference: locale_preference.clone(),
+            active_locale: active_locale.clone(),
+            emoji_picker_search,
+            emoji_picker_recents: emoji_picker_recents.clone(),
+            input_method_availability: input_method_availability.clone(),
+            bluetooth_settings: bluetooth_settings.clone(),
+            secret_input: secret_input.clone(),
+        },
+        DesktopInteractionReceiver {
+            receiver,
+            selection,
+            power_confirmation,
+            locale_preference,
+            active_locale,
+            settings_section,
+            active_panel: active_panel.clone(),
+            emoji_picker_recents,
+            input_method_availability,
+            bluetooth_settings,
+            secret_input,
+        },
+    )
+}
