@@ -6,6 +6,7 @@
 //! Read-only adapters over Linux kernel interfaces.
 
 mod application_manifest;
+mod application_registry;
 mod audit;
 mod dbus_permission_gate;
 mod flatpak_deployment;
@@ -20,6 +21,11 @@ mod rpm_provenance_ledger;
 mod session_bus_caller;
 mod session_bus_credentials;
 mod systemd_scope;
+
+pub use application_registry::{
+    ApplicationRegistryError, ApplicationRegistryRecord, ApplicationRegistryStore,
+    RegistryExecutable, RegistryPackageBackend,
+};
 
 pub use application_manifest::{
     ApplicationExecutable, ApplicationInstallManifestError, ParsedApplicationInstallManifest,
