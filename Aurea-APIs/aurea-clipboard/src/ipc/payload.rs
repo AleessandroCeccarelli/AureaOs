@@ -27,6 +27,7 @@ pub enum ClipboardIpcRequest {
     },
     WriteChunk {
         transfer_id: u64,
+        mime_type: ClipboardMimeType,
         bytes: Vec<u8>,
     },
     FinishWrite {
@@ -91,11 +92,12 @@ impl ClipboardIpcRequest {
                     return Err(ClipboardPayloadError::PayloadTooLarge);
                 }
             }
-            Self::WriteChunk { transfer_id, bytes } => {
+            Self::WriteChunk { transfer_id, mime_type, bytes } => {
                 if *transfer_id == 0 || bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
                     return Err(ClipboardPayloadError::PayloadTooLarge);
                 }
                 output.extend_from_slice(&transfer_id.to_be_bytes());
+                put_string(&mut output, mime_type.as_str())?;
                 output.extend_from_slice(bytes);
             }
             Self::FinishWrite { transfer_id } | Self::CancelTransfer { transfer_id } => {
@@ -164,12 +166,13 @@ pub fn decode_request(
         }
         ClipboardOperation::WriteChunk => {
             let transfer_id = cursor.read_nonzero_u64()?;
+            let mime_type = cursor.read_mime_type()?;
             let bytes = cursor.remaining().to_vec();
             if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
                 return Err(ClipboardPayloadError::PayloadTooLarge);
             }
             cursor.consume_remaining();
-            ClipboardIpcRequest::WriteChunk { transfer_id, bytes }
+            ClipboardIpcRequest::WriteChunk { transfer_id, mime_type, bytes }
         }
         ClipboardOperation::FinishWrite => ClipboardIpcRequest::FinishWrite {
             transfer_id: cursor.read_nonzero_u64()?,
@@ -327,6 +330,7 @@ mod tests {
 
         let chunk = ClipboardIpcRequest::WriteChunk {
             transfer_id: 42,
+            mime_type: mime("text/plain"),
             bytes: vec![0x5a; MAX_CLIPBOARD_CHUNK_BYTES],
         };
         let payload = chunk.encode_payload().unwrap();
