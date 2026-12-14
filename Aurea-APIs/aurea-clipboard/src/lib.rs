@@ -21,13 +21,16 @@ mod history;
 mod state;
 mod transfer;
 
+use history::{ClipboardHistoryEngine, ClipboardHistoryStore};
 use state::{ActiveOffer, ClientPermissions, State};
 use transfer::{ActiveTransfer, ActiveTransferGuard};
 
 use aurea_desktop_api::clipboard::{
-    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardMimeType, ClipboardOffer,
-    ClipboardOfferId, ClipboardPermission, ClipboardProvider, ClipboardReadStream,
-    ClipboardSnapshot, ClipboardWriteOffer, ClipboardWriteSource, clipboard_read_stream,
+    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
+    ClipboardHistoryEntryId, ClipboardHistoryPolicy, ClipboardHistoryQuery, ClipboardMimeType,
+    ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardProvider,
+    ClipboardReadStream, ClipboardSnapshot, ClipboardWriteOffer, ClipboardWriteSource,
+    clipboard_read_stream,
 };
 
 /// Maximum concurrent clipboard reads serviced by worker threads.
@@ -46,6 +49,7 @@ pub struct ClipboardService {
     active_transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
     next_transfer: AtomicU64,
     client_event_subscribers: Mutex<Vec<Sender<ClipboardClientEvent>>>,
+    history: Mutex<Option<ClipboardHistoryEngine>>,
 }
 
 impl Default for ClipboardService {
@@ -68,6 +72,69 @@ impl ClipboardService {
             active_transfers: Arc::new(Mutex::new(HashMap::new())),
             next_transfer: AtomicU64::new(1),
             client_event_subscribers: Mutex::new(Vec::new()),
+            history: Mutex::new(None),
+        }
+    }
+
+    /// Installs the session history engine. Storage recovery is completed
+    /// before the engine becomes visible to clipboard writers.
+    pub fn configure_history(
+        &self,
+        policy: ClipboardHistoryPolicy,
+        store: Arc<dyn ClipboardHistoryStore>,
+    ) -> Result<(), ClipboardError> {
+        let engine = ClipboardHistoryEngine::new(policy, store)?;
+        *self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
+            Some(engine);
+        Ok(())
+    }
+
+    /// Updates history preferences without changing the current selection.
+    pub fn set_history_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
+        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let engine = history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
+        engine.set_policy(policy);
+        Ok(())
+    }
+
+    /// Returns bounded history metadata through the trusted service boundary.
+    /// The application IPC adapter must authorize callers before reaching here.
+    pub fn history(
+        &self,
+        query: ClipboardHistoryQuery,
+    ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
+        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?.list(query)
+    }
+
+    /// Reads one retained representation. Callers must pass through the
+    /// application permission broker; the store is never exposed to clients.
+    pub fn read_history(
+        &self,
+        entry: ClipboardHistoryEntryId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<Vec<u8>, ClipboardError> {
+        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?.read(entry, mime_type)
+    }
+
+    /// Clears retained history without clearing the active clipboard selection.
+    pub fn clear_history(&self) -> Result<(), ClipboardError> {
+        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?.clear()
+    }
+
+    fn enqueue_history_capture(
+        &self,
+        source: Arc<dyn ClipboardWriteSource>,
+        mime_types: Vec<ClipboardMimeType>,
+        classification: aurea_desktop_api::clipboard::ClipboardContentClassification,
+    ) {
+        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(engine) = history.as_ref() {
+            // Capture is best-effort and bounded. A queue/storage failure must
+            // never turn a successful clipboard write into a failed write.
+            let _ = engine.capture(source, mime_types, classification);
         }
     }
 
@@ -499,6 +566,9 @@ impl ClipboardProvider for ClipboardService {
         offer: ClipboardWriteOffer,
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
+        let history_source = Arc::clone(&source);
+        let history_mime_types = offer.mime_types().to_vec();
+        let history_classification = offer.classification();
         let (id, previous) = {
             let mut state = self
                 .state
@@ -524,6 +594,7 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
+        self.enqueue_history_capture(history_source, history_mime_types, history_classification);
         Ok(id)
     }
 
@@ -579,6 +650,9 @@ impl ClipboardProvider for ClipboardService {
         offer: ClipboardWriteOffer,
         source: Arc<dyn ClipboardWriteSource>,
     ) -> Result<ClipboardOfferId, ClipboardError> {
+        let history_source = Arc::clone(&source);
+        let history_mime_types = offer.mime_types().to_vec();
+        let history_classification = offer.classification();
         let (id, previous) = {
             let mut state = self
                 .state
@@ -604,6 +678,7 @@ impl ClipboardProvider for ClipboardService {
                 previous.source.cancel();
             }));
         }
+        self.enqueue_history_capture(history_source, history_mime_types, history_classification);
         Ok(id)
     }
 
