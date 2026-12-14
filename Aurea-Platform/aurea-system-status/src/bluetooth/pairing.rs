@@ -25,7 +25,6 @@ use std::{
 
 const MAX_PENDING_PROMPTS: usize = 16;
 const DEFAULT_DECISION_TIMEOUT: Duration = Duration::from_secs(90);
-const MAX_PIN_BYTES: usize = 16;
 const MAX_PASSKEY: u32 = 999_999;
 
 /// The kind of user interaction requested by BlueZ Agent1.
@@ -98,7 +97,7 @@ impl PairingDecision {
                 secret.kind() == SecretInputKind::BluetoothPin
             }
             (PairingPromptKind::RequestPasskey, Self::ProvidePasskey(secret)) => {
-                secret.kind() == SecretInputKind::NumericCode { digits: 6 }
+                matches!(secret.kind(), SecretInputKind::NumericCode { digits: 6 })
                     && secret.numeric_value().is_some_and(|value| value <= MAX_PASSKEY)
             }
             (PairingPromptKind::ConfirmPasskey { .. }, Self::Accept | Self::Reject | Self::Cancel)
@@ -321,4 +320,50 @@ pub enum PairingRequestError {
     StaleRequest,
     InvalidDecision,
     InvalidPrompt,
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pin_decision_requires_a_bluetooth_pin_secret() {
+        let pin = SecretInput::new("1234".to_owned(), SecretInputKind::BluetoothPin)
+            .expect("valid Bluetooth PIN");
+        let wrong_kind = SecretInput::new(
+            "1234".to_owned(),
+            SecretInputKind::Password { max_bytes: 16 },
+        ).expect("valid generic password");
+
+        assert!(PairingDecision::ProvidePinCode(pin)
+            .is_valid_for(&PairingPromptKind::RequestPinCode));
+        assert!(!PairingDecision::ProvidePinCode(wrong_kind)
+            .is_valid_for(&PairingPromptKind::RequestPinCode));
+    }
+
+    #[test]
+    fn passkey_decision_requires_a_six_digit_numeric_secret() {
+        let passkey = SecretInput::new(
+            "000042".to_owned(),
+            SecretInputKind::NumericCode { digits: 6 },
+        ).expect("valid passkey");
+        assert!(PairingDecision::ProvidePasskey(passkey)
+            .is_valid_for(&PairingPromptKind::RequestPasskey));
+
+        let short_code = SecretInput::new(
+            "42".to_owned(),
+            SecretInputKind::NumericCode { digits: 2 },
+        ).expect("valid two digit code");
+        assert!(!PairingDecision::ProvidePasskey(short_code)
+            .is_valid_for(&PairingPromptKind::RequestPasskey));
+    }
+
+    #[test]
+    fn credential_decisions_cannot_answer_non_credential_prompts() {
+        let pin = SecretInput::new("1234".to_owned(), SecretInputKind::BluetoothPin)
+            .expect("valid Bluetooth PIN");
+        assert!(!PairingDecision::ProvidePinCode(pin)
+            .is_valid_for(&PairingPromptKind::AuthorizePairing));
+    }
 }
