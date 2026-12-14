@@ -306,9 +306,18 @@ impl AureaCompositor {
             return;
         };
         let snapshot = provider.snapshot();
-        if snapshot.owner.is_some() {
-            // The active selection belongs to a native Wayland client.
-            return;
+        if let Some(owner) = snapshot.owner {
+            // Provider client IDs are shared by native Wayland clients and
+            // authenticated ApplicationClipboard clients. Only the former
+            // already have a Smithay-owned selection source; an application
+            // API offer must be projected into the native data-device path.
+            let is_native_wayland_owner = self
+                .clipboard_clients
+                .values()
+                .any(|client| *client == owner);
+            if is_native_wayland_owner {
+                return;
+            }
         }
         let Some(offer) = snapshot.offer else {
             smithay::wayland::selection::data_device::clear_data_device_selection(
