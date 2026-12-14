@@ -62,6 +62,11 @@ pub use flatpak_filesystem::{
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
 
+pub use rpm_provenance_ledger::{
+    RpmProvenanceLedger, RpmProvenanceLedgerError, parse_rpm_provenance_ledger,
+    read_rpm_provenance_ledger,
+};
+
 pub use rpm_provenance::{
     RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
     RpmSignerIdentity, VerifiedRpmPackage,
