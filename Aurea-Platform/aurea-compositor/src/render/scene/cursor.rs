@@ -46,7 +46,8 @@ impl<'a> RenderScene<'a> {
         match status {
             CursorImageStatus::Hidden => {}
             CursorImageStatus::Named(icon) => {
-                self.native_cursor_location = Some(render_cursor::default_cursor_origin(pointer_location));
+                self.native_cursor_location =
+                    Some(render_cursor::default_cursor_origin(pointer_location));
                 self.native_cursor_pointer_location = Some(pointer_location);
                 self.native_cursor_asset =
                     Some(crate::input::cursor_theme::asset_name_for_icon(icon.name()));
