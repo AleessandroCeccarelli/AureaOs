@@ -14,6 +14,7 @@ pub mod event;
 pub mod event_bus;
 mod input_method;
 pub mod locale_preferences_store;
+pub mod permission_consent;
 pub mod runtime;
 pub mod session;
 pub mod state;
