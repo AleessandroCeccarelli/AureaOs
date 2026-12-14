@@ -1047,6 +1047,7 @@ impl AureaCompositor {
         pointer.frame(self);
     }
 
+}
 
 #[cfg(test)]
 mod tests {
