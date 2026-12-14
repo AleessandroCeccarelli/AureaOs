@@ -12,7 +12,9 @@ use std::sync::Arc;
 use std::thread;
 
 use aurea_desktop_api::{
-    application::ApplicationCapability,
+    application::{
+        ApplicationCapability, AuthenticatedApplication, PermissionBroker,
+    },
     clipboard::{
         ApplicationClipboard, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
         ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer,
@@ -28,6 +30,38 @@ use crate::ClipboardService;
 /// identity and check the current grant on every call, not cache consent.
 pub trait ClipboardApplicationAuthorizer: Send + Sync {
     fn authorize(&self, capability: ApplicationCapability) -> Result<(), ClipboardError>;
+}
+
+/// Adapter to AureaOS's authoritative permission broker. It checks the
+/// installed manifest declaration and the current grant for every operation.
+pub struct BrokerClipboardAuthorizer {
+    broker: Arc<dyn PermissionBroker>,
+    caller: AuthenticatedApplication,
+}
+
+impl BrokerClipboardAuthorizer {
+    pub fn new(
+        broker: Arc<dyn PermissionBroker>,
+        caller: AuthenticatedApplication,
+    ) -> Self {
+        Self { broker, caller }
+    }
+}
+
+impl ClipboardApplicationAuthorizer for BrokerClipboardAuthorizer {
+    fn authorize(&self, capability: ApplicationCapability) -> Result<(), ClipboardError> {
+        if !self.caller.declares(capability) {
+            return Err(ClipboardError::PermissionDenied);
+        }
+        match self.broker.has_active_grant(&self.caller, capability) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(ClipboardError::PermissionDenied),
+            Err(aurea_desktop_api::application::PermissionBrokerError::PermissionDenied) => {
+                Err(ClipboardError::PermissionDenied)
+            }
+            Err(_) => Err(ClipboardError::ProviderUnavailable),
+        }
+    }
 }
 
 /// Application-scoped facade. The client ID is issued by the trusted provider;
