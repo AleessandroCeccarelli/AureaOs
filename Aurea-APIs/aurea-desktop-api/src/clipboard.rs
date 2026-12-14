@@ -705,6 +705,19 @@ pub trait ClipboardWriteSource: Send + Sync {
     /// The default is suitable for immutable, self-contained sources.
     fn cancel(&self) {}
 
+    /// Creates an immutable, independently valid source lease for history
+    /// capture. Returning None opts out of history capture. Implementations
+    /// must never return the live selection object when its lifetime is tied
+    /// to a Wayland source that can be cancelled by a later selection.
+    ///
+    /// The returned source must remain readable after the live offer is
+    /// replaced or cleared, and its payload must be bounded by the advertised
+    /// MIME/transfer limits. This hook is called synchronously and must be
+    /// cheap: clone an immutable buffer or a stable snapshot handle only.
+    fn history_snapshot(&self) -> Option<std::sync::Arc<dyn ClipboardWriteSource>> {
+        None
+    }
+
     /// Returns whether the source can still serve representations.
     ///
     /// The default is appropriate for self-contained immutable sources.
