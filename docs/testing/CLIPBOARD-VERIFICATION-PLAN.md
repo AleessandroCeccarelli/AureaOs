@@ -148,3 +148,12 @@ application API to third-party Wayland paste, and native Wayland copy to
 application API reads. Also verify focus changes, permission revocation,
 selection replacement, and clear while a transfer is active. The IPC transport
 for out-of-process Aurea applications remains a separate integration task.
+
+
+### Lifecycle checks for the compositor-owned selection bridge
+
+The Smithay implementation pinned by AureaOS updates data-device focus through `set_data_device_focus`; the compositor invokes it from `SeatHandler::focus_changed`. Smithay documents that a focus change offers the current selection to that client. Accordingly, the current `send_selection` recipient lookup uses the seat's current keyboard focus and then resolves the corresponding provider-issued Clipboard client capability. This is valid for the standard focused `wl_data_device` path; do not generalize it to a future data-control protocol without adding an explicit requesting-client identity to that transport.
+
+Client disconnect handling removes the Wayland `ClientId` mapping and calls `ClipboardProvider::unregister_client`, which revokes the capability, cancels that client's transfers and clears an offer owned by that client. Provider selection notifications then cause the compositor to refresh the authoritative snapshot. Offer IDs are carried as Smithay selection user data, so a delayed request cannot silently read bytes from a replacement offer: `read_for` rejects a stale ID.
+
+On Fedora, explicitly verify these cases with two independent Wayland clients: (1) focus moves between clients while an application-owned selection is active; (2) owner replaces or clears the offer; (3) recipient loses ClipboardRead permission during a transfer; (4) owner disconnects while a recipient is reading; (5) recipient disconnects during a transfer; (6) an offer changes between selection advertisement and the receive request. A rejected/stale transfer must close cleanly, and the next paste must see only the current offer. These are verification requirements, not claims that runtime testing has already passed.
