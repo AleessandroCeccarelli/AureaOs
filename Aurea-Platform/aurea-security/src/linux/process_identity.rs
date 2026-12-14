@@ -14,6 +14,7 @@ use std::{
     fmt,
     fs::File,
     io::{self, Read},
+    os::fd::{FromRawFd, OwnedFd},
     path::PathBuf,
 };
 
@@ -75,9 +76,15 @@ impl LinuxProcessIdentityResolver {
         &self,
         pid: u32,
     ) -> Result<(SubjectIdentity, ProcessIds), ProcessIdentityError> {
-        if pid == 0 {
+        if pid == 0 || pid > i32::MAX as u32 {
             return Err(ProcessIdentityError::InvalidPid);
         }
+
+        // Pin the kernel process object before consulting numeric /proc paths.
+        // A pidfd lets us detect exit of that exact process even if the numeric
+        // PID is subsequently reused while metadata is being collected.
+        let process_handle = open_pidfd(pid)?;
+        ensure_pidfd_alive(&process_handle)?;
 
         let process_dir = PathBuf::from(PROCFS_ROOT).join(pid.to_string());
         let stat_path = process_dir.join("stat");
@@ -90,6 +97,7 @@ impl LinuxProcessIdentityResolver {
         if initial_start_time != final_start_time {
             return Err(ProcessIdentityError::ProcessChanged);
         }
+        ensure_pidfd_alive(&process_handle)?;
 
         let identity = SubjectIdentity::new(
             pid,
@@ -99,6 +107,53 @@ impl LinuxProcessIdentityResolver {
         )
         .map_err(|_| ProcessIdentityError::MalformedProcData)?;
         Ok((identity, ids))
+    }
+}
+
+/// Opens a pidfd for the exact process instance currently occupying `pid`.
+fn open_pidfd(pid: u32) -> Result<OwnedFd, ProcessIdentityError> {
+    // SAFETY: pid is range-checked and flags is zero, as required by pidfd_open.
+    let fd = unsafe {
+        nix::libc::syscall(
+            nix::libc::SYS_pidfd_open,
+            pid as nix::libc::pid_t,
+            0u32,
+        )
+    };
+    if fd < 0 {
+        return Err(ProcessIdentityError::Io(io::Error::last_os_error()));
+    }
+
+    // SAFETY: a successful pidfd_open returns a new owned file descriptor.
+    Ok(unsafe { OwnedFd::from_raw_fd(fd as i32) })
+}
+
+/// Fails if the process pinned by pidfd has exited.
+fn ensure_pidfd_alive(pidfd: &OwnedFd) -> Result<(), ProcessIdentityError> {
+    let mut descriptor = nix::libc::pollfd {
+        fd: std::os::fd::AsRawFd::as_raw_fd(pidfd),
+        events: nix::libc::POLLIN,
+        revents: 0,
+    };
+    loop {
+        // SAFETY: descriptor points to one initialized pollfd for this call.
+        let result = unsafe { nix::libc::poll(&mut descriptor, 1, 0) };
+        if result < 0 {
+            let error = io::Error::last_os_error();
+            if error.kind() == io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(ProcessIdentityError::Io(error));
+        }
+        if result == 0 {
+            return Ok(());
+        }
+        if descriptor.revents & (nix::libc::POLLIN | nix::libc::POLLHUP | nix::libc::POLLERR) != 0 {
+            return Err(ProcessIdentityError::ProcessChanged);
+        }
+        return Err(ProcessIdentityError::Io(io::Error::other(
+            "pidfd returned an unexpected poll event",
+        )));
     }
 }
 
