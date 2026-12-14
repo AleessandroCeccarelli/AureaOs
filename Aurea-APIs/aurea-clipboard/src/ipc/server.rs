@@ -1,0 +1,352 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Clipboard authenticated Unix transport
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Per-session Unix socket boundary for application Clipboard operations.
+//!
+//! The accepted socket is the sole source of peer credentials. Request payloads
+//! never carry process, user, group, session or application identity.
+
+use std::{
+    fs,
+    io::{self, Read, Write},
+    os::{
+        fd::AsFd,
+        unix::{fs::MetadataExt, net::{UnixListener, UnixStream}, prelude::PermissionsExt},
+    },
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+    thread,
+    time::Duration,
+};
+
+use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
+
+use aurea_desktop_api::{
+    application::{AuthenticatedUnixCallerResolver, PermissionBroker, UnixPeerCredentials},
+    clipboard::ApplicationClipboard,
+};
+
+use crate::{
+    AuthorizedApplicationClipboard, ClipboardService,
+};
+
+use super::{
+    ClipboardIpcRequest, CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
+    ClipboardProtocolError, decode_header, decode_request,
+};
+
+const MAX_CONNECTIONS: usize = 32;
+const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(10);
+const SOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
+const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(25);
+const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
+const RESPONSE_HEADER_BYTES: usize = 5;
+const RESPONSE_OK: u8 = 0;
+const RESPONSE_REJECTED: u8 = 1;
+const RESPONSE_FAILED: u8 = 2;
+
+/// Authenticated operation dispatcher. Implementations receive only the
+/// capability-checked facade; they never receive raw provider state.
+pub trait ClipboardIpcRequestHandler: Send + Sync {
+    fn handle(
+        &self,
+        clipboard: &dyn ApplicationClipboard,
+        request: ClipboardIpcRequest,
+    ) -> Result<Vec<u8>, ClipboardIpcHandlerError>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardIpcHandlerError {
+    Rejected,
+    Unavailable,
+    Failed,
+}
+
+/// Trusted per-user Clipboard IPC listener.
+pub struct ClipboardIpcServer {
+    listener: UnixListener,
+    socket_path: PathBuf,
+    service: Arc<ClipboardService>,
+    resolver: Arc<AuthenticatedUnixCallerResolver>,
+    permissions: Arc<dyn PermissionBroker>,
+    handler: Arc<dyn ClipboardIpcRequestHandler>,
+    active_connections: Arc<AtomicUsize>,
+}
+
+impl ClipboardIpcServer {
+    /// Binds beneath a private runtime directory owned by the service user.
+    /// The directory must be owned by the effective UID and have mode 0700.
+    pub fn bind(
+        path: impl AsRef<Path>,
+        service: Arc<ClipboardService>,
+        resolver: Arc<AuthenticatedUnixCallerResolver>,
+        permissions: Arc<dyn PermissionBroker>,
+        handler: Arc<dyn ClipboardIpcRequestHandler>,
+    ) -> io::Result<Self> {
+        let path = path.as_ref();
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "Clipboard socket requires a parent directory")
+        })?;
+        let metadata = fs::symlink_metadata(parent)?;
+        let mode = metadata.mode() & 0o777;
+        if !metadata.file_type().is_dir()
+            || metadata.uid() != nix::unistd::geteuid().as_raw()
+            || mode & 0o077 != 0
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Clipboard runtime directory must be service-owned and inaccessible to group/other",
+            ));
+        }
+        if fs::symlink_metadata(path).is_ok() {
+            return Err(io::Error::new(
+                io::ErrorKind::AddrInUse,
+                "Clipboard socket path already exists; refusing to replace an unknown entry",
+            ));
+        }
+
+        let listener = UnixListener::bind(path)?;
+        if let Err(error) = fs::set_permissions(path, fs::Permissions::from_mode(0o600)) {
+            drop(listener);
+            let _ = fs::remove_file(path);
+            return Err(error);
+        }
+        listener.set_nonblocking(true)?;
+
+        Ok(Self {
+            listener,
+            socket_path: path.to_path_buf(),
+            service,
+            resolver,
+            permissions,
+            handler,
+            active_connections: Arc::new(AtomicUsize::new(0)),
+        })
+    }
+
+    /// Accepts authenticated clients until shutdown is requested.
+    pub fn serve_until(&self, shutdown: &AtomicBool) -> io::Result<()> {
+        while !shutdown.load(Ordering::Acquire) {
+            match self.listener.accept() {
+                Ok((stream, _)) => {
+                    let active = self.active_connections.fetch_add(1, Ordering::AcqRel);
+                    if active >= MAX_CONNECTIONS {
+                        self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                        drop(stream);
+                        continue;
+                    }
+                    let service = Arc::clone(&self.service);
+                    let resolver = Arc::clone(&self.resolver);
+                    let permissions = Arc::clone(&self.permissions);
+                    let handler = Arc::clone(&self.handler);
+                    let active_connections = Arc::clone(&self.active_connections);
+
+                    if let Err(error) = thread::Builder::new()
+                        .name("aurea-clipboard-ipc".to_owned())
+                        .spawn(move || {
+                            let _guard = ActiveConnectionGuard(active_connections);
+                            let _ = serve_connection(stream, service, resolver, permissions, handler);
+                        })
+                    {
+                        self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                        return Err(error);
+                    }
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    thread::sleep(ACCEPT_POLL_INTERVAL);
+                }
+                Err(error) => return Err(error),
+            }
+        }
+
+        let deadline = std::time::Instant::now() + SHUTDOWN_DRAIN_TIMEOUT;
+        while self.active_connections.load(Ordering::Acquire) != 0 {
+            if std::time::Instant::now() >= deadline {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "Clipboard IPC clients did not drain before shutdown deadline",
+                ));
+            }
+            thread::sleep(ACCEPT_POLL_INTERVAL);
+        }
+        Ok(())
+    }
+}
+
+impl Drop for ClipboardIpcServer {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.socket_path);
+    }
+}
+
+struct ActiveConnectionGuard(Arc<AtomicUsize>);
+
+impl Drop for ActiveConnectionGuard {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+fn serve_connection(
+    mut stream: UnixStream,
+    service: Arc<ClipboardService>,
+    resolver: Arc<AuthenticatedUnixCallerResolver>,
+    permissions: Arc<dyn PermissionBroker>,
+    handler: Arc<dyn ClipboardIpcRequestHandler>,
+) -> io::Result<()> {
+    stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
+    stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
+
+    let peer = peer_credentials(&stream)?;
+    let clipboard = AuthorizedApplicationClipboard::register_authenticated_unix_peer(
+        service,
+        resolver.as_ref(),
+        peer,
+        permissions,
+    )
+    .map_err(|_| io::Error::new(io::ErrorKind::PermissionDenied, "Clipboard peer authorization failed"))?;
+
+    loop {
+        let mut header = [0_u8; CLIPBOARD_HEADER_BYTES];
+        match stream.read_exact(&mut header) {
+            Ok(()) => {}
+            Err(error)
+                if error.kind() == io::ErrorKind::UnexpectedEof
+                    || error.kind() == io::ErrorKind::ConnectionReset =>
+            {
+                return Ok(());
+            }
+            Err(error) => return Err(error),
+        }
+
+        let decoded = match decode_header(&header) {
+            Ok(decoded) => decoded,
+            Err(error) => {
+                write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                if matches!(error, ClipboardProtocolError::InvalidMagic | ClipboardProtocolError::UnsupportedVersion) {
+                    return Ok(());
+                }
+                continue;
+            }
+        };
+
+        let mut payload = vec![0_u8; decoded.payload_len];
+        stream.read_exact(&mut payload)?;
+        let request = match decode_request(decoded.operation, &payload) {
+            Ok(request) => request,
+            Err(_) => {
+                write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+                continue;
+            }
+        };
+
+        match handler.handle(&clipboard, request) {
+            Ok(response) if response.len() <= CLIPBOARD_MAX_FRAME_BYTES => {
+                write_response(&mut stream, RESPONSE_OK, &response)?;
+            }
+            Ok(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+            Err(ClipboardIpcHandlerError::Rejected) => {
+                write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+            }
+            Err(ClipboardIpcHandlerError::Unavailable) => {
+                write_response(&mut stream, RESPONSE_FAILED, &[])?;
+            }
+            Err(ClipboardIpcHandlerError::Failed) => {
+                write_response(&mut stream, RESPONSE_FAILED, &[])?;
+            }
+        }
+    }
+}
+
+fn peer_credentials(stream: &UnixStream) -> io::Result<UnixPeerCredentials> {
+    let credentials = getsockopt(stream, PeerCredentials)
+        .map_err(|error| io::Error::from_raw_os_error(error as i32))?;
+    let pid = u32::try_from(credentials.pid()).map_err(|_| {
+        io::Error::new(io::ErrorKind::PermissionDenied, "invalid Clipboard peer PID")
+    })?;
+    if pid == 0 {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "PID zero is not a valid peer"));
+    }
+
+    let (process_start_time, effective_uid, effective_gid) = read_process_identity(pid)?;
+    if effective_uid != credentials.uid() || effective_gid != credentials.gid() {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "SO_PEERCRED does not match the stable procfs process identity",
+        ));
+    }
+
+    Ok(UnixPeerCredentials {
+        process_id: pid,
+        user_id: credentials.uid(),
+        group_id: credentials.gid(),
+        process_start_time,
+    })
+}
+
+fn read_process_identity(pid: u32) -> io::Result<(u64, u32, u32)> {
+    let base = PathBuf::from("/proc").join(pid.to_string());
+    let stat_path = base.join("stat");
+    let status_path = base.join("status");
+    let initial = read_process_start_time(&stat_path)?;
+    let status = fs::read_to_string(status_path)?;
+    if status.len() > 16 * 1024 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "proc status exceeds limit"));
+    }
+    let mut uid = None;
+    let mut gid = None;
+    for line in status.lines() {
+        if let Some(value) = line.strip_prefix("Uid:") {
+            uid = parse_effective_id(value);
+        } else if let Some(value) = line.strip_prefix("Gid:") {
+            gid = parse_effective_id(value);
+        }
+    }
+    let final_start = read_process_start_time(&stat_path)?;
+    if initial != final_start {
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "peer process changed during credential lookup"));
+    }
+    Ok((
+        initial,
+        uid.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "proc UID unavailable"))?,
+        gid.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "proc GID unavailable"))?,
+    ))
+}
+
+fn read_process_start_time(path: &Path) -> io::Result<u64> {
+    let stat = fs::read_to_string(path)?;
+    if stat.len() > 4 * 1024 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "proc stat exceeds limit"));
+    }
+    let closing = stat.rfind(')').ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidData, "malformed proc stat")
+    })?;
+    let start = stat[closing + 1..]
+        .split_whitespace()
+        .nth(19)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "proc start time unavailable"))?
+        .parse::<u64>()
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid proc start time"))?;
+    if start == 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "zero proc start time"));
+    }
+    Ok(start)
+}
+
+fn parse_effective_id(value: &str) -> Option<u32> {
+    value.split_whitespace().nth(1)?.parse().ok()
+}
+
+fn write_response(stream: &mut UnixStream, status: u8, payload: &[u8]) -> io::Result<()> {
+    let length = u32::try_from(payload.len())
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Clipboard response too large"))?;
+    stream.write_all(&[status])?;
+    stream.write_all(&length.to_be_bytes())?;
+    stream.write_all(payload)
+}
