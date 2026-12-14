@@ -8,7 +8,17 @@
 //! This module validates ledger contents only. It does not establish file
 //! ownership, authenticate the ledger's filesystem location or write records.
 
-use std::collections::BTreeSet;
+use std::{
+    collections::BTreeSet,
+    fs::File,
+    io::{self, Read},
+    os::fd::{AsFd, OwnedFd},
+};
+
+use nix::{
+    fcntl::{OFlag, openat},
+    sys::stat::{SFlag, fstat},
+};
 
 use super::{
     application_manifest::validate_json_structure,
@@ -17,6 +27,7 @@ use super::{
 
 const MAX_LEDGER_BYTES: usize = 1024 * 1024;
 const MAX_LEDGER_RECORDS: usize = 4096;
+const LEDGER_FILE_NAME: &str = "rpm-provenance.json";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RpmProvenanceLedger {
@@ -43,6 +54,89 @@ pub enum RpmProvenanceLedgerError {
 struct LedgerDocument {
     schema_version: u32,
     records: Vec<RpmInstallProvenance>,
+}
+
+fn permission_denied(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::PermissionDenied, message)
+}
+
+fn verify_ledger_directory<Fd: AsFd>(directory: Fd) -> io::Result<()> {
+    let stat = fstat(directory).map_err(io::Error::other)?;
+    if !SFlag::from_bits_truncate(stat.st_mode).contains(SFlag::S_IFDIR)
+        || stat.st_uid != 0
+        || stat.st_mode & 0o022 != 0
+    {
+        return Err(permission_denied(
+            "RPM provenance directory must be root-owned and not group/world writable",
+        ));
+    }
+    Ok(())
+}
+
+fn same_file_snapshot(before: &nix::libc::stat, after: &nix::libc::stat) -> bool {
+    before.st_dev == after.st_dev
+        && before.st_ino == after.st_ino
+        && before.st_uid == after.st_uid
+        && before.st_gid == after.st_gid
+        && before.st_mode == after.st_mode
+        && before.st_nlink == after.st_nlink
+        && before.st_size == after.st_size
+        && before.st_mtime == after.st_mtime
+        && before.st_ctime == after.st_ctime
+}
+
+/// Reads the fixed RPM provenance ledger leaf relative to an already-open,
+/// trusted installer-state directory. The caller must obtain that directory
+/// descriptor by no-follow traversal from a trusted root; a pathname supplied
+/// by an application is never accepted here.
+///
+/// The leaf is opened with O_NOFOLLOW and checked through fstat before and
+/// after the bounded read. A symlink, non-regular file, writable file,
+/// multiply-linked file, oversized file or in-place mutation fails closed.
+pub fn read_rpm_provenance_ledger(
+    trusted_directory: &OwnedFd,
+    policy: &RpmProvenancePolicy,
+) -> io::Result<RpmProvenanceLedger> {
+    verify_ledger_directory(trusted_directory)?;
+    let ledger_fd = openat(
+        trusted_directory,
+        LEDGER_FILE_NAME,
+        OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_NONBLOCK,
+        nix::sys::stat::Mode::empty(),
+    )
+    .map_err(io::Error::other)?;
+
+    let before = fstat(&ledger_fd).map_err(io::Error::other)?;
+    if !SFlag::from_bits_truncate(before.st_mode).contains(SFlag::S_IFREG)
+        || before.st_uid != 0
+        || before.st_mode & 0o022 != 0
+        || before.st_nlink != 1
+        || before.st_size <= 0
+        || before.st_size as u64 > MAX_LEDGER_BYTES as u64
+    {
+        return Err(permission_denied(
+            "RPM provenance ledger must be a bounded, root-owned regular file",
+        ));
+    }
+
+    let mut file = File::from(ledger_fd);
+    let mut bytes = Vec::with_capacity(before.st_size as usize);
+    file.by_ref()
+        .take(MAX_LEDGER_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.is_empty() || bytes.len() > MAX_LEDGER_BYTES {
+        return Err(permission_denied("RPM provenance ledger size is invalid"));
+    }
+
+    let after = fstat(&file).map_err(io::Error::other)?;
+    if !same_file_snapshot(&before, &after) {
+        return Err(permission_denied(
+            "RPM provenance ledger changed while it was being read",
+        ));
+    }
+
+    parse_rpm_provenance_ledger(&bytes, policy)
+        .map_err(|_| permission_denied("RPM provenance ledger content is invalid"))
 }
 
 /// Parses a ledger snapshot and validates every record against the active
