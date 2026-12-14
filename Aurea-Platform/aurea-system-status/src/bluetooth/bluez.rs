@@ -155,6 +155,109 @@ fn device_proxy(path: &str) -> zbus::Result<Proxy<'static>> {
     Proxy::new_owned(connection, BLUEZ_NAME, path.to_owned(), DEVICE_INTERFACE)
 }
 
+
+/// Operations accepted by the asynchronous Bluetooth command service.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BluetoothCommand {
+    SetPowered { adapter_path: String, powered: bool },
+    StartDiscovery { adapter_path: String },
+    StopDiscovery { adapter_path: String },
+    ConnectDevice { device_path: String },
+    DisconnectDevice { device_path: String },
+    RemoveDevice { adapter_path: String, device_path: String },
+}
+
+/// Identifies a Bluetooth operation independently from its completion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BluetoothCommandKind {
+    SetPowered,
+    StartDiscovery,
+    StopDiscovery,
+    ConnectDevice,
+    DisconnectDevice,
+    RemoveDevice,
+}
+
+impl BluetoothCommand {
+    pub fn kind(&self) -> BluetoothCommandKind {
+        match self {
+            Self::SetPowered { .. } => BluetoothCommandKind::SetPowered,
+            Self::StartDiscovery { .. } => BluetoothCommandKind::StartDiscovery,
+            Self::StopDiscovery { .. } => BluetoothCommandKind::StopDiscovery,
+            Self::ConnectDevice { .. } => BluetoothCommandKind::ConnectDevice,
+            Self::DisconnectDevice { .. } => BluetoothCommandKind::DisconnectDevice,
+            Self::RemoveDevice { .. } => BluetoothCommandKind::RemoveDevice,
+        }
+    }
+}
+
+/// Completion event for a previously accepted Bluetooth command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BluetoothCommandResult {
+    pub request_id: u64,
+    pub kind: BluetoothCommandKind,
+    pub result: Result<(), String>,
+}
+
+/// Non-blocking command submission facade for the Shell and Settings modules.
+pub struct BluetoothCommandService {
+    sender: std::sync::mpsc::SyncSender<(u64, BluetoothCommand)>,
+    results: std::sync::mpsc::Receiver<BluetoothCommandResult>,
+    next_request_id: std::sync::atomic::AtomicU64,
+}
+
+impl BluetoothCommandService {
+    /// Starts a dedicated worker; no BlueZ call runs on the caller's thread.
+    pub fn start() -> std::io::Result<Self> {
+        use std::sync::mpsc;
+        let (sender, receiver) = mpsc::sync_channel::<(u64, BluetoothCommand)>(16);
+        let (result_sender, results) = mpsc::channel();
+        thread::Builder::new()
+            .name("aurea-bluetooth-control".into())
+            .spawn(move || {
+                let controller = BluetoothController;
+                while let Ok((request_id, command)) = receiver.recv() {
+                    let kind = command.kind();
+                    let result = match command {
+                        BluetoothCommand::SetPowered { adapter_path, powered } =>
+                            controller.set_powered(&adapter_path, powered),
+                        BluetoothCommand::StartDiscovery { adapter_path } =>
+                            controller.start_discovery(&adapter_path),
+                        BluetoothCommand::StopDiscovery { adapter_path } =>
+                            controller.stop_discovery(&adapter_path),
+                        BluetoothCommand::ConnectDevice { device_path } =>
+                            controller.connect_device(&device_path),
+                        BluetoothCommand::DisconnectDevice { device_path } =>
+                            controller.disconnect_device(&device_path),
+                        BluetoothCommand::RemoveDevice { adapter_path, device_path } =>
+                            controller.remove_device(&adapter_path, &device_path),
+                    }.map_err(|error| error.to_string());
+                    if result_sender.send(BluetoothCommandResult { request_id, kind, result }).is_err() {
+                        return;
+                    }
+                }
+            })?;
+        Ok(Self {
+            sender,
+            results,
+            next_request_id: std::sync::atomic::AtomicU64::new(1),
+        })
+    }
+
+    /// Queues a command without waiting for BlueZ. A full queue is reported to
+    /// the caller so the UI can present a retryable busy state.
+    pub fn submit(&self, command: BluetoothCommand) -> Result<u64, std::sync::mpsc::TrySendError<(u64, BluetoothCommand)>> {
+        let request_id = self.next_request_id.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.sender.try_send((request_id, command))?;
+        Ok(request_id)
+    }
+
+    /// Drains one completed command without blocking the Shell event loop.
+    pub fn try_recv(&self) -> Result<BluetoothCommandResult, std::sync::mpsc::TryRecvError> {
+        self.results.try_recv()
+    }
+}
+
 /// Periodically publishes the latest BlueZ adapter/device inventory.
 pub struct BluetoothInventoryMonitor {
     receiver: Receiver<BluetoothInventory>,
