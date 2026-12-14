@@ -27,7 +27,7 @@ use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
 
 use aurea_desktop_api::{
     application::{AuthenticatedUnixCallerResolver, PermissionBroker, UnixPeerCredentials},
-    clipboard::ApplicationClipboard,
+    clipboard::{ApplicationClipboard, ClipboardReadStream, ClipboardTransferEvent, CLIPBOARD_TRANSFER_IDLE_TIMEOUT},
 };
 
 use crate::{
@@ -56,10 +56,15 @@ pub trait ClipboardIpcRequestHandler: Send + Sync {
         connection_id: u64,
         clipboard: &dyn ApplicationClipboard,
         request: ClipboardIpcRequest,
-    ) -> Result<Vec<u8>, ClipboardIpcHandlerError>;
+    ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError>;
 
     /// Drops every transfer owned by a disconnected authenticated peer.
     fn disconnect(&self, _connection_id: u64) {}
+}
+
+pub enum ClipboardIpcResponse {
+    Payload(Vec<u8>),
+    Stream(ClipboardReadStream),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -258,10 +263,13 @@ fn serve_connection(
         };
 
         match handler.handle(connection_id, &clipboard, request) {
-            Ok(response) if response.len() <= CLIPBOARD_MAX_FRAME_BYTES => {
+            Ok(ClipboardIpcResponse::Payload(response)) if response.len() <= CLIPBOARD_MAX_FRAME_BYTES => {
                 write_response(&mut stream, RESPONSE_OK, &response)?;
             }
-            Ok(_) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+            Ok(ClipboardIpcResponse::Payload(_)) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+            Ok(ClipboardIpcResponse::Stream(read_stream)) => {
+                stream_clipboard_response(&mut stream, read_stream)?;
+            }
             Err(ClipboardIpcHandlerError::Rejected) => {
                 write_response(&mut stream, RESPONSE_REJECTED, &[])?;
             }
@@ -371,5 +379,46 @@ struct HandlerConnectionGuard {
 impl Drop for HandlerConnectionGuard {
     fn drop(&mut self) {
         self.handler.disconnect(self.connection_id);
+    }
+}
+
+
+const RESPONSE_STREAM_CHUNK: u8 = 3;
+const RESPONSE_STREAM_FINISHED: u8 = 4;
+
+fn stream_clipboard_response(
+    stream: &mut UnixStream,
+    read_stream: ClipboardReadStream,
+) -> io::Result<()> {
+    let mut last_progress = std::time::Instant::now();
+    loop {
+        match read_stream.recv_timeout(Duration::from_millis(100)) {
+            Ok(ClipboardTransferEvent::Chunk(bytes)) => {
+                if bytes.is_empty() || bytes.len() > aurea_desktop_api::clipboard::MAX_CLIPBOARD_CHUNK_BYTES {
+                    write_response(stream, RESPONSE_FAILED, &[])?;
+                    return Ok(());
+                }
+                write_response(stream, RESPONSE_STREAM_CHUNK, &bytes)?;
+                last_progress = std::time::Instant::now();
+            }
+            Ok(ClipboardTransferEvent::Finished) => {
+                write_response(stream, RESPONSE_STREAM_FINISHED, &[])?;
+                return Ok(());
+            }
+            Ok(ClipboardTransferEvent::Failed(_)) => {
+                write_response(stream, RESPONSE_FAILED, &[])?;
+                return Ok(());
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+                    write_response(stream, RESPONSE_FAILED, &[])?;
+                    return Ok(());
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                write_response(stream, RESPONSE_FAILED, &[])?;
+                return Ok(());
+            }
+        }
     }
 }
