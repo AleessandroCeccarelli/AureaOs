@@ -374,7 +374,9 @@ mod tests {
             representations: Arc::clone(&representations),
         };
 
-        let snapshot = source.history_snapshot().expect("general content is snapshotable");
+        let snapshot = source
+            .history_snapshot()
+            .expect("general content is snapshotable");
 
         assert_eq!(Arc::strong_count(&representations), 3);
         drop(snapshot);
