@@ -91,6 +91,8 @@ fn run_with_shutdown_handler(
     ) {
         eprintln!("AureaOS: clipboard history unavailable: {error:?}");
     }
+    let (permission_consent_adapter, permission_consent_controller) =
+        crate::permission_consent::ShellPermissionConsent::new();
     let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
         display_color.clone(),
         touchpad_settings,
@@ -100,6 +102,10 @@ fn run_with_shutdown_handler(
         tiling_settings.clone(),
     );
     runtime.attach_dock_windows_controller(dock_windows.clone());
+    runtime.attach_permission_consent_adapter(
+        permission_consent_adapter,
+        permission_consent_controller,
+    );
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     match aurea_system_status::NetworkManagerMonitor::start() {
