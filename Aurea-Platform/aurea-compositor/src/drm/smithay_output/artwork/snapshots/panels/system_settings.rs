@@ -7,7 +7,6 @@
 
 use super::*;
 
-
 pub(super) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 256;
     const ALPHA: u8 = 112;

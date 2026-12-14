@@ -7,7 +7,7 @@
 
 use super::{
     ClipboardError, ClipboardReadStream, ClipboardWriteOffer, ClipboardWriteSource,
-    MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_MIME_TYPE_BYTES,
+    MAX_CLIPBOARD_MIME_TYPE_BYTES, MAX_CLIPBOARD_MIME_TYPES,
 };
 
 /// Opaque generation-aware identity for the current clipboard offer.

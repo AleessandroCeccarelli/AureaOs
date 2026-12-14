@@ -5,12 +5,12 @@
 
 //! Trusted in-process provider and application-owned payload-source contracts.
 
+use super::types::validate_mime_types;
 use super::{
-    ClipboardClientId, ClipboardClientEvent, ClipboardContentClassification, ClipboardError,
+    ClipboardClientEvent, ClipboardClientId, ClipboardContentClassification, ClipboardError,
     ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardReadStream,
     ClipboardSelectionEvent, ClipboardSnapshot, ClipboardTransferSender,
 };
-use super::types::validate_mime_types;
 use std::sync::mpsc::{self, Receiver};
 
 pub trait ClipboardProvider: Send + Sync {

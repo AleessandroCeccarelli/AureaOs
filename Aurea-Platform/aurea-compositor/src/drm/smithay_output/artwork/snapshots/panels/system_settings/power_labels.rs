@@ -68,4 +68,3 @@ pub(super) fn launcher_power_label_snapshot(
     ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, pixels)
         .map_err(|error| format!("AureaOS Launcher power label is invalid: {error}"))
 }
-

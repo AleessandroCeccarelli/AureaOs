@@ -633,4 +633,3 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
     ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
         .map_err(|error| format!("AureaOS Snap Assist thumbnail frame is invalid: {error}"))
 }
-
