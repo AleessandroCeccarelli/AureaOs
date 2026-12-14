@@ -10,6 +10,7 @@
 
 use std::sync::Arc;
 use std::thread;
+use std::time::{Duration, Instant};
 
 use aurea_desktop_api::{
     application::{
@@ -18,8 +19,9 @@ use aurea_desktop_api::{
     clipboard::{
         ApplicationClipboard, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
         ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer,
-        ClipboardOfferId, ClipboardProvider, ClipboardReadStream, ClipboardWriteOffer,
-        ClipboardWriteSource,
+        ClipboardOfferId, ClipboardProvider, ClipboardReadStream, ClipboardTransferEvent,
+        ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+        CLIPBOARD_TRANSFER_IDLE_TIMEOUT,
         MAX_CLIPBOARD_CHUNK_BYTES, clipboard_read_stream,
     },
 };
@@ -124,7 +126,12 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
     ) -> Result<ClipboardReadStream, ClipboardError> {
         self.authorize(ApplicationCapability::ClipboardRead)?;
         let offer = self.service.snapshot().offer.ok_or(ClipboardError::ProviderUnavailable)?;
-        self.service.read_for(self.client, offer.id(), mime_type)
+        let source = self.service.read_for(self.client, offer.id(), mime_type)?;
+        relay_authorized_stream(
+            source,
+            Arc::clone(&self.authorizer),
+            ApplicationCapability::ClipboardRead,
+        )
     }
 
     fn history(
@@ -143,11 +150,16 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
         self.authorize(ApplicationCapability::ClipboardHistoryRead)?;
         let payload = self.service.read_history(entry, mime_type)?;
         let (sender, stream) = clipboard_read_stream();
+        let authorizer = Arc::clone(&self.authorizer);
         thread::Builder::new()
             .name("aurea-clipboard-history-read".to_owned())
             .spawn(move || {
                 for chunk in payload.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
                     if sender.is_cancelled() {
+                        return;
+                    }
+                    if let Err(error) = authorizer.authorize(ApplicationCapability::ClipboardHistoryRead) {
+                        let _ = sender.fail(error);
                         return;
                     }
                     if sender.send_chunk(chunk.to_vec()).is_err() {
@@ -164,4 +176,58 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
         self.authorize(ApplicationCapability::ClipboardHistoryClear)?;
         self.service.clear_history()
     }
+}
+
+
+/// Relays an already-authorized current-selection stream while rechecking the
+/// grant for every delivered chunk. Revocation therefore stops an in-flight
+/// application read instead of relying on the initial authorization result.
+fn relay_authorized_stream(
+    source: ClipboardReadStream,
+    authorizer: Arc<dyn ClipboardApplicationAuthorizer>,
+    capability: ApplicationCapability,
+) -> Result<ClipboardReadStream, ClipboardError> {
+    let (sender, stream) = clipboard_read_stream();
+    thread::Builder::new()
+        .name("aurea-clipboard-authorized-relay".to_owned())
+        .spawn(move || {
+            let mut last_progress = Instant::now();
+            loop {
+                if sender.is_cancelled() {
+                    return;
+                }
+                match source.recv_timeout(Duration::from_millis(100)) {
+                    Ok(ClipboardTransferEvent::Chunk(chunk)) => {
+                        if let Err(error) = authorizer.authorize(capability) {
+                            let _ = sender.fail(error);
+                            return;
+                        }
+                        if sender.send_chunk(chunk).is_err() {
+                            return;
+                        }
+                        last_progress = Instant::now();
+                    }
+                    Ok(ClipboardTransferEvent::Finished) => {
+                        let _ = sender.finish();
+                        return;
+                    }
+                    Ok(ClipboardTransferEvent::Failed(error)) => {
+                        let _ = sender.fail(error);
+                        return;
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                        if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+                            let _ = sender.fail(ClipboardError::TransportFailure);
+                            return;
+                        }
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                        let _ = sender.fail(ClipboardError::TransferClosed);
+                        return;
+                    }
+                }
+            }
+        })
+        .map_err(|_| ClipboardError::TransportFailure)?;
+    Ok(stream)
 }
