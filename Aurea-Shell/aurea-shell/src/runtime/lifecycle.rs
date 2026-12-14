@@ -124,6 +124,7 @@ impl ShellRuntime {
             paired: device.paired,
             connected: device.connected,
             trusted: device.trusted,
+            battery_percentage: device.battery_percentage,
             service_uuids: device.service_uuids.clone(),
             service_access: device.service_uuids.iter().map(|uuid| {
                 let access = self.bluetooth_service_permissions.as_ref()
