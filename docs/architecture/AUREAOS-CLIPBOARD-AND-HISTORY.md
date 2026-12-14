@@ -4,7 +4,7 @@
 
 ## Status
 
-The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification, policy clamping and backend-neutral storage interface are defined. The durable storage backend, history capture worker, recovery integration, application IPC adapter and user interface are **not yet implemented**. This document distinguishes contracts from runtime behavior.
+The shared clipboard provider and application-facing API contracts exist. The history metadata, sensitivity classification, policy clamping, bounded capture worker and backend-neutral storage interface are implemented. The durable storage adapter, application IPC adapter, Shell settings/UI and complete Wayland-source snapshot integration are **not yet implemented**. This document distinguishes implemented runtime behavior from remaining integration work.
 
 ## Ownership
 
@@ -49,7 +49,7 @@ The service must not silently truncate content. Each retained item is bounded by
 
 The Clipboard Service now has a dedicated history/ module. policy.rs converts user preferences into bounded effective limits and rejects disabled, sensitive, ephemeral or oversized capture candidates. store.rs defines the backend-neutral transactional persistence contract: recovery, atomic insertion, bounded metadata listing, bounded representation reads, retention deletion, count enforcement and clear. The live provider remains independent from the store.
 
-These are service-side foundations, not a running history engine: no capture worker currently materializes Wayland/application sources into stored representations, and no concrete store implements this interface yet.
+The capture engine now runs on one dedicated worker behind a bounded queue (four pending offers). It accepts only explicitly supported representations (plain UTF-8 text variants and PNG), retains at most three representations per item, enforces an aggregate per-item byte ceiling, derives a bounded plain-text preview, and applies retention/count cleanup after successful atomic insertion. Source reads use bounded chunk streams and an idle timeout. Queue saturation, source errors and storage failures are isolated from the live clipboard path; there is no unbounded memory fallback. The engine is wired into the in-process provider through an immutable history-snapshot hook. Sources that cannot provide an independent stable snapshot are deliberately excluded. Aurea Terminal now provides such a snapshot for its immutable text buffer; the compositor's live Wayland SelectionSource adapter does not yet provide one, so external Wayland selections are not yet captured. No concrete store implements the persistence interface yet.
 
 ## Persistence technology decision
 
@@ -86,14 +86,14 @@ If persistence fails, clipboard copy/paste continues and history reports unavail
 ## Implementation sequence
 
 1. Keep the current Wayland selection provider as the single live clipboard authority.
-2. Implement the history capture worker and backend-neutral store interface.
-3. Satisfy the Aurea Storage redb release gate and implement its private adapter.
+2. Implemented: bounded history capture worker and backend-neutral store interface; integrated stable snapshot capture for Aurea Terminal copies.
+3. Complete immutable snapshot support for native Wayland/application sources, then satisfy the Aurea Storage redb release gate and implement its private adapter.
 4. Wire the application IPC/API adapter through the permission broker.
 5. Add Shell settings for enablement, retention, limits and a clear-history action.
 6. Integrate first-party applications through the same public API; publish third-party developer documentation.
 7. Validate persistence recovery, revocation, large transfers, multi-app interoperability and sensitive-content exclusion.
 
-The current API contracts are groundwork, not a claim that history persistence or third-party IPC is already available.
+The current engine is an in-process capture foundation, not a claim that durable history, third-party IPC or the user-facing history panel is already available.
 
 
 ## Storage infrastructure boundary
