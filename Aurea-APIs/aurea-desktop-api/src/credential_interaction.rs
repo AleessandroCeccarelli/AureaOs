@@ -291,14 +291,18 @@ impl SecretInputController {
     /// Validates and queues the one-shot response for the Shell broker consumer.
     pub fn submit(&self) -> Result<(), SecretRequestError> {
         let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let request = state.request.take().ok_or(SecretRequestError::Unavailable)?;
-        let value = String::from_utf8(state.buffer[..state.len].to_vec())
+        let request = state.request.as_ref().ok_or(SecretRequestError::Unavailable)?;
+        let mut value = String::from_utf8(state.buffer[..state.len].to_vec())
             .map_err(|_| SecretRequestError::InvalidRequest)?;
+        let Some(secret) = SecretInput::new(std::mem::take(&mut value), request.input_kind) else {
+            value.zeroize();
+            return Err(SecretRequestError::InvalidRequest);
+        };
+        let request_id = request.id.clone();
+        state.request = None;
         state.buffer.zeroize();
         state.len = 0;
-        let secret = SecretInput::new(value, request.input_kind)
-            .ok_or(SecretRequestError::InvalidRequest)?;
-        state.response = Some((request.id, SecretRequestResponse::Submitted(secret)));
+        state.response = Some((request_id, SecretRequestResponse::Submitted(secret)));
         Ok(())
     }
 
