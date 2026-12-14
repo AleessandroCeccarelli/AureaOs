@@ -92,19 +92,25 @@ impl ClipboardIpcRequest {
                 }
             }
             Self::WriteChunk { transfer_id, bytes } => {
-                if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+                if *transfer_id == 0 || bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
                     return Err(ClipboardPayloadError::PayloadTooLarge);
                 }
                 output.extend_from_slice(&transfer_id.to_be_bytes());
                 output.extend_from_slice(bytes);
             }
             Self::FinishWrite { transfer_id } | Self::CancelTransfer { transfer_id } => {
+                if *transfer_id == 0 {
+                    return Err(ClipboardPayloadError::InvalidValue);
+                }
                 output.extend_from_slice(&transfer_id.to_be_bytes());
             }
             Self::ReadCurrent { mime_type } => put_string(&mut output, mime_type.as_str())?,
             Self::ListHistory { query } => {
                 match query.before {
                     Some(entry) => {
+                        if entry.value() == 0 {
+                            return Err(ClipboardPayloadError::InvalidValue);
+                        }
                         output.push(1);
                         output.extend_from_slice(&entry.value().to_be_bytes());
                     }
@@ -113,6 +119,9 @@ impl ClipboardIpcRequest {
                 output.extend_from_slice(&query.limit.to_be_bytes());
             }
             Self::ReadHistory { entry, mime_type } => {
+                if entry.value() == 0 {
+                    return Err(ClipboardPayloadError::InvalidValue);
+                }
                 output.extend_from_slice(&entry.value().to_be_bytes());
                 put_string(&mut output, mime_type.as_str())?;
             }
@@ -154,7 +163,7 @@ pub fn decode_request(
             ClipboardIpcRequest::BeginWrite { offer }
         }
         ClipboardOperation::WriteChunk => {
-            let transfer_id = cursor.read_u64()?;
+            let transfer_id = cursor.read_nonzero_u64()?;
             let bytes = cursor.remaining().to_vec();
             if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
                 return Err(ClipboardPayloadError::PayloadTooLarge);
@@ -163,7 +172,7 @@ pub fn decode_request(
             ClipboardIpcRequest::WriteChunk { transfer_id, bytes }
         }
         ClipboardOperation::FinishWrite => ClipboardIpcRequest::FinishWrite {
-            transfer_id: cursor.read_u64()?,
+            transfer_id: cursor.read_nonzero_u64()?,
         },
         ClipboardOperation::ReadCurrent => ClipboardIpcRequest::ReadCurrent {
             mime_type: cursor.read_mime_type()?,
@@ -171,7 +180,7 @@ pub fn decode_request(
         ClipboardOperation::ListHistory => {
             let before = match cursor.read_u8()? {
                 0 => None,
-                1 => Some(ClipboardHistoryEntryId::from_service(cursor.read_u64()?)),
+                1 => Some(ClipboardHistoryEntryId::from_service(cursor.read_nonzero_u64()?)),
                 _ => return Err(ClipboardPayloadError::InvalidValue),
             };
             let limit = cursor.read_u16()?;
@@ -183,12 +192,12 @@ pub fn decode_request(
             }
         }
         ClipboardOperation::ReadHistory => ClipboardIpcRequest::ReadHistory {
-            entry: ClipboardHistoryEntryId::from_service(cursor.read_u64()?),
+            entry: ClipboardHistoryEntryId::from_service(cursor.read_nonzero_u64()?),
             mime_type: cursor.read_mime_type()?,
         },
         ClipboardOperation::ClearHistory => ClipboardIpcRequest::ClearHistory,
         ClipboardOperation::CancelTransfer => ClipboardIpcRequest::CancelTransfer {
-            transfer_id: cursor.read_u64()?,
+            transfer_id: cursor.read_nonzero_u64()?,
         },
     };
 
@@ -254,6 +263,14 @@ impl<'a> PayloadCursor<'a> {
         Ok(u64::from_be_bytes(bytes.try_into().map_err(|_| ClipboardPayloadError::Truncated)?))
     }
 
+    fn read_nonzero_u64(&mut self) -> Result<u64, ClipboardPayloadError> {
+        let value = self.read_u64()?;
+        if value == 0 {
+            return Err(ClipboardPayloadError::InvalidValue);
+        }
+        Ok(value)
+    }
+
     fn read_mime_type(&mut self) -> Result<ClipboardMimeType, ClipboardPayloadError> {
         let length = self.read_u16()? as usize;
         if length == 0 || length > 255 {
@@ -314,6 +331,22 @@ mod tests {
         };
         let payload = chunk.encode_payload().unwrap();
         assert_eq!(decode_request(chunk.operation(), &payload), Ok(chunk));
+    }
+
+    #[test]
+    fn rejects_zero_transfer_and_history_identifiers() {
+        assert_eq!(
+            decode_request(ClipboardOperation::FinishWrite, &[0; 8]),
+            Err(ClipboardPayloadError::InvalidValue)
+        );
+        assert_eq!(
+            decode_request(ClipboardOperation::CancelTransfer, &[0; 8]),
+            Err(ClipboardPayloadError::InvalidValue)
+        );
+        assert_eq!(
+            decode_request(ClipboardOperation::ReadHistory, &[0; 8]),
+            Err(ClipboardPayloadError::InvalidValue)
+        );
     }
 
     #[test]
