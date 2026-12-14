@@ -8,6 +8,7 @@
 mod bluez;
 mod bluez_agent;
 mod pairing;
+mod service_permissions;
 
 pub use bluez_agent::BluetoothPairingAgentService;
 
@@ -17,3 +18,5 @@ pub use bluez::{
     BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult, BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory, BluetoothInventoryMonitor, BluetoothServiceMonitor,
     BluetoothServiceStatus, read_bluetooth_inventory,
 };
+
+pub use service_permissions::{BluetoothServicePermission, BluetoothServicePermissionController};
