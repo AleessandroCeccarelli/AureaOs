@@ -85,7 +85,8 @@ mod tests {
         let (consent, controller) = ShellPermissionConsent::new();
         let mut runtime = ShellRuntime::new();
         runtime.attach_permission_consent(controller);
-        let presentation = aurea_desktop_api::desktop_interaction::PermissionConsentController::default();
+        let presentation =
+            aurea_desktop_api::desktop_interaction::PermissionConsentController::default();
         runtime.permission_consent_presentation = Some(presentation.clone());
 
         let answer = consent.enqueue_test_request(

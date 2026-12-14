@@ -71,7 +71,10 @@ impl SmithayDrmOutput {
                 | ((scene.settings_section() as u64) << 8)
         } else if panel == DesktopPanelKind::ApplicationPermissionConsent {
             scene.permission_consent().map_or(1, |request| {
-                request.request_id ^ request.application_id.bytes().fold(0_u64, |hash, byte| hash.wrapping_mul(31).wrapping_add(u64::from(byte)))
+                request.request_id
+                    ^ request.application_id.bytes().fold(0_u64, |hash, byte| {
+                        hash.wrapping_mul(31).wrapping_add(u64::from(byte))
+                    })
             })
         } else if panel == DesktopPanelKind::PowerConfirmation {
             power_confirmation.map_or(1, |request| {

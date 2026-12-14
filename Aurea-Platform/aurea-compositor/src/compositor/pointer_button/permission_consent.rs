@@ -24,11 +24,17 @@ impl AureaCompositor {
         }
 
         let request = self.desktop_interactions.permission_consent();
-        let control = self.output_manager.registry()
+        let control = self
+            .output_manager
+            .registry()
             .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
                 let output_x = location.x - origin.x as f64;
@@ -41,8 +47,8 @@ impl AureaCompositor {
                     return None;
                 }
                 let panel_width = (size.width as f32 * 0.75).clamp(1.0, 960.0);
-                let panel_height = (panel_width * 62.0 / 75.0)
-                    .min((size.height as f32 - 32.0).max(1.0));
+                let panel_height =
+                    (panel_width * 62.0 / 75.0).min((size.height as f32 - 32.0).max(1.0));
                 let left = (size.width as f32 - panel_width) / 2.0;
                 let top = (size.height as f32 - panel_height) / 2.0;
                 let sx = panel_width / 256.0;
@@ -60,9 +66,7 @@ impl AureaCompositor {
                 if button != BTN_LEFT {
                     return Some(None);
                 }
-                if (24.0 * sx..124.0 * sx).contains(&x)
-                    && (118.0 * sy..140.0 * sy).contains(&y)
-                {
+                if (24.0 * sx..124.0 * sx).contains(&x) && (118.0 * sy..140.0 * sy).contains(&y) {
                     Some(Some(DesktopInteraction::ApproveApplicationPermission {
                         request_id: request.as_ref()?.request_id,
                     }))
