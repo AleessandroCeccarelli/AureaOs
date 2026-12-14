@@ -13,12 +13,15 @@ mod capture;
 mod policy;
 mod store;
 mod storage_adapter;
+mod volatile_store;
 
 pub use capture::{
     ClipboardHistoryEngine, HISTORY_CAPTURE_QUEUE_CAPACITY, MAX_HISTORY_QUERY_ENTRIES,
     MAX_HISTORY_REPRESENTATIONS,
 };
 pub use store::{
-    ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation, NewHistoryEntry,
+    ClipboardHistoryStore, HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation,
+    NewHistoryEntry,
 };
 pub use storage_adapter::StorageClipboardHistoryStore;
+pub use volatile_store::VolatileClipboardHistoryStore;
