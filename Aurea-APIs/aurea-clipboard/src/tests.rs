@@ -622,3 +622,33 @@ fn durable_history_preference_rejects_a_session_only_store() {
         Err(ClipboardError::ProviderUnavailable)
     );
 }
+
+#[test]
+fn explicit_session_store_starts_with_an_empty_history() {
+    let service = ClipboardService::new();
+    service
+        .configure_history(
+            ClipboardHistoryPolicy::default(),
+            Arc::new(VolatileClipboardHistoryStore::new()),
+        )
+        .unwrap();
+
+    let entries = service
+        .history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
+            before: None,
+            limit: 20,
+        })
+        .unwrap();
+    assert!(entries.is_empty());
+
+    // A session-only store must reject a later request for durable retention.
+    let durable_policy = ClipboardHistoryPolicy {
+        enabled: true,
+        persist_across_restarts: true,
+        ..ClipboardHistoryPolicy::default()
+    };
+    assert_eq!(
+        service.set_history_policy(durable_policy),
+        Err(ClipboardError::ProviderUnavailable)
+    );
+}
