@@ -124,12 +124,29 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
             maximum_id = maximum_id.max(id);
             match self.decode_metadata(id, record.value.as_bytes()) {
                 Ok(metadata) => {
-                    let complete = (0..metadata.representation_count).all(|index| {
-                        Self::payload_key(id, index)
-                            .ok()
-                            .and_then(|key| self.archive.get(&key).ok().flatten())
-                            .is_some()
-                    });
+                    let mut payload_total = 0_u64;
+                    let mut complete = true;
+                    for index in 0..metadata.representation_count {
+                        let payload = Self::payload_key(id, index)
+                            .and_then(|key| self.archive.get(&key).map_err(map_storage_error))?;
+                        match payload {
+                            Some(value) => {
+                                let length = value.as_bytes().len() as u64;
+                                payload_total = payload_total.saturating_add(length);
+                                if length > self.maximum_record_bytes
+                                    || payload_total > self.maximum_record_bytes
+                                {
+                                    complete = false;
+                                    break;
+                                }
+                            }
+                            None => {
+                                complete = false;
+                                break;
+                            }
+                        }
+                    }
+                    complete &= payload_total == metadata.entry.content_bytes;
                     if complete {
                         recovered = recovered.saturating_add(1);
                     } else {
