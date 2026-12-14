@@ -172,6 +172,7 @@ impl SmithayDrmOutput {
                 window_management_preferences,
                 active_workspace,
                 scene.settings_section(),
+                scene.bluetooth_settings(),
                 scene.locale(),
                 scene.emoji_picker_query(),
                 scene.emoji_picker_category(),
