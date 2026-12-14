@@ -385,6 +385,7 @@ impl<'a> ResponseCursor<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::unix::net::UnixStream;
 
     #[test]
     fn response_cursor_decodes_big_endian_fields_and_utf8() {
