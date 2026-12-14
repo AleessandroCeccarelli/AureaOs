@@ -77,6 +77,8 @@ impl ShellRuntime {
                 DesktopPanel::SystemSettings => aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings,
                 DesktopPanel::PowerConfirmation => aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation,
                 DesktopPanel::EmojiPicker => aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker,
+                DesktopPanel::ClipboardHistory => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory,
+                DesktopPanel::ClipboardHistoryClearConfirmation => aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation,
             });
             interactions.set_active_panel(active_panel);
             self.poll_network_status();
