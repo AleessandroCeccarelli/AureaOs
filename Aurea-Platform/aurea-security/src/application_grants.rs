@@ -5,11 +5,11 @@
 
 //! Durable permission-grant storage adapter backed by Aurea Storage.
 
-use std::sync::Mutex;
+use std::{sync::Mutex, time::{SystemTime, UNIX_EPOCH}};
 
 use aurea_desktop_api::application::{
     ApplicationCapability, ApplicationId, GrantRepository, GrantRepositoryError,
-    PermissionGrantId, PermissionGrantRecord, PermissionScope,
+    GrantIdGenerator, PermissionClock, PermissionGrantId, PermissionGrantRecord, PermissionScope,
 };
 use aurea_storage::{
     ArchiveConfig, ArchiveId, Durability, RecordKey, RecordValue, StorageArchive,
@@ -202,5 +202,36 @@ fn map_storage_error(error: StorageError) -> GrantRepositoryError {
         | StorageError::UnsupportedSchemaVersion { .. }
         | StorageError::MigrationRequired { .. } => GrantRepositoryError::CorruptRecord,
         _ => GrantRepositoryError::Unavailable,
+    }
+}
+
+
+/// System wall clock for broker-issued grant metadata.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SystemPermissionClock;
+
+impl PermissionClock for SystemPermissionClock {
+    fn now_unix_seconds(&self) -> Result<u64, aurea_desktop_api::application::PermissionBrokerError> {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_secs())
+            .map_err(|_| aurea_desktop_api::application::PermissionBrokerError::PolicyUnavailable)
+    }
+}
+
+/// Cryptographically random 128-bit grant identifier source.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RandomPermissionGrantIdGenerator;
+
+impl GrantIdGenerator for RandomPermissionGrantIdGenerator {
+    fn next_id(&self) -> Result<u128, aurea_desktop_api::application::PermissionBrokerError> {
+        let mut bytes = [0_u8; 16];
+        getrandom::fill(&mut bytes)
+            .map_err(|_| aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?;
+        let value = u128::from_be_bytes(bytes);
+        if value == 0 {
+            return self.next_id();
+        }
+        Ok(value)
     }
 }
