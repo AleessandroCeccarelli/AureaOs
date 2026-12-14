@@ -161,6 +161,43 @@ mod tests {
     }
 
     #[test]
+    fn exhaustively_rejects_unknown_operation_bytes() {
+        for operation in 0_u8..=u8::MAX {
+            let mut header = encode_header(ClipboardOperation::Current, 0).unwrap();
+            header[5] = operation;
+            let result = decode_header(&header);
+            if (1..=9).contains(&operation) {
+                assert!(result.is_ok(), "valid operation {operation} rejected");
+            } else {
+                assert_eq!(
+                    result,
+                    Err(ClipboardProtocolError::UnknownOperation),
+                    "unexpected operation result for byte {operation}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn deterministic_header_corruption_stress_never_panics() {
+        let mut state = 0xd1b5_4a32_d192_ed03_u64;
+        for iteration in 0..50_000_usize {
+            let mut header = [0_u8; CLIPBOARD_HEADER_BYTES];
+            for byte in &mut header {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                *byte = state as u8;
+            }
+            let result = std::panic::catch_unwind(|| decode_header(&header));
+            assert!(result.is_ok(), "header decoder panicked at case {iteration}");
+            if let Ok(decoded) = result.unwrap() {
+                assert!(decoded.payload_len <= CLIPBOARD_MAX_FRAME_BYTES);
+            }
+        }
+    }
+
+    #[test]
     fn refuses_lengths_that_do_not_fit_the_wire_limit() {
         assert_eq!(
             encode_header(ClipboardOperation::WriteChunk, usize::MAX),
