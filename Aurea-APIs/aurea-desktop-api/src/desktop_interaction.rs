@@ -645,6 +645,7 @@ pub struct DesktopInteractionSender {
     emoji_picker_search: EmojiPickerSearchController,
     emoji_picker_recents: EmojiPickerRecentsController,
     input_method_availability: InputMethodAvailabilityController,
+    bluetooth_settings: BluetoothSettingsController,
 }
 
 impl DesktopInteractionSender {
@@ -943,6 +944,7 @@ pub struct DesktopInteractionReceiver {
     settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
     emoji_picker_recents: EmojiPickerRecentsController,
     input_method_availability: InputMethodAvailabilityController,
+    bluetooth_settings: BluetoothSettingsController,
 }
 
 impl DesktopInteractionReceiver {
@@ -1000,7 +1002,8 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
     let emoji_picker_recents = EmojiPickerRecentsController::default();
-    let input_method_availability = InputMethodAvailabilityController::default();\n    let bluetooth_settings = BluetoothSettingsController::default();
+    let input_method_availability = InputMethodAvailabilityController::default();
+    let bluetooth_settings = BluetoothSettingsController::default();
     (
         DesktopInteractionSender {
             sender,
@@ -1015,6 +1018,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             emoji_picker_search,
             emoji_picker_recents: emoji_picker_recents.clone(),
             input_method_availability: input_method_availability.clone(),
+            bluetooth_settings: bluetooth_settings.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
@@ -1025,6 +1029,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             settings_section,
             emoji_picker_recents,
             input_method_availability,
+            bluetooth_settings,
         },
     )
 }
