@@ -119,7 +119,9 @@ impl PermissionConsent for ShellPermissionConsent {
         caller: &AuthenticatedApplication,
         request: &CapabilityRequest,
     ) -> Result<ConsentDecision, PermissionBrokerError> {
-        request.validate().map_err(|_| PermissionBrokerError::InvalidRequest)?;
+        request
+            .validate()
+            .map_err(|_| PermissionBrokerError::InvalidRequest)?;
         let request_id = self
             .next_request_id
             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
@@ -164,21 +166,28 @@ mod tests {
     fn shell_controller_receives_only_bounded_pending_requests() {
         let (consent, shell) = ShellPermissionConsent::new();
         let (response, _answer) = mpsc::sync_channel(1);
-        consent.queue.sender.try_send(PendingPermissionConsent {
-            presentation: PermissionConsentPresentation {
-                request_id: 1,
-                application_id: "it.aurea.testapp".to_owned(),
-                capability: ApplicationCapability::ClipboardRead,
-                scope: PermissionScope::Session,
-                purpose: "Read the current clipboard selection".to_owned(),
-            },
-            response,
-        }).unwrap();
+        consent
+            .queue
+            .sender
+            .try_send(PendingPermissionConsent {
+                presentation: PermissionConsentPresentation {
+                    request_id: 1,
+                    application_id: "it.aurea.testapp".to_owned(),
+                    capability: ApplicationCapability::ClipboardRead,
+                    scope: PermissionScope::Session,
+                    purpose: "Read the current clipboard selection".to_owned(),
+                },
+                response,
+            })
+            .unwrap();
 
         let received = shell.try_recv().unwrap();
         assert_eq!(received.presentation.request_id, 1);
         assert_eq!(received.presentation.application_id, "it.aurea.testapp");
-        assert_eq!(received.presentation.capability, ApplicationCapability::ClipboardRead);
+        assert_eq!(
+            received.presentation.capability,
+            ApplicationCapability::ClipboardRead
+        );
     }
 
     #[test]

@@ -88,10 +88,12 @@ mod tests {
         assert_eq!(pending.len(), 1);
         assert_eq!(pending[0].request_id, 44);
 
-        runtime.respond_to_permission_consent(
-            44,
-            aurea_desktop_api::application::ConsentDecision::Approved,
-        ).unwrap();
+        runtime
+            .respond_to_permission_consent(
+                44,
+                aurea_desktop_api::application::ConsentDecision::Approved,
+            )
+            .unwrap();
         assert_eq!(
             answer.try_recv(),
             Ok(aurea_desktop_api::application::ConsentDecision::Approved)
