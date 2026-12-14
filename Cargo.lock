@@ -325,6 +325,7 @@ name = "aurea-system-status"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "zeroize",
  "zbus",
 ]
 
