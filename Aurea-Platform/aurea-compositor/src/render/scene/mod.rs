@@ -22,7 +22,7 @@ pub use presentation::{
     SnapAssistPresentation, TabGroupPresentation, WindowChromePresentation, WindowFocusPresentation,
 };
 
-use super::{cursor, surface_tree};
+use super::{cursor as render_cursor, surface_tree};
 use aurea_desktop_api::credential_interaction::SecretInputSnapshot;
 use aurea_desktop_api::window_style::WindowTransitionFrame;
 use surface_tree::SurfaceTreeSnapshot;

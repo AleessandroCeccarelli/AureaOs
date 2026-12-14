@@ -23,6 +23,7 @@ fn bluetooth_settings_controller_publishes_bounded_owned_snapshots() {
                 name: format!("Adapter {index}"),
                 powered: true,
                 discovering: false,
+                discoverable: false,
             })
             .collect(),
         devices: (0..20)
@@ -32,6 +33,9 @@ fn bluetooth_settings_controller_publishes_bounded_owned_snapshots() {
                 paired: false,
                 connected: false,
                 trusted: false,
+                battery_percentage: None,
+                service_uuids: Vec::new(),
+                service_access: Vec::new(),
             })
             .collect(),
         pending_pairings: Vec::new(),

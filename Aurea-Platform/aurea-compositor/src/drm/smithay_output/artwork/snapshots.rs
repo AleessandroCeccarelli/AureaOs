@@ -10,6 +10,14 @@ use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
 
 use super::*;
 
+mod launcher;
+mod panels;
+mod snap_assist;
+
+pub(super) use launcher::*;
+pub(super) use panels::*;
+pub(super) use snap_assist::*;
+
 fn color_scheme(theme: DesktopTheme) -> ColorScheme {
     match theme {
         DesktopTheme::Light => ColorScheme::Light,

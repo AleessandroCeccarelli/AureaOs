@@ -8,4 +8,4 @@
 #[path = "backdrop/mod.rs"]
 mod implementation;
 
-pub use implementation::{GlesBackdropManager, GlesBackdropTargetError};
+pub use implementation::{BackdropMaterial, BackdropMaterialKind, GlesBackdropManager, GlesBackdropTargetError};

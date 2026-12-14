@@ -5,6 +5,13 @@
 
 //! Surface-composition manager delegating to focused rendering modules.
 
+use smithay::{
+    desktop::PopupManager,
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    utils::{Logical, Point},
+};
+use crate::render::surface_tree::SurfaceTreeSnapshot;
+
 mod elements;
 mod hit_testing;
 mod previews;
