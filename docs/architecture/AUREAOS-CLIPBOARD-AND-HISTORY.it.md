@@ -39,7 +39,7 @@ L'API espone metadati limitati negli elenchi; i payload vengono letti tramite st
 
 La cronologia è attivabile tramite un'impostazione visibile all'utente. La policy controlla se la cronologia è attiva, se sopravvive alla sessione/al riavvio, il numero massimo di elementi, la dimensione massima di ogni elemento e il periodo di conservazione. Il servizio applica sempre i limiti massimi della piattaforma.
 
-Solo i contenuti classificati come `General` possono essere conservati. I contenuti `Sensitive` ed `Ephemeral` non devono mai entrare nella cronologia persistente. Le applicazioni possono classificare le offerte come sensibili o temporanee, ma questa dichiarazione non è una protezione sufficiente: il servizio deve applicare anche regole conservative basate su MIME/tipo e segnali di sensibilità forniti dalla piattaforma. In caso di dubbio, il contenuto viene escluso.
+Solo i contenuti classificati esplicitamente come `General` possono essere conservati. `ClipboardWriteOffer::new` assegna `Sensitive` per impostazione predefinita; un'app deve scegliere `new_classified(..., General)` solo dopo aver applicato la propria policy sui dati. I contenuti `Sensitive` ed `Ephemeral` non devono mai entrare nella cronologia persistente. Le rappresentazioni MIME acquisite sono ammesse da una allowlist; le offerte Wayland prive di classificazione attendibile restano `Sensitive` e vengono escluse. In caso di dubbio, il contenuto viene escluso.
 
 L'acquisizione non deve bloccare il Compositor o il ciclo grafico. Materializzazione dei payload, persistenza, pulizia della retention e decodifica avvengono su worker con limiti. Copia e incolla correnti devono continuare a funzionare anche se la cronologia è disattivata, piena o non disponibile.
 
@@ -47,9 +47,9 @@ Il servizio non deve troncare silenziosamente i contenuti. Ogni elemento conserv
 
 ## Decisione sulla tecnologia di persistenza
 
-Questo contratto non approva alcuna dipendenza database. Le basi architetturali della piattaforma indicano SQLite come candidato, in attesa della verifica su Fedora 45 di FTS5, binding Rust, MSRV, linking di sistema, packaging e recupero. L'adattatore di storage Clipboard deve quindi restare indipendente dal backend finché la valutazione non sarà conclusa.
+Clipboard utilizza i contratti generici di Aurea Storage e non importa tipi di database. Il backend target selezionato è redb, dietro un adattatore privato. L'integrazione resta bloccata finché la correzione upstream relativa alla validazione delle lunghezze custom di chiavi/valori codificati non sarà inclusa in una release ufficiale e approvata dalla revisione AureaOS. Fino ad allora non aggiungiamo dipendenze redb e l'adattatore Clipboard resta indipendente dal backend.
 
-Il backend definitivo dovrà offrire inserimento transazionale, paginazione limitata, eliminazione/cancellazione totale, pulizia della retention, recupero dopo crash e isolamento per utente/sessione. I dati risiederanno nella directory privata dell'utente con permessi restrittivi. Non inventeremo una cifratura né dichiareremo la cifratura a riposo finché non sarà scelta una gestione delle chiavi supportata. I payload Clipboard non devono finire in log, diagnostica, crash report o telemetria.
+L'adattatore `StorageClipboardHistoryStore` è ora implementato sopra `aurea-storage::StorageArchive`: metadati e payload MIME sono record separati, inseriti atomicamente; gli elenchi leggono solo i metadati; letture, cancellazione, retention e limiti restano sotto il controllo del servizio. Il backend concreto dovrà offrire inserimento transazionale, paginazione limitata, eliminazione/cancellazione totale, pulizia della retention, recupero dopo crash e isolamento per utente/sessione. I dati risiederanno nella directory privata dell'utente con permessi restrittivi. Non inventeremo una cifratura né dichiareremo la cifratura a riposo finché non sarà scelta una gestione delle chiavi supportata. I payload Clipboard non devono finire in log, diagnostica, crash report o telemetria.
 
 ## Ciclo di vita
 
@@ -76,11 +76,12 @@ Se la persistenza fallisce, copia e incolla continuano a funzionare e la cronolo
 ## Sequenza di implementazione
 
 1. Mantenere il provider Wayland attuale come unica autorità della selezione Clipboard.
-2. Implementare il worker di acquisizione e l'interfaccia storage indipendente dal backend.
-3. Completare la valutazione tecnologica e scegliere l'adattatore persistente.
-4. Collegare l'adattatore IPC/API applicativo attraverso il permission broker.
-5. Aggiungere nelle impostazioni Shell attivazione, retention, limiti e comando per cancellare la cronologia.
-6. Integrare le app proprietarie attraverso la stessa API pubblica e pubblicare la documentazione per sviluppatori terzi.
-7. Validare recupero della persistenza, revoca, trasferimenti grandi, interoperabilità tra app ed esclusione dei contenuti sensibili.
+2. Completato: worker limitato, snapshot immutabili, acquisizione Terminale e interfaccia storage indipendente dal backend.
+3. Completato: adattatore generico `StorageClipboardHistoryStore` sopra Aurea Storage.
+4. Completare l'approvazione del backend persistente secondo il gate redb e configurare l'archivio privato nella sessione Shell.
+5. Completare il trasporto IPC autenticato e il permission broker per le app.
+6. Aggiungere nelle impostazioni Shell attivazione, retention, limiti e pannello Cronologia.
+7. Integrare le app proprietarie attraverso la stessa API pubblica e pubblicare la documentazione per sviluppatori terzi.
+8. Validare recupero della persistenza, revoca, trasferimenti grandi, interoperabilità tra app ed esclusione dei contenuti sensibili.
 
-Gli attuali contratti API sono la base architetturale, non significano che persistenza della cronologia o IPC per le app di terze parti siano già disponibili.
+Il motore di acquisizione e l'adattatore generico sono implementati, ma non costituiscono ancora una funzione pronta all'uso: Shell non configura un archivio persistente concreto, il trasporto IPC e il pannello Cronologia restano da completare.
