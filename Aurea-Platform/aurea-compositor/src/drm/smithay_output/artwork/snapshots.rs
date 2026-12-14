@@ -932,11 +932,12 @@ fn settings_section_presentation(
         Section::BluetoothDevices => (4, SettingsText::BluetoothDevices),
         Section::Sound => (5, SettingsText::Sound),
         Section::Power => (6, SettingsText::Power),
-        Section::KeyboardMouseTouchpad => (7, SettingsText::KeyboardMouseTouchpad),
-        Section::WindowManagement => (8, SettingsText::WindowManagement),
-        Section::PrivacySecurity => (9, SettingsText::PrivacySecurity),
-        Section::Accessibility => (10, SettingsText::Accessibility),
-        Section::About => (11, SettingsText::About),
+        Section::Keyboard => (7, SettingsText::Keyboard),
+        Section::Pointing => (8, SettingsText::Pointing),
+        Section::WindowManagement => (9, SettingsText::WindowManagement),
+        Section::PrivacySecurity => (10, SettingsText::PrivacySecurity),
+        Section::Accessibility => (11, SettingsText::Accessibility),
+        Section::About => (12, SettingsText::About),
     };
     (index, label.resolve(locale))
 }
@@ -1002,7 +1003,7 @@ fn system_settings_snapshot(
     let categories = [
         SettingsText::General, SettingsText::Appearance, SettingsText::DisplayVideo,
         SettingsText::Network, SettingsText::BluetoothDevices, SettingsText::Sound,
-        SettingsText::Power, SettingsText::KeyboardMouseTouchpad,
+        SettingsText::Power, SettingsText::Keyboard, SettingsText::Pointing,
         SettingsText::WindowManagement, SettingsText::PrivacySecurity,
         SettingsText::Accessibility, SettingsText::About,
     ];
