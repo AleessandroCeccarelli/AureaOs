@@ -108,3 +108,6 @@ The Shell lifecycle now drains Agent1 prompts into a technology-independent `Blu
 
 
 The Shell also reconciles pending Agent1 requests against every complete BlueZ inventory snapshot. Prompts are removed when their peer disappears, and the matching broker requests are cancelled immediately rather than waiting for the Agent1 timeout. Prompts arriving after their peer has already disappeared are rejected before they reach the Settings model. The presentation queue is capped at 16 requests, and duplicate request IDs update the existing entry. These safeguards prevent stale object paths and unbounded prompt accumulation; they do not replace the still-pending Settings UI.
+
+
+The bounded Settings projection also enforces broker consistency at capacity: before admitting a new prompt when the 16-entry presentation limit is reached, Shell cancels the oldest request by request ID in the pairing broker and removes its visible entry. This avoids leaving an Agent1 method blocked for a prompt that has been evicted from the UI queue.
