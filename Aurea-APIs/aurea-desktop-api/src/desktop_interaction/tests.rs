@@ -9,7 +9,6 @@ use super::*;
 use crate::menus::MenuCommand;
 use std::sync::mpsc::TryRecvError;
 
-
 #[test]
 fn bluetooth_settings_controller_publishes_bounded_owned_snapshots() {
     let (sender, receiver) = desktop_interaction_channel();

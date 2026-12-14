@@ -22,12 +22,15 @@ mod settings;
 #[cfg(test)]
 mod tests;
 
+pub use crate::power::{PowerAction, PowerRequestState};
 pub use bluetooth::{
-    BluetoothAdapterPresentation, BluetoothDevicePresentation,
-    BluetoothPairingPresentationKind, BluetoothServiceAccess,
-    BluetoothSettingsAction, BluetoothSettingsController, BluetoothSettingsPresentation,
+    BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,
+    BluetoothServiceAccess, BluetoothSettingsAction, BluetoothSettingsController,
+    BluetoothSettingsPresentation,
 };
-pub use channel::{desktop_interaction_channel, DesktopInteractionReceiver, DesktopInteractionSender};
+pub use channel::{
+    DesktopInteractionReceiver, DesktopInteractionSender, desktop_interaction_channel,
+};
 pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController};
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};
 pub use interaction::DesktopInteraction;
@@ -36,4 +39,3 @@ pub use panel::DesktopPanelKind;
 pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
 pub use selection::DesktopSelectionController;
 pub use settings::{DesktopPosition, SettingsSection};
-pub use crate::power::{PowerAction, PowerRequestState};
