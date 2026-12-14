@@ -127,6 +127,22 @@ mod tests {
         let pending = runtime.pending_permission_consents();
         assert_eq!(pending.len(), 1);
         assert_eq!(pending[0].request_id, 44);
+        let _second_answer = consent.enqueue_test_request(
+            crate::permission_consent::PermissionConsentPresentation {
+                request_id: 45,
+                application_id: "it.aurea.files".to_owned(),
+                capability: aurea_desktop_api::application::ApplicationCapability::ClipboardWrite,
+                scope: aurea_desktop_api::application::PermissionScope::Session,
+                purpose: "Publish selected content".to_owned(),
+            },
+        );
+        runtime.poll_permission_consents();
+        assert_eq!(runtime.pending_permission_consents().len(), 2);
+        assert!(runtime.respond_to_permission_consent(
+            45,
+            aurea_desktop_api::application::ConsentDecision::Approved,
+        ).is_err());
+        assert_eq!(runtime.pending_permission_consents()[0].request_id, 44);
         runtime.publish_permission_consent_presentation();
         assert_eq!(presentation.snapshot().unwrap().request_id, 44);
 
