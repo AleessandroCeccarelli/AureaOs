@@ -18,11 +18,9 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     ApplicationClipboard, ClipboardError, ClipboardMimeType, ClipboardTransferSender,
-    ClipboardWriteOffer, ClipboardWriteSource, ClipboardTransferEvent,
+    ClipboardWriteOffer, ClipboardWriteSource,
     MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
-
-use crate::AuthorizedApplicationClipboard;
 
 use super::{
     ClipboardIpcHandlerError, ClipboardIpcRequest, ClipboardIpcRequestHandler,
@@ -30,6 +28,8 @@ use super::{
 
 const MAX_PENDING_WRITES_PER_CONNECTION: usize = 4;
 const MAX_PENDING_WRITES_GLOBAL: usize = 16;
+const MAX_PENDING_WRITE_BYTES_PER_CONNECTION: u64 = 32 * 1024 * 1024;
+const MAX_PENDING_WRITE_BYTES_GLOBAL: u64 = 64 * 1024 * 1024;
 
 #[derive(Default)]
 pub struct SystemClipboardIpcHandler {
@@ -98,9 +98,16 @@ impl SystemClipboardIpcHandler {
         let next_total = pending.total_bytes
             .checked_add(bytes.len() as u64)
             .ok_or(ClipboardIpcHandlerError::Rejected)?;
-        if next_total > MAX_CLIPBOARD_TRANSFER_BYTES {
-            writes.remove(&(connection_id, transfer_id));
-            return Err(ClipboardIpcHandlerError::Rejected);
+        let connection_bytes = writes.iter()
+            .filter(|((connection, _), _)| *connection == connection_id)
+            .map(|(_, pending)| pending.total_bytes)
+            .sum::<u64>();
+        let global_bytes = writes.values().map(|pending| pending.total_bytes).sum::<u64>();
+        if next_total > MAX_CLIPBOARD_TRANSFER_BYTES
+            || connection_bytes.saturating_add(bytes.len() as u64) > MAX_PENDING_WRITE_BYTES_PER_CONNECTION
+            || global_bytes.saturating_add(bytes.len() as u64) > MAX_PENDING_WRITE_BYTES_GLOBAL
+        {
+            return Err(ClipboardIpcHandlerError::Unavailable);
         }
         let representation = pending.representations.entry(mime_type).or_default();
         representation.try_reserve(bytes.len())
@@ -220,6 +227,10 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
                 Err(ClipboardIpcHandlerError::Unavailable)
             }
         }
+    }
+
+    fn disconnect(&self, connection_id: u64) {
+        SystemClipboardIpcHandler::disconnect(self, connection_id);
     }
 }
 
