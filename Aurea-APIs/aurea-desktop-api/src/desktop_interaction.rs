@@ -67,7 +67,7 @@ pub struct BluetoothDevicePresentation {
 }
 
 /// Pairing prompt data safe to render. User-entered secrets are never included.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum BluetoothPairingPresentationKind {
     RequestPinCode,
     RequestPasskey,
@@ -76,6 +76,23 @@ pub enum BluetoothPairingPresentationKind {
     AuthorizeService { uuid: String },
     DisplayPasskey { passkey: u32, entered: u16 },
     DisplayPinCode { pin_code: String },
+}
+
+impl std::fmt::Debug for BluetoothPairingPresentationKind {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::RequestPinCode => formatter.write_str("RequestPinCode"),
+            Self::RequestPasskey => formatter.write_str("RequestPasskey"),
+            Self::ConfirmPasskey { .. } => formatter.write_str("ConfirmPasskey([REDACTED])"),
+            Self::AuthorizePairing => formatter.write_str("AuthorizePairing"),
+            Self::AuthorizeService { uuid } => formatter
+                .debug_struct("AuthorizeService")
+                .field("uuid", uuid)
+                .finish(),
+            Self::DisplayPasskey { .. } => formatter.write_str("DisplayPasskey([REDACTED])"),
+            Self::DisplayPinCode { .. } => formatter.write_str("DisplayPinCode([REDACTED])"),
+        }
+    }
 }
 
 /// Complete bounded Bluetooth data snapshot consumed by the Settings renderer.
