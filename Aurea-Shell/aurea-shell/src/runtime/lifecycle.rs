@@ -130,13 +130,13 @@ impl ShellRuntime {
 
         let credential_prompt = inventory.pending_pairing_prompts().iter().find(|prompt| {
             matches!(
-                prompt.kind,
+                &prompt.kind,
                 crate::desktop::BluetoothPairingPromptKind::RequestPinCode
                     | crate::desktop::BluetoothPairingPromptKind::RequestPasskey
             )
         });
         if let Some(prompt) = credential_prompt {
-            let (purpose, input_kind, title, message) = match prompt.kind {
+            let (purpose, input_kind, title, message) = match &prompt.kind {
                 crate::desktop::BluetoothPairingPromptKind::RequestPinCode => (
                     aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin,
                     aurea_desktop_api::credential_interaction::SecretInputKind::BluetoothPin,
