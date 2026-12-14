@@ -124,6 +124,20 @@ impl<'a> RenderScene<'a> {
             self
         }
 
+        /// Attaches the bounded Bluetooth Settings state for this frame.
+        pub fn with_bluetooth_settings(
+            mut self,
+            snapshot: BluetoothSettingsPresentation,
+        ) -> Self {
+            self.bluetooth_settings = snapshot;
+            self
+        }
+
+        /// Returns the immutable Bluetooth Settings snapshot for this frame.
+        pub fn bluetooth_settings(&self) -> &BluetoothSettingsPresentation {
+            &self.bluetooth_settings
+        }
+
         /// Returns the selected Settings page captured for this frame.
         pub fn settings_section(&self) -> SettingsSection {
             self.settings_section
