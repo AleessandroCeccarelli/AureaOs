@@ -4,7 +4,7 @@
 
 ## Stato
 
-Il provider Clipboard condiviso e i contratti API per le applicazioni sono presenti. Sono ora definiti anche i metadati della cronologia, la classificazione dei contenuti sensibili e le capability applicative. Il backend di persistenza, la pipeline di acquisizione della cronologia, l'adattatore IPC per le app e l'interfaccia utente **non sono ancora implementati**. Questo documento distingue i contratti dal comportamento realmente disponibile.
+Il provider Clipboard condiviso, i contratti API per le applicazioni, la pipeline di acquisizione asincrona e l'adattatore generico verso Aurea Storage sono implementati. Il backend persistente concreto non è ancora approvato/configurato per Clipboard; restano da completare l'IPC applicativo, le impostazioni Shell e il pannello Cronologia. Questo documento distingue i contratti dal comportamento realmente disponibile.
 
 ## Proprietà e responsabilità
 
