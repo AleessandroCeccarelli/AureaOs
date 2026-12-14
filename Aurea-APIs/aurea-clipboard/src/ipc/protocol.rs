@@ -77,8 +77,8 @@ pub fn decode_header(
         return Err(ClipboardProtocolError::UnsupportedVersion);
     }
     let operation = ClipboardOperation::try_from(header[5])?;
-    let payload_len = u16::from_be_bytes([header[6], header[7]]) as usize;
-    if payload_len > CLIPBOARD_MAX_FRAME_BYTES || payload_len > CLIPBOARD_MAX_FRAME_BYTES {
+    let payload_len = u32::from_be_bytes([header[6], header[7], header[8], header[9]]) as usize;
+    if payload_len > CLIPBOARD_MAX_FRAME_BYTES {
         return Err(ClipboardProtocolError::PayloadTooLarge);
     }
     Ok(ClipboardFrameHeader { operation, payload_len })
@@ -113,6 +113,14 @@ mod tests {
                 payload_len: 4096,
             }
         );
+    }
+
+    #[test]
+    fn roundtrips_lengths_above_the_16_bit_boundary() {
+        let payload_len = u16::MAX as usize + 1;
+        assert!(payload_len <= CLIPBOARD_MAX_FRAME_BYTES);
+        let encoded = encode_header(ClipboardOperation::WriteChunk, payload_len).unwrap();
+        assert_eq!(decode_header(&encoded).unwrap().payload_len, payload_len);
     }
 
     #[test]
