@@ -232,6 +232,20 @@ pub struct ClipboardHistoryPolicy {
     pub retention_seconds: u64,
 }
 
+impl Default for ClipboardHistoryPolicy {
+    fn default() -> Self {
+        Self {
+            // History is opt-in. The Shell settings surface can enable it after
+            // the user has made an explicit choice.
+            enabled: false,
+            persist_across_restarts: false,
+            maximum_entries: 100,
+            maximum_entry_bytes: 16 * 1024 * 1024,
+            retention_seconds: 7 * 24 * 60 * 60,
+        }
+    }
+}
+
 /// Metadata returned to authorized history clients. Payload bytes and native
 /// source handles are deliberately excluded from list results.
 #[derive(Debug, Clone, PartialEq, Eq)]
