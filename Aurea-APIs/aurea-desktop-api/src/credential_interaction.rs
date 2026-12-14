@@ -204,13 +204,24 @@ pub struct SecretInputController {
     inner: std::sync::Arc<std::sync::Mutex<SecretInputState>>,
 }
 
-#[derive(Default)]
 struct SecretInputState {
     request: Option<SecretRequestPresentation>,
     buffer: [u8; MAX_SECRET_INPUT_BYTES],
     len: usize,
     response: Option<(SecretRequestId, SecretRequestResponse)>,
     deadline: Option<Instant>,
+}
+
+impl Default for SecretInputState {
+    fn default() -> Self {
+        Self {
+            request: None,
+            buffer: [0; MAX_SECRET_INPUT_BYTES],
+            len: 0,
+            response: None,
+            deadline: None,
+        }
+    }
 }
 
 impl Drop for SecretInputState {
