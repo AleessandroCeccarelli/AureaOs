@@ -101,6 +101,28 @@ impl ShellRuntime {
                 kind,
             });
         }
+
+        // BlueZ may cancel or release Agent1 without a corresponding inventory
+        // change. Reconcile interactive UI prompts against the broker so stale
+        // credential dialogs disappear immediately after timeout or cancellation.
+        if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
+            let stale_requests: Vec<u64> = self.desktop.bluetooth.pending_pairing_prompts()
+                .iter()
+                .filter(|prompt| matches!(
+                    &prompt.kind,
+                    crate::desktop::BluetoothPairingPromptKind::RequestPinCode
+                        | crate::desktop::BluetoothPairingPromptKind::RequestPasskey
+                        | crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { .. }
+                        | crate::desktop::BluetoothPairingPromptKind::AuthorizePairing
+                        | crate::desktop::BluetoothPairingPromptKind::AuthorizeService { .. }
+                ))
+                .filter(|prompt| !broker.is_pending(prompt.request_id))
+                .map(|prompt| prompt.request_id)
+                .collect();
+            for request_id in stale_requests {
+                self.desktop.bluetooth.remove_pairing_prompt(request_id);
+            }
+        }
     }
 
     /// Delivers one-shot secrets from the compositor-owned input surface
