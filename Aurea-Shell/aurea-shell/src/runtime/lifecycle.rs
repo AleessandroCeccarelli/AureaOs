@@ -73,12 +73,67 @@ impl ShellRuntime {
             self.poll_bluetooth_inventory();
             self.poll_bluetooth_command_results();
             self.poll_bluetooth_pairing_prompts();
+            self.publish_bluetooth_settings_snapshot(&interactions.bluetooth_settings_controller());
             self.sync_dock_windows();
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
         }
 
         Ok(())
+    }
+
+    /// Publishes a bounded, technology-independent Bluetooth page snapshot.
+    fn publish_bluetooth_settings_snapshot(
+        &self,
+        controller: &aurea_desktop_api::desktop_interaction::BluetoothSettingsController,
+    ) {
+        use aurea_desktop_api::desktop_interaction::{
+            BluetoothAdapterPresentation, BluetoothDevicePresentation,
+            BluetoothPairingPresentationKind, BluetoothSettingsPresentation,
+        };
+
+        let inventory = &self.desktop.bluetooth;
+        let adapters = inventory.adapters().iter().map(|adapter| BluetoothAdapterPresentation {
+            id: adapter.id.clone(),
+            name: adapter.name.clone().unwrap_or_else(|| "Bluetooth adapter".to_owned()),
+            powered: adapter.powered,
+            discovering: adapter.discovering,
+        }).collect();
+
+        let devices = inventory.devices().iter().map(|device| BluetoothDevicePresentation {
+            id: device.id.clone(),
+            name: device.name.clone().unwrap_or_else(|| "Unknown device".to_owned()),
+            paired: device.paired,
+            connected: device.connected,
+            trusted: device.trusted,
+        }).collect();
+
+        let pending_pairings = inventory.pending_pairing_prompts().iter().map(|prompt| {
+            let kind = match &prompt.kind {
+                crate::desktop::BluetoothPairingPromptKind::RequestPinCode =>
+                    BluetoothPairingPresentationKind::RequestPinCode,
+                crate::desktop::BluetoothPairingPromptKind::RequestPasskey =>
+                    BluetoothPairingPresentationKind::RequestPasskey,
+                crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey } =>
+                    BluetoothPairingPresentationKind::ConfirmPasskey { passkey: *passkey },
+                crate::desktop::BluetoothPairingPromptKind::AuthorizePairing =>
+                    BluetoothPairingPresentationKind::AuthorizePairing,
+                crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid } =>
+                    BluetoothPairingPresentationKind::AuthorizeService { uuid: uuid.clone() },
+                crate::desktop::BluetoothPairingPromptKind::DisplayPasskey { passkey, entered } =>
+                    BluetoothPairingPresentationKind::DisplayPasskey { passkey: *passkey, entered: *entered },
+                crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code } =>
+                    BluetoothPairingPresentationKind::DisplayPinCode { pin_code: pin_code.clone() },
+            };
+            (prompt.request_id, prompt.device_id.clone(), kind)
+        }).collect();
+
+        controller.set(BluetoothSettingsPresentation {
+            available: inventory.available(),
+            adapters,
+            devices,
+            pending_pairings,
+        });
     }
 
     /// Publishes only the semantic power action and lifecycle state to the compositor.
