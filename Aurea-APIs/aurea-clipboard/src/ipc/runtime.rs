@@ -73,9 +73,9 @@ impl ClipboardIpcRuntime {
     fn stop(&mut self) -> io::Result<()> {
         self.shutdown.store(true, Ordering::Release);
         let result = match self.worker.take() {
-            Some(worker) => worker.join().map_err(|_| {
-                io::Error::other("Clipboard IPC listener thread panicked")
-            })?,
+            Some(worker) => worker
+                .join()
+                .map_err(|_| io::Error::other("Clipboard IPC listener thread panicked"))?,
             None => Ok(()),
         };
         // Dropping the server removes only its original socket inode.
