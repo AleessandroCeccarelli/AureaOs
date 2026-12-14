@@ -340,4 +340,3 @@ fn receiver_reports_disconnected_sender() {
 
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Disconnected));
 }
-}
