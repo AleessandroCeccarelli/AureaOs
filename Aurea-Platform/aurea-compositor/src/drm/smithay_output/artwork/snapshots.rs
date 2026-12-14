@@ -10,7 +10,6 @@ use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
 
 use super::*;
 
-
 fn color_scheme(theme: DesktopTheme) -> ColorScheme {
     match theme {
         DesktopTheme::Light => ColorScheme::Light,

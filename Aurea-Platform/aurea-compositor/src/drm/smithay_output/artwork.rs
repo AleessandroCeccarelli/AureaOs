@@ -11,10 +11,9 @@ use std::path::PathBuf;
 
 use crate::desktop::{
     DesktopTheme, aurea_launcher_mark_asset, aurea_terminal_application_symbol_asset,
-    colosseum_launcher_relief_asset,
-    desktop_context_menu_asset, desktop_icon_asset, desktop_item_geometries,
-    fluent_settings_symbol_asset, fluent_symbol_asset, launcher_power_action_asset,
-    load_desktop_icon_snapshot, power_confirmation_symbol_asset,
+    colosseum_launcher_relief_asset, desktop_context_menu_asset, desktop_icon_asset,
+    desktop_item_geometries, fluent_settings_symbol_asset, fluent_symbol_asset,
+    launcher_power_action_asset, load_desktop_icon_snapshot, power_confirmation_symbol_asset,
 };
 
 use crate::render::text::draw_ui_text;
