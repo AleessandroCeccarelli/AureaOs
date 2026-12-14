@@ -1010,6 +1010,8 @@ fn system_settings_snapshot(
                 let state = if adapter.powered { "On" } else { "Off" };
                 let line = format!("{}  ·  {}", adapter.name, state);
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, secondary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "Turn off" } else { "Turn on" }, 748, y as i32, 8.0, accent)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discovering { "Stop scan" } else { "Scan" }, 832, y as i32, 8.0, secondary)?;
                 y += 18;
             }
         }
