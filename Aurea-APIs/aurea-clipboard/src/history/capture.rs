@@ -197,7 +197,11 @@ fn capture_request(
     request: CaptureRequest,
     policy: EffectiveHistoryPolicy,
 ) -> Option<NewHistoryEntry> {
-    if !request.source.is_valid() {
+    let source_is_valid = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        request.source.is_valid()
+    }))
+    .unwrap_or(false);
+    if !source_is_valid {
         return None;
     }
 
