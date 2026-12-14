@@ -334,6 +334,7 @@ pub struct DesktopInteractionReceiver {
     receiver: Receiver<DesktopInteraction>,
     selection: DesktopSelectionController,
     power_confirmation: PowerConfirmationController,
+    permission_consent: PermissionConsentController,
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
     settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
@@ -368,6 +369,11 @@ impl DesktopInteractionReceiver {
     /// Returns the shared desktop selection projection.
     pub fn selection_controller(&self) -> DesktopSelectionController {
         self.selection.clone()
+    }
+
+    /// Returns the shared Shell-to-compositor permission-consent projection.
+    pub fn permission_consent_controller(&self) -> PermissionConsentController {
+        self.permission_consent.clone()
     }
 
     /// Returns the shared Shell-to-compositor power projection.
@@ -446,6 +452,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             receiver,
             selection,
             power_confirmation,
+            permission_consent,
             permission_consent,
             locale_preference,
             active_locale,
