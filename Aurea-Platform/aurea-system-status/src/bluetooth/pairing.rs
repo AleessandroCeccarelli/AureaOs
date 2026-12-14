@@ -110,7 +110,7 @@ impl PairingAgentClient {
         kind: PairingPromptKind,
     ) -> Result<PairingDecision, PairingRequestError> {
         if !matches!(
-            kind,
+            &kind,
             PairingPromptKind::RequestPinCode
                 | PairingPromptKind::RequestPasskey
                 | PairingPromptKind::ConfirmPasskey { .. }
