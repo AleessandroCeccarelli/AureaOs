@@ -22,7 +22,8 @@ use std::{
 };
 
 use aurea_desktop_api::clipboard::{
-    CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardReadStream,
+    CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardOfferId,
+    ClipboardReadStream,
     ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
     MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
@@ -259,7 +260,7 @@ impl ClipboardWriteSource for WaylandClipboardSource {
 }
 
 impl SelectionHandler for AureaCompositor {
-    type SelectionUserData = ();
+    type SelectionUserData = ClipboardOfferId;
 
     fn new_selection(
         &mut self,
@@ -333,6 +334,69 @@ impl SelectionHandler for AureaCompositor {
             // newly selected source cannot be accepted by the system policy.
             let _ = provider.clear();
         }
+    }
+
+    fn send_selection(
+        &mut self,
+        ty: SelectionTarget,
+        mime_type: String,
+        fd: OwnedFd,
+        seat: Seat<Self>,
+        offer_id: &Self::SelectionUserData,
+    ) {
+        if ty != SelectionTarget::Clipboard {
+            return;
+        }
+        let Some(provider) = self.clipboard_provider() else {
+            return;
+        };
+        // Smithay's callback intentionally omits the receiving ClientId.
+        // Resolve it from the seat's current keyboard focus, then enforce the
+        // normal per-client read grant before opening the payload stream.
+        let Some(focused_surface) = seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
+            return;
+        };
+        let recipient_wayland_id = focused_surface.client().id();
+        let Some(recipient) = self.clipboard_client_id(recipient_wayland_id) else {
+            return;
+        };
+        let Ok(mime_type) = ClipboardMimeType::new(mime_type) else {
+            return;
+        };
+        let Ok(stream) = provider.read_for(recipient, *offer_id, &mime_type) else {
+            return;
+        };
+        let mut writer = File::from(fd);
+        let raw_fd = writer.as_raw_fd();
+        let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
+        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+            return;
+        }
+        let _ = thread::Builder::new()
+            .name("aurea-clipboard-app-relay".to_owned())
+            .spawn(move || {
+                let mut transferred = 0_u64;
+                loop {
+                    match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
+                        Ok(ClipboardTransferEvent::Chunk(bytes)) => {
+                            transferred = transferred.saturating_add(bytes.len() as u64);
+                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES {
+                                return;
+                            }
+                            if write_clipboard_chunk(&mut writer, &stream, &bytes).is_err() {
+                                return;
+                            }
+                        }
+                        Ok(ClipboardTransferEvent::Finished) => return,
+                        Ok(ClipboardTransferEvent::Failed(_)) => return,
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return,
+                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+                    }
+                }
+            });
     }
 
     fn receive_selection(
