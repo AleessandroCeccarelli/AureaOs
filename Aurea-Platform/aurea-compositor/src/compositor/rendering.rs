@@ -321,6 +321,7 @@ impl AureaCompositor {
                     .snapshot(),
             )
             .with_power_confirmation(self.desktop_interactions.power_confirmation())
+            .with_permission_consent(self.desktop_interactions.permission_consent())
             .with_context_menu(context_menu, self.desktop_manager.theme())
             .with_desktop({
                 let desktop = self.desktop_manager.snapshot();
