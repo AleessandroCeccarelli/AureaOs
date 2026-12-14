@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! BlueZ Agent1 D-Bus adapter.
+//!
+//! The interface is hosted on a dedicated worker. Interactive callbacks wait
+//! only on the bounded pairing broker and always fail closed on timeout,
+//! cancellation or an unavailable Settings consumer.
+
+use std::{
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    thread::{self, JoinHandle},
+    time::Duration,
+};
+
+use zbus::{
+    blocking::{Connection, Proxy},
+    zvariant::OwnedObjectPath,
+    DBusError,
+};
+
+use super::pairing::{
+    PairingAgentClient, PairingDecision, PairingPromptKind, PairingRequestError,
+};
+
+const BLUEZ_NAME: &str = "org.bluez";
+const AGENT_MANAGER_PATH: &str = "/org/bluez";
+const AGENT_MANAGER_INTERFACE: &str = "org.bluez.AgentManager1";
+const AGENT_PATH: &str = "/org/aureaos/Bluetooth/Agent";
+const AGENT_CAPABILITY: &str = "KeyboardDisplay";
+const AGENT_INTERFACE: &str = "org.bluez.Agent1";
+
+#[derive(Debug, DBusError)]
+#[zbus(prefix = "org.bluez.Error")]
+enum BluezAgentError {
+    Rejected(String),
+    Canceled(String),
+    AuthenticationRejected(String),
+    Failed(String),
+}
+
+impl From<PairingRequestError> for BluezAgentError {
+    fn from(error: PairingRequestError) -> Self {
+        match error {
+            PairingRequestError::TimedOut => Self::Canceled("User confirmation timed out".into()),
+            PairingRequestError::Cancelled | PairingRequestError::StaleRequest => {
+                Self::Canceled("Pairing request was cancelled".into())
+            }
+            PairingRequestError::InvalidDecision | PairingRequestError::InvalidPrompt => {
+                Self::Rejected("The pairing decision is invalid".into())
+            }
+            PairingRequestError::Busy | PairingRequestError::Unavailable => {
+                Self::Failed("AureaOS Settings is unavailable".into())
+            }
+        }
+    }
+}
+
+struct BluezAgent {
+    client: PairingAgentClient,
+}
+
+impl BluezAgent {
+    fn request(
+        &self,
+        device: &OwnedObjectPath,
+        kind: PairingPromptKind,
+    ) -> Result<PairingDecision, BluezAgentError> {
+        self.client
+            .request_decision(device.to_string(), kind)
+            .map_err(BluezAgentError::from)
+    }
+
+    fn accepted(&self, device: &OwnedObjectPath, kind: PairingPromptKind) -> Result<(), BluezAgentError> {
+        match self.request(device, kind)? {
+            PairingDecision::Accept => Ok(()),
+            PairingDecision::Reject | PairingDecision::Cancel => {
+                Err(BluezAgentError::Rejected("The user rejected this request".into()))
+            }
+            _ => Err(BluezAgentError::Rejected("The response did not match the request".into())),
+        }
+    }
+}
+
+#[zbus::interface(name = "org.bluez.Agent1")]
+impl BluezAgent {
+    /// BlueZ calls this when the agent is being released.
+    fn release(&self) {}
+
+    fn request_pin_code(&self, device: OwnedObjectPath) -> Result<String, BluezAgentError> {
+        match self.request(&device, PairingPromptKind::RequestPinCode)? {
+            PairingDecision::ProvidePinCode(pin) => Ok(pin),
+            PairingDecision::Reject | PairingDecision::Cancel => {
+                Err(BluezAgentError::Rejected("PIN entry was rejected".into()))
+            }
+            _ => Err(BluezAgentError::Rejected("Invalid PIN response".into())),
+        }
+    }
+
+    fn display_pin_code(&self, device: OwnedObjectPath, pin_code: String) -> Result<(), BluezAgentError> {
+        self.client
+            .notify(device.to_string(), PairingPromptKind::DisplayPinCode { pin_code })
+            .map(|_| ())
+            .map_err(BluezAgentError::from)
+    }
+
+    fn request_passkey(&self, device: OwnedObjectPath) -> Result<u32, BluezAgentError> {
+        match self.request(&device, PairingPromptKind::RequestPasskey)? {
+            PairingDecision::ProvidePasskey(passkey) if passkey <= 999_999 => Ok(passkey),
+            PairingDecision::Reject | PairingDecision::Cancel => {
+                Err(BluezAgentError::Rejected("Passkey entry was rejected".into()))
+            }
+            _ => Err(BluezAgentError::Rejected("Invalid passkey response".into())),
+        }
+    }
+
+    fn display_passkey(
+        &self,
+        device: OwnedObjectPath,
+        passkey: u32,
+        entered: u16,
+    ) -> Result<(), BluezAgentError> {
+        if passkey > 999_999 {
+            return Err(BluezAgentError::Rejected("BlueZ supplied an invalid passkey".into()));
+        }
+        self.client
+            .notify(device.to_string(), PairingPromptKind::DisplayPasskey { passkey, entered })
+            .map(|_| ())
+            .map_err(BluezAgentError::from)
+    }
+
+    fn request_confirmation(
+        &self,
+        device: OwnedObjectPath,
+        passkey: u32,
+    ) -> Result<(), BluezAgentError> {
+        if passkey > 999_999 {
+            return Err(BluezAgentError::Rejected("BlueZ supplied an invalid passkey".into()));
+        }
+        self.accepted(&device, PairingPromptKind::ConfirmPasskey { passkey })
+    }
+
+    fn request_authorization(&self, device: OwnedObjectPath) -> Result<(), BluezAgentError> {
+        self.accepted(&device, PairingPromptKind::AuthorizePairing)
+    }
+
+    fn authorize_service(
+        &self,
+        device: OwnedObjectPath,
+        uuid: String,
+    ) -> Result<(), BluezAgentError> {
+        self.accepted(&device, PairingPromptKind::AuthorizeService { uuid })
+    }
+
+    fn cancel(&self) {}
+}
+
+/// Owns the registered default BlueZ pairing agent.
+pub struct BluetoothPairingAgentService {
+    stop: Arc<AtomicBool>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl BluetoothPairingAgentService {
+    /// Starts Agent1 registration and owns its D-Bus connection on a worker.
+    pub fn start(client: PairingAgentClient) -> std::io::Result<Self> {
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker_stop = Arc::clone(&stop);
+        let worker = thread::Builder::new()
+            .name("aurea-bluez-agent1".into())
+            .spawn(move || {
+                if let Err(error) = run_agent(client, worker_stop) {
+                    eprintln!("AureaOS: BlueZ Agent1 unavailable: {error}");
+                }
+            })?;
+        Ok(Self { stop, worker: Some(worker) })
+    }
+}
+
+impl Drop for BluetoothPairingAgentService {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        drop(self.worker.take());
+    }
+}
+
+fn run_agent(client: PairingAgentClient, stop: Arc<AtomicBool>) -> zbus::Result<()> {
+    let connection = Connection::system()?;
+    connection.object_server().at(AGENT_PATH, BluezAgent { client })?;
+
+    let manager = Proxy::new(
+        &connection,
+        BLUEZ_NAME,
+        AGENT_MANAGER_PATH,
+        AGENT_MANAGER_INTERFACE,
+    )?;
+    manager.call::<_, _, ()>("RegisterAgent", &(AGENT_PATH, AGENT_CAPABILITY))?;
+    if let Err(error) = manager.call::<_, _, ()>("RequestDefaultAgent", &(AGENT_PATH,)) {
+        let _ = manager.call::<_, _, ()>("UnregisterAgent", &(AGENT_PATH,));
+        return Err(error);
+    }
+
+    while !stop.load(Ordering::Acquire) {
+        thread::sleep(Duration::from_millis(100));
+    }
+
+    let _ = manager.call::<_, _, ()>("UnregisterAgent", &(AGENT_PATH,));
+    Ok(())
+}
