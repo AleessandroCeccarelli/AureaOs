@@ -419,6 +419,64 @@ mod tests {
         ));
     }
 
+    fn write_frame(stream: &mut UnixStream, status: u8, payload: &[u8]) {
+        stream.write_all(&[status]).unwrap();
+        stream
+            .write_all(&(payload.len() as u32).to_be_bytes())
+            .unwrap();
+        stream.write_all(payload).unwrap();
+    }
+
+    #[test]
+    fn read_to_streams_chunks_without_aggregating_and_accepts_empty_stream() {
+        use aurea_desktop_api::clipboard::ClipboardMimeType;
+        use std::os::unix::net::UnixStream;
+
+        let (mut peer, client_stream) = UnixStream::pair().unwrap();
+        write_frame(&mut peer, RESPONSE_STREAM_CHUNK, b"hello ");
+        write_frame(&mut peer, RESPONSE_STREAM_CHUNK, b"world");
+        write_frame(&mut peer, RESPONSE_STREAM_FINISHED, &[]);
+
+        let mut client = ClipboardIpcClient { stream: client_stream };
+        let mut output = Vec::new();
+        let total = client
+            .read_to(
+                ClipboardIpcRequest::ReadCurrent {
+                    mime_type: ClipboardMimeType::new("text/plain").unwrap(),
+                },
+                &mut output,
+            )
+            .unwrap();
+
+        assert_eq!(total, 11);
+        assert_eq!(output, b"hello world");
+    }
+
+    #[test]
+    fn read_to_closes_connection_after_partial_stream_failure() {
+        use aurea_desktop_api::clipboard::ClipboardMimeType;
+        use std::os::unix::net::UnixStream;
+
+        let (mut peer, client_stream) = UnixStream::pair().unwrap();
+        write_frame(&mut peer, RESPONSE_STREAM_CHUNK, b"partial");
+        write_frame(&mut peer, RESPONSE_FAILED, &[]);
+
+        let mut client = ClipboardIpcClient { stream: client_stream };
+        let mut output = Vec::new();
+        assert!(matches!(
+            client.read_to(
+                ClipboardIpcRequest::ReadCurrent {
+                    mime_type: ClipboardMimeType::new("text/plain").unwrap(),
+                },
+                &mut output,
+            ),
+            Err(ClipboardIpcClientError::Unavailable)
+        ));
+        assert_eq!(output, b"partial");
+        let mut byte = [0_u8; 1];
+        assert!(peer.read(&mut byte).is_err());
+    }
+
     #[test]
     fn response_cursor_rejects_zero_identifiers() {
         let mut cursor = ResponseCursor::new(&[0; 8]);
