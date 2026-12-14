@@ -235,7 +235,10 @@ impl ClipboardIpcClient {
             Ok(_) => Err(ClipboardIpcClientError::InvalidResponse),
             Err(error) => Err(error),
         };
-        if matches!(result, Err(ClipboardIpcClientError::InvalidResponse | ClipboardIpcClientError::Io(_))) {
+        if matches!(
+            result,
+            Err(ClipboardIpcClientError::InvalidResponse | ClipboardIpcClientError::Io(_))
+        ) {
             let _ = self.stream.shutdown(Shutdown::Both);
         }
         result
@@ -305,8 +308,7 @@ impl ClipboardIpcClient {
         match status {
             RESPONSE_OK | RESPONSE_REJECTED | RESPONSE_FAILED
                 if length <= CLIPBOARD_MAX_FRAME_BYTES => {}
-            RESPONSE_STREAM_CHUNK
-                if length > 0 && length <= MAX_CLIPBOARD_CHUNK_BYTES => {}
+            RESPONSE_STREAM_CHUNK if length > 0 && length <= MAX_CLIPBOARD_CHUNK_BYTES => {}
             RESPONSE_STREAM_FINISHED if length == 0 => {}
             _ => return Err(ClipboardIpcClientError::InvalidResponse),
         }
