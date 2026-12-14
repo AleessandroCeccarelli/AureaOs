@@ -99,17 +99,21 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
-    /// Badge geometry attached to the existing Dock system area when history exists.
+    /// Badge geometry in the free slot immediately left of the unified
+    /// Volume/Network/Bluetooth control target. It never overlaps that target.
     pub fn clipboard_history_badge_rect(self) -> Option<DockPresentationRect> {
         if !self.visible || self.clipboard_history_count == 0 {
             return None;
         }
-        let clock = self.system_control_icon_rect(DockSystemControl::Clock);
+        let volume_hit = self.system_control_hit_rect(DockSystemControl::Volume);
+        let width = 22.0;
+        let height = 18.0;
+        let gap = 6.0;
         Some(DockPresentationRect {
-            x: clock.x + clock.width - 4.0,
-            y: clock.y - 7.0,
-            width: 22.0,
-            height: 18.0,
+            x: volume_hit.x - gap - width,
+            y: self.surface.y + (self.surface.height - height) / 2.0,
+            width,
+            height,
         })
     }
 
@@ -322,7 +326,11 @@ mod tests {
         assert_eq!(dock.clipboard_history_badge_rect(), None);
         dock.clipboard_history_count = 4;
         let badge = dock.clipboard_history_badge_rect().unwrap();
+        let quick_controls = dock.system_control_hit_rect(super::DockSystemControl::Volume);
         assert!(dock.surface.contains((badge.x + badge.width / 2.0, badge.y + badge.height / 2.0)));
+        assert!(badge.x + badge.width <= quick_controls.x);
+        assert!(badge.x < quick_controls.x);
+        assert_eq!(quick_controls.x - (badge.x + badge.width), 6.0);
     }
 
     #[test]
