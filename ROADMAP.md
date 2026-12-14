@@ -791,3 +791,6 @@ This is persistence infrastructure, not yet an authenticated installed-applicati
 
 
 **Clipboard — timeout delle sorgenti Wayland — 14 dicembre 2026:** `WaylandClipboardSource::stream` ora applica `CLIPBOARD_TRANSFER_IDLE_TIMEOUT` anche alla lettura del file descriptor ricevuto dalla sorgente Wayland. Una sorgente che dichiara un MIME ma non invia mai byte non può più lasciare occupato indefinitamente un worker del provider; durante i timeout viene anche verificato che la sorgente Wayland sia ancora viva. Il limite è applicato al flusso live e non modifica il normale copy/paste. Patch sorgente pubblicata su `main`; test Rust, build, CI e verifica hardware non ancora eseguiti.
+
+
+**Clipboard IPC — condivisione delle rappresentazioni staged — 14 dicembre 2026:** `SystemClipboardIpcHandler` ora conserva le rappresentazioni ricevute in un backing immutabile condiviso tramite `Arc`. La snapshot destinata alla cronologia non duplica più i buffer (che possono arrivare a decine di MiB), ma condivide la stessa memoria; aggiunto un test unitario sul conteggio dei riferimenti. Questo riduce la pressione RAM senza cambiare il protocollo o la proprietà dei dati. Modifica pubblicata su `main`; test, formattazione, build, CI, ISO e hardware non ancora eseguiti.
