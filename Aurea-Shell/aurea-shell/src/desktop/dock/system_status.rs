@@ -70,6 +70,8 @@ impl WirelessSignalLevel {
 /// Audio state supplied by the audio service.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AudioStatus {
+    /// Whether the PipeWire session endpoint is available.
+    pub available: bool,
     pub muted: bool,
     pub volume_percent: u8,
     pub output_name: Option<String>,
@@ -267,6 +269,7 @@ mod tests {
     fn essential_status_is_independent_from_additional_service_overflow() {
         let mut status = SystemStatus::default();
         status.set_audio(AudioStatus {
+            available: true,
             muted: false,
             volume_percent: 140,
             output_name: Some("Speakers".into()),
