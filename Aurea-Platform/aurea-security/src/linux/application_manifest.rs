@@ -116,8 +116,12 @@ pub fn parse_application_install_manifest(
 fn valid_executable_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= MAX_EXECUTABLE_ID_BYTES
-        && value.as_bytes()[0].is_ascii_lowercase().then_some(()).is_some()
-            || false
+        && (value.as_bytes()[0].is_ascii_lowercase() || value.as_bytes()[0].is_ascii_digit())
+        && value.bytes().all(|byte| {
+            byte.is_ascii_lowercase()
+                || byte.is_ascii_digit()
+                || matches!(byte, b'.' | b'_' | b'-')
+        })
 }
 
 fn valid_package_relative_path(value: &str) -> bool {
