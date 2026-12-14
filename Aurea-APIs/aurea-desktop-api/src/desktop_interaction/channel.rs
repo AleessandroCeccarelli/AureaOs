@@ -18,6 +18,7 @@ pub struct DesktopInteractionSender {
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
     settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
     power_confirmation: PowerConfirmationController,
+    permission_consent: PermissionConsentController,
     locale_preference: LocalePreferenceController,
     active_locale: ActiveLocaleController,
     emoji_picker_search: EmojiPickerSearchController,
@@ -113,6 +114,16 @@ impl DesktopInteractionSender {
     pub fn context_menu_is_open(&self) -> bool {
         self.context_menu_open
             .load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    /// Returns the shared application permission-consent projection.
+    pub fn permission_consent_controller(&self) -> PermissionConsentController {
+        self.permission_consent.clone()
+    }
+
+    /// Returns the current application permission request for frame capture.
+    pub fn permission_consent(&self) -> Option<PermissionConsentPresentation> {
+        self.permission_consent.snapshot()
     }
 
     /// Returns the shared power-confirmation projection.
@@ -405,6 +416,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_panel = std::sync::Arc::new(std::sync::RwLock::new(None));
     let settings_section = std::sync::Arc::new(std::sync::RwLock::new(SettingsSection::General));
     let power_confirmation = PowerConfirmationController::default();
+    let permission_consent = PermissionConsentController::default();
     let locale_preference = LocalePreferenceController::default();
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
@@ -421,6 +433,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             active_panel: active_panel.clone(),
             settings_section: settings_section.clone(),
             power_confirmation: power_confirmation.clone(),
+            permission_consent: permission_consent.clone(),
             locale_preference: locale_preference.clone(),
             active_locale: active_locale.clone(),
             emoji_picker_search,
@@ -433,6 +446,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             receiver,
             selection,
             power_confirmation,
+            permission_consent,
             locale_preference,
             active_locale,
             settings_section,
