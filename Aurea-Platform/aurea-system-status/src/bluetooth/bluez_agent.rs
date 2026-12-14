@@ -36,10 +36,9 @@ const DBUS_INTERFACE: &str = "org.freedesktop.DBus";
 const AGENT_MANAGER_PATH: &str = "/org/bluez";
 const AGENT_MANAGER_INTERFACE: &str = "org.bluez.AgentManager1";
 const AGENT_PATH: &str = "/org/aureaos/Bluetooth/Agent";
-// The current Settings surface can display peer codes and accept/reject,
-// but does not yet provide secure keyboard entry for legacy PIN/passkey flows.
-// Advertise only the capability the UI can actually fulfill.
-const AGENT_CAPABILITY: &str = "DisplayYesNo";
+// The native system credential surface provides trusted keyboard entry and
+// can display comparison codes. Advertise the full input/output capability.
+const AGENT_CAPABILITY: &str = "KeyboardDisplay";
 const AGENT_INTERFACE: &str = "org.bluez.Agent1";
 
 #[derive(Debug, DBusError)]
