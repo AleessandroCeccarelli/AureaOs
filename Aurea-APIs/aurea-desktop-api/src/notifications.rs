@@ -170,6 +170,7 @@ pub enum NotificationCategory {
     General,
     Communication,
     Calendar,
+    Alarm,
     Media,
     Download,
     Security,
@@ -243,7 +244,7 @@ impl NotificationPolicy {
                 }
             }
             DoNotDisturbMode::AlarmsOnly => {
-                if matches!(category, NotificationCategory::Calendar) {
+                if matches!(category, NotificationCategory::Alarm) {
                     NotificationDeliveryDecision::Present
                 } else {
                     NotificationDeliveryDecision::CenterOnly
