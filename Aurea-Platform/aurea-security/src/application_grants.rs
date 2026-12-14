@@ -186,12 +186,12 @@ impl GrantRepository for StorageGrantRepository {
 fn map_storage_error(error: StorageError) -> GrantRepositoryError {
     match error {
         StorageError::PermissionDenied => GrantRepositoryError::PermissionDenied,
-        StorageError::CorruptArchive
-        | StorageError::CorruptRecord
+        StorageError::IntegrityFailure
         | StorageError::InvalidRecordKey
         | StorageError::RecordTooLarge { .. }
         | StorageError::ArchiveLimitExceeded
-        | StorageError::SchemaMismatch => GrantRepositoryError::CorruptRecord,
+        | StorageError::UnsupportedSchemaVersion { .. }
+        | StorageError::MigrationRequired { .. } => GrantRepositoryError::CorruptRecord,
         _ => GrantRepositoryError::Unavailable,
     }
 }
