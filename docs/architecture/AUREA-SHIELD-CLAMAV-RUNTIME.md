@@ -510,3 +510,6 @@ Implementation order:
 Until these gates are met, `LinuxInstalledUnixApplicationResolver` remains a
 fail-closed integration seam and must not be presented as production
 application authentication.
+
+
+The canonical version-1 JSON installation manifest contract is now specified in [AureaOS Application Installation Manifest](AUREAOS-APPLICATION-INSTALL-MANIFEST.md). This is a format and trust-boundary decision only: the parser, installer integration, RPM native database adapter, signer verification and durable provenance ledger remain unimplemented. The manifest declares exact executable paths and capabilities, but declarations never grant permissions. Runtime identity remains fail-closed until package provenance and executable ownership are verified together.
