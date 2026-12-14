@@ -6,6 +6,9 @@
 //! Bluetooth status provider boundary and BlueZ system-bus adapter.
 
 mod bluez;
+mod pairing;
+
+pub use pairing::{PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind, PairingRequestBroker, PairingRequestError};
 
 pub use bluez::{
     BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult, BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory, BluetoothInventoryMonitor, BluetoothServiceMonitor,
