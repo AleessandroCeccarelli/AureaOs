@@ -429,7 +429,7 @@ mod tests {
     }
 
     #[test]
-    fn read_to_streams_chunks_without_aggregating_and_accepts_empty_stream() {
+    fn read_to_streams_multiple_chunks_without_aggregating() {
         use aurea_desktop_api::clipboard::ClipboardMimeType;
         use std::os::unix::net::UnixStream;
 
@@ -453,6 +453,30 @@ mod tests {
 
         assert_eq!(total, 11);
         assert_eq!(output, b"hello world");
+    }
+
+    #[test]
+    fn read_to_accepts_an_empty_stream() {
+        use aurea_desktop_api::clipboard::ClipboardMimeType;
+
+        let (mut peer, client_stream) = UnixStream::pair().unwrap();
+        write_frame(&mut peer, RESPONSE_STREAM_FINISHED, &[]);
+
+        let mut client = ClipboardIpcClient {
+            stream: client_stream,
+        };
+        let mut output = Vec::new();
+        let total = client
+            .read_to(
+                ClipboardIpcRequest::ReadCurrent {
+                    mime_type: ClipboardMimeType::new("text/plain").unwrap(),
+                },
+                &mut output,
+            )
+            .unwrap();
+
+        assert_eq!(total, 0);
+        assert!(output.is_empty());
     }
 
     #[test]
