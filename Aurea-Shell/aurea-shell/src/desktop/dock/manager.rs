@@ -30,6 +30,7 @@ pub struct DockManager {
     mode: DockMode,
     keyboard_revealed: bool,
     launcher_mark: LauncherMark,
+    clipboard_history: super::clipboard_history::ClipboardHistoryDockState,
     quick_launch: QuickLaunch,
     running_apps: RunningApps,
     preview_manager: DockPreviewManager,
@@ -39,6 +40,16 @@ pub struct DockManager {
 }
 
 impl DockManager {
+    /// Returns the Dock's dynamic clipboard-history badge projection.
+    pub fn clipboard_history(&self) -> &super::clipboard_history::ClipboardHistoryDockState {
+        &self.clipboard_history
+    }
+
+    /// Updates the badge from the number of entries currently retained by the service.
+    pub fn set_clipboard_history_entries(&mut self, count: usize) {
+        self.clipboard_history.set_available_entries(count);
+    }
+
     pub fn launcher_mark(&self) -> &LauncherMark {
         &self.launcher_mark
     }
