@@ -10,7 +10,6 @@
 use std::{
     fs,
     fs::File,
-    os::fd::OwnedFd,
     io::{self, Read},
     path::PathBuf,
 };
@@ -32,8 +31,8 @@ const MAX_MOUNTINFO_BYTES: usize = 64 * 1024;
 ///
 /// This is an attribution snapshot, not a standalone authentication token.
 /// It must be obtained by the trusted service from procfs and must never be
-/// populated from an IPC request. The process is revalidated after catalog
-/// lookup; pidfd pinning remains a separate hardening requirement.
+/// populated from an IPC request. A pidfd pins the process lifetime across
+/// catalog lookup, and executable file identity is compared before and after.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LinuxProcessApplicationEvidence {
     pub process_id: u32,
@@ -107,19 +106,6 @@ impl LinuxInstalledUnixApplicationResolver {
         }
     }
 
-    fn verify_peer(&self, credentials: UnixPeerCredentials) -> Result<(), IdentityResolutionError> {
-        let identity = self
-            .processes
-            .resolve(credentials.process_id)
-            .map_err(|_| IdentityResolutionError::ProcessExited)?;
-        if identity.process_start_time() != credentials.process_start_time
-            || identity.uid() != credentials.user_id
-            || identity.gid() != credentials.group_id
-        {
-            return Err(IdentityResolutionError::ProcessExited);
-        }
-        Ok(())
-    }
 
     fn collect_evidence(
         &self,
