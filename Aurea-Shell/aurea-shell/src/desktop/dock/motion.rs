@@ -271,9 +271,15 @@ mod tests {
             motion.set_visible(visible, now);
             let frame = motion.frame(now);
             assert_eq!(frame.opacity, if visible { 1.0 } else { 0.0 });
-            assert_eq!(frame.offset_y, if visible { 0.0 } else { DockMotion::TRAVEL_DISTANCE });
+            assert_eq!(
+                frame.offset_y,
+                if visible {
+                    0.0
+                } else {
+                    DockMotion::TRAVEL_DISTANCE
+                }
+            );
             assert!(!motion.is_animating(now));
         }
     }
-
 }

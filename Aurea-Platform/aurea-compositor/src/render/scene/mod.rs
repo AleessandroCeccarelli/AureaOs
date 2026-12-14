@@ -8,29 +8,33 @@
 mod builder;
 mod cursor;
 
-mod shell;
 mod emoji;
-mod workspace;
-mod system;
 mod presentation;
-mod windows;
+mod shell;
+mod system;
 #[cfg(test)]
 mod tests;
-pub use presentation::{SnapAssistPresentation, TabGroupPresentation, WindowChromePresentation, WindowFocusPresentation};
+mod windows;
+mod workspace;
 #[cfg(feature = "drm")]
 pub use presentation::OrderedSurfaceBufferSnapshot;
+pub use presentation::{
+    SnapAssistPresentation, TabGroupPresentation, WindowChromePresentation, WindowFocusPresentation,
+};
 
 use super::{cursor, surface_tree};
-use surface_tree::SurfaceTreeSnapshot;
-use aurea_desktop_api::window_style::WindowTransitionFrame;
 use aurea_desktop_api::credential_interaction::SecretInputSnapshot;
+use aurea_desktop_api::window_style::WindowTransitionFrame;
+use surface_tree::SurfaceTreeSnapshot;
 
 use aurea_desktop_api::{
     desktop::{
-        DesktopContextMenuLayout, DockMotionPresentation, DockPresentation, DockSystemStatusSnapshot, DockWindowSnapshot, LauncherPresentation,
+        DesktopContextMenuLayout, DockMotionPresentation, DockPresentation,
+        DockSystemStatusSnapshot, DockWindowSnapshot, LauncherPresentation,
     },
     desktop_interaction::{
-        BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability, PowerConfirmationPresentation, SettingsSection,
+        BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability,
+        PowerConfirmationPresentation, SettingsSection,
     },
 };
 
@@ -113,4 +117,3 @@ fn stable_surface_id(surface: &WlSurface) -> String {
     surface.id().hash(&mut identity);
     format!("{:016x}", identity.finish())
 }
-

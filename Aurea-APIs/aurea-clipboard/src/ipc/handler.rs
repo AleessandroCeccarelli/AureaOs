@@ -18,8 +18,8 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     ApplicationClipboard, ClipboardError, ClipboardMimeType, ClipboardTransferSender,
-    ClipboardWriteOffer, ClipboardWriteSource,
-    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardWriteOffer, ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+    MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 
 use super::{
@@ -53,22 +53,31 @@ impl SystemClipboardIpcHandler {
         connection_id: u64,
         offer: ClipboardWriteOffer,
     ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
-        let mut writes = self.writes.lock().map_err(|_| ClipboardIpcHandlerError::Failed)?;
+        let mut writes = self
+            .writes
+            .lock()
+            .map_err(|_| ClipboardIpcHandlerError::Failed)?;
         if writes.len() >= MAX_PENDING_WRITES_GLOBAL
-            || writes.keys().filter(|(connection, _)| *connection == connection_id).count()
+            || writes
+                .keys()
+                .filter(|(connection, _)| *connection == connection_id)
+                .count()
                 >= MAX_PENDING_WRITES_PER_CONNECTION
         {
             return Err(ClipboardIpcHandlerError::Unavailable);
         }
-        let transfer_id = self.next_transfer.fetch_update(
-            Ordering::AcqRel,
-            Ordering::Acquire,
-            |current| current.checked_add(1),
-        ).map_err(|_| ClipboardIpcHandlerError::Unavailable)?;
+        let transfer_id = self
+            .next_transfer
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ClipboardIpcHandlerError::Unavailable)?;
         if transfer_id == 0 {
             return Err(ClipboardIpcHandlerError::Unavailable);
         }
-        let representations = offer.mime_types().iter()
+        let representations = offer
+            .mime_types()
+            .iter()
             .cloned()
             .map(|mime| (mime, Vec::new()))
             .collect();
@@ -80,7 +89,9 @@ impl SystemClipboardIpcHandler {
                 total_bytes: 0,
             },
         );
-        Ok(ClipboardIpcResponse::Payload(transfer_id.to_be_bytes().to_vec()))
+        Ok(ClipboardIpcResponse::Payload(
+            transfer_id.to_be_bytes().to_vec(),
+        ))
     }
 
     fn write_chunk(
@@ -93,7 +104,10 @@ impl SystemClipboardIpcHandler {
         if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
             return Err(ClipboardIpcHandlerError::Rejected);
         }
-        let mut writes = self.writes.lock().map_err(|_| ClipboardIpcHandlerError::Failed)?;
+        let mut writes = self
+            .writes
+            .lock()
+            .map_err(|_| ClipboardIpcHandlerError::Failed)?;
         let key = (connection_id, transfer_id);
         let pending_total = {
             let pending = writes.get(&key).ok_or(ClipboardIpcHandlerError::Rejected)?;
@@ -105,20 +119,28 @@ impl SystemClipboardIpcHandler {
         let next_total = pending_total
             .checked_add(bytes.len() as u64)
             .ok_or(ClipboardIpcHandlerError::Rejected)?;
-        let connection_bytes = writes.iter()
+        let connection_bytes = writes
+            .iter()
             .filter(|((connection, _), _)| *connection == connection_id)
             .map(|(_, pending)| pending.total_bytes)
             .sum::<u64>();
-        let global_bytes = writes.values().map(|pending| pending.total_bytes).sum::<u64>();
+        let global_bytes = writes
+            .values()
+            .map(|pending| pending.total_bytes)
+            .sum::<u64>();
         if next_total > MAX_CLIPBOARD_TRANSFER_BYTES
-            || connection_bytes.saturating_add(bytes.len() as u64) > MAX_PENDING_WRITE_BYTES_PER_CONNECTION
+            || connection_bytes.saturating_add(bytes.len() as u64)
+                > MAX_PENDING_WRITE_BYTES_PER_CONNECTION
             || global_bytes.saturating_add(bytes.len() as u64) > MAX_PENDING_WRITE_BYTES_GLOBAL
         {
             return Err(ClipboardIpcHandlerError::Unavailable);
         }
-        let pending = writes.get_mut(&key).ok_or(ClipboardIpcHandlerError::Rejected)?;
+        let pending = writes
+            .get_mut(&key)
+            .ok_or(ClipboardIpcHandlerError::Rejected)?;
         let representation = pending.representations.entry(mime_type).or_default();
-        representation.try_reserve(bytes.len())
+        representation
+            .try_reserve(bytes.len())
             .map_err(|_| ClipboardIpcHandlerError::Unavailable)?;
         representation.extend_from_slice(&bytes);
         pending.total_bytes = next_total;
@@ -131,19 +153,29 @@ impl SystemClipboardIpcHandler {
         transfer_id: u64,
         clipboard: &dyn ApplicationClipboard,
     ) -> Result<ClipboardIpcResponse, ClipboardIpcHandlerError> {
-        let pending = self.writes.lock()
+        let pending = self
+            .writes
+            .lock()
             .map_err(|_| ClipboardIpcHandlerError::Failed)?
             .remove(&(connection_id, transfer_id))
             .ok_or(ClipboardIpcHandlerError::Rejected)?;
-        if pending.offer.mime_types().iter().any(|mime| !pending.representations.contains_key(mime)) {
+        if pending
+            .offer
+            .mime_types()
+            .iter()
+            .any(|mime| !pending.representations.contains_key(mime))
+        {
             return Err(ClipboardIpcHandlerError::Rejected);
         }
         let source = Arc::new(BufferedClipboardSource {
             representations: pending.representations,
         });
-        let offer_id = clipboard.write(pending.offer, source)
+        let offer_id = clipboard
+            .write(pending.offer, source)
             .map_err(map_clipboard_error)?;
-        Ok(ClipboardIpcResponse::Payload(offer_id.value().to_be_bytes().to_vec()))
+        Ok(ClipboardIpcResponse::Payload(
+            offer_id.value().to_be_bytes().to_vec(),
+        ))
     }
 
     pub fn disconnect(&self, connection_id: u64) {
@@ -162,8 +194,10 @@ impl SystemClipboardIpcHandler {
             Some(offer) => {
                 output.push(1);
                 output.extend_from_slice(&offer.id().value().to_be_bytes());
-                output.push(u8::try_from(offer.mime_types().len())
-                    .map_err(|_| ClipboardIpcHandlerError::Failed)?);
+                output.push(
+                    u8::try_from(offer.mime_types().len())
+                        .map_err(|_| ClipboardIpcHandlerError::Failed)?,
+                );
                 for mime in offer.mime_types() {
                     put_string(&mut output, mime.as_str())?;
                 }
@@ -183,14 +217,18 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
         match request {
             ClipboardIpcRequest::Current => Self::current(clipboard),
             ClipboardIpcRequest::BeginWrite { offer } => self.begin_write(connection_id, offer),
-            ClipboardIpcRequest::WriteChunk { transfer_id, mime_type, bytes } => {
-                self.write_chunk(connection_id, transfer_id, mime_type, bytes)
-            }
+            ClipboardIpcRequest::WriteChunk {
+                transfer_id,
+                mime_type,
+                bytes,
+            } => self.write_chunk(connection_id, transfer_id, mime_type, bytes),
             ClipboardIpcRequest::FinishWrite { transfer_id } => {
                 self.finish_write(connection_id, transfer_id, clipboard)
             }
             ClipboardIpcRequest::CancelTransfer { transfer_id } => {
-                self.writes.lock().map_err(|_| ClipboardIpcHandlerError::Failed)?
+                self.writes
+                    .lock()
+                    .map_err(|_| ClipboardIpcHandlerError::Failed)?
                     .remove(&(connection_id, transfer_id))
                     .ok_or(ClipboardIpcHandlerError::Rejected)?;
                 Ok(ClipboardIpcResponse::Payload(Vec::new()))
@@ -201,15 +239,17 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
             }
             ClipboardIpcRequest::ListHistory { query } => {
                 let entries = clipboard.history(query).map_err(map_clipboard_error)?;
-                let count = u16::try_from(entries.len())
-                    .map_err(|_| ClipboardIpcHandlerError::Failed)?;
+                let count =
+                    u16::try_from(entries.len()).map_err(|_| ClipboardIpcHandlerError::Failed)?;
                 let mut output = count.to_be_bytes().to_vec();
                 for entry in entries {
                     output.extend_from_slice(&entry.id.value().to_be_bytes());
                     output.extend_from_slice(&entry.created_at_unix_millis.to_be_bytes());
                     output.extend_from_slice(&entry.content_bytes.to_be_bytes());
-                    output.push(u8::try_from(entry.mime_types.len())
-                        .map_err(|_| ClipboardIpcHandlerError::Failed)?);
+                    output.push(
+                        u8::try_from(entry.mime_types.len())
+                            .map_err(|_| ClipboardIpcHandlerError::Failed)?,
+                    );
                     for mime in &entry.mime_types {
                         put_string(&mut output, mime.as_str())?;
                     }
@@ -227,11 +267,15 @@ impl ClipboardIpcRequestHandler for SystemClipboardIpcHandler {
                 Ok(ClipboardIpcResponse::Payload(output))
             }
             ClipboardIpcRequest::ReadCurrent { mime_type } => {
-                let stream = clipboard.read_current(&mime_type).map_err(map_clipboard_error)?;
+                let stream = clipboard
+                    .read_current(&mime_type)
+                    .map_err(map_clipboard_error)?;
                 Ok(ClipboardIpcResponse::Stream(stream))
             }
             ClipboardIpcRequest::ReadHistory { entry, mime_type } => {
-                let stream = clipboard.read_history(entry, &mime_type).map_err(map_clipboard_error)?;
+                let stream = clipboard
+                    .read_history(entry, &mime_type)
+                    .map_err(map_clipboard_error)?;
                 Ok(ClipboardIpcResponse::Stream(stream))
             }
         }
@@ -252,7 +296,9 @@ impl ClipboardWriteSource for BufferedClipboardSource {
         mime_type: &ClipboardMimeType,
         sink: ClipboardTransferSender,
     ) -> Result<(), ClipboardError> {
-        let bytes = self.representations.get(mime_type)
+        let bytes = self
+            .representations
+            .get(mime_type)
             .ok_or(ClipboardError::UnsupportedMimeType)?;
         for chunk in bytes.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
             if sink.is_cancelled() {
@@ -270,10 +316,7 @@ impl ClipboardWriteSource for BufferedClipboardSource {
     }
 }
 
-fn put_string(
-    output: &mut Vec<u8>,
-    value: &str,
-) -> Result<(), ClipboardIpcHandlerError> {
+fn put_string(output: &mut Vec<u8>, value: &str) -> Result<(), ClipboardIpcHandlerError> {
     let bytes = value.as_bytes();
     let length = u16::try_from(bytes.len()).map_err(|_| ClipboardIpcHandlerError::Failed)?;
     output.extend_from_slice(&length.to_be_bytes());
@@ -283,17 +326,21 @@ fn put_string(
 
 fn map_clipboard_error(error: ClipboardError) -> ClipboardIpcHandlerError {
     match error {
-        ClipboardError::PermissionDenied | ClipboardError::PermissionRequired
-        | ClipboardError::InvalidMimeType | ClipboardError::InvalidOffer
-        | ClipboardError::DuplicateMimeType | ClipboardError::UnsupportedMimeType
-        | ClipboardError::TransferTooLarge | ClipboardError::ChunkTooLarge
+        ClipboardError::PermissionDenied
+        | ClipboardError::PermissionRequired
+        | ClipboardError::InvalidMimeType
+        | ClipboardError::InvalidOffer
+        | ClipboardError::DuplicateMimeType
+        | ClipboardError::UnsupportedMimeType
+        | ClipboardError::TransferTooLarge
+        | ClipboardError::ChunkTooLarge
         | ClipboardError::OfferChanged => ClipboardIpcHandlerError::Rejected,
-        ClipboardError::ProviderUnavailable | ClipboardError::TooManyTransfers
+        ClipboardError::ProviderUnavailable
+        | ClipboardError::TooManyTransfers
         | ClipboardError::TransferClosed => ClipboardIpcHandlerError::Unavailable,
         ClipboardError::TransportFailure => ClipboardIpcHandlerError::Failed,
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -304,7 +351,8 @@ mod tests {
         ClipboardWriteOffer::new_classified(
             vec![ClipboardMimeType::new("text/plain").unwrap()],
             ClipboardContentClassification::General,
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     fn begin(handler: &SystemClipboardIpcHandler, connection: u64) -> u64 {

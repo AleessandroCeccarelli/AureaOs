@@ -40,11 +40,14 @@ where
 
     let scale = smithay::utils::Scale::from(scale);
     let damage = Rectangle::from_size(output_size);
-    let mut framebuffer = renderer.bind(target.texture_mut())
+    let mut framebuffer = renderer
+        .bind(target.texture_mut())
         .map_err(|error| format!("backdrop texture framebuffer bind failed: {error}"))?;
-    let mut frame = renderer.render(&mut framebuffer, output_size, Transform::Normal)
+    let mut frame = renderer
+        .render(&mut framebuffer, output_size, Transform::Normal)
         .map_err(|error| format!("backdrop frame creation failed: {error}"))?;
-    frame.clear(clear_color, &[damage])
+    frame
+        .clear(clear_color, &[damage])
         .map_err(|error| format!("backdrop target clear failed: {error}"))?;
 
     // Smithay's DRM compositor receives front-to-back elements and draws them
@@ -54,14 +57,17 @@ where
         let destination = element.geometry(scale);
         if let Some(mut clipped) = damage.intersection(destination) {
             clipped.loc -= destination.loc;
-            element.draw(&mut frame, source, destination, &[clipped], &[])
+            element
+                .draw(&mut frame, source, destination, &[clipped], &[])
                 .map_err(|error| format!("backdrop scene element rendering failed: {error}"))?;
         }
     }
 
-    let sync = frame.finish()
+    let sync = frame
+        .finish()
         .map_err(|error| format!("backdrop frame finish failed: {error}"))?;
-    renderer.wait(&sync)
+    renderer
+        .wait(&sync)
         .map_err(|error| format!("backdrop texture synchronization failed: {error}"))?;
     Ok(())
 }

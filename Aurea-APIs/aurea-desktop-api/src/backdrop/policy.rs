@@ -17,7 +17,11 @@ pub struct BackdropPolicy {
 
 impl Default for BackdropPolicy {
     fn default() -> Self {
-        Self { enabled: true, reduced_transparency: false, maximum_blur_radius_px: 48.0 }
+        Self {
+            enabled: true,
+            reduced_transparency: false,
+            maximum_blur_radius_px: 48.0,
+        }
     }
 }
 

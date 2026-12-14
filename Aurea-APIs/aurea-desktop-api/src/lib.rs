@@ -11,13 +11,13 @@
 pub mod accessibility;
 pub mod ai;
 pub mod appearance;
+pub mod application;
 #[path = "backdrop.rs"]
 pub mod backdrop;
-pub mod application;
 pub mod calendar;
 pub mod clipboard;
-pub mod credentials;
 pub mod credential_interaction;
+pub mod credentials;
 pub mod desktop;
 pub mod desktop_interaction;
 pub mod display;

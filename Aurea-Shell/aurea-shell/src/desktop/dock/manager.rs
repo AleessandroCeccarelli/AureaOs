@@ -8,8 +8,7 @@
 use super::{
     launcher_mark::LauncherMark, preview_manager::DockPreviewManager, quick_launch::QuickLaunch,
     quick_settings::QuickSettings, running_apps::RunningApps, service_overflow::ServiceOverflow,
-    system_status::SystemStatus,
-    visibility, window_previews::WindowPreviews,
+    system_status::SystemStatus, visibility, window_previews::WindowPreviews,
 };
 
 /// User-selected dock visibility behavior.

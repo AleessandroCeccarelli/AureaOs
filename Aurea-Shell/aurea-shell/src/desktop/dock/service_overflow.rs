@@ -68,7 +68,12 @@ impl ServiceOverflow {
         groups: &SystemServiceGroups,
     ) -> Option<SystemService> {
         self.open
-            .then(|| groups.overflow.iter().find(|service| service.id == service_id))
+            .then(|| {
+                groups
+                    .overflow
+                    .iter()
+                    .find(|service| service.id == service_id)
+            })
             .flatten()
             .cloned()
     }

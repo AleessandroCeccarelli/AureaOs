@@ -23,9 +23,9 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardOfferId,
-    ClipboardReadStream,
-    ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
-    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
+    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
+    MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,
@@ -129,13 +129,13 @@ impl Drop for WaylandClipboardSource {
             return;
         }
         let dispatch_cancel = {
-            let mut leases = self.shared.leases.lock()
+            let mut leases = self
+                .shared
+                .leases
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             leases.history_readers = leases.history_readers.saturating_sub(1);
-            if leases.history_readers == 0
-                && leases.cancel_requested
-                && !leases.cancel_dispatched
-            {
+            if leases.history_readers == 0 && leases.cancel_requested && !leases.cancel_dispatched {
                 leases.cancel_dispatched = true;
                 true
             } else {
@@ -143,7 +143,9 @@ impl Drop for WaylandClipboardSource {
             }
         };
         if dispatch_cancel {
-            self.shared.source.lock()
+            self.shared
+                .source
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .cancel();
         }
@@ -156,13 +158,19 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         mime_type: &ClipboardMimeType,
         sink: ClipboardTransferSender,
     ) -> Result<(), ClipboardError> {
-        let source_is_alive = self.shared.source.lock()
+        let source_is_alive = self
+            .shared
+            .source
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_alive();
         let lease_valid = if self.history_lease {
             source_is_alive
         } else {
-            let leases = self.shared.leases.lock()
+            let leases = self
+                .shared
+                .leases
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             source_is_alive && !leases.cancel_requested
         };
@@ -178,7 +186,9 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         reader
             .set_read_timeout(Some(Duration::from_millis(50)))
             .map_err(|_| ClipboardError::TransportFailure)?;
-        self.shared.source.lock()
+        self.shared
+            .source
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .send(mime_type.as_str().to_owned(), writer.into());
 
@@ -209,7 +219,10 @@ impl ClipboardWriteSource for WaylandClipboardSource {
             return;
         }
         let dispatch_cancel = {
-            let mut leases = self.shared.leases.lock()
+            let mut leases = self
+                .shared
+                .leases
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             leases.cancel_requested = true;
             if leases.history_readers == 0 && !leases.cancel_dispatched {
@@ -220,20 +233,28 @@ impl ClipboardWriteSource for WaylandClipboardSource {
             }
         };
         if dispatch_cancel {
-            self.shared.source.lock()
+            self.shared
+                .source
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .cancel();
         }
     }
 
     fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
-        let source_is_alive = self.shared.source.lock()
+        let source_is_alive = self
+            .shared
+            .source
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_alive();
         if !source_is_alive {
             return None;
         }
-        let mut leases = self.shared.leases.lock()
+        let mut leases = self
+            .shared
+            .leases
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if leases.cancel_requested {
             return None;
@@ -246,13 +267,19 @@ impl ClipboardWriteSource for WaylandClipboardSource {
     }
 
     fn is_valid(&self) -> bool {
-        let source_is_alive = self.shared.source.lock()
+        let source_is_alive = self
+            .shared
+            .source
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_alive();
         if self.history_lease {
             source_is_alive
         } else {
-            let leases = self.shared.leases.lock()
+            let leases = self
+                .shared
+                .leases
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             source_is_alive && !leases.cancel_requested
         }
@@ -365,7 +392,8 @@ impl SelectionHandler for AureaCompositor {
         let mut writer = File::from(fd);
         let raw_fd = writer.as_raw_fd();
         let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
+        {
             return;
         }
         let _ = thread::Builder::new()

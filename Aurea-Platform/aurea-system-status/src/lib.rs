@@ -13,5 +13,11 @@ pub mod bluetooth;
 pub mod network;
 
 pub use audio::{AudioServiceMonitor, AudioServiceStatus};
-pub use bluetooth::{BluetoothPairingAgentService, PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind, PairingRequestBroker, PairingRequestError, BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult, BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory, BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus, read_bluetooth_inventory};
+pub use bluetooth::{
+    BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult,
+    BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory,
+    BluetoothInventoryMonitor, BluetoothPairingAgentService, BluetoothServiceMonitor,
+    BluetoothServiceStatus, PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind,
+    PairingRequestBroker, PairingRequestError, read_bluetooth_inventory,
+};
 pub use network::{NetworkManagerMonitor, NetworkStatusEvent};

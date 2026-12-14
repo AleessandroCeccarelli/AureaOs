@@ -11,10 +11,10 @@
 
 use std::{error::Error, fmt};
 
-#[path = "gles/capture_budget.rs"]
-pub mod capture_budget;
 #[path = "gles/backdrop.rs"]
 pub mod backdrop;
+#[path = "gles/capture_budget.rs"]
+pub mod capture_budget;
 #[path = "gles/capture_output.rs"]
 pub mod capture_output;
 #[path = "gles/capture_readback.rs"]

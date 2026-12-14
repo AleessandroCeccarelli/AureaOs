@@ -204,7 +204,11 @@ impl SystemStatus {
 
     pub fn set_bluetooth(&mut self, status: BluetoothStatus) {
         self.bluetooth = BluetoothStatus {
-            connected_devices: if status.enabled { status.connected_devices } else { 0 },
+            connected_devices: if status.enabled {
+                status.connected_devices
+            } else {
+                0
+            },
             ..status
         };
         if !self.bluetooth.enabled {
@@ -229,7 +233,11 @@ impl SystemStatus {
     pub fn set_additional_services(&mut self, services: Vec<SystemService>) {
         let mut unique = Vec::with_capacity(services.len());
         for service in services {
-            if service.id.is_empty() || unique.iter().any(|item: &SystemService| item.id == service.id) {
+            if service.id.is_empty()
+                || unique
+                    .iter()
+                    .any(|item: &SystemService| item.id == service.id)
+            {
                 continue;
             }
             unique.push(service);
@@ -251,8 +259,7 @@ impl SystemStatus {
 #[cfg(test)]
 mod tests {
     use super::{
-        AudioStatus, BluetoothStatus, NetworkStatus, SystemService, SystemServiceKind,
-        SystemStatus,
+        AudioStatus, BluetoothStatus, NetworkStatus, SystemService, SystemServiceKind, SystemStatus,
     };
 
     fn service(id: &str, kind: SystemServiceKind) -> SystemService {
@@ -271,7 +278,9 @@ mod tests {
             volume_percent: 140,
             output_name: Some("Speakers".into()),
         });
-        status.set_network(NetworkStatus::Wireless { signal_percent: 140 });
+        status.set_network(NetworkStatus::Wireless {
+            signal_percent: 140,
+        });
         status.set_bluetooth(BluetoothStatus {
             available: true,
             enabled: true,
@@ -284,7 +293,12 @@ mod tests {
         ]);
 
         assert_eq!(status.audio().volume_percent, 100);
-        assert_eq!(status.network(), NetworkStatus::Wireless { signal_percent: 100 });
+        assert_eq!(
+            status.network(),
+            NetworkStatus::Wireless {
+                signal_percent: 100
+            }
+        );
         assert_eq!(status.bluetooth().connected_devices, 2);
         let groups = status.additional_service_groups(1);
         assert_eq!(groups.visible.len(), 1);
@@ -347,10 +361,7 @@ mod tests {
             enabled: false,
             connected_devices: 0,
         });
-        assert_eq!(
-            status.bluetooth_activity(),
-            super::BluetoothActivity::Idle
-        );
+        assert_eq!(status.bluetooth_activity(), super::BluetoothActivity::Idle);
     }
 
     #[test]

@@ -593,15 +593,21 @@ mod tests {
     #[test]
     fn dock_audio_and_network_symbols_resolve_to_retained_fluent_assets() {
         assert_eq!(
-            SymbolName::AudioVolume.source(SymbolVariant::Regular).source_path,
+            SymbolName::AudioVolume
+                .source(SymbolVariant::Regular)
+                .source_path,
             "Speaker 2/SVG/ic_fluent_speaker_2_24_regular.svg"
         );
         assert_eq!(
-            SymbolName::AudioVolumeMute.source(SymbolVariant::Filled).source_path,
+            SymbolName::AudioVolumeMute
+                .source(SymbolVariant::Filled)
+                .source_path,
             "Speaker Mute/SVG/ic_fluent_speaker_mute_24_filled.svg"
         );
         assert_eq!(
-            SymbolName::NetworkWireless.source(SymbolVariant::Regular).source_path,
+            SymbolName::NetworkWireless
+                .source(SymbolVariant::Regular)
+                .source_path,
             "WiFi 2/SVG/ic_fluent_wifi_2_24_regular.svg"
         );
     }

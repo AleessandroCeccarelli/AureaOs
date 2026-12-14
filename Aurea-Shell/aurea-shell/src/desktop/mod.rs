@@ -16,25 +16,28 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use bluetooth::{BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState, BluetoothPairingPromptKind, BluetoothPairingPromptState};
+pub use bluetooth::{
+    BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState,
+    BluetoothPairingPromptKind, BluetoothPairingPromptState,
+};
 pub use dock::{
-    AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout, DockManager, DockMode, DockMotion,
-    DockMotionFrame, DockPreviewManager, DockRect, DockSection, DockState, DockWindowId,
-    LauncherMark, NetworkStatus, QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings,
-    EthernetLinkSpeed, RunningApp, RunningAppGroup, RunningApps, SystemService,
-    SystemServiceGroups, SystemServiceKind, SystemStatus, WirelessSignalLevel, WindowPreviewGroupRequest,
+    AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout,
+    DockManager, DockMode, DockMotion, DockMotionFrame, DockPreviewManager, DockRect, DockSection,
+    DockState, DockWindowId, EthernetLinkSpeed, LauncherMark, NetworkStatus, QuickLaunch,
+    QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup, RunningApps,
+    SystemService, SystemServiceGroups, SystemServiceKind, SystemStatus, WindowPreviewGroupRequest,
     WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect,
-    WindowPreviewRequest, WindowPreviews,
+    WindowPreviewRequest, WindowPreviews, WirelessSignalLevel,
 };
 pub use launcher::LauncherState;
 pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
 };
 pub use panels::{DesktopPanel, DesktopPanelState};
-pub use system_settings::{SettingsCategory, SystemSettings};
 pub use settings_registry::{
     SettingsModuleAvailability, SettingsModuleDescriptor, SettingsModuleRegistry,
 };
+pub use system_settings::{SettingsCategory, SystemSettings};
 pub use trash::TrashContentsState;
 pub use workspace::{WORKSPACE_COUNT, WorkspaceId, WorkspaceManager};
 

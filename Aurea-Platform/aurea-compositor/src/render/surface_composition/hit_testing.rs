@@ -10,7 +10,6 @@ use smithay::desktop::{PopupManager, WindowSurfaceType, utils::under_from_surfac
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
-
     /// Returns the topmost client surface under a global logical pointer position.
     ///
     /// Smithay applies committed surface geometry and input regions, including
@@ -49,7 +48,6 @@ impl<'a> RenderScene<'a> {
 
         None
     }
-
 
     /// Returns the topmost toplevel containing a client surface at this point.
     pub fn toplevel_under(&self, point: Point<f64, Logical>) -> Option<&'a ToplevelSurface> {

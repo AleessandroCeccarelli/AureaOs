@@ -17,9 +17,13 @@ pub enum DockNetworkState {
     Disconnected,
     WirelessDisabled,
     WirelessDisconnected,
-    Wireless { signal_percent: u8 },
+    Wireless {
+        signal_percent: u8,
+    },
     EthernetDisconnected,
-    Ethernet { speed: Option<DockEthernetSpeed> },
+    Ethernet {
+        speed: Option<DockEthernetSpeed>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -94,7 +98,11 @@ impl DockSystemStatusSnapshot {
         }
         let mut unique = Vec::with_capacity(self.additional_services.len());
         for service in self.additional_services {
-            if service.id.is_empty() || unique.iter().any(|item: &DockServiceSnapshot| item.id == service.id) {
+            if service.id.is_empty()
+                || unique
+                    .iter()
+                    .any(|item: &DockServiceSnapshot| item.id == service.id)
+            {
                 continue;
             }
             unique.push(service);
@@ -117,7 +125,10 @@ impl DockSystemStatusController {
     /// Publishes a normalized snapshot. Returns false when no visible state changed.
     pub fn publish(&self, snapshot: DockSystemStatusSnapshot) -> bool {
         let snapshot = snapshot.normalized();
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.1 == snapshot {
             return false;
         }
@@ -128,7 +139,10 @@ impl DockSystemStatusController {
 
     /// Returns the latest immutable snapshot and its monotonic revision.
     pub fn snapshot(&self) -> (u64, DockSystemStatusSnapshot) {
-        let state = self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let state = self
+            .state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         (state.0, state.1.clone())
     }
 }
@@ -141,10 +155,18 @@ mod tests {
     fn publication_normalizes_values_and_advances_revision_only_on_change() {
         let controller = DockSystemStatusController::new();
         let snapshot = DockSystemStatusSnapshot {
-            audio: DockAudioSnapshot { muted: false, volume_percent: 150, output_name: None },
-            network: DockNetworkState::Wireless { signal_percent: 180 },
+            audio: DockAudioSnapshot {
+                muted: false,
+                volume_percent: 150,
+                output_name: None,
+            },
+            network: DockNetworkState::Wireless {
+                signal_percent: 180,
+            },
             bluetooth: DockBluetoothSnapshot {
-                available: true, enabled: false, connected_devices: 3,
+                available: true,
+                enabled: false,
+                connected_devices: 3,
                 activity: DockBluetoothActivity::Pairing,
             },
             ..DockSystemStatusSnapshot::default()
@@ -153,7 +175,12 @@ mod tests {
         let (revision, current) = controller.snapshot();
         assert_eq!(revision, 1);
         assert_eq!(current.audio.volume_percent, 100);
-        assert_eq!(current.network, DockNetworkState::Wireless { signal_percent: 100 });
+        assert_eq!(
+            current.network,
+            DockNetworkState::Wireless {
+                signal_percent: 100
+            }
+        );
         assert_eq!(current.bluetooth.connected_devices, 0);
         assert_eq!(current.bluetooth.activity, DockBluetoothActivity::Idle);
         assert!(!controller.publish(current));
@@ -165,9 +192,21 @@ mod tests {
         let controller = DockSystemStatusController::new();
         controller.publish(DockSystemStatusSnapshot {
             additional_services: vec![
-                DockServiceSnapshot { id: "usb:1".into(), name: "USB".into(), kind: DockServiceKind::Usb },
-                DockServiceSnapshot { id: "usb:1".into(), name: "Duplicate".into(), kind: DockServiceKind::Usb },
-                DockServiceSnapshot { id: "printer:1".into(), name: "Printer".into(), kind: DockServiceKind::Printer },
+                DockServiceSnapshot {
+                    id: "usb:1".into(),
+                    name: "USB".into(),
+                    kind: DockServiceKind::Usb,
+                },
+                DockServiceSnapshot {
+                    id: "usb:1".into(),
+                    name: "Duplicate".into(),
+                    kind: DockServiceKind::Usb,
+                },
+                DockServiceSnapshot {
+                    id: "printer:1".into(),
+                    name: "Printer".into(),
+                    kind: DockServiceKind::Printer,
+                },
             ],
             ..DockSystemStatusSnapshot::default()
         });

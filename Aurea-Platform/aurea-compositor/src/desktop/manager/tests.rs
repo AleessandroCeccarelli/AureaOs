@@ -109,4 +109,3 @@ fn custom_background_is_independent_from_theme() {
         DesktopTheme::Dark.desktop_color()
     );
 }
-

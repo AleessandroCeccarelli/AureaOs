@@ -8,7 +8,10 @@
 use smithay::{
     backend::{
         allocator::Fourcc,
-        renderer::{Offscreen, gles::{GlesRenderer, GlesTexture}},
+        renderer::{
+            Offscreen,
+            gles::{GlesRenderer, GlesTexture},
+        },
     },
     utils::{Buffer, Size},
 };
@@ -26,26 +29,40 @@ pub struct GlesBackdropTarget {
 }
 
 impl GlesBackdropTarget {
-    pub fn new(renderer: &mut GlesRenderer, width: u32, height: u32) -> Result<Self, GlesBackdropTargetError> {
+    pub fn new(
+        renderer: &mut GlesRenderer,
+        width: u32,
+        height: u32,
+    ) -> Result<Self, GlesBackdropTargetError> {
         let spec = CaptureTargetSpec::new(
             width,
             height,
             std::num::NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
         )?;
-        let width = i32::try_from(spec.width()).map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
-        let height = i32::try_from(spec.height()).map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
-        let texture = renderer.create_buffer(
-            BACKDROP_TARGET_FORMAT,
-            Size::<i32, Buffer>::from((width, height)),
-        ).map_err(|error| GlesBackdropTargetError::Allocation(error.to_string()))?;
+        let width = i32::try_from(spec.width())
+            .map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
+        let height = i32::try_from(spec.height())
+            .map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
+        let texture = renderer
+            .create_buffer(
+                BACKDROP_TARGET_FORMAT,
+                Size::<i32, Buffer>::from((width, height)),
+            )
+            .map_err(|error| GlesBackdropTargetError::Allocation(error.to_string()))?;
         Ok(Self { spec, texture })
     }
 
-    pub const fn spec(&self) -> CaptureTargetSpec { self.spec }
+    pub const fn spec(&self) -> CaptureTargetSpec {
+        self.spec
+    }
 
-    pub fn texture(&self) -> &GlesTexture { &self.texture }
+    pub fn texture(&self) -> &GlesTexture {
+        &self.texture
+    }
 
-    pub fn texture_mut(&mut self) -> &mut GlesTexture { &mut self.texture }
+    pub fn texture_mut(&mut self) -> &mut GlesTexture {
+        &mut self.texture
+    }
 }
 
 #[derive(Debug)]
@@ -56,14 +73,20 @@ pub enum GlesBackdropTargetError {
 }
 
 impl From<CaptureTargetBudgetError> for GlesBackdropTargetError {
-    fn from(error: CaptureTargetBudgetError) -> Self { Self::Budget(error) }
+    fn from(error: CaptureTargetBudgetError) -> Self {
+        Self::Budget(error)
+    }
 }
 
 impl std::fmt::Display for GlesBackdropTargetError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Budget(error) => write!(f, "backdrop target budget rejected allocation: {error:?}"),
-            Self::DimensionsOutOfRange => f.write_str("backdrop target dimensions exceed GLES bounds"),
+            Self::Budget(error) => {
+                write!(f, "backdrop target budget rejected allocation: {error:?}")
+            }
+            Self::DimensionsOutOfRange => {
+                f.write_str("backdrop target dimensions exceed GLES bounds")
+            }
             Self::Allocation(error) => write!(f, "backdrop texture allocation failed: {error}"),
         }
     }

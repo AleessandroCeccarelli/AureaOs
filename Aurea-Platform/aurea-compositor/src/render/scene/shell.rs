@@ -8,158 +8,160 @@
 use super::*;
 
 impl<'a> RenderScene<'a> {
-        /// Attaches the latest Shell-published System Area status snapshot.
-        pub fn with_dock_system_status(
-            mut self,
-            status: aurea_desktop_api::desktop::DockSystemStatusSnapshot,
-        ) -> Self {
-            self.dock_system_status = status;
-            self
-        }
+    /// Attaches the latest Shell-published System Area status snapshot.
+    pub fn with_dock_system_status(
+        mut self,
+        status: aurea_desktop_api::desktop::DockSystemStatusSnapshot,
+    ) -> Self {
+        self.dock_system_status = status;
+        self
+    }
 
-        /// Returns the immutable System Area status captured for this frame.
-        pub fn dock_system_status(&self) -> &aurea_desktop_api::desktop::DockSystemStatusSnapshot {
-            &self.dock_system_status
-        }
+    /// Returns the immutable System Area status captured for this frame.
+    pub fn dock_system_status(&self) -> &aurea_desktop_api::desktop::DockSystemStatusSnapshot {
+        &self.dock_system_status
+    }
 
-        /// Attaches the current Shell-owned grouped Dock preview request.
-        pub fn with_dock_previews(
-            mut self,
-            previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
-        ) -> Self {
-            self.dock_previews = previews;
-            self
-        }
-    
-        /// Returns the grouped Dock preview requested by the Shell, if any.
-        pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
-            self.dock_previews.as_ref()
-        }
-    
-        /// Replaces the desktop state captured for this render frame.
-        pub fn with_desktop(mut self, desktop: DesktopSnapshot) -> Self {
-            self.desktop = desktop;
-            self
-        }
-    
-        /// Returns the immutable desktop state captured for this frame.
-        pub fn desktop(&self) -> &DesktopSnapshot {
-            &self.desktop
-        }
-    
-        /// Replaces the desktop-entry collection captured for this render frame.
-        pub fn with_desktop_items(mut self, items: DesktopItemsSnapshot) -> Self {
-            self.desktop_items = items;
-            self
-        }
-    
-        /// Returns the owned desktop-entry snapshot captured for this frame.
-        pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
-            &self.desktop_items
-        }
-    
-        /// Adds the immutable Dock presentation captured for this render frame.
-        pub fn with_dock(mut self, dock: Option<DockPresentation>) -> Self {
-            self.dock = dock;
-            self
-        }
-    
-        /// Returns the Dock presentation captured for this render frame.
-        pub fn dock(&self) -> Option<DockPresentation> {
-            self.dock
-        }
-    
-        /// Adds the sampled Dock motion state captured for this frame.
-        pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
-            self.dock_motion = motion;
-            self
-        }
-    
-        /// Returns the sampled Dock motion state for this frame.
-        pub fn dock_motion(&self) -> DockMotionPresentation {
-            self.dock_motion
-        }
-    
-        /// Adds the sampled Launcher transition state captured for this frame.
-        pub fn with_launcher_presentation(mut self, presentation: LauncherPresentation) -> Self {
-            self.launcher = presentation;
-            self
-        }
-    
-        /// Returns the Launcher transition state for this frame.
-        pub fn launcher_presentation(&self) -> LauncherPresentation {
-            self.launcher
-        }
-    
-        /// Returns whether Launcher artwork should be included in this frame.
-        pub fn launcher_open(&self) -> bool {
-            self.launcher.visible
-        }
-    
-        /// Adds the compositor-owned desktop context-menu geometry for this frame.
-        pub fn with_context_menu(
-            mut self,
-            menu: Option<DesktopContextMenuLayout>,
-            theme: DesktopTheme,
-        ) -> Self {
-            self.context_menu = menu;
-            self.context_menu_theme = theme;
-            self
-        }
-    
-        /// Adds the active semantic desktop panel to this immutable frame snapshot.
-        pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
-            self.active_panel = panel;
-            self
-        }
-    
-        /// Returns the active semantic panel captured for this frame, if any.
-        pub fn active_panel(&self) -> Option<DesktopPanelKind> {
-            self.active_panel
-        }
-    
-        /// Adds the selected Settings page to this immutable frame snapshot.
-        pub fn with_settings_section(mut self, section: SettingsSection) -> Self {
-            self.settings_section = section;
-            self
-        }
+    /// Attaches the current Shell-owned grouped Dock preview request.
+    pub fn with_dock_previews(
+        mut self,
+        previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
+    ) -> Self {
+        self.dock_previews = previews;
+        self
+    }
 
-        /// Attaches the bounded Bluetooth Settings state for this frame.
-        pub fn with_bluetooth_settings(
-            mut self,
-            snapshot: BluetoothSettingsPresentation,
-        ) -> Self {
-            self.bluetooth_settings = snapshot;
-            self
-        }
+    /// Returns the grouped Dock preview requested by the Shell, if any.
+    pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
+        self.dock_previews.as_ref()
+    }
 
-        /// Attaches the redacted state of the active secure credential prompt.
-        pub fn with_secret_input(mut self, snapshot: Option<aurea_desktop_api::credential_interaction::SecretInputSnapshot>) -> Self {
-            self.secret_input = snapshot;
-            self
-        }
+    /// Replaces the desktop state captured for this render frame.
+    pub fn with_desktop(mut self, desktop: DesktopSnapshot) -> Self {
+        self.desktop = desktop;
+        self
+    }
 
-        /// Returns only metadata and entered-byte count for the secure prompt.
-        pub fn secret_input(&self) -> Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot> {
-            self.secret_input.as_ref()
-        }
+    /// Returns the immutable desktop state captured for this frame.
+    pub fn desktop(&self) -> &DesktopSnapshot {
+        &self.desktop
+    }
 
-        /// Returns the immutable Bluetooth Settings snapshot for this frame.
-        pub fn bluetooth_settings(&self) -> &BluetoothSettingsPresentation {
-            &self.bluetooth_settings
-        }
+    /// Replaces the desktop-entry collection captured for this render frame.
+    pub fn with_desktop_items(mut self, items: DesktopItemsSnapshot) -> Self {
+        self.desktop_items = items;
+        self
+    }
 
-        /// Returns the selected Settings page captured for this frame.
-        pub fn settings_section(&self) -> SettingsSection {
-            self.settings_section
-        }
-        /// Returns the context-menu geometry captured for this frame, if open.
-        pub fn context_menu(&self) -> Option<&DesktopContextMenuLayout> {
-            self.context_menu.as_ref()
-        }
+    /// Returns the owned desktop-entry snapshot captured for this frame.
+    pub fn desktop_items(&self) -> &DesktopItemsSnapshot {
+        &self.desktop_items
+    }
 
-        /// Returns the appearance variant captured for the context menu.
-        pub fn context_menu_theme(&self) -> DesktopTheme {
-            self.context_menu_theme
-        }
+    /// Adds the immutable Dock presentation captured for this render frame.
+    pub fn with_dock(mut self, dock: Option<DockPresentation>) -> Self {
+        self.dock = dock;
+        self
+    }
+
+    /// Returns the Dock presentation captured for this render frame.
+    pub fn dock(&self) -> Option<DockPresentation> {
+        self.dock
+    }
+
+    /// Adds the sampled Dock motion state captured for this frame.
+    pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
+        self.dock_motion = motion;
+        self
+    }
+
+    /// Returns the sampled Dock motion state for this frame.
+    pub fn dock_motion(&self) -> DockMotionPresentation {
+        self.dock_motion
+    }
+
+    /// Adds the sampled Launcher transition state captured for this frame.
+    pub fn with_launcher_presentation(mut self, presentation: LauncherPresentation) -> Self {
+        self.launcher = presentation;
+        self
+    }
+
+    /// Returns the Launcher transition state for this frame.
+    pub fn launcher_presentation(&self) -> LauncherPresentation {
+        self.launcher
+    }
+
+    /// Returns whether Launcher artwork should be included in this frame.
+    pub fn launcher_open(&self) -> bool {
+        self.launcher.visible
+    }
+
+    /// Adds the compositor-owned desktop context-menu geometry for this frame.
+    pub fn with_context_menu(
+        mut self,
+        menu: Option<DesktopContextMenuLayout>,
+        theme: DesktopTheme,
+    ) -> Self {
+        self.context_menu = menu;
+        self.context_menu_theme = theme;
+        self
+    }
+
+    /// Adds the active semantic desktop panel to this immutable frame snapshot.
+    pub fn with_active_panel(mut self, panel: Option<DesktopPanelKind>) -> Self {
+        self.active_panel = panel;
+        self
+    }
+
+    /// Returns the active semantic panel captured for this frame, if any.
+    pub fn active_panel(&self) -> Option<DesktopPanelKind> {
+        self.active_panel
+    }
+
+    /// Adds the selected Settings page to this immutable frame snapshot.
+    pub fn with_settings_section(mut self, section: SettingsSection) -> Self {
+        self.settings_section = section;
+        self
+    }
+
+    /// Attaches the bounded Bluetooth Settings state for this frame.
+    pub fn with_bluetooth_settings(mut self, snapshot: BluetoothSettingsPresentation) -> Self {
+        self.bluetooth_settings = snapshot;
+        self
+    }
+
+    /// Attaches the redacted state of the active secure credential prompt.
+    pub fn with_secret_input(
+        mut self,
+        snapshot: Option<aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
+    ) -> Self {
+        self.secret_input = snapshot;
+        self
+    }
+
+    /// Returns only metadata and entered-byte count for the secure prompt.
+    pub fn secret_input(
+        &self,
+    ) -> Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot> {
+        self.secret_input.as_ref()
+    }
+
+    /// Returns the immutable Bluetooth Settings snapshot for this frame.
+    pub fn bluetooth_settings(&self) -> &BluetoothSettingsPresentation {
+        &self.bluetooth_settings
+    }
+
+    /// Returns the selected Settings page captured for this frame.
+    pub fn settings_section(&self) -> SettingsSection {
+        self.settings_section
+    }
+    /// Returns the context-menu geometry captured for this frame, if open.
+    pub fn context_menu(&self) -> Option<&DesktopContextMenuLayout> {
+        self.context_menu.as_ref()
+    }
+
+    /// Returns the appearance variant captured for the context menu.
+    pub fn context_menu_theme(&self) -> DesktopTheme {
+        self.context_menu_theme
+    }
 }

@@ -9,17 +9,18 @@
 //! The CPU work is bounded by the cache and texture-size limits; no per-frame
 //! blur pass or additional GPU render target is introduced.
 
-use std::{
-    collections::{HashMap, VecDeque},
-};
+use std::collections::{HashMap, VecDeque};
 
 use aurea_desktop_api::appearance::ColorScheme;
 use aurea_human_interfaces::{ElevationRole, resolve_shadow};
+use smithay::backend::allocator::Fourcc;
 use smithay::backend::renderer::{
-    element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+    element::{
+        Kind,
+        texture::{TextureBuffer, TextureRenderElement},
+    },
     gles::{GlesRenderer, GlesTexture},
 };
-use smithay::backend::allocator::Fourcc;
 use smithay::utils::Transform;
 
 use crate::render::RenderScene;
@@ -84,9 +85,9 @@ impl GlesWindowShadowCache {
         let blur = recipe.blur_radius.ceil().clamp(1.0, 96.0) as i32;
         let pad = blur.saturating_mul(2).saturating_add(2);
         let radius = scene.window_style().surface.corner_radius.max(0.0);
-        let color_alpha = ((f32::from(recipe.color.alpha) / 255.0)
-            * style.opacity.clamp(0.0, 1.0)
-            * 255.0).round() as u8;
+        let color_alpha =
+            ((f32::from(recipe.color.alpha) / 255.0) * style.opacity.clamp(0.0, 1.0) * 255.0)
+                .round() as u8;
         if color_alpha == 0 {
             return Ok(Vec::new());
         }
@@ -126,7 +127,8 @@ impl GlesWindowShadowCache {
                     1,
                     Transform::Normal,
                     None,
-                ).map_err(|error| format!("Window shadow texture upload failed: {error}"))?;
+                )
+                .map_err(|error| format!("Window shadow texture upload failed: {error}"))?;
                 self.textures.insert(key, texture);
                 self.recency.push_back(key);
                 while self.textures.len() > MAX_SHADOW_TEXTURES {
@@ -142,10 +144,16 @@ impl GlesWindowShadowCache {
             }
 
             if let Some(texture) = self.textures.get(&key) {
-                let x = window.location.x.saturating_sub(output_origin.0)
+                let x = window
+                    .location
+                    .x
+                    .saturating_sub(output_origin.0)
                     .saturating_sub(pad)
                     .saturating_add(recipe.offset_x.round() as i32);
-                let y = window.location.y.saturating_sub(output_origin.1)
+                let y = window
+                    .location
+                    .y
+                    .saturating_sub(output_origin.1)
                     .saturating_sub(pad)
                     .saturating_add(recipe.offset_y.round() as i32);
                 elements.push(TextureRenderElement::from_texture_buffer(
@@ -203,9 +211,7 @@ fn rasterize_shadow(key: ShadowKey, pad: i32) -> Result<Vec<u8>, String> {
             let edge = (1.0 - distance / extent).clamp(0.0, 1.0);
             let alpha = (falloff * edge * f32::from(key.alpha)).round() as u8;
             let offset = (y as usize * key.width as usize + x as usize) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&[
-                key.red, key.green, key.blue, alpha,
-            ]);
+            pixels[offset..offset + 4].copy_from_slice(&[key.red, key.green, key.blue, alpha]);
         }
     }
     Ok(pixels)

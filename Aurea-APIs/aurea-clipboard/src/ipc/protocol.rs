@@ -81,7 +81,10 @@ pub fn decode_header(
     if payload_len > CLIPBOARD_MAX_FRAME_BYTES {
         return Err(ClipboardProtocolError::PayloadTooLarge);
     }
-    Ok(ClipboardFrameHeader { operation, payload_len })
+    Ok(ClipboardFrameHeader {
+        operation,
+        payload_len,
+    })
 }
 
 pub fn encode_header(
@@ -127,22 +130,34 @@ mod tests {
     fn rejects_invalid_magic_version_and_operation() {
         let mut header = encode_header(ClipboardOperation::Current, 0).unwrap();
         header[0] = b'X';
-        assert_eq!(decode_header(&header), Err(ClipboardProtocolError::InvalidMagic));
+        assert_eq!(
+            decode_header(&header),
+            Err(ClipboardProtocolError::InvalidMagic)
+        );
 
         let mut header = encode_header(ClipboardOperation::Current, 0).unwrap();
         header[4] = CLIPBOARD_PROTOCOL_VERSION + 1;
-        assert_eq!(decode_header(&header), Err(ClipboardProtocolError::UnsupportedVersion));
+        assert_eq!(
+            decode_header(&header),
+            Err(ClipboardProtocolError::UnsupportedVersion)
+        );
 
         let mut header = encode_header(ClipboardOperation::Current, 0).unwrap();
         header[5] = u8::MAX;
-        assert_eq!(decode_header(&header), Err(ClipboardProtocolError::UnknownOperation));
+        assert_eq!(
+            decode_header(&header),
+            Err(ClipboardProtocolError::UnknownOperation)
+        );
     }
 
     #[test]
     fn rejects_oversized_frames_before_payload_allocation() {
         let mut header = encode_header(ClipboardOperation::Current, 0).unwrap();
         header[6..10].copy_from_slice(&u32::MAX.to_be_bytes());
-        assert_eq!(decode_header(&header), Err(ClipboardProtocolError::PayloadTooLarge));
+        assert_eq!(
+            decode_header(&header),
+            Err(ClipboardProtocolError::PayloadTooLarge)
+        );
     }
 
     #[test]

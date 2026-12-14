@@ -5,8 +5,17 @@
 
 //! Aggregate snapshot joining the independently defined window policies.
 
-use crate::{appearance::{AppearanceSnapshot, MotionStyle}, backdrop::{BackdropPolicy, BackdropStyle}};
-use super::{behavior::WindowBehaviorPolicy, focus::WindowFocusStyle, motion::WindowMotionPolicy, shadow::{WindowElevation, WindowShadowStyle}, surface::WindowSurfaceStyle};
+use super::{
+    behavior::WindowBehaviorPolicy,
+    focus::WindowFocusStyle,
+    motion::WindowMotionPolicy,
+    shadow::{WindowElevation, WindowShadowStyle},
+    surface::WindowSurfaceStyle,
+};
+use crate::{
+    appearance::{AppearanceSnapshot, MotionStyle},
+    backdrop::{BackdropPolicy, BackdropStyle},
+};
 
 /// Complete visual and interaction contract for top-level windows.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,13 +53,29 @@ impl WindowStyleSnapshot {
         accessibility: &crate::accessibility::AccessibilitySnapshot,
     ) -> Self {
         self.appearance = self.appearance.apply_accessibility(accessibility);
-        self.backdrop = BackdropPolicy { reduced_transparency: self.appearance.reduced_transparency, ..BackdropPolicy::default() }.resolve(self.backdrop);
+        self.backdrop = BackdropPolicy {
+            reduced_transparency: self.appearance.reduced_transparency,
+            ..BackdropPolicy::default()
+        }
+        .resolve(self.backdrop);
         if self.appearance.reduced_motion {
             self.motion = WindowMotionPolicy {
-                hover: MotionStyle { duration_ms: 0, easing: [0.0, 0.0, 1.0, 1.0] },
-                standard: MotionStyle { duration_ms: 0, easing: [0.0, 0.0, 1.0, 1.0] },
-                entrance: MotionStyle { duration_ms: 0, easing: [0.0, 0.0, 1.0, 1.0] },
-                exit: MotionStyle { duration_ms: 0, easing: [0.0, 0.0, 1.0, 1.0] },
+                hover: MotionStyle {
+                    duration_ms: 0,
+                    easing: [0.0, 0.0, 1.0, 1.0],
+                },
+                standard: MotionStyle {
+                    duration_ms: 0,
+                    easing: [0.0, 0.0, 1.0, 1.0],
+                },
+                entrance: MotionStyle {
+                    duration_ms: 0,
+                    easing: [0.0, 0.0, 1.0, 1.0],
+                },
+                exit: MotionStyle {
+                    duration_ms: 0,
+                    easing: [0.0, 0.0, 1.0, 1.0],
+                },
             };
         }
         self

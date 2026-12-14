@@ -6,7 +6,11 @@
 //! BlueZ service lifecycle and projection into the Shell's semantic status model.
 
 use super::ShellRuntime;
-use aurea_system_status::{BluetoothCommand, BluetoothCommandResult, BluetoothCommandService, BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus, PairingDecision, PairingPrompt, PairingRequestBroker};
+use aurea_system_status::{
+    BluetoothCommand, BluetoothCommandResult, BluetoothCommandService, BluetoothInventoryMonitor,
+    BluetoothServiceMonitor, BluetoothServiceStatus, PairingDecision, PairingPrompt,
+    PairingRequestBroker,
+};
 
 impl ShellRuntime {
     /// Attaches the shared service-permission policy used by Settings and BlueZ Agent1.
@@ -25,16 +29,26 @@ impl ShellRuntime {
         permission: aurea_system_status::BluetoothServicePermission,
     ) -> Result<(), String> {
         self.require_bluetooth_device(device_id)?;
-        let device = self.desktop.bluetooth.devices().iter()
+        let device = self
+            .desktop
+            .bluetooth
+            .devices()
+            .iter()
             .find(|device| device.id == device_id)
             .ok_or_else(|| "Bluetooth device is no longer available".to_owned())?;
         if !device.paired {
             return Err("Service permissions are available only for paired devices".to_owned());
         }
-        if !device.service_uuids.iter().any(|uuid| uuid.eq_ignore_ascii_case(service_uuid)) {
+        if !device
+            .service_uuids
+            .iter()
+            .any(|uuid| uuid.eq_ignore_ascii_case(service_uuid))
+        {
             return Err("The requested service is not exposed by this device".to_owned());
         }
-        let permissions = self.bluetooth_service_permissions.as_ref()
+        let permissions = self
+            .bluetooth_service_permissions
+            .as_ref()
             .ok_or_else(|| "Bluetooth service permissions are unavailable".to_owned())?;
         permissions.set_permission(device_id, service_uuid, permission);
         Ok(())
@@ -61,7 +75,11 @@ impl ShellRuntime {
             // A prompt may have been queued just before its peer disappeared
             // from BlueZ. Never surface an action for an object path that is
             // no longer part of the current inventory.
-            if !self.desktop.bluetooth.devices().iter()
+            if !self
+                .desktop
+                .bluetooth
+                .devices()
+                .iter()
                 .any(|device| device.id == prompt.device_path)
             {
                 if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
@@ -87,35 +105,63 @@ impl ShellRuntime {
             }
 
             let kind = match &prompt.kind {
-                aurea_system_status::PairingPromptKind::RequestPinCode => crate::desktop::BluetoothPairingPromptKind::RequestPinCode,
-                aurea_system_status::PairingPromptKind::RequestPasskey => crate::desktop::BluetoothPairingPromptKind::RequestPasskey,
-                aurea_system_status::PairingPromptKind::ConfirmPasskey { passkey } => crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey: *passkey },
-                aurea_system_status::PairingPromptKind::AuthorizePairing => crate::desktop::BluetoothPairingPromptKind::AuthorizePairing,
-                aurea_system_status::PairingPromptKind::AuthorizeService { uuid } => crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid: uuid.clone() },
-                aurea_system_status::PairingPromptKind::DisplayPasskey { passkey, entered } => crate::desktop::BluetoothPairingPromptKind::DisplayPasskey { passkey: *passkey, entered: *entered },
-                aurea_system_status::PairingPromptKind::DisplayPinCode { pin_code } => crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code: pin_code.clone() },
+                aurea_system_status::PairingPromptKind::RequestPinCode => {
+                    crate::desktop::BluetoothPairingPromptKind::RequestPinCode
+                }
+                aurea_system_status::PairingPromptKind::RequestPasskey => {
+                    crate::desktop::BluetoothPairingPromptKind::RequestPasskey
+                }
+                aurea_system_status::PairingPromptKind::ConfirmPasskey { passkey } => {
+                    crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey: *passkey }
+                }
+                aurea_system_status::PairingPromptKind::AuthorizePairing => {
+                    crate::desktop::BluetoothPairingPromptKind::AuthorizePairing
+                }
+                aurea_system_status::PairingPromptKind::AuthorizeService { uuid } => {
+                    crate::desktop::BluetoothPairingPromptKind::AuthorizeService {
+                        uuid: uuid.clone(),
+                    }
+                }
+                aurea_system_status::PairingPromptKind::DisplayPasskey { passkey, entered } => {
+                    crate::desktop::BluetoothPairingPromptKind::DisplayPasskey {
+                        passkey: *passkey,
+                        entered: *entered,
+                    }
+                }
+                aurea_system_status::PairingPromptKind::DisplayPinCode { pin_code } => {
+                    crate::desktop::BluetoothPairingPromptKind::DisplayPinCode {
+                        pin_code: pin_code.clone(),
+                    }
+                }
             };
-            self.desktop.bluetooth.upsert_pairing_prompt(crate::desktop::BluetoothPairingPromptState {
-                request_id: prompt.request_id,
-                device_id: prompt.device_path,
-                kind,
-            });
+            self.desktop.bluetooth.upsert_pairing_prompt(
+                crate::desktop::BluetoothPairingPromptState {
+                    request_id: prompt.request_id,
+                    device_id: prompt.device_path,
+                    kind,
+                },
+            );
         }
 
         // BlueZ may cancel or release Agent1 without a corresponding inventory
         // change. Reconcile interactive UI prompts against the broker so stale
         // credential dialogs disappear immediately after timeout or cancellation.
         if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
-            let stale_requests: Vec<u64> = self.desktop.bluetooth.pending_pairing_prompts()
+            let stale_requests: Vec<u64> = self
+                .desktop
+                .bluetooth
+                .pending_pairing_prompts()
                 .iter()
-                .filter(|prompt| matches!(
-                    &prompt.kind,
-                    crate::desktop::BluetoothPairingPromptKind::RequestPinCode
-                        | crate::desktop::BluetoothPairingPromptKind::RequestPasskey
-                        | crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { .. }
-                        | crate::desktop::BluetoothPairingPromptKind::AuthorizePairing
-                        | crate::desktop::BluetoothPairingPromptKind::AuthorizeService { .. }
-                ))
+                .filter(|prompt| {
+                    matches!(
+                        &prompt.kind,
+                        crate::desktop::BluetoothPairingPromptKind::RequestPinCode
+                            | crate::desktop::BluetoothPairingPromptKind::RequestPasskey
+                            | crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { .. }
+                            | crate::desktop::BluetoothPairingPromptKind::AuthorizePairing
+                            | crate::desktop::BluetoothPairingPromptKind::AuthorizeService { .. }
+                    )
+                })
                 .filter(|prompt| !broker.is_pending(prompt.request_id))
                 .map(|prompt| prompt.request_id)
                 .collect();
@@ -131,14 +177,13 @@ impl ShellRuntime {
         &mut self,
         controller: &aurea_desktop_api::credential_interaction::SecretInputController,
     ) {
-        use aurea_desktop_api::credential_interaction::{
-            SecretInputKind, SecretRequestResponse,
-        };
+        use aurea_desktop_api::credential_interaction::{SecretInputKind, SecretRequestResponse};
         controller.expire();
         let Some((request_id, response)) = controller.take_response() else {
             return;
         };
-        let Some(request_id) = request_id.as_str()
+        let Some(request_id) = request_id
+            .as_str()
             .strip_prefix("bluetooth:")
             .and_then(|value| value.parse::<u64>().ok())
         else {
@@ -148,7 +193,9 @@ impl ShellRuntime {
         let decision = match response {
             SecretRequestResponse::Submitted(secret) => match secret.kind() {
                 SecretInputKind::BluetoothPin => PairingDecision::ProvidePinCode(secret),
-                SecretInputKind::NumericCode { digits: 6 } => PairingDecision::ProvidePasskey(secret),
+                SecretInputKind::NumericCode { digits: 6 } => {
+                    PairingDecision::ProvidePasskey(secret)
+                }
                 _ => PairingDecision::Reject,
             },
             SecretRequestResponse::Cancelled | SecretRequestResponse::TimedOut => {
@@ -162,7 +209,9 @@ impl ShellRuntime {
 
     /// Drains pending pairing prompts without blocking the Shell event loop.
     fn take_bluetooth_pairing_prompts(&self) -> Vec<PairingPrompt> {
-        let Some(broker) = self.bluetooth_pairing_broker.as_ref() else { return Vec::new(); };
+        let Some(broker) = self.bluetooth_pairing_broker.as_ref() else {
+            return Vec::new();
+        };
         let mut prompts = Vec::new();
         while let Ok(prompt) = broker.try_recv() {
             prompts.push(prompt);
@@ -176,19 +225,28 @@ impl ShellRuntime {
         request_id: u64,
         decision: PairingDecision,
     ) -> Result<(), String> {
-        let broker = self.bluetooth_pairing_broker.as_ref()
+        let broker = self
+            .bluetooth_pairing_broker
+            .as_ref()
             .ok_or_else(|| "Bluetooth pairing is unavailable".to_owned())?;
-        broker.respond(request_id, decision).map_err(|error| format!("Bluetooth pairing request could not be completed: {error:?}"))?;
+        broker.respond(request_id, decision).map_err(|error| {
+            format!("Bluetooth pairing request could not be completed: {error:?}")
+        })?;
         self.desktop.bluetooth.remove_pairing_prompt(request_id);
         Ok(())
     }
 
     /// Cancels pending prompts for a peer when BlueZ cancels or releases it.
     pub fn cancel_bluetooth_pairing_for_device(&mut self, device_id: &str) -> usize {
-        let cancelled = self.bluetooth_pairing_broker.as_ref()
+        let cancelled = self
+            .bluetooth_pairing_broker
+            .as_ref()
             .map(|broker| broker.cancel_device(device_id))
             .unwrap_or(0);
-        let request_ids: Vec<u64> = self.desktop.bluetooth.pending_pairing_prompts()
+        let request_ids: Vec<u64> = self
+            .desktop
+            .bluetooth
+            .pending_pairing_prompts()
             .iter()
             .filter(|prompt| prompt.device_id == device_id)
             .map(|prompt| prompt.request_id)
@@ -199,7 +257,6 @@ impl ShellRuntime {
         cancelled
     }
 
-
     /// Attaches the asynchronous BlueZ command worker.
     pub fn attach_bluetooth_command_service(&mut self, service: BluetoothCommandService) {
         self.bluetooth_commands = Some(service);
@@ -207,16 +264,25 @@ impl ShellRuntime {
 
     /// Queues a Bluetooth operation without blocking the Shell event loop.
     pub fn submit_bluetooth_command(&self, command: BluetoothCommand) -> Result<u64, String> {
-        let service = self.bluetooth_commands.as_ref().ok_or_else(|| "Bluetooth controls are unavailable".to_owned())?;
+        let service = self
+            .bluetooth_commands
+            .as_ref()
+            .ok_or_else(|| "Bluetooth controls are unavailable".to_owned())?;
         service.submit(command).map_err(|error| match error {
             std::sync::mpsc::TrySendError::Full(_) => "Bluetooth service is busy".to_owned(),
-            std::sync::mpsc::TrySendError::Disconnected(_) => "Bluetooth service is unavailable".to_owned(),
+            std::sync::mpsc::TrySendError::Disconnected(_) => {
+                "Bluetooth service is unavailable".to_owned()
+            }
         })
     }
 
     /// Powers a known adapter on or off. Paths not present in the current
     /// BlueZ inventory are rejected before reaching the system service.
-    pub fn set_bluetooth_adapter_powered(&self, adapter_id: &str, powered: bool) -> Result<u64, String> {
+    pub fn set_bluetooth_adapter_powered(
+        &self,
+        adapter_id: &str,
+        powered: bool,
+    ) -> Result<u64, String> {
         self.require_bluetooth_adapter(adapter_id)?;
         self.submit_bluetooth_command(BluetoothCommand::SetPowered {
             adapter_path: adapter_id.to_owned(),
@@ -225,7 +291,11 @@ impl ShellRuntime {
     }
 
     /// Controls whether the adapter is visible to nearby Bluetooth devices.
-    pub fn set_bluetooth_adapter_discoverable(&self, adapter_id: &str, discoverable: bool) -> Result<u64, String> {
+    pub fn set_bluetooth_adapter_discoverable(
+        &self,
+        adapter_id: &str,
+        discoverable: bool,
+    ) -> Result<u64, String> {
         self.require_bluetooth_adapter(adapter_id)?;
         self.submit_bluetooth_command(BluetoothCommand::SetDiscoverable {
             adapter_path: adapter_id.to_owned(),
@@ -265,7 +335,11 @@ impl ShellRuntime {
         trusted: bool,
     ) -> Result<u64, String> {
         self.require_bluetooth_device(device_id)?;
-        let device = self.desktop.bluetooth.devices().iter()
+        let device = self
+            .desktop
+            .bluetooth
+            .devices()
+            .iter()
             .find(|device| device.id == device_id)
             .ok_or_else(|| "Bluetooth device is no longer available".to_owned())?;
         if !device.paired {
@@ -294,7 +368,11 @@ impl ShellRuntime {
     }
 
     /// Removes a known device and its pairing from a known adapter.
-    pub fn remove_bluetooth_device(&self, adapter_id: &str, device_id: &str) -> Result<u64, String> {
+    pub fn remove_bluetooth_device(
+        &self,
+        adapter_id: &str,
+        device_id: &str,
+    ) -> Result<u64, String> {
         self.require_bluetooth_adapter(adapter_id)?;
         self.require_bluetooth_device(device_id)?;
         self.submit_bluetooth_command(BluetoothCommand::RemoveDevice {
@@ -304,7 +382,13 @@ impl ShellRuntime {
     }
 
     fn require_bluetooth_adapter(&self, adapter_id: &str) -> Result<(), String> {
-        if self.desktop.bluetooth.adapters().iter().any(|adapter| adapter.id == adapter_id) {
+        if self
+            .desktop
+            .bluetooth
+            .adapters()
+            .iter()
+            .any(|adapter| adapter.id == adapter_id)
+        {
             Ok(())
         } else {
             Err("Bluetooth adapter is no longer available".to_owned())
@@ -312,7 +396,13 @@ impl ShellRuntime {
     }
 
     fn require_bluetooth_device(&self, device_id: &str) -> Result<(), String> {
-        if self.desktop.bluetooth.devices().iter().any(|device| device.id == device_id) {
+        if self
+            .desktop
+            .bluetooth
+            .devices()
+            .iter()
+            .any(|device| device.id == device_id)
+        {
             Ok(())
         } else {
             Err("Bluetooth device is no longer available".to_owned())
@@ -326,7 +416,9 @@ impl ShellRuntime {
 
     /// Collects worker completions without blocking the Shell event loop.
     pub fn poll_bluetooth_command_results(&mut self) {
-        let Some(service) = self.bluetooth_commands.as_ref() else { return; };
+        let Some(service) = self.bluetooth_commands.as_ref() else {
+            return;
+        };
         while let Ok(result) = service.try_recv() {
             if self.completed_bluetooth_commands.len() == 32 {
                 self.completed_bluetooth_commands.pop_front();
@@ -347,19 +439,29 @@ impl ShellRuntime {
 
     /// Applies BlueZ service availability without inventing adapter power or pairing state.
     pub fn poll_bluetooth_status(&mut self) {
-        let Some(monitor) = self.bluetooth_monitor.as_ref() else { return; };
+        let Some(monitor) = self.bluetooth_monitor.as_ref() else {
+            return;
+        };
         let mut latest = None;
-        while let Ok(status) = monitor.try_recv() { latest = Some(status); }
-        let Some(status) = latest else { return; };
+        while let Ok(status) = monitor.try_recv() {
+            latest = Some(status);
+        }
+        let Some(status) = latest else {
+            return;
+        };
 
         if status == BluetoothServiceStatus::Unavailable {
             if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
                 broker.cancel_all_pending();
             }
             self.desktop.bluetooth.mark_unavailable();
-            self.desktop.system_status.set_bluetooth(crate::desktop::BluetoothStatus {
-                available: false, enabled: false, connected_devices: 0,
-            });
+            self.desktop
+                .system_status
+                .set_bluetooth(crate::desktop::BluetoothStatus {
+                    available: false,
+                    enabled: false,
+                    connected_devices: 0,
+                });
         } else {
             let mut bluetooth = self.desktop.system_status.bluetooth();
             bluetooth.available = true;
@@ -370,37 +472,72 @@ impl ShellRuntime {
 
     /// Projects the latest complete BlueZ inventory into Shell-owned models.
     pub fn poll_bluetooth_inventory(&mut self) {
-        let Some(monitor) = self.bluetooth_inventory_monitor.as_ref() else { return; };
+        let Some(monitor) = self.bluetooth_inventory_monitor.as_ref() else {
+            return;
+        };
         let mut latest = None;
-        while let Ok(inventory) = monitor.try_recv() { latest = Some(inventory); }
-        let Some(inventory) = latest else { return; };
+        while let Ok(inventory) = monitor.try_recv() {
+            latest = Some(inventory);
+        }
+        let Some(inventory) = latest else {
+            return;
+        };
 
-        let adapters = inventory.adapters.into_iter().map(|adapter| crate::desktop::BluetoothAdapterState {
-            id: adapter.object_path, name: adapter.name, powered: adapter.powered,
-            discoverable: adapter.discoverable, discovering: adapter.discovering,
-        }).collect();
-        let devices = inventory.devices.into_iter().map(|device| crate::desktop::BluetoothDeviceState {
-            id: device.object_path, name: device.name, paired: device.paired,
-            connected: device.connected, trusted: device.trusted,
-            battery_percentage: device.battery_percentage,
-            service_uuids: device.service_uuids,
-        }).collect();
+        let adapters = inventory
+            .adapters
+            .into_iter()
+            .map(|adapter| crate::desktop::BluetoothAdapterState {
+                id: adapter.object_path,
+                name: adapter.name,
+                powered: adapter.powered,
+                discoverable: adapter.discoverable,
+                discovering: adapter.discovering,
+            })
+            .collect();
+        let devices = inventory
+            .devices
+            .into_iter()
+            .map(|device| crate::desktop::BluetoothDeviceState {
+                id: device.object_path,
+                name: device.name,
+                paired: device.paired,
+                connected: device.connected,
+                trusted: device.trusted,
+                battery_percentage: device.battery_percentage,
+                service_uuids: device.service_uuids,
+            })
+            .collect();
 
         // Keep the Agent1 broker and the visible Settings model in sync. If a
         // peer vanished between two BlueZ snapshots, cancel its outstanding
         // authorization request immediately instead of leaving Agent1 blocked
         // until its timeout.
         let previous_prompts = self.desktop.bluetooth.pending_pairing_prompts().to_vec();
-        let previous_device_ids: std::collections::BTreeSet<String> = self.desktop.bluetooth.devices()
-            .iter().map(|device| device.id.clone()).collect();
-        let previously_paired: std::collections::BTreeSet<String> = self.desktop.bluetooth.devices()
-            .iter().filter(|device| device.paired).map(|device| device.id.clone()).collect();
+        let previous_device_ids: std::collections::BTreeSet<String> = self
+            .desktop
+            .bluetooth
+            .devices()
+            .iter()
+            .map(|device| device.id.clone())
+            .collect();
+        let previously_paired: std::collections::BTreeSet<String> = self
+            .desktop
+            .bluetooth
+            .devices()
+            .iter()
+            .filter(|device| device.paired)
+            .map(|device| device.id.clone())
+            .collect();
         self.desktop.bluetooth.replace(adapters, devices);
 
         let stale_device_ids: std::collections::BTreeSet<String> = previous_prompts
             .iter()
             .filter(|prompt| {
-                !self.desktop.bluetooth.devices().iter()
+                !self
+                    .desktop
+                    .bluetooth
+                    .devices()
+                    .iter()
                     .any(|device| device.id == prompt.device_id)
             })
             .map(|prompt| prompt.device_id.clone())
@@ -412,13 +549,22 @@ impl ShellRuntime {
             }
         }
         if let Some(permissions) = self.bluetooth_service_permissions.as_ref() {
-            let current: std::collections::BTreeSet<&str> = self.desktop.bluetooth.devices()
-                .iter().map(|device| device.id.as_str()).collect();
+            let current: std::collections::BTreeSet<&str> = self
+                .desktop
+                .bluetooth
+                .devices()
+                .iter()
+                .map(|device| device.id.as_str())
+                .collect();
             // Policies are keyed by session-local object paths. Discard them
             // both when the BlueZ object disappears and when pairing is removed;
             // a stale grant must never survive an unpair/re-pair lifecycle.
             for previous_id in previous_device_ids {
-                let still_paired = self.desktop.bluetooth.devices().iter()
+                let still_paired = self
+                    .desktop
+                    .bluetooth
+                    .devices()
+                    .iter()
                     .any(|device| device.id == previous_id && device.paired);
                 if !current.contains(previous_id.as_str())
                     || (previously_paired.contains(&previous_id) && !still_paired)

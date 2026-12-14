@@ -82,7 +82,9 @@ pub fn parse_rpm_provenance_ledger(
         let key = format!(
             "{}:{}:{}-{}.{}:{}",
             package.name,
-            package.epoch.map_or_else(|| "(none)".to_owned(), |epoch| epoch.to_string()),
+            package
+                .epoch
+                .map_or_else(|| "(none)".to_owned(), |epoch| epoch.to_string()),
             package.version,
             package.release,
             package.architecture,
@@ -93,7 +95,9 @@ pub fn parse_rpm_provenance_ledger(
         }
     }
 
-    Ok(RpmProvenanceLedger { records: document.records })
+    Ok(RpmProvenanceLedger {
+        records: document.records,
+    })
 }
 
 #[cfg(test)]
@@ -103,10 +107,8 @@ mod tests {
 
     fn fixture() -> (RpmProvenancePolicy, RpmInstallProvenance) {
         let signer = "A".repeat(40);
-        let policy = RpmProvenancePolicy::new(
-            [signer.clone()],
-            ["aureaos-stable".to_owned()],
-        ).unwrap();
+        let policy =
+            RpmProvenancePolicy::new([signer.clone()], ["aureaos-stable".to_owned()]).unwrap();
         let record = RpmInstallProvenance {
             package: RpmPackageInstance {
                 name: "aurea-example".into(),
@@ -116,7 +118,9 @@ mod tests {
                 architecture: "x86_64".into(),
                 header_digest_sha256: "b".repeat(64),
             },
-            signer: RpmSignerIdentity { fingerprint: signer },
+            signer: RpmSignerIdentity {
+                fingerprint: signer,
+            },
             origin: "aureaos-stable".into(),
             transaction_id: "txn-123".into(),
             transaction_complete: true,
@@ -130,7 +134,8 @@ mod tests {
         serde_json::to_vec(&serde_json::json!({
             "schema_version": 1,
             "records": [record]
-        })).unwrap()
+        }))
+        .unwrap()
     }
 
     #[test]
@@ -156,7 +161,8 @@ mod tests {
         let bytes = serde_json::to_vec(&serde_json::json!({
             "schema_version": 1,
             "records": [&record, &record]
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(
             parse_rpm_provenance_ledger(&bytes, &policy),
             Err(RpmProvenanceLedgerError::DuplicatePackageInstance)

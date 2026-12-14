@@ -5,8 +5,11 @@
 
 //! In-process publication and subscription for complete window-style snapshots.
 
-use std::sync::{Arc, Mutex, mpsc::{self, Receiver, Sender}};
 use super::snapshot::WindowStyleSnapshot;
+use std::sync::{
+    Arc, Mutex,
+    mpsc::{self, Receiver, Sender},
+};
 
 /// Read-only style contract consumed by AureaOS components and compatible apps.
 pub trait WindowStyleProvider: Send + Sync {
@@ -41,12 +44,17 @@ impl WindowStyleController {
         if !snapshot.is_valid() {
             return Err(WindowStyleError::InvalidStyle);
         }
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.snapshot == Some(snapshot) {
             return Ok(false);
         }
         state.snapshot = Some(snapshot);
-        state.subscribers.retain(|subscriber| subscriber.send(snapshot).is_ok());
+        state
+            .subscribers
+            .retain(|subscriber| subscriber.send(snapshot).is_ok());
         Ok(true)
     }
 }
@@ -59,13 +67,19 @@ impl Default for WindowStyleController {
 
 impl WindowStyleProvider for WindowStyleController {
     fn snapshot(&self) -> WindowStyleSnapshot {
-        self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-            .snapshot.expect("WindowStyleController is initialized")
+        self.state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .snapshot
+            .expect("WindowStyleController is initialized")
     }
 
     fn subscribe(&self) -> Receiver<WindowStyleSnapshot> {
         let (sender, receiver) = mpsc::channel();
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(snapshot) = state.snapshot {
             let _ = sender.send(snapshot);
         }

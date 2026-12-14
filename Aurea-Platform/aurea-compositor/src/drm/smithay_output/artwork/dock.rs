@@ -327,8 +327,7 @@ impl SmithayDrmOutput {
                     &indicator_key,
                     (
                         f64::from(x) * scale,
-                        (f64::from(running_rect.y + running_rect.height + 2.0) + offset_y)
-                            * scale,
+                        (f64::from(running_rect.y + running_rect.height + 2.0) + offset_y) * scale,
                     ),
                     (
                         (f64::from(indicator_width) * scale).round() as i32,
@@ -366,7 +365,11 @@ impl SmithayDrmOutput {
             aurea_desktop_api::desktop::DockBluetoothActivity::Idle => SymbolName::Bluetooth,
         };
         let system_icons = [
-            (aurea_desktop_api::desktop::DockSystemControl::Volume, audio_symbol, 1.0_f32),
+            (
+                aurea_desktop_api::desktop::DockSystemControl::Volume,
+                audio_symbol,
+                1.0_f32,
+            ),
             (
                 aurea_desktop_api::desktop::DockSystemControl::Network,
                 network_symbol,
@@ -377,7 +380,11 @@ impl SmithayDrmOutput {
                         | aurea_desktop_api::desktop::DockNetworkState::WirelessDisabled
                         | aurea_desktop_api::desktop::DockNetworkState::WirelessDisconnected
                         | aurea_desktop_api::desktop::DockNetworkState::EthernetDisconnected
-                ) { 0.58 } else { 1.0 },
+                ) {
+                    0.58
+                } else {
+                    1.0
+                },
             ),
             (
                 aurea_desktop_api::desktop::DockSystemControl::Bluetooth,
@@ -449,11 +456,13 @@ impl SmithayDrmOutput {
                 let accent = aurea_human_interfaces::resolve_color(
                     aurea_desktop_api::appearance::SemanticColorRole::PrimaryAccent,
                     scheme,
-                ).expect("Dock badge accent token must resolve");
+                )
+                .expect("Dock badge accent token must resolve");
                 let foreground = aurea_human_interfaces::resolve_color(
                     aurea_desktop_api::appearance::SemanticColorRole::TextOnAccent,
                     scheme,
-                ).expect("Dock badge foreground token must resolve");
+                )
+                .expect("Dock badge foreground token must resolve");
                 let fill = [accent.red, accent.green, accent.blue, 248];
                 for y in 0..28_usize {
                     for x in 0..64_usize {
@@ -468,22 +477,40 @@ impl SmithayDrmOutput {
                     }
                 }
                 crate::render::text::draw_ui_text(
-                    &mut pixels, 64, 28, &count.to_string(), 24, 19, 12.0,
+                    &mut pixels,
+                    64,
+                    28,
+                    &count.to_string(),
+                    24,
+                    19,
+                    12.0,
                     [foreground.red, foreground.green, foreground.blue],
                 )?;
                 entry.insert(Some(
                     crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(64, 28, pixels)
-                        .map_err(|error| format!("Dock clipboard badge snapshot is invalid: {error}"))?,
+                        .map_err(|error| {
+                            format!("Dock clipboard badge snapshot is invalid: {error}")
+                        })?,
                 ));
             }
-            if let Some(snapshot) = self.desktop_artwork_snapshots.get(&badge_key).and_then(Option::as_ref) {
-                self.desktop_artwork_cache.prepare(renderer, badge_key, snapshot.clone())
+            if let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&badge_key)
+                .and_then(Option::as_ref)
+            {
+                self.desktop_artwork_cache
+                    .prepare(renderer, badge_key, snapshot.clone())
                     .map_err(|error| format!("Dock clipboard badge upload failed: {error}"))?;
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &badge_key,
-                    (f64::from(badge_rect.x) * scale, (f64::from(badge_rect.y) + offset_y) * scale),
-                    ((f64::from(badge_rect.width) * scale).round() as i32,
-                     (f64::from(badge_rect.height) * scale).round() as i32),
+                    (
+                        f64::from(badge_rect.x) * scale,
+                        (f64::from(badge_rect.y) + offset_y) * scale,
+                    ),
+                    (
+                        (f64::from(badge_rect.width) * scale).round() as i32,
+                        (f64::from(badge_rect.height) * scale).round() as i32,
+                    ),
                     scale,
                     motion_alpha,
                     smithay::backend::renderer::element::Kind::Unspecified,
@@ -553,9 +580,7 @@ impl SmithayDrmOutput {
         let anchor_x = running_app_ids
             .iter()
             .position(|app_id| app_id == &preview.app_id)
-            .and_then(|index| {
-                dock.running_application_icon_rect(index, running_app_ids.len(), 0.0)
-            })
+            .and_then(|index| dock.running_application_icon_rect(index, running_app_ids.len(), 0.0))
             .map(|rect| rect.x + rect.width / 2.0)
             .unwrap_or(output_width / 2.0);
         let panel_x = (anchor_x - panel_width / 2.0)

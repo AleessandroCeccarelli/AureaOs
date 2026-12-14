@@ -18,10 +18,9 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aurea_desktop_api::clipboard::{
-    ClipboardContentClassification, ClipboardError, ClipboardHistoryEntry,
-    ClipboardHistoryEntryId, ClipboardHistoryPolicy, ClipboardHistoryQuery,
-    ClipboardMimeType, ClipboardTransferEvent, ClipboardWriteSource,
-    clipboard_read_stream, MAX_CLIPBOARD_CHUNK_BYTES,
+    ClipboardContentClassification, ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId,
+    ClipboardHistoryPolicy, ClipboardHistoryQuery, ClipboardMimeType, ClipboardTransferEvent,
+    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, clipboard_read_stream,
 };
 
 use super::policy::EffectiveHistoryPolicy;
@@ -110,7 +109,9 @@ impl ClipboardHistoryEngine {
                         if worker_generation.load(Ordering::Acquire) != request_generation
                             || !current_policy.permits_capture(
                                 ClipboardContentClassification::General,
-                                entry.representations.iter()
+                                entry
+                                    .representations
+                                    .iter()
                                     .map(|representation| representation.payload.len() as u64)
                                     .sum(),
                             )
@@ -124,7 +125,9 @@ impl ClipboardHistoryEngine {
                             .delete_expired(expiry_cutoff(current_policy.retention_seconds))
                             .is_err()
                             || worker_store
-                                .enforce_entry_limit(current_policy.maximum_entries.saturating_sub(1))
+                                .enforce_entry_limit(
+                                    current_policy.maximum_entries.saturating_sub(1),
+                                )
                                 .is_err()
                         {
                             continue;
@@ -176,11 +179,13 @@ impl ClipboardHistoryEngine {
     pub fn set_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
         let effective = EffectiveHistoryPolicy::from_user_policy(policy);
         validate_persistence_mode(effective, self.store.persistence_mode())?;
-        let _commit = self.commit_gate
+        let _commit = self
+            .commit_gate
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if effective.enabled {
-            self.store.delete_expired(expiry_cutoff(effective.retention_seconds))?;
+            self.store
+                .delete_expired(expiry_cutoff(effective.retention_seconds))?;
             self.store.enforce_entry_limit(effective.maximum_entries)?;
         }
         self.generation.fetch_add(1, Ordering::AcqRel);
@@ -221,12 +226,14 @@ impl ClipboardHistoryEngine {
         if !policy.enabled {
             return Err(ClipboardError::PermissionDenied);
         }
-        self.store.read(entry, mime_type, policy.maximum_entry_bytes)
+        self.store
+            .read(entry, mime_type, policy.maximum_entry_bytes)
     }
 
     /// Clears retained records without touching the live selection.
     pub fn clear(&self) -> Result<(), ClipboardError> {
-        let _commit = self.commit_gate
+        let _commit = self
+            .commit_gate
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.generation.fetch_add(1, Ordering::AcqRel);
@@ -238,10 +245,9 @@ fn capture_request(
     request: CaptureRequest,
     policy: EffectiveHistoryPolicy,
 ) -> Option<NewHistoryEntry> {
-    let source_is_valid = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        request.source.is_valid()
-    }))
-    .unwrap_or(false);
+    let source_is_valid =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| request.source.is_valid()))
+            .unwrap_or(false);
     if !source_is_valid {
         return None;
     }
@@ -305,9 +311,15 @@ fn read_representation(
                 source.stream(&producer_mime, producer_sender.clone())
             }));
             match result {
-                Ok(Ok(())) => { let _ = producer_sender.finish(); }
-                Ok(Err(error)) => { let _ = producer_sender.fail(error); }
-                Err(_) => { let _ = producer_sender.fail(ClipboardError::TransportFailure); }
+                Ok(Ok(())) => {
+                    let _ = producer_sender.finish();
+                }
+                Ok(Err(error)) => {
+                    let _ = producer_sender.fail(error);
+                }
+                Err(_) => {
+                    let _ = producer_sender.fail(ClipboardError::TransportFailure);
+                }
             }
         })
         .ok()?;
@@ -369,7 +381,6 @@ fn expiry_cutoff(retention_seconds: u64) -> u64 {
     now_unix_millis().saturating_sub(retention_seconds.saturating_mul(1000))
 }
 
-
 fn validate_persistence_mode(
     policy: EffectiveHistoryPolicy,
     store_mode: HistoryPersistenceMode,
@@ -378,8 +389,9 @@ fn validate_persistence_mode(
         return Ok(());
     }
     match (policy.persist_across_restarts, store_mode) {
-        (true, HistoryPersistenceMode::Durable)
-        | (false, HistoryPersistenceMode::SessionOnly) => Ok(()),
+        (true, HistoryPersistenceMode::Durable) | (false, HistoryPersistenceMode::SessionOnly) => {
+            Ok(())
+        }
         _ => Err(ClipboardError::ProviderUnavailable),
     }
 }

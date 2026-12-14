@@ -5,8 +5,8 @@
 
 //! Material request attached to an individual backdrop-aware surface.
 
-use crate::appearance::SemanticColorRole;
 use super::{BackdropBlur, BackdropSaturation};
+use crate::appearance::SemanticColorRole;
 
 /// Backdrop material intent. The compositor chooses the GLES implementation.
 #[derive(Clone, Copy, Debug, PartialEq)]

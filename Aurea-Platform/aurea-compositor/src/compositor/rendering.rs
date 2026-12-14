@@ -168,12 +168,12 @@ impl AureaCompositor {
             .with_window_style({
                 use aurea_desktop_api::{
                     appearance::{ColorScheme, MotionRole},
+                    backdrop::{BackdropBlur, BackdropPolicy, BackdropSaturation},
                     window_style::{WindowElevation, WindowShadowStyle},
-                    backdrop::{BackdropBlur, BackdropSaturation, BackdropPolicy},
                 };
                 use aurea_human_interfaces::{
-                    ElevationRole, RadiusRole, resolve_material, resolve_motion, resolve_radius,
-                    resolve_shadow, MaterialRole,
+                    ElevationRole, MaterialRole, RadiusRole, resolve_material, resolve_motion,
+                    resolve_radius, resolve_shadow,
                 };
 
                 let mut style = aurea_desktop_api::window_style::WindowStyleSnapshot::default();
@@ -196,7 +196,10 @@ impl AureaCompositor {
                         ..BackdropBlur::default()
                     };
                     style.backdrop.saturation = BackdropSaturation {
-                        percent: material.saturation_percent.unwrap_or(100.0).clamp(50.0, 200.0),
+                        percent: material
+                            .saturation_percent
+                            .unwrap_or(100.0)
+                            .clamp(50.0, 200.0),
                     };
                     if let Some(shadow) = material.shadow {
                         style.surface.shadow = WindowShadowStyle {
@@ -227,7 +230,8 @@ impl AureaCompositor {
                 style.backdrop = BackdropPolicy {
                     reduced_transparency: style.appearance.reduced_transparency,
                     ..BackdropPolicy::default()
-                }.resolve(style.backdrop);
+                }
+                .resolve(style.backdrop);
 
                 let reduced_motion = style.appearance.reduced_motion;
                 if let Some(motion) = resolve_motion(MotionRole::Hover, scheme, reduced_motion) {
@@ -265,10 +269,14 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_bluetooth_settings(
-                self.desktop_interactions.bluetooth_settings_controller().snapshot(),
+                self.desktop_interactions
+                    .bluetooth_settings_controller()
+                    .snapshot(),
             )
             .with_secret_input(
-                self.desktop_interactions.secret_input_controller().snapshot(),
+                self.desktop_interactions
+                    .secret_input_controller()
+                    .snapshot(),
             )
             .with_snap_layout_selected_index(self.snap_layout_selected_index)
             .with_emoji_picker_query(

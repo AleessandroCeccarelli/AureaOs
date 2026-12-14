@@ -14,10 +14,7 @@ use std::num::NonZeroU128;
 use std::time::Duration;
 
 /// Current major/minor version of the common IPC contract.
-pub const IPC_PROTOCOL_VERSION: IpcProtocolVersion = IpcProtocolVersion {
-    major: 1,
-    minor: 0,
-};
+pub const IPC_PROTOCOL_VERSION: IpcProtocolVersion = IpcProtocolVersion { major: 1, minor: 0 };
 
 /// Default upper bound for one application method call.
 pub const DEFAULT_CALL_TIMEOUT: Duration = Duration::from_secs(10);
@@ -131,8 +128,10 @@ mod tests {
     #[test]
     fn accepts_same_major_older_or_equal_minor_versions() {
         assert!(IPC_PROTOCOL_VERSION.supports(IpcProtocolVersion { major: 1, minor: 0 }));
-        assert!(IpcProtocolVersion { major: 1, minor: 3 }
-            .supports(IpcProtocolVersion { major: 1, minor: 2 }));
+        assert!(
+            IpcProtocolVersion { major: 1, minor: 3 }
+                .supports(IpcProtocolVersion { major: 1, minor: 2 })
+        );
     }
 
     #[test]
@@ -149,8 +148,14 @@ mod tests {
 
     #[test]
     fn timeout_policy_rejects_zero_and_values_above_the_ceiling() {
-        assert_eq!(validate_call_timeout(Duration::ZERO), Err(IpcErrorCode::InvalidRequest));
-        assert_eq!(validate_call_timeout(Duration::from_secs(61)), Err(IpcErrorCode::InvalidRequest));
+        assert_eq!(
+            validate_call_timeout(Duration::ZERO),
+            Err(IpcErrorCode::InvalidRequest)
+        );
+        assert_eq!(
+            validate_call_timeout(Duration::from_secs(61)),
+            Err(IpcErrorCode::InvalidRequest)
+        );
         assert_eq!(
             validate_call_timeout(Duration::from_millis(60_001)),
             Err(IpcErrorCode::InvalidRequest)

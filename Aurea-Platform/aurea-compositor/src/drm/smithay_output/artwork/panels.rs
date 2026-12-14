@@ -97,7 +97,9 @@ impl SmithayDrmOutput {
         });
         let bluetooth_revision = format!("{:?}", scene.bluetooth_settings())
             .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(33).wrapping_add(u64::from(byte)));
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(33).wrapping_add(u64::from(byte))
+            });
         let locale_revision = scene
             .locale()
             .language_tag()
@@ -166,7 +168,9 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::PowerConfirmation => "system:power-confirmation-panel",
                 DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
                 DesktopPanelKind::ClipboardHistory => "system:clipboard-history-panel",
-                DesktopPanelKind::ClipboardHistoryClearConfirmation => "system:clipboard-history-clear-panel",
+                DesktopPanelKind::ClipboardHistoryClearConfirmation => {
+                    "system:clipboard-history-clear-panel"
+                }
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,

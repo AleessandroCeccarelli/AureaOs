@@ -31,8 +31,8 @@ impl SessionBusCredentialProvider {
     /// The connection belongs to the trusted service. Do not construct this
     /// adapter in an application and do not accept a bus address from a client.
     pub fn connect() -> Result<Self, SessionBusCredentialProviderError> {
-        let connection =
-            Connection::session().map_err(|_| SessionBusCredentialProviderError::SessionBusUnavailable)?;
+        let connection = Connection::session()
+            .map_err(|_| SessionBusCredentialProviderError::SessionBusUnavailable)?;
         Ok(Self {
             connection: Arc::new(connection),
         })
@@ -67,7 +67,10 @@ impl SessionBusCredentialProvider {
             return Err(IdentityResolutionError::ProcessExited);
         }
 
-        Ok(BusPeerCredentials { user_id, process_id })
+        Ok(BusPeerCredentials {
+            user_id,
+            process_id,
+        })
     }
 }
 
@@ -110,6 +113,9 @@ mod tests {
         assert!(!is_valid_unique_sender(":"));
         assert!(!is_valid_unique_sender(":1..2"));
         assert!(!is_valid_unique_sender(":1.2/Path"));
-        assert!(!is_valid_unique_sender(&format!(":{}", "a".repeat(MAX_BUS_SENDER_BYTES))));
+        assert!(!is_valid_unique_sender(&format!(
+            ":{}",
+            "a".repeat(MAX_BUS_SENDER_BYTES)
+        )));
     }
 }

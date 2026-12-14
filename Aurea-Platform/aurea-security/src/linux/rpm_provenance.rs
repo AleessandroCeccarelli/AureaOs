@@ -81,20 +81,23 @@ impl RpmProvenancePolicy {
                     || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
             })
             || approved_origins.iter().any(|value| {
-                value.is_empty()
-                    || value.len() > 256
-                    || value.chars().any(char::is_control)
+                value.is_empty() || value.len() > 256 || value.chars().any(char::is_control)
             })
         {
             return None;
         }
 
-        Some(Self { approved_signers, approved_origins })
+        Some(Self {
+            approved_signers,
+            approved_origins,
+        })
     }
 
     pub fn accepts(&self, provenance: &RpmInstallProvenance) -> bool {
         provenance.transaction_complete
-            && self.approved_signers.contains(&provenance.signer.fingerprint.to_ascii_uppercase())
+            && self
+                .approved_signers
+                .contains(&provenance.signer.fingerprint.to_ascii_uppercase())
             && self.approved_origins.contains(&provenance.origin)
             && valid_sha256(&provenance.package.header_digest_sha256)
             && valid_sha256(&provenance.manifest_sha256)
@@ -110,15 +113,13 @@ impl RpmProvenancePolicy {
 fn valid_rpm_atom(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 256
-        && value.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-')
-        })
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'+' | b'-'))
 }
 
 fn valid_bounded_text(value: &str, max_bytes: usize) -> bool {
-    !value.is_empty()
-        && value.len() <= max_bytes
-        && !value.chars().any(char::is_control)
+    !value.is_empty() && value.len() <= max_bytes && !value.chars().any(char::is_control)
 }
 
 fn valid_sha256(value: &str) -> bool {
@@ -149,7 +150,9 @@ impl VerifiedRpmPackage {
         if !file.is_valid()
             || !policy.accepts(provenance)
             || !valid_sha256(actual_manifest_sha256)
-            || !provenance.manifest_sha256.eq_ignore_ascii_case(actual_manifest_sha256)
+            || !provenance
+                .manifest_sha256
+                .eq_ignore_ascii_case(actual_manifest_sha256)
         {
             return None;
         }
@@ -163,11 +166,21 @@ impl VerifiedRpmPackage {
         })
     }
 
-    pub fn package(&self) -> &RpmPackageInstance { &self.package }
-    pub fn signer(&self) -> &RpmSignerIdentity { &self.signer }
-    pub fn file(&self) -> &RpmFileIdentity { &self.file }
-    pub fn manifest_sha256(&self) -> &str { &self.manifest_sha256 }
-    pub fn application_id(&self) -> &str { &self.application_id }
+    pub fn package(&self) -> &RpmPackageInstance {
+        &self.package
+    }
+    pub fn signer(&self) -> &RpmSignerIdentity {
+        &self.signer
+    }
+    pub fn file(&self) -> &RpmFileIdentity {
+        &self.file
+    }
+    pub fn manifest_sha256(&self) -> &str {
+        &self.manifest_sha256
+    }
+    pub fn application_id(&self) -> &str {
+        &self.application_id
+    }
 }
 
 #[cfg(test)]
@@ -176,10 +189,8 @@ mod tests {
 
     fn fixture() -> (RpmProvenancePolicy, RpmInstallProvenance) {
         let signer = "A".repeat(40);
-        let policy = RpmProvenancePolicy::new(
-            [signer.clone()],
-            ["aureaos-stable".to_owned()],
-        ).unwrap();
+        let policy =
+            RpmProvenancePolicy::new([signer.clone()], ["aureaos-stable".to_owned()]).unwrap();
         let provenance = RpmInstallProvenance {
             package: RpmPackageInstance {
                 name: "aurea-example".into(),
@@ -189,7 +200,9 @@ mod tests {
                 architecture: "x86_64".into(),
                 header_digest_sha256: "b".repeat(64),
             },
-            signer: RpmSignerIdentity { fingerprint: signer },
+            signer: RpmSignerIdentity {
+                fingerprint: signer,
+            },
             origin: "aureaos-stable".into(),
             transaction_id: "txn-123".into(),
             transaction_complete: true,
@@ -229,12 +242,23 @@ mod tests {
     #[test]
     fn verified_evidence_binds_file_and_manifest() {
         let (policy, provenance) = fixture();
-        let file = RpmFileIdentity { device_major: 8, device_minor: 1, inode: 42 };
-        assert!(VerifiedRpmPackage::from_verified_backend(
-            &provenance, file.clone(), &policy, &"c".repeat(64)
-        ).is_some());
-        assert!(VerifiedRpmPackage::from_verified_backend(
-            &provenance, file, &policy, &"d".repeat(64)
-        ).is_none());
+        let file = RpmFileIdentity {
+            device_major: 8,
+            device_minor: 1,
+            inode: 42,
+        };
+        assert!(
+            VerifiedRpmPackage::from_verified_backend(
+                &provenance,
+                file.clone(),
+                &policy,
+                &"c".repeat(64)
+            )
+            .is_some()
+        );
+        assert!(
+            VerifiedRpmPackage::from_verified_backend(&provenance, file, &policy, &"d".repeat(64))
+                .is_none()
+        );
     }
 }

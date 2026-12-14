@@ -10,18 +10,21 @@
 //! or paired; those states require ObjectManager device enumeration.
 
 use std::{
-    sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{self, Receiver, Sender}},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender},
+    },
     thread::{self, JoinHandle},
     time::Duration,
 };
-use zbus::blocking::{fdo::ObjectManagerProxy, Connection, Proxy};
+use zbus::blocking::{Connection, Proxy, fdo::ObjectManagerProxy};
 
 const BLUEZ_NAME: &str = "org.bluez";
 const DBUS_NAME: &str = "org.freedesktop.DBus";
 const DBUS_PATH: &str = "/org/freedesktop/DBus";
 const DBUS_INTERFACE: &str = "org.freedesktop.DBus";
 const POLL_INTERVAL: Duration = Duration::from_secs(5);
-
 
 const ADAPTER_INTERFACE: &str = "org.bluez.Adapter1";
 const DEVICE_INTERFACE: &str = "org.bluez.Device1";
@@ -65,11 +68,17 @@ impl BluetoothInventory {
     }
 
     pub fn powered_adapter_count(&self) -> usize {
-        self.adapters.iter().filter(|adapter| adapter.powered).count()
+        self.adapters
+            .iter()
+            .filter(|adapter| adapter.powered)
+            .count()
     }
 
     pub fn connected_device_count(&self) -> usize {
-        self.devices.iter().filter(|device| device.connected).count()
+        self.devices
+            .iter()
+            .filter(|device| device.connected)
+            .count()
     }
 }
 
@@ -82,39 +91,56 @@ pub fn read_bluetooth_inventory() -> zbus::Result<BluetoothInventory> {
     let mut inventory = BluetoothInventory::default();
 
     for (path, interfaces) in objects {
-        if let Some(properties) = interfaces.iter().find(|(name, _)| name.as_str() == ADAPTER_INTERFACE).map(|(_, properties)| properties) {
+        if let Some(properties) = interfaces
+            .iter()
+            .find(|(name, _)| name.as_str() == ADAPTER_INTERFACE)
+            .map(|(_, properties)| properties)
+        {
             inventory.adapters.push(BluetoothAdapter {
                 object_path: path.to_string(),
-                name: property_string(properties, "Alias").or_else(|| property_string(properties, "Name")),
+                name: property_string(properties, "Alias")
+                    .or_else(|| property_string(properties, "Name")),
                 powered: property_bool(properties, "Powered").unwrap_or(false),
                 discoverable: property_bool(properties, "Discoverable").unwrap_or(false),
                 discovering: property_bool(properties, "Discovering").unwrap_or(false),
             });
         }
-        if let Some(properties) = interfaces.iter().find(|(name, _)| name.as_str() == DEVICE_INTERFACE).map(|(_, properties)| properties) {
-            let battery_percentage = interfaces.iter()
+        if let Some(properties) = interfaces
+            .iter()
+            .find(|(name, _)| name.as_str() == DEVICE_INTERFACE)
+            .map(|(_, properties)| properties)
+        {
+            let battery_percentage = interfaces
+                .iter()
                 .find(|(name, _)| name.as_str() == BATTERY_INTERFACE)
                 .and_then(|(_, battery)| property_u8(battery, "Percentage"))
                 .filter(|percentage| *percentage <= 100);
             inventory.devices.push(BluetoothDevice {
                 object_path: path.to_string(),
-                name: property_string(properties, "Alias").or_else(|| property_string(properties, "Name")),
+                name: property_string(properties, "Alias")
+                    .or_else(|| property_string(properties, "Name")),
                 paired: property_bool(properties, "Paired").unwrap_or(false),
                 connected: property_bool(properties, "Connected").unwrap_or(false),
                 trusted: property_bool(properties, "Trusted").unwrap_or(false),
                 battery_percentage,
-                service_uuids: properties.get("UUIDs")
+                service_uuids: properties
+                    .get("UUIDs")
                     .and_then(|value| Vec::<String>::try_from(value.clone()).ok())
                     .unwrap_or_default(),
             });
         }
     }
 
-    inventory.adapters.sort_by(|left, right| left.object_path.cmp(&right.object_path));
-    inventory.devices.sort_by(|left, right| left.name.cmp(&right.name).then_with(|| left.object_path.cmp(&right.object_path)));
+    inventory
+        .adapters
+        .sort_by(|left, right| left.object_path.cmp(&right.object_path));
+    inventory.devices.sort_by(|left, right| {
+        left.name
+            .cmp(&right.name)
+            .then_with(|| left.object_path.cmp(&right.object_path))
+    });
     Ok(inventory)
 }
-
 
 /// Explicit BlueZ control boundary.
 ///
@@ -183,19 +209,40 @@ fn device_proxy(path: &str) -> zbus::Result<Proxy<'static>> {
     Proxy::new_owned(connection, BLUEZ_NAME, path.to_owned(), DEVICE_INTERFACE)
 }
 
-
 /// Operations accepted by the asynchronous Bluetooth command service.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BluetoothCommand {
-    SetPowered { adapter_path: String, powered: bool },
-    SetDiscoverable { adapter_path: String, discoverable: bool },
-    StartDiscovery { adapter_path: String },
-    StopDiscovery { adapter_path: String },
-    PairDevice { device_path: String },
-    SetDeviceTrusted { device_path: String, trusted: bool },
-    ConnectDevice { device_path: String },
-    DisconnectDevice { device_path: String },
-    RemoveDevice { adapter_path: String, device_path: String },
+    SetPowered {
+        adapter_path: String,
+        powered: bool,
+    },
+    SetDiscoverable {
+        adapter_path: String,
+        discoverable: bool,
+    },
+    StartDiscovery {
+        adapter_path: String,
+    },
+    StopDiscovery {
+        adapter_path: String,
+    },
+    PairDevice {
+        device_path: String,
+    },
+    SetDeviceTrusted {
+        device_path: String,
+        trusted: bool,
+    },
+    ConnectDevice {
+        device_path: String,
+    },
+    DisconnectDevice {
+        device_path: String,
+    },
+    RemoveDevice {
+        adapter_path: String,
+        device_path: String,
+    },
 }
 
 /// Identifies a Bluetooth operation independently from its completion.
@@ -256,26 +303,47 @@ impl BluetoothCommandService {
                 while let Ok((request_id, command)) = receiver.recv() {
                     let kind = command.kind();
                     let result = match command {
-                        BluetoothCommand::SetPowered { adapter_path, powered } =>
-                            controller.set_powered(&adapter_path, powered),
-                        BluetoothCommand::SetDiscoverable { adapter_path, discoverable } =>
-                            controller.set_discoverable(&adapter_path, discoverable),
-                        BluetoothCommand::StartDiscovery { adapter_path } =>
-                            controller.start_discovery(&adapter_path),
-                        BluetoothCommand::StopDiscovery { adapter_path } =>
-                            controller.stop_discovery(&adapter_path),
-                        BluetoothCommand::PairDevice { device_path } =>
-                            controller.pair_device(&device_path),
-                        BluetoothCommand::SetDeviceTrusted { device_path, trusted } =>
-                            controller.set_device_trusted(&device_path, trusted),
-                        BluetoothCommand::ConnectDevice { device_path } =>
-                            controller.connect_device(&device_path),
-                        BluetoothCommand::DisconnectDevice { device_path } =>
-                            controller.disconnect_device(&device_path),
-                        BluetoothCommand::RemoveDevice { adapter_path, device_path } =>
-                            controller.remove_device(&adapter_path, &device_path),
-                    }.map_err(|error| error.to_string());
-                    if result_sender.send(BluetoothCommandResult { request_id, kind, result }).is_err() {
+                        BluetoothCommand::SetPowered {
+                            adapter_path,
+                            powered,
+                        } => controller.set_powered(&adapter_path, powered),
+                        BluetoothCommand::SetDiscoverable {
+                            adapter_path,
+                            discoverable,
+                        } => controller.set_discoverable(&adapter_path, discoverable),
+                        BluetoothCommand::StartDiscovery { adapter_path } => {
+                            controller.start_discovery(&adapter_path)
+                        }
+                        BluetoothCommand::StopDiscovery { adapter_path } => {
+                            controller.stop_discovery(&adapter_path)
+                        }
+                        BluetoothCommand::PairDevice { device_path } => {
+                            controller.pair_device(&device_path)
+                        }
+                        BluetoothCommand::SetDeviceTrusted {
+                            device_path,
+                            trusted,
+                        } => controller.set_device_trusted(&device_path, trusted),
+                        BluetoothCommand::ConnectDevice { device_path } => {
+                            controller.connect_device(&device_path)
+                        }
+                        BluetoothCommand::DisconnectDevice { device_path } => {
+                            controller.disconnect_device(&device_path)
+                        }
+                        BluetoothCommand::RemoveDevice {
+                            adapter_path,
+                            device_path,
+                        } => controller.remove_device(&adapter_path, &device_path),
+                    }
+                    .map_err(|error| error.to_string());
+                    if result_sender
+                        .send(BluetoothCommandResult {
+                            request_id,
+                            kind,
+                            result,
+                        })
+                        .is_err()
+                    {
                         return;
                     }
                 }
@@ -289,8 +357,13 @@ impl BluetoothCommandService {
 
     /// Queues a command without waiting for BlueZ. A full queue is reported to
     /// the caller so the UI can present a retryable busy state.
-    pub fn submit(&self, command: BluetoothCommand) -> Result<u64, std::sync::mpsc::TrySendError<(u64, BluetoothCommand)>> {
-        let request_id = self.next_request_id.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    pub fn submit(
+        &self,
+        command: BluetoothCommand,
+    ) -> Result<u64, std::sync::mpsc::TrySendError<(u64, BluetoothCommand)>> {
+        let request_id = self
+            .next_request_id
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.sender.try_send((request_id, command))?;
         Ok(request_id)
     }
@@ -337,7 +410,11 @@ impl BluetoothInventoryMonitor {
                     }
                 }
             })?;
-        Ok(Self { receiver, stop, worker: Some(worker) })
+        Ok(Self {
+            receiver,
+            stop,
+            worker: Some(worker),
+        })
     }
 
     /// Returns the newest complete inventory without blocking the Shell loop.
@@ -357,21 +434,27 @@ fn property_bool(
     properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
     key: &str,
 ) -> Option<bool> {
-    properties.get(key).and_then(|value| bool::try_from(value.clone()).ok())
+    properties
+        .get(key)
+        .and_then(|value| bool::try_from(value.clone()).ok())
 }
 
 fn property_u8(
     properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
     key: &str,
 ) -> Option<u8> {
-    properties.get(key).and_then(|value| u8::try_from(value.clone()).ok())
+    properties
+        .get(key)
+        .and_then(|value| u8::try_from(value.clone()).ok())
 }
 
 fn property_string(
     properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
     key: &str,
 ) -> Option<String> {
-    properties.get(key).and_then(|value| String::try_from(value.clone()).ok())
+    properties
+        .get(key)
+        .and_then(|value| String::try_from(value.clone()).ok())
 }
 
 /// Availability of the BlueZ system service, not an adapter power state.
@@ -400,7 +483,11 @@ impl BluetoothServiceMonitor {
         let worker = thread::Builder::new()
             .name("aurea-bluetooth-status".into())
             .spawn(move || run_monitor(sender, worker_stop))?;
-        Ok(Self { receiver, stop, worker: Some(worker) })
+        Ok(Self {
+            receiver,
+            stop,
+            worker: Some(worker),
+        })
     }
 
     /// Reads the newest service availability without blocking the Shell loop.
@@ -439,5 +526,9 @@ fn read_status() -> zbus::Result<BluetoothServiceStatus> {
     let connection = Connection::system()?;
     let dbus = Proxy::new(&connection, DBUS_NAME, DBUS_PATH, DBUS_INTERFACE)?;
     let owner: bool = dbus.call("NameHasOwner", &(BLUEZ_NAME,))?;
-    Ok(if owner { BluetoothServiceStatus::Available } else { BluetoothServiceStatus::Unavailable })
+    Ok(if owner {
+        BluetoothServiceStatus::Available
+    } else {
+        BluetoothServiceStatus::Unavailable
+    })
 }

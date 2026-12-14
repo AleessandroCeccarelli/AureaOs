@@ -5,8 +5,11 @@
 
 //! Window surface geometry, border and elevation.
 
+use super::{
+    metrics,
+    shadow::{WindowElevation, WindowShadowStyle},
+};
 use crate::appearance::{FormRole, SemanticColorRole};
-use super::{metrics, shadow::{WindowElevation, WindowShadowStyle}};
 
 /// Surface shape and border rules shared by system and application surfaces.
 #[derive(Clone, Copy, Debug, PartialEq)]

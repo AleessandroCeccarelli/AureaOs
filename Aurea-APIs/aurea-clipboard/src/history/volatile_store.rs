@@ -15,13 +15,13 @@ use std::sync::{
 };
 
 use aurea_desktop_api::clipboard::{
-    ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId,
-    ClipboardHistoryQuery, ClipboardMimeType,
+    ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery,
+    ClipboardMimeType,
 };
 
 use super::store::{
-    ClipboardHistoryStore, HistoryPersistenceMode, HistoryRecovery,
-    HistoryRepresentation, NewHistoryEntry,
+    ClipboardHistoryStore, HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation,
+    NewHistoryEntry,
 };
 
 const MAX_SESSION_ENTRIES: usize = 500;
@@ -63,7 +63,9 @@ impl VolatileClipboardHistoryStore {
         if let Some(id) = state.entries.keys().next().copied()
             && let Some(entry) = state.entries.remove(&id)
         {
-            state.retained_bytes = state.retained_bytes.saturating_sub(entry.metadata.content_bytes);
+            state.retained_bytes = state
+                .retained_bytes
+                .saturating_sub(entry.metadata.content_bytes);
         }
     }
 }
@@ -81,29 +83,41 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         if entry.representations.is_empty() || entry.representations.len() > 3 {
             return Err(ClipboardError::InvalidOffer);
         }
-        let content_bytes = entry.representations.iter().try_fold(0_u64, |total, item| {
-            total.checked_add(item.payload.len() as u64)
-                .filter(|value| *value <= MAX_SESSION_BYTES)
-                .ok_or(ClipboardError::TransferTooLarge)
-        })?;
+        let content_bytes = entry
+            .representations
+            .iter()
+            .try_fold(0_u64, |total, item| {
+                total
+                    .checked_add(item.payload.len() as u64)
+                    .filter(|value| *value <= MAX_SESSION_BYTES)
+                    .ok_or(ClipboardError::TransferTooLarge)
+            })?;
         if content_bytes == 0 {
             return Err(ClipboardError::InvalidOffer);
         }
 
-        let id = self.next_id.fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-            current.checked_add(1)
-        }).map_err(|_| ClipboardError::TransportFailure)?;
+        let id = self
+            .next_id
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
         let metadata = ClipboardHistoryEntry {
             id: ClipboardHistoryEntryId::from_service(id),
             created_at_unix_millis: entry.created_at_unix_millis,
-            mime_types: entry.representations.iter()
+            mime_types: entry
+                .representations
+                .iter()
                 .map(|representation| representation.mime_type.clone())
                 .collect(),
             content_bytes,
             text_preview: entry.text_preview,
         };
 
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         while state.entries.len() >= MAX_SESSION_ENTRIES
             || state.retained_bytes.saturating_add(content_bytes) > MAX_SESSION_BYTES
         {
@@ -113,10 +127,13 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
             Self::remove_oldest(&mut state);
         }
         state.retained_bytes = state.retained_bytes.saturating_add(content_bytes);
-        state.entries.insert(id, VolatileEntry {
-            metadata,
-            representations: entry.representations,
-        });
+        state.entries.insert(
+            id,
+            VolatileEntry {
+                metadata,
+                representations: entry.representations,
+            },
+        );
         Ok(ClipboardHistoryEntryId::from_service(id))
     }
 
@@ -124,8 +141,13 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         &self,
         query: ClipboardHistoryQuery,
     ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        let state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        Ok(state.entries.iter()
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(state
+            .entries
+            .iter()
             .rev()
             .filter(|(id, _)| query.before.is_none_or(|before| **id < before.value()))
             .take(usize::from(query.limit.clamp(1, 100)))
@@ -139,10 +161,17 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         mime_type: &ClipboardMimeType,
         maximum_bytes: u64,
     ) -> Result<Vec<u8>, ClipboardError> {
-        let state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let item = state.entries.get(&entry.value())
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let item = state
+            .entries
+            .get(&entry.value())
             .ok_or(ClipboardError::ProviderUnavailable)?;
-        let representation = item.representations.iter()
+        let representation = item
+            .representations
+            .iter()
             .find(|representation| &representation.mime_type == mime_type)
             .ok_or(ClipboardError::UnsupportedMimeType)?;
         if representation.payload.len() as u64 > maximum_bytes {
@@ -152,22 +181,32 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
     }
 
     fn delete_expired(&self, cutoff_unix_millis: u64) -> Result<u64, ClipboardError> {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let expired = state.entries.iter()
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let expired = state
+            .entries
+            .iter()
             .filter(|(_, entry)| entry.metadata.created_at_unix_millis < cutoff_unix_millis)
             .map(|(id, _)| *id)
             .collect::<Vec<_>>();
         let count = expired.len() as u64;
         for id in expired {
             if let Some(entry) = state.entries.remove(&id) {
-                state.retained_bytes = state.retained_bytes.saturating_sub(entry.metadata.content_bytes);
+                state.retained_bytes = state
+                    .retained_bytes
+                    .saturating_sub(entry.metadata.content_bytes);
             }
         }
         Ok(count)
     }
 
     fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError> {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut removed = 0_u64;
         while state.entries.len() > usize::from(maximum_entries) {
             Self::remove_oldest(&mut state);
@@ -177,7 +216,10 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
     }
 
     fn clear(&self) -> Result<(), ClipboardError> {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.entries.clear();
         state.retained_bytes = 0;
         Ok(())

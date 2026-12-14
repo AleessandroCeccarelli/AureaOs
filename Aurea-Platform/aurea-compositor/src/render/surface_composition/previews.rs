@@ -5,9 +5,9 @@
 
 //! Focused surface-composition operations.
 
-use std::sync::Arc;
-use crate::render::shm_buffer::ShmBufferSnapshot;
 use super::super::surface_tree::collect_surface_tree_snapshots;
+use crate::render::shm_buffer::ShmBufferSnapshot;
+use std::sync::Arc;
 
 use super::super::*;
 
@@ -56,7 +56,6 @@ impl<'a> RenderScene<'a> {
             })
             .collect()
     }
-
 
     /// Returns bounded SHM thumbnails keyed by stable Dock window identity.
     ///

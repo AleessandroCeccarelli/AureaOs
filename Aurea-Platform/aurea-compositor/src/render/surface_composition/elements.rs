@@ -5,12 +5,21 @@
 
 //! Focused surface-composition operations.
 
-use smithay::{backend::renderer::{ImportAll, Renderer, element::{Kind, surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree}}}, desktop::PopupManager, utils::Physical};
+use smithay::{
+    backend::renderer::{
+        ImportAll, Renderer,
+        element::{
+            Kind,
+            surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
+        },
+    },
+    desktop::PopupManager,
+    utils::Physical,
+};
 
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
-
     /// Imports mapped toplevel surface trees as Smithay render elements.
     ///
     /// Window and output positions are stored in logical coordinates. Elements
@@ -33,8 +42,15 @@ impl<'a> RenderScene<'a> {
         // toplevels bottom-to-top, while Smithay's surface-tree renderer already
         // emits each tree from the nearest surface to the deepest subsurface.
         for toplevel in self.toplevels.iter().rev() {
-            let visual_location = toplevel.transition.map(|frame| frame.bounds).map_or(toplevel.location, |bounds| Point::from((bounds.x.round() as i32, bounds.y.round() as i32)));
-            let opacity = toplevel.transition.map_or(1.0, |frame| frame.opacity.clamp(0.0, 1.0));
+            let visual_location = toplevel
+                .transition
+                .map(|frame| frame.bounds)
+                .map_or(toplevel.location, |bounds| {
+                    Point::from((bounds.x.round() as i32, bounds.y.round() as i32))
+                });
+            let opacity = toplevel
+                .transition
+                .map_or(1.0, |frame| frame.opacity.clamp(0.0, 1.0));
             let location: Point<i32, Physical> = Point::<f64, Logical>::from((
                 f64::from(visual_location.x) - f64::from(output_origin.0),
                 f64::from(visual_location.y) - f64::from(output_origin.1),

@@ -17,9 +17,9 @@ mod protocol;
 mod server;
 
 pub use protocol::{
-    ClipboardFrameHeader, ClipboardOperation, ClipboardProtocolError,
     CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_CONTROL_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
-    CLIPBOARD_PROTOCOL_VERSION, decode_header, encode_header,
+    CLIPBOARD_PROTOCOL_VERSION, ClipboardFrameHeader, ClipboardOperation, ClipboardProtocolError,
+    decode_header, encode_header,
 };
 
 pub use payload::{ClipboardIpcRequest, ClipboardPayloadError, decode_request};

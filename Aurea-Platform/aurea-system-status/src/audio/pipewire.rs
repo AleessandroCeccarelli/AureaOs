@@ -12,7 +12,11 @@
 use std::{
     env,
     path::PathBuf,
-    sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{self, Receiver, Sender}},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender},
+    },
     thread::{self, JoinHandle},
     time::Duration,
 };
@@ -45,7 +49,11 @@ impl AudioServiceMonitor {
         let worker = thread::Builder::new()
             .name("aurea-audio-status".into())
             .spawn(move || run_monitor(sender, worker_stop))?;
-        Ok(Self { receiver, stop, worker: Some(worker) })
+        Ok(Self {
+            receiver,
+            stop,
+            worker: Some(worker),
+        })
     }
 
     /// Reads the newest endpoint availability without blocking the Shell loop.

@@ -27,19 +27,19 @@ pub use application::{
     AuthorizedApplicationClipboard, BrokerClipboardAuthorizer, ClipboardApplicationAuthorizer,
 };
 pub use history::{
-    ClipboardHistoryEngine, ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation,
-    HistoryPersistenceMode, NewHistoryEntry, StorageClipboardHistoryStore,
-    VolatileClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
-    MAX_HISTORY_QUERY_ENTRIES, MAX_HISTORY_REPRESENTATIONS,
+    ClipboardHistoryEngine, ClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
+    HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation, MAX_HISTORY_QUERY_ENTRIES,
+    MAX_HISTORY_REPRESENTATIONS, NewHistoryEntry, StorageClipboardHistoryStore,
+    VolatileClipboardHistoryStore,
 };
 use state::{ActiveOffer, ClientPermissions, State};
 use transfer::{ActiveTransfer, ActiveTransferGuard};
 
 use aurea_desktop_api::clipboard::{
-    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardHistoryEntry, ClipboardSelectionEvent,
+    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
     ClipboardHistoryEntryId, ClipboardHistoryPolicy, ClipboardHistoryQuery, ClipboardMimeType,
-    ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardProvider,
-    ClipboardReadStream, ClipboardSnapshot, ClipboardWriteOffer, ClipboardWriteSource,
+    ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardProvider, ClipboardReadStream,
+    ClipboardSelectionEvent, ClipboardSnapshot, ClipboardWriteOffer, ClipboardWriteSource,
     clipboard_read_stream,
 };
 
@@ -98,15 +98,22 @@ impl ClipboardService {
         store: Arc<dyn ClipboardHistoryStore>,
     ) -> Result<(), ClipboardError> {
         let engine = ClipboardHistoryEngine::new(policy, store)?;
-        *self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
-            Some(engine);
+        *self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(engine);
         Ok(())
     }
 
     /// Updates history preferences without changing the current selection.
     pub fn set_history_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
-        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let engine = history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?;
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let engine = history
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
         engine.set_policy(policy)
     }
 
@@ -116,8 +123,14 @@ impl ClipboardService {
         &self,
         query: ClipboardHistoryQuery,
     ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?.list(query)
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        history
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?
+            .list(query)
     }
 
     /// Reads one retained representation. Callers must pass through the
@@ -127,14 +140,26 @@ impl ClipboardService {
         entry: ClipboardHistoryEntryId,
         mime_type: &ClipboardMimeType,
     ) -> Result<Vec<u8>, ClipboardError> {
-        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?.read(entry, mime_type)
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        history
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?
+            .read(entry, mime_type)
     }
 
     /// Clears retained history without clearing the active clipboard selection.
     pub fn clear_history(&self) -> Result<(), ClipboardError> {
-        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        history.as_ref().ok_or(ClipboardError::ProviderUnavailable)?.clear()
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        history
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?
+            .clear()
     }
 
     fn enqueue_history_capture(
@@ -143,7 +168,10 @@ impl ClipboardService {
         mime_types: Vec<ClipboardMimeType>,
         classification: aurea_desktop_api::clipboard::ClipboardContentClassification,
     ) {
-        let history = self.history.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(engine) = history.as_ref() {
             // Capture is best-effort and bounded. A queue/storage failure must
             // never turn a successful clipboard write into a failed write.
@@ -218,8 +246,11 @@ impl ClipboardService {
     }
 
     fn publish_selection_event(&self) {
-        let revision = self.selection_revision
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| value.checked_add(1))
+        let revision = self
+            .selection_revision
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| {
+                value.checked_add(1)
+            })
             .map(|previous| previous + 1)
             .unwrap_or(u64::MAX);
         let event = ClipboardSelectionEvent { revision };
@@ -644,7 +675,9 @@ impl ClipboardProvider for ClipboardService {
             }));
         }
         self.publish_selection_event();
-        if history_classification == aurea_desktop_api::clipboard::ClipboardContentClassification::General {
+        if history_classification
+            == aurea_desktop_api::clipboard::ClipboardContentClassification::General
+        {
             // Snapshot acquisition is an optional history concern. A buggy or
             // unavailable snapshot implementation must never unwind the live
             // Wayland selection publication that has already succeeded.

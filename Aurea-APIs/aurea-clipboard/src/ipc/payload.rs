@@ -10,13 +10,10 @@
 
 use aurea_desktop_api::clipboard::{
     ClipboardContentClassification, ClipboardHistoryEntryId, ClipboardHistoryQuery,
-    ClipboardMimeType, ClipboardWriteOffer, MAX_CLIPBOARD_CHUNK_BYTES,
-    MAX_CLIPBOARD_MIME_TYPES,
+    ClipboardMimeType, ClipboardWriteOffer, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_MIME_TYPES,
 };
 
-use super::{
-    ClipboardOperation, CLIPBOARD_MAX_CONTROL_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
-};
+use super::{CLIPBOARD_MAX_CONTROL_BYTES, CLIPBOARD_MAX_FRAME_BYTES, ClipboardOperation};
 
 /// Typed request accepted by the Clipboard IPC adapter.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,8 +89,13 @@ impl ClipboardIpcRequest {
                     return Err(ClipboardPayloadError::PayloadTooLarge);
                 }
             }
-            Self::WriteChunk { transfer_id, mime_type, bytes } => {
-                if *transfer_id == 0 || bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+            Self::WriteChunk {
+                transfer_id,
+                mime_type,
+                bytes,
+            } => {
+                if *transfer_id == 0 || bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES
+                {
                     return Err(ClipboardPayloadError::PayloadTooLarge);
                 }
                 output.extend_from_slice(&transfer_id.to_be_bytes());
@@ -172,7 +174,11 @@ pub fn decode_request(
                 return Err(ClipboardPayloadError::PayloadTooLarge);
             }
             cursor.consume_remaining();
-            ClipboardIpcRequest::WriteChunk { transfer_id, mime_type, bytes }
+            ClipboardIpcRequest::WriteChunk {
+                transfer_id,
+                mime_type,
+                bytes,
+            }
         }
         ClipboardOperation::FinishWrite => ClipboardIpcRequest::FinishWrite {
             transfer_id: cursor.read_nonzero_u64()?,
@@ -183,7 +189,9 @@ pub fn decode_request(
         ClipboardOperation::ListHistory => {
             let before = match cursor.read_u8()? {
                 0 => None,
-                1 => Some(ClipboardHistoryEntryId::from_service(cursor.read_nonzero_u64()?)),
+                1 => Some(ClipboardHistoryEntryId::from_service(
+                    cursor.read_nonzero_u64()?,
+                )),
                 _ => return Err(ClipboardPayloadError::InvalidValue),
             };
             let limit = cursor.read_u16()?;
@@ -218,7 +226,9 @@ fn encode_classification(value: ClipboardContentClassification) -> u8 {
     }
 }
 
-fn decode_classification(value: u8) -> Result<ClipboardContentClassification, ClipboardPayloadError> {
+fn decode_classification(
+    value: u8,
+) -> Result<ClipboardContentClassification, ClipboardPayloadError> {
     match value {
         0 => Ok(ClipboardContentClassification::General),
         1 => Ok(ClipboardContentClassification::Sensitive),
@@ -246,8 +256,14 @@ impl<'a> PayloadCursor<'a> {
     }
 
     fn read_exact(&mut self, length: usize) -> Result<&'a [u8], ClipboardPayloadError> {
-        let end = self.offset.checked_add(length).ok_or(ClipboardPayloadError::PayloadTooLarge)?;
-        let value = self.bytes.get(self.offset..end).ok_or(ClipboardPayloadError::Truncated)?;
+        let end = self
+            .offset
+            .checked_add(length)
+            .ok_or(ClipboardPayloadError::PayloadTooLarge)?;
+        let value = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or(ClipboardPayloadError::Truncated)?;
         self.offset = end;
         Ok(value)
     }
@@ -263,7 +279,11 @@ impl<'a> PayloadCursor<'a> {
 
     fn read_u64(&mut self) -> Result<u64, ClipboardPayloadError> {
         let bytes = self.read_exact(8)?;
-        Ok(u64::from_be_bytes(bytes.try_into().map_err(|_| ClipboardPayloadError::Truncated)?))
+        Ok(u64::from_be_bytes(
+            bytes
+                .try_into()
+                .map_err(|_| ClipboardPayloadError::Truncated)?,
+        ))
     }
 
     fn read_nonzero_u64(&mut self) -> Result<u64, ClipboardPayloadError> {
@@ -280,7 +300,8 @@ impl<'a> PayloadCursor<'a> {
             return Err(ClipboardPayloadError::InvalidMimeType);
         }
         let bytes = self.read_exact(length)?;
-        let value = std::str::from_utf8(bytes).map_err(|_| ClipboardPayloadError::InvalidMimeType)?;
+        let value =
+            std::str::from_utf8(bytes).map_err(|_| ClipboardPayloadError::InvalidMimeType)?;
         ClipboardMimeType::new(value).map_err(|_| ClipboardPayloadError::InvalidMimeType)
     }
 
@@ -307,13 +328,18 @@ mod tests {
 
     #[test]
     fn roundtrips_empty_and_metadata_requests() {
-        for request in [ClipboardIpcRequest::Current, ClipboardIpcRequest::ClearHistory] {
+        for request in [
+            ClipboardIpcRequest::Current,
+            ClipboardIpcRequest::ClearHistory,
+        ] {
             let operation = request.operation();
             let payload = request.encode_payload().unwrap();
             assert_eq!(decode_request(operation, &payload), Ok(request));
         }
 
-        let request = ClipboardIpcRequest::ReadCurrent { mime_type: mime("text/plain;charset=utf-8") };
+        let request = ClipboardIpcRequest::ReadCurrent {
+            mime_type: mime("text/plain;charset=utf-8"),
+        };
         let payload = request.encode_payload().unwrap();
         assert_eq!(decode_request(request.operation(), &payload), Ok(request));
     }
@@ -323,7 +349,8 @@ mod tests {
         let offer = ClipboardWriteOffer::new_classified(
             vec![mime("text/plain"), mime("text/html")],
             ClipboardContentClassification::General,
-        ).unwrap();
+        )
+        .unwrap();
         let request = ClipboardIpcRequest::BeginWrite { offer };
         let payload = request.encode_payload().unwrap();
         assert_eq!(decode_request(request.operation(), &payload), Ok(request));

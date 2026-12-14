@@ -20,7 +20,10 @@ use smithay::backend::{
 use smithay::utils::Transform;
 use unicode_segmentation::UnicodeSegmentation;
 
-use aurea_desktop_api::{appearance::{ColorScheme, SemanticColorRole}, window_style::WindowSurfaceStyle};
+use aurea_desktop_api::{
+    appearance::{ColorScheme, SemanticColorRole},
+    window_style::WindowSurfaceStyle,
+};
 use aurea_human_interfaces::resolve_color;
 
 use crate::{desktop::DesktopTheme, render::RenderScene};
@@ -113,12 +116,20 @@ impl GlesWindowChromeCache {
             self.active_surface_style = Some(style);
         }
 
-        let surface = resolve_color(style.surface_color, scheme)
-            .ok_or_else(|| format!("Missing canonical {:?} window surface token", style.surface_color))?;
+        let surface = resolve_color(style.surface_color, scheme).ok_or_else(|| {
+            format!(
+                "Missing canonical {:?} window surface token",
+                style.surface_color
+            )
+        })?;
         let foreground = resolve_color(SemanticColorRole::PrimaryText, scheme)
             .ok_or_else(|| "Missing canonical primary text token".to_owned())?;
-        let border = resolve_color(style.border_color, scheme)
-            .ok_or_else(|| format!("Missing canonical {:?} window border token", style.border_color))?;
+        let border = resolve_color(style.border_color, scheme).ok_or_else(|| {
+            format!(
+                "Missing canonical {:?} window border token",
+                style.border_color
+            )
+        })?;
         let accent = resolve_color(SemanticColorRole::SoftAccent, scheme)
             .ok_or_else(|| "Missing canonical soft accent token".to_owned())?;
 
@@ -237,7 +248,8 @@ impl GlesWindowChromeCache {
             }
             let x = window.location.x.saturating_sub(output_origin.0);
             let y = window.location.y.saturating_sub(output_origin.1);
-            let height = (aurea_desktop_api::window_chrome::CAPTION_HEIGHT as i32).min(window.size.h);
+            let height =
+                (aurea_desktop_api::window_chrome::CAPTION_HEIGHT as i32).min(window.size.h);
             elements.push(TextureRenderElement::from_texture_buffer(
                 (f64::from(x), f64::from(y)),
                 background,

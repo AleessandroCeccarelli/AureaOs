@@ -57,38 +57,130 @@ impl SettingsModuleRegistry {
             modules: vec![
                 module("general", Category::General, Availability::InProgress),
                 module("appearance", Category::Appearance, Availability::InProgress),
-                module("display-video", Category::DisplayVideo, Availability::InProgress),
+                module(
+                    "display-video",
+                    Category::DisplayVideo,
+                    Availability::InProgress,
+                ),
                 module("network", Category::Network, Availability::InProgress),
                 module("network-wifi", Category::Network, Availability::InProgress),
                 module("network-ethernet", Category::Network, Availability::Planned),
                 module("network-proxy", Category::Network, Availability::Planned),
                 module("network-vpn", Category::Network, Availability::Planned),
-                module("bluetooth-devices", Category::BluetoothDevices, Availability::InProgress),
-                module("bluetooth-pairing", Category::BluetoothDevices, Availability::InProgress),
-                module("bluetooth-discovery", Category::BluetoothDevices, Availability::InProgress),
-                module("bluetooth-service-permissions", Category::PrivacySecurity, Availability::InProgress),
+                module(
+                    "bluetooth-devices",
+                    Category::BluetoothDevices,
+                    Availability::InProgress,
+                ),
+                module(
+                    "bluetooth-pairing",
+                    Category::BluetoothDevices,
+                    Availability::InProgress,
+                ),
+                module(
+                    "bluetooth-discovery",
+                    Category::BluetoothDevices,
+                    Availability::InProgress,
+                ),
+                module(
+                    "bluetooth-service-permissions",
+                    Category::PrivacySecurity,
+                    Availability::InProgress,
+                ),
                 module("sound", Category::Sound, Availability::InProgress),
                 module("power", Category::Power, Availability::InProgress),
                 module("keyboard", Category::Keyboard, Availability::InProgress),
                 module("pointing", Category::Pointing, Availability::InProgress),
-                module("pointing-mouse", Category::Pointing, Availability::InProgress),
-                module("pointing-touchpad", Category::Pointing, Availability::InProgress),
-                module("pointing-graphics-tablets", Category::Pointing, Availability::Planned),
-                module("window-management", Category::WindowManagement, Availability::InProgress),
-                module("privacy-security", Category::PrivacySecurity, Availability::InProgress),
-                module("privacy-overview", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-app-permissions", Category::PrivacySecurity, Availability::InProgress),
-                module("privacy-location", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-camera", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-microphone", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-screen-audio", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-network-access", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-files-folders", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-clipboard", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-notifications", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-ai-context", Category::PrivacySecurity, Availability::Planned),
-                module("privacy-diagnostics-sharing", Category::PrivacySecurity, Availability::Planned),
-                module("accessibility", Category::Accessibility, Availability::InProgress),
+                module(
+                    "pointing-mouse",
+                    Category::Pointing,
+                    Availability::InProgress,
+                ),
+                module(
+                    "pointing-touchpad",
+                    Category::Pointing,
+                    Availability::InProgress,
+                ),
+                module(
+                    "pointing-graphics-tablets",
+                    Category::Pointing,
+                    Availability::Planned,
+                ),
+                module(
+                    "window-management",
+                    Category::WindowManagement,
+                    Availability::InProgress,
+                ),
+                module(
+                    "privacy-security",
+                    Category::PrivacySecurity,
+                    Availability::InProgress,
+                ),
+                module(
+                    "privacy-overview",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-app-permissions",
+                    Category::PrivacySecurity,
+                    Availability::InProgress,
+                ),
+                module(
+                    "privacy-location",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-camera",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-microphone",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-screen-audio",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-network-access",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-files-folders",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-clipboard",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-notifications",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-ai-context",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "privacy-diagnostics-sharing",
+                    Category::PrivacySecurity,
+                    Availability::Planned,
+                ),
+                module(
+                    "accessibility",
+                    Category::Accessibility,
+                    Availability::InProgress,
+                ),
                 module("about", Category::About, Availability::InProgress),
             ],
         }
@@ -104,7 +196,9 @@ impl SettingsModuleRegistry {
         &self,
         category: SettingsCategory,
     ) -> impl Iterator<Item = &SettingsModuleDescriptor> {
-        self.modules.iter().filter(move |module| module.category == category)
+        self.modules
+            .iter()
+            .filter(move |module| module.category == category)
     }
 
     /// Registers or replaces one module by its stable identifier.
@@ -112,7 +206,11 @@ impl SettingsModuleRegistry {
     /// Replacing an existing id preserves its position in the sidebar. New
     /// modules are appended, so feature crates can be integrated incrementally.
     pub fn register(&mut self, descriptor: SettingsModuleDescriptor) {
-        if let Some(existing) = self.modules.iter_mut().find(|module| module.id == descriptor.id) {
+        if let Some(existing) = self
+            .modules
+            .iter_mut()
+            .find(|module| module.id == descriptor.id)
+        {
             *existing = descriptor;
         } else {
             self.modules.push(descriptor);
@@ -120,11 +218,7 @@ impl SettingsModuleRegistry {
     }
 
     /// Updates readiness without changing module identity or navigation order.
-    pub fn set_availability(
-        &mut self,
-        id: &str,
-        availability: SettingsModuleAvailability,
-    ) -> bool {
+    pub fn set_availability(&mut self, id: &str, availability: SettingsModuleAvailability) -> bool {
         let Some(module) = self.modules.iter_mut().find(|module| module.id == id) else {
             return false;
         };
@@ -153,13 +247,26 @@ mod tests {
     fn core_registry_keeps_service_pages_inside_one_settings_navigation() {
         let registry = SettingsModuleRegistry::default();
         assert!(registry.modules_for(SettingsCategory::Network).count() >= 4);
-        assert!(registry.modules_for(SettingsCategory::BluetoothDevices).count() >= 3);
+        assert!(
+            registry
+                .modules_for(SettingsCategory::BluetoothDevices)
+                .count()
+                >= 3
+        );
         assert_eq!(registry.modules_for(SettingsCategory::Sound).count(), 1);
-        assert!(registry.modules_for(SettingsCategory::PrivacySecurity).count() >= 10);
-        assert!(registry.modules().iter().any(|module|
-            module.id == "bluetooth-service-permissions"
-                && module.category == SettingsCategory::PrivacySecurity
-        ));
+        assert!(
+            registry
+                .modules_for(SettingsCategory::PrivacySecurity)
+                .count()
+                >= 10
+        );
+        assert!(
+            registry
+                .modules()
+                .iter()
+                .any(|module| module.id == "bluetooth-service-permissions"
+                    && module.category == SettingsCategory::PrivacySecurity)
+        );
     }
 
     #[test]
@@ -171,11 +278,19 @@ mod tests {
             SettingsModuleAvailability::Ready,
         ));
         assert_eq!(
-            registry.modules().iter().filter(|module| module.id == "network").count(),
+            registry
+                .modules()
+                .iter()
+                .filter(|module| module.id == "network")
+                .count(),
             1
         );
         assert_eq!(
-            registry.modules_for(SettingsCategory::Network).next().unwrap().availability,
+            registry
+                .modules_for(SettingsCategory::Network)
+                .next()
+                .unwrap()
+                .availability,
             SettingsModuleAvailability::Ready
         );
     }

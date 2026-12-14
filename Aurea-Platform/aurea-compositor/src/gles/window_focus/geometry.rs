@@ -36,11 +36,7 @@ impl FocusCorner {
 }
 
 /// Rasterizes one antialiased rounded corner using premultiplied RGBA.
-pub(super) fn corner_pixels(
-    color: [u8; 3],
-    thickness: f32,
-    corner: FocusCorner,
-) -> Vec<u8> {
+pub(super) fn corner_pixels(color: [u8; 3], thickness: f32, corner: FocusCorner) -> Vec<u8> {
     let (center_x, center_y) = corner.center();
     let radius = CORNER_TEXTURE_SIZE as f32;
     let mut pixels = vec![0_u8; CORNER_TEXTURE_SIZE * CORNER_TEXTURE_SIZE * 4];
@@ -49,8 +45,7 @@ pub(super) fn corner_pixels(
             let px = x as f32 + 0.5;
             let py = y as f32 + 0.5;
             let distance = ((px - center_x).powi(2) + (py - center_y).powi(2)).sqrt();
-            let coverage = (thickness * 0.5 + 0.5 - (distance - radius).abs())
-                .clamp(0.0, 1.0);
+            let coverage = (thickness * 0.5 + 0.5 - (distance - radius).abs()).clamp(0.0, 1.0);
             if coverage <= 0.0 {
                 continue;
             }

@@ -28,20 +28,14 @@ impl GlesBackdropPrograms {
     /// This method must not be called from the frame loop.
     pub fn compile(renderer: &mut GlesRenderer) -> Result<Self, GlesError> {
         let blur_uniforms = [UniformName::new("texel_step", UniformType::_2f)];
-        let horizontal = renderer.compile_custom_texture_shader(
-            HORIZONTAL_BLUR_FRAGMENT_SHADER,
-            &blur_uniforms,
-        )?;
-        let vertical = renderer.compile_custom_texture_shader(
-            VERTICAL_BLUR_FRAGMENT_SHADER,
-            &blur_uniforms,
-        )?;
+        let horizontal = renderer
+            .compile_custom_texture_shader(HORIZONTAL_BLUR_FRAGMENT_SHADER, &blur_uniforms)?;
+        let vertical = renderer
+            .compile_custom_texture_shader(VERTICAL_BLUR_FRAGMENT_SHADER, &blur_uniforms)?;
 
         let saturation_uniforms = [UniformName::new("saturation", UniformType::_1f)];
-        let saturation = renderer.compile_custom_texture_shader(
-            SATURATION_FRAGMENT_SHADER,
-            &saturation_uniforms,
-        )?;
+        let saturation = renderer
+            .compile_custom_texture_shader(SATURATION_FRAGMENT_SHADER, &saturation_uniforms)?;
 
         Ok(Self {
             horizontal,

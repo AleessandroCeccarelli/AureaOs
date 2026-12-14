@@ -90,13 +90,22 @@ impl BackdropMaterial {
         }
     }
 
-    pub const fn kind(self) -> BackdropMaterialKind { self.kind }
-    pub const fn blur_radius_px(self) -> f32 { self.blur_radius_px }
-    pub const fn saturation(self) -> f32 { self.saturation }
-    pub const fn tint_rgba(self) -> [f32; 4] { self.tint_rgba }
-    pub const fn opacity(self) -> f32 { self.opacity }
+    pub const fn kind(self) -> BackdropMaterialKind {
+        self.kind
+    }
+    pub const fn blur_radius_px(self) -> f32 {
+        self.blur_radius_px
+    }
+    pub const fn saturation(self) -> f32 {
+        self.saturation
+    }
+    pub const fn tint_rgba(self) -> [f32; 4] {
+        self.tint_rgba
+    }
+    pub const fn opacity(self) -> f32 {
+        self.opacity
+    }
 }
-
 
 #[cfg(test)]
 mod tests {

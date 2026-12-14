@@ -231,4 +231,3 @@ fn touchpad_preferences_reject_mouse_devices() {
     assert!(manager.connect(descriptor(12, InputDeviceKind::Mouse)));
     assert!(!manager.set_touchpad_settings(mouse, TouchpadSettings::default()));
 }
-

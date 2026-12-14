@@ -24,7 +24,7 @@ impl WindowManager {
             return false;
         }
         window.minimized = true;
-    
+
         // If the minimized surface was the visible tab, promote the first
         // mapped, non-minimized member so the group keeps its tile.
         if let Some(group) = self.tab_groups.iter_mut().find(|group| {
@@ -57,7 +57,7 @@ impl WindowManager {
             return false;
         }
         window.minimized = false;
-    
+
         // If every other tab was minimized, the group can still point at a
         // hidden member. Make the restored surface visible again in that case;
         // otherwise preserve the user's currently selected tab.

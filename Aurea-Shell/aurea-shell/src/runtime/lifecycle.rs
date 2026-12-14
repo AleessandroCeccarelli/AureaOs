@@ -108,54 +108,88 @@ impl ShellRuntime {
         secret_input: &aurea_desktop_api::credential_interaction::SecretInputController,
     ) {
         use aurea_desktop_api::desktop_interaction::{
-            BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,
-            BluetoothServiceAccess, BluetoothSettingsPresentation,
+            BluetoothAdapterPresentation, BluetoothDevicePresentation,
+            BluetoothPairingPresentationKind, BluetoothServiceAccess,
+            BluetoothSettingsPresentation,
         };
 
         let inventory = &self.desktop.bluetooth;
-        let adapters = inventory.adapters().iter().map(|adapter| BluetoothAdapterPresentation {
-            id: adapter.id.clone(),
-            name: adapter.name.clone().unwrap_or_else(|| "Bluetooth adapter".to_owned()),
-            powered: adapter.powered,
-            discoverable: adapter.discoverable,
-            discovering: adapter.discovering,
-        }).collect();
+        let adapters = inventory
+            .adapters()
+            .iter()
+            .map(|adapter| BluetoothAdapterPresentation {
+                id: adapter.id.clone(),
+                name: adapter
+                    .name
+                    .clone()
+                    .unwrap_or_else(|| "Bluetooth adapter".to_owned()),
+                powered: adapter.powered,
+                discoverable: adapter.discoverable,
+                discovering: adapter.discovering,
+            })
+            .collect();
 
-        let devices = inventory.devices().iter().map(|device| BluetoothDevicePresentation {
-            id: device.id.clone(),
-            name: device.name.clone().unwrap_or_else(|| "Unknown device".to_owned()),
-            paired: device.paired,
-            connected: device.connected,
-            trusted: device.trusted,
-            battery_percentage: device.battery_percentage,
-            service_uuids: device.service_uuids.clone(),
-            service_access: device.service_uuids.iter().map(|uuid| {
-                let access = self.bluetooth_service_permissions.as_ref()
-                    .map(|permissions| permissions.permission(&device.id, uuid))
-                    .unwrap_or_default();
-                let access = match access {
-                    aurea_system_status::BluetoothServicePermission::Ask => BluetoothServiceAccess::Ask,
-                    aurea_system_status::BluetoothServicePermission::Allow => BluetoothServiceAccess::Allow,
-                    aurea_system_status::BluetoothServicePermission::Block => BluetoothServiceAccess::Block,
-                };
-                (uuid.clone(), access)
-            }).collect(),
-        }).collect();
+        let devices = inventory
+            .devices()
+            .iter()
+            .map(|device| BluetoothDevicePresentation {
+                id: device.id.clone(),
+                name: device
+                    .name
+                    .clone()
+                    .unwrap_or_else(|| "Unknown device".to_owned()),
+                paired: device.paired,
+                connected: device.connected,
+                trusted: device.trusted,
+                battery_percentage: device.battery_percentage,
+                service_uuids: device.service_uuids.clone(),
+                service_access: device
+                    .service_uuids
+                    .iter()
+                    .map(|uuid| {
+                        let access = self
+                            .bluetooth_service_permissions
+                            .as_ref()
+                            .map(|permissions| permissions.permission(&device.id, uuid))
+                            .unwrap_or_default();
+                        let access = match access {
+                            aurea_system_status::BluetoothServicePermission::Ask => {
+                                BluetoothServiceAccess::Ask
+                            }
+                            aurea_system_status::BluetoothServicePermission::Allow => {
+                                BluetoothServiceAccess::Allow
+                            }
+                            aurea_system_status::BluetoothServicePermission::Block => {
+                                BluetoothServiceAccess::Block
+                            }
+                        };
+                        (uuid.clone(), access)
+                    })
+                    .collect(),
+            })
+            .collect();
 
-        let credential_prompt = inventory.pending_pairing_prompts().iter().find_map(|prompt| {
-            match &prompt.kind {
-                crate::desktop::BluetoothPairingPromptKind::RequestPinCode => Some((prompt.request_id, false)),
-                crate::desktop::BluetoothPairingPromptKind::RequestPasskey => Some((prompt.request_id, true)),
+        let credential_prompt = inventory
+            .pending_pairing_prompts()
+            .iter()
+            .find_map(|prompt| match &prompt.kind {
+                crate::desktop::BluetoothPairingPromptKind::RequestPinCode => {
+                    Some((prompt.request_id, false))
+                }
+                crate::desktop::BluetoothPairingPromptKind::RequestPasskey => {
+                    Some((prompt.request_id, true))
+                }
                 _ => None,
-            }
-        });
+            });
         let mut invalid_credential_request = None;
         let mut superseded_credential_request = None;
         if let Some((request_id, is_passkey)) = credential_prompt {
             let (purpose, input_kind, title, message) = if is_passkey {
                 (
                     aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey,
-                    aurea_desktop_api::credential_interaction::SecretInputKind::NumericCode { digits: 6 },
+                    aurea_desktop_api::credential_interaction::SecretInputKind::NumericCode {
+                        digits: 6,
+                    },
                     "Enter Bluetooth passkey",
                     "Enter the six-digit code shown by the device.",
                 )
@@ -168,9 +202,10 @@ impl ShellRuntime {
                 )
             };
             let request = aurea_desktop_api::credential_interaction::SecretRequestPresentation {
-                id: aurea_desktop_api::credential_interaction::SecretRequestId::new(
-                    format!("bluetooth:{request_id}"),
-                ).expect("bounded Bluetooth request identifier"),
+                id: aurea_desktop_api::credential_interaction::SecretRequestId::new(format!(
+                    "bluetooth:{request_id}"
+                ))
+                .expect("bounded Bluetooth request identifier"),
                 purpose,
                 title: title.to_owned(),
                 message: Some(message.to_owned()),
@@ -180,14 +215,17 @@ impl ShellRuntime {
             };
             let active_request = secret_input.active_request_id();
             if active_request.as_ref() != Some(&request.id) {
-                superseded_credential_request = active_request.as_ref()
+                superseded_credential_request = active_request
+                    .as_ref()
                     .and_then(|active| active.as_str().strip_prefix("bluetooth:"))
                     .and_then(|value| value.parse::<u64>().ok());
             }
             if active_request.as_ref() != Some(&request.id)
                 || self.desktop.panels.active() != Some(DesktopPanel::SystemSettings)
             {
-                self.desktop.settings.open_category(crate::desktop::SettingsCategory::BluetoothDevices);
+                self.desktop
+                    .settings
+                    .open_category(crate::desktop::SettingsCategory::BluetoothDevices);
                 self.desktop.panels.show(DesktopPanel::SystemSettings);
             }
             if secret_input.set_request(request).is_err() {
@@ -198,33 +236,54 @@ impl ShellRuntime {
             secret_input.discard();
         }
 
-        let mut pending_pairings: Vec<_> = inventory.pending_pairing_prompts().iter().map(|prompt| {
-            let kind = match &prompt.kind {
-                crate::desktop::BluetoothPairingPromptKind::RequestPinCode =>
-                    BluetoothPairingPresentationKind::RequestPinCode,
-                crate::desktop::BluetoothPairingPromptKind::RequestPasskey =>
-                    BluetoothPairingPresentationKind::RequestPasskey,
-                crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey } =>
-                    BluetoothPairingPresentationKind::ConfirmPasskey { passkey: *passkey },
-                crate::desktop::BluetoothPairingPromptKind::AuthorizePairing =>
-                    BluetoothPairingPresentationKind::AuthorizePairing,
-                crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid } =>
-                    BluetoothPairingPresentationKind::AuthorizeService { uuid: uuid.clone() },
-                crate::desktop::BluetoothPairingPromptKind::DisplayPasskey { passkey, entered } =>
-                    BluetoothPairingPresentationKind::DisplayPasskey { passkey: *passkey, entered: *entered },
-                crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code } =>
-                    BluetoothPairingPresentationKind::DisplayPinCode { pin_code: pin_code.clone() },
-            };
-            (prompt.request_id, prompt.device_id.clone(), kind)
-        }).collect();
+        let mut pending_pairings: Vec<_> = inventory
+            .pending_pairing_prompts()
+            .iter()
+            .map(|prompt| {
+                let kind = match &prompt.kind {
+                    crate::desktop::BluetoothPairingPromptKind::RequestPinCode => {
+                        BluetoothPairingPresentationKind::RequestPinCode
+                    }
+                    crate::desktop::BluetoothPairingPromptKind::RequestPasskey => {
+                        BluetoothPairingPresentationKind::RequestPasskey
+                    }
+                    crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey } => {
+                        BluetoothPairingPresentationKind::ConfirmPasskey { passkey: *passkey }
+                    }
+                    crate::desktop::BluetoothPairingPromptKind::AuthorizePairing => {
+                        BluetoothPairingPresentationKind::AuthorizePairing
+                    }
+                    crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid } => {
+                        BluetoothPairingPresentationKind::AuthorizeService { uuid: uuid.clone() }
+                    }
+                    crate::desktop::BluetoothPairingPromptKind::DisplayPasskey {
+                        passkey,
+                        entered,
+                    } => BluetoothPairingPresentationKind::DisplayPasskey {
+                        passkey: *passkey,
+                        entered: *entered,
+                    },
+                    crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code } => {
+                        BluetoothPairingPresentationKind::DisplayPinCode {
+                            pin_code: pin_code.clone(),
+                        }
+                    }
+                };
+                (prompt.request_id, prompt.device_id.clone(), kind)
+            })
+            .collect();
 
         // Keep the prompt owning the secure field at the front of the visible
         // queue so the device label and credential request cannot diverge.
         if let Some(request) = secret_input.snapshot() {
-            if let Some(request_id) = request.request.id.as_str()
+            if let Some(request_id) = request
+                .request
+                .id
+                .as_str()
                 .strip_prefix("bluetooth:")
                 .and_then(|value| value.parse::<u64>().ok())
-                && let Some(index) = pending_pairings.iter()
+                && let Some(index) = pending_pairings
+                    .iter()
                     .position(|(id, _, _)| *id == request_id)
             {
                 pending_pairings.swap(0, index);

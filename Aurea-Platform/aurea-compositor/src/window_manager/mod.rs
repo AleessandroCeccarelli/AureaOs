@@ -11,8 +11,8 @@
 
 mod model;
 // State and operation modules remain private implementation details of this facade.
-pub use model::{SnapGroup, TilingTabGroup, WindowManager};
 use model::ManagedToplevel;
+pub use model::{SnapGroup, TilingTabGroup, WindowManager};
 
 use crate::tiling::TileRect;
 use smithay::{

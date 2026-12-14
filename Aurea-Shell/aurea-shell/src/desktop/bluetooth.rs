@@ -104,7 +104,10 @@ impl BluetoothInventoryState {
     }
 
     pub fn powered_adapter_count(&self) -> usize {
-        self.adapters.iter().filter(|adapter| adapter.powered).count()
+        self.adapters
+            .iter()
+            .filter(|adapter| adapter.powered)
+            .count()
     }
 
     pub fn pending_pairing_prompts(&self) -> &[BluetoothPairingPromptState] {
@@ -134,7 +137,10 @@ impl BluetoothInventoryState {
     }
 
     pub fn connected_device_count(&self) -> usize {
-        self.devices.iter().filter(|device| device.connected).count()
+        self.devices
+            .iter()
+            .filter(|device| device.connected)
+            .count()
     }
 
     /// Replaces the complete inventory and drops prompts for peers that vanished.
@@ -149,8 +155,11 @@ impl BluetoothInventoryState {
     ) {
         self.adapters = adapters;
         self.devices = devices;
-        self.pending_pairing_prompts
-            .retain(|prompt| self.devices.iter().any(|device| device.id == prompt.device_id));
+        self.pending_pairing_prompts.retain(|prompt| {
+            self.devices
+                .iter()
+                .any(|device| device.id == prompt.device_id)
+        });
         self.available = true;
     }
 
@@ -190,7 +199,10 @@ mod tests {
     #[test]
     fn inventory_refresh_removes_prompts_for_disappeared_devices() {
         let mut state = BluetoothInventoryState::default();
-        state.replace(Vec::new(), vec![device("/device/one"), device("/device/two")]);
+        state.replace(
+            Vec::new(),
+            vec![device("/device/one"), device("/device/two")],
+        );
         state.upsert_pairing_prompt(prompt(1, "/device/one"));
         state.upsert_pairing_prompt(prompt(2, "/device/two"));
 

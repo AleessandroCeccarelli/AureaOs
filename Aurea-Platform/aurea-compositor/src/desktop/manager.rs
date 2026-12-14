@@ -23,14 +23,13 @@ pub struct DesktopManager {
 }
 
 mod appearance;
-mod wallpaper;
-#[cfg(test)]
-mod tests;
 #[cfg(test)]
 mod stress;
+#[cfg(test)]
+mod tests;
+mod wallpaper;
 
 impl DesktopManager {
-
     /// Captures immutable desktop and wallpaper data for the next render frame.
     pub fn snapshot(&self) -> DesktopSnapshot {
         let color = self.background.resolve(self.theme);

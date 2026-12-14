@@ -109,19 +109,26 @@ impl ShellRuntime {
         // bounded store scan, so avoid repeating that work on every tick.
         const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
         let now = Instant::now();
-        if self.last_clipboard_history_badge_refresh.is_some_and(|last| {
-            now.saturating_duration_since(last) < REFRESH_INTERVAL
-        }) {
+        if self
+            .last_clipboard_history_badge_refresh
+            .is_some_and(|last| now.saturating_duration_since(last) < REFRESH_INTERVAL)
+        {
             return;
         }
         self.last_clipboard_history_badge_refresh = Some(now);
 
-        let count = self.clipboard_service.as_ref().and_then(|service| {
-            service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
-                before: None,
-                limit: 500,
-            }).ok()
-        }).map_or(0, |entries| entries.len());
+        let count = self
+            .clipboard_service
+            .as_ref()
+            .and_then(|service| {
+                service
+                    .history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
+                        before: None,
+                        limit: 500,
+                    })
+                    .ok()
+            })
+            .map_or(0, |entries| entries.len());
         self.desktop.dock.set_clipboard_history_entries(count);
     }
 
@@ -132,5 +139,4 @@ impl ShellRuntime {
             .ok_or(ClipboardError::ProviderUnavailable)?;
         service.clear_history()
     }
-
 }

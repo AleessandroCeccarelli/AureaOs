@@ -124,21 +124,24 @@ fn publish_latest(sender: &Sender<NetworkStatusEvent>, event: NetworkStatusEvent
 }
 
 fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState> {
-    let manager = Proxy::new(
-        connection,
-        NM_DESTINATION,
-        NM_PATH,
-        NM_INTERFACE,
-    )?;
+    let manager = Proxy::new(connection, NM_DESTINATION, NM_PATH, NM_INTERFACE)?;
     let state: u32 = manager.get_property("State")?;
     let wireless_enabled: bool = manager.get_property("WirelessEnabled")?;
     if !is_connected_local_or_better(state) {
-        return Ok(disconnected_network_status(connection, &manager, wireless_enabled)?);
+        return Ok(disconnected_network_status(
+            connection,
+            &manager,
+            wireless_enabled,
+        )?);
     }
 
     let primary: OwnedObjectPath = manager.get_property("PrimaryConnection")?;
     if primary.as_str() == "/" {
-        return Ok(disconnected_network_status(connection, &manager, wireless_enabled)?);
+        return Ok(disconnected_network_status(
+            connection,
+            &manager,
+            wireless_enabled,
+        )?);
     }
     let active = Proxy::new(
         connection,
@@ -165,12 +168,7 @@ fn disconnected_network_status(
     let mut has_wireless = false;
     let mut has_ethernet = false;
     for path in devices {
-        let device = Proxy::new(
-            connection,
-            NM_DESTINATION,
-            path.as_str(),
-            DEVICE_INTERFACE,
-        )?;
+        let device = Proxy::new(connection, NM_DESTINATION, path.as_str(), DEVICE_INTERFACE)?;
         let device_type: u32 = device.get_property("DeviceType")?;
         has_wireless |= device_type == 2;
         has_ethernet |= device_type == 1;

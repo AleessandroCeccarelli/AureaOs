@@ -636,23 +636,37 @@ impl AureaCompositor {
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
             && self.desktop_interactions.settings_section()
                 == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
-            && self.desktop_interactions.secret_input_controller().is_active()
+            && self
+                .desktop_interactions
+                .secret_input_controller()
+                .is_active()
         {
             let location = pointer.current_location();
-            let target = self.output_manager.registry().iter()
+            let target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let width = (size.width.saturating_mul(88) / 100).min(1280).max(1);
-                    let height = (width.saturating_mul(82) / 88).min(size.height.saturating_sub(32).max(1));
+                    let height =
+                        (width.saturating_mul(82) / 88).min(size.height.saturating_sub(32).max(1));
                     let left = (size.width - width) / 2;
                     let top = (size.height - height) / 2;
                     let px = (location.x - origin.x as f64) as f32;
                     let py = (location.y - origin.y as f64) as f32;
-                    if px < left as f32 || px >= (left + width) as f32
-                        || py < top as f32 || py >= (top + height) as f32 {
+                    if px < left as f32
+                        || px >= (left + width) as f32
+                        || py < top as f32
+                        || py >= (top + height) as f32
+                    {
                         return None;
                     }
                     let x = (px - left as f32) * 960.0 / width as f32;
@@ -661,9 +675,15 @@ impl AureaCompositor {
                 });
             let controller = self.desktop_interactions.secret_input_controller();
             if let Some((x, y)) = target {
-                if button == BTN_LEFT && (492.0..=518.0).contains(&y) && (700.0..=790.0).contains(&x) {
+                if button == BTN_LEFT
+                    && (492.0..=518.0).contains(&y)
+                    && (700.0..=790.0).contains(&x)
+                {
                     let _ = controller.submit();
-                } else if button == BTN_LEFT && (492.0..=518.0).contains(&y) && (800.0..=890.0).contains(&x) {
+                } else if button == BTN_LEFT
+                    && (492.0..=518.0).contains(&y)
+                    && (800.0..=890.0).contains(&x)
+                {
                     controller.cancel();
                 }
             }
@@ -765,11 +785,16 @@ impl AureaCompositor {
                 // panel geometry as artwork. Device actions are explicit and
                 // never infer trust from successful pairing.
                 if self.desktop_interactions.active_panel()
-                    == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+                    == Some(
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings,
+                    )
                     && self.desktop_interactions.settings_section()
                         == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
                 {
-                    let bluetooth = self.desktop_interactions.bluetooth_settings_controller().snapshot();
+                    let bluetooth = self
+                        .desktop_interactions
+                        .bluetooth_settings_controller()
+                        .snapshot();
                     let hit = self.output_manager.registry().iter()
                         .filter(|output| output.is_enabled())
                         .find_map(|output| {
@@ -916,13 +941,15 @@ impl AureaCompositor {
                         if !dock_motion.visible {
                             return None;
                         }
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
-                        let mut presentation = style.presentation(
-                            (size.width as f32, size.height as f32),
-                            true,
-                        )?;
+                        let mut presentation =
+                            style.presentation((size.width as f32, size.height as f32), true)?;
                         // Geometry is stable even while the badge is absent;
                         // Shell rejects the action when the retained list is empty.
                         presentation.clipboard_history_count = 1;
@@ -935,7 +962,11 @@ impl AureaCompositor {
                     })
                     .is_some();
                 if clipboard_history_hit {
-                    if self.desktop_interactions.send(DesktopInteraction::OpenClipboardHistory).is_err() {
+                    if self
+                        .desktop_interactions
+                        .send(DesktopInteraction::OpenClipboardHistory)
+                        .is_err()
+                    {
                         tracing::debug!("Shell clipboard history receiver is no longer available");
                     }
                     self.desktop_panel_consumed_buttons.insert((device, button));
@@ -1009,14 +1040,12 @@ impl AureaCompositor {
                     .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"));
                 let terminal_running_window = running_windows
                     .iter()
-                    .filter(|window| {
-                        window.app_id.to_ascii_lowercase().contains("terminal")
-                    })
+                    .filter(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
                     .find(|window| window.focused)
                     .or_else(|| {
-                        running_windows.iter().find(|window| {
-                            window.app_id.to_ascii_lowercase().contains("terminal")
-                        })
+                        running_windows
+                            .iter()
+                            .find(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
                     })
                     .map(|window| window.window_id);
                 let running_terminal_hit = terminal_running_index
@@ -1037,10 +1066,8 @@ impl AureaCompositor {
                                     .flatten()?;
                                 let origin = bounds.origin();
                                 let size = bounds.size();
-                                let presentation = style.presentation(
-                                    (size.width as f32, size.height as f32),
-                                    true,
-                                )?;
+                                let presentation = style
+                                    .presentation((size.width as f32, size.height as f32), true)?;
                                 let icon = presentation.running_application_icon_rect(
                                     index,
                                     running_app_ids.len(),

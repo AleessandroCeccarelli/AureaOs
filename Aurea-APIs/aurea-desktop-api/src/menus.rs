@@ -631,7 +631,6 @@ pub struct MenuCommandInvocation {
     pub source: MenuCommandSource,
 }
 
-
 #[cfg(test)]
 mod clipboard_context_tests {
     use super::*;
@@ -650,11 +649,17 @@ mod clipboard_context_tests {
         });
 
         assert_eq!(
-            model.primary_items().iter().map(|item| item.command).collect::<Vec<_>>(),
+            model
+                .primary_items()
+                .iter()
+                .map(|item| item.command)
+                .collect::<Vec<_>>(),
             vec![MenuCommand::Cut, MenuCommand::Copy, MenuCommand::Paste]
         );
         assert!(model.primary_items().iter().all(|item| item.is_enabled()));
-        let editing = model.sections().iter()
+        let editing = model
+            .sections()
+            .iter()
             .find(|section| section.kind() == ContextMenuSectionKind::TextEditing)
             .unwrap();
         assert_eq!(editing.items()[0].command, MenuCommand::Undo);

@@ -11,8 +11,10 @@
 use std::{
     fs,
     io::{self, Read, Write},
-    os::{
-        unix::{fs::MetadataExt, net::{UnixListener, UnixStream}, prelude::PermissionsExt},
+    os::unix::{
+        fs::MetadataExt,
+        net::{UnixListener, UnixStream},
+        prelude::PermissionsExt,
     },
     path::{Path, PathBuf},
     sync::{
@@ -27,16 +29,17 @@ use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
 
 use aurea_desktop_api::{
     application::{AuthenticatedUnixCallerResolver, PermissionBroker, UnixPeerCredentials},
-    clipboard::{ApplicationClipboard, ClipboardReadStream, ClipboardTransferEvent, CLIPBOARD_TRANSFER_IDLE_TIMEOUT},
+    clipboard::{
+        ApplicationClipboard, CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardReadStream,
+        ClipboardTransferEvent,
+    },
 };
 
-use crate::{
-    AuthorizedApplicationClipboard, ClipboardService,
-};
+use crate::{AuthorizedApplicationClipboard, ClipboardService};
 
 use super::{
-    ClipboardIpcRequest, CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
-    decode_header, decode_request,
+    CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES, ClipboardIpcRequest, decode_header,
+    decode_request,
 };
 
 const MAX_CONNECTIONS: usize = 32;
@@ -98,7 +101,10 @@ impl ClipboardIpcServer {
     ) -> io::Result<Self> {
         let path = path.as_ref();
         let parent = path.parent().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "Clipboard socket requires a parent directory")
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Clipboard socket requires a parent directory",
+            )
         })?;
         let metadata = fs::symlink_metadata(parent)?;
         let mode = metadata.mode() & 0o777;
@@ -150,10 +156,16 @@ impl ClipboardIpcServer {
                         continue;
                     }
                     let connection_id = match self.next_connection_id.fetch_update(
-                        Ordering::AcqRel, Ordering::Acquire, |current| current.checked_add(1),
+                        Ordering::AcqRel,
+                        Ordering::Acquire,
+                        |current| current.checked_add(1),
                     ) {
                         Ok(id) if id != 0 => id,
-                        _ => { drop(stream); self.active_connections.fetch_sub(1, Ordering::AcqRel); continue; }
+                        _ => {
+                            drop(stream);
+                            self.active_connections.fetch_sub(1, Ordering::AcqRel);
+                            continue;
+                        }
                     };
                     let service = Arc::clone(&self.service);
                     let resolver = Arc::clone(&self.resolver);
@@ -165,7 +177,14 @@ impl ClipboardIpcServer {
                         .name("aurea-clipboard-ipc".to_owned())
                         .spawn(move || {
                             let _guard = ActiveConnectionGuard(active_connections);
-                            let _ = serve_connection(stream, connection_id, service, resolver, permissions, handler);
+                            let _ = serve_connection(
+                                stream,
+                                connection_id,
+                                service,
+                                resolver,
+                                permissions,
+                                handler,
+                            );
                         })
                     {
                         self.active_connections.fetch_sub(1, Ordering::AcqRel);
@@ -219,7 +238,10 @@ fn serve_connection(
     stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
     stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
 
-    let _handler_guard = HandlerConnectionGuard { handler: Arc::clone(&handler), connection_id };
+    let _handler_guard = HandlerConnectionGuard {
+        handler: Arc::clone(&handler),
+        connection_id,
+    };
     let peer = peer_credentials(&stream)?;
     let clipboard = AuthorizedApplicationClipboard::register_authenticated_unix_peer(
         service,
@@ -227,7 +249,12 @@ fn serve_connection(
         peer,
         permissions,
     )
-    .map_err(|_| io::Error::new(io::ErrorKind::PermissionDenied, "Clipboard peer authorization failed"))?;
+    .map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "Clipboard peer authorization failed",
+        )
+    })?;
 
     loop {
         let mut header = [0_u8; CLIPBOARD_HEADER_BYTES];
@@ -263,10 +290,14 @@ fn serve_connection(
         };
 
         match handler.handle(connection_id, &clipboard, request) {
-            Ok(ClipboardIpcResponse::Payload(response)) if response.len() <= CLIPBOARD_MAX_FRAME_BYTES => {
+            Ok(ClipboardIpcResponse::Payload(response))
+                if response.len() <= CLIPBOARD_MAX_FRAME_BYTES =>
+            {
                 write_response(&mut stream, RESPONSE_OK, &response)?;
             }
-            Ok(ClipboardIpcResponse::Payload(_)) => write_response(&mut stream, RESPONSE_FAILED, &[])?,
+            Ok(ClipboardIpcResponse::Payload(_)) => {
+                write_response(&mut stream, RESPONSE_FAILED, &[])?
+            }
             Ok(ClipboardIpcResponse::Stream(read_stream)) => {
                 stream_clipboard_response(&mut stream, read_stream)?;
             }
@@ -287,10 +318,16 @@ fn peer_credentials(stream: &UnixStream) -> io::Result<UnixPeerCredentials> {
     let credentials = getsockopt(stream, PeerCredentials)
         .map_err(|error| io::Error::from_raw_os_error(error as i32))?;
     let pid = u32::try_from(credentials.pid()).map_err(|_| {
-        io::Error::new(io::ErrorKind::PermissionDenied, "invalid Clipboard peer PID")
+        io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "invalid Clipboard peer PID",
+        )
     })?;
     if pid == 0 {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "PID zero is not a valid peer"));
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "PID zero is not a valid peer",
+        ));
     }
 
     let (process_start_time, effective_uid, effective_gid) = read_process_identity(pid)?;
@@ -316,7 +353,10 @@ fn read_process_identity(pid: u32) -> io::Result<(u64, u32, u32)> {
     let initial = read_process_start_time(&stat_path)?;
     let status = fs::read_to_string(status_path)?;
     if status.len() > 16 * 1024 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "proc status exceeds limit"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "proc status exceeds limit",
+        ));
     }
     let mut uid = None;
     let mut gid = None;
@@ -329,7 +369,10 @@ fn read_process_identity(pid: u32) -> io::Result<(u64, u32, u32)> {
     }
     let final_start = read_process_start_time(&stat_path)?;
     if initial != final_start {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "peer process changed during credential lookup"));
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "peer process changed during credential lookup",
+        ));
     }
     Ok((
         initial,
@@ -341,11 +384,14 @@ fn read_process_identity(pid: u32) -> io::Result<(u64, u32, u32)> {
 fn read_process_start_time(path: &Path) -> io::Result<u64> {
     let stat = fs::read_to_string(path)?;
     if stat.len() > 4 * 1024 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "proc stat exceeds limit"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "proc stat exceeds limit",
+        ));
     }
-    let closing = stat.rfind(')').ok_or_else(|| {
-        io::Error::new(io::ErrorKind::InvalidData, "malformed proc stat")
-    })?;
+    let closing = stat
+        .rfind(')')
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "malformed proc stat"))?;
     let start = stat[closing + 1..]
         .split_whitespace()
         .nth(19)
@@ -353,7 +399,10 @@ fn read_process_start_time(path: &Path) -> io::Result<u64> {
         .parse::<u64>()
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid proc start time"))?;
     if start == 0 {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "zero proc start time"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "zero proc start time",
+        ));
     }
     Ok(start)
 }
@@ -370,7 +419,6 @@ fn write_response(stream: &mut UnixStream, status: u8, payload: &[u8]) -> io::Re
     stream.write_all(payload)
 }
 
-
 struct HandlerConnectionGuard {
     handler: Arc<dyn ClipboardIpcRequestHandler>,
     connection_id: u64,
@@ -381,7 +429,6 @@ impl Drop for HandlerConnectionGuard {
         self.handler.disconnect(self.connection_id);
     }
 }
-
 
 const RESPONSE_STREAM_CHUNK: u8 = 3;
 const RESPONSE_STREAM_FINISHED: u8 = 4;
@@ -394,7 +441,9 @@ fn stream_clipboard_response(
     loop {
         match read_stream.recv_timeout(Duration::from_millis(100)) {
             Ok(ClipboardTransferEvent::Chunk(bytes)) => {
-                if bytes.is_empty() || bytes.len() > aurea_desktop_api::clipboard::MAX_CLIPBOARD_CHUNK_BYTES {
+                if bytes.is_empty()
+                    || bytes.len() > aurea_desktop_api::clipboard::MAX_CLIPBOARD_CHUNK_BYTES
+                {
                     write_response(stream, RESPONSE_FAILED, &[])?;
                     return Ok(());
                 }

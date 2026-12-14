@@ -32,22 +32,24 @@ impl ShellRuntime {
             DockNetworkState::Unavailable => crate::desktop::NetworkStatus::Unavailable,
             DockNetworkState::Disconnected => crate::desktop::NetworkStatus::Disconnected,
             DockNetworkState::WirelessDisabled => crate::desktop::NetworkStatus::WirelessDisabled,
-            DockNetworkState::WirelessDisconnected => crate::desktop::NetworkStatus::WirelessDisconnected,
+            DockNetworkState::WirelessDisconnected => {
+                crate::desktop::NetworkStatus::WirelessDisconnected
+            }
             DockNetworkState::Wireless { signal_percent } => {
                 crate::desktop::NetworkStatus::Wireless { signal_percent }
             }
-            DockNetworkState::EthernetDisconnected => crate::desktop::NetworkStatus::EthernetDisconnected,
-            DockNetworkState::Ethernet { speed } => {
-                crate::desktop::NetworkStatus::Ethernet {
-                    speed: speed.map(|speed| match speed {
-                        DockEthernetSpeed::Mbps10 => crate::desktop::EthernetLinkSpeed::Mbps10,
-                        DockEthernetSpeed::Mbps100 => crate::desktop::EthernetLinkSpeed::Mbps100,
-                        DockEthernetSpeed::Mbps1000 => crate::desktop::EthernetLinkSpeed::Mbps1000,
-                        DockEthernetSpeed::Gbps2_5 => crate::desktop::EthernetLinkSpeed::Gbps2_5,
-                        DockEthernetSpeed::Gbps10 => crate::desktop::EthernetLinkSpeed::Gbps10,
-                    }),
-                }
+            DockNetworkState::EthernetDisconnected => {
+                crate::desktop::NetworkStatus::EthernetDisconnected
             }
+            DockNetworkState::Ethernet { speed } => crate::desktop::NetworkStatus::Ethernet {
+                speed: speed.map(|speed| match speed {
+                    DockEthernetSpeed::Mbps10 => crate::desktop::EthernetLinkSpeed::Mbps10,
+                    DockEthernetSpeed::Mbps100 => crate::desktop::EthernetLinkSpeed::Mbps100,
+                    DockEthernetSpeed::Mbps1000 => crate::desktop::EthernetLinkSpeed::Mbps1000,
+                    DockEthernetSpeed::Gbps2_5 => crate::desktop::EthernetLinkSpeed::Gbps2_5,
+                    DockEthernetSpeed::Gbps10 => crate::desktop::EthernetLinkSpeed::Gbps10,
+                }),
+            },
         };
         self.desktop.system_status.set_network(status);
         self.publish_dock_system_status();

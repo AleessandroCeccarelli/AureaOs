@@ -16,14 +16,14 @@ impl WindowManager {
         else {
             return false;
         };
-    
+
         // Pointer motion can request the same floating state on every sample.
         // Keep this transition idempotent and avoid repeatedly touching tab
         // group membership after the first detach.
         if self.toplevels[index].floating == floating {
             return true;
         }
-    
+
         // Detaching a tab from tiling must also detach it from its tab group.
         // Otherwise the remaining group can retain an active member that is
         // excluded from the tile list, making the entire group disappear.
@@ -31,7 +31,7 @@ impl WindowManager {
             self.detach_from_tab_group(surface);
             self.detach_from_snap_group(surface);
         }
-    
+
         self.toplevels[index].floating = floating;
         true
     }

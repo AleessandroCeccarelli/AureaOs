@@ -108,7 +108,11 @@ impl GlesBackdropManager {
             NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
         )?;
 
-        if self.target.as_ref().is_none_or(|target| target.spec() != spec) {
+        if self
+            .target
+            .as_ref()
+            .is_none_or(|target| target.spec() != spec)
+        {
             self.target = None;
             self.allocated_bytes = 0;
             self.budget.permits(0, 0, spec)?;

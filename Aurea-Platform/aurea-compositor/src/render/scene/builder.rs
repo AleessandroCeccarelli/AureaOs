@@ -64,7 +64,8 @@ impl<'a> RenderScene<'a> {
                     surface,
                     location,
                     dock_window_id,
-                    transition: window_manager.window_transition_frame(surface.wl_surface(), transition_now),
+                    transition: window_manager
+                        .window_transition_frame(surface.wl_surface(), transition_now),
                 })
                 .collect(),
             keyboard_focus: None,

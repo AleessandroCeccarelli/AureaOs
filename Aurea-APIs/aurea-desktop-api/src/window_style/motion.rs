@@ -19,10 +19,22 @@ pub struct WindowMotionPolicy {
 impl Default for WindowMotionPolicy {
     fn default() -> Self {
         Self {
-            hover: MotionStyle { duration_ms: 120, easing: [0.2, 0.0, 0.0, 1.0] },
-            standard: MotionStyle { duration_ms: 180, easing: [0.2, 0.0, 0.0, 1.0] },
-            entrance: MotionStyle { duration_ms: 240, easing: [0.16, 1.0, 0.3, 1.0] },
-            exit: MotionStyle { duration_ms: 180, easing: [0.4, 0.0, 1.0, 1.0] },
+            hover: MotionStyle {
+                duration_ms: 120,
+                easing: [0.2, 0.0, 0.0, 1.0],
+            },
+            standard: MotionStyle {
+                duration_ms: 180,
+                easing: [0.2, 0.0, 0.0, 1.0],
+            },
+            entrance: MotionStyle {
+                duration_ms: 240,
+                easing: [0.16, 1.0, 0.3, 1.0],
+            },
+            exit: MotionStyle {
+                duration_ms: 180,
+                easing: [0.4, 0.0, 1.0, 1.0],
+            },
         }
     }
 }
@@ -45,7 +57,6 @@ impl WindowMotionPolicy {
             && self.exit.is_valid()
     }
 }
-
 
 /// Semantic lifecycle transition rendered for a managed toplevel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,9 +213,7 @@ fn sample_window_bezier(progress: f32, curve: [f32; 4]) -> f32 {
     let [x1, y1, x2, y2] = curve;
     let coordinate = |t: f32, first: f32, second: f32| {
         let inverse = 1.0 - t;
-        3.0 * inverse * inverse * t * first
-            + 3.0 * inverse * t * t * second
-            + t * t * t
+        3.0 * inverse * inverse * t * first + 3.0 * inverse * t * t * second + t * t * t
     };
     let (mut low, mut high) = (0.0_f32, 1.0_f32);
     for _ in 0..16 {
@@ -225,11 +234,19 @@ mod transition_tests {
     use std::time::{Duration, Instant};
 
     fn rect(x: f32, y: f32, width: f32, height: f32) -> WindowMotionRect {
-        WindowMotionRect { x, y, width, height }
+        WindowMotionRect {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     fn style() -> MotionStyle {
-        MotionStyle { duration_ms: 240, easing: [0.16, 1.0, 0.3, 1.0] }
+        MotionStyle {
+            duration_ms: 240,
+            easing: [0.16, 1.0, 0.3, 1.0],
+        }
     }
 
     #[test]
@@ -243,7 +260,8 @@ mod transition_tests {
             1.0,
             start,
             style(),
-        ).unwrap();
+        )
+        .unwrap();
 
         let initial = transition.sample(start);
         let middle = transition.sample(start + Duration::from_millis(120));
@@ -270,16 +288,19 @@ mod transition_tests {
             0.0,
             start,
             style(),
-        ).unwrap();
+        )
+        .unwrap();
         let reversal_time = start + Duration::from_millis(75);
         let before = minimize.sample(reversal_time);
-        let restore = minimize.retarget(
-            WindowTransitionKind::Restore,
-            original,
-            1.0,
-            reversal_time,
-            style(),
-        ).unwrap();
+        let restore = minimize
+            .retarget(
+                WindowTransitionKind::Restore,
+                original,
+                1.0,
+                reversal_time,
+                style(),
+            )
+            .unwrap();
         let after = restore.sample(reversal_time);
 
         assert_eq!(before.bounds, after.bounds);
@@ -289,25 +310,31 @@ mod transition_tests {
 
     #[test]
     fn invalid_geometry_and_opacity_are_rejected() {
-        assert!(WindowTransition::new(
-            WindowTransitionKind::Open,
-            rect(0.0, 0.0, f32::NAN, 100.0),
-            rect(0.0, 0.0, 100.0, 100.0),
-            0.0,
-            1.0,
-            Instant::now(),
-            style(),
-        ).is_none());
+        assert!(
+            WindowTransition::new(
+                WindowTransitionKind::Open,
+                rect(0.0, 0.0, f32::NAN, 100.0),
+                rect(0.0, 0.0, 100.0, 100.0),
+                0.0,
+                1.0,
+                Instant::now(),
+                style(),
+            )
+            .is_none()
+        );
 
-        assert!(WindowTransition::new(
-            WindowTransitionKind::Close,
-            rect(0.0, 0.0, 100.0, 100.0),
-            rect(0.0, 0.0, 10.0, 10.0),
-            1.0,
-            2.0,
-            Instant::now(),
-            style(),
-        ).is_none());
+        assert!(
+            WindowTransition::new(
+                WindowTransitionKind::Close,
+                rect(0.0, 0.0, 100.0, 100.0),
+                rect(0.0, 0.0, 10.0, 10.0),
+                1.0,
+                2.0,
+                Instant::now(),
+                style(),
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -323,23 +350,26 @@ mod transition_tests {
             0.0,
             start,
             style(),
-        ).unwrap();
+        )
+        .unwrap();
 
         for step in 0..50_000_u64 {
             let now = start + Duration::from_micros(step * 100);
             let target = if step % 2 == 0 { full } else { minimized };
             let opacity = if step % 2 == 0 { 1.0 } else { 0.0 };
-            transition = transition.retarget(
-                if step % 2 == 0 {
-                    WindowTransitionKind::Restore
-                } else {
-                    WindowTransitionKind::Minimize
-                },
-                target,
-                opacity,
-                now,
-                style(),
-            ).unwrap();
+            transition = transition
+                .retarget(
+                    if step % 2 == 0 {
+                        WindowTransitionKind::Restore
+                    } else {
+                        WindowTransitionKind::Minimize
+                    },
+                    target,
+                    opacity,
+                    now,
+                    style(),
+                )
+                .unwrap();
 
             let frame = transition.sample(now);
             assert!(frame.opacity.is_finite());

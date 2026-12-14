@@ -16,15 +16,12 @@ use std::{
 };
 
 use aurea_desktop_api::clipboard::{
-    ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery,
-    ClipboardMimeType, ClipboardOffer, ClipboardOfferId, ClipboardWriteOffer,
-    MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType,
+    ClipboardOffer, ClipboardOfferId, ClipboardWriteOffer, MAX_CLIPBOARD_CHUNK_BYTES,
+    MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 
-use super::{
-    ClipboardIpcRequest, CLIPBOARD_MAX_FRAME_BYTES,
-    ClipboardOperation, encode_header,
-};
+use super::{CLIPBOARD_MAX_FRAME_BYTES, ClipboardIpcRequest, ClipboardOperation, encode_header};
 
 const RESPONSE_OK: u8 = 0;
 const RESPONSE_REJECTED: u8 = 1;
@@ -47,8 +44,12 @@ impl std::fmt::Display for ClipboardIpcClientError {
             Self::Io(error) => write!(formatter, "Clipboard IPC transport error: {error}"),
             Self::Rejected => formatter.write_str("Clipboard IPC request was rejected"),
             Self::Unavailable => formatter.write_str("Clipboard service is unavailable"),
-            Self::InvalidResponse => formatter.write_str("Clipboard IPC returned an invalid response"),
-            Self::TransferTooLarge => formatter.write_str("Clipboard transfer exceeded the client limit"),
+            Self::InvalidResponse => {
+                formatter.write_str("Clipboard IPC returned an invalid response")
+            }
+            Self::TransferTooLarge => {
+                formatter.write_str("Clipboard transfer exceeded the client limit")
+            }
         }
     }
 }
@@ -114,7 +115,9 @@ impl ClipboardIpcClient {
         offer: ClipboardWriteOffer,
     ) -> Result<u64, ClipboardIpcClientError> {
         let response = self.request(ClipboardIpcRequest::BeginWrite { offer })?;
-        let bytes: [u8; 8] = response.try_into().map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
+        let bytes: [u8; 8] = response
+            .try_into()
+            .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         let transfer_id = u64::from_be_bytes(bytes);
         if transfer_id == 0 {
             return Err(ClipboardIpcClientError::InvalidResponse);
@@ -136,12 +139,11 @@ impl ClipboardIpcClient {
         Ok(())
     }
 
-    pub fn finish_write(
-        &mut self,
-        transfer_id: u64,
-    ) -> Result<u64, ClipboardIpcClientError> {
+    pub fn finish_write(&mut self, transfer_id: u64) -> Result<u64, ClipboardIpcClientError> {
         let response = self.request(ClipboardIpcRequest::FinishWrite { transfer_id })?;
-        let bytes: [u8; 8] = response.try_into().map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
+        let bytes: [u8; 8] = response
+            .try_into()
+            .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         let offer_id = u64::from_be_bytes(bytes);
         if offer_id == 0 {
             return Err(ClipboardIpcClientError::InvalidResponse);
@@ -149,10 +151,7 @@ impl ClipboardIpcClient {
         Ok(offer_id)
     }
 
-    pub fn cancel_write(
-        &mut self,
-        transfer_id: u64,
-    ) -> Result<(), ClipboardIpcClientError> {
+    pub fn cancel_write(&mut self, transfer_id: u64) -> Result<(), ClipboardIpcClientError> {
         self.request(ClipboardIpcRequest::CancelTransfer { transfer_id })?;
         Ok(())
     }
@@ -170,7 +169,9 @@ impl ClipboardIpcClient {
             let created_at_unix_millis = cursor.read_u64()?;
             let content_bytes = cursor.read_u64()?;
             let mime_count = cursor.read_u8()? as usize;
-            if mime_count == 0 || mime_count > aurea_desktop_api::clipboard::MAX_CLIPBOARD_MIME_TYPES {
+            if mime_count == 0
+                || mime_count > aurea_desktop_api::clipboard::MAX_CLIPBOARD_MIME_TYPES
+            {
                 return Err(ClipboardIpcClientError::InvalidResponse);
             }
             let mut mime_types = Vec::with_capacity(mime_count);
@@ -221,7 +222,8 @@ impl ClipboardIpcClient {
         request: ClipboardIpcRequest,
     ) -> Result<Vec<u8>, ClipboardIpcClientError> {
         let operation = request.operation();
-        let payload = request.encode_payload()
+        let payload = request
+            .encode_payload()
             .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         self.send_request(operation, &payload)?;
         let (status, response) = self.read_response()?;
@@ -239,7 +241,8 @@ impl ClipboardIpcClient {
         sink: &mut dyn Write,
     ) -> Result<u64, ClipboardIpcClientError> {
         let operation = request.operation();
-        let payload = request.encode_payload()
+        let payload = request
+            .encode_payload()
             .map_err(|_| ClipboardIpcClientError::InvalidResponse)?;
         self.send_request(operation, &payload)?;
 
@@ -252,7 +255,8 @@ impl ClipboardIpcClient {
                         if chunk.is_empty() || chunk.len() > MAX_CLIPBOARD_CHUNK_BYTES {
                             return Err(ClipboardIpcClientError::InvalidResponse);
                         }
-                        total = total.checked_add(chunk.len() as u64)
+                        total = total
+                            .checked_add(chunk.len() as u64)
                             .filter(|value| *value <= MAX_CLIPBOARD_TRANSFER_BYTES)
                             .ok_or(ClipboardIpcClientError::TransferTooLarge)?;
                         sink.write_all(&chunk)?;
@@ -301,7 +305,6 @@ impl ClipboardIpcClient {
     }
 }
 
-
 struct ResponseCursor<'a> {
     bytes: &'a [u8],
     offset: usize,
@@ -313,7 +316,9 @@ impl<'a> ResponseCursor<'a> {
     }
 
     fn take(&mut self, length: usize) -> Result<&'a [u8], ClipboardIpcClientError> {
-        let end = self.offset.checked_add(length)
+        let end = self
+            .offset
+            .checked_add(length)
             .filter(|end| *end <= self.bytes.len())
             .ok_or(ClipboardIpcClientError::InvalidResponse)?;
         let value = &self.bytes[self.offset..end];
@@ -353,7 +358,6 @@ impl<'a> ResponseCursor<'a> {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -370,24 +374,38 @@ mod tests {
     #[test]
     fn response_cursor_rejects_truncated_fields() {
         let mut cursor = ResponseCursor::new(&[0x00, 0x04, b'a']);
-        assert!(matches!(cursor.read_string(), Err(ClipboardIpcClientError::InvalidResponse)));
+        assert!(matches!(
+            cursor.read_string(),
+            Err(ClipboardIpcClientError::InvalidResponse)
+        ));
     }
 
     #[test]
     fn response_cursor_rejects_invalid_utf8_and_trailing_bytes() {
         let mut invalid_utf8 = ResponseCursor::new(&[0x00, 0x01, 0xff]);
-        assert!(matches!(invalid_utf8.read_string(), Err(ClipboardIpcClientError::InvalidResponse)));
+        assert!(matches!(
+            invalid_utf8.read_string(),
+            Err(ClipboardIpcClientError::InvalidResponse)
+        ));
 
         let trailing = ResponseCursor::new(&[0xaa, 0xbb]);
-        assert!(matches!(trailing.finish(), Err(ClipboardIpcClientError::InvalidResponse)));
+        assert!(matches!(
+            trailing.finish(),
+            Err(ClipboardIpcClientError::InvalidResponse)
+        ));
     }
 
     #[test]
     fn response_cursor_validates_mime_types() {
-        let mut valid = ResponseCursor::new(&[0x00, 0x0a, b't', b'e', b'x', b't', b'/', b'p', b'l', b'a', b'i', b'n']);
+        let mut valid = ResponseCursor::new(&[
+            0x00, 0x0a, b't', b'e', b'x', b't', b'/', b'p', b'l', b'a', b'i', b'n',
+        ]);
         assert!(valid.read_mime().is_ok());
 
         let mut invalid = ResponseCursor::new(&[0x00, 0x00]);
-        assert!(matches!(invalid.read_mime(), Err(ClipboardIpcClientError::InvalidResponse)));
+        assert!(matches!(
+            invalid.read_mime(),
+            Err(ClipboardIpcClientError::InvalidResponse)
+        ));
     }
 }

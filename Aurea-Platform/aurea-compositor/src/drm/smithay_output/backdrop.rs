@@ -52,7 +52,13 @@ impl SmithayDrmOutput {
         E: RenderElement<GlesRenderer>,
     {
         self.backdrop_manager
-            .capture(renderer, background_elements, output_size, scale, clear_color)
+            .capture(
+                renderer,
+                background_elements,
+                output_size,
+                scale,
+                clear_color,
+            )
             .map(|_| ())
     }
 

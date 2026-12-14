@@ -18,11 +18,10 @@ use aurea_desktop_api::{
         PermissionBroker, UnixPeerCredentials,
     },
     clipboard::{
-        ApplicationClipboard, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
-        ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer,
-        ClipboardOfferId, ClipboardProvider, ClipboardReadStream, ClipboardTransferEvent,
-        ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
-        CLIPBOARD_TRANSFER_IDLE_TIMEOUT,
+        ApplicationClipboard, CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardClientId, ClipboardError,
+        ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType,
+        ClipboardOffer, ClipboardOfferId, ClipboardProvider, ClipboardReadStream,
+        ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
         MAX_CLIPBOARD_CHUNK_BYTES, clipboard_read_stream,
     },
 };
@@ -43,10 +42,7 @@ pub struct BrokerClipboardAuthorizer {
 }
 
 impl BrokerClipboardAuthorizer {
-    pub fn new(
-        broker: Arc<dyn PermissionBroker>,
-        caller: AuthenticatedApplication,
-    ) -> Self {
+    pub fn new(broker: Arc<dyn PermissionBroker>, caller: AuthenticatedApplication) -> Self {
         Self { broker, caller }
     }
 }
@@ -80,7 +76,8 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
         mime_type: &ClipboardMimeType,
         sink: ClipboardTransferSender,
     ) -> Result<(), ClipboardError> {
-        self.authorizer.authorize(ApplicationCapability::ClipboardWrite)?;
+        self.authorizer
+            .authorize(ApplicationCapability::ClipboardWrite)?;
         let (producer_sender, producer_stream) = clipboard_read_stream();
         let source = Arc::clone(&self.source);
         let mime_type = mime_type.clone();
@@ -92,9 +89,15 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
                     source.stream(&mime_type, worker_sender.clone())
                 }));
                 match result {
-                    Ok(Ok(())) => { let _ = worker_sender.finish(); }
-                    Ok(Err(error)) => { let _ = worker_sender.fail(error); }
-                    Err(_) => { let _ = worker_sender.fail(ClipboardError::TransportFailure); }
+                    Ok(Ok(())) => {
+                        let _ = worker_sender.finish();
+                    }
+                    Ok(Err(error)) => {
+                        let _ = worker_sender.fail(error);
+                    }
+                    Err(_) => {
+                        let _ = worker_sender.fail(ClipboardError::TransportFailure);
+                    }
                 }
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
@@ -107,7 +110,8 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
             }
             match producer_stream.recv_timeout(Duration::from_millis(100)) {
                 Ok(ClipboardTransferEvent::Chunk(chunk)) => {
-                    self.authorizer.authorize(ApplicationCapability::ClipboardWrite)?;
+                    self.authorizer
+                        .authorize(ApplicationCapability::ClipboardWrite)?;
                     sink.send_chunk(chunk)?;
                     last_progress = Instant::now();
                 }
@@ -246,7 +250,11 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
         mime_type: &ClipboardMimeType,
     ) -> Result<ClipboardReadStream, ClipboardError> {
         self.authorize(ApplicationCapability::ClipboardRead)?;
-        let offer = self.service.snapshot().offer.ok_or(ClipboardError::ProviderUnavailable)?;
+        let offer = self
+            .service
+            .snapshot()
+            .offer
+            .ok_or(ClipboardError::ProviderUnavailable)?;
         let source = self.service.read_for(self.client, offer.id(), mime_type)?;
         relay_authorized_stream(
             source,
@@ -279,7 +287,9 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
                     if sender.is_cancelled() {
                         return;
                     }
-                    if let Err(error) = authorizer.authorize(ApplicationCapability::ClipboardHistoryRead) {
+                    if let Err(error) =
+                        authorizer.authorize(ApplicationCapability::ClipboardHistoryRead)
+                    {
                         let _ = sender.fail(error);
                         return;
                     }
@@ -298,7 +308,6 @@ impl ApplicationClipboard for AuthorizedApplicationClipboard {
         self.service.clear_history()
     }
 }
-
 
 /// Relays an already-authorized current-selection stream while rechecking the
 /// grant for every delivered chunk. Revocation therefore stops an in-flight

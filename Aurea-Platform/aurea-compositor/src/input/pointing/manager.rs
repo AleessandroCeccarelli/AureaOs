@@ -30,13 +30,13 @@ pub struct PointerManager {
     pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,
 }
 
+mod buttons;
 mod inventory;
 mod preferences;
-mod buttons;
-#[cfg(test)]
-mod tests;
 #[cfg(test)]
 mod stress;
+#[cfg(test)]
+mod tests;
 
 impl PointerManager {
     /// Creates an empty pointer manager.
@@ -48,5 +48,4 @@ impl PointerManager {
     pub fn devices(&self) -> &PointingDeviceService {
         &self.devices
     }
-
 }

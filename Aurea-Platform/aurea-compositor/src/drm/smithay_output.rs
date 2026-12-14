@@ -50,10 +50,11 @@ use smithay::{
 use crate::{
     desktop::DesktopIconTextureKey,
     gles::{
-        GlesBackend, backdrop::GlesBackdropManager, desktop_artwork::GlesDesktopArtworkCache, drag_preview::GlesDragPreviewCache,
-        native_cursor::GlesNativeCursorTexture, tab_strip::GlesTabStripCache,
-        wallpaper::GlesWallpaperTextureCache, window_chrome::GlesWindowChromeCache,
-        window_focus::GlesWindowFocusManager, window_shadow::GlesWindowShadowCache,
+        GlesBackend, backdrop::GlesBackdropManager, desktop_artwork::GlesDesktopArtworkCache,
+        drag_preview::GlesDragPreviewCache, native_cursor::GlesNativeCursorTexture,
+        tab_strip::GlesTabStripCache, wallpaper::GlesWallpaperTextureCache,
+        window_chrome::GlesWindowChromeCache, window_focus::GlesWindowFocusManager,
+        window_shadow::GlesWindowShadowCache,
     },
     render::{RenderScene, shm_buffer::ShmBufferSnapshot},
     renderer::RenderTarget,
@@ -174,7 +175,9 @@ impl SmithayDrmOutput {
         // thread. A material shader failure must not prevent ordinary desktop
         // composition; translucent surfaces remain on their non-blurred path.
         if let Err(error) = self.initialize_backdrop_materials(renderer) {
-            eprintln!("AureaOS graphics: backdrop material shaders unavailable; continuing without Acrylic blur: {error}");
+            eprintln!(
+                "AureaOS graphics: backdrop material shaders unavailable; continuing without Acrylic blur: {error}"
+            );
         }
 
         let (width, height) = self.compositor.current_mode().size();

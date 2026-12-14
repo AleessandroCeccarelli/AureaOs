@@ -26,7 +26,10 @@ pub struct BackdropBlur {
 
 impl Default for BackdropBlur {
     fn default() -> Self {
-        Self { radius_px: 0.0, quality: BackdropBlurQuality::Balanced }
+        Self {
+            radius_px: 0.0,
+            quality: BackdropBlurQuality::Balanced,
+        }
     }
 }
 

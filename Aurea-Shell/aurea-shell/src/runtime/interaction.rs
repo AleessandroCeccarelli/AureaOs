@@ -28,23 +28,41 @@ impl ShellRuntime {
             DesktopInteraction::BluetoothSettingsAction(action) => {
                 use aurea_desktop_api::desktop_interaction::BluetoothSettingsAction as Action;
                 let result = match action {
-                    Action::SetAdapterPowered { adapter_id, powered } =>
-                        self.set_bluetooth_adapter_powered(&adapter_id, powered).map(|_| ()),
-                    Action::SetAdapterDiscoverable { adapter_id, discoverable } =>
-                        self.set_bluetooth_adapter_discoverable(&adapter_id, discoverable).map(|_| ()),
-                    Action::StartDiscovery { adapter_id } =>
-                        self.start_bluetooth_discovery(&adapter_id).map(|_| ()),
-                    Action::StopDiscovery { adapter_id } =>
-                        self.stop_bluetooth_discovery(&adapter_id).map(|_| ()),
-                    Action::PairDevice { device_id } =>
-                        self.pair_bluetooth_device(&device_id).map(|_| ()),
-                    Action::ConnectDevice { device_id } =>
-                        self.connect_bluetooth_device(&device_id).map(|_| ()),
-                    Action::DisconnectDevice { device_id } =>
-                        self.disconnect_bluetooth_device(&device_id).map(|_| ()),
-                    Action::SetDeviceTrusted { device_id, trusted } =>
-                        self.set_bluetooth_device_trusted(&device_id, trusted).map(|_| ()),
-                    Action::SetServiceAccess { device_id, service_uuid, access } => {
+                    Action::SetAdapterPowered {
+                        adapter_id,
+                        powered,
+                    } => self
+                        .set_bluetooth_adapter_powered(&adapter_id, powered)
+                        .map(|_| ()),
+                    Action::SetAdapterDiscoverable {
+                        adapter_id,
+                        discoverable,
+                    } => self
+                        .set_bluetooth_adapter_discoverable(&adapter_id, discoverable)
+                        .map(|_| ()),
+                    Action::StartDiscovery { adapter_id } => {
+                        self.start_bluetooth_discovery(&adapter_id).map(|_| ())
+                    }
+                    Action::StopDiscovery { adapter_id } => {
+                        self.stop_bluetooth_discovery(&adapter_id).map(|_| ())
+                    }
+                    Action::PairDevice { device_id } => {
+                        self.pair_bluetooth_device(&device_id).map(|_| ())
+                    }
+                    Action::ConnectDevice { device_id } => {
+                        self.connect_bluetooth_device(&device_id).map(|_| ())
+                    }
+                    Action::DisconnectDevice { device_id } => {
+                        self.disconnect_bluetooth_device(&device_id).map(|_| ())
+                    }
+                    Action::SetDeviceTrusted { device_id, trusted } => self
+                        .set_bluetooth_device_trusted(&device_id, trusted)
+                        .map(|_| ()),
+                    Action::SetServiceAccess {
+                        device_id,
+                        service_uuid,
+                        access,
+                    } => {
                         let permission = match access {
                             aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask =>
                                 aurea_system_status::BluetoothServicePermission::Ask,
@@ -54,13 +72,21 @@ impl ShellRuntime {
                                 aurea_system_status::BluetoothServicePermission::Block,
                         };
                         self.set_bluetooth_service_permission(&device_id, &service_uuid, permission)
-                    },
-                    Action::RemoveDevice { adapter_id, device_id } =>
-                        self.remove_bluetooth_device(&adapter_id, &device_id).map(|_| ()),
-                    Action::AcceptPairing { request_id } =>
-                        self.respond_to_bluetooth_pairing(request_id, aurea_system_status::PairingDecision::Accept),
-                    Action::RejectPairing { request_id } =>
-                        self.respond_to_bluetooth_pairing(request_id, aurea_system_status::PairingDecision::Reject),
+                    }
+                    Action::RemoveDevice {
+                        adapter_id,
+                        device_id,
+                    } => self
+                        .remove_bluetooth_device(&adapter_id, &device_id)
+                        .map(|_| ()),
+                    Action::AcceptPairing { request_id } => self.respond_to_bluetooth_pairing(
+                        request_id,
+                        aurea_system_status::PairingDecision::Accept,
+                    ),
+                    Action::RejectPairing { request_id } => self.respond_to_bluetooth_pairing(
+                        request_id,
+                        aurea_system_status::PairingDecision::Reject,
+                    ),
                 };
                 if let Err(error) = result {
                     eprintln!("AureaOS: Bluetooth Settings action failed: {error}");
@@ -123,12 +149,18 @@ impl ShellRuntime {
                     self.desktop.panels.close();
                 } else {
                     // Do not open an empty history surface or expose a stale badge.
-                    let has_entries = self.clipboard_service.as_ref().and_then(|service| {
-                        service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
-                            before: None,
-                            limit: 1,
-                        }).ok()
-                    }).is_some_and(|entries| !entries.is_empty());
+                    let has_entries = self
+                        .clipboard_service
+                        .as_ref()
+                        .and_then(|service| {
+                            service
+                                .history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
+                                    before: None,
+                                    limit: 1,
+                                })
+                                .ok()
+                        })
+                        .is_some_and(|entries| !entries.is_empty());
                     if has_entries {
                         self.desktop.launcher.close();
                         self.desktop.panels.show(DesktopPanel::ClipboardHistory);

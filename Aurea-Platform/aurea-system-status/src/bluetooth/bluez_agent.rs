@@ -11,17 +11,17 @@
 
 use std::{
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc,
+        atomic::{AtomicBool, Ordering},
     },
     thread::{self, JoinHandle},
     time::Duration,
 };
 
 use zbus::{
+    DBusError,
     blocking::{Connection, Proxy},
     zvariant::OwnedObjectPath,
-    DBusError,
 };
 
 use super::{
@@ -83,13 +83,19 @@ impl BluezAgent {
             .map_err(BluezAgentError::from)
     }
 
-    fn accepted(&self, device: &OwnedObjectPath, kind: PairingPromptKind) -> Result<(), BluezAgentError> {
+    fn accepted(
+        &self,
+        device: &OwnedObjectPath,
+        kind: PairingPromptKind,
+    ) -> Result<(), BluezAgentError> {
         match self.request(device, kind)? {
             PairingDecision::Accept => Ok(()),
-            PairingDecision::Reject | PairingDecision::Cancel => {
-                Err(BluezAgentError::Rejected("The user rejected this request".into()))
-            }
-            _ => Err(BluezAgentError::Rejected("The response did not match the request".into())),
+            PairingDecision::Reject | PairingDecision::Cancel => Err(BluezAgentError::Rejected(
+                "The user rejected this request".into(),
+            )),
+            _ => Err(BluezAgentError::Rejected(
+                "The response did not match the request".into(),
+            )),
         }
     }
 }
@@ -111,9 +117,16 @@ impl BluezAgent {
         }
     }
 
-    fn display_pin_code(&self, device: OwnedObjectPath, pin_code: String) -> Result<(), BluezAgentError> {
+    fn display_pin_code(
+        &self,
+        device: OwnedObjectPath,
+        pin_code: String,
+    ) -> Result<(), BluezAgentError> {
         self.client
-            .notify(device.to_string(), PairingPromptKind::DisplayPinCode { pin_code })
+            .notify(
+                device.to_string(),
+                PairingPromptKind::DisplayPinCode { pin_code },
+            )
             .map(|_| ())
             .map_err(BluezAgentError::from)
     }
@@ -121,18 +134,18 @@ impl BluezAgent {
     fn request_passkey(&self, device: OwnedObjectPath) -> Result<u32, BluezAgentError> {
         match self.request(&device, PairingPromptKind::RequestPasskey)? {
             PairingDecision::ProvidePasskey(passkey) => {
-                let value = passkey.numeric_value().ok_or_else(|| {
-                    BluezAgentError::Rejected("Invalid passkey response".into())
-                })?;
+                let value = passkey
+                    .numeric_value()
+                    .ok_or_else(|| BluezAgentError::Rejected("Invalid passkey response".into()))?;
                 if value <= 999_999 {
                     Ok(value)
                 } else {
                     Err(BluezAgentError::Rejected("Invalid passkey response".into()))
                 }
-            },
-            PairingDecision::Reject | PairingDecision::Cancel => {
-                Err(BluezAgentError::Rejected("Passkey entry was rejected".into()))
             }
+            PairingDecision::Reject | PairingDecision::Cancel => Err(BluezAgentError::Rejected(
+                "Passkey entry was rejected".into(),
+            )),
             _ => Err(BluezAgentError::Rejected("Invalid passkey response".into())),
         }
     }
@@ -144,10 +157,15 @@ impl BluezAgent {
         entered: u16,
     ) -> Result<(), BluezAgentError> {
         if passkey > 999_999 {
-            return Err(BluezAgentError::Rejected("BlueZ supplied an invalid passkey".into()));
+            return Err(BluezAgentError::Rejected(
+                "BlueZ supplied an invalid passkey".into(),
+            ));
         }
         self.client
-            .notify(device.to_string(), PairingPromptKind::DisplayPasskey { passkey, entered })
+            .notify(
+                device.to_string(),
+                PairingPromptKind::DisplayPasskey { passkey, entered },
+            )
             .map(|_| ())
             .map_err(BluezAgentError::from)
     }
@@ -158,7 +176,9 @@ impl BluezAgent {
         passkey: u32,
     ) -> Result<(), BluezAgentError> {
         if passkey > 999_999 {
-            return Err(BluezAgentError::Rejected("BlueZ supplied an invalid passkey".into()));
+            return Err(BluezAgentError::Rejected(
+                "BlueZ supplied an invalid passkey".into(),
+            ));
         }
         self.accepted(&device, PairingPromptKind::ConfirmPasskey { passkey })
     }
@@ -172,7 +192,10 @@ impl BluezAgent {
         device: OwnedObjectPath,
         uuid: String,
     ) -> Result<(), BluezAgentError> {
-        match self.service_permissions.permission(&device.to_string(), &uuid) {
+        match self
+            .service_permissions
+            .permission(&device.to_string(), &uuid)
+        {
             BluetoothServicePermission::Allow => Ok(()),
             BluetoothServicePermission::Block => Err(BluezAgentError::Rejected(
                 "AureaOS Settings blocks access to this Bluetooth service".into(),
@@ -206,7 +229,11 @@ impl BluetoothPairingAgentService {
             .name("aurea-bluez-agent1".into())
             .spawn(move || {
                 while !worker_stop.load(Ordering::Acquire) {
-                    match run_agent(client.clone(), service_permissions.clone(), Arc::clone(&worker_stop)) {
+                    match run_agent(
+                        client.clone(),
+                        service_permissions.clone(),
+                        Arc::clone(&worker_stop),
+                    ) {
                         Ok(()) => break,
                         Err(error) => {
                             eprintln!("AureaOS: BlueZ Agent1 unavailable; retrying: {error}");
@@ -223,7 +250,10 @@ impl BluetoothPairingAgentService {
                     }
                 }
             })?;
-        Ok(Self { stop, worker: Some(worker) })
+        Ok(Self {
+            stop,
+            worker: Some(worker),
+        })
     }
 }
 
@@ -240,7 +270,13 @@ fn run_agent(
     stop: Arc<AtomicBool>,
 ) -> zbus::Result<()> {
     let connection = Connection::system()?;
-    connection.object_server().at(AGENT_PATH, BluezAgent { client, service_permissions })?;
+    connection.object_server().at(
+        AGENT_PATH,
+        BluezAgent {
+            client,
+            service_permissions,
+        },
+    )?;
 
     let manager = Proxy::new(
         &connection,

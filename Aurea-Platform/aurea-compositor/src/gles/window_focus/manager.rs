@@ -8,7 +8,10 @@
 use smithay::backend::{
     allocator::Fourcc,
     renderer::{
-        element::{Kind, texture::{TextureBuffer, TextureRenderElement}},
+        element::{
+            Kind,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
         gles::{GlesRenderer, GlesTexture},
     },
 };
@@ -19,10 +22,7 @@ use aurea_human_interfaces::resolve_color;
 
 use crate::{desktop::DesktopTheme, render::WindowFocusPresentation};
 
-use super::geometry::{
-    FocusCorner, corner_pixels,
-    corner_texture_size,
-};
+use super::geometry::{FocusCorner, corner_pixels, corner_texture_size};
 
 /// Owns the focused-window accent textures for one GLES context.
 #[derive(Default)]
@@ -82,7 +82,9 @@ impl GlesWindowFocusManager {
                         Transform::Normal,
                         None,
                     )
-                    .map_err(|error| format!("Focused-window rounded corner upload failed: {error}"))?,
+                    .map_err(|error| {
+                        format!("Focused-window rounded corner upload failed: {error}")
+                    })?,
                 );
             }
         }
@@ -135,8 +137,12 @@ impl GlesWindowFocusManager {
         };
         self.ensure_accent(renderer, scheme, focus_style)?;
         let accent = self.accent.as_ref().expect("focus accent prepared");
-        let border = (f64::from(focus_style.border_width) * output_scale).round().max(1.0) as i32;
-        let radius = (f64::from(focus_style.corner_radius) * output_scale).round().max(1.0) as i32;
+        let border = (f64::from(focus_style.border_width) * output_scale)
+            .round()
+            .max(1.0) as i32;
+        let radius = (f64::from(focus_style.corner_radius) * output_scale)
+            .round()
+            .max(1.0) as i32;
         let x = (f64::from(left) * output_scale).round() as i32;
         let y = (f64::from(top) * output_scale).round() as i32;
         let width = (f64::from(focus.size.w) * output_scale).round() as i32;
@@ -146,27 +152,36 @@ impl GlesWindowFocusManager {
         }
 
         let mut elements = Vec::with_capacity(8);
-        let mut push = |texture: &TextureBuffer<GlesTexture>, location: (i32, i32), size: (i32, i32)| {
-            if size.0 > 0 && size.1 > 0 {
-                elements.push(TextureRenderElement::from_texture_buffer(
-                    (f64::from(location.0), f64::from(location.1)),
-                    texture,
-                    Some(1.0),
-                    None,
-                    Some(size.into()),
-                    Kind::Unspecified,
-                ));
-            }
-        };
+        let mut push =
+            |texture: &TextureBuffer<GlesTexture>, location: (i32, i32), size: (i32, i32)| {
+                if size.0 > 0 && size.1 > 0 {
+                    elements.push(TextureRenderElement::from_texture_buffer(
+                        (f64::from(location.0), f64::from(location.1)),
+                        texture,
+                        Some(1.0),
+                        None,
+                        Some(size.into()),
+                        Kind::Unspecified,
+                    ));
+                }
+            };
 
         if width > radius * 2 && height > radius * 2 {
-            push(accent, (x.saturating_add(radius), y), (width - radius * 2, border));
+            push(
+                accent,
+                (x.saturating_add(radius), y),
+                (width - radius * 2, border),
+            );
             push(
                 accent,
                 (x.saturating_add(radius), y.saturating_add(height - border)),
                 (width - radius * 2, border),
             );
-            push(accent, (x, y.saturating_add(radius)), (border, height - radius * 2));
+            push(
+                accent,
+                (x, y.saturating_add(radius)),
+                (border, height - radius * 2),
+            );
             push(
                 accent,
                 (x.saturating_add(width - border), y.saturating_add(radius)),
@@ -178,7 +193,10 @@ impl GlesWindowFocusManager {
                 (x, y),
                 (x.saturating_add(width - radius), y),
                 (x, y.saturating_add(height - radius)),
-                (x.saturating_add(width - radius), y.saturating_add(height - radius)),
+                (
+                    x.saturating_add(width - radius),
+                    y.saturating_add(height - radius),
+                ),
             ];
             for (index, position) in positions.into_iter().enumerate() {
                 if let Some(texture) = corners[index].as_ref() {

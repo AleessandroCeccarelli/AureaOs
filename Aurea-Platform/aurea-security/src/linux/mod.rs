@@ -26,9 +26,7 @@ pub use application_manifest::{
     parse_application_install_manifest,
 };
 
-pub use dbus_permission_gate::{
-    AuthenticatedDbusPermissionGate, DbusPermissionGateError,
-};
+pub use dbus_permission_gate::{AuthenticatedDbusPermissionGate, DbusPermissionGateError};
 
 pub use audit::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,

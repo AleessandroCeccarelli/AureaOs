@@ -10,7 +10,10 @@
 //! serializable, cloneable or printable. Concrete IPC providers must bind
 //! each response to the authenticated requesting service and request ID.
 
-use std::{fmt, time::{Duration, Instant}};
+use std::{
+    fmt,
+    time::{Duration, Instant},
+};
 use zeroize::Zeroize;
 
 /// Maximum accepted UTF-8 bytes in one interactive secret.
@@ -80,13 +83,17 @@ impl SecretRequestPresentation {
         if !bounded(&self.title, 160) || !bounded(&self.service_label, 96) {
             return false;
         }
-        if self.message.as_ref().is_some_and(|value| {
-            value.len() > 512 || value.chars().any(char::is_control)
-        }) {
+        if self
+            .message
+            .as_ref()
+            .is_some_and(|value| value.len() > 512 || value.chars().any(char::is_control))
+        {
             return false;
         }
         match self.input_kind {
-            SecretInputKind::Password { max_bytes } => (1..=MAX_SECRET_INPUT_BYTES as u16).contains(&max_bytes),
+            SecretInputKind::Password { max_bytes } => {
+                (1..=MAX_SECRET_INPUT_BYTES as u16).contains(&max_bytes)
+            }
             SecretInputKind::NumericCode { digits } => (1..=8).contains(&digits),
             SecretInputKind::BluetoothPin => true,
         }
@@ -180,8 +187,6 @@ pub enum SecretRequestError {
     Cancelled,
 }
 
-
-
 /// Redacted, render-safe view of an active system credential request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SecretInputSnapshot {
@@ -216,12 +221,22 @@ impl Drop for SecretInputState {
 }
 
 impl SecretInputController {
-    pub fn set_request(&self, request: SecretRequestPresentation) -> Result<(), SecretRequestError> {
+    pub fn set_request(
+        &self,
+        request: SecretRequestPresentation,
+    ) -> Result<(), SecretRequestError> {
         if !request.validate() {
             return Err(SecretRequestError::InvalidRequest);
         }
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.request.as_ref().is_some_and(|active| active.id == request.id) {
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state
+            .request
+            .as_ref()
+            .is_some_and(|active| active.id == request.id)
+        {
             return Ok(());
         }
         state.buffer.zeroize();
@@ -233,7 +248,10 @@ impl SecretInputController {
     }
 
     pub fn snapshot(&self) -> Option<SecretInputSnapshot> {
-        let state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         Some(SecretInputSnapshot {
             request: state.request.clone()?,
             entered_bytes: state.len,
@@ -241,18 +259,31 @@ impl SecretInputController {
     }
 
     pub fn active_request_id(&self) -> Option<SecretRequestId> {
-        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-            .request.as_ref().map(|request| request.id.clone())
+        self.inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .request
+            .as_ref()
+            .map(|request| request.id.clone())
     }
 
     pub fn is_active(&self) -> bool {
-        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).request.is_some()
+        self.inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .request
+            .is_some()
     }
 
     /// Appends one printable character after enforcing the request's input policy.
     pub fn push_character(&self, character: char) -> bool {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let Some(request) = state.request.as_ref() else { return false; };
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(request) = state.request.as_ref() else {
+            return false;
+        };
         let mut encoded = [0_u8; 4];
         let bytes = character.encode_utf8(&mut encoded).as_bytes();
         let valid = match request.input_kind {
@@ -265,8 +296,10 @@ impl SecretInputController {
             SecretInputKind::NumericCode { digits } => digits as usize,
             SecretInputKind::BluetoothPin => 16,
         };
-        if !valid || state.len.saturating_add(bytes.len()) > max_bytes
-            || state.len.saturating_add(bytes.len()) > MAX_SECRET_INPUT_BYTES {
+        if !valid
+            || state.len.saturating_add(bytes.len()) > max_bytes
+            || state.len.saturating_add(bytes.len()) > MAX_SECRET_INPUT_BYTES
+        {
             return false;
         }
         let start = state.len;
@@ -276,8 +309,13 @@ impl SecretInputController {
     }
 
     pub fn backspace(&self) -> bool {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.request.is_none() || state.len == 0 { return false; }
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.request.is_none() || state.len == 0 {
+            return false;
+        }
         let mut start = state.len - 1;
         while start > 0 && state.buffer[start] & 0b1100_0000 == 0b1000_0000 {
             start -= 1;
@@ -289,18 +327,27 @@ impl SecretInputController {
     }
 
     pub fn clear(&self) {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.buffer.zeroize();
         state.len = 0;
     }
 
     /// Validates and queues the one-shot response for the Shell broker consumer.
     pub fn submit(&self) -> Result<(), SecretRequestError> {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.response.is_some() {
             return Err(SecretRequestError::Unavailable);
         }
-        let request = state.request.as_ref().ok_or(SecretRequestError::Unavailable)?;
+        let request = state
+            .request
+            .as_ref()
+            .ok_or(SecretRequestError::Unavailable)?;
         let mut value = String::from_utf8(state.buffer[..state.len].to_vec())
             .map_err(|_| SecretRequestError::InvalidRequest)?;
         let Some(secret) = SecretInput::new(std::mem::take(&mut value), request.input_kind) else {
@@ -316,7 +363,10 @@ impl SecretInputController {
     }
 
     pub fn cancel(&self) {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(request) = state.request.as_ref() {
             if state.response.is_none() {
                 state.response = Some((request.id.clone(), SecretRequestResponse::Cancelled));
@@ -331,10 +381,15 @@ impl SecretInputController {
     /// The timeout is shorter than the BlueZ broker deadline so the Shell can
     /// answer Agent1 before the provider itself times out.
     pub fn expire(&self) -> bool {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let expired = state.request.is_some()
             && state.response.is_none()
-            && state.deadline.is_some_and(|deadline| Instant::now() >= deadline);
+            && state
+                .deadline
+                .is_some_and(|deadline| Instant::now() >= deadline);
         if expired {
             if let Some(request) = state.request.as_ref() {
                 state.response = Some((request.id.clone(), SecretRequestResponse::TimedOut));
@@ -347,7 +402,10 @@ impl SecretInputController {
     }
 
     pub fn take_response(&self) -> Option<(SecretRequestId, SecretRequestResponse)> {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let response = state.response.take();
         if response.is_some() {
             state.request = None;
@@ -361,7 +419,10 @@ impl SecretInputController {
     /// Clears the active request and any unconsumed secret on peer removal,
     /// BlueZ cancellation, timeout or session shutdown.
     pub fn discard(&self) {
-        let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.request = None;
         state.response = None;
         state.deadline = None;
@@ -386,25 +447,42 @@ mod tests {
     fn bluetooth_pin_is_printable_ascii_and_bounded() {
         assert!(SecretInput::new("1234".to_owned(), SecretInputKind::BluetoothPin).is_some());
         assert!(SecretInput::new("".to_owned(), SecretInputKind::BluetoothPin).is_none());
-        assert!(SecretInput::new("12345678901234567".to_owned(), SecretInputKind::BluetoothPin).is_none());
-        assert!(SecretInput::new("pin with space".to_owned(), SecretInputKind::BluetoothPin).is_none());
+        assert!(
+            SecretInput::new(
+                "12345678901234567".to_owned(),
+                SecretInputKind::BluetoothPin
+            )
+            .is_none()
+        );
+        assert!(
+            SecretInput::new("pin with space".to_owned(), SecretInputKind::BluetoothPin).is_none()
+        );
         assert!(SecretInput::new("pïn".to_owned(), SecretInputKind::BluetoothPin).is_none());
     }
 
     #[test]
     fn generic_password_rejects_control_characters_and_oversized_values() {
-        assert!(SecretInput::new(
-            "correct horse".to_owned(),
-            SecretInputKind::Password { max_bytes: 32 },
-        ).is_some());
-        assert!(SecretInput::new(
-            "line\nbreak".to_owned(),
-            SecretInputKind::Password { max_bytes: 32 },
-        ).is_none());
-        assert!(SecretInput::new(
-            "too long".to_owned(),
-            SecretInputKind::Password { max_bytes: 4 },
-        ).is_none());
+        assert!(
+            SecretInput::new(
+                "correct horse".to_owned(),
+                SecretInputKind::Password { max_bytes: 32 },
+            )
+            .is_some()
+        );
+        assert!(
+            SecretInput::new(
+                "line\nbreak".to_owned(),
+                SecretInputKind::Password { max_bytes: 32 },
+            )
+            .is_none()
+        );
+        assert!(
+            SecretInput::new(
+                "too long".to_owned(),
+                SecretInputKind::Password { max_bytes: 4 },
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -412,16 +490,23 @@ mod tests {
         let input = SecretInput::new(
             "001234".to_owned(),
             SecretInputKind::NumericCode { digits: 6 },
-        ).expect("six digit passkey");
+        )
+        .expect("six digit passkey");
         assert_eq!(input.numeric_value(), Some(1234));
-        assert!(SecretInput::new(
-            "12345".to_owned(),
-            SecretInputKind::NumericCode { digits: 6 },
-        ).is_none());
-        assert!(SecretInput::new(
-            "12a456".to_owned(),
-            SecretInputKind::NumericCode { digits: 6 },
-        ).is_none());
+        assert!(
+            SecretInput::new(
+                "12345".to_owned(),
+                SecretInputKind::NumericCode { digits: 6 },
+            )
+            .is_none()
+        );
+        assert!(
+            SecretInput::new(
+                "12a456".to_owned(),
+                SecretInputKind::NumericCode { digits: 6 },
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -429,7 +514,8 @@ mod tests {
         let input = SecretInput::new(
             "654321".to_owned(),
             SecretInputKind::NumericCode { digits: 6 },
-        ).expect("valid passkey");
+        )
+        .expect("valid passkey");
         let debug = format!("{input:?}");
         assert_eq!(debug, "SecretInput([REDACTED])");
         assert!(!debug.contains("654321"));
@@ -466,15 +552,17 @@ mod tests {
     #[test]
     fn secure_input_controller_rejects_non_numeric_passkey_characters() {
         let controller = SecretInputController::default();
-        controller.set_request(SecretRequestPresentation {
-            id: SecretRequestId::new("bluetooth:43").unwrap(),
-            purpose: SecretPurpose::BluetoothPasskey,
-            title: "Enter passkey".to_owned(),
-            message: None,
-            service_label: "Bluetooth".to_owned(),
-            input_kind: SecretInputKind::NumericCode { digits: 6 },
-            allow_reveal: false,
-        }).unwrap();
+        controller
+            .set_request(SecretRequestPresentation {
+                id: SecretRequestId::new("bluetooth:43").unwrap(),
+                purpose: SecretPurpose::BluetoothPasskey,
+                title: "Enter passkey".to_owned(),
+                message: None,
+                service_label: "Bluetooth".to_owned(),
+                input_kind: SecretInputKind::NumericCode { digits: 6 },
+                allow_reveal: false,
+            })
+            .unwrap();
         assert!(!controller.push_character('x'));
         assert!(controller.push_character('1'));
         assert!(controller.backspace());

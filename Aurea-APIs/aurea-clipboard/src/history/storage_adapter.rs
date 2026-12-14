@@ -15,12 +15,10 @@ use std::sync::{
 };
 
 use aurea_desktop_api::clipboard::{
-    ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId,
-    ClipboardHistoryQuery, ClipboardMimeType,
+    ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery,
+    ClipboardMimeType,
 };
-use aurea_storage::{
-    Durability, Record, RecordKey, RecordValue, StorageArchive, StorageError,
-};
+use aurea_storage::{Durability, Record, RecordKey, RecordValue, StorageArchive, StorageError};
 
 use super::store::{
     ClipboardHistoryStore, HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation,
@@ -177,7 +175,8 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
             }
             transaction.commit().map_err(map_storage_error)?;
         }
-        self.next_id.store(maximum_id.saturating_add(1).max(1), Ordering::Release);
+        self.next_id
+            .store(maximum_id.saturating_add(1).max(1), Ordering::Release);
         Ok(HistoryRecovery {
             recovered_entries: recovered,
             discarded_entries: discarded,
@@ -185,21 +184,30 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
     }
 
     fn insert(&self, entry: NewHistoryEntry) -> Result<ClipboardHistoryEntryId, ClipboardError> {
-        let _guard = self.mutation.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if entry.representations.is_empty()
-            || entry.representations.len() > MAX_REPRESENTATIONS
-        {
+        let _guard = self
+            .mutation
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if entry.representations.is_empty() || entry.representations.len() > MAX_REPRESENTATIONS {
             return Err(ClipboardError::InvalidOffer);
         }
 
-        let id = self.next_id.fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-            current.checked_add(1)
-        }).map_err(|_| ClipboardError::TransportFailure)?;
-        let total_bytes = entry.representations.iter().try_fold(0_u64, |total, representation| {
-            total.checked_add(representation.payload.len() as u64)
-                .filter(|value| *value <= self.maximum_record_bytes)
-                .ok_or(ClipboardError::TransferTooLarge)
-        })?;
+        let id = self
+            .next_id
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+        let total_bytes =
+            entry
+                .representations
+                .iter()
+                .try_fold(0_u64, |total, representation| {
+                    total
+                        .checked_add(representation.payload.len() as u64)
+                        .filter(|value| *value <= self.maximum_record_bytes)
+                        .ok_or(ClipboardError::TransferTooLarge)
+                })?;
 
         let metadata = encode_metadata(
             entry.created_at_unix_millis,
@@ -207,8 +215,8 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
             &entry.representations,
             entry.text_preview.as_deref(),
         )?;
-        let metadata_value = RecordValue::new(metadata, MAX_METADATA_BYTES as u64)
-            .map_err(map_storage_error)?;
+        let metadata_value =
+            RecordValue::new(metadata, MAX_METADATA_BYTES as u64).map_err(map_storage_error)?;
 
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         transaction
@@ -229,7 +237,8 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
         &self,
         query: ClipboardHistoryQuery,
     ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        let mut entries = self.metadata_records()?
+        let mut entries = self
+            .metadata_records()?
             .into_iter()
             .filter_map(|record| {
                 let id = metadata_id(record.key.as_bytes())?;
@@ -237,7 +246,11 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
                     .ok()
                     .map(|decoded| decoded.entry)
             })
-            .filter(|entry| query.before.is_none_or(|before| entry.id.value() < before.value()))
+            .filter(|entry| {
+                query
+                    .before
+                    .is_none_or(|before| entry.id.value() < before.value())
+            })
             .collect::<Vec<_>>();
         // IDs are monotonic within the archive and therefore provide a
         // stable pagination order even if the wall clock moves backwards.
@@ -253,14 +266,22 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
         maximum_bytes: u64,
     ) -> Result<Vec<u8>, ClipboardError> {
         let metadata_key = Self::metadata_key(entry.value())?;
-        let metadata = self.archive.get(&metadata_key)
+        let metadata = self
+            .archive
+            .get(&metadata_key)
             .map_err(map_storage_error)?
             .ok_or(ClipboardError::ProviderUnavailable)?;
         let decoded = self.decode_metadata(entry.value(), metadata.as_bytes())?;
-        let index = decoded.entry.mime_types.iter().position(|mime| mime == mime_type)
+        let index = decoded
+            .entry
+            .mime_types
+            .iter()
+            .position(|mime| mime == mime_type)
             .ok_or(ClipboardError::UnsupportedMimeType)?;
         let key = Self::payload_key(entry.value(), index)?;
-        let value = self.archive.get(&key)
+        let value = self
+            .archive
+            .get(&key)
             .map_err(map_storage_error)?
             .ok_or(ClipboardError::ProviderUnavailable)?;
         if value.as_bytes().len() as u64 > maximum_bytes {
@@ -276,7 +297,8 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
     fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError> {
         let mut entries = self.decoded_records()?;
         entries.sort_by_key(|(id, _)| std::cmp::Reverse(*id));
-        let remove = entries.into_iter()
+        let remove = entries
+            .into_iter()
             .skip(usize::from(maximum_entries))
             .map(|(id, decoded)| (id, decoded.representation_count))
             .collect::<Vec<_>>();
@@ -284,7 +306,8 @@ impl ClipboardHistoryStore for StorageClipboardHistoryStore {
     }
 
     fn clear(&self) -> Result<(), ClipboardError> {
-        let entries = self.decoded_records()?
+        let entries = self
+            .decoded_records()?
             .into_iter()
             .map(|(id, decoded)| (id, decoded.representation_count))
             .collect::<Vec<_>>();
@@ -297,7 +320,8 @@ impl StorageClipboardHistoryStore {
         self.metadata_records()?
             .into_iter()
             .map(|record| {
-                let id = metadata_id(record.key.as_bytes()).ok_or(ClipboardError::TransportFailure)?;
+                let id =
+                    metadata_id(record.key.as_bytes()).ok_or(ClipboardError::TransportFailure)?;
                 Ok((id, self.decode_metadata(id, record.value.as_bytes())?))
             })
             .collect()
@@ -307,7 +331,8 @@ impl StorageClipboardHistoryStore {
         &self,
         predicate: impl Fn(&ClipboardHistoryEntry) -> bool,
     ) -> Result<u64, ClipboardError> {
-        let remove = self.decoded_records()?
+        let remove = self
+            .decoded_records()?
             .into_iter()
             .filter(|(_, decoded)| predicate(&decoded.entry))
             .map(|(id, decoded)| (id, decoded.representation_count))
@@ -319,7 +344,10 @@ impl StorageClipboardHistoryStore {
         if ids.is_empty() {
             return Ok(0);
         }
-        let _guard = self.mutation.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard = self
+            .mutation
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut transaction = self.archive.begin_write().map_err(map_storage_error)?;
         for (id, count) in &ids {
             self.delete_record_set(transaction.as_mut(), *id, *count)?;
@@ -378,20 +406,42 @@ fn decode_metadata(id: u64, bytes: &[u8]) -> Result<DecodedMetadata, ClipboardEr
     if version != RECORD_VERSION {
         return Err(ClipboardError::TransportFailure);
     }
-    let created_at_unix_millis = u64::from_be_bytes(take(bytes, &mut cursor, 8)?.try_into().map_err(|_| ClipboardError::TransportFailure)?);
-    let content_bytes = u64::from_be_bytes(take(bytes, &mut cursor, 8)?.try_into().map_err(|_| ClipboardError::TransportFailure)?);
+    let created_at_unix_millis = u64::from_be_bytes(
+        take(bytes, &mut cursor, 8)?
+            .try_into()
+            .map_err(|_| ClipboardError::TransportFailure)?,
+    );
+    let content_bytes = u64::from_be_bytes(
+        take(bytes, &mut cursor, 8)?
+            .try_into()
+            .map_err(|_| ClipboardError::TransportFailure)?,
+    );
     let count = usize::from(take(bytes, &mut cursor, 1)?[0]);
     if count == 0 || count > MAX_REPRESENTATIONS {
         return Err(ClipboardError::TransportFailure);
     }
-    let preview_len = usize::from(u16::from_be_bytes(take(bytes, &mut cursor, 2)?.try_into().map_err(|_| ClipboardError::TransportFailure)?));
+    let preview_len = usize::from(u16::from_be_bytes(
+        take(bytes, &mut cursor, 2)?
+            .try_into()
+            .map_err(|_| ClipboardError::TransportFailure)?,
+    ));
     let preview_bytes = take(bytes, &mut cursor, preview_len)?;
-    let text_preview = if preview_bytes.is_empty() { None } else {
-        Some(std::str::from_utf8(preview_bytes).map_err(|_| ClipboardError::TransportFailure)?.to_owned())
+    let text_preview = if preview_bytes.is_empty() {
+        None
+    } else {
+        Some(
+            std::str::from_utf8(preview_bytes)
+                .map_err(|_| ClipboardError::TransportFailure)?
+                .to_owned(),
+        )
     };
     let mut mime_types = Vec::with_capacity(count);
     for _ in 0..count {
-        let length = usize::from(u16::from_be_bytes(take(bytes, &mut cursor, 2)?.try_into().map_err(|_| ClipboardError::TransportFailure)?));
+        let length = usize::from(u16::from_be_bytes(
+            take(bytes, &mut cursor, 2)?
+                .try_into()
+                .map_err(|_| ClipboardError::TransportFailure)?,
+        ));
         let mime = std::str::from_utf8(take(bytes, &mut cursor, length)?)
             .map_err(|_| ClipboardError::InvalidMimeType)?;
         let mime = ClipboardMimeType::new(mime.to_owned())?;
@@ -415,9 +465,17 @@ fn decode_metadata(id: u64, bytes: &[u8]) -> Result<DecodedMetadata, ClipboardEr
     })
 }
 
-fn take<'a>(bytes: &'a [u8], cursor: &mut usize, length: usize) -> Result<&'a [u8], ClipboardError> {
-    let end = cursor.checked_add(length).ok_or(ClipboardError::TransportFailure)?;
-    let value = bytes.get(*cursor..end).ok_or(ClipboardError::TransportFailure)?;
+fn take<'a>(
+    bytes: &'a [u8],
+    cursor: &mut usize,
+    length: usize,
+) -> Result<&'a [u8], ClipboardError> {
+    let end = cursor
+        .checked_add(length)
+        .ok_or(ClipboardError::TransportFailure)?;
+    let value = bytes
+        .get(*cursor..end)
+        .ok_or(ClipboardError::TransportFailure)?;
     *cursor = end;
     Ok(value)
 }
@@ -425,11 +483,12 @@ fn take<'a>(bytes: &'a [u8], cursor: &mut usize, length: usize) -> Result<&'a [u
 fn map_storage_error(error: StorageError) -> ClipboardError {
     match error {
         StorageError::PermissionDenied => ClipboardError::PermissionDenied,
-        StorageError::BackendUnavailable | StorageError::ArchiveNotFound => ClipboardError::ProviderUnavailable,
+        StorageError::BackendUnavailable | StorageError::ArchiveNotFound => {
+            ClipboardError::ProviderUnavailable
+        }
         _ => ClipboardError::TransportFailure,
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -451,13 +510,19 @@ mod tests {
         assert_eq!(decoded.entry.mime_types, vec![mime]);
         assert_eq!(decoded.entry.text_preview.as_deref(), Some("preview"));
         assert_eq!(decoded.representation_count, 1);
-        assert!(!encoded.windows(b"private clipboard payload".len())
-            .any(|window| window == b"private clipboard payload"));
+        assert!(
+            !encoded
+                .windows(b"private clipboard payload".len())
+                .any(|window| window == b"private clipboard payload")
+        );
     }
 
     #[test]
     fn metadata_decoder_rejects_truncation_and_invalid_mime_types() {
-        assert!(matches!(decode_metadata(1, &[RECORD_VERSION]), Err(ClipboardError::TransportFailure)));
+        assert!(matches!(
+            decode_metadata(1, &[RECORD_VERSION]),
+            Err(ClipboardError::TransportFailure)
+        ));
         let mut encoded = vec![RECORD_VERSION];
         encoded.extend_from_slice(&1_u64.to_be_bytes());
         encoded.extend_from_slice(&1_u64.to_be_bytes());
@@ -465,6 +530,9 @@ mod tests {
         encoded.extend_from_slice(&0_u16.to_be_bytes());
         encoded.extend_from_slice(&1_u16.to_be_bytes());
         encoded.extend_from_slice(b" ");
-        assert!(matches!(decode_metadata(1, &encoded), Err(ClipboardError::InvalidMimeType)));
+        assert!(matches!(
+            decode_metadata(1, &encoded),
+            Err(ClipboardError::InvalidMimeType)
+        ));
     }
 }

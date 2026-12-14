@@ -209,6 +209,8 @@ mod tests {
     #[test]
     fn invalid_or_overlapping_reservations_are_rejected() {
         assert!(DockZoneGeometry::for_output(800.0, 0.0, 60.0, 400.0, 400.0, 0.0, 0.0).is_none());
-        assert!(DockZoneGeometry::for_output(800.0, 0.0, 60.0, 300.0, 200.0, 900.0, f32::NAN).is_none());
+        assert!(
+            DockZoneGeometry::for_output(800.0, 0.0, 60.0, 300.0, 200.0, 900.0, f32::NAN).is_none()
+        );
     }
 }

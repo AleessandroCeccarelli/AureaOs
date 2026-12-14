@@ -11,8 +11,8 @@
 use std::sync::Arc;
 
 use aurea_desktop_api::application::{
-    ApplicationCapability, AuthenticatedApplication, CapabilityRequest,
-    IdentityResolutionError, PermissionBroker, PermissionBrokerError, PermissionDecision,
+    ApplicationCapability, AuthenticatedApplication, CapabilityRequest, IdentityResolutionError,
+    PermissionBroker, PermissionBrokerError, PermissionDecision,
 };
 use zbus::message::Header;
 
@@ -45,19 +45,22 @@ impl AuthenticatedDbusPermissionGate {
         callers: LinuxSessionBusCallerResolver,
         permissions: Arc<dyn PermissionBroker>,
     ) -> Self {
-        Self { callers, permissions }
+        Self {
+            callers,
+            permissions,
+        }
     }
 
     fn authenticate(
         &self,
         header: &Header<'_>,
     ) -> Result<AuthenticatedApplication, DbusPermissionGateError> {
-        let sender = header
-            .sender()
-            .ok_or(DbusPermissionGateError::Identity(
-                IdentityResolutionError::InvalidBusSender,
-            ))?;
-        self.callers.resolve(&sender.to_string()).map_err(Into::into)
+        let sender = header.sender().ok_or(DbusPermissionGateError::Identity(
+            IdentityResolutionError::InvalidBusSender,
+        ))?;
+        self.callers
+            .resolve(&sender.to_string())
+            .map_err(Into::into)
     }
 
     /// Requests a capability through the authoritative broker after deriving
@@ -96,15 +99,13 @@ impl AuthenticatedDbusPermissionGate {
             Err(_) => Err(DbusPermissionGateError::BrokerUnavailable),
         }
     }
-
-
 }
 
 fn map_broker_error(error: PermissionBrokerError) -> DbusPermissionGateError {
     match error {
-        PermissionBrokerError::IdentityUnavailable => DbusPermissionGateError::Identity(
-            IdentityResolutionError::ApplicationNotInstalled,
-        ),
+        PermissionBrokerError::IdentityUnavailable => {
+            DbusPermissionGateError::Identity(IdentityResolutionError::ApplicationNotInstalled)
+        }
         PermissionBrokerError::PermissionDenied => DbusPermissionGateError::RequestDenied,
         PermissionBrokerError::InvalidRequest
         | PermissionBrokerError::PolicyUnavailable
@@ -112,7 +113,6 @@ fn map_broker_error(error: PermissionBrokerError) -> DbusPermissionGateError {
         | PermissionBrokerError::GrantNotFound => DbusPermissionGateError::BrokerUnavailable,
     }
 }
-
 
 #[cfg(test)]
 mod tests {

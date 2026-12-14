@@ -30,11 +30,36 @@ pub enum WindowElevation {
 impl WindowShadowStyle {
     pub const fn for_elevation(elevation: WindowElevation) -> Self {
         match elevation {
-            WindowElevation::Flat => Self { elevation, blur_radius: 0.0, offset_y: 0.0, opacity: 0.0 },
-            WindowElevation::Window => Self { elevation, blur_radius: 24.0, offset_y: 8.0, opacity: 0.18 },
-            WindowElevation::Floating => Self { elevation, blur_radius: 32.0, offset_y: 12.0, opacity: 0.22 },
-            WindowElevation::Dialog => Self { elevation, blur_radius: 36.0, offset_y: 14.0, opacity: 0.26 },
-            WindowElevation::Menu => Self { elevation, blur_radius: 20.0, offset_y: 6.0, opacity: 0.20 },
+            WindowElevation::Flat => Self {
+                elevation,
+                blur_radius: 0.0,
+                offset_y: 0.0,
+                opacity: 0.0,
+            },
+            WindowElevation::Window => Self {
+                elevation,
+                blur_radius: 24.0,
+                offset_y: 8.0,
+                opacity: 0.18,
+            },
+            WindowElevation::Floating => Self {
+                elevation,
+                blur_radius: 32.0,
+                offset_y: 12.0,
+                opacity: 0.22,
+            },
+            WindowElevation::Dialog => Self {
+                elevation,
+                blur_radius: 36.0,
+                offset_y: 14.0,
+                opacity: 0.26,
+            },
+            WindowElevation::Menu => Self {
+                elevation,
+                blur_radius: 20.0,
+                offset_y: 6.0,
+                opacity: 0.20,
+            },
         }
     }
 

@@ -57,7 +57,10 @@ fn repeated_connect_disconnect_and_reclassification_leave_no_runtime_debt() {
             _ => InputDeviceKind::Tablet,
         };
         assert!(manager.connect(descriptor(id.0, kind)));
-        assert_eq!(manager.devices().device(id).map(|device| device.kind), Some(kind));
+        assert_eq!(
+            manager.devices().device(id).map(|device| device.kind),
+            Some(kind)
+        );
         manager.update_button(id, 0x110, true);
         assert_eq!(manager.take_buttons_released_by_device(id), vec![0x110]);
         assert!(manager.disconnect(id));

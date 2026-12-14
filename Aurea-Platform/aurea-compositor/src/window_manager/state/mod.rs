@@ -7,7 +7,6 @@
 
 use super::*;
 
-mod visibility;
 mod maximize;
 mod stacking;
-
+mod visibility;

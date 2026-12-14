@@ -31,9 +31,11 @@ impl WindowManager {
         now: Instant,
         policy: WindowMotionPolicy,
     ) -> bool {
-        if !self.toplevels.iter().any(|window| {
-            window.surface.alive() && window.surface.wl_surface() == surface
-        }) {
+        if !self
+            .toplevels
+            .iter()
+            .any(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+        {
             return false;
         }
 
@@ -51,13 +53,9 @@ impl WindowManager {
             .iter_mut()
             .find(|(candidate, _)| candidate == surface)
         {
-            let Some(next) = transition.retarget(
-                kind,
-                destination,
-                destination_opacity,
-                now,
-                style,
-            ) else {
+            let Some(next) =
+                transition.retarget(kind, destination, destination_opacity, now, style)
+            else {
                 return false;
             };
             *transition = next;
@@ -65,13 +63,15 @@ impl WindowManager {
         }
 
         // New transitions start from the surface's current compositor geometry.
-        let Some(window) = self.toplevels.iter().find(|window| {
-            window.surface.alive() && window.surface.wl_surface() == surface
-        }) else {
+        let Some(window) = self
+            .toplevels
+            .iter()
+            .find(|window| window.surface.alive() && window.surface.wl_surface() == surface)
+        else {
             return false;
         };
-        let geometry = smithay::desktop::Window::new_wayland_window(window.surface.clone())
-            .geometry();
+        let geometry =
+            smithay::desktop::Window::new_wayland_window(window.surface.clone()).geometry();
         let origin = WindowMotionRect {
             x: window.location.x as f32,
             y: window.location.y as f32,
@@ -126,9 +126,9 @@ impl WindowManager {
     pub fn prune_window_transitions(&mut self) -> bool {
         let previous = self.transitions.len();
         self.transitions.retain(|(surface, _)| {
-            self.toplevels.iter().any(|window| {
-                window.surface.alive() && window.surface.wl_surface() == surface
-            })
+            self.toplevels
+                .iter()
+                .any(|window| window.surface.alive() && window.surface.wl_surface() == surface)
         });
         self.transitions.len() != previous
     }

@@ -16,9 +16,9 @@ use zeroize::Zeroize;
 use std::{
     collections::HashMap,
     sync::{
+        Arc, Mutex,
         atomic::{AtomicU64, Ordering},
         mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, TrySendError},
-        Arc, Mutex,
     },
     time::Duration,
 };
@@ -99,11 +99,19 @@ impl PairingDecision {
             }
             (PairingPromptKind::RequestPasskey, Self::ProvidePasskey(secret)) => {
                 matches!(secret.kind(), SecretInputKind::NumericCode { digits: 6 })
-                    && secret.numeric_value().is_some_and(|value| value <= MAX_PASSKEY)
+                    && secret
+                        .numeric_value()
+                        .is_some_and(|value| value <= MAX_PASSKEY)
             }
-            (PairingPromptKind::ConfirmPasskey { .. }, Self::Accept | Self::Reject | Self::Cancel)
+            (
+                PairingPromptKind::ConfirmPasskey { .. },
+                Self::Accept | Self::Reject | Self::Cancel,
+            )
             | (PairingPromptKind::AuthorizePairing, Self::Accept | Self::Reject | Self::Cancel)
-            | (PairingPromptKind::AuthorizeService { .. }, Self::Accept | Self::Reject | Self::Cancel) => true,
+            | (
+                PairingPromptKind::AuthorizeService { .. },
+                Self::Accept | Self::Reject | Self::Cancel,
+            ) => true,
             _ => false,
         }
     }
@@ -152,12 +160,19 @@ impl PairingAgentClient {
         let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         let (response_sender, response_receiver) = mpsc::sync_channel(1);
         {
-            let mut pending = self.inner.pending.lock().map_err(|_| PairingRequestError::Unavailable)?;
-            pending.insert(request_id, PendingPrompt {
-                device_path: device_path.clone(),
-                kind: kind.clone(),
-                response: response_sender,
-            });
+            let mut pending = self
+                .inner
+                .pending
+                .lock()
+                .map_err(|_| PairingRequestError::Unavailable)?;
+            pending.insert(
+                request_id,
+                PendingPrompt {
+                    device_path: device_path.clone(),
+                    kind: kind.clone(),
+                    response: response_sender,
+                },
+            );
         }
 
         let prompt = PairingPrompt {
@@ -190,7 +205,9 @@ impl PairingAgentClient {
     /// Cancels every currently pending Agent1 request. BlueZ Agent1's
     /// Cancel and Release callbacks do not identify a request or device.
     pub fn cancel_all_pending(&self) -> usize {
-        let Ok(mut pending) = self.inner.pending.lock() else { return 0; };
+        let Ok(mut pending) = self.inner.pending.lock() else {
+            return 0;
+        };
         let entries = std::mem::take(&mut *pending);
         let count = entries.len();
         for (_, entry) in entries {
@@ -213,19 +230,25 @@ impl PairingAgentClient {
             return Err(PairingRequestError::InvalidPrompt);
         }
         if let PairingPromptKind::DisplayPinCode { pin_code } = &kind {
-            if pin_code.is_empty() || pin_code.len() > MAX_PIN_BYTES || pin_code.as_bytes().contains(&0) {
+            if pin_code.is_empty()
+                || pin_code.len() > MAX_PIN_BYTES
+                || pin_code.as_bytes().contains(&0)
+            {
                 return Err(PairingRequestError::InvalidPrompt);
             }
         }
         let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
-        self.inner.prompts.try_send(PairingPrompt {
-            request_id,
-            device_path: device_path.into(),
-            kind,
-        }).map_err(|error| match error {
-            TrySendError::Full(_) => PairingRequestError::Busy,
-            TrySendError::Disconnected(_) => PairingRequestError::Unavailable,
-        })?;
+        self.inner
+            .prompts
+            .try_send(PairingPrompt {
+                request_id,
+                device_path: device_path.into(),
+                kind,
+            })
+            .map_err(|error| match error {
+                TrySendError::Full(_) => PairingRequestError::Busy,
+                TrySendError::Disconnected(_) => PairingRequestError::Unavailable,
+            })?;
         Ok(request_id)
     }
 }
@@ -253,7 +276,10 @@ impl PairingRequestBroker {
             decision_timeout: timeout,
         });
         (
-            Self { receiver, inner: Arc::clone(&inner) },
+            Self {
+                receiver,
+                inner: Arc::clone(&inner),
+            },
             PairingAgentClient { inner },
         )
     }
@@ -269,28 +295,42 @@ impl PairingRequestBroker {
         request_id: u64,
         decision: PairingDecision,
     ) -> Result<(), PairingRequestError> {
-        let mut pending = self.inner.pending.lock().map_err(|_| PairingRequestError::Unavailable)?;
-        let entry = pending.get(&request_id).ok_or(PairingRequestError::StaleRequest)?;
+        let mut pending = self
+            .inner
+            .pending
+            .lock()
+            .map_err(|_| PairingRequestError::Unavailable)?;
+        let entry = pending
+            .get(&request_id)
+            .ok_or(PairingRequestError::StaleRequest)?;
         if !decision.is_valid_for(&entry.kind) {
             return Err(PairingRequestError::InvalidDecision);
         }
         let response = entry.response.clone();
-        response.try_send(decision).map_err(|_| PairingRequestError::StaleRequest)?;
+        response
+            .try_send(decision)
+            .map_err(|_| PairingRequestError::StaleRequest)?;
         pending.remove(&request_id);
         Ok(())
     }
 
     /// Cancels a pending prompt when BlueZ reports Cancel or Release.
     pub fn cancel(&self, request_id: u64) -> bool {
-        let Ok(mut pending) = self.inner.pending.lock() else { return false; };
-        let Some(entry) = pending.remove(&request_id) else { return false; };
+        let Ok(mut pending) = self.inner.pending.lock() else {
+            return false;
+        };
+        let Some(entry) = pending.remove(&request_id) else {
+            return false;
+        };
         let _ = entry.response.try_send(PairingDecision::Cancel);
         true
     }
 
     /// Cancels every pending prompt belonging to a device.
     pub fn cancel_device(&self, device_path: &str) -> usize {
-        let Ok(mut pending) = self.inner.pending.lock() else { return 0; };
+        let Ok(mut pending) = self.inner.pending.lock() else {
+            return 0;
+        };
         let request_ids: Vec<u64> = pending
             .iter()
             .filter_map(|(id, entry)| (entry.device_path == device_path).then_some(*id))
@@ -307,14 +347,20 @@ impl PairingRequestBroker {
 
     /// Reports whether a request ID still owns a live Agent1 response channel.
     pub fn is_pending(&self, request_id: u64) -> bool {
-        self.inner.pending.lock()
+        self.inner
+            .pending
+            .lock()
             .map(|pending| pending.contains_key(&request_id))
             .unwrap_or(false)
     }
 
     /// Number of requests still awaiting a user decision.
     pub fn pending_count(&self) -> usize {
-        self.inner.pending.lock().map(|pending| pending.len()).unwrap_or(0)
+        self.inner
+            .pending
+            .lock()
+            .map(|pending| pending.len())
+            .unwrap_or(0)
     }
 }
 
@@ -330,7 +376,6 @@ pub enum PairingRequestError {
     InvalidPrompt,
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -342,12 +387,16 @@ mod tests {
         let wrong_kind = SecretInput::new(
             "1234".to_owned(),
             SecretInputKind::Password { max_bytes: 16 },
-        ).expect("valid generic password");
+        )
+        .expect("valid generic password");
 
-        assert!(PairingDecision::ProvidePinCode(pin)
-            .is_valid_for(&PairingPromptKind::RequestPinCode));
-        assert!(!PairingDecision::ProvidePinCode(wrong_kind)
-            .is_valid_for(&PairingPromptKind::RequestPinCode));
+        assert!(
+            PairingDecision::ProvidePinCode(pin).is_valid_for(&PairingPromptKind::RequestPinCode)
+        );
+        assert!(
+            !PairingDecision::ProvidePinCode(wrong_kind)
+                .is_valid_for(&PairingPromptKind::RequestPinCode)
+        );
     }
 
     #[test]
@@ -355,16 +404,20 @@ mod tests {
         let passkey = SecretInput::new(
             "000042".to_owned(),
             SecretInputKind::NumericCode { digits: 6 },
-        ).expect("valid passkey");
-        assert!(PairingDecision::ProvidePasskey(passkey)
-            .is_valid_for(&PairingPromptKind::RequestPasskey));
+        )
+        .expect("valid passkey");
+        assert!(
+            PairingDecision::ProvidePasskey(passkey)
+                .is_valid_for(&PairingPromptKind::RequestPasskey)
+        );
 
-        let short_code = SecretInput::new(
-            "42".to_owned(),
-            SecretInputKind::NumericCode { digits: 2 },
-        ).expect("valid two digit code");
-        assert!(!PairingDecision::ProvidePasskey(short_code)
-            .is_valid_for(&PairingPromptKind::RequestPasskey));
+        let short_code =
+            SecretInput::new("42".to_owned(), SecretInputKind::NumericCode { digits: 2 })
+                .expect("valid two digit code");
+        assert!(
+            !PairingDecision::ProvidePasskey(short_code)
+                .is_valid_for(&PairingPromptKind::RequestPasskey)
+        );
     }
 
     #[test]
@@ -390,7 +443,10 @@ mod tests {
         assert_eq!(broker.pending_count(), 4);
         assert_eq!(agent.cancel_all_pending(), 4);
         for worker in workers {
-            assert!(matches!(worker.join().expect("agent worker"), Ok(PairingDecision::Cancel)));
+            assert!(matches!(
+                worker.join().expect("agent worker"),
+                Ok(PairingDecision::Cancel)
+            ));
         }
         assert_eq!(broker.pending_count(), 0);
     }
@@ -422,15 +478,24 @@ mod tests {
             }
         }
         let surviving = surviving.expect("unrelated peer prompt remains queued");
-        broker.respond(surviving.request_id, PairingDecision::Accept).expect("accept second peer");
-        assert!(matches!(first_worker.join().expect("first worker"), Ok(PairingDecision::Cancel)));
-        assert!(matches!(second_worker.join().expect("second worker"), Ok(PairingDecision::Accept)));
+        broker
+            .respond(surviving.request_id, PairingDecision::Accept)
+            .expect("accept second peer");
+        assert!(matches!(
+            first_worker.join().expect("first worker"),
+            Ok(PairingDecision::Cancel)
+        ));
+        assert!(matches!(
+            second_worker.join().expect("second worker"),
+            Ok(PairingDecision::Accept)
+        ));
         assert_eq!(broker.pending_count(), 0);
     }
 
     #[test]
     fn expired_agent_request_cannot_be_answered_later() {
-        let (broker, agent) = PairingRequestBroker::with_decision_timeout(Duration::from_millis(20));
+        let (broker, agent) =
+            PairingRequestBroker::with_decision_timeout(Duration::from_millis(20));
         let worker = std::thread::spawn(move || {
             agent.request_decision("/org/bluez/hci0/dev_A", PairingPromptKind::AuthorizePairing)
         });
@@ -464,7 +529,9 @@ mod tests {
     fn credential_decisions_cannot_answer_non_credential_prompts() {
         let pin = SecretInput::new("1234".to_owned(), SecretInputKind::BluetoothPin)
             .expect("valid Bluetooth PIN");
-        assert!(!PairingDecision::ProvidePinCode(pin)
-            .is_valid_for(&PairingPromptKind::AuthorizePairing));
+        assert!(
+            !PairingDecision::ProvidePinCode(pin)
+                .is_valid_for(&PairingPromptKind::AuthorizePairing)
+        );
     }
 }

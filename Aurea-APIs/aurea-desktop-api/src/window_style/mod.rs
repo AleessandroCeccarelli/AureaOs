@@ -56,7 +56,10 @@ mod tests {
         let controller = WindowStyleController::default();
         let mut invalid = WindowStyleSnapshot::default();
         invalid.focus.corner_radius = f32::NAN;
-        assert_eq!(controller.publish(invalid), Err(WindowStyleError::InvalidStyle));
+        assert_eq!(
+            controller.publish(invalid),
+            Err(WindowStyleError::InvalidStyle)
+        );
     }
 
     #[test]

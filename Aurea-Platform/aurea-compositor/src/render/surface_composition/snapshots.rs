@@ -5,13 +5,12 @@
 
 //! Focused surface-composition operations.
 
-use std::collections::HashMap;
 use super::super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_snapshots};
+use std::collections::HashMap;
 
 use super::super::*;
 
 impl<'a> RenderScene<'a> {
-
     /// Returns full identities for every surface in every mapped surface tree.
     ///
     /// Unlike shm_snapshots, this includes surfaces that currently have no
@@ -32,7 +31,6 @@ impl<'a> RenderScene<'a> {
 
         surface_ids
     }
-
 
     /// Returns owned SHM snapshots for every mapped surface in tree render order.
     ///

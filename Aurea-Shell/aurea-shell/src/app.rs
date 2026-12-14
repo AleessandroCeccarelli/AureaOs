@@ -83,9 +83,8 @@ fn run_with_shutdown_handler(
     // Install an explicitly session-only store for the initial desktop session.
     // History remains disabled by default; enabling persistent history requires
     // a separately approved durable backend and must never fall back to RAM.
-    let clipboard_history_store = std::sync::Arc::new(
-        aurea_clipboard::VolatileClipboardHistoryStore::new(),
-    );
+    let clipboard_history_store =
+        std::sync::Arc::new(aurea_clipboard::VolatileClipboardHistoryStore::new());
     if let Err(error) = clipboard_service.configure_history(
         aurea_desktop_api::clipboard::ClipboardHistoryPolicy::default(),
         clipboard_history_store,
@@ -127,8 +126,7 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Bluetooth controls unavailable: {error}");
         }
     }
-    let (pairing_broker, pairing_agent_client) =
-        aurea_system_status::PairingRequestBroker::new();
+    let (pairing_broker, pairing_agent_client) = aurea_system_status::PairingRequestBroker::new();
     runtime.attach_bluetooth_pairing_broker(pairing_broker);
     let bluetooth_service_permissions =
         aurea_system_status::BluetoothServicePermissionController::default();

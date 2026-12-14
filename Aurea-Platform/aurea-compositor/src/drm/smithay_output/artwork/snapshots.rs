@@ -992,7 +992,9 @@ fn system_settings_snapshot(
     let elevated = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    for pixel in pixels.chunks_exact_mut(4) { pixel.copy_from_slice(&background); }
+    for pixel in pixels.chunks_exact_mut(4) {
+        pixel.copy_from_slice(&background);
+    }
 
     fill_rounded_panel_rect(&mut pixels, 12, 12, WIDTH - 12, HEIGHT - 12, 20, border);
     fill_rounded_panel_rect(&mut pixels, 14, 14, WIDTH - 14, HEIGHT - 14, 18, background);
@@ -1001,22 +1003,49 @@ fn system_settings_snapshot(
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 42, 58, 18.0, primary)?;
 
     let categories = [
-        SettingsText::General, SettingsText::Appearance, SettingsText::DisplayVideo,
-        SettingsText::Network, SettingsText::BluetoothDevices, SettingsText::Sound,
-        SettingsText::Power, SettingsText::Keyboard, SettingsText::Pointing,
-        SettingsText::WindowManagement, SettingsText::PrivacySecurity,
-        SettingsText::Accessibility, SettingsText::About,
+        SettingsText::General,
+        SettingsText::Appearance,
+        SettingsText::DisplayVideo,
+        SettingsText::Network,
+        SettingsText::BluetoothDevices,
+        SettingsText::Sound,
+        SettingsText::Power,
+        SettingsText::Keyboard,
+        SettingsText::Pointing,
+        SettingsText::WindowManagement,
+        SettingsText::PrivacySecurity,
+        SettingsText::Accessibility,
+        SettingsText::About,
     ];
     let (selected, title) = settings_section_presentation(section, locale);
     for (index, label) in categories.iter().enumerate() {
         let baseline = 112 + index * 36;
         if index == selected {
-            fill_rounded_panel_rect(&mut pixels, 30, baseline - 22, SIDEBAR - 20, baseline + 8, 8,
-                [accent[0], accent[1], accent[2], 72]);
+            fill_rounded_panel_rect(
+                &mut pixels,
+                30,
+                baseline - 22,
+                SIDEBAR - 20,
+                baseline + 8,
+                8,
+                [accent[0], accent[1], accent[2], 72],
+            );
             fill_rounded_panel_rect(&mut pixels, 30, baseline - 18, 34, baseline + 4, 3, accent);
         }
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, label.resolve(locale), 52, baseline, 10.0,
-            if index == selected { primary } else { secondary })?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            label.resolve(locale),
+            52,
+            baseline,
+            10.0,
+            if index == selected {
+                primary
+            } else {
+                secondary
+            },
+        )?;
     }
 
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
@@ -1024,79 +1053,358 @@ fn system_settings_snapshot(
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
         use aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind as Pairing;
         if let Some(adapter) = bluetooth.adapters.first() {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &adapter.name, 326, 112, 12.0, primary)?;
-            let paired_total = bluetooth.devices.iter().filter(|device| device.paired).count();
-            let connected_total = bluetooth.devices.iter().filter(|device| device.connected).count();
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &adapter.name,
+                326,
+                112,
+                12.0,
+                primary,
+            )?;
+            let paired_total = bluetooth
+                .devices
+                .iter()
+                .filter(|device| device.paired)
+                .count();
+            let connected_total = bluetooth
+                .devices
+                .iter()
+                .filter(|device| device.connected)
+                .count();
             let device_summary = format!("{paired_total} paired  ·  {connected_total} connected");
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &device_summary, 440, 112, 8.0, secondary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.powered { "On" } else { "Off" }, 340, 140, 9.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &device_summary,
+                440,
+                112,
+                8.0,
+                secondary,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if adapter.powered { "On" } else { "Off" },
+                340,
+                140,
+                9.0,
+                secondary,
+            )?;
             // Native AureaOS switches: semantic accent track when enabled,
             // neutral track when disabled, and a high-contrast thumb.
-            draw_bluetooth_toggle(&mut pixels, 864, 131, adapter.powered, accent, border, elevated);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Visibility", 326, 170, 10.0, primary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discoverable { "Visible to nearby devices" } else { "Hidden" }, 440, 170, 9.0, secondary)?;
-            draw_bluetooth_toggle(&mut pixels, 864, 161, adapter.discoverable, accent, border, elevated);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Find devices", 326, 204, 10.0, primary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if adapter.discovering { "Stop searching" } else { "Search for devices" }, 812, 204, 9.0, accent)?;
+            draw_bluetooth_toggle(
+                &mut pixels,
+                864,
+                131,
+                adapter.powered,
+                accent,
+                border,
+                elevated,
+            );
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Visibility",
+                326,
+                170,
+                10.0,
+                primary,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if adapter.discoverable {
+                    "Visible to nearby devices"
+                } else {
+                    "Hidden"
+                },
+                440,
+                170,
+                9.0,
+                secondary,
+            )?;
+            draw_bluetooth_toggle(
+                &mut pixels,
+                864,
+                161,
+                adapter.discoverable,
+                accent,
+                border,
+                elevated,
+            );
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Find devices",
+                326,
+                204,
+                10.0,
+                primary,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if adapter.discovering {
+                    "Stop searching"
+                } else {
+                    "Search for devices"
+                },
+                812,
+                204,
+                9.0,
+                accent,
+            )?;
         } else {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Bluetooth adapter unavailable", 326, 140, 10.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Bluetooth adapter unavailable",
+                326,
+                140,
+                10.0,
+                secondary,
+            )?;
         }
 
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Known and paired devices", 326, 232, 11.0, primary)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Select a profile to change access", 700, 232, 7.0, secondary)?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            "Known and paired devices",
+            326,
+            232,
+            11.0,
+            primary,
+        )?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            "Select a profile to change access",
+            700,
+            232,
+            7.0,
+            secondary,
+        )?;
         let mut y = 256usize;
-        let paired_devices = bluetooth.devices.iter().filter(|device| device.paired).take(2);
-        let nearby_devices = bluetooth.devices.iter().filter(|device| !device.paired).take(2);
+        let paired_devices = bluetooth
+            .devices
+            .iter()
+            .filter(|device| device.paired)
+            .take(2);
+        let nearby_devices = bluetooth
+            .devices
+            .iter()
+            .filter(|device| !device.paired)
+            .take(2);
         let mut paired_count = 0usize;
         for device in paired_devices {
             paired_count += 1;
-            let state = if device.connected { "Connected" } else { "Paired" };
-            let battery = device.battery_percentage.map(|percentage| {
-                let label = if locale.language_tag().starts_with("it") { "Batteria" } else { "Battery" };
-                format!("  ·  {label} {percentage}%")
-            }).unwrap_or_default();
+            let state = if device.connected {
+                "Connected"
+            } else {
+                "Paired"
+            };
+            let battery = device
+                .battery_percentage
+                .map(|percentage| {
+                    let label = if locale.language_tag().starts_with("it") {
+                        "Batteria"
+                    } else {
+                        "Battery"
+                    };
+                    format!("  ·  {label} {percentage}%")
+                })
+                .unwrap_or_default();
             let line = format!("{}  ·  {}{}", device.name, state, battery);
-            fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 24, 6, border);
-            fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 22, 5, elevated);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
+            fill_rounded_panel_rect(
+                &mut pixels,
+                326,
+                y.saturating_sub(13),
+                914,
+                y + 24,
+                6,
+                border,
+            );
+            fill_rounded_panel_rect(
+                &mut pixels,
+                328,
+                y.saturating_sub(11),
+                912,
+                y + 22,
+                5,
+                elevated,
+            );
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &line,
+                340,
+                y as i32,
+                9.0,
+                primary,
+            )?;
             for (index, uuid) in device.service_uuids.iter().take(3).enumerate() {
-                let access = device.service_access.iter()
+                let access = device
+                    .service_access
+                    .iter()
                     .find(|(service_uuid, _)| service_uuid.eq_ignore_ascii_case(uuid))
                     .map(|(_, access)| match access {
-                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask => "Ask",
-                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Allow => "Allow",
-                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Block => "Block",
+                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask => {
+                            "Ask"
+                        }
+                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Allow => {
+                            "Allow"
+                        }
+                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Block => {
+                            "Block"
+                        }
                     })
                     .unwrap_or("Ask");
                 let profile = format!("{} · {}", bluetooth_service_label(uuid), access);
                 let profile_x = 340 + index as i32 * 128;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &profile, profile_x, (y + 12) as i32, 7.0, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &profile,
+                    profile_x,
+                    (y + 12) as i32,
+                    7.0,
+                    secondary,
+                )?;
             }
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.connected { "Disconnect" } else { "Connect" }, 760, y as i32, 8.0, accent)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.trusted { "Untrust" } else { "Trust" }, 830, y as i32, 7.0, secondary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Forget", 878, y as i32, 7.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if device.connected {
+                    "Disconnect"
+                } else {
+                    "Connect"
+                },
+                760,
+                y as i32,
+                8.0,
+                accent,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if device.trusted { "Untrust" } else { "Trust" },
+                830,
+                y as i32,
+                7.0,
+                secondary,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Forget",
+                878,
+                y as i32,
+                7.0,
+                secondary,
+            )?;
             y += 34;
         }
         if paired_count == 0 {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No known paired devices", 340, y as i32, 8.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "No known paired devices",
+                340,
+                y as i32,
+                8.0,
+                secondary,
+            )?;
             y += 24;
         }
-        let nearby_total = bluetooth.devices.iter().filter(|device| !device.paired).count();
+        let nearby_total = bluetooth
+            .devices
+            .iter()
+            .filter(|device| !device.paired)
+            .count();
         let nearby_heading = format!("Nearby devices  ·  {nearby_total} found");
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &nearby_heading, 326, y as i32, 10.0, primary)?;
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            &nearby_heading,
+            326,
+            y as i32,
+            10.0,
+            primary,
+        )?;
         y += 22;
         let mut nearby_count = 0usize;
         for device in nearby_devices {
             nearby_count += 1;
             let line = format!("{}  ·  Available", device.name);
-            fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
-            fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Pair", 760, y as i32, 8.0, accent)?;
+            fill_rounded_panel_rect(
+                &mut pixels,
+                326,
+                y.saturating_sub(13),
+                914,
+                y + 8,
+                6,
+                border,
+            );
+            fill_rounded_panel_rect(
+                &mut pixels,
+                328,
+                y.saturating_sub(11),
+                912,
+                y + 6,
+                5,
+                elevated,
+            );
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &line,
+                340,
+                y as i32,
+                9.0,
+                primary,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Pair",
+                760,
+                y as i32,
+                8.0,
+                accent,
+            )?;
             y += 34;
         }
         if nearby_count == 0 {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Search for devices to pair a new accessory", 340, y as i32, 8.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Search for devices to pair a new accessory",
+                340,
+                y as i32,
+                8.0,
+                secondary,
+            )?;
         }
         if let Some((_, device_id, prompt)) = bluetooth.pending_pairings.first() {
             let prompt_title = match prompt {
@@ -1111,27 +1419,86 @@ fn system_settings_snapshot(
             fill_rounded_panel_rect(&mut pixels, 326, 448, 914, 522, 10, border);
             fill_rounded_panel_rect(&mut pixels, 328, 450, 912, 520, 9, elevated);
             if secret_input.is_none() {
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, prompt_title, 344, 476, 10.0, primary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    prompt_title,
+                    344,
+                    476,
+                    10.0,
+                    primary,
+                )?;
             }
             let detail = match prompt {
                 Pairing::AuthorizeService { uuid } => format!("Requested access: {uuid}"),
-                _ => device_id.rsplit('/').next().unwrap_or("Bluetooth device").to_owned(),
+                _ => device_id
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("Bluetooth device")
+                    .to_owned(),
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &detail, 344, 500, 8.0, secondary)?;
-            if let Pairing::ConfirmPasskey { passkey } | Pairing::DisplayPasskey { passkey, .. } = prompt {
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &format!("{passkey:06}"), 760, 500, 12.0, primary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &detail,
+                344,
+                500,
+                8.0,
+                secondary,
+            )?;
+            if let Pairing::ConfirmPasskey { passkey } | Pairing::DisplayPasskey { passkey, .. } =
+                prompt
+            {
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &format!("{passkey:06}"),
+                    760,
+                    500,
+                    12.0,
+                    primary,
+                )?;
             }
-            if matches!(prompt, Pairing::ConfirmPasskey { .. } | Pairing::AuthorizePairing | Pairing::AuthorizeService { .. }) {
+            if matches!(
+                prompt,
+                Pairing::ConfirmPasskey { .. }
+                    | Pairing::AuthorizePairing
+                    | Pairing::AuthorizeService { .. }
+            ) {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Accept", 720, 512, 8.0, accent)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Reject", 820, 512, 8.0, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "Reject",
+                    820,
+                    512,
+                    8.0,
+                    secondary,
+                )?;
             }
             if let Some(input) = secret_input {
                 let italian = locale.language_tag().starts_with("it");
                 let title = match (input.request.purpose, italian) {
-                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin, true) => "Inserisci il PIN Bluetooth",
-                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin, false) => "Enter Bluetooth PIN",
-                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey, true) => "Inserisci il codice a sei cifre",
-                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey, false) => "Enter six-digit passkey",
+                    (
+                        aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin,
+                        true,
+                    ) => "Inserisci il PIN Bluetooth",
+                    (
+                        aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin,
+                        false,
+                    ) => "Enter Bluetooth PIN",
+                    (
+                        aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey,
+                        true,
+                    ) => "Inserisci il codice a sei cifre",
+                    (
+                        aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey,
+                        false,
+                    ) => "Enter six-digit passkey",
                     (_, true) => "Inserisci la credenziale",
                     (_, false) => "Enter system credential",
                 };
@@ -1144,30 +1511,57 @@ fn system_settings_snapshot(
                     "•".repeat(input.entered_bytes.min(16))
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &masked, 572, 502, 9.0, primary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if italian { "Conferma" } else { "Submit" }, 720, 512, 8.0, accent)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if italian { "Annulla" } else { "Cancel" }, 820, 512, 8.0, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian { "Conferma" } else { "Submit" },
+                    720,
+                    512,
+                    8.0,
+                    accent,
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian { "Annulla" } else { "Cancel" },
+                    820,
+                    512,
+                    8.0,
+                    secondary,
+                )?;
             }
         }
     }
     if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
-    fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
-    fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
-    fill_rounded_panel_rect(&mut pixels, 354, 126, 660, 129, 2, border);
+        fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
+        fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
+        fill_rounded_panel_rect(&mut pixels, 354, 126, 660, 129, 2, border);
 
-    fill_rounded_panel_rect(&mut pixels, 324, 170, 916, 310, 12, border);
-    fill_rounded_panel_rect(&mut pixels, 326, 172, 914, 308, 11, elevated);
-    fill_rounded_panel_rect(&mut pixels, 354, 204, 430, 210, 2, accent);
-    fill_rounded_panel_rect(&mut pixels, 354, 232, 850, 236, 2, border);
-    fill_rounded_panel_rect(&mut pixels, 354, 254, 790, 258, 2, border);
-    fill_rounded_panel_rect(&mut pixels, 354, 276, 720, 280, 2, border);
-    for (left, right) in [(324, 510), (526, 712), (728, 916)] {
-        fill_rounded_panel_rect(&mut pixels, left, 342, right, 474, 10, border);
-        fill_rounded_panel_rect(&mut pixels, left + 2, 340, right - 2, 470, 9, elevated);
-        fill_rounded_panel_rect(&mut pixels, left + 22, 370, right - 24, 374, 2, border);
-        fill_rounded_panel_rect(&mut pixels, left + 22, 394, right - 42, 398, 2, border);
-        fill_rounded_panel_rect(&mut pixels, left + 22, 418, right - 60, 422, 2, border);
-    }
-    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 324, 536, 10.0, secondary)?;
+        fill_rounded_panel_rect(&mut pixels, 324, 170, 916, 310, 12, border);
+        fill_rounded_panel_rect(&mut pixels, 326, 172, 914, 308, 11, elevated);
+        fill_rounded_panel_rect(&mut pixels, 354, 204, 430, 210, 2, accent);
+        fill_rounded_panel_rect(&mut pixels, 354, 232, 850, 236, 2, border);
+        fill_rounded_panel_rect(&mut pixels, 354, 254, 790, 258, 2, border);
+        fill_rounded_panel_rect(&mut pixels, 354, 276, 720, 280, 2, border);
+        for (left, right) in [(324, 510), (526, 712), (728, 916)] {
+            fill_rounded_panel_rect(&mut pixels, left, 342, right, 474, 10, border);
+            fill_rounded_panel_rect(&mut pixels, left + 2, 340, right - 2, 470, 9, elevated);
+            fill_rounded_panel_rect(&mut pixels, left + 22, 370, right - 24, 374, 2, border);
+            fill_rounded_panel_rect(&mut pixels, left + 22, 394, right - 42, 398, 2, border);
+            fill_rounded_panel_rect(&mut pixels, left + 22, 418, right - 60, 422, 2, border);
+        }
+        draw_ui_text(
+            &mut pixels,
+            WIDTH,
+            HEIGHT,
+            "AureaOS",
+            324,
+            536,
+            10.0,
+            secondary,
+        )?;
     }
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS System Settings artwork is invalid: {error}"))
@@ -1259,16 +1653,7 @@ pub(super) fn overview_panel_snapshot(
             3,
             [accent[0], accent[1], accent[2], 72],
         );
-        draw_ui_text(
-            &mut pixels,
-            WIDTH,
-            HEIGHT,
-            title,
-            94,
-            34,
-            9.0,
-            primary_text,
-        )?;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 94, 34, 9.0, primary_text)?;
         fill_panel_rect(&mut pixels, 94, 40, 224, 42, subtle_border);
         for top in [56, 76, 96, 116] {
             fill_rounded_panel_rect(&mut pixels, 94, top, 224, top + 2, 1, subtle_border);
@@ -1845,11 +2230,16 @@ pub(super) fn overview_panel_snapshot(
                     "es" => "Historial del portapapeles",
                     _ => "Clipboard history",
                 },
-                24, 38, 11.0, primary_text,
+                24,
+                38,
+                11.0,
+                primary_text,
             )?;
             fill_panel_rect(&mut pixels, 24, 48, 232, 49, subtle_border);
             draw_ui_text(
-                &mut pixels, WIDTH, HEIGHT,
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
                 match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Elementi recenti",
                     "de" => "Zuletzt verwendet",
@@ -1857,7 +2247,10 @@ pub(super) fn overview_panel_snapshot(
                     "es" => "Elementos recientes",
                     _ => "Recent items",
                 },
-                24, 68, 7.0, secondary_text,
+                24,
+                68,
+                7.0,
+                secondary_text,
             )?;
             // Entry rows are supplied by the Shell-owned history snapshot in
             // the next integration layer; never fabricate copied content here.
@@ -1866,7 +2259,9 @@ pub(super) fn overview_panel_snapshot(
             fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 223, 37, 10.0, primary_text)?;
             draw_ui_text(
-                &mut pixels, WIDTH, HEIGHT,
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
                 match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Eliminare la cronologia?",
                     "de" => "Verlauf löschen?",
@@ -1874,10 +2269,15 @@ pub(super) fn overview_panel_snapshot(
                     "es" => "¿Borrar el historial?",
                     _ => "Clear clipboard history?",
                 },
-                24, 62, 10.0, primary_text,
+                24,
+                62,
+                10.0,
+                primary_text,
             )?;
             draw_ui_text(
-                &mut pixels, WIDTH, HEIGHT,
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
                 match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Questa azione non può essere annullata",
                     "de" => "Diese Aktion kann nicht rückgängig gemacht werden",
@@ -1885,26 +2285,45 @@ pub(super) fn overview_panel_snapshot(
                     "es" => "Esta acción no se puede deshacer",
                     _ => "This action cannot be undone",
                 },
-                24, 82, 6.0, secondary_text,
+                24,
+                82,
+                6.0,
+                secondary_text,
             )?;
             fill_rounded_panel_rect(&mut pixels, 24, 112, 124, 138, 5, accent);
             fill_rounded_panel_rect(&mut pixels, 132, 112, 232, 138, 5, elevated_surface);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
                 match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Elimina",
                     "de" => "Löschen",
                     "fr" => "Effacer",
                     "es" => "Borrar",
                     _ => "Clear",
-                }, 55, 129, 7.0, accent_text)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                },
+                55,
+                129,
+                7.0,
+                accent_text,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
                 match locale.language_tag().split('-').next().unwrap_or("en") {
                     "it" => "Annulla",
                     "de" => "Abbrechen",
                     "fr" => "Annuler",
                     "es" => "Cancelar",
                     _ => "Cancel",
-                }, 160, 129, 7.0, primary_text)?;
+                },
+                160,
+                129,
+                7.0,
+                primary_text,
+            )?;
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};

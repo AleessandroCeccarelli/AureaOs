@@ -209,8 +209,7 @@ impl DockPresentation {
             width: center_width,
             height: self.surface.height,
         };
-        (rect.x >= viewport.x && rect.x + rect.width <= viewport.x + viewport.width)
-            .then_some(rect)
+        (rect.x >= viewport.x && rect.x + rect.width <= viewport.x + viewport.width).then_some(rect)
     }
 
     /// Validates geometry and material values before they reach a renderer.
@@ -321,18 +320,27 @@ mod tests {
         assert_eq!(icon.width, 26.0);
         assert_eq!(icon.height, 26.0);
         assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 26.0) / 2.0);
-        assert!(dock.surface.contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0)));
+        assert!(
+            dock.surface
+                .contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0))
+        );
         assert!(dock.is_valid((1920.0, 1080.0)));
         assert_eq!(dock.clipboard_history_badge_rect(), None);
         dock.clipboard_history_count = 4;
         let badge = dock.clipboard_history_badge_rect().unwrap();
         let quick_controls = dock.system_control_hit_rect(super::DockSystemControl::Volume);
-        assert!(dock.surface.contains((badge.x + badge.width / 2.0, badge.y + badge.height / 2.0)));
+        assert!(
+            dock.surface
+                .contains((badge.x + badge.width / 2.0, badge.y + badge.height / 2.0))
+        );
         assert!(badge.x + badge.width <= quick_controls.x);
         assert!(badge.x < quick_controls.x);
         assert_eq!(quick_controls.x - (badge.x + badge.width), 6.0);
         let center_right = dock.surface.x + dock.surface.width - 282.0;
-        assert!(badge.x >= center_right, "badge must stay outside the running-app viewport");
+        assert!(
+            badge.x >= center_right,
+            "badge must stay outside the running-app viewport"
+        );
     }
 
     #[test]
@@ -341,7 +349,12 @@ mod tests {
         use crate::desktop_interaction::SettingsSection;
 
         let dock = presentation();
-        let controls = [Control::Volume, Control::Network, Control::Bluetooth, Control::Clock];
+        let controls = [
+            Control::Volume,
+            Control::Network,
+            Control::Bluetooth,
+            Control::Clock,
+        ];
         let expected = [
             SettingsSection::Sound,
             SettingsSection::Network,
@@ -988,5 +1001,4 @@ mod launcher_transition_tests {
             assert!(frame.visible || frame.progress == 0.0);
         }
     }
-
 }

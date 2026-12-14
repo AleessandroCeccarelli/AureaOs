@@ -15,8 +15,7 @@ use std::time::Duration;
 use aurea_desktop_api::clipboard::{
     ApplicationClipboard, ClipboardContentClassification, ClipboardError, ClipboardMimeType,
     ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
-    ClipboardWriteSource,
-    MAX_CLIPBOARD_CHUNK_BYTES,
+    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
 };
 use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 
@@ -27,11 +26,7 @@ pub const TERMINAL_CLIPBOARD_READ_TIMEOUT: Duration = Duration::from_secs(30);
 
 // Prefer modern MIME types, while advertising UTF8_STRING for clients that
 // still use the established Wayland/X11 text-selection atom.
-const TEXT_MIME_TYPES: [&str; 3] = [
-    "text/plain;charset=utf-8",
-    "text/plain",
-    "UTF8_STRING",
-];
+const TEXT_MIME_TYPES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 
 struct TextClipboardSource {
     text: Arc<[u8]>,
@@ -135,7 +130,10 @@ impl TerminalClipboard {
     /// the caller. The Shell permission UI must resolve consent; this bridge
     /// never silently grants clipboard access.
     pub fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
-        let offer = self.provider.current()?.ok_or(ClipboardError::ProviderUnavailable)?;
+        let offer = self
+            .provider
+            .current()?
+            .ok_or(ClipboardError::ProviderUnavailable)?;
         let mime_type = TEXT_MIME_TYPES
             .iter()
             .find_map(|candidate| {

@@ -5,8 +5,8 @@
 
 //! Keyboard-focus outline policy.
 
-use crate::appearance::SemanticColorRole;
 use super::metrics;
+use crate::appearance::SemanticColorRole;
 
 /// Shared focus treatment. Focus is a state, not a hover decoration.
 #[derive(Clone, Copy, Debug, PartialEq)]

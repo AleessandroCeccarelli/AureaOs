@@ -130,12 +130,18 @@ impl BluetoothSettingsController {
             device.service_uuids.truncate(16);
         }
         snapshot.pending_pairings.truncate(4);
-        *self.snapshot.write().unwrap_or_else(std::sync::PoisonError::into_inner) = snapshot;
+        *self
+            .snapshot
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = snapshot;
     }
 
     /// Returns an owned frame-safe copy.
     pub fn snapshot(&self) -> BluetoothSettingsPresentation {
-        self.snapshot.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.snapshot
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 }
 
@@ -508,22 +514,48 @@ pub enum BluetoothServiceAccess {
 /// User intent emitted by native Bluetooth Settings controls.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BluetoothSettingsAction {
-    SetAdapterPowered { adapter_id: String, powered: bool },
-    SetAdapterDiscoverable { adapter_id: String, discoverable: bool },
-    StartDiscovery { adapter_id: String },
-    StopDiscovery { adapter_id: String },
-    PairDevice { device_id: String },
-    ConnectDevice { device_id: String },
-    DisconnectDevice { device_id: String },
-    SetDeviceTrusted { device_id: String, trusted: bool },
+    SetAdapterPowered {
+        adapter_id: String,
+        powered: bool,
+    },
+    SetAdapterDiscoverable {
+        adapter_id: String,
+        discoverable: bool,
+    },
+    StartDiscovery {
+        adapter_id: String,
+    },
+    StopDiscovery {
+        adapter_id: String,
+    },
+    PairDevice {
+        device_id: String,
+    },
+    ConnectDevice {
+        device_id: String,
+    },
+    DisconnectDevice {
+        device_id: String,
+    },
+    SetDeviceTrusted {
+        device_id: String,
+        trusted: bool,
+    },
     SetServiceAccess {
         device_id: String,
         service_uuid: String,
         access: BluetoothServiceAccess,
     },
-    RemoveDevice { adapter_id: String, device_id: String },
-    AcceptPairing { request_id: u64 },
-    RejectPairing { request_id: u64 },
+    RemoveDevice {
+        adapter_id: String,
+        device_id: String,
+    },
+    AcceptPairing {
+        request_id: u64,
+    },
+    RejectPairing {
+        request_id: u64,
+    },
 }
 
 /// A desktop-level intent resolved from a physical input gesture.
@@ -542,7 +574,9 @@ pub enum DesktopInteraction {
     /// Opens the native System Settings surface.
     OpenSystemSettings,
     /// Opens the single System Settings surface at one service-owned section.
-    OpenSettingsSection { section: SettingsSection },
+    OpenSettingsSection {
+        section: SettingsSection,
+    },
     /// Executes one explicit action from the native Bluetooth Settings page.
     BluetoothSettingsAction(BluetoothSettingsAction),
     /// Applies a user-selected interface locale; keyboard layout is unaffected.
@@ -778,7 +812,7 @@ impl DesktopInteractionSender {
     pub fn active_locale_controller(&self) -> ActiveLocaleController {
         self.active_locale.clone()
     }
-    
+
     /// Mirrors the Shell's authoritative selected category into compositor frames.
     pub fn set_settings_section(&self, section: SettingsSection) {
         *self
@@ -1080,7 +1114,10 @@ impl DesktopInteractionReceiver {
 
     /// Publishes the Shell's authoritative transient panel to compositor frames.
     pub fn set_active_panel(&self, panel: Option<DesktopPanelKind>) {
-        *self.active_panel.write().unwrap_or_else(std::sync::PoisonError::into_inner) = panel;
+        *self
+            .active_panel
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = panel;
     }
 
     /// Receives the next interaction without blocking.
@@ -1150,19 +1187,23 @@ mod tests {
 
         let snapshot = BluetoothSettingsPresentation {
             available: true,
-            adapters: (0..6).map(|index| BluetoothAdapterPresentation {
-                id: format!("adapter-{index}"),
-                name: format!("Adapter {index}"),
-                powered: true,
-                discovering: false,
-            }).collect(),
-            devices: (0..20).map(|index| BluetoothDevicePresentation {
-                id: format!("device-{index}"),
-                name: format!("Device {index}"),
-                paired: false,
-                connected: false,
-                trusted: false,
-            }).collect(),
+            adapters: (0..6)
+                .map(|index| BluetoothAdapterPresentation {
+                    id: format!("adapter-{index}"),
+                    name: format!("Adapter {index}"),
+                    powered: true,
+                    discovering: false,
+                })
+                .collect(),
+            devices: (0..20)
+                .map(|index| BluetoothDevicePresentation {
+                    id: format!("device-{index}"),
+                    name: format!("Device {index}"),
+                    paired: false,
+                    connected: false,
+                    trusted: false,
+                })
+                .collect(),
             pending_pairings: Vec::new(),
         };
 
@@ -1179,7 +1220,10 @@ mod tests {
         assert_eq!(sender.active_panel(), None);
 
         receiver.set_active_panel(Some(DesktopPanelKind::SystemSettings));
-        assert_eq!(sender.active_panel(), Some(DesktopPanelKind::SystemSettings));
+        assert_eq!(
+            sender.active_panel(),
+            Some(DesktopPanelKind::SystemSettings)
+        );
 
         receiver.set_active_panel(None);
         assert_eq!(sender.active_panel(), None);
@@ -1188,10 +1232,15 @@ mod tests {
     #[test]
     fn settings_section_navigation_opens_the_single_settings_surface() {
         let (sender, receiver) = desktop_interaction_channel();
-        sender.open_settings_section(SettingsSection::Network).unwrap();
+        sender
+            .open_settings_section(SettingsSection::Network)
+            .unwrap();
 
         assert_eq!(sender.settings_section(), SettingsSection::Network);
-        assert_eq!(sender.active_panel(), Some(DesktopPanelKind::SystemSettings));
+        assert_eq!(
+            sender.active_panel(),
+            Some(DesktopPanelKind::SystemSettings)
+        );
         assert!(matches!(
             receiver.try_recv().unwrap(),
             DesktopInteraction::OpenSettingsSection {

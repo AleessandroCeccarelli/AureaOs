@@ -84,7 +84,8 @@ pub struct ShellRuntime {
     bluetooth_commands: Option<aurea_system_status::BluetoothCommandService>,
     completed_bluetooth_commands: VecDeque<aurea_system_status::BluetoothCommandResult>,
     bluetooth_pairing_broker: Option<aurea_system_status::PairingRequestBroker>,
-    bluetooth_service_permissions: Option<aurea_system_status::BluetoothServicePermissionController>,
+    bluetooth_service_permissions:
+        Option<aurea_system_status::BluetoothServicePermissionController>,
     bluetooth_pairing_agent: Option<aurea_system_status::BluetoothPairingAgentService>,
     dock_windows: Option<aurea_desktop_api::desktop::DockWindowsController>,
     dock_previews: Option<aurea_desktop_api::desktop::DockPreviewController>,
@@ -131,9 +132,8 @@ impl ShellRuntime {
     /// the already-received Shell model into the compositor presentation contract.
     pub fn publish_dock_system_status(&self) -> bool {
         use aurea_desktop_api::desktop::{
-            DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot,
-            DockEthernetSpeed, DockNetworkState, DockServiceKind, DockServiceSnapshot,
-            DockSystemStatusSnapshot,
+            DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
+            DockNetworkState, DockServiceKind, DockServiceSnapshot, DockSystemStatusSnapshot,
         };
 
         let Some(controller) = self.dock_system_status.as_ref() else {
@@ -144,8 +144,12 @@ impl ShellRuntime {
             crate::desktop::NetworkStatus::Unavailable => DockNetworkState::Unavailable,
             crate::desktop::NetworkStatus::Disconnected => DockNetworkState::Disconnected,
             crate::desktop::NetworkStatus::WirelessDisabled => DockNetworkState::WirelessDisabled,
-            crate::desktop::NetworkStatus::WirelessDisconnected => DockNetworkState::WirelessDisconnected,
-            crate::desktop::NetworkStatus::EthernetDisconnected => DockNetworkState::EthernetDisconnected,
+            crate::desktop::NetworkStatus::WirelessDisconnected => {
+                DockNetworkState::WirelessDisconnected
+            }
+            crate::desktop::NetworkStatus::EthernetDisconnected => {
+                DockNetworkState::EthernetDisconnected
+            }
             crate::desktop::NetworkStatus::Wireless { signal_percent } => {
                 DockNetworkState::Wireless { signal_percent }
             }
@@ -176,7 +180,9 @@ impl ShellRuntime {
                 kind: match service.kind {
                     crate::desktop::SystemServiceKind::Usb => DockServiceKind::Usb,
                     crate::desktop::SystemServiceKind::Printer => DockServiceKind::Printer,
-                    crate::desktop::SystemServiceKind::RemovableStorage => DockServiceKind::RemovableStorage,
+                    crate::desktop::SystemServiceKind::RemovableStorage => {
+                        DockServiceKind::RemovableStorage
+                    }
                     crate::desktop::SystemServiceKind::Other => DockServiceKind::Other,
                 },
             })

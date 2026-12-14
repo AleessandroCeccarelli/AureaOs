@@ -11,8 +11,8 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use serde::Deserializer;
+use serde::de::{DeserializeSeed, MapAccess, SeqAccess, Visitor};
 use std::fmt;
 
 use aurea_desktop_api::application::{ApplicationManifest, ManifestError};
@@ -80,11 +80,10 @@ pub fn parse_application_install_manifest(
     }
     std::str::from_utf8(bytes).map_err(|_| ApplicationInstallManifestError::InvalidUtf8)?;
 
-    validate_json_structure(bytes)
-        .map_err(|_| ApplicationInstallManifestError::InvalidJson)?;
+    validate_json_structure(bytes).map_err(|_| ApplicationInstallManifestError::InvalidJson)?;
 
-    let document: InstallManifestDocument = serde_json::from_slice(bytes)
-        .map_err(|_| ApplicationInstallManifestError::InvalidJson)?;
+    let document: InstallManifestDocument =
+        serde_json::from_slice(bytes).map_err(|_| ApplicationInstallManifestError::InvalidJson)?;
 
     if document.schema_version != 1 {
         return Err(ApplicationInstallManifestError::UnsupportedSchemaVersion);
@@ -106,13 +105,19 @@ pub fn parse_application_install_manifest(
         if !valid_executable_id(&entry.id) {
             return Err(ApplicationInstallManifestError::InvalidExecutableId);
         }
-        if executables.iter().any(|existing: &ApplicationExecutable| existing.id == entry.id) {
+        if executables
+            .iter()
+            .any(|existing: &ApplicationExecutable| existing.id == entry.id)
+        {
             return Err(ApplicationInstallManifestError::DuplicateExecutableId);
         }
         if !valid_package_relative_path(&entry.path) {
             return Err(ApplicationInstallManifestError::InvalidExecutablePath);
         }
-        executables.push(ApplicationExecutable { id: entry.id, path: entry.path });
+        executables.push(ApplicationExecutable {
+            id: entry.id,
+            path: entry.path,
+        });
     }
 
     Ok(ParsedApplicationInstallManifest {
@@ -126,9 +131,7 @@ fn valid_executable_id(value: &str) -> bool {
         && value.len() <= MAX_EXECUTABLE_ID_BYTES
         && (value.as_bytes()[0].is_ascii_lowercase() || value.as_bytes()[0].is_ascii_digit())
         && value.bytes().all(|byte| {
-            byte.is_ascii_lowercase()
-                || byte.is_ascii_digit()
-                || matches!(byte, b'.' | b'_' | b'-')
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'.' | b'_' | b'-')
         })
 }
 
@@ -144,9 +147,15 @@ fn valid_package_relative_path(value: &str) -> bool {
     }
     let path = Path::new(value);
     let mut components = path.components();
-    components.next().is_some_and(|component| matches!(component, std::path::Component::Normal(_)))
-        && path.components().all(|component| matches!(component, std::path::Component::Normal(_)))
-        && !value.split('/').any(|part| part.is_empty() || part == "." || part == "..")
+    components
+        .next()
+        .is_some_and(|component| matches!(component, std::path::Component::Normal(_)))
+        && path
+            .components()
+            .all(|component| matches!(component, std::path::Component::Normal(_)))
+        && !value
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
 }
 
 #[cfg(test)]
@@ -176,7 +185,7 @@ mod tests {
     fn rejects_unknown_top_level_fields() {
         let input = std::str::from_utf8(VALID).unwrap().replace(
             "\"schema_version\": 1,",
-            "\"schema_version\": 1, \"unexpected\": true,"
+            "\"schema_version\": 1, \"unexpected\": true,",
         );
         assert_eq!(
             parse_application_install_manifest(input.as_bytes()),
@@ -223,7 +232,7 @@ mod tests {
     fn rejects_duplicate_application_fields() {
         let input = std::str::from_utf8(VALID).unwrap().replace(
             "\"name\": \"Example\",",
-            "\"name\": \"Example\", \"name\": \"Impostor\","
+            "\"name\": \"Example\", \"name\": \"Impostor\",",
         );
         assert_eq!(
             parse_application_install_manifest(input.as_bytes()),
@@ -233,10 +242,9 @@ mod tests {
 
     #[test]
     fn rejects_unsupported_schema_version() {
-        let input = std::str::from_utf8(VALID).unwrap().replace(
-            "\"schema_version\": 1",
-            "\"schema_version\": 2"
-        );
+        let input = std::str::from_utf8(VALID)
+            .unwrap()
+            .replace("\"schema_version\": 1", "\"schema_version\": 2");
         assert_eq!(
             parse_application_install_manifest(input.as_bytes()),
             Err(ApplicationInstallManifestError::UnsupportedSchemaVersion)
@@ -245,7 +253,12 @@ mod tests {
 
     #[test]
     fn rejects_path_traversal_and_absolute_paths() {
-        for path in ["/usr/bin/example", "../bin/example", "usr/../bin/example", "usr//bin/example"] {
+        for path in [
+            "/usr/bin/example",
+            "../bin/example",
+            "usr/../bin/example",
+            "usr//bin/example",
+        ] {
             assert!(!valid_package_relative_path(path), "accepted {path}");
         }
     }

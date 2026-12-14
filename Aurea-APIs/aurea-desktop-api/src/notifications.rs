@@ -162,7 +162,6 @@ pub trait NotificationCenterProvider: NotificationProvider {
     fn clear_history(&self) -> Result<(), NotificationError>;
 }
 
-
 /// Stable category used by system notification policy and grouping.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum NotificationCategory {
@@ -237,7 +236,13 @@ impl NotificationPolicy {
         match self.do_not_disturb {
             DoNotDisturbMode::Off => NotificationDeliveryDecision::Present,
             DoNotDisturbMode::PriorityOnly => {
-                if matches!(category, NotificationCategory::Communication | NotificationCategory::Calendar | NotificationCategory::Security | NotificationCategory::System) {
+                if matches!(
+                    category,
+                    NotificationCategory::Communication
+                        | NotificationCategory::Calendar
+                        | NotificationCategory::Security
+                        | NotificationCategory::System
+                ) {
                     NotificationDeliveryDecision::Present
                 } else {
                     NotificationDeliveryDecision::CenterOnly

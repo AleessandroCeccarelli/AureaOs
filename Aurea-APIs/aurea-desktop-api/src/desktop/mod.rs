@@ -7,8 +7,8 @@
 
 mod context_menu;
 mod dock;
-mod dock_system_status;
 pub mod dock_previews;
+mod dock_system_status;
 pub mod dock_windows;
 mod item;
 mod layout;

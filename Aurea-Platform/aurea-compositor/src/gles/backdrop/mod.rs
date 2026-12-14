@@ -8,9 +8,9 @@
 mod capture;
 mod manager;
 pub mod material;
-mod target;
-pub mod shaders;
 pub mod programs;
+pub mod shaders;
+mod target;
 
 pub use manager::GlesBackdropManager;
 pub use material::{BackdropMaterial, BackdropMaterialKind};

@@ -9,7 +9,10 @@
 //! are not stable device identities and this store must not be persisted until
 //! AureaOS has a privacy-reviewed stable identity and storage design.
 
-use std::{collections::BTreeMap, sync::{Arc, RwLock}};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, RwLock},
+};
 
 /// User-selected decision for one service exposed by one paired peer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -41,7 +44,8 @@ impl BluetoothServicePermissionController {
             device_path: device_path.to_owned(),
             service_uuid: service_uuid.to_ascii_lowercase(),
         };
-        self.entries.read()
+        self.entries
+            .read()
             .map(|entries| entries.get(&key).copied().unwrap_or_default())
             .unwrap_or(BluetoothServicePermission::Ask)
     }

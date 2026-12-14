@@ -44,14 +44,23 @@ fn workspace_switch_and_snapshot_remain_consistent_under_repetition() {
 #[test]
 fn appearance_changes_do_not_overwrite_explicit_background_during_workspace_churn() {
     let mut manager = DesktopManager::default();
-    let custom = DesktopBackground::solid_color([0.12, 0.24, 0.36, 1.0])
-        .expect("valid custom background");
+    let custom =
+        DesktopBackground::solid_color([0.12, 0.24, 0.36, 1.0]).expect("valid custom background");
 
     manager.set_background(custom);
     for cycle in 0..10_000_usize {
-        manager.set_theme(if cycle % 2 == 0 { DesktopTheme::Dark } else { DesktopTheme::Light });
-        assert!(manager.switch_workspace(cycle % crate::window_manager::WindowManager::WORKSPACE_COUNT));
-        assert_eq!(manager.snapshot().surface().background_color(), [0.12, 0.24, 0.36, 1.0]);
+        manager.set_theme(if cycle % 2 == 0 {
+            DesktopTheme::Dark
+        } else {
+            DesktopTheme::Light
+        });
+        assert!(
+            manager.switch_workspace(cycle % crate::window_manager::WindowManager::WORKSPACE_COUNT)
+        );
+        assert_eq!(
+            manager.snapshot().surface().background_color(),
+            [0.12, 0.24, 0.36, 1.0]
+        );
     }
 
     manager.use_theme_background();

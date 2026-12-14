@@ -43,11 +43,11 @@ pub use system_status::{
     NetworkStatus, SystemService, SystemServiceGroups, SystemServiceKind, SystemStatus,
     WirelessSignalLevel,
 };
-pub use zones::{DockZoneGeometry, DockZoneRect};
 pub use window_previews::{
     WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout,
     WindowPreviewRect, WindowPreviewRequest, WindowPreviews,
 };
+pub use zones::{DockZoneGeometry, DockZoneRect};
 
 /// Compatibility name retained for the desktop state API.
 pub type DockState = DockManager;

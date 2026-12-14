@@ -203,7 +203,10 @@ mod tests {
             SettingsCategory::Accessibility,
             SettingsCategory::About,
         ] {
-            assert_eq!(SettingsCategory::from_api_section(category.api_section()), category);
+            assert_eq!(
+                SettingsCategory::from_api_section(category.api_section()),
+                category
+            );
         }
     }
 

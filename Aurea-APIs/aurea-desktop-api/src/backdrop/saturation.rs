@@ -12,7 +12,9 @@ pub struct BackdropSaturation {
 }
 
 impl Default for BackdropSaturation {
-    fn default() -> Self { Self { percent: 100.0 } }
+    fn default() -> Self {
+        Self { percent: 100.0 }
+    }
 }
 
 impl BackdropSaturation {

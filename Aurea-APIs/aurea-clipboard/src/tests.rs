@@ -490,7 +490,6 @@ fn replacing_and_clearing_offer_updates_the_single_authoritative_snapshot() {
     assert!(service.snapshot().offer.is_none());
 }
 
-
 struct RecordingHistoryStore {
     inserted: mpsc::Sender<NewHistoryEntry>,
     next_id: AtomicU64,
@@ -506,7 +505,9 @@ impl ClipboardHistoryStore for RecordingHistoryStore {
     }
 
     fn insert(&self, entry: NewHistoryEntry) -> Result<ClipboardHistoryEntryId, ClipboardError> {
-        self.inserted.send(entry).map_err(|_| ClipboardError::TransportFailure)?;
+        self.inserted
+            .send(entry)
+            .map_err(|_| ClipboardError::TransportFailure)?;
         Ok(ClipboardHistoryEntryId::from_service(
             self.next_id.fetch_add(1, Ordering::AcqRel),
         ))
@@ -560,13 +561,12 @@ fn history_worker_captures_only_from_a_stable_source_snapshot() {
         inserted,
         next_id: AtomicU64::new(1),
     });
-    service.configure_history(enabled_history_policy(), store).unwrap();
+    service
+        .configure_history(enabled_history_policy(), store)
+        .unwrap();
 
     service
-        .write(
-            offer(),
-            Arc::new(BytesSource(b"captured history".to_vec())),
-        )
+        .write(offer(), Arc::new(BytesSource(b"captured history".to_vec())))
         .unwrap();
 
     let entry = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
@@ -584,12 +584,15 @@ fn sensitive_clipboard_offers_never_enter_history() {
         inserted,
         next_id: AtomicU64::new(1),
     });
-    service.configure_history(enabled_history_policy(), store).unwrap();
+    service
+        .configure_history(enabled_history_policy(), store)
+        .unwrap();
 
     let sensitive_offer = ClipboardWriteOffer::new_classified(
         vec![ClipboardMimeType::new("text/plain;charset=utf-8").unwrap()],
         aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive,
-    ).unwrap();
+    )
+    .unwrap();
     service
         .write(
             sensitive_offer,
@@ -602,7 +605,6 @@ fn sensitive_clipboard_offers_never_enter_history() {
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
 }
-
 
 #[test]
 fn durable_history_preference_rejects_a_session_only_store() {
@@ -653,12 +655,12 @@ fn explicit_session_store_starts_with_an_empty_history() {
     );
 }
 
-
-fn classified_offer(mime: &str, classification: aurea_desktop_api::clipboard::ClipboardContentClassification) -> ClipboardWriteOffer {
-    ClipboardWriteOffer::new_classified(
-        vec![ClipboardMimeType::new(mime).unwrap()],
-        classification,
-    ).unwrap()
+fn classified_offer(
+    mime: &str,
+    classification: aurea_desktop_api::clipboard::ClipboardContentClassification,
+) -> ClipboardWriteOffer {
+    ClipboardWriteOffer::new_classified(vec![ClipboardMimeType::new(mime).unwrap()], classification)
+        .unwrap()
 }
 
 #[test]
@@ -667,14 +669,22 @@ fn image_and_gif_payloads_survive_live_copy_and_paste_byte_for_byte() {
     service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
 
     for (mime_name, payload) in [
-        ("image/png", b"\\x89PNG\\r\\n\\x1a\\nAureaOS-image".as_slice()),
+        (
+            "image/png",
+            b"\\x89PNG\\r\\n\\x1a\\nAureaOS-image".as_slice(),
+        ),
         ("image/gif", b"GIF89aAureaOS-animation".as_slice()),
     ] {
         let mime = ClipboardMimeType::new(mime_name).unwrap();
-        let id = service.write(
-            classified_offer(mime_name, aurea_desktop_api::clipboard::ClipboardContentClassification::General),
-            Arc::new(BytesSource(payload.to_vec())),
-        ).unwrap();
+        let id = service
+            .write(
+                classified_offer(
+                    mime_name,
+                    aurea_desktop_api::clipboard::ClipboardContentClassification::General,
+                ),
+                Arc::new(BytesSource(payload.to_vec())),
+            )
+            .unwrap();
 
         let stream = service.read(id, &mime).unwrap();
         let mut pasted = Vec::new();
@@ -698,35 +708,54 @@ fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
         inserted,
         next_id: AtomicU64::new(1),
     });
-    service.configure_history(enabled_history_policy(), store).unwrap();
+    service
+        .configure_history(enabled_history_policy(), store)
+        .unwrap();
 
     let png = b"\\x89PNG\\r\\n\\x1a\\nimage-payload".to_vec();
-    service.write(
-        classified_offer("image/png", aurea_desktop_api::clipboard::ClipboardContentClassification::General),
-        Arc::new(BytesSource(png.clone())),
-    ).unwrap();
+    service
+        .write(
+            classified_offer(
+                "image/png",
+                aurea_desktop_api::clipboard::ClipboardContentClassification::General,
+            ),
+            Arc::new(BytesSource(png.clone())),
+        )
+        .unwrap();
 
     let entry = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
     assert_eq!(entry.representations.len(), 1);
     assert_eq!(entry.representations[0].mime_type.as_str(), "image/png");
     assert_eq!(entry.representations[0].payload, png);
-    assert!(entry.text_preview.is_none(), "binary image data must not produce a text preview");
+    assert!(
+        entry.text_preview.is_none(),
+        "binary image data must not produce a text preview"
+    );
 
-    service.write(
-        classified_offer("image/gif", aurea_desktop_api::clipboard::ClipboardContentClassification::General),
-        Arc::new(BytesSource(b"GIF89a-sensitive-animation".to_vec())),
-    ).unwrap();
-    service.write(
-        classified_offer("image/png", aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive),
-        Arc::new(BytesSource(b"\\x89PNG\\r\\n\\x1a\\nsecret-image".to_vec())),
-    ).unwrap();
+    service
+        .write(
+            classified_offer(
+                "image/gif",
+                aurea_desktop_api::clipboard::ClipboardContentClassification::General,
+            ),
+            Arc::new(BytesSource(b"GIF89a-sensitive-animation".to_vec())),
+        )
+        .unwrap();
+    service
+        .write(
+            classified_offer(
+                "image/png",
+                aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive,
+            ),
+            Arc::new(BytesSource(b"\\x89PNG\\r\\n\\x1a\\nsecret-image".to_vec())),
+        )
+        .unwrap();
 
     assert!(matches!(
         receiver.recv_timeout(Duration::from_millis(200)),
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
 }
-
 
 struct PartialThenFailSource;
 
@@ -745,7 +774,9 @@ impl ClipboardWriteSource for PartialThenFailSource {
 fn incomplete_paste_is_reported_as_failure_not_success() {
     let service = ClipboardService::new();
     service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
-    let id = service.write(offer(), Arc::new(PartialThenFailSource)).unwrap();
+    let id = service
+        .write(offer(), Arc::new(PartialThenFailSource))
+        .unwrap();
     let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
     let stream = service.read(id, &mime).unwrap();
 
@@ -831,14 +862,13 @@ fn live_copy_and_paste_survive_history_storage_failure() {
         inserted,
         next_id: AtomicU64::new(1),
     });
-    service.configure_history(enabled_history_policy(), store).unwrap();
+    service
+        .configure_history(enabled_history_policy(), store)
+        .unwrap();
 
     let payload = b"live clipboard remains available";
     let offer_id = service
-        .write(
-            offer(),
-            Arc::new(BytesSource(payload.to_vec())),
-        )
+        .write(offer(), Arc::new(BytesSource(payload.to_vec())))
         .expect("history failure must not reject a successful live copy");
 
     let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
@@ -872,10 +902,12 @@ fn oversized_history_candidate_is_dropped_without_truncating_or_storing() {
     };
     service.configure_history(policy, store).unwrap();
 
-    service.write(
-        offer(),
-        Arc::new(BytesSource(b"payload-is-too-large".to_vec())),
-    ).unwrap();
+    service
+        .write(
+            offer(),
+            Arc::new(BytesSource(b"payload-is-too-large".to_vec())),
+        )
+        .unwrap();
 
     assert!(matches!(
         receiver.recv_timeout(Duration::from_millis(250)),
