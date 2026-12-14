@@ -9,6 +9,8 @@
 //! only on the bounded pairing broker and always fail closed on timeout,
 //! cancellation or an unavailable Settings consumer.
 
+use zeroize::Zeroize;
+
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -104,7 +106,7 @@ impl BluezAgent {
 
     fn request_pin_code(&self, device: OwnedObjectPath) -> Result<String, BluezAgentError> {
         match self.request(&device, PairingPromptKind::RequestPinCode)? {
-            PairingDecision::ProvidePinCode(pin) => Ok(pin.expose().to_owned()),
+            PairingDecision::ProvidePinCode(pin) => Ok(pin.into_inner()),
             PairingDecision::Reject | PairingDecision::Cancel => {
                 Err(BluezAgentError::Rejected("PIN entry was rejected".into()))
             }
@@ -121,7 +123,16 @@ impl BluezAgent {
 
     fn request_passkey(&self, device: OwnedObjectPath) -> Result<u32, BluezAgentError> {
         match self.request(&device, PairingPromptKind::RequestPasskey)? {
-            PairingDecision::ProvidePasskey(passkey) if passkey <= 999_999 => Ok(passkey),
+            PairingDecision::ProvidePasskey(passkey) => {
+                let value = passkey.numeric_value().ok_or_else(|| {
+                    BluezAgentError::Rejected("Invalid passkey response".into())
+                })?;
+                if value <= 999_999 {
+                    Ok(value)
+                } else {
+                    Err(BluezAgentError::Rejected("Invalid passkey response".into()))
+                }
+            },
             PairingDecision::Reject | PairingDecision::Cancel => {
                 Err(BluezAgentError::Rejected("Passkey entry was rejected".into()))
             }
