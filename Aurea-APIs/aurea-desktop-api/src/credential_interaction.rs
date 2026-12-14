@@ -94,7 +94,8 @@ impl SecretRequestPresentation {
 
 /// Owned secret returned by a trusted system input surface.
 ///
-/// It cannot be cloned, formatted, serialized or exposed outside this crate.
+/// It cannot be cloned, formatted or serialized. The only raw-value transfer is
+/// the explicit one-way `into_inner` operation at a trusted service boundary.
 /// Drop clears its backing allocation on a best-effort basis.
 pub struct SecretInput {
     value: String,
@@ -174,4 +175,61 @@ pub enum SecretRequestError {
     QueueFull,
     Expired,
     Cancelled,
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bluetooth_pin_is_printable_ascii_and_bounded() {
+        assert!(SecretInput::new("1234".to_owned(), SecretInputKind::BluetoothPin).is_some());
+        assert!(SecretInput::new("".to_owned(), SecretInputKind::BluetoothPin).is_none());
+        assert!(SecretInput::new("12345678901234567".to_owned(), SecretInputKind::BluetoothPin).is_none());
+        assert!(SecretInput::new("pin with space".to_owned(), SecretInputKind::BluetoothPin).is_none());
+        assert!(SecretInput::new("pïn".to_owned(), SecretInputKind::BluetoothPin).is_none());
+    }
+
+    #[test]
+    fn numeric_passkey_requires_exact_ascii_digits_and_preserves_leading_zeroes() {
+        let input = SecretInput::new(
+            "001234".to_owned(),
+            SecretInputKind::NumericCode { digits: 6 },
+        ).expect("six digit passkey");
+        assert_eq!(input.numeric_value(), Some(1234));
+        assert!(SecretInput::new(
+            "12345".to_owned(),
+            SecretInputKind::NumericCode { digits: 6 },
+        ).is_none());
+        assert!(SecretInput::new(
+            "12a456".to_owned(),
+            SecretInputKind::NumericCode { digits: 6 },
+        ).is_none());
+    }
+
+    #[test]
+    fn secret_debug_output_never_contains_the_value() {
+        let input = SecretInput::new(
+            "654321".to_owned(),
+            SecretInputKind::NumericCode { digits: 6 },
+        ).expect("valid passkey");
+        let debug = format!("{input:?}");
+        assert_eq!(debug, "SecretInput([REDACTED])");
+        assert!(!debug.contains("654321"));
+    }
+
+    #[test]
+    fn bluetooth_secret_request_metadata_is_validated() {
+        let request = SecretRequestPresentation {
+            id: SecretRequestId::new("bluetooth-pairing-1").expect("request id"),
+            purpose: SecretPurpose::BluetoothPasskey,
+            title: "Pair Bluetooth device".to_owned(),
+            message: Some("Enter the six-digit code shown by the device.".to_owned()),
+            service_label: "Bluetooth".to_owned(),
+            input_kind: SecretInputKind::NumericCode { digits: 6 },
+            allow_reveal: false,
+        };
+        assert!(request.validate());
+    }
 }
