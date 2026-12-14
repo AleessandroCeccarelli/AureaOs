@@ -149,6 +149,10 @@ pub enum DesktopPanelKind {
     SystemSettings,
     PowerConfirmation,
     EmojiPicker,
+    /// Dock-anchored clipboard history panel.
+    ClipboardHistory,
+    /// Explicit confirmation before clearing clipboard history.
+    ClipboardHistoryClearConfirmation,
 }
 
 /// Compatibility name for the shared text-services availability contract.
