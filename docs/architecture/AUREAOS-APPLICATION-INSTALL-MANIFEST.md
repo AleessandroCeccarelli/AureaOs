@@ -2,7 +2,7 @@
 
 # AureaOS Application Installation Manifest
 
-- Status: version 1 format specified; a bounded Rust parser and unit tests are implemented. Installer consumption and runtime RPM catalog integration remain pending.
+- Status: version 1 format specified; a bounded Rust parser with a strict JSON pre-scan and unit tests is implemented. Installer consumption and runtime RPM catalog integration remain pending.
 - Encoding: UTF-8 JSON.
 - Canonical location: package-owned `/usr/share/aureaos/applications/<application-id>/manifest.json`.
 - Maximum file size: 64 KiB.
@@ -92,7 +92,7 @@ The parser must have tests for valid fixtures, duplicate keys at nested levels, 
 
 ## 7. Security status
 
-The parser is implemented in `Aurea-Platform/aurea-security/src/linux/application_manifest.rs`. It enforces the 64 KiB input bound, UTF-8, schema version, typed application validation, unknown-field rejection, duplicate typed-field rejection, executable count/ID/path constraints and package-relative path normalization. Unit tests cover valid input, unknown fields, duplicate application fields, unsupported versions and unsafe paths. The parser does not yet implement installer writes, RPM database access, signature verification, provenance storage or process-to-package attribution. JSON duplicate object keys that collide only through unknown nested metadata are rejected by the strict typed schema where applicable; any future free-form metadata must use an explicit duplicate-key-rejecting parser. Until those components exist and are verified on Fedora 45, `LinuxInstalledUnixApplicationResolver` remains a fail-closed integration seam and must not authenticate RPM applications in production.
+The parser is implemented in `Aurea-Platform/aurea-security/src/linux/application_manifest.rs`. It enforces the 64 KiB input bound, UTF-8, schema version, typed application validation, unknown-field rejection, duplicate typed-field rejection, executable count/ID/path constraints and package-relative path normalization. Unit tests cover valid input, unknown fields, duplicate application fields, duplicate keys in nested objects, escaped-equivalent duplicate keys, excessive nesting, unsupported versions and unsafe paths. The parser now performs a complete JSON token-tree pass before typed deserialization. It rejects duplicate object keys at every depth (including keys with equivalent JSON escapes), rejects nesting beyond 16 containers, and requires the input to contain exactly one JSON value. Typed deserialization then rejects unknown fields and applies the shared application validator. The parser does not yet implement installer writes, RPM database access, signature verification, provenance storage or process-to-package attribution. Until those components exist and are verified on Fedora 45, `LinuxInstalledUnixApplicationResolver` remains a fail-closed integration seam and must not authenticate RPM applications in production.
 
 
 ## 8. RPM adapter implementation boundary
