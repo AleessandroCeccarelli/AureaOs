@@ -3,17 +3,20 @@
 // AureaOS — Clipboard Service
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Clipboard history engine boundaries.
-
-#![expect(
-    dead_code,
-    reason = "History policy and storage contracts are intentionally staged until the capture worker and durable backend are integrated."
-)]
+//! Clipboard history engine and backend-neutral storage integration.
 //!
-//! The live Wayland selection provider remains independent from retained
-//! history. Capture workers materialize eligible representations and hand
-//! complete entries to a storage adapter through the transactional contract.
-//! No concrete database backend is selected in this module.
+//! The live selection provider remains independent from retained history.
+//! Capture runs on a bounded worker queue and persistence is supplied through
+//! the public store adapter contract. No concrete database engine is selected.
 
+mod capture;
 mod policy;
 mod store;
+
+pub use capture::{
+    ClipboardHistoryEngine, HISTORY_CAPTURE_QUEUE_CAPACITY, MAX_HISTORY_QUERY_ENTRIES,
+    MAX_HISTORY_REPRESENTATIONS,
+};
+pub use store::{
+    ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation, NewHistoryEntry,
+};
