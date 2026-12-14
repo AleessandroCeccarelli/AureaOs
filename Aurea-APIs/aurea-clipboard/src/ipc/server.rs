@@ -77,7 +77,8 @@ pub struct ClipboardIpcServer {
     resolver: Arc<AuthenticatedUnixCallerResolver>,
     permissions: Arc<dyn PermissionBroker>,
     handler: Arc<dyn ClipboardIpcRequestHandler>,
-    active_connections: Arc<AtomicUsize>,\n    next_connection_id: AtomicU64,
+    active_connections: Arc<AtomicUsize>,
+    next_connection_id: AtomicU64,
 }
 
 impl ClipboardIpcServer {
@@ -127,7 +128,8 @@ impl ClipboardIpcServer {
             resolver,
             permissions,
             handler,
-            active_connections: Arc::new(AtomicUsize::new(0)),\n            next_connection_id: AtomicU64::new(1),
+            active_connections: Arc::new(AtomicUsize::new(0)),
+            next_connection_id: AtomicU64::new(1),
         })
     }
 
@@ -142,7 +144,13 @@ impl ClipboardIpcServer {
                         drop(stream);
                         continue;
                     }
-                    let connection_id = match self.next_connection_id.fetch_update(\n                        Ordering::AcqRel, Ordering::Acquire, |current| current.checked_add(1),\n                    ) {\n                        Ok(id) if id != 0 => id,\n                        _ => { drop(stream); self.active_connections.fetch_sub(1, Ordering::AcqRel); continue; }\n                    };\n                    let service = Arc::clone(&self.service);
+                    let connection_id = match self.next_connection_id.fetch_update(
+                        Ordering::AcqRel, Ordering::Acquire, |current| current.checked_add(1),
+                    ) {
+                        Ok(id) if id != 0 => id,
+                        _ => { drop(stream); self.active_connections.fetch_sub(1, Ordering::AcqRel); continue; }
+                    };
+                    let service = Arc::clone(&self.service);
                     let resolver = Arc::clone(&self.resolver);
                     let permissions = Arc::clone(&self.permissions);
                     let handler = Arc::clone(&self.handler);
@@ -206,7 +214,8 @@ fn serve_connection(
     stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
     stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
 
-    let _handler_guard = HandlerConnectionGuard { handler: Arc::clone(&handler), connection_id };\n    let peer = peer_credentials(&stream)?;
+    let _handler_guard = HandlerConnectionGuard { handler: Arc::clone(&handler), connection_id };
+    let peer = peer_credentials(&stream)?;
     let clipboard = AuthorizedApplicationClipboard::register_authenticated_unix_peer(
         service,
         resolver.as_ref(),
