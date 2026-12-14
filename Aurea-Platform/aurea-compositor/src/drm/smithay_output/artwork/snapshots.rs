@@ -945,6 +945,7 @@ fn settings_section_presentation(
 fn system_settings_snapshot(
     theme: DesktopTheme,
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 960;
@@ -986,6 +987,78 @@ fn system_settings_snapshot(
     }
 
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
+
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
+        use aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind as Pairing;
+        let status = if !bluetooth.available {
+            "Bluetooth service unavailable"
+        } else if bluetooth.adapters.iter().any(|adapter| adapter.powered) {
+            "Bluetooth is on"
+        } else {
+            "Bluetooth is off"
+        };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, status, 326, 112, 11.0, secondary)?;
+
+        let mut y = 154usize;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Adapters", 326, y as i32, 12.0, primary)?;
+        y += 18;
+        if bluetooth.adapters.is_empty() {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No Bluetooth adapter found", 340, y as i32, 9.0, secondary)?;
+            y += 22;
+        } else {
+            for adapter in bluetooth.adapters.iter().take(2) {
+                let state = if adapter.powered { "On" } else { "Off" };
+                let line = format!("{}  ·  {}", adapter.name, state);
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, secondary)?;
+                y += 18;
+            }
+        }
+
+        y += 8;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Devices", 326, y as i32, 12.0, primary)?;
+        y += 20;
+        if bluetooth.devices.is_empty() {
+            let empty = if bluetooth.available { "No devices discovered" } else { "Connect to Bluetooth to see devices" };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 340, y as i32, 9.0, secondary)?;
+        } else {
+            for device in bluetooth.devices.iter().take(6) {
+                let state = if device.connected {
+                    "Connected"
+                } else if device.paired {
+                    "Paired"
+                } else {
+                    "Available"
+                };
+                let line = format!("{}  ·  {}", device.name, state);
+                fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
+                fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
+                if device.trusted {
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Trusted", 820, y as i32, 7.0, secondary)?;
+                }
+                y += 34;
+            }
+        }
+
+        if let Some((_, device_id, prompt)) = bluetooth.pending_pairings.first() {
+            let prompt_title = match prompt {
+                Pairing::RequestPinCode => "Enter the device PIN",
+                Pairing::RequestPasskey => "Enter the passkey",
+                Pairing::ConfirmPasskey { .. } => "Confirm that the codes match",
+                Pairing::AuthorizePairing => "Allow this device to pair?",
+                Pairing::AuthorizeService { .. } => "Authorize this Bluetooth service?",
+                Pairing::DisplayPasskey { .. } => "Enter this passkey on the device",
+                Pairing::DisplayPinCode { .. } => "Enter this PIN on the device",
+            };
+            fill_rounded_panel_rect(&mut pixels, 326, 448, 914, 522, 10, border);
+            fill_rounded_panel_rect(&mut pixels, 328, 450, 912, 520, 9, elevated);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, prompt_title, 344, 476, 10.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, device_id.rsplit('/').next().unwrap_or("Bluetooth device"), 344, 500, 8.0, secondary)?;
+            if let Pairing::ConfirmPasskey { passkey } | Pairing::DisplayPasskey { passkey, .. } = prompt {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &format!("{passkey:06}"), 760, 500, 12.0, primary)?;
+            }
+        }
+    }
     fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
     fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
     fill_rounded_panel_rect(&mut pixels, 354, 126, 660, 129, 2, border);
@@ -1017,6 +1090,7 @@ pub(super) fn overview_panel_snapshot(
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
     settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     locale: Locale,
     emoji_query: &str,
     emoji_category: &str,
@@ -1027,7 +1101,7 @@ pub(super) fn overview_panel_snapshot(
     snap_layout_selected_index: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, locale);
     }
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
