@@ -47,6 +47,9 @@ pub struct BluetoothAdapterPresentation {
     pub id: String,
     pub name: String,
     pub powered: bool,
+    /// Whether nearby devices can currently discover this adapter.
+    pub discoverable: bool,
+    /// Whether this adapter is actively scanning for nearby devices.
     pub discovering: bool,
 }
 
