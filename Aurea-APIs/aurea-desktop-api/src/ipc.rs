@@ -115,7 +115,10 @@ impl IpcErrorCode {
 
 /// Validates a client-requested timeout against common IPC policy.
 pub const fn validate_call_timeout(timeout: Duration) -> Result<(), IpcErrorCode> {
-    if timeout.is_zero() || timeout.as_secs() > MAX_CALL_TIMEOUT.as_secs() {
+    if timeout.is_zero()
+        || timeout.as_secs() > MAX_CALL_TIMEOUT.as_secs()
+        || (timeout.as_secs() == MAX_CALL_TIMEOUT.as_secs() && timeout.subsec_nanos() != 0)
+    {
         return Err(IpcErrorCode::InvalidRequest);
     }
     Ok(())
@@ -148,6 +151,10 @@ mod tests {
     fn timeout_policy_rejects_zero_and_values_above_the_ceiling() {
         assert_eq!(validate_call_timeout(Duration::ZERO), Err(IpcErrorCode::InvalidRequest));
         assert_eq!(validate_call_timeout(Duration::from_secs(61)), Err(IpcErrorCode::InvalidRequest));
+        assert_eq!(
+            validate_call_timeout(Duration::from_millis(60_001)),
+            Err(IpcErrorCode::InvalidRequest)
+        );
         assert_eq!(validate_call_timeout(DEFAULT_CALL_TIMEOUT), Ok(()));
         assert_eq!(validate_call_timeout(MAX_CALL_TIMEOUT), Ok(()));
     }
