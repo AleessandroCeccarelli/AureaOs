@@ -291,6 +291,7 @@ impl ShellRuntime {
         let devices = inventory.devices.into_iter().map(|device| crate::desktop::BluetoothDeviceState {
             id: device.object_path, name: device.name, paired: device.paired,
             connected: device.connected, trusted: device.trusted,
+            service_uuids: device.service_uuids,
         }).collect();
 
         // Keep the Agent1 broker and the visible Settings model in sync. If a
