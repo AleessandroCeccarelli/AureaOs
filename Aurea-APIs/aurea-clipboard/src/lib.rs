@@ -22,7 +22,9 @@ mod history;
 mod state;
 mod transfer;
 
-pub use application::{AuthorizedApplicationClipboard, ClipboardApplicationAuthorizer};
+pub use application::{
+    AuthorizedApplicationClipboard, BrokerClipboardAuthorizer, ClipboardApplicationAuthorizer,
+};
 pub use history::{
     ClipboardHistoryEngine, ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation,
     NewHistoryEntry, StorageClipboardHistoryStore, HISTORY_CAPTURE_QUEUE_CAPACITY,
