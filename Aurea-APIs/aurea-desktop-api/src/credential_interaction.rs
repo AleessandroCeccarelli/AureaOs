@@ -96,7 +96,10 @@ impl SecretRequestPresentation {
 ///
 /// It cannot be cloned, formatted, serialized or exposed outside this crate.
 /// Drop clears its backing allocation on a best-effort basis.
-pub struct SecretInput(String);
+pub struct SecretInput {
+    value: String,
+    kind: SecretInputKind,
+}
 
 impl SecretInput {
     pub fn new(value: String, kind: SecretInputKind) -> Option<Self> {
@@ -113,19 +116,26 @@ impl SecretInput {
                     && value.bytes().all(|byte| byte.is_ascii_graphic())
             }
         };
-        if valid {\n            Some(Self(value))\n        } else {\n            let mut rejected = value;\n            rejected.zeroize();\n            None\n        }
+        if valid {
+            Some(Self { value, kind })
+        } else {\n            let mut rejected = value;\n            rejected.zeroize();\n            None\n        }
+    }
+
+    /// Returns the validated input class without exposing its contents.
+    pub fn kind(&self) -> SecretInputKind {
+        self.kind
     }
 
     /// Transfers the secret to the trusted service adapter at the final
     /// protocol boundary. Callers must not log or persist the returned value.
     pub fn into_inner(mut self) -> String {
-        std::mem::take(&mut self.0)
+        std::mem::take(&mut self.value)
     }
 }
 
 impl Drop for SecretInput {
     fn drop(&mut self) {
-        self.0.zeroize();
+        self.value.zeroize();
     }
 }
 
