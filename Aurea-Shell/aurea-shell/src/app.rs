@@ -115,9 +115,15 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Bluetooth controls unavailable: {error}");
         }
     }
-    let (pairing_broker, _pairing_agent_client) =
+    let (pairing_broker, pairing_agent_client) =
         aurea_system_status::PairingRequestBroker::new();
     runtime.attach_bluetooth_pairing_broker(pairing_broker);
+    match aurea_system_status::BluetoothPairingAgentService::start(pairing_agent_client) {
+        Ok(service) => runtime.attach_bluetooth_pairing_agent(service),
+        Err(error) => {
+            eprintln!("AureaOS: Bluetooth pairing agent unavailable: {error}");
+        }
+    }
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
         Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
