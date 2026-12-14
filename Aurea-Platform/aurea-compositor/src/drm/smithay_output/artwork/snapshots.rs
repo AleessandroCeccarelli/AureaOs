@@ -1206,6 +1206,8 @@ pub(super) fn overview_panel_snapshot(
         DesktopPanelKind::Overview
         | DesktopPanelKind::AppExpose
         | DesktopPanelKind::EmojiPicker
+        | DesktopPanelKind::ClipboardHistory
+        | DesktopPanelKind::ClipboardHistoryClearConfirmation
         | DesktopPanelKind::ContextMenu => MaterialRole::FloatingAcrylic,
     };
     let background = material_rgba(theme, material);
@@ -1826,6 +1828,77 @@ pub(super) fn overview_panel_snapshot(
                     )?;
                 }
             }
+        }
+        DesktopPanelKind::ClipboardHistory => {
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Cronologia appunti",
+                    "de" => "Zwischenablage",
+                    "fr" => "Historique du presse-papiers",
+                    "es" => "Historial del portapapeles",
+                    _ => "Clipboard history",
+                },
+                24, 38, 11.0, primary_text,
+            )?;
+            fill_panel_rect(&mut pixels, 24, 48, 232, 49, subtle_border);
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Elementi recenti",
+                    "de" => "Zuletzt verwendet",
+                    "fr" => "Éléments récents",
+                    "es" => "Elementos recientes",
+                    _ => "Recent items",
+                },
+                24, 68, 7.0, secondary_text,
+            )?;
+            // Entry rows are supplied by the Shell-owned history snapshot in
+            // the next integration layer; never fabricate copied content here.
+        }
+        DesktopPanelKind::ClipboardHistoryClearConfirmation => {
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Eliminare la cronologia?",
+                    "de" => "Verlauf löschen?",
+                    "fr" => "Effacer l’historique ?",
+                    "es" => "¿Borrar el historial?",
+                    _ => "Clear clipboard history?",
+                },
+                24, 62, 10.0, primary_text,
+            )?;
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Questa azione non può essere annullata",
+                    "de" => "Diese Aktion kann nicht rückgängig gemacht werden",
+                    "fr" => "Cette action est irréversible",
+                    "es" => "Esta acción no se puede deshacer",
+                    _ => "This action cannot be undone",
+                },
+                24, 82, 6.0, secondary_text,
+            )?;
+            fill_rounded_panel_rect(&mut pixels, 24, 112, 124, 138, 5, accent);
+            fill_rounded_panel_rect(&mut pixels, 132, 112, 232, 138, 5, elevated_surface);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Elimina",
+                    "de" => "Löschen",
+                    "fr" => "Effacer",
+                    "es" => "Borrar",
+                    _ => "Clear",
+                }, 55, 129, 7.0, accent_text)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Annulla",
+                    "de" => "Abbrechen",
+                    "fr" => "Annuler",
+                    "es" => "Cancelar",
+                    _ => "Cancel",
+                }, 160, 129, 7.0, primary_text)?;
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
