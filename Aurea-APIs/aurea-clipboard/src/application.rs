@@ -16,8 +16,8 @@ use aurea_desktop_api::{
     clipboard::{
         ApplicationClipboard, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
         ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer,
-        ClipboardOfferId, ClipboardProvider, ClipboardReadStream, ClipboardTransferEvent,
-        ClipboardTransferSender, ClipboardWriteOffer, ClipboardWriteSource,
+        ClipboardOfferId, ClipboardProvider, ClipboardReadStream, ClipboardWriteOffer,
+        ClipboardWriteSource,
         MAX_CLIPBOARD_CHUNK_BYTES, clipboard_read_stream,
     },
 };
