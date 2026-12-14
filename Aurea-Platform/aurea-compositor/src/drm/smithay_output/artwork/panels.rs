@@ -89,6 +89,9 @@ impl SmithayDrmOutput {
         } else {
             1
         };
+        let bluetooth_revision = format!("{:?}", scene.bluetooth_settings())
+            .bytes()
+            .fold(0_u64, |hash, byte| hash.wrapping_mul(33).wrapping_add(u64::from(byte)));
         let locale_revision = scene
             .locale()
             .language_tag()
