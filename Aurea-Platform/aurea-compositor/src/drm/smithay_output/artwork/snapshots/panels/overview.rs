@@ -12,6 +12,7 @@ pub(super) fn overview_panel_snapshot(
     power_confirmation: Option<
         aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
     >,
+    permission_consent: Option<&aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
     theme: DesktopTheme,
     window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     active_workspace: usize,
@@ -766,29 +767,52 @@ pub(super) fn overview_panel_snapshot(
             )?;
         }
         DesktopPanelKind::ApplicationPermissionConsent => {
-            // The consent-specific content is added only when the immutable
-            // request snapshot is threaded into this renderer. Never fabricate
-            // an application identity or display an approval control without it.
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Application permission",
-                24,
-                38,
-                11.0,
-                primary_text,
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                "Waiting for request details",
-                24,
-                58,
-                8.0,
-                secondary_text,
-            )?;
+            if let Some(request) = permission_consent {
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT,
+                    match locale.language_tag().split('-').next().unwrap_or("en") {
+                        "it" => "Richiesta di autorizzazione",
+                        "de" => "Berechtigungsanfrage",
+                        "fr" => "Demande d’autorisation",
+                        "es" => "Solicitud de permiso",
+                        _ => "Permission request",
+                    },
+                    24, 35, 10.0, primary_text,
+                )?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &request.application_id, 24, 52, 8.0, primary_text)?;
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT,
+                    &format!("{:?} · {:?}", request.capability, request.scope),
+                    24, 68, 7.0, secondary_text,
+                )?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &request.purpose, 24, 87, 7.0, secondary_text)?;
+                fill_rounded_panel_rect(&mut pixels, 24, 118, 124, 140, 7, accent);
+                fill_rounded_panel_rect(&mut pixels, 132, 118, 232, 140, 7, elevated_surface);
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT,
+                    match locale.language_tag().split('-').next().unwrap_or("en") {
+                        "it" => "Consenti",
+                        "de" => "Erlauben",
+                        "fr" => "Autoriser",
+                        "es" => "Permitir",
+                        _ => "Allow",
+                    },
+                    52, 132, 8.0, accent_text,
+                )?;
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT,
+                    match locale.language_tag().split('-').next().unwrap_or("en") {
+                        "it" => "Nega",
+                        "de" => "Ablehnen",
+                        "fr" => "Refuser",
+                        "es" => "Denegar",
+                        _ => "Deny",
+                    },
+                    168, 132, 8.0, primary_text,
+                )?;
+            } else {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Permission request unavailable", 24, 54, 8.0, secondary_text)?;
+            }
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
