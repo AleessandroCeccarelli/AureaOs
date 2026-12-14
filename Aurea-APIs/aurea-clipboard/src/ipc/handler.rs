@@ -331,8 +331,7 @@ mod tests {
     #[test]
     fn write_rejects_mime_types_not_declared_by_the_offer() {
         let handler = SystemClipboardIpcHandler::new();
-        let response = handler.begin_write(10, offer()).unwrap();
-        let transfer_id = u64::from_be_bytes(response.try_into().unwrap());
+        let transfer_id = begin(&handler, 10);
         assert_eq!(
             handler.write_chunk(
                 10,
