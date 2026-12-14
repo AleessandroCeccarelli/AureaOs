@@ -339,9 +339,10 @@ impl SelectionHandler for AureaCompositor {
     fn send_selection(
         &mut self,
         ty: SelectionTarget,
+        client_id: ClientId,
         mime_type: String,
         fd: OwnedFd,
-        seat: Seat<Self>,
+        _seat: Seat<Self>,
         offer_id: &Self::SelectionUserData,
     ) {
         if ty != SelectionTarget::Clipboard {
@@ -350,17 +351,9 @@ impl SelectionHandler for AureaCompositor {
         let Some(provider) = self.clipboard_provider() else {
             return;
         };
-        // Smithay's callback intentionally omits the receiving ClientId.
-        // Resolve it from the seat's current keyboard focus, then enforce the
-        // normal per-client read grant before opening the payload stream.
-        let Some(focused_surface) = seat
-            .get_keyboard()
-            .and_then(|keyboard| keyboard.current_focus())
-        else {
-            return;
-        };
-        let recipient_wayland_id = focused_surface.client().id();
-        let Some(recipient) = self.clipboard_client_id(recipient_wayland_id) else {
+        // Smithay supplies the identity of the client that issued this exact
+        // receive request. Never infer the recipient from mutable keyboard focus.
+        let Some(recipient) = self.clipboard_client_id(client_id) else {
             return;
         };
         let Ok(mime_type) = ClipboardMimeType::new(mime_type) else {
