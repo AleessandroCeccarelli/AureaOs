@@ -25,6 +25,7 @@ use std::{
 
 const MAX_PENDING_PROMPTS: usize = 16;
 const DEFAULT_DECISION_TIMEOUT: Duration = Duration::from_secs(90);
+const MAX_PIN_BYTES: usize = 16;
 const MAX_PASSKEY: u32 = 999_999;
 
 /// The kind of user interaction requested by BlueZ Agent1.
