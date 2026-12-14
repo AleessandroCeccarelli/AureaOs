@@ -7,7 +7,7 @@
 
 use smithay::utils::{Logical, Point};
 
-use super::surface_tree;
+use super::surface_tree::{self, SurfaceTreeSnapshot};
 
 /// Immutable bounds of the one toplevel that owns keyboard focus.
 #[derive(Clone, Copy, Debug)]
