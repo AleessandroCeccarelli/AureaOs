@@ -45,7 +45,9 @@ impl std::fmt::Display for ClipboardIpcClientError {
         match self {
             Self::Io(error) => write!(formatter, "Clipboard IPC transport error: {error}"),
             Self::Rejected => formatter.write_str("Clipboard IPC request was rejected"),
-            Self::PermissionRequired => formatter.write_str("Clipboard permission requires user consent"),
+            Self::PermissionRequired => {
+                formatter.write_str("Clipboard permission requires user consent")
+            }
             Self::Unavailable => formatter.write_str("Clipboard service is unavailable"),
             Self::InvalidResponse => {
                 formatter.write_str("Clipboard IPC returned an invalid response")
@@ -234,7 +236,9 @@ impl ClipboardIpcClient {
         let result = match response {
             Ok((RESPONSE_OK, payload)) => Ok(payload),
             Ok((RESPONSE_REJECTED, _)) => Err(ClipboardIpcClientError::Rejected),
-            Ok((RESPONSE_PERMISSION_REQUIRED, _)) => Err(ClipboardIpcClientError::PermissionRequired),
+            Ok((RESPONSE_PERMISSION_REQUIRED, _)) => {
+                Err(ClipboardIpcClientError::PermissionRequired)
+            }
             Ok((RESPONSE_FAILED, _)) => Err(ClipboardIpcClientError::Unavailable),
             Ok(_) => Err(ClipboardIpcClientError::InvalidResponse),
             Err(error) => Err(error),
@@ -276,7 +280,9 @@ impl ClipboardIpcClient {
                     }
                     RESPONSE_STREAM_FINISHED if chunk.is_empty() => return Ok(total),
                     RESPONSE_REJECTED => return Err(ClipboardIpcClientError::Rejected),
-                    RESPONSE_PERMISSION_REQUIRED => return Err(ClipboardIpcClientError::PermissionRequired),
+                    RESPONSE_PERMISSION_REQUIRED => {
+                        return Err(ClipboardIpcClientError::PermissionRequired);
+                    }
                     RESPONSE_FAILED => return Err(ClipboardIpcClientError::Unavailable),
                     _ => return Err(ClipboardIpcClientError::InvalidResponse),
                 }
@@ -317,8 +323,10 @@ impl ClipboardIpcClient {
             RESPONSE_STREAM_FINISHED if length == 0 => {}
             _ => return Err(ClipboardIpcClientError::InvalidResponse),
         }
-        if matches!(status, RESPONSE_REJECTED | RESPONSE_FAILED | RESPONSE_PERMISSION_REQUIRED)
-            && length != 0
+        if matches!(
+            status,
+            RESPONSE_REJECTED | RESPONSE_FAILED | RESPONSE_PERMISSION_REQUIRED
+        ) && length != 0
         {
             return Err(ClipboardIpcClientError::InvalidResponse);
         }
