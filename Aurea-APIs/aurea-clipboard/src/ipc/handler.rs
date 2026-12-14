@@ -68,11 +68,15 @@ impl SystemClipboardIpcHandler {
         if transfer_id == 0 {
             return Err(ClipboardIpcHandlerError::Unavailable);
         }
+        let representations = offer.mime_types().iter()
+            .cloned()
+            .map(|mime| (mime, Vec::new()))
+            .collect();
         writes.insert(
             (connection_id, transfer_id),
             PendingWrite {
                 offer,
-                representations: HashMap::new(),
+                representations,
                 total_bytes: 0,
             },
         );
@@ -131,9 +135,7 @@ impl SystemClipboardIpcHandler {
             .map_err(|_| ClipboardIpcHandlerError::Failed)?
             .remove(&(connection_id, transfer_id))
             .ok_or(ClipboardIpcHandlerError::Rejected)?;
-        if pending.representations.is_empty()
-            || pending.offer.mime_types().iter().any(|mime| !pending.representations.contains_key(mime))
-        {
+        if pending.offer.mime_types().iter().any(|mime| !pending.representations.contains_key(mime)) {
             return Err(ClipboardIpcHandlerError::Rejected);
         }
         let source = Arc::new(BufferedClipboardSource {
