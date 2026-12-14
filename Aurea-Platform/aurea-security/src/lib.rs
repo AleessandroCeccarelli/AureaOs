@@ -18,7 +18,7 @@ mod linux;
 mod shield;
 
 pub use aead::{KeyMaterialProvider, XChaCha20Poly1305Provider};
-pub use application_grants::StorageGrantRepository;
+pub use application_grants::{RandomPermissionGrantIdGenerator, StorageGrantRepository, SystemPermissionClock};
 pub use clamd::{
     ClamdClient, ClamdClientError, ClamdProtocolError, PermissionBrokerScanAuthorizer,
     ScanAuthorizer, ScanCoordinator, ScanCoordinatorConfig, ScanCoordinatorConfigError,
