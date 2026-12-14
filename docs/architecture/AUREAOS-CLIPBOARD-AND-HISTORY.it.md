@@ -35,6 +35,20 @@ Dichiarare una capability non significa ricevere automaticamente il permesso. Il
 
 L'API espone metadati limitati negli elenchi; i payload vengono letti tramite stream con limiti. Non espone percorsi di storage, handle del database, oggetti Wayland nativi o dettagli interni del servizio.
 
+## Interazione utente e comportamento uniforme
+
+Il Clipboard è un servizio di sistema condiviso: non appartiene al Terminale né a una singola applicazione. Ogni app nativa deve usare lo stesso contratto `ApplicationClipboard`; il Terminale è un client ordinario e non può introdurre un provider parallelo.
+
+Il comportamento previsto per i componenti di testo AureaOS è:
+1. selezione del testo con il tasto sinistro e trascinamento;
+2. clic destro sulla selezione per aprire il menu contestuale coerente di AureaOS, con Copia e Taglia quando applicabili;
+3. clic destro nel punto di destinazione per aprire il menu contestuale con Incolla quando esiste un'offerta compatibile;
+4. Incolla legge dal servizio centrale, rispettando permessi, MIME, limiti e cancellazione degli stream.
+
+La selezione resta responsabilità del componente che visualizza il testo; il trasferimento del contenuto è responsabilità del servizio Clipboard. Il Compositor fornisce il percorso Wayland standard per le applicazioni compatibili, ma non deve intercettare o reinterpretare arbitrariamente i gesti interni delle app di terze parti. Le app esterne mantengono i propri menu e comportamenti; AureaOS garantisce l'interoperabilità attraverso `wl_data_device` e i formati MIME/atom supportati.
+
+Il menu contestuale deve essere uniforme nelle app native, ma le azioni vengono abilitate in base al contesto: Copia/Taglia solo con una selezione valida e Incolla solo con un'offerta leggibile e compatibile. Nessun contenuto deve essere copiato o incollato simulando tasti o aggirando il servizio centrale.
+
 ## Cronologia e policy di persistenza
 
 La cronologia è attivabile tramite un'impostazione visibile all'utente. La policy controlla se la cronologia è attiva, se sopravvive alla sessione/al riavvio, il numero massimo di elementi, la dimensione massima di ogni elemento e il periodo di conservazione. La cronologia è disattivata per impostazione predefinita. Il motore richiede uno store solo-sessione quando la persistenza è disattivata e uno store durevole quando è attiva; rifiuta configurazioni incoerenti. Lo store volatile è un backend esplicito e limitato (500 elementi / 512 MiB), non un ripiego automatico in caso di guasto dello storage persistente. Il servizio applica sempre i limiti massimi della piattaforma.
