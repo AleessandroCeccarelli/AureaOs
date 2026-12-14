@@ -742,6 +742,30 @@ impl AureaCompositor {
                                 } else {
                                     aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::PairDevice { device_id: peer.id.clone() }
                                 })
+                            } else if let Some((peer, baseline)) = visible_device_rows.iter().find(|(peer, baseline)| {
+                                peer.paired && (*baseline + 8.0..=*baseline + 22.0).contains(&y)
+                                    && (340.0..=724.0).contains(&x)
+                            }) {
+                                let profile_index = ((x - 340.0) / 128.0).floor() as usize;
+                                peer.service_uuids.get(profile_index).map(|service_uuid| {
+                                    let current = peer.service_access.iter()
+                                        .find(|(uuid, _)| uuid.eq_ignore_ascii_case(service_uuid))
+                                        .map(|(_, access)| *access)
+                                        .unwrap_or_default();
+                                    let access = match current {
+                                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask =>
+                                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Allow,
+                                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Allow =>
+                                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Block,
+                                        aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Block =>
+                                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask,
+                                    };
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetServiceAccess {
+                                        device_id: peer.id.clone(),
+                                        service_uuid: service_uuid.clone(),
+                                        access,
+                                    }
+                                })
                             } else if let Some((peer, _)) = visible_device_rows.iter().find(|(peer, baseline)| {
                                 peer.paired && (*baseline - 13.0..=*baseline + 8.0).contains(&y) && (830.0..=870.0).contains(&x)
                             }) {
