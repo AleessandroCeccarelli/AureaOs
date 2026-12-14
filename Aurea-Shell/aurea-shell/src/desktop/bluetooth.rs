@@ -29,7 +29,7 @@ pub struct BluetoothDeviceState {
 }
 
 /// Safe, presentation-independent details for a pending pairing confirmation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum BluetoothPairingPromptKind {
     RequestPinCode,
     RequestPasskey,
@@ -38,6 +38,23 @@ pub enum BluetoothPairingPromptKind {
     AuthorizeService { uuid: String },
     DisplayPasskey { passkey: u32, entered: u16 },
     DisplayPinCode { pin_code: String },
+}
+
+impl std::fmt::Debug for BluetoothPairingPromptKind {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::RequestPinCode => formatter.write_str("RequestPinCode"),
+            Self::RequestPasskey => formatter.write_str("RequestPasskey"),
+            Self::ConfirmPasskey { .. } => formatter.write_str("ConfirmPasskey([REDACTED])"),
+            Self::AuthorizePairing => formatter.write_str("AuthorizePairing"),
+            Self::AuthorizeService { uuid } => formatter
+                .debug_struct("AuthorizeService")
+                .field("uuid", uuid)
+                .finish(),
+            Self::DisplayPasskey { .. } => formatter.write_str("DisplayPasskey([REDACTED])"),
+            Self::DisplayPinCode { .. } => formatter.write_str("DisplayPinCode([REDACTED])"),
+        }
+    }
 }
 
 /// A pending Agent1 request surfaced to the unified System Settings page.
