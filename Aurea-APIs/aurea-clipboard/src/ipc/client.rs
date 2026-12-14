@@ -26,6 +26,7 @@ use super::{CLIPBOARD_MAX_FRAME_BYTES, ClipboardIpcRequest, ClipboardOperation, 
 const RESPONSE_OK: u8 = 0;
 const RESPONSE_REJECTED: u8 = 1;
 const RESPONSE_FAILED: u8 = 2;
+const RESPONSE_PERMISSION_REQUIRED: u8 = 5;
 const RESPONSE_STREAM_CHUNK: u8 = 3;
 const RESPONSE_STREAM_FINISHED: u8 = 4;
 
@@ -33,6 +34,7 @@ const RESPONSE_STREAM_FINISHED: u8 = 4;
 pub enum ClipboardIpcClientError {
     Io(io::Error),
     Rejected,
+    PermissionRequired,
     Unavailable,
     InvalidResponse,
     TransferTooLarge,
@@ -43,6 +45,7 @@ impl std::fmt::Display for ClipboardIpcClientError {
         match self {
             Self::Io(error) => write!(formatter, "Clipboard IPC transport error: {error}"),
             Self::Rejected => formatter.write_str("Clipboard IPC request was rejected"),
+            Self::PermissionRequired => formatter.write_str("Clipboard permission requires user consent"),
             Self::Unavailable => formatter.write_str("Clipboard service is unavailable"),
             Self::InvalidResponse => {
                 formatter.write_str("Clipboard IPC returned an invalid response")
@@ -231,6 +234,7 @@ impl ClipboardIpcClient {
         let result = match response {
             Ok((RESPONSE_OK, payload)) => Ok(payload),
             Ok((RESPONSE_REJECTED, _)) => Err(ClipboardIpcClientError::Rejected),
+            Ok((RESPONSE_PERMISSION_REQUIRED, _)) => Err(ClipboardIpcClientError::PermissionRequired),
             Ok((RESPONSE_FAILED, _)) => Err(ClipboardIpcClientError::Unavailable),
             Ok(_) => Err(ClipboardIpcClientError::InvalidResponse),
             Err(error) => Err(error),
@@ -272,6 +276,7 @@ impl ClipboardIpcClient {
                     }
                     RESPONSE_STREAM_FINISHED if chunk.is_empty() => return Ok(total),
                     RESPONSE_REJECTED => return Err(ClipboardIpcClientError::Rejected),
+                    RESPONSE_PERMISSION_REQUIRED => return Err(ClipboardIpcClientError::PermissionRequired),
                     RESPONSE_FAILED => return Err(ClipboardIpcClientError::Unavailable),
                     _ => return Err(ClipboardIpcClientError::InvalidResponse),
                 }
@@ -306,13 +311,15 @@ impl ClipboardIpcClient {
             return Err(ClipboardIpcClientError::InvalidResponse);
         }
         match status {
-            RESPONSE_OK | RESPONSE_REJECTED | RESPONSE_FAILED
+            RESPONSE_OK | RESPONSE_REJECTED | RESPONSE_FAILED | RESPONSE_PERMISSION_REQUIRED
                 if length <= CLIPBOARD_MAX_FRAME_BYTES => {}
             RESPONSE_STREAM_CHUNK if length > 0 && length <= MAX_CLIPBOARD_CHUNK_BYTES => {}
             RESPONSE_STREAM_FINISHED if length == 0 => {}
             _ => return Err(ClipboardIpcClientError::InvalidResponse),
         }
-        if matches!(status, RESPONSE_REJECTED | RESPONSE_FAILED) && length != 0 {
+        if matches!(status, RESPONSE_REJECTED | RESPONSE_FAILED | RESPONSE_PERMISSION_REQUIRED)
+            && length != 0
+        {
             return Err(ClipboardIpcClientError::InvalidResponse);
         }
         let mut payload = vec![0_u8; length];

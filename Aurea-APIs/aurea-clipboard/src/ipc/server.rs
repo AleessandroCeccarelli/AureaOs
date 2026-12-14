@@ -50,6 +50,7 @@ const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
 const RESPONSE_OK: u8 = 0;
 const RESPONSE_REJECTED: u8 = 1;
 const RESPONSE_FAILED: u8 = 2;
+const RESPONSE_PERMISSION_REQUIRED: u8 = 5;
 
 /// Authenticated operation dispatcher. Implementations receive only the
 /// capability-checked facade; they never receive raw provider state.
@@ -73,6 +74,7 @@ pub enum ClipboardIpcResponse {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClipboardIpcHandlerError {
     Rejected,
+    PermissionRequired,
     Unavailable,
     Failed,
 }
@@ -303,6 +305,9 @@ fn serve_connection(
             }
             Err(ClipboardIpcHandlerError::Rejected) => {
                 write_response(&mut stream, RESPONSE_REJECTED, &[])?;
+            }
+            Err(ClipboardIpcHandlerError::PermissionRequired) => {
+                write_response(&mut stream, RESPONSE_PERMISSION_REQUIRED, &[])?;
             }
             Err(ClipboardIpcHandlerError::Unavailable) => {
                 write_response(&mut stream, RESPONSE_FAILED, &[])?;

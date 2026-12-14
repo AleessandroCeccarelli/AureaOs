@@ -14,7 +14,6 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
     thread,
-    time::Duration,
 };
 
 use aurea_desktop_api::clipboard::{
@@ -218,6 +217,7 @@ impl ApplicationClipboard for UnixClipboardApplication {
 fn map_client_error(error: ClipboardIpcClientError) -> ClipboardError {
     match error {
         ClipboardIpcClientError::Rejected => ClipboardError::PermissionDenied,
+        ClipboardIpcClientError::PermissionRequired => ClipboardError::PermissionRequired,
         ClipboardIpcClientError::Unavailable => ClipboardError::ProviderUnavailable,
         ClipboardIpcClientError::TransferTooLarge => ClipboardError::TransferTooLarge,
         ClipboardIpcClientError::InvalidResponse => ClipboardError::TransportFailure,

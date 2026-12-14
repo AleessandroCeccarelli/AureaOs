@@ -174,7 +174,7 @@ impl ShellRuntime {
                     == Some(DesktopPanel::ClipboardHistoryClearConfirmation)
                 {
                     if let Err(error) = self.clear_clipboard_history() {
-                        eprintln!("AureaOS: clipboard history could not be cleared: {error}");
+                        eprintln!("AureaOS: clipboard history could not be cleared: {error:?}");
                     } else {
                         self.desktop.panels.close();
                         self.last_clipboard_history_badge_refresh = None;

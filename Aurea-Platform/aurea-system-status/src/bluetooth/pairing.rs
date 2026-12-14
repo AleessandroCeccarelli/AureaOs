@@ -289,6 +289,19 @@ impl PairingRequestBroker {
         self.receiver.try_recv()
     }
 
+    /// Cancels every pending Agent1 prompt when the BlueZ service becomes unavailable.
+    pub fn cancel_all_pending(&self) -> usize {
+        let Ok(mut pending) = self.inner.pending.lock() else {
+            return 0;
+        };
+        let entries = std::mem::take(&mut *pending);
+        let count = entries.len();
+        for (_, entry) in entries {
+            let _ = entry.response.try_send(PairingDecision::Cancel);
+        }
+        count
+    }
+
     /// Returns an explicit user decision to the waiting Agent1 callback.
     pub fn respond(
         &self,

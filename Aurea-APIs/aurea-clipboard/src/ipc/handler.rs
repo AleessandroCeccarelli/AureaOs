@@ -326,8 +326,8 @@ fn put_string(output: &mut Vec<u8>, value: &str) -> Result<(), ClipboardIpcHandl
 
 fn map_clipboard_error(error: ClipboardError) -> ClipboardIpcHandlerError {
     match error {
+        ClipboardError::PermissionRequired => ClipboardIpcHandlerError::PermissionRequired,
         ClipboardError::PermissionDenied
-        | ClipboardError::PermissionRequired
         | ClipboardError::InvalidMimeType
         | ClipboardError::InvalidOffer
         | ClipboardError::DuplicateMimeType

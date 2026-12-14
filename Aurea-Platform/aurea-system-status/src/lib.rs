@@ -17,7 +17,7 @@ pub use bluetooth::{
     BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult,
     BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory,
     BluetoothInventoryMonitor, BluetoothPairingAgentService, BluetoothServiceMonitor,
-    BluetoothServiceStatus, PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind,
+    BluetoothServicePermission, BluetoothServicePermissionController, BluetoothServiceStatus, PairingAgentClient, PairingDecision, PairingPrompt, PairingPromptKind,
     PairingRequestBroker, PairingRequestError, read_bluetooth_inventory,
 };
 pub use network::{NetworkManagerMonitor, NetworkStatusEvent};

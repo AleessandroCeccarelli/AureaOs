@@ -374,6 +374,14 @@ impl DesktopInteractionReceiver {
         self.input_method_availability.clone()
     }
 
+    /// Publishes the Shell's authoritative Settings section to compositor frames.
+    pub fn set_settings_section(&self, section: SettingsSection) {
+        *self
+            .settings_section
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = section;
+    }
+
     /// Publishes the Shell's authoritative transient panel to compositor frames.
     pub fn set_active_panel(&self, panel: Option<DesktopPanelKind>) {
         *self
