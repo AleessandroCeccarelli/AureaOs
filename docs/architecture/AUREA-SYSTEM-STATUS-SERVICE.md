@@ -60,3 +60,12 @@ The provider crate now exposes two independent read-only monitors:
 - **PipeWire** checks the standard per-user `$XDG_RUNTIME_DIR/pipewire-0` socket. This reports endpoint availability only; it does not claim that an output device is selected, unmuted or active.
 
 Both publish bounded latest-value events on dedicated workers and can be consumed without blocking the Shell loop. The Settings pages remain the sole user-facing place for service configuration. Device enumeration and real control actions are separate follow-up work; no synthetic device states are presented.
+
+
+## Shell session integration
+
+The BlueZ availability monitor is started by the Shell application entry point and owned by `ShellRuntime`. The runtime polls its bounded receiver during the normal event-loop iteration, updates only the Bluetooth service-availability bit in the semantic status model, and republishes the Dock snapshot when that bit changes.
+
+This deliberately preserves the distinction between service availability and adapter state: BlueZ being present does not imply that a controller is powered, discoverable, paired or connected. Those states must come from the next ObjectManager-backed adapter/device snapshot implementation.
+
+The PipeWire endpoint monitor is currently available as an independent provider but is not yet projected into user-facing audio state. The Dock audio volume/mute fields must only be populated by a real PipeWire/WirePlumber control adapter, never by inferring values from socket presence.
