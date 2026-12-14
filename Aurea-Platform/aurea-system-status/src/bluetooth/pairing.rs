@@ -28,7 +28,7 @@ const MAX_PIN_BYTES: usize = 16;
 const MAX_PASSKEY: u32 = 999_999;
 
 /// The kind of user interaction requested by BlueZ Agent1.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum PairingPromptKind {
     /// Ask the user to enter a PIN required by a legacy peer.
     RequestPinCode,
@@ -44,6 +44,23 @@ pub enum PairingPromptKind {
     DisplayPasskey { passkey: u32, entered: u16 },
     /// Inform the user that the peer requested a passkey display update.
     DisplayPinCode { pin_code: String },
+}
+
+impl std::fmt::Debug for PairingPromptKind {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::RequestPinCode => formatter.write_str("RequestPinCode"),
+            Self::RequestPasskey => formatter.write_str("RequestPasskey"),
+            Self::ConfirmPasskey { .. } => formatter.write_str("ConfirmPasskey([REDACTED])"),
+            Self::AuthorizePairing => formatter.write_str("AuthorizePairing"),
+            Self::AuthorizeService { uuid } => formatter
+                .debug_struct("AuthorizeService")
+                .field("uuid", uuid)
+                .finish(),
+            Self::DisplayPasskey { .. } => formatter.write_str("DisplayPasskey([REDACTED])"),
+            Self::DisplayPinCode { .. } => formatter.write_str("DisplayPinCode([REDACTED])"),
+        }
+    }
 }
 
 /// A prompt delivered to the Settings confirmation flow.
@@ -215,6 +232,11 @@ impl PairingAgentClient {
             PairingPromptKind::DisplayPasskey { .. } | PairingPromptKind::DisplayPinCode { .. }
         ) {
             return Err(PairingRequestError::InvalidPrompt);
+        }
+        if let PairingPromptKind::DisplayPinCode { pin_code } = &kind {
+            if pin_code.is_empty() || pin_code.len() > MAX_PIN_BYTES || pin_code.as_bytes().contains(&0) {
+                return Err(PairingRequestError::InvalidPrompt);
+            }
         }
         let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         self.inner.prompts.try_send(PairingPrompt {
