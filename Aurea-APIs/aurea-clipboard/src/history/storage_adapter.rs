@@ -31,7 +31,7 @@ const PAYLOAD_PREFIX: &[u8] = b"ch/h/r/";
 const RECORD_VERSION: u8 = 1;
 const MAX_REPRESENTATIONS: usize = 3;
 const MAX_METADATA_BYTES: usize = 16 * 1024;
-const MAX_SCAN_RECORDS: u32 = 500;
+const MAX_SCAN_RECORDS: u32 = 512;
 
 /// Persistent history store bound to one user-private Aurea Storage archive.
 ///
@@ -434,7 +434,7 @@ mod tests {
     }
 
     #[test]
-    fn metadata_decoder_rejects_truncation_and_unknown_versions() {
+    fn metadata_decoder_rejects_truncation_and_invalid_mime_types() {
         assert!(matches!(decode_metadata(1, &[RECORD_VERSION]), Err(ClipboardError::TransportFailure)));
         let mut encoded = vec![RECORD_VERSION];
         encoded.extend_from_slice(&1_u64.to_be_bytes());
@@ -442,7 +442,7 @@ mod tests {
         encoded.push(1);
         encoded.extend_from_slice(&0_u16.to_be_bytes());
         encoded.extend_from_slice(&1_u16.to_be_bytes());
-        encoded.extend_from_slice(b"x");
+        encoded.extend_from_slice(b" ");
         assert!(matches!(decode_metadata(1, &encoded), Err(ClipboardError::InvalidMimeType)));
     }
 }
