@@ -97,6 +97,7 @@ impl ShellRuntime {
             id: adapter.id.clone(),
             name: adapter.name.clone().unwrap_or_else(|| "Bluetooth adapter".to_owned()),
             powered: adapter.powered,
+            discoverable: adapter.discoverable,
             discovering: adapter.discovering,
         }).collect();
 
