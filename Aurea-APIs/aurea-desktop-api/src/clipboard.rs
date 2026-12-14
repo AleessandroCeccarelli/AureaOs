@@ -758,12 +758,10 @@ pub struct ClipboardWriteOffer {
 }
 
 impl ClipboardWriteOffer {
+    /// Creates an offer with conservative sensitivity by default. Sources
+    /// must opt into General explicitly after applying their own data policy.
     pub fn new(mime_types: Vec<ClipboardMimeType>) -> Result<Self, ClipboardError> {
-        validate_mime_types(&mime_types)?;
-        Ok(Self {
-            mime_types,
-            classification: ClipboardContentClassification::General,
-        })
+        Self::new_classified(mime_types, ClipboardContentClassification::Sensitive)
     }
 
     /// Creates an offer with an explicit sensitivity classification.
