@@ -18,6 +18,16 @@ impl ShellRuntime {
         self.permission_consent = Some(controller);
     }
 
+    /// Installs the broker-facing adapter and its paired Shell queue endpoint.
+    pub fn attach_permission_consent_adapter(
+        &mut self,
+        adapter: crate::permission_consent::ShellPermissionConsent,
+        controller: crate::permission_consent::PermissionConsentController,
+    ) {
+        self.permission_consent_adapter = Some(adapter);
+        self.permission_consent = Some(controller);
+    }
+
     /// Returns the sanitized requests awaiting an explicit user decision.
     pub fn pending_permission_consents(
         &self,
