@@ -1830,6 +1830,10 @@ pub(super) fn overview_panel_snapshot(
             }
         }
         DesktopPanelKind::ClipboardHistory => {
+            // Dedicated close affordance in the panel header; it mirrors the
+            // Dock badge toggle without requiring the pointer to leave the panel.
+            fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 223, 37, 10.0, primary_text)?;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -1859,6 +1863,8 @@ pub(super) fn overview_panel_snapshot(
             // the next integration layer; never fabricate copied content here.
         }
         DesktopPanelKind::ClipboardHistoryClearConfirmation => {
+            fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 223, 37, 10.0, primary_text)?;
             draw_ui_text(
                 &mut pixels, WIDTH, HEIGHT,
                 match locale.language_tag().split('-').next().unwrap_or("en") {
