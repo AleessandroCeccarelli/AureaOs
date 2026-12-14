@@ -557,6 +557,10 @@ pub enum DesktopInteraction {
     LaunchTerminal,
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
+    /// Opens the Dock-anchored clipboard history panel.
+    OpenClipboardHistory,
+    /// Requests the Shell to clear retained clipboard history after confirmation.
+    ClearClipboardHistory,
     /// Inserts text selected from a native Shell input panel into the focused text input.
     CommitInputText {
         selection: crate::emoji::EmojiSelection,
