@@ -280,19 +280,23 @@ impl AureaCompositor {
     /// data-device selection. Native Wayland selections are already managed by
     /// Smithay and are deliberately never echoed back through this bridge.
     pub(crate) fn poll_clipboard_selection_events(&mut self) {
-        let Some(receiver) = self.clipboard_selection_events.as_ref() else {
+        let Some(receiver) = self.clipboard_selection_events.take() else {
             return;
         };
         let mut changed = false;
+        let mut disconnected = false;
         loop {
             match receiver.try_recv() {
                 Ok(_) => changed = true,
                 Err(std::sync::mpsc::TryRecvError::Empty) => break,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    self.clipboard_selection_events = None;
+                    disconnected = true;
                     break;
                 }
             }
+        }
+        if !disconnected {
+            self.clipboard_selection_events = Some(receiver);
         }
         if !changed {
             return;
