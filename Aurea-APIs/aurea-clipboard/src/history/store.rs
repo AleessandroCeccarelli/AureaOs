@@ -15,31 +15,31 @@ use aurea_desktop_api::clipboard::{
 /// Payload bytes are passed only to the storage adapter and are never included
 /// in history listing metadata, logs, diagnostics or telemetry.
 #[derive(Debug)]
-pub(super) struct HistoryRepresentation {
-    pub(super) mime_type: ClipboardMimeType,
-    pub(super) payload: Vec<u8>,
+pub struct HistoryRepresentation {
+    pub mime_type: ClipboardMimeType,
+    pub payload: Vec<u8>,
 }
 
 /// A complete history item. All representations of one offer are committed
 /// atomically by the storage backend or none are retained.
 #[derive(Debug)]
-pub(super) struct NewHistoryEntry {
-    pub(super) created_at_unix_millis: u64,
-    pub(super) representations: Vec<HistoryRepresentation>,
-    pub(super) text_preview: Option<String>,
+pub struct NewHistoryEntry {
+    pub created_at_unix_millis: u64,
+    pub representations: Vec<HistoryRepresentation>,
+    pub text_preview: Option<String>,
 }
 
 /// Result of backend recovery during service startup.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(super) struct HistoryRecovery {
-    pub(super) recovered_entries: u64,
-    pub(super) discarded_entries: u64,
+pub struct HistoryRecovery {
+    pub recovered_entries: u64,
+    pub discarded_entries: u64,
 }
 
 /// Durable storage boundary. Implementations must provide transactional writes,
 /// bounded reads, per-user isolation and crash-safe recovery. The contract does
 /// not select SQLite or any other persistence technology.
-pub(super) trait ClipboardHistoryStore: Send + Sync {
+pub trait ClipboardHistoryStore: Send + Sync {
     /// Reconcile incomplete transactions and return only readable records.
     fn recover(&self) -> Result<HistoryRecovery, ClipboardError>;
 
