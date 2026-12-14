@@ -9,6 +9,7 @@ use super::*;
 
 impl ShellRuntime {
     pub fn handle_desktop_interaction(&mut self, interaction: DesktopInteraction) {
+        let retained_interaction = interaction.clone();
         match interaction {
             DesktopInteraction::WorkspaceChanged { index } => {
                 self.desktop.workspaces.switch_to(index);
@@ -296,7 +297,7 @@ impl ShellRuntime {
         self.dock_presentation
             .set_launcher_open(self.desktop.launcher.is_open());
 
-        self.pending_desktop_interactions.push_back(interaction);
+        self.pending_desktop_interactions.push_back(retained_interaction);
     }
 
     /// Retrieves the next semantic desktop action received from the compositor.

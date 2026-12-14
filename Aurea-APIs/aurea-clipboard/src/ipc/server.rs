@@ -157,7 +157,7 @@ impl ClipboardIpcServer {
                         drop(stream);
                         continue;
                     }
-                    let connection_id = match self.next_connection_id.fetch_update(
+                    let connection_id = match self.next_connection_id.try_update(
                         Ordering::AcqRel,
                         Ordering::Acquire,
                         |current| current.checked_add(1),
