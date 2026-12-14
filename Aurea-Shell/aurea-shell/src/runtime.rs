@@ -113,6 +113,7 @@ pub struct ShellRuntime {
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
+    permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
         Option<aurea_desktop_api::desktop_interaction::PermissionConsentController>,
     pending_permission_consents: VecDeque<crate::permission_consent::PendingPermissionConsent>,
@@ -388,6 +389,7 @@ impl ShellRuntime {
             text_services: TextServices::new(),
             clipboard_service: None,
             permission_consent: None,
+            permission_consent_adapter: None,
             permission_consent_presentation: None,
             pending_permission_consents: VecDeque::new(),
             last_clipboard_history_badge_refresh: None,
