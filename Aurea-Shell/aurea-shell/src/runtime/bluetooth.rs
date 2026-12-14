@@ -27,6 +27,18 @@ impl ShellRuntime {
     pub fn poll_bluetooth_pairing_prompts(&mut self) {
         let prompts = self.take_bluetooth_pairing_prompts();
         for prompt in prompts {
+            // A prompt may have been queued just before its peer disappeared
+            // from BlueZ. Never surface an action for an object path that is
+            // no longer part of the current inventory.
+            if !self.desktop.bluetooth.devices().iter()
+                .any(|device| device.id == prompt.device_path)
+            {
+                if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
+                    broker.cancel_device(&prompt.device_path);
+                }
+                continue;
+            }
+
             let kind = match prompt.kind {
                 aurea_system_status::PairingPromptKind::RequestPinCode => crate::desktop::BluetoothPairingPromptKind::RequestPinCode,
                 aurea_system_status::PairingPromptKind::RequestPasskey => crate::desktop::BluetoothPairingPromptKind::RequestPasskey,
