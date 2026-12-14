@@ -111,3 +111,10 @@ The Shell also reconciles pending Agent1 requests against every complete BlueZ i
 
 
 The bounded Settings projection also enforces broker consistency at capacity: before admitting a new prompt when the 16-entry presentation limit is reached, Shell cancels the oldest request by request ID in the pairing broker and removes its visible entry. This avoids leaving an Agent1 method blocked for a prompt that has been evicted from the UI queue.
+
+
+## Bluetooth Settings render projection
+
+The Desktop API now defines a bounded, owned `BluetoothSettingsPresentation` contract and a shared Shell-to-compositor controller. The Shell publishes adapter rows, peer rows and typed Agent1 prompt details from its technology-independent inventory; the contract caps adapters, devices and pending prompts and contains no user-entered PIN/passkey fields. The compositor captures the latest immutable copy in `RenderScene`, and the System Settings artwork consumes it for the Bluetooth & Devices page. Inventory changes participate in the artwork cache revision so device and pairing updates invalidate the rendered page instead of remaining stale.
+
+The current page renders live adapter availability/power, discovered or paired peer rows, trust status and a pending pairing prompt with comparison passkeys where applicable. These are display-only at this stage: pointer hit targets, adapter power/discovery commands, connect/pair/trust actions and secure PIN/passkey input are not yet wired from the rendered page. The Settings page must not be marked Ready until those actions and confirmation flows are connected and validated on hardware.
