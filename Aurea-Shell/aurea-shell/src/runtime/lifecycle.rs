@@ -50,6 +50,7 @@ impl ShellRuntime {
         self.active_locale = interactions.active_locale_controller();
         self.active_locale
             .set(self.desktop.settings.locale().language_tag());
+        let secret_input = interactions.secret_input_controller();
 
         while self.state() == ShellState::Running {
             match receiver.recv_timeout(Duration::from_millis(50)) {
@@ -73,19 +74,25 @@ impl ShellRuntime {
             self.poll_bluetooth_inventory();
             self.poll_bluetooth_command_results();
             self.poll_bluetooth_pairing_prompts();
-            self.publish_bluetooth_settings_snapshot(&interactions.bluetooth_settings_controller());
+            self.poll_bluetooth_secret_input(&secret_input);
+            self.publish_bluetooth_settings_snapshot(
+                &interactions.bluetooth_settings_controller(),
+                &secret_input,
+            );
             self.sync_dock_windows();
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
         }
 
+        secret_input.discard();
         Ok(())
     }
 
     /// Publishes a bounded, technology-independent Bluetooth page snapshot.
     fn publish_bluetooth_settings_snapshot(
-        &self,
+        &mut self,
         controller: &aurea_desktop_api::desktop_interaction::BluetoothSettingsController,
+        secret_input: &aurea_desktop_api::credential_interaction::SecretInputController,
     ) {
         use aurea_desktop_api::desktop_interaction::{
             BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,
@@ -120,6 +127,55 @@ impl ShellRuntime {
                 (uuid.clone(), access)
             }).collect(),
         }).collect();
+
+        let credential_prompt = inventory.pending_pairing_prompts().iter().find(|prompt| {
+            matches!(
+                prompt.kind,
+                crate::desktop::BluetoothPairingPromptKind::RequestPinCode
+                    | crate::desktop::BluetoothPairingPromptKind::RequestPasskey
+            )
+        });
+        if let Some(prompt) = credential_prompt {
+            let (purpose, input_kind, title, message) = match prompt.kind {
+                crate::desktop::BluetoothPairingPromptKind::RequestPinCode => (
+                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin,
+                    aurea_desktop_api::credential_interaction::SecretInputKind::BluetoothPin,
+                    "Enter Bluetooth PIN",
+                    "Enter the PIN requested by this device.",
+                ),
+                crate::desktop::BluetoothPairingPromptKind::RequestPasskey => (
+                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey,
+                    aurea_desktop_api::credential_interaction::SecretInputKind::NumericCode { digits: 6 },
+                    "Enter Bluetooth passkey",
+                    "Enter the six-digit code shown by the device.",
+                ),
+                _ => unreachable!(),
+            };
+            let request = aurea_desktop_api::credential_interaction::SecretRequestPresentation {
+                id: aurea_desktop_api::credential_interaction::SecretRequestId::new(
+                    format!("bluetooth:{}", prompt.request_id),
+                ).expect("bounded Bluetooth request identifier"),
+                purpose,
+                title: title.to_owned(),
+                message: Some(message.to_owned()),
+                service_label: "Bluetooth".to_owned(),
+                input_kind,
+                allow_reveal: false,
+            };
+            if secret_input.active_request_id().as_ref() != Some(&request.id) {
+                self.desktop.settings.open_category(crate::desktop::SettingsCategory::BluetoothDevices);
+                self.desktop.panels.show(DesktopPanel::SystemSettings);
+            }
+            if secret_input.set_request(request).is_err() {
+                let _ = self.respond_to_bluetooth_pairing(
+                    prompt.request_id,
+                    aurea_system_status::PairingDecision::Reject,
+                );
+                secret_input.discard();
+            }
+        } else {
+            secret_input.discard();
+        }
 
         let pending_pairings = inventory.pending_pairing_prompts().iter().map(|prompt| {
             let kind = match &prompt.kind {
