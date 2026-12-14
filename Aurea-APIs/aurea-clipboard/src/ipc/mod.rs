@@ -12,6 +12,7 @@
 
 mod payload;
 mod protocol;
+mod server;
 
 pub use protocol::{
     ClipboardFrameHeader, ClipboardOperation, ClipboardProtocolError,
@@ -20,3 +21,7 @@ pub use protocol::{
 };
 
 pub use payload::{ClipboardIpcRequest, ClipboardPayloadError, decode_request};
+
+pub use server::{
+    ClipboardIpcHandlerError, ClipboardIpcRequestHandler, ClipboardIpcServer,
+};
