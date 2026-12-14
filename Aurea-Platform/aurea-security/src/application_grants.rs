@@ -225,13 +225,14 @@ pub struct RandomPermissionGrantIdGenerator;
 
 impl GrantIdGenerator for RandomPermissionGrantIdGenerator {
     fn next_id(&self) -> Result<u128, aurea_desktop_api::application::PermissionBrokerError> {
-        let mut bytes = [0_u8; 16];
-        getrandom::fill(&mut bytes)
-            .map_err(|_| aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?;
-        let value = u128::from_be_bytes(bytes);
-        if value == 0 {
-            return self.next_id();
+        loop {
+            let mut bytes = [0_u8; 16];
+            getrandom::fill(&mut bytes)
+                .map_err(|_| aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?;
+            let value = u128::from_be_bytes(bytes);
+            if value != 0 {
+                return Ok(value);
+            }
         }
-        Ok(value)
     }
 }
