@@ -5,6 +5,8 @@
 
 //! Power confirmation presentation shared by Shell and compositor.
 
+use super::{PowerAction, PowerRequestState};
+
 /// Immutable semantic content for the native power-confirmation surface.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PowerConfirmationPresentation {
