@@ -107,6 +107,12 @@ impl ShellRuntime {
         trusted: bool,
     ) -> Result<u64, String> {
         self.require_bluetooth_device(device_id)?;
+        let device = self.desktop.bluetooth.devices().iter()
+            .find(|device| device.id == device_id)
+            .ok_or_else(|| "Bluetooth device is no longer available".to_owned())?;
+        if !device.paired {
+            return Err("A device must be paired before it can be trusted".to_owned());
+        }
         self.submit_bluetooth_command(BluetoothCommand::SetDeviceTrusted {
             device_path: device_id.to_owned(),
             trusted,
