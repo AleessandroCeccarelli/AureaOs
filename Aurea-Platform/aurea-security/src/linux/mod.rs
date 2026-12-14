@@ -6,6 +6,7 @@
 //! Read-only adapters over Linux kernel interfaces.
 
 mod audit;
+mod dbus_permission_gate;
 mod flatpak_deployment;
 mod flatpak_filesystem;
 mod flatpak_installation;
@@ -16,6 +17,10 @@ mod process_identity;
 mod session_bus_caller;
 mod session_bus_credentials;
 mod systemd_scope;
+
+pub use dbus_permission_gate::{
+    AuthenticatedDbusPermissionGate, DbusPermissionGateError,
+};
 
 pub use audit::{
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuditEvent, AuditEventCorrelator,
