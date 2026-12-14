@@ -90,7 +90,9 @@ impl BluezAgent {
 #[zbus::interface(name = "org.bluez.Agent1")]
 impl BluezAgent {
     /// BlueZ calls this when the agent is being released.
-    fn release(&self) {\n        self.client.cancel_all_pending();\n    }
+    fn release(&self) {
+        self.client.cancel_all_pending();
+    }
 
     fn request_pin_code(&self, device: OwnedObjectPath) -> Result<String, BluezAgentError> {
         match self.request(&device, PairingPromptKind::RequestPinCode)? {
@@ -157,7 +159,9 @@ impl BluezAgent {
         self.accepted(&device, PairingPromptKind::AuthorizeService { uuid })
     }
 
-    fn cancel(&self) {\n        self.client.cancel_all_pending();\n    }
+    fn cancel(&self) {
+        self.client.cancel_all_pending();
+    }
 }
 
 /// Owns the registered default BlueZ pairing agent.
