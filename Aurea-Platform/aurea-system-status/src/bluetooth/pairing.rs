@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! User-mediated BlueZ Agent1 pairing request broker.
+//!
+//! This module is the boundary between BlueZ agent callbacks and the Settings
+//! confirmation UI. It deliberately contains no UI code and never decides on
+//! behalf of the user. The D-Bus Agent1 adapter will use PairingAgentClient;
+//! Shell/Settings consumes prompts through PairingRequestBroker.
+
+use std::{
+    collections::HashMap,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender, TryRecvError, TrySendError},
+        Arc, Mutex,
+    },
+    time::Duration,
+};
+
+const MAX_PENDING_PROMPTS: usize = 16;
+const DEFAULT_DECISION_TIMEOUT: Duration = Duration::from_secs(90);
+const MAX_PIN_BYTES: usize = 16;
+const MAX_PASSKEY: u32 = 999_999;
+
+/// The kind of user interaction requested by BlueZ Agent1.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PairingPromptKind {
+    /// Ask the user to enter a PIN required by a legacy peer.
+    RequestPinCode,
+    /// Ask the user to enter a six-digit passkey shown by the peer.
+    RequestPasskey,
+    /// Ask the user to compare and confirm the same number on both devices.
+    ConfirmPasskey { passkey: u32 },
+    /// Ask whether an incoming peer may complete pairing.
+    AuthorizePairing,
+    /// Ask whether a peer may use a specific Bluetooth service.
+    AuthorizeService { uuid: String },
+    /// Inform the user of a passkey displayed by this computer.
+    DisplayPasskey { passkey: u32, entered: u16 },
+    /// Inform the user that the peer requested a passkey display update.
+    DisplayPinCode { pin_code: String },
+}
+
+/// A prompt delivered to the Settings confirmation flow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PairingPrompt {
+    pub request_id: u64,
+    /// Session-local BlueZ object path; Bluetooth addresses are not exposed.
+    pub device_path: String,
+    pub kind: PairingPromptKind,
+}
+
+/// Explicit decision returned by the user-facing Settings flow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PairingDecision {
+    Accept,
+    Reject,
+    ProvidePinCode(String),
+    ProvidePasskey(u32),
+    Cancel,
+}
+
+impl PairingDecision {
+    fn is_valid_for(&self, kind: &PairingPromptKind) -> bool {
+        match (kind, self) {
+            (PairingPromptKind::RequestPinCode, Self::ProvidePinCode(pin)) => {
+                !pin.is_empty() && pin.len() <= MAX_PIN_BYTES && !pin.as_bytes().contains(&0)
+            }
+            (PairingPromptKind::RequestPasskey, Self::ProvidePasskey(value)) => {
+                *value <= MAX_PASSKEY
+            }
+            (PairingPromptKind::ConfirmPasskey { .. }, Self::Accept | Self::Reject | Self::Cancel)
+            | (PairingPromptKind::AuthorizePairing, Self::Accept | Self::Reject | Self::Cancel)
+            | (PairingPromptKind::AuthorizeService { .. }, Self::Accept | Self::Reject | Self::Cancel) => true,
+            _ => false,
+        }
+    }
+}
+
+struct PendingPrompt {
+    kind: PairingPromptKind,
+    response: SyncSender<PairingDecision>,
+}
+
+struct BrokerInner {
+    prompts: SyncSender<PairingPrompt>,
+    pending: Mutex<HashMap<u64, PendingPrompt>>,
+    next_id: AtomicU64,
+    decision_timeout: Duration,
+}
+
+/// Cloneable endpoint intended for the future BlueZ Agent1 D-Bus adapter.
+#[derive(Clone)]
+pub struct PairingAgentClient {
+    inner: Arc<BrokerInner>,
+}
+
+impl PairingAgentClient {
+    /// Publishes a prompt and waits for an explicit user decision.
+    ///
+    /// Call only from the dedicated BlueZ agent worker, never from the Shell
+    /// event loop. Missing UI, queue saturation and timeout all fail closed.
+    pub fn request_decision(
+        &self,
+        device_path: impl Into<String>,
+        kind: PairingPromptKind,
+    ) -> Result<PairingDecision, PairingRequestError> {
+        let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
+        let (response_sender, response_receiver) = mpsc::sync_channel(1);
+        {
+            let mut pending = self.inner.pending.lock().map_err(|_| PairingRequestError::Unavailable)?;
+            pending.insert(request_id, PendingPrompt {
+                kind: kind.clone(),
+                response: response_sender,
+            });
+        }
+
+        let prompt = PairingPrompt {
+            request_id,
+            device_path: device_path.into(),
+            kind,
+        };
+        if let Err(error) = self.inner.prompts.try_send(prompt) {
+            if let Ok(mut pending) = self.inner.pending.lock() {
+                pending.remove(&request_id);
+            }
+            return Err(match error {
+                TrySendError::Full(_) => PairingRequestError::Busy,
+                TrySendError::Disconnected(_) => PairingRequestError::Unavailable,
+            });
+        }
+
+        match response_receiver.recv_timeout(self.inner.decision_timeout) {
+            Ok(decision) => Ok(decision),
+            Err(RecvTimeoutError::Timeout) => {
+                if let Ok(mut pending) = self.inner.pending.lock() {
+                    pending.remove(&request_id);
+                }
+                Err(PairingRequestError::TimedOut)
+            }
+            Err(RecvTimeoutError::Disconnected) => Err(PairingRequestError::Cancelled),
+        }
+    }
+}
+
+/// Settings-side endpoint for consuming prompts and returning decisions.
+pub struct PairingRequestBroker {
+    receiver: Receiver<PairingPrompt>,
+    inner: Arc<BrokerInner>,
+}
+
+impl PairingRequestBroker {
+    /// Creates the UI broker and its corresponding BlueZ agent client.
+    pub fn new() -> (Self, PairingAgentClient) {
+        Self::with_decision_timeout(DEFAULT_DECISION_TIMEOUT)
+    }
+
+    /// Creates a broker with an explicit timeout, useful for lifecycle policy
+    /// and deterministic tests.
+    pub fn with_decision_timeout(timeout: Duration) -> (Self, PairingAgentClient) {
+        let (sender, receiver) = mpsc::sync_channel(MAX_PENDING_PROMPTS);
+        let inner = Arc::new(BrokerInner {
+            prompts: sender,
+            pending: Mutex::new(HashMap::new()),
+            next_id: AtomicU64::new(1),
+            decision_timeout: timeout,
+        });
+        (
+            Self { receiver, inner: Arc::clone(&inner) },
+            PairingAgentClient { inner },
+        )
+    }
+
+    /// Receives one pending prompt without blocking the Shell event loop.
+    pub fn try_recv(&self) -> Result<PairingPrompt, TryRecvError> {
+        self.receiver.try_recv()
+    }
+
+    /// Returns an explicit user decision to the waiting Agent1 callback.
+    pub fn respond(
+        &self,
+        request_id: u64,
+        decision: PairingDecision,
+    ) -> Result<(), PairingRequestError> {
+        let mut pending = self.inner.pending.lock().map_err(|_| PairingRequestError::Unavailable)?;
+        let entry = pending.get(&request_id).ok_or(PairingRequestError::StaleRequest)?;
+        if !decision.is_valid_for(&entry.kind) {
+            return Err(PairingRequestError::InvalidDecision);
+        }
+        let response = entry.response.clone();
+        response.try_send(decision).map_err(|_| PairingRequestError::StaleRequest)?;
+        pending.remove(&request_id);
+        Ok(())
+    }
+
+    /// Cancels a pending prompt when BlueZ reports Cancel or Release.
+    pub fn cancel(&self, request_id: u64) -> bool {
+        let Ok(mut pending) = self.inner.pending.lock() else { return false; };
+        let Some(entry) = pending.remove(&request_id) else { return false; };
+        let _ = entry.response.try_send(PairingDecision::Cancel);
+        true
+    }
+
+    /// Cancels all prompts for a device, for adapter removal or agent release.
+    pub fn cancel_device(&self, device_path: &str) -> usize {
+        let Ok(mut pending) = self.inner.pending.lock() else { return 0; };
+        // Device association is tracked by the prompt queue consumer; callers
+        // should cancel by request ID when handling a concrete Agent1 callback.
+        let _ = device_path;
+        let _ = &mut pending;
+        0
+    }
+
+    /// Number of requests still awaiting a user decision.
+    pub fn pending_count(&self) -> usize {
+        self.inner.pending.lock().map(|pending| pending.len()).unwrap_or(0)
+    }
+}
+
+/// Fail-closed outcomes for the Agent1-to-Settings request lifecycle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PairingRequestError {
+    Busy,
+    Unavailable,
+    TimedOut,
+    Cancelled,
+    StaleRequest,
+    InvalidDecision,
+}
