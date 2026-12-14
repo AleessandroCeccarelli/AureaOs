@@ -34,7 +34,7 @@ use aurea_desktop_api::{
     },
     desktop_interaction::{
         BluetoothSettingsPresentation, DesktopPanelKind, InputMethodAvailability,
-        PowerConfirmationPresentation, SettingsSection,
+        PermissionConsentPresentation, PowerConfirmationPresentation, SettingsSection,
     },
 };
 
@@ -80,6 +80,7 @@ pub struct RenderScene<'a> {
     pub(super) emoji_picker_selected_variant_index: usize,
     pub(super) emoji_picker_input_availability: InputMethodAvailability,
     pub(super) power_confirmation: Option<PowerConfirmationPresentation>,
+    pub(super) permission_consent: Option<PermissionConsentPresentation>,
     pub(super) workspace_osd: Option<u8>,
     pub(super) workspace_transition: Option<(f64, i8)>,
     pub(super) drag_preview: Option<crate::tiling::drag::DragPreview>,
