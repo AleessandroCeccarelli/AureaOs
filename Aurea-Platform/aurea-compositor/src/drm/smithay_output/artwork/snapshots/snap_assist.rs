@@ -634,4 +634,3 @@ pub(super) fn snap_assist_thumbnail_frame_snapshot(
         .map_err(|error| format!("AureaOS Snap Assist thumbnail frame is invalid: {error}"))
 }
 
-/// Builds a full-output translucent black layer using premultiplied RGBA.
