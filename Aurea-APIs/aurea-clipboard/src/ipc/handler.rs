@@ -419,7 +419,8 @@ mod tests {
 
         let accepted = threads
             .into_iter()
-            .filter(|worker| worker.join().expect("worker panicked"))
+            .map(|worker| worker.join().expect("worker panicked"))
+            .filter(|accepted| *accepted)
             .count();
         assert_eq!(accepted, MAX_PENDING_WRITES_GLOBAL);
         assert_eq!(handler.writes.lock().unwrap().len(), MAX_PENDING_WRITES_GLOBAL);
