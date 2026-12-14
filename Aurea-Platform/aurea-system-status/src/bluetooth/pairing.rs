@@ -109,6 +109,16 @@ impl PairingAgentClient {
         device_path: impl Into<String>,
         kind: PairingPromptKind,
     ) -> Result<PairingDecision, PairingRequestError> {
+        if !matches!(
+            kind,
+            PairingPromptKind::RequestPinCode
+                | PairingPromptKind::RequestPasskey
+                | PairingPromptKind::ConfirmPasskey { .. }
+                | PairingPromptKind::AuthorizePairing
+                | PairingPromptKind::AuthorizeService { .. }
+        ) {
+            return Err(PairingRequestError::InvalidPrompt);
+        }
         let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         let (response_sender, response_receiver) = mpsc::sync_channel(1);
         {
@@ -146,6 +156,31 @@ impl PairingAgentClient {
             }
             Err(RecvTimeoutError::Disconnected) => Err(PairingRequestError::Cancelled),
         }
+    }
+
+    /// Publishes an informational Agent1 event such as DisplayPasskey without
+    /// waiting for a user decision.
+    pub fn notify(
+        &self,
+        device_path: impl Into<String>,
+        kind: PairingPromptKind,
+    ) -> Result<u64, PairingRequestError> {
+        if !matches!(
+            kind,
+            PairingPromptKind::DisplayPasskey { .. } | PairingPromptKind::DisplayPinCode { .. }
+        ) {
+            return Err(PairingRequestError::InvalidPrompt);
+        }
+        let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
+        self.inner.prompts.try_send(PairingPrompt {
+            request_id,
+            device_path: device_path.into(),
+            kind,
+        }).map_err(|error| match error {
+            TrySendError::Full(_) => PairingRequestError::Busy,
+            TrySendError::Disconnected(_) => PairingRequestError::Unavailable,
+        })?;
+        Ok(request_id)
     }
 }
 
@@ -239,4 +274,5 @@ pub enum PairingRequestError {
     Cancelled,
     StaleRequest,
     InvalidDecision,
+    InvalidPrompt,
 }
