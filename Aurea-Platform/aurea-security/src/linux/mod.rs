@@ -16,6 +16,7 @@ mod installed_application;
 mod logind_session;
 mod process_identity;
 mod rpm_provenance;
+mod rpm_provenance_ledger;
 mod session_bus_caller;
 mod session_bus_credentials;
 mod systemd_scope;
