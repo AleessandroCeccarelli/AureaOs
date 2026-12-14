@@ -217,6 +217,9 @@ impl SecretInputController {
             return Err(SecretRequestError::InvalidRequest);
         }
         let mut state = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.request.as_ref().is_some_and(|active| active.id == request.id) {
+            return Ok(());
+        }
         state.buffer.zeroize();
         state.len = 0;
         state.response = None;
@@ -230,6 +233,11 @@ impl SecretInputController {
             request: state.request.clone()?,
             entered_bytes: state.len,
         })
+    }
+
+    pub fn active_request_id(&self) -> Option<SecretRequestId> {
+        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+            .request.as_ref().map(|request| request.id.clone())
     }
 
     pub fn is_active(&self) -> bool {
