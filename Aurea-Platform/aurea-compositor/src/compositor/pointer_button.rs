@@ -728,6 +728,24 @@ impl AureaCompositor {
                                         aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::PairDevice { device_id: peer.id.clone() }
                                     }
                                 })
+                            } else if (236.0..=440.0).contains(&y) && (830.0..=870.0).contains(&x) {
+                                let row = ((y - 236.0) / 34.0).floor() as usize;
+                                bluetooth.devices.get(row).filter(|peer| peer.paired).map(|peer| {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetDeviceTrusted {
+                                        device_id: peer.id.clone(),
+                                        trusted: !peer.trusted,
+                                    }
+                                })
+                            } else if (236.0..=440.0).contains(&y) && (875.0..=915.0).contains(&x) {
+                                let row = ((y - 236.0) / 34.0).floor() as usize;
+                                bluetooth.devices.get(row).filter(|peer| peer.paired).and_then(|peer| {
+                                    bluetooth.adapters.first().map(|adapter| {
+                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::RemoveDevice {
+                                            adapter_id: adapter.id.clone(),
+                                            device_id: peer.id.clone(),
+                                        }
+                                    })
+                                })
                             } else { None };
                             action
                         });
