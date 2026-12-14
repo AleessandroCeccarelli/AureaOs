@@ -44,6 +44,17 @@ impl ShellRuntime {
                         self.disconnect_bluetooth_device(&device_id).map(|_| ()),
                     Action::SetDeviceTrusted { device_id, trusted } =>
                         self.set_bluetooth_device_trusted(&device_id, trusted).map(|_| ()),
+                    Action::SetServiceAccess { device_id, service_uuid, access } => {
+                        let permission = match access {
+                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask =>
+                                aurea_system_status::BluetoothServicePermission::Ask,
+                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Allow =>
+                                aurea_system_status::BluetoothServicePermission::Allow,
+                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Block =>
+                                aurea_system_status::BluetoothServicePermission::Block,
+                        };
+                        self.set_bluetooth_service_permission(&device_id, &service_uuid, permission)
+                    },
                     Action::RemoveDevice { adapter_id, device_id } =>
                         self.remove_bluetooth_device(&adapter_id, &device_id).map(|_| ()),
                     Action::AcceptPairing { request_id } =>
