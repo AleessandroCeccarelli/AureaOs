@@ -107,7 +107,9 @@ impl SecretInput {
     pub fn new(value: String, kind: SecretInputKind) -> Option<Self> {
         let valid = match kind {
             SecretInputKind::Password { max_bytes } => {
-                !value.is_empty() && value.len() <= max_bytes as usize && !value.contains('\0')
+                !value.is_empty()
+                    && value.len() <= max_bytes as usize
+                    && !value.chars().any(char::is_control)
             }
             SecretInputKind::NumericCode { digits } => {
                 value.len() == digits as usize && value.bytes().all(|byte| byte.is_ascii_digit())
