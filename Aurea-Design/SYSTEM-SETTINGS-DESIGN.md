@@ -24,7 +24,9 @@ A category can host multiple registered modules over time. Modules register stab
 The initial service boundaries are:
 
 - **Network:** NetworkManager adapter, known networks, connection lifecycle and network-specific security.
-- **Bluetooth & Devices:** BlueZ adapter, adapter state, discovery, pairing and connected peripherals.
+- **Bluetooth & Devices:** BlueZ adapter, adapter state, discovery, pairing and connected peripherals, including battery percentage when the peer reports it.
+- **Keyboard:** keyboard layout, input language, repeat behavior and shortcuts.
+- **Pointing:** mouse, touchpad and graphics tablets (including Wacom devices).
 - **Sound:** PipeWire/WirePlumber adapter, input/output devices, routing, volume and mute.
 - **Display & Video:** output inventory, resolution, refresh rate, scaling, color profiles and Night Light.
 - **Power:** systemd-logind/power policy, battery and power behavior.
