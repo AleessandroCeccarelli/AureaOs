@@ -387,6 +387,7 @@ impl ShellRuntime {
             text_services: TextServices::new(),
             clipboard_service: None,
             permission_consent: None,
+            permission_consent_presentation: None,
             pending_permission_consents: VecDeque::new(),
             last_clipboard_history_badge_refresh: None,
             emoji_recents_controller: None,
