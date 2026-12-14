@@ -332,6 +332,8 @@ impl ShellRuntime {
         let previous_prompts = self.desktop.bluetooth.pending_pairing_prompts().to_vec();
         let previous_device_ids: std::collections::BTreeSet<String> = self.desktop.bluetooth.devices()
             .iter().map(|device| device.id.clone()).collect();
+        let previously_paired: std::collections::BTreeSet<String> = self.desktop.bluetooth.devices()
+            .iter().filter(|device| device.paired).map(|device| device.id.clone()).collect();
         self.desktop.bluetooth.replace(adapters, devices);
 
         let stale_device_ids: std::collections::BTreeSet<String> = previous_prompts
@@ -351,10 +353,15 @@ impl ShellRuntime {
         if let Some(permissions) = self.bluetooth_service_permissions.as_ref() {
             let current: std::collections::BTreeSet<&str> = self.desktop.bluetooth.devices()
                 .iter().map(|device| device.id.as_str()).collect();
-            // Policies are keyed by session-local object paths and are discarded
-            // when the corresponding BlueZ object disappears.
+            // Policies are keyed by session-local object paths. Discard them
+            // both when the BlueZ object disappears and when pairing is removed;
+            // a stale grant must never survive an unpair/re-pair lifecycle.
             for previous_id in previous_device_ids {
-                if !current.contains(previous_id.as_str()) {
+                let still_paired = self.desktop.bluetooth.devices().iter()
+                    .any(|device| device.id == previous_id && device.paired);
+                if !current.contains(previous_id.as_str())
+                    || (previously_paired.contains(&previous_id) && !still_paired)
+                {
                     permissions.remove_device(&previous_id);
                 }
             }
