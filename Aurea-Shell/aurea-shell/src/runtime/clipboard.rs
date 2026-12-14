@@ -104,6 +104,16 @@ impl ShellRuntime {
     }
 
     /// Removes every retained item without changing the active selection.
+    pub fn refresh_clipboard_history_dock_badge(&mut self) {
+        let count = self.clipboard_service.as_ref().and_then(|service| {
+            service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
+                before: None,
+                limit: 500,
+            }).ok()
+        }).map_or(0, |entries| entries.len());
+        self.desktop.dock.set_clipboard_history_entries(count);
+    }
+
     pub fn clear_clipboard_history(&self) -> Result<(), ClipboardError> {
         let service = self
             .clipboard_service
