@@ -91,6 +91,8 @@ The live selection path has priority:
 - If history is disabled, full, slow, unavailable, or its snapshot/store worker fails or panics, the live offer must still publish and remain readable.
 - Clearing history must not clear the current live selection.
 
+The Aurea Terminal runtime now advertises `text/plain;charset=utf-8`, `text/plain` and the legacy `UTF8_STRING` atom for copied UTF-8 text. Its paste negotiation checks the same ordered set and still validates the received bytes as UTF-8; legacy `STRING` is intentionally not advertised or decoded as UTF-8 because its character encoding is not guaranteed to be UTF-8.
+
 ### Fedora manual verification sequence
 
 1. Disable Clipboard History. Copy a text selection in one native application and paste it into another using only `Ctrl+C` and `Ctrl+V`.
