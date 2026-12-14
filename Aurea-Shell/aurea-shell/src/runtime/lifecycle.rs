@@ -340,6 +340,11 @@ impl ShellRuntime {
 
         // Dropping pending responses cancels requests that have not yet been delivered.
         self.pending_text_insertions.clear();
+        // Never carry an unanswered application permission prompt across a
+        // session boundary. Dropping each response sender makes the broker
+        // return Cancelled; it cannot interpret shutdown as approval.
+        self.pending_permission_consents.clear();
+        self.permission_consent = None;
         self.lifecycle.stop()
     }
 }
