@@ -159,13 +159,14 @@ surfaces.
 
 ## Implementation sequence
 
-1. Shared notification API: existing producer and notification-center
-   contracts in `aurea_desktop_api::notifications`.
+1. Shared notification API: producer and notification-center contracts,
+   urgency/category/lifetime vocabulary, DND delivery decisions and
+   metadata-only lifecycle events in `aurea_desktop_api::notifications`.
 2. Define a separate shared push-delivery API and provider registration model;
    keep transport/provider-specific code outside the OSD and notification
    renderer.
 3. Implement the system notification broker: producer identity, validation,
-   policy, grouping, history, action dispatch and Do Not Disturb.
+   bounded queues, policy, grouping, history, action dispatch and Do Not Disturb.
 4. Implement Aurea System OSD presentation and notification-center surfaces.
 5. Define and implement the authentication-service broker and trusted prompt
    contract independently from notification history and push delivery.
