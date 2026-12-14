@@ -254,7 +254,7 @@ pub enum ProcessIdentityError {
 impl fmt::Display for ProcessIdentityError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidPid => formatter.write_str("PID zero is not a valid process identity"),
+            Self::InvalidPid => formatter.write_str("PID is outside the valid Linux process ID range"),
             Self::Io(error) => write!(
                 formatter,
                 "could not read process identity from procfs: {error}"
@@ -302,6 +302,14 @@ mod tests {
     fn rejects_zero_pid_before_opening_pidfd() {
         assert!(matches!(
             LinuxProcessIdentityResolver::new().resolve(0),
+            Err(ProcessIdentityError::InvalidPid)
+        ));
+    }
+
+    #[test]
+    fn rejects_pid_outside_linux_pid_range_before_opening_pidfd() {
+        assert!(matches!(
+            LinuxProcessIdentityResolver::new().resolve(i32::MAX as u32 + 1),
             Err(ProcessIdentityError::InvalidPid)
         ));
     }
