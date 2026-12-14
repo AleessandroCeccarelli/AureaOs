@@ -9,6 +9,37 @@ use super::ShellRuntime;
 use aurea_system_status::{BluetoothCommand, BluetoothCommandResult, BluetoothCommandService, BluetoothInventoryMonitor, BluetoothServiceMonitor, BluetoothServiceStatus, PairingDecision, PairingPrompt, PairingRequestBroker};
 
 impl ShellRuntime {
+    /// Attaches the shared service-permission policy used by Settings and BlueZ Agent1.
+    pub fn attach_bluetooth_service_permissions(
+        &mut self,
+        permissions: aurea_system_status::BluetoothServicePermissionController,
+    ) {
+        self.bluetooth_service_permissions = Some(permissions);
+    }
+
+    /// Changes the session rule for one service exposed by a currently known peer.
+    pub fn set_bluetooth_service_permission(
+        &self,
+        device_id: &str,
+        service_uuid: &str,
+        permission: aurea_system_status::BluetoothServicePermission,
+    ) -> Result<(), String> {
+        self.require_bluetooth_device(device_id)?;
+        let device = self.desktop.bluetooth.devices().iter()
+            .find(|device| device.id == device_id)
+            .ok_or_else(|| "Bluetooth device is no longer available".to_owned())?;
+        if !device.paired {
+            return Err("Service permissions are available only for paired devices".to_owned());
+        }
+        if !device.service_uuids.iter().any(|uuid| uuid.eq_ignore_ascii_case(service_uuid)) {
+            return Err("The requested service is not exposed by this device".to_owned());
+        }
+        let permissions = self.bluetooth_service_permissions.as_ref()
+            .ok_or_else(|| "Bluetooth service permissions are unavailable".to_owned())?;
+        permissions.set_permission(device_id, service_uuid, permission);
+        Ok(())
+    }
+
     /// Attaches the Settings-facing endpoint for BlueZ Agent1 prompts.
     pub fn attach_bluetooth_pairing_broker(&mut self, broker: PairingRequestBroker) {
         self.bluetooth_pairing_broker = Some(broker);
@@ -313,6 +344,17 @@ impl ShellRuntime {
         if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
             for device_id in stale_device_ids {
                 broker.cancel_device(&device_id);
+            }
+        }
+        if let Some(permissions) = self.bluetooth_service_permissions.as_ref() {
+            let current: std::collections::BTreeSet<&str> = self.desktop.bluetooth.devices()
+                .iter().map(|device| device.id.as_str()).collect();
+            // Policies are keyed by session-local object paths and are discarded
+            // when the corresponding BlueZ object disappears.
+            for previous in previous_prompts {
+                if !current.contains(previous.device_id.as_str()) {
+                    permissions.remove_device(&previous.device_id);
+                }
             }
         }
 
