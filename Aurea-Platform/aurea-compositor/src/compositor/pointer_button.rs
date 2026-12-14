@@ -35,6 +35,9 @@ fn is_desktop_context_button(button: u32) -> bool {
 mod context_menu;
 mod emoji_picker;
 mod releases;
+mod power_confirmation;
+mod system_settings;
+mod snap_layouts;
 mod window_preview;
 
 impl AureaCompositor {
@@ -211,209 +214,15 @@ impl AureaCompositor {
                 .send(DesktopInteraction::DismissContextMenu);
         }
 
-        // The Power Confirmation panel owns its two explicit controls.
-        // Clicks elsewhere in the modal are consumed and cannot reach windows.
-        if state == ButtonState::Pressed
-            && is_desktop_context_button(button)
-            && self.desktop_interactions.active_panel()
-                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::PowerConfirmation)
-            && self
-                .desktop_interactions
-                .power_confirmation()
-                .is_some_and(|request| {
-                    request.state
-                        == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
-                })
-        {
-            let location = pointer.current_location();
-            let control = self
-                .output_manager
-                .registry()
-                .iter()
-                .filter(|output| output.is_enabled())
-                .find_map(|output| {
-                    let bounds = self
-                        .output_manager
-                        .logical_bounds(output.id())
-                        .ok()
-                        .flatten()?;
-                    let origin = bounds.origin();
-                    let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.75).clamp(1.0, 960.0);
-                    let panel_height =
-                        (panel_width * 62.0 / 75.0).min((size.height as f32 - 32.0).max(1.0));
-                    let left = (size.width as f32 - panel_width) / 2.0;
-                    let top = (size.height as f32 - panel_height) / 2.0;
-                    let horizontal_scale = panel_width / 256.0;
-                    let vertical_scale = panel_height / 160.0;
-                    let x = (location.x - origin.x as f64) as f32 - left;
-                    let y = (location.y - origin.y as f64) as f32 - top;
-                    let in_confirm = (24.0 * horizontal_scale..124.0 * horizontal_scale)
-                        .contains(&x)
-                        && (119.0 * vertical_scale..151.0 * vertical_scale).contains(&y);
-                    let in_cancel = (132.0 * horizontal_scale..232.0 * horizontal_scale)
-                        .contains(&x)
-                        && (119.0 * vertical_scale..151.0 * vertical_scale).contains(&y);
-                    if in_confirm {
-                        Some(DesktopInteraction::ConfirmPowerRequest)
-                    } else if in_cancel {
-                        Some(DesktopInteraction::CancelPowerRequest)
-                    } else {
-                        None
-                    }
-                });
-            if button == BTN_LEFT
-                && let Some(interaction) = control
-                && self.desktop_interactions.send(interaction).is_err()
-            {
-                tracing::debug!("Shell power confirmation receiver is no longer available");
-            }
-            self.desktop_panel_consumed_buttons.insert((device, button));
-            self.request_all_output_frames();
+        if self.handle_power_confirmation_pointer_button(device, button, state, pointer.current_location()) {
             return;
         }
 
-        // System Settings owns its controls. Snap is global; automatic
-        // Tiling applies only to the currently selected virtual workspace.
-        if state == ButtonState::Pressed
-            && is_desktop_context_button(button)
-            && self.desktop_interactions.active_panel()
-                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
-        {
-            if button == BTN_LEFT {
-                let location = pointer.current_location();
-                let control = self
-                    .output_manager
-                    .registry()
-                    .iter()
-                    .filter(|output| output.is_enabled())
-                    .find_map(|output| {
-                        let bounds = self
-                            .output_manager
-                            .logical_bounds(output.id())
-                            .ok()
-                            .flatten()?;
-                        let origin = bounds.origin();
-                        let size = bounds.size();
-                        let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                        let panel_height =
-                            (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
-                        let left = (size.width as f32 - panel_width) / 2.0;
-                        let top = (size.height as f32 - panel_height) / 2.0;
-                        let sx = panel_width / 256.0;
-                        let sy = panel_height / 160.0;
-                        let x = (location.x - origin.x as f64) as f32 - left;
-                        let y = (location.y - origin.y as f64) as f32 - top;
-                        if (168.0 * sx..230.0 * sx).contains(&x)
-                            && (58.0 * sy..82.0 * sy).contains(&y)
-                        {
-                            Some(0_u8)
-                        } else if (168.0 * sx..230.0 * sx).contains(&x)
-                            && (88.0 * sy..112.0 * sy).contains(&y)
-                        {
-                            Some(1_u8)
-                        } else {
-                            None
-                        }
-                    });
-                if let Some(control) = control {
-                    let controller = self.tiling_settings.window_management();
-                    let mut preferences = controller.snapshot();
-                    if control == 0 {
-                        preferences.snap_enabled = !preferences.snap_enabled;
-                    } else {
-                        let workspace = self.window_manager.active_workspace();
-                        preferences.automatic_tiling_enabled[workspace] =
-                            !preferences.automatic_tiling_enabled[workspace];
-                    }
-                    controller.set_snap_enabled(preferences.snap_enabled);
-                    for (workspace, enabled) in
-                        preferences.automatic_tiling_enabled.into_iter().enumerate()
-                    {
-                        let _ = controller.set_automatic_tiling_enabled(workspace, enabled);
-                    }
-                    if let Err(error) = self.window_management_store.set(preferences) {
-                        tracing::warn!(%error, "Could not persist window-management preferences");
-                    }
-                    self.request_all_output_frames();
-                }
-            }
-            self.desktop_panel_consumed_buttons.insert((device, button));
+        if self.handle_system_settings_pointer_button(device, button, state, pointer.current_location()) {
             return;
         }
 
-        // Snap Layouts owns its picker clicks. A selected preset applies
-        // only the primary zone to the active window; it never enables
-        // Automatic Tiling or rearranges the other windows.
-        if state == ButtonState::Pressed
-            && is_desktop_context_button(button)
-            && self.desktop_interactions.active_panel()
-                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SnapLayouts)
-        {
-            if button == BTN_LEFT
-                && self
-                    .tiling_settings
-                    .window_management()
-                    .snapshot()
-                    .snap_enabled
-            {
-                let location = pointer.current_location();
-                let selection = self
-                    .output_manager
-                    .registry()
-                    .iter()
-                    .filter(|output| output.is_enabled())
-                    .find_map(|output| {
-                        let bounds = self
-                            .output_manager
-                            .logical_bounds(output.id())
-                            .ok()
-                            .flatten()?;
-                        let origin = bounds.origin();
-                        let size = bounds.size();
-                        let panel = crate::tiling::snap_layout::snap_layout_panel_rect(
-                            i32::try_from(size.width).ok()?,
-                            i32::try_from(size.height).ok()?,
-                        )?;
-                        let sx = panel.width as f32 / 256.0;
-                        let sy = panel.height as f32 / 160.0;
-                        let x = (location.x - origin.x as f64) as f32 - panel.x as f32;
-                        let y = (location.y - origin.y as f64) as f32 - panel.y as f32;
-                        let preset =
-                            crate::tiling::snap_layout::snap_layout_preset_at(x / sx, y / sy)?;
-                        let area = crate::tiling::TileRect::new(
-                            origin.x,
-                            origin.y,
-                            size.width,
-                            size.height,
-                        )?;
-                        Some((preset, area))
-                    });
-
-                if let Some((preset, area)) = selection
-                    && let Some(surface) = self.window_manager.active_workspace_surface()
-                {
-                    // The hit-tested card already carries its exact displayed preset.
-                    let gap = self.tiling_configs[self.window_manager.active_workspace()].gap;
-                    if let Some(zone) = preset.primary_zone(area, gap) {
-                        // Explicit Snap placement opts this window out of
-                        // automatic tiling without changing the workspace policy.
-                        self.window_manager.set_toplevel_floating(&surface, true);
-                        self.window_manager.set_toplevel_geometry(
-                            &surface,
-                            (zone.x, zone.y),
-                            (zone.width, zone.height),
-                        );
-                        self.window_manager.raise_toplevel(&surface);
-                        self.focus_surface(Some(surface));
-                    }
-                }
-            }
-            let _ = self
-                .desktop_interactions
-                .send(DesktopInteraction::DismissActivePanel);
-            self.desktop_panel_consumed_buttons.insert((device, button));
-            self.request_all_output_frames();
+        if self.handle_snap_layouts_pointer_button(device, button, state, pointer.current_location()) {
             return;
         }
 
