@@ -97,6 +97,12 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: NetworkManager status monitor unavailable: {error}");
         }
     }
+    match aurea_system_status::AudioServiceMonitor::start() {
+        Ok(monitor) => runtime.attach_audio_monitor(monitor),
+        Err(error) => {
+            eprintln!("AureaOS: PipeWire status monitor unavailable: {error}");
+        }
+    }
     match aurea_system_status::BluetoothServiceMonitor::start() {
         Ok(monitor) => runtime.attach_bluetooth_monitor(monitor),
         Err(error) => {
