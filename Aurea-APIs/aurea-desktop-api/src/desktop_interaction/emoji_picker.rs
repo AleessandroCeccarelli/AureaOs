@@ -5,6 +5,8 @@
 
 //! Emoji Picker search, selection and recent-item projections.
 
+/// Shared search state for the compositor-owned Emoji Picker.
+#[derive(Debug, Clone, Default)]
 pub struct EmojiPickerSearchController {
     query: std::sync::Arc<std::sync::RwLock<String>>,
     category_index: std::sync::Arc<std::sync::atomic::AtomicUsize>,
@@ -286,6 +288,3 @@ impl EmojiPickerRecentsController {
             .clone()
     }
 }
-
-/// A desktop position expressed in logical output coordinates.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

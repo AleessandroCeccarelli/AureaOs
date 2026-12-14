@@ -5,6 +5,8 @@
 
 //! Desktop coordinates and System Settings destinations.
 
+/// A desktop position expressed in logical output coordinates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DesktopPosition {
     pub x: i32,
     pub y: i32,
@@ -27,6 +29,3 @@ pub enum SettingsSection {
     Accessibility,
     About,
 }
-
-/// Session decision for one Bluetooth profile exposed by a paired peer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]

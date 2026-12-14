@@ -8,6 +8,7 @@
 use super::*;
 use std::sync::mpsc::{self, Receiver, SendError, Sender, TryRecvError};
 
+/// Sends semantic interactions from the compositor to the shell.
 #[derive(Clone)]
 pub struct DesktopInteractionSender {
     sender: Sender<DesktopInteraction>,

@@ -5,6 +5,12 @@
 
 //! Shared desktop-item selection projection.
 
+/// Shared, thread-safe selection state sampled by compositor render frames.
+///
+/// The interaction sender publishes selection changes immediately, and the
+/// shell mirrors them into its desktop state. The compositor reads an owned
+/// snapshot so rendering never holds the lock during GPU preparation.
+#[derive(Debug, Clone, Default)]
 pub struct DesktopSelectionController {
     selected_item_id: std::sync::Arc<std::sync::RwLock<Option<String>>>,
 }
@@ -26,6 +32,3 @@ impl DesktopSelectionController {
             .clone()
     }
 }
-
-/// Shared active interface locale sampled by compositor render frames.
-#[derive(Debug, Clone)]

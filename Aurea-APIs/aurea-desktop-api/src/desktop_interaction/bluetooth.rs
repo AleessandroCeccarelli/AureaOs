@@ -7,6 +7,8 @@
 
 use zeroize::Zeroize;
 
+/// Sanitized Bluetooth adapter row for the native Settings render snapshot.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BluetoothAdapterPresentation {
     pub id: String,
     pub name: String,
@@ -108,9 +110,8 @@ impl BluetoothSettingsController {
     }
 }
 
-/// Identifies the transient desktop panel currently requested for presentation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-
+/// Session decision for one Bluetooth profile exposed by a paired peer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum BluetoothServiceAccess {
     /// Ask whenever BlueZ requests authorization for this profile.
     #[default]
@@ -167,7 +168,3 @@ pub enum BluetoothSettingsAction {
         request_id: u64,
     },
 }
-
-/// A desktop-level intent resolved from a physical input gesture.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-/// Typed compositor-to-Shell desktop interaction.

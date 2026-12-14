@@ -9,6 +9,9 @@ use super::*;
 use crate::menus::MenuCommand;
 use crate::power::PowerAction;
 
+/// A desktop-level intent resolved from a physical input gesture.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+/// Typed compositor-to-Shell desktop interaction.
 pub enum DesktopInteraction {
     WorkspaceChanged {
         index: u8,
@@ -71,10 +74,3 @@ pub enum DesktopInteraction {
         id: String,
     },
 }
-
-/// Shared, thread-safe selection state sampled by compositor render frames.
-///
-/// The interaction sender publishes selection changes immediately, and the
-/// shell mirrors them into its desktop state. The compositor reads an owned
-/// snapshot so rendering never holds the lock during GPU preparation.
-#[derive(Debug, Clone, Default)]

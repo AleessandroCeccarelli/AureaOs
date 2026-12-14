@@ -5,7 +5,6 @@
 
 //! Focused tests for the desktop interaction contracts.
 
-use super::*;
 
 #[test]
 fn bluetooth_settings_controller_publishes_bounded_owned_snapshots() {

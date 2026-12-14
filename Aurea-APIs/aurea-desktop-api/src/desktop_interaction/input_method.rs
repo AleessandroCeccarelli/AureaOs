@@ -5,6 +5,7 @@
 
 //! Input-method availability projection.
 
+/// Compatibility name for the shared text-services availability contract.
 pub use crate::text_services::TextInputAvailability as InputMethodAvailability;
 
 /// Shared Shell-to-compositor input-method availability projection.
@@ -32,5 +33,3 @@ impl InputMethodAvailabilityController {
         }
     }
 }
-
-/// Shared search state for the compositor-owned Emoji Picker.

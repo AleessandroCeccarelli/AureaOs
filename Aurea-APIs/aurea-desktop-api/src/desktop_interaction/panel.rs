@@ -5,6 +5,8 @@
 
 //! Transient desktop panel identity.
 
+/// Identifies the transient desktop panel currently requested for presentation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DesktopPanelKind {
     Overview,
     AppExpose,
@@ -18,5 +20,3 @@ pub enum DesktopPanelKind {
     /// Explicit confirmation before clearing clipboard history.
     ClipboardHistoryClearConfirmation,
 }
-
-/// Compatibility name for the shared text-services availability contract.

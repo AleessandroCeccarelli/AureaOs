@@ -35,5 +35,3 @@ impl PowerConfirmationController {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
-
-/// Sanitized Bluetooth adapter row for the native Settings render snapshot.

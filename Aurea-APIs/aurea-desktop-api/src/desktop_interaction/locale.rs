@@ -5,6 +5,8 @@
 
 //! Active locale and locale preference projections.
 
+/// Shared active interface locale sampled by compositor render frames.
+#[derive(Debug, Clone)]
 pub struct ActiveLocaleController {
     language_tag: std::sync::Arc<std::sync::RwLock<String>>,
 }
@@ -96,6 +98,3 @@ impl LocalePreferenceController {
             .clone()
     }
 }
-
-/// Sends semantic interactions from the compositor to the shell.
-#[derive(Clone)]
