@@ -1038,7 +1038,12 @@ fn system_settings_snapshot(
                 let action = if device.connected { "Disconnect" } else if device.paired { "Connect" } else { "Pair" };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, action, 760, y as i32, 8.0, accent)?;
                 if device.paired {
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.trusted { "Trusted" } else { "Not trusted" }, 830, y as i32, 7.0, secondary)?;
+                    draw_ui_text(
+                        &mut pixels, WIDTH, HEIGHT,
+                        if device.trusted { "Untrust" } else { "Trust" },
+                        830, y as i32, 7.0, secondary,
+                    )?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Forget", 878, y as i32, 7.0, secondary)?;
                 }
                 y += 34;
             }
