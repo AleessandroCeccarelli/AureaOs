@@ -726,3 +726,83 @@ fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
 }
+
+
+struct PartialThenFailSource;
+
+impl ClipboardWriteSource for PartialThenFailSource {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        sink.send_chunk(b"partial-payload".to_vec())?;
+        Err(ClipboardError::TransportFailure)
+    }
+}
+
+#[test]
+fn incomplete_paste_is_reported_as_failure_not_success() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let id = service.write(offer(), Arc::new(PartialThenFailSource)).unwrap();
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+    let stream = service.read(id, &mime).unwrap();
+
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Chunk(b"partial-payload".to_vec())
+    );
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Failed(ClipboardError::TransportFailure)
+    );
+}
+
+#[test]
+fn malformed_mime_identifiers_are_rejected_before_publication() {
+    for invalid in [
+        "",
+        "text/",
+        "/plain",
+        "text/plain;broken",
+        "text/plain;=utf-8",
+        "text/plain\\nforged",
+        "image/png/extra",
+    ] {
+        assert!(
+            ClipboardMimeType::new(invalid).is_err(),
+            "accepted malformed MIME identifier: {invalid:?}"
+        );
+    }
+
+    assert!(ClipboardMimeType::new("text/plain;charset=utf-8").is_ok());
+    assert!(ClipboardMimeType::new("image/png").is_ok());
+    assert!(ClipboardMimeType::new("image/gif").is_ok());
+}
+
+#[test]
+fn oversized_history_candidate_is_dropped_without_truncating_or_storing() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let (inserted, receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    let policy = ClipboardHistoryPolicy {
+        maximum_entry_bytes: 8,
+        ..enabled_history_policy()
+    };
+    service.configure_history(policy, store).unwrap();
+
+    service.write(
+        offer(),
+        Arc::new(BytesSource(b"payload-is-too-large".to_vec())),
+    ).unwrap();
+
+    assert!(matches!(
+        receiver.recv_timeout(Duration::from_millis(250)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+}
