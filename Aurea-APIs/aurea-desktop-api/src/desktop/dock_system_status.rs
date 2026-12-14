@@ -41,8 +41,6 @@ pub enum DockBluetoothActivity {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DockAudioSnapshot {
-    /// Whether the per-user audio service endpoint is currently available.
-    pub available: bool,
     pub muted: bool,
     pub volume_percent: u8,
     pub output_name: Option<String>,
@@ -143,7 +141,7 @@ mod tests {
     fn publication_normalizes_values_and_advances_revision_only_on_change() {
         let controller = DockSystemStatusController::new();
         let snapshot = DockSystemStatusSnapshot {
-            audio: DockAudioSnapshot { available: true, muted: false, volume_percent: 150, output_name: None },
+            audio: DockAudioSnapshot { muted: false, volume_percent: 150, output_name: None },
             network: DockNetworkState::Wireless { signal_percent: 180 },
             bluetooth: DockBluetoothSnapshot {
                 available: true, enabled: false, connected_devices: 3,
@@ -154,7 +152,6 @@ mod tests {
         assert!(controller.publish(snapshot));
         let (revision, current) = controller.snapshot();
         assert_eq!(revision, 1);
-        assert!(current.audio.available);
         assert_eq!(current.audio.volume_percent, 100);
         assert_eq!(current.network, DockNetworkState::Wireless { signal_percent: 100 });
         assert_eq!(current.bluetooth.connected_devices, 0);
