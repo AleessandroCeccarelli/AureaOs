@@ -23,7 +23,8 @@ use aurea_storage::{
 };
 
 use super::store::{
-    ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation, NewHistoryEntry,
+    ClipboardHistoryStore, HistoryPersistenceMode, HistoryRecovery, HistoryRepresentation,
+    NewHistoryEntry,
 };
 
 const META_PREFIX: &[u8] = b"ch/h/m/";
@@ -108,6 +109,10 @@ struct DecodedMetadata {
 }
 
 impl ClipboardHistoryStore for StorageClipboardHistoryStore {
+    fn persistence_mode(&self) -> HistoryPersistenceMode {
+        HistoryPersistenceMode::Durable
+    }
+
     fn recover(&self) -> Result<HistoryRecovery, ClipboardError> {
         self.archive.verify_integrity().map_err(map_storage_error)?;
         let records = self.metadata_records()?;
