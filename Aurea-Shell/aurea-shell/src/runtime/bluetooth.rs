@@ -23,6 +23,74 @@ impl ShellRuntime {
         })
     }
 
+    /// Powers a known adapter on or off. Paths not present in the current
+    /// BlueZ inventory are rejected before reaching the system service.
+    pub fn set_bluetooth_adapter_powered(&self, adapter_id: &str, powered: bool) -> Result<u64, String> {
+        self.require_bluetooth_adapter(adapter_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::SetPowered {
+            adapter_path: adapter_id.to_owned(),
+            powered,
+        })
+    }
+
+    /// Starts discovery on a known adapter.
+    pub fn start_bluetooth_discovery(&self, adapter_id: &str) -> Result<u64, String> {
+        self.require_bluetooth_adapter(adapter_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::StartDiscovery {
+            adapter_path: adapter_id.to_owned(),
+        })
+    }
+
+    /// Stops discovery on a known adapter.
+    pub fn stop_bluetooth_discovery(&self, adapter_id: &str) -> Result<u64, String> {
+        self.require_bluetooth_adapter(adapter_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::StopDiscovery {
+            adapter_path: adapter_id.to_owned(),
+        })
+    }
+
+    /// Connects a device already present in the current inventory.
+    pub fn connect_bluetooth_device(&self, device_id: &str) -> Result<u64, String> {
+        self.require_bluetooth_device(device_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::ConnectDevice {
+            device_path: device_id.to_owned(),
+        })
+    }
+
+    /// Disconnects a device already present in the current inventory.
+    pub fn disconnect_bluetooth_device(&self, device_id: &str) -> Result<u64, String> {
+        self.require_bluetooth_device(device_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::DisconnectDevice {
+            device_path: device_id.to_owned(),
+        })
+    }
+
+    /// Removes a known device and its pairing from a known adapter.
+    pub fn remove_bluetooth_device(&self, adapter_id: &str, device_id: &str) -> Result<u64, String> {
+        self.require_bluetooth_adapter(adapter_id)?;
+        self.require_bluetooth_device(device_id)?;
+        self.submit_bluetooth_command(BluetoothCommand::RemoveDevice {
+            adapter_path: adapter_id.to_owned(),
+            device_path: device_id.to_owned(),
+        })
+    }
+
+    fn require_bluetooth_adapter(&self, adapter_id: &str) -> Result<(), String> {
+        if self.desktop.bluetooth.adapters().iter().any(|adapter| adapter.id == adapter_id) {
+            Ok(())
+        } else {
+            Err("Bluetooth adapter is no longer available".to_owned())
+        }
+    }
+
+    fn require_bluetooth_device(&self, device_id: &str) -> Result<(), String> {
+        if self.desktop.bluetooth.devices().iter().any(|device| device.id == device_id) {
+            Ok(())
+        } else {
+            Err("Bluetooth device is no longer available".to_owned())
+        }
+    }
+
     /// Returns completed Bluetooth operations accumulated by the runtime.
     pub fn take_bluetooth_command_results(&mut self) -> Vec<BluetoothCommandResult> {
         self.completed_bluetooth_commands.drain(..).collect()
