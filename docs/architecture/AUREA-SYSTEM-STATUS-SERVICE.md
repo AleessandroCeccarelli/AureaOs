@@ -86,7 +86,7 @@ The BlueZ adapter now exposes a typed control boundary for adapter power, discov
 
 The Shell starts this worker with the session, exposes non-blocking submission and drains completions during its event loop. Completed results are retained in a small bounded Shell queue for the Settings interaction layer. A full command queue is reported as busy rather than silently dropping the request.
 
-Pairing is deliberately not exposed yet: a correct user-mediated pairing flow needs a registered BlueZ Agent1 implementation for confirmation, PIN/passkey and cancellation. The current controls do not fabricate pairing success or bypass that interaction. These operations are source-level foundations and have not yet been build- or hardware-validated.
+Pairing is exposed as a separate explicit BlueZ operation and is mediated by the registered Agent1 worker described below. It never silently grants trust. These operations are source-level foundations and have not yet been build- or hardware-validated.
 
 
 ### Bluetooth Settings action facade
@@ -100,3 +100,8 @@ The Shell exposes non-blocking prompt retrieval and explicit decision submission
 The D-Bus adapter and broker are implemented, but end-to-end behavior is not yet verified on Fedora hardware. Settings still needs to render and handle the prompts, and Agent1 registration, cancellation, all I/O capability combinations and BlueZ restart behavior must be validated before marking pairing Ready.
 
 The platform now provides a bounded `PairingRequestBroker` contract for that next step. It carries typed Agent1 prompts to Shell/Settings, correlates them by request ID, validates PIN/passkey decisions, applies a finite decision timeout, and fails closed if the UI consumer is absent or the queue is full. Informational passkey-display events do not wait for a decision. Shell owns the Settings-facing endpoint and can cancel all pending prompts for a peer. This broker is not itself an Agent1 implementation and must not be presented as functional pairing until BlueZ callbacks are registered and forwarded through it.
+
+
+### Bluetooth pairing prompt projection
+
+The Shell lifecycle now drains Agent1 prompts into a technology-independent `BluetoothPairingPromptState` model owned by `DesktopState.bluetooth`. The model retains only the request ID, session-local device object path and typed prompt details so the unified Settings surface can render confirmation, authorization and informational display states without importing platform D-Bus types. PIN/passkey values supplied by the user are not stored in desktop state; they are submitted directly to the broker. Accepted decisions remove the corresponding prompt from the Shell model, and BlueZ cancellation removes prompts for the affected peer. The Settings presentation and input handling are still pending; no claim of end-to-end usability is made.
