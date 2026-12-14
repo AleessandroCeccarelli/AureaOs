@@ -49,6 +49,7 @@ pub enum SettingsText {
     Sound,
     Power,
     Keyboard,
+    KeyboardMouseTouchpad,
     Pointing,
     WindowManagement,
     WindowManagementDescription,
@@ -110,6 +111,7 @@ impl SettingsText {
             (Locale::Italian, Self::Sound) => "Audio",
             (Locale::Italian, Self::Power) => "Alimentazione",
             (Locale::Italian, Self::Keyboard) => "Tastiera",
+            (Locale::Italian, Self::KeyboardMouseTouchpad) => "Tastiera e touchpad",
             (Locale::Italian, Self::Pointing) => "Puntamento",
             (Locale::Italian, Self::WindowManagement) => "Finestre e tiling",
             (Locale::Italian, Self::WindowManagementDescription) => {
@@ -166,6 +168,7 @@ impl SettingsText {
             (Locale::EnglishUnitedStates, Self::Sound) => "Sound",
             (Locale::EnglishUnitedStates, Self::Power) => "Power",
             (Locale::EnglishUnitedStates, Self::Keyboard) => "Keyboard",
+            (Locale::EnglishUnitedStates, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
             (Locale::EnglishUnitedStates, Self::Pointing) => "Pointing",
             (Locale::EnglishUnitedStates, Self::WindowManagement) => "Windows & Tiling",
             (Locale::EnglishUnitedStates, Self::WindowManagementDescription) => {
@@ -217,6 +220,7 @@ impl SettingsText {
             (Locale::German, Self::Sound) => "Sound",
             (Locale::German, Self::Power) => "Energie",
             (Locale::German, Self::Keyboard) => "Tastatur",
+            (Locale::German, Self::KeyboardMouseTouchpad) => "Tastatur und Touchpad",
             (Locale::German, Self::Pointing) => "Zeigegeräte",
             (Locale::German, Self::WindowManagement) => "Fenster und Kacheln",
             (Locale::German, Self::WindowManagementDescription) => {
