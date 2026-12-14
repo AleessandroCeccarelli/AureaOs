@@ -1052,7 +1052,11 @@ fn system_settings_snapshot(
             fill_rounded_panel_rect(&mut pixels, 326, 448, 914, 522, 10, border);
             fill_rounded_panel_rect(&mut pixels, 328, 450, 912, 520, 9, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, prompt_title, 344, 476, 10.0, primary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, device_id.rsplit('/').next().unwrap_or("Bluetooth device"), 344, 500, 8.0, secondary)?;
+            let detail = match prompt {
+                Pairing::AuthorizeService { uuid } => format!("Requested access: {uuid}"),
+                _ => device_id.rsplit('/').next().unwrap_or("Bluetooth device").to_owned(),
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &detail, 344, 500, 8.0, secondary)?;
             if let Pairing::ConfirmPasskey { passkey } | Pairing::DisplayPasskey { passkey, .. } = prompt {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &format!("{passkey:06}"), 760, 500, 12.0, primary)?;
             }
