@@ -10,7 +10,8 @@
 //! Unix caller resolver and authorize each operation before touching the
 //! in-process provider.
 
-mod handler;\nmod payload;
+mod handler;
+mod payload;
 mod protocol;
 mod server;
 
@@ -25,4 +26,5 @@ pub use payload::{ClipboardIpcRequest, ClipboardPayloadError, decode_request};
 pub use server::{
     ClipboardIpcHandlerError, ClipboardIpcRequestHandler, ClipboardIpcResponse, ClipboardIpcServer,
 };
-\npub use handler::SystemClipboardIpcHandler;\n
+
+pub use handler::SystemClipboardIpcHandler;
