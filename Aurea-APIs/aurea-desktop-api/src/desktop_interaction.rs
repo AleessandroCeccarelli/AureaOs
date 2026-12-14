@@ -1039,6 +1039,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bluetooth_settings_controller_publishes_bounded_owned_snapshots() {
+        let (sender, receiver) = desktop_interaction_channel();
+        let shell = receiver.bluetooth_settings_controller();
+        let compositor = sender.bluetooth_settings_controller();
+
+        let snapshot = BluetoothSettingsPresentation {
+            available: true,
+            adapters: (0..6).map(|index| BluetoothAdapterPresentation {
+                id: format!("adapter-{index}"),
+                name: format!("Adapter {index}"),
+                powered: true,
+                discovering: false,
+            }).collect(),
+            devices: (0..20).map(|index| BluetoothDevicePresentation {
+                id: format!("device-{index}"),
+                name: format!("Device {index}"),
+                paired: false,
+                connected: false,
+                trusted: false,
+            }).collect(),
+            pending_pairings: Vec::new(),
+        };
+
+        shell.set(snapshot);
+        let rendered = compositor.snapshot();
+        assert!(rendered.available);
+        assert_eq!(rendered.adapters.len(), 4);
+        assert_eq!(rendered.devices.len(), 12);
+    }
+
+    #[test]
     fn settings_section_navigation_opens_the_single_settings_surface() {
         let (sender, receiver) = desktop_interaction_channel();
         sender.open_settings_section(SettingsSection::Network).unwrap();
