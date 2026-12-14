@@ -102,6 +102,58 @@ pub fn read_bluetooth_inventory() -> zbus::Result<BluetoothInventory> {
     Ok(inventory)
 }
 
+/// Periodically publishes the latest BlueZ adapter/device inventory.
+pub struct BluetoothInventoryMonitor {
+    receiver: Receiver<BluetoothInventory>,
+    stop: Arc<AtomicBool>,
+    worker: Option<JoinHandle<()>>,
+}
+
+impl BluetoothInventoryMonitor {
+    /// Starts inventory polling on a dedicated worker.
+    pub fn start() -> std::io::Result<Self> {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        let stop = Arc::new(AtomicBool::new(false));
+        let worker_stop = Arc::clone(&stop);
+        let worker = thread::Builder::new()
+            .name("aurea-bluetooth-inventory".into())
+            .spawn(move || {
+                let mut previous: Option<BluetoothInventory> = None;
+                while !worker_stop.load(Ordering::Acquire) {
+                    if let Ok(inventory) = read_bluetooth_inventory() {
+                        if previous.as_ref() != Some(&inventory) {
+                            match sender.try_send(inventory.clone()) {
+                                Ok(()) => previous = Some(inventory),
+                                Err(mpsc::TrySendError::Full(_)) => previous = None,
+                                Err(mpsc::TrySendError::Disconnected(_)) => return,
+                            }
+                        }
+                    } else {
+                        previous = None;
+                    }
+                    let mut elapsed = Duration::ZERO;
+                    while elapsed < POLL_INTERVAL && !worker_stop.load(Ordering::Acquire) {
+                        thread::sleep(Duration::from_millis(100));
+                        elapsed += Duration::from_millis(100);
+                    }
+                }
+            })?;
+        Ok(Self { receiver, stop, worker: Some(worker) })
+    }
+
+    /// Returns the newest complete inventory without blocking the Shell loop.
+    pub fn try_recv(&self) -> Result<BluetoothInventory, mpsc::TryRecvError> {
+        self.receiver.try_recv()
+    }
+}
+
+impl Drop for BluetoothInventoryMonitor {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        drop(self.worker.take());
+    }
+}
+
 fn property_bool(
     properties: &std::collections::HashMap<String, zbus::zvariant::OwnedValue>,
     key: &str,
