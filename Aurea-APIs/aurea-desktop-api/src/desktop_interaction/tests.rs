@@ -5,6 +5,10 @@
 
 //! Focused tests for the desktop interaction contracts.
 
+use super::*;
+use crate::menus::MenuCommand;
+use std::sync::mpsc::TryRecvError;
+
 
 #[test]
 fn bluetooth_settings_controller_publishes_bounded_owned_snapshots() {
