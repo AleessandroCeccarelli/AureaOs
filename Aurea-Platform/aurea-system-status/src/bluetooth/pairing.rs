@@ -63,6 +63,14 @@ impl std::fmt::Debug for PairingPromptKind {
     }
 }
 
+impl Drop for PairingPromptKind {
+    fn drop(&mut self) {
+        if let Self::DisplayPinCode { pin_code } = self {
+            pin_code.zeroize();
+        }
+    }
+}
+
 /// A prompt delivered to the Settings confirmation flow.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PairingPrompt {
