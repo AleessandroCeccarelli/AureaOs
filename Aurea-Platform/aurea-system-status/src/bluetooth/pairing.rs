@@ -119,11 +119,11 @@ impl PairingAgentClient {
         ) {
             return Err(PairingRequestError::InvalidPrompt);
         }
+        let device_path = device_path.into();
         let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         let (response_sender, response_receiver) = mpsc::sync_channel(1);
         {
             let mut pending = self.inner.pending.lock().map_err(|_| PairingRequestError::Unavailable)?;
-            let device_path = device_path.into();
             pending.insert(request_id, PendingPrompt {
                 device_path: device_path.clone(),
                 kind: kind.clone(),
@@ -158,6 +158,18 @@ impl PairingAgentClient {
         }
     }
 
+    /// Cancels every currently pending Agent1 request. BlueZ Agent1's
+    /// Cancel and Release callbacks do not identify a request or device.
+    pub fn cancel_all_pending(&self) -> usize {
+        let Ok(mut pending) = self.inner.pending.lock() else { return 0; };
+        let entries = std::mem::take(&mut *pending);
+        let count = entries.len();
+        for (_, entry) in entries {
+            let _ = entry.response.try_send(PairingDecision::Cancel);
+        }
+        count
+    }
+
     /// Publishes an informational Agent1 event such as DisplayPasskey without
     /// waiting for a user decision.
     pub fn notify(
@@ -166,7 +178,7 @@ impl PairingAgentClient {
         kind: PairingPromptKind,
     ) -> Result<u64, PairingRequestError> {
         if !matches!(
-            kind,
+            &kind,
             PairingPromptKind::DisplayPasskey { .. } | PairingPromptKind::DisplayPinCode { .. }
         ) {
             return Err(PairingRequestError::InvalidPrompt);
