@@ -392,6 +392,22 @@ mod tests {
     }
 
     #[test]
+    fn generic_password_rejects_control_characters_and_oversized_values() {
+        assert!(SecretInput::new(
+            "correct horse".to_owned(),
+            SecretInputKind::Password { max_bytes: 32 },
+        ).is_some());
+        assert!(SecretInput::new(
+            "line\nbreak".to_owned(),
+            SecretInputKind::Password { max_bytes: 32 },
+        ).is_none());
+        assert!(SecretInput::new(
+            "too long".to_owned(),
+            SecretInputKind::Password { max_bytes: 4 },
+        ).is_none());
+    }
+
+    #[test]
     fn numeric_passkey_requires_exact_ascii_digits_and_preserves_leading_zeroes() {
         let input = SecretInput::new(
             "001234".to_owned(),
