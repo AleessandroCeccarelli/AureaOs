@@ -52,11 +52,12 @@ impl UnixClipboardApplication {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if slot.is_none() {
-            *slot = Some(
-                ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?,
-            );
+            *slot = Some(ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?);
         }
-        let result = operation(slot.as_mut().expect("Clipboard client was just initialized"));
+        let result = operation(
+            slot.as_mut()
+                .expect("Clipboard client was just initialized"),
+        );
         if result.as_ref().is_err_and(is_fatal_transport_error) {
             *slot = None;
         }
@@ -135,9 +136,7 @@ impl ApplicationClipboard for UnixClipboardApplication {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if slot.is_none() {
-            *slot = Some(
-                ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?,
-            );
+            *slot = Some(ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?);
         }
         let client = slot
             .as_mut()
@@ -175,8 +174,7 @@ impl ApplicationClipboard for UnixClipboardApplication {
                                 let _ = worker_sender.fail(ClipboardError::TransportFailure);
                             }
                         }
-                    })
-                {
+                    }) {
                     Ok(worker) => worker,
                     Err(_) => {
                         let _ = client.cancel_write(transfer_id);

@@ -63,18 +63,12 @@ impl ClipboardApplicationAuthorizer for BrokerClipboardAuthorizer {
         }
 
         let purpose = match capability {
-            ApplicationCapability::ClipboardRead => {
-                "Read the current shared clipboard selection"
-            }
+            ApplicationCapability::ClipboardRead => "Read the current shared clipboard selection",
             ApplicationCapability::ClipboardWrite => {
                 "Publish content to the shared system clipboard"
             }
-            ApplicationCapability::ClipboardHistoryRead => {
-                "Read retained clipboard history"
-            }
-            ApplicationCapability::ClipboardHistoryClear => {
-                "Clear retained clipboard history"
-            }
+            ApplicationCapability::ClipboardHistoryRead => "Read retained clipboard history",
+            ApplicationCapability::ClipboardHistoryClear => "Clear retained clipboard history",
             _ => return Err(ClipboardError::PermissionDenied),
         };
         let request = CapabilityRequest {
@@ -85,9 +79,7 @@ impl ClipboardApplicationAuthorizer for BrokerClipboardAuthorizer {
         match self.broker.request_capability(&self.caller, request) {
             Ok(PermissionDecision::Granted) => Ok(()),
             Ok(PermissionDecision::Denied) => Err(ClipboardError::PermissionDenied),
-            Ok(PermissionDecision::RequiresUserConsent) => {
-                Err(ClipboardError::PermissionRequired)
-            }
+            Ok(PermissionDecision::RequiresUserConsent) => Err(ClipboardError::PermissionRequired),
             Err(aurea_desktop_api::application::PermissionBrokerError::PermissionDenied) => {
                 Err(ClipboardError::PermissionDenied)
             }

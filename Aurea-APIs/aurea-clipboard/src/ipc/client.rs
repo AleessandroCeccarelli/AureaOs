@@ -290,11 +290,9 @@ impl ClipboardIpcClient {
         })();
         if matches!(
             result,
-            Err(
-                ClipboardIpcClientError::Io(_)
-                    | ClipboardIpcClientError::InvalidResponse
-                    | ClipboardIpcClientError::TransferTooLarge
-            )
+            Err(ClipboardIpcClientError::Io(_)
+                | ClipboardIpcClientError::InvalidResponse
+                | ClipboardIpcClientError::TransferTooLarge)
         ) {
             // A partial stream cannot be resumed safely. Terminal permission
             // and service responses remain framed and do not poison the socket.
