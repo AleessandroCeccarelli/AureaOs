@@ -118,18 +118,23 @@ impl ShellRuntime {
                 }
             }
             DesktopInteraction::OpenClipboardHistory => {
-                // Do not open an empty history surface or expose a stale badge.
-                let has_entries = self.clipboard_service.as_ref().and_then(|service| {
-                    service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
-                        before: None,
-                        limit: 1,
-                    }).ok()
-                }).is_some_and(|entries| !entries.is_empty());
-                if has_entries {
-                    self.desktop.launcher.close();
-                    self.desktop.panels.show(DesktopPanel::ClipboardHistory);
-                } else {
+                // One badge click toggles the panel. A second click closes it.
+                if self.desktop.panels.active() == Some(DesktopPanel::ClipboardHistory) {
                     self.desktop.panels.close();
+                } else {
+                    // Do not open an empty history surface or expose a stale badge.
+                    let has_entries = self.clipboard_service.as_ref().and_then(|service| {
+                        service.history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
+                            before: None,
+                            limit: 1,
+                        }).ok()
+                    }).is_some_and(|entries| !entries.is_empty());
+                    if has_entries {
+                        self.desktop.launcher.close();
+                        self.desktop.panels.show(DesktopPanel::ClipboardHistory);
+                    } else {
+                        self.desktop.panels.close();
+                    }
                 }
             }
             DesktopInteraction::ClearClipboardHistory => {
