@@ -16,7 +16,7 @@ use std::{
         fd::{AsRawFd, OwnedFd},
         unix::net::UnixStream,
     },
-    sync::Arc,
+    sync::{Arc, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -99,9 +99,54 @@ fn write_clipboard_chunk(
     Ok(())
 }
 
+/// Shared lifetime state for a Wayland source and its immutable history
+/// leases. Replacing the live selection defers Smithay cancellation until
+/// already-issued history leases have finished materializing their payload.
+struct WaylandSourceState {
+    source: Mutex<smithay::wayland::selection::SelectionSource>,
+    leases: Mutex<WaylandSourceLeases>,
+}
+
+#[derive(Default)]
+struct WaylandSourceLeases {
+    history_readers: usize,
+    cancel_requested: bool,
+    cancel_dispatched: bool,
+}
+
 /// A live Wayland selection exposed through AureaOS's bounded clipboard API.
+/// History leases share the source but keep its native lifetime alive until
+/// their bounded capture has completed.
 struct WaylandClipboardSource {
-    source: smithay::wayland::selection::SelectionSource,
+    shared: Arc<WaylandSourceState>,
+    history_lease: bool,
+}
+
+impl Drop for WaylandClipboardSource {
+    fn drop(&mut self) {
+        if !self.history_lease {
+            return;
+        }
+        let dispatch_cancel = {
+            let mut leases = self.shared.leases.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            leases.history_readers = leases.history_readers.saturating_sub(1);
+            if leases.history_readers == 0
+                && leases.cancel_requested
+                && !leases.cancel_dispatched
+            {
+                leases.cancel_dispatched = true;
+                true
+            } else {
+                false
+            }
+        };
+        if dispatch_cancel {
+            self.shared.source.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .cancel();
+        }
+    }
 }
 
 impl ClipboardWriteSource for WaylandClipboardSource {
@@ -110,7 +155,17 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         mime_type: &ClipboardMimeType,
         sink: ClipboardTransferSender,
     ) -> Result<(), ClipboardError> {
-        if !self.source.is_alive() {
+        let source_is_alive = self.shared.source.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_alive();
+        let lease_valid = if self.history_lease {
+            source_is_alive
+        } else {
+            let leases = self.shared.leases.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            source_is_alive && !leases.cancel_requested
+        };
+        if !lease_valid {
             return Err(ClipboardError::ProviderUnavailable);
         }
 
@@ -122,7 +177,8 @@ impl ClipboardWriteSource for WaylandClipboardSource {
         reader
             .set_read_timeout(Some(Duration::from_millis(50)))
             .map_err(|_| ClipboardError::TransportFailure)?;
-        self.source
+        self.shared.source.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
             .send(mime_type.as_str().to_owned(), writer.into());
 
         let mut buffer = vec![0_u8; MAX_CLIPBOARD_CHUNK_BYTES];
@@ -148,12 +204,57 @@ impl ClipboardWriteSource for WaylandClipboardSource {
     }
 
     fn cancel(&self) {
-        // Smithay tracks cancellation per source and emits the event once.
-        self.source.cancel();
+        if self.history_lease {
+            return;
+        }
+        let dispatch_cancel = {
+            let mut leases = self.shared.leases.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            leases.cancel_requested = true;
+            if leases.history_readers == 0 && !leases.cancel_dispatched {
+                leases.cancel_dispatched = true;
+                true
+            } else {
+                false
+            }
+        };
+        if dispatch_cancel {
+            self.shared.source.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .cancel();
+        }
+    }
+
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        let source_is_alive = self.shared.source.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_alive();
+        if !source_is_alive {
+            return None;
+        }
+        let mut leases = self.shared.leases.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if leases.cancel_requested {
+            return None;
+        }
+        leases.history_readers = leases.history_readers.checked_add(1)?;
+        Some(Arc::new(Self {
+            shared: Arc::clone(&self.shared),
+            history_lease: true,
+        }))
     }
 
     fn is_valid(&self) -> bool {
-        self.source.is_alive()
+        let source_is_alive = self.shared.source.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_alive();
+        if self.history_lease {
+            source_is_alive
+        } else {
+            let leases = self.shared.leases.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            source_is_alive && !leases.cancel_requested
+        }
     }
 }
 
@@ -217,7 +318,13 @@ impl SelectionHandler for AureaCompositor {
             return;
         };
 
-        let write_source = Arc::new(WaylandClipboardSource { source });
+        let write_source = Arc::new(WaylandClipboardSource {
+            shared: Arc::new(WaylandSourceState {
+                source: Mutex::new(source),
+                leases: Mutex::new(WaylandSourceLeases::default()),
+            }),
+            history_lease: false,
+        });
         if provider
             .write_for(clipboard_client, offer, write_source)
             .is_err()
