@@ -191,6 +191,7 @@ name = "aurea-clipboard"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "aurea-storage",
 ]
 
 [[package]]
