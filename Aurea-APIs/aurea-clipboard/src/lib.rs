@@ -10,7 +10,7 @@
 //! ownership, transfer limits and cancellation; it never exposes Wayland types.
 
 use std::collections::HashMap;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, Sender, SyncSender, TrySendError};
 use std::sync::{
     Arc, Mutex, RwLock,
     atomic::{AtomicU64, Ordering},
@@ -35,7 +35,7 @@ use state::{ActiveOffer, ClientPermissions, State};
 use transfer::{ActiveTransfer, ActiveTransferGuard};
 
 use aurea_desktop_api::clipboard::{
-    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardHistoryEntry,
+    ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardHistoryEntry, ClipboardSelectionEvent,
     ClipboardHistoryEntryId, ClipboardHistoryPolicy, ClipboardHistoryQuery, ClipboardMimeType,
     ClipboardOffer, ClipboardOfferId, ClipboardPermission, ClipboardProvider,
     ClipboardReadStream, ClipboardSnapshot, ClipboardWriteOffer, ClipboardWriteSource,
@@ -58,6 +58,8 @@ pub struct ClipboardService {
     active_transfers: Arc<Mutex<HashMap<u64, ActiveTransfer>>>,
     next_transfer: AtomicU64,
     client_event_subscribers: Mutex<Vec<Sender<ClipboardClientEvent>>>,
+    selection_event_subscribers: Mutex<Vec<SyncSender<ClipboardSelectionEvent>>>,
+    selection_revision: AtomicU64,
     history: Mutex<Option<ClipboardHistoryEngine>>,
 }
 
@@ -81,6 +83,8 @@ impl ClipboardService {
             active_transfers: Arc::new(Mutex::new(HashMap::new())),
             next_transfer: AtomicU64::new(1),
             client_event_subscribers: Mutex::new(Vec::new()),
+            selection_event_subscribers: Mutex::new(Vec::new()),
+            selection_revision: AtomicU64::new(0),
             history: Mutex::new(None),
         }
     }
@@ -196,6 +200,32 @@ impl ClipboardService {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .push(sender);
         receiver
+    }
+
+    /// A one-slot channel coalesces bursts: the receiver always refreshes
+    /// from the provider snapshot, so an already-pending wake-up is sufficient.
+    pub fn subscribe_selection_events(&self) -> Receiver<ClipboardSelectionEvent> {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        self.selection_event_subscribers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(sender);
+        receiver
+    }
+
+    fn publish_selection_event(&self) {
+        let revision = self.selection_revision
+            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |value| value.checked_add(1))
+            .map(|previous| previous + 1)
+            .unwrap_or(u64::MAX);
+        let event = ClipboardSelectionEvent { revision };
+        self.selection_event_subscribers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|subscriber| match subscriber.try_send(event) {
+                Ok(()) | Err(TrySendError::Full(_)) => true,
+                Err(TrySendError::Disconnected(_)) => false,
+            });
     }
 
     fn publish_client_event(&self, event: ClipboardClientEvent) {
