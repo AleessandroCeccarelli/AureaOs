@@ -19,8 +19,8 @@ use aurea_desktop_api::application::{
     UnixPeerCredentials,
 };
 
-use super::{LinuxProcessIdentityResolver, SystemdCgroupUnitResolver, VerifiedSystemdUnit};
 use super::process_identity::ensure_pidfd_alive;
+use super::{LinuxProcessIdentityResolver, SystemdCgroupUnitResolver, VerifiedSystemdUnit};
 
 const PROCFS_ROOT: &str = "/proc";
 const MAX_EXECUTABLE_PATH_BYTES: usize = 4096;
@@ -105,7 +105,6 @@ impl LinuxInstalledUnixApplicationResolver {
             systemd: Some(systemd),
         }
     }
-
 
     fn collect_evidence(
         &self,
@@ -380,8 +379,7 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
         {
             return Err(IdentityResolutionError::ProcessExited);
         }
-        ensure_pidfd_alive(&process_handle)
-            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        ensure_pidfd_alive(&process_handle).map_err(|_| IdentityResolutionError::ProcessExited)?;
         let evidence = self.collect_evidence(credentials)?;
         let verified_systemd_units = match &self.systemd {
             Some(resolver) => resolver
@@ -393,8 +391,7 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
             .catalog
             .resolve_process(&evidence, session_id, &verified_systemd_units)
             .map_err(|_| IdentityResolutionError::ApplicationNotInstalled)?;
-        ensure_pidfd_alive(&process_handle)
-            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        ensure_pidfd_alive(&process_handle).map_err(|_| IdentityResolutionError::ProcessExited)?;
 
         // Ensure the executable and namespace/cgroup evidence did not change
         // while the trusted catalog was being consulted.
@@ -402,8 +399,7 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
         if evidence != final_evidence {
             return Err(IdentityResolutionError::ProcessExited);
         }
-        ensure_pidfd_alive(&process_handle)
-            .map_err(|_| IdentityResolutionError::ProcessExited)?;
+        ensure_pidfd_alive(&process_handle).map_err(|_| IdentityResolutionError::ProcessExited)?;
 
         match matches.len() {
             0 => Err(IdentityResolutionError::ApplicationNotInstalled),

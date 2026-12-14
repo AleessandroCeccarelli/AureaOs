@@ -121,13 +121,8 @@ impl LinuxProcessIdentityResolver {
 /// Opens a pidfd for the exact process instance currently occupying `pid`.
 fn open_pidfd(pid: u32) -> Result<OwnedFd, ProcessIdentityError> {
     // SAFETY: pid is range-checked and flags is zero, as required by pidfd_open.
-    let fd = unsafe {
-        nix::libc::syscall(
-            nix::libc::SYS_pidfd_open,
-            pid as nix::libc::pid_t,
-            0u32,
-        )
-    };
+    let fd =
+        unsafe { nix::libc::syscall(nix::libc::SYS_pidfd_open, pid as nix::libc::pid_t, 0u32) };
     if fd < 0 {
         return Err(ProcessIdentityError::Io(io::Error::last_os_error()));
     }
