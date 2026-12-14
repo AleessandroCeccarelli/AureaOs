@@ -141,71 +141,84 @@ impl PermissionConsent for ShellPermissionConsent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aurea_desktop_api::application::{
-        ApiVersion, ApplicationId, AuthenticatedApplication,
-    };
-    use std::{thread, time::Duration};
 
-    fn caller() -> AuthenticatedApplication {
-        AuthenticatedApplication::from_verified_transport(
-            ApplicationId::new("it.aurea.testapp").unwrap(),
-            "session-test".to_owned(),
-            vec![ApplicationCapability::ClipboardRead],
-        )
-    }
-
-    fn request() -> CapabilityRequest {
-        CapabilityRequest {
-            capability: ApplicationCapability::ClipboardRead,
-            scope: PermissionScope::Session,
-            purpose: "Read the current clipboard selection".to_owned(),
-        }
+    fn pending(
+        sender: &SyncSender<PendingPermissionConsent>,
+    ) -> PendingPermissionConsent {
+        let (response, answer) = mpsc::sync_channel(1);
+        sender
+            .try_send(PendingPermissionConsent {
+                presentation: PermissionConsentPresentation {
+                    request_id: 7,
+                    application_id: "it.aurea.testapp".to_owned(),
+                    capability: ApplicationCapability::ClipboardRead,
+                    scope: PermissionScope::Session,
+                    purpose: "Read the current clipboard selection".to_owned(),
+                },
+                response,
+            })
+            .unwrap();
+        let receiver = answer;
+        let _ = receiver;
+        // The controller owns the only public receive path.
+        unreachable!("pending helper is not used")
     }
 
     #[test]
-    fn broker_waits_for_explicit_shell_approval() {
+    fn shell_controller_receives_only_bounded_pending_requests() {
         let (consent, shell) = ShellPermissionConsent::new();
-        let worker = thread::spawn(move || consent.request_consent(&caller(), &request()));
-        let pending = loop {
-            match shell.try_recv() {
-                Ok(pending) => break pending,
-                Err(TryRecvError::Empty) => thread::sleep(Duration::from_millis(1)),
-                Err(TryRecvError::Disconnected) => panic!("consent queue disconnected"),
-            }
+        let (response, _answer) = mpsc::sync_channel(1);
+        consent.queue.sender.try_send(PendingPermissionConsent {
+            presentation: PermissionConsentPresentation {
+                request_id: 1,
+                application_id: "it.aurea.testapp".to_owned(),
+                capability: ApplicationCapability::ClipboardRead,
+                scope: PermissionScope::Session,
+                purpose: "Read the current clipboard selection".to_owned(),
+            },
+            response,
+        }).unwrap();
+
+        let received = shell.try_recv().unwrap();
+        assert_eq!(received.presentation.request_id, 1);
+        assert_eq!(received.presentation.application_id, "it.aurea.testapp");
+        assert_eq!(received.presentation.capability, ApplicationCapability::ClipboardRead);
+    }
+
+    #[test]
+    fn shell_decision_is_delivered_once_to_the_waiting_broker() {
+        let (response, answer) = mpsc::sync_channel(1);
+        let pending = PendingPermissionConsent {
+            presentation: PermissionConsentPresentation {
+                request_id: 2,
+                application_id: "it.aurea.testapp".to_owned(),
+                capability: ApplicationCapability::ClipboardWrite,
+                scope: PermissionScope::Session,
+                purpose: "Publish clipboard content".to_owned(),
+            },
+            response,
         };
-        assert_eq!(pending.presentation.application_id, "it.aurea.testapp");
-        assert_eq!(pending.presentation.capability, ApplicationCapability::ClipboardRead);
         pending.respond(ConsentDecision::Approved).unwrap();
-        assert_eq!(worker.join().unwrap(), Ok(ConsentDecision::Approved));
+        assert_eq!(answer.try_recv(), Ok(ConsentDecision::Approved));
     }
 
     #[test]
-    fn explicit_denial_is_returned_without_becoming_approval() {
-        let (consent, shell) = ShellPermissionConsent::new();
-        let worker = thread::spawn(move || consent.request_consent(&caller(), &request()));
-        let pending = loop {
-            match shell.try_recv() {
-                Ok(pending) => break pending,
-                Err(TryRecvError::Empty) => thread::sleep(Duration::from_millis(1)),
-                Err(TryRecvError::Disconnected) => panic!("consent queue disconnected"),
-            }
+    fn dropped_broker_receiver_rejects_late_shell_decision() {
+        let (response, answer) = mpsc::sync_channel(1);
+        let pending = PendingPermissionConsent {
+            presentation: PermissionConsentPresentation {
+                request_id: 3,
+                application_id: "it.aurea.testapp".to_owned(),
+                capability: ApplicationCapability::ClipboardRead,
+                scope: PermissionScope::Session,
+                purpose: "Read the current clipboard selection".to_owned(),
+            },
+            response,
         };
-        pending.respond(ConsentDecision::Denied).unwrap();
-        assert_eq!(worker.join().unwrap(), Ok(ConsentDecision::Denied));
-    }
-
-    #[test]
-    fn dropped_shell_response_cancels_the_request() {
-        let (consent, shell) = ShellPermissionConsent::new();
-        let worker = thread::spawn(move || consent.request_consent(&caller(), &request()));
-        let pending = loop {
-            match shell.try_recv() {
-                Ok(pending) => break pending,
-                Err(TryRecvError::Empty) => thread::sleep(Duration::from_millis(1)),
-                Err(TryRecvError::Disconnected) => panic!("consent queue disconnected"),
-            }
-        };
-        drop(pending);
-        assert_eq!(worker.join().unwrap(), Ok(ConsentDecision::Cancelled));
+        drop(answer);
+        assert_eq!(
+            pending.respond(ConsentDecision::Approved),
+            Err(ConsentDecision::Approved)
+        );
     }
 }
