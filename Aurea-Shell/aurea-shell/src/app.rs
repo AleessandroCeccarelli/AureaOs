@@ -80,6 +80,18 @@ fn run_with_shutdown_handler(
         desktop_pointer_behavior_channel();
     let text_services = aurea_text_services::TextServices::new();
     let clipboard_service = std::sync::Arc::new(aurea_clipboard::ClipboardService::new());
+    // Install an explicitly session-only store for the initial desktop session.
+    // History remains disabled by default; enabling persistent history requires
+    // a separately approved durable backend and must never fall back to RAM.
+    let clipboard_history_store = std::sync::Arc::new(
+        aurea_clipboard::VolatileClipboardHistoryStore::new(),
+    );
+    if let Err(error) = clipboard_service.configure_history(
+        aurea_desktop_api::clipboard::ClipboardHistoryPolicy::default(),
+        clipboard_history_store,
+    ) {
+        eprintln!("AureaOS: clipboard history unavailable: {error:?}");
+    }
     let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
         display_color.clone(),
         touchpad_settings,
