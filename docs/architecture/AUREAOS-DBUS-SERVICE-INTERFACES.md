@@ -294,9 +294,9 @@ The gate provides three deliberately separate operations:
   the trusted manifest declaration and calls `has_active_grant` against
   current broker state. It returns an operation-scoped caller context; the
   service must not cache it as an authorization token.
-- `end_authenticated_session`: ends only the authenticated application's
-  session grants. This is reserved for trusted session-lifecycle handling
-  and must not be exposed as an unrestricted application method.
+Session-grant cleanup remains outside this application IPC gate and
+belongs to the trusted logind/session lifecycle adapter. An application
+cannot use an ordinary D-Bus method to trigger lifecycle cleanup.
 
 Identity failures, missing declarations, missing grants, explicit broker
 denials and broker/storage failures remain distinct outcomes. No caller
