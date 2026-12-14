@@ -113,6 +113,7 @@ pub struct ShellRuntime {
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
+    permission_consent_presentation: Option<aurea_desktop_api::desktop_interaction::PermissionConsentController>,
     pending_permission_consents: VecDeque<crate::permission_consent::PendingPermissionConsent>,
     last_clipboard_history_badge_refresh: Option<Instant>,
     emoji_recents_controller:
