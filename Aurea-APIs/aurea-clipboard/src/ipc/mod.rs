@@ -10,6 +10,7 @@
 //! Unix caller resolver and authorize each operation before touching the
 //! in-process provider.
 
+mod payload;
 mod protocol;
 
 pub use protocol::{
@@ -17,3 +18,5 @@ pub use protocol::{
     CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_CONTROL_BYTES, CLIPBOARD_MAX_FRAME_BYTES,
     CLIPBOARD_PROTOCOL_VERSION, decode_header, encode_header,
 };
+
+pub use payload::{ClipboardIpcRequest, ClipboardPayloadError, decode_request};
