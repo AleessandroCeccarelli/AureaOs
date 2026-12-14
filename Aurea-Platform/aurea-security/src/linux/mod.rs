@@ -15,6 +15,7 @@ mod flatpak_ostree;
 mod installed_application;
 mod logind_session;
 mod process_identity;
+mod rpm_provenance;
 mod session_bus_caller;
 mod session_bus_credentials;
 mod systemd_scope;
@@ -55,6 +56,11 @@ pub use flatpak_filesystem::{
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
+
+pub use rpm_provenance::{
+    RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
+    RpmSignerIdentity, VerifiedRpmPackage,
+};
 
 pub use session_bus_caller::LinuxSessionBusCallerResolver;
 
