@@ -8,7 +8,8 @@
 use smithay::{
     desktop::PopupManager,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::{Logical, Point},
+    utils::{Logical, Physical, Point},
+    wayland::shell::xdg::ToplevelSurface,
 };
 use crate::render::surface_tree::SurfaceTreeSnapshot;
 

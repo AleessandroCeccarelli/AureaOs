@@ -16,7 +16,7 @@ use smithay::{
     utils::{Buffer, Size},
 };
 
-use super::super::capture_budget::{CaptureTargetBudgetError, CaptureTargetSpec};
+use crate::gles::capture_budget::{CaptureTargetBudgetError, CaptureTargetSpec};
 
 pub const BACKDROP_TARGET_FORMAT: Fourcc = Fourcc::Abgr8888;
 const BYTES_PER_PIXEL: usize = 4;
