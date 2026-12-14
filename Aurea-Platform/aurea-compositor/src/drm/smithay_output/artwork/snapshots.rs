@@ -1053,9 +1053,19 @@ fn system_settings_snapshot(
             fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
             let services = device.service_uuids.iter().take(3)
-                .map(|uuid| bluetooth_service_label(uuid))
+                .map(|uuid| {
+                    let access = device.service_access.iter()
+                        .find(|(service_uuid, _)| service_uuid.eq_ignore_ascii_case(uuid))
+                        .map(|(_, access)| match access {
+                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Ask => "Ask",
+                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Allow => "Allowed",
+                            aurea_desktop_api::desktop_interaction::BluetoothServiceAccess::Block => "Blocked",
+                        })
+                        .unwrap_or("Ask");
+                    format!("{}: {}", bluetooth_service_label(uuid), access)
+                })
                 .collect::<Vec<_>>()
-                .join(" · ");
+                .join("  ·  ");
             if !services.is_empty() {
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &services, 340, (y + 12) as i32, 7.0, secondary)?;
             }
