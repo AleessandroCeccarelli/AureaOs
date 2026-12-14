@@ -12,7 +12,6 @@ use std::{
     fs,
     io::{self, Read, Write},
     os::{
-        fd::AsFd,
         unix::{fs::MetadataExt, net::{UnixListener, UnixStream}, prelude::PermissionsExt},
     },
     path::{Path, PathBuf},
@@ -45,7 +44,6 @@ const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const SOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
-const RESPONSE_HEADER_BYTES: usize = 5;
 const RESPONSE_OK: u8 = 0;
 const RESPONSE_REJECTED: u8 = 1;
 const RESPONSE_FAILED: u8 = 2;
