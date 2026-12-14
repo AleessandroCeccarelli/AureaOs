@@ -1121,22 +1121,26 @@ fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Reject", 820, 512, 8.0, secondary)?;
             }
             if let Some(input) = secret_input {
-                let title = match input.request.purpose {
-                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin => "Enter Bluetooth PIN",
-                    aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey => "Enter six-digit passkey",
-                    _ => "Enter system credential",
+                let italian = locale.language_tag().starts_with("it");
+                let title = match (input.request.purpose, italian) {
+                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin, true) => "Inserisci il PIN Bluetooth",
+                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPin, false) => "Enter Bluetooth PIN",
+                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey, true) => "Inserisci il codice a sei cifre",
+                    (aurea_desktop_api::credential_interaction::SecretPurpose::BluetoothPasskey, false) => "Enter six-digit passkey",
+                    (_, true) => "Inserisci la credenziale",
+                    (_, false) => "Enter system credential",
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 344, 476, 10.0, primary)?;
                 fill_rounded_panel_rect(&mut pixels, 560, 484, 704, 510, 6, border);
                 fill_rounded_panel_rect(&mut pixels, 562, 486, 702, 508, 5, elevated);
                 let masked = if input.entered_bytes == 0 {
-                    "Type here".to_owned()
+                    if italian { "Digita qui" } else { "Type here" }.to_owned()
                 } else {
                     "•".repeat(input.entered_bytes.min(16))
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &masked, 572, 502, 9.0, primary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Submit", 720, 512, 8.0, accent)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Cancel", 820, 512, 8.0, secondary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if italian { "Conferma" } else { "Submit" }, 720, 512, 8.0, accent)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, if italian { "Annulla" } else { "Cancel" }, 820, 512, 8.0, secondary)?;
             }
         }
     }
