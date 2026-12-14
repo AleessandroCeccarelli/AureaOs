@@ -1105,7 +1105,9 @@ fn system_settings_snapshot(
             };
             fill_rounded_panel_rect(&mut pixels, 326, 448, 914, 522, 10, border);
             fill_rounded_panel_rect(&mut pixels, 328, 450, 912, 520, 9, elevated);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, prompt_title, 344, 476, 10.0, primary)?;
+            if secret_input.is_none() {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, prompt_title, 344, 476, 10.0, primary)?;
+            }
             let detail = match prompt {
                 Pairing::AuthorizeService { uuid } => format!("Requested access: {uuid}"),
                 _ => device_id.rsplit('/').next().unwrap_or("Bluetooth device").to_owned(),
@@ -1125,8 +1127,12 @@ fn system_settings_snapshot(
                     _ => "Enter system credential",
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 344, 476, 10.0, primary)?;
-                let masked = "•".repeat(input.entered_bytes.min(16));
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &masked, 344, 500, 12.0, primary)?;
+                let masked = if input.entered_bytes == 0 {
+                    "Type the code using your keyboard".to_owned()
+                } else {
+                    "•".repeat(input.entered_bytes.min(16))
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &masked, 344, 500, 9.0, primary)?;
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Submit", 720, 512, 8.0, accent)?;
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Cancel", 820, 512, 8.0, secondary)?;
             }
