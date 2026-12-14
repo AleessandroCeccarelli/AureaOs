@@ -4,7 +4,7 @@
 
 ## Status
 
-**Implemented source foundation:** shared Dock status snapshot contract, Shell-to-compositor publication path, read-only NetworkManager provider, BlueZ service and inventory monitors, and Shell-owned Bluetooth inventory projection. **Not yet build- or hardware-validated.** Audio device controls, Bluetooth interactive operations, clock scheduling and additional peripheral discovery remain pending.
+**Implemented source foundation:** shared Dock status snapshot contract, Shell-to-compositor publication path, read-only NetworkManager provider, BlueZ service and inventory monitors, Shell-owned Bluetooth inventory projection, and asynchronous Bluetooth control commands with inventory-validated Shell entry points. **Not yet build- or hardware-validated.** Audio device controls, Bluetooth pairing/Agent1 and Settings view integration, clock scheduling and additional peripheral discovery remain pending.
 
 ## Ownership
 
@@ -41,7 +41,7 @@ The current implementation polls at a two-second interval. This is intentionally
 ## Next adapters
 
 1. **Audio:** PipeWire/WirePlumber default output, mute and volume; device selection and session metadata remain service-owned.
-2. **Bluetooth:** BlueZ adapter power, connected-device count, discovery and pairing lifecycle; pairing remains an explicit user-mediated flow.
+2. **Bluetooth:** BlueZ adapter power, connected-device count, discovery, known-device connection/removal and pairing lifecycle; pairing remains an explicit user-mediated flow.
 3. **Clock:** locale/time-zone-aware clock and date projection, updated on minute boundaries and time-change events.
 4. **Peripherals:** removable storage, printers and other non-essential indicators, with bounded identity and overflow grouping.
 
@@ -77,7 +77,7 @@ The Bluetooth provider now includes a read-only ObjectManager inventory query an
 
 Device Bluetooth addresses are intentionally not copied into the Shell-facing inventory; the D-Bus object path is used as the session-local identity. The inventory monitor publishes complete snapshots only when they change and never blocks the Shell event loop.
 
-This is inventory groundwork, not yet a user-facing Bluetooth settings implementation. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration. The Shell now starts both BlueZ monitors, drains inventory snapshots during the normal lifecycle loop, and maps provider records into a technology-independent `BluetoothInventoryState` owned by `DesktopState`. The Dock Bluetooth projection is derived from actual powered-adapter and connected-device counts; when BlueZ becomes unavailable, stale inventory is cleared. The Settings surface can consume adapter and peer records without depending on `aurea-system-status` or BlueZ types. Pair, remove, connect, disconnect, discovery start/stop and adapter power controls still require explicit command APIs, authorization/error handling and Settings UI integration.
+This is inventory groundwork, not yet a complete user-facing Bluetooth settings implementation. The Shell starts both BlueZ monitors, drains inventory snapshots during the normal lifecycle loop, and maps provider records into a technology-independent `BluetoothInventoryState` owned by `DesktopState`. The Dock Bluetooth projection is derived from actual powered-adapter and connected-device counts; when BlueZ becomes unavailable, stale inventory is cleared. The Settings surface can consume adapter and peer records without depending on `aurea-system-status` or BlueZ types.
 
 
 ## Bluetooth command boundary
@@ -87,3 +87,10 @@ The BlueZ adapter now exposes a typed control boundary for adapter power, discov
 The Shell starts this worker with the session, exposes non-blocking submission and drains completions during its event loop. Completed results are retained in a small bounded Shell queue for the Settings interaction layer. A full command queue is reported as busy rather than silently dropping the request.
 
 Pairing is deliberately not exposed yet: a correct user-mediated pairing flow needs a registered BlueZ Agent1 implementation for confirmation, PIN/passkey and cancellation. The current controls do not fabricate pairing success or bypass that interaction. These operations are source-level foundations and have not yet been build- or hardware-validated.
+
+
+### Bluetooth Settings action facade
+
+ShellRuntime now exposes intent-level methods for powering a known adapter, starting/stopping discovery, connecting/disconnecting a known device and removing a known device from a selected adapter. Each method verifies that the referenced adapter/device is still present in the latest Shell inventory before queueing the operation. This keeps D-Bus object paths inside the service boundary and gives the Settings layer stable, user-oriented actions rather than requiring it to construct low-level commands.
+
+Accepted operations still complete asynchronously. The Settings interaction layer must correlate request IDs with completion results and present actionable errors; a successful D-Bus method return is not a substitute for refreshing the inventory and confirming the resulting state. Pairing remains unavailable until the BlueZ Agent1 lifecycle is implemented.
