@@ -453,7 +453,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             selection,
             power_confirmation,
             permission_consent,
-            permission_consent,
             locale_preference,
             active_locale,
             settings_section,
