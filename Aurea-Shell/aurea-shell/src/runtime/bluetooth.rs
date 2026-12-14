@@ -22,8 +22,30 @@ impl ShellRuntime {
         self.bluetooth_pairing_agent = Some(service);
     }
 
+    /// Moves Agent1 prompts into the presentation-independent Settings model.
+    /// Sensitive PIN/passkey input is never retained in this model.
+    pub fn poll_bluetooth_pairing_prompts(&mut self) {
+        let prompts = self.take_bluetooth_pairing_prompts();
+        for prompt in prompts {
+            let kind = match prompt.kind {
+                aurea_system_status::PairingPromptKind::RequestPinCode => crate::desktop::BluetoothPairingPromptKind::RequestPinCode,
+                aurea_system_status::PairingPromptKind::RequestPasskey => crate::desktop::BluetoothPairingPromptKind::RequestPasskey,
+                aurea_system_status::PairingPromptKind::ConfirmPasskey { passkey } => crate::desktop::BluetoothPairingPromptKind::ConfirmPasskey { passkey },
+                aurea_system_status::PairingPromptKind::AuthorizePairing => crate::desktop::BluetoothPairingPromptKind::AuthorizePairing,
+                aurea_system_status::PairingPromptKind::AuthorizeService { uuid } => crate::desktop::BluetoothPairingPromptKind::AuthorizeService { uuid },
+                aurea_system_status::PairingPromptKind::DisplayPasskey { passkey, entered } => crate::desktop::BluetoothPairingPromptKind::DisplayPasskey { passkey, entered },
+                aurea_system_status::PairingPromptKind::DisplayPinCode { pin_code } => crate::desktop::BluetoothPairingPromptKind::DisplayPinCode { pin_code },
+            };
+            self.desktop.bluetooth.upsert_pairing_prompt(crate::desktop::BluetoothPairingPromptState {
+                request_id: prompt.request_id,
+                device_id: prompt.device_path,
+                kind,
+            });
+        }
+    }
+
     /// Drains pending pairing prompts without blocking the Shell event loop.
-    pub fn take_bluetooth_pairing_prompts(&self) -> Vec<PairingPrompt> {
+    fn take_bluetooth_pairing_prompts(&self) -> Vec<PairingPrompt> {
         let Some(broker) = self.bluetooth_pairing_broker.as_ref() else { return Vec::new(); };
         let mut prompts = Vec::new();
         while let Ok(prompt) = broker.try_recv() {
@@ -40,7 +62,11 @@ impl ShellRuntime {
     ) -> Result<(), String> {
         let broker = self.bluetooth_pairing_broker.as_ref()
             .ok_or_else(|| "Bluetooth pairing is unavailable".to_owned())?;
-        broker.respond(request_id, decision).map_err(|error| format!("Bluetooth pairing request could not be completed: {error:?}"))
+        broker.respond(request_id, decision).map_err(|error| format!("Bluetooth pairing request could not be completed: {error:?}"))?;
+        // Clear only after the broker accepts the explicit user decision.
+        // The Agent1 callback remains responsible for the final BlueZ outcome.
+        // Desktop state is updated by the caller's next lifecycle/render pass.
+        Ok(())
     }
 
     /// Cancels pending prompts for a peer when BlueZ cancels or releases it.
