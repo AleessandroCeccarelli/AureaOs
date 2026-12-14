@@ -682,25 +682,31 @@ impl AureaCompositor {
                             }
                             let x = (px - left as f32) * 960.0 / width as f32;
                             let y = (py - top as f32) * 600.0 / height as f32;
-                            let action = if (178.0..=216.0).contains(&y) && (738.0..=910.0).contains(&x) {
-                                let row = ((y - 178.0) / 18.0).floor() as usize;
-                                bluetooth.adapters.get(row).and_then(|adapter| {
-                                    if (738.0..=820.0).contains(&x) {
-                                        Some(aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetAdapterPowered {
+                            let action = if (124.0..=150.0).contains(&y) && (800.0..=910.0).contains(&x) {
+                                bluetooth.adapters.first().map(|adapter| {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetAdapterPowered {
+                                        adapter_id: adapter.id.clone(),
+                                        powered: !adapter.powered,
+                                    }
+                                })
+                            } else if (154.0..=182.0).contains(&y) && (800.0..=910.0).contains(&x) {
+                                bluetooth.adapters.first().map(|adapter| {
+                                    aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetAdapterDiscoverable {
+                                        adapter_id: adapter.id.clone(),
+                                        discoverable: !adapter.discoverable,
+                                    }
+                                })
+                            } else if (188.0..=216.0).contains(&y) && (800.0..=910.0).contains(&x) {
+                                bluetooth.adapters.first().map(|adapter| {
+                                    if adapter.discovering {
+                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::StopDiscovery {
                                             adapter_id: adapter.id.clone(),
-                                            powered: !adapter.powered,
-                                        })
-                                    } else if (825.0..=910.0).contains(&x) {
-                                        if adapter.discovering {
-                                            Some(aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::StopDiscovery {
-                                                adapter_id: adapter.id.clone(),
-                                            })
-                                        } else {
-                                            Some(aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::StartDiscovery {
-                                                adapter_id: adapter.id.clone(),
-                                            })
                                         }
-                                    } else { None }
+                                    } else {
+                                        aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::StartDiscovery {
+                                            adapter_id: adapter.id.clone(),
+                                        }
+                                    }
                                 })
                             } else if (492.0..=518.0).contains(&y) {
                                 bluetooth.pending_pairings.first().and_then(|(request_id, _, prompt)| {
@@ -717,8 +723,8 @@ impl AureaCompositor {
                                         _ => None,
                                     }
                                 })
-                            } else if (236.0..=440.0).contains(&y) && (735.0..=825.0).contains(&x) {
-                                let row = ((y - 236.0) / 34.0).floor() as usize;
+                            } else if (256.0..=426.0).contains(&y) && (735.0..=825.0).contains(&x) {
+                                let row = ((y - 256.0) / 34.0).floor() as usize;
                                 bluetooth.devices.get(row).map(|peer| {
                                     if peer.connected {
                                         aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::DisconnectDevice { device_id: peer.id.clone() }
