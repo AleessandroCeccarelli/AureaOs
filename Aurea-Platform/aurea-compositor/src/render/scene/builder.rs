@@ -47,6 +47,7 @@ impl<'a> RenderScene<'a> {
             emoji_picker_selected_variant_index: 0,
             emoji_picker_input_availability: InputMethodAvailability::Unavailable,
             power_confirmation: None,
+            permission_consent: None,
             workspace_osd: None,
             workspace_transition: None,
             drag_preview: None,
