@@ -260,3 +260,18 @@ must not be enabled as production application authorization.
 
 No D-Bus daemon integration test, Cargo test, formatting, build, cargo check,
 CI or ISO validation is claimed by this source change.
+
+The new `LinuxSessionBusCallerResolver` composes the bus credential provider
+with the existing procfs process identity resolver, logind session provider
+and installed-application resolver. It cross-checks the bus UID against the
+kernel-visible effective UID, derives GID and process start time from procfs,
+and queries the same unique sender again after the procfs snapshot. If the
+sender disappeared or its credentials no longer match, resolution is denied.
+The final Unix caller resolver then brackets the logind and installed-app
+lookups with process-instance checks and re-collects application evidence.
+
+This is still not a production-ready authorization chain: the process is not
+pinned with pidfd, and the trusted Fedora RPM/AureaOS manifest catalog is not
+implemented. The resolver can be composed only with an authoritative
+fail-closed catalog. It must not be wired to a permissive path-based catalog
+or exposed as production authorization before those gates are satisfied.
