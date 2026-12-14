@@ -842,6 +842,45 @@ impl AureaCompositor {
                     }
                 }
 
+                // The Clipboard badge occupies its own slot immediately
+                // left of the unified System Area hit target. The Shell decides
+                // whether history is non-empty before showing the panel.
+                let clipboard_history_hit = self
+                    .output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .find_map(|output| {
+                        if !dock_motion.visible {
+                            return None;
+                        }
+                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        let mut presentation = style.presentation(
+                            (size.width as f32, size.height as f32),
+                            true,
+                        )?;
+                        // Geometry is stable even while the badge is absent;
+                        // Shell rejects the action when the retained list is empty.
+                        presentation.clipboard_history_count = 1;
+                        let badge = presentation.clipboard_history_badge_rect()?;
+                        let local_pointer = (
+                            (location.x - origin.x as f64) as f32,
+                            (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
+                        );
+                        badge.contains(local_pointer).then_some(())
+                    })
+                    .is_some();
+                if clipboard_history_hit {
+                    if self.desktop_interactions.send(DesktopInteraction::OpenClipboardHistory).is_err() {
+                        tracing::debug!("Shell clipboard history receiver is no longer available");
+                    }
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.request_all_output_frames();
+                    return;
+                }
+
                 // Fixed System Area targets navigate into the single
                 // System Settings window. They never open service mini-panels.
                 let settings_section = self
