@@ -66,6 +66,7 @@ impl SettingsModuleRegistry {
                 module("bluetooth-devices", Category::BluetoothDevices, Availability::InProgress),
                 module("bluetooth-pairing", Category::BluetoothDevices, Availability::InProgress),
                 module("bluetooth-discovery", Category::BluetoothDevices, Availability::InProgress),
+                module("bluetooth-service-permissions", Category::BluetoothDevices, Availability::InProgress),
                 module("sound", Category::Sound, Availability::InProgress),
                 module("power", Category::Power, Availability::InProgress),
                 module("keyboard-mouse-touchpad", Category::KeyboardMouseTouchpad, Availability::InProgress),
