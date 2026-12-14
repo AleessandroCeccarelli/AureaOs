@@ -1014,36 +1014,40 @@ fn system_settings_snapshot(
 
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Known and paired devices", 326, 232, 11.0, primary)?;
         let mut y = 256usize;
-        if bluetooth.devices.is_empty() {
-            let empty = if bluetooth.available { "No devices discovered" } else { "Connect to Bluetooth to see devices" };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 340, y as i32, 9.0, secondary)?;
-        } else {
-            for device in bluetooth.devices.iter().take(5) {
-                let state = if device.connected {
-                    "Connected"
-                } else if device.paired {
-                    "Paired"
-                } else {
-                    "Available"
-                };
-                let line = format!("{}  ·  {}", device.name, state);
-                fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
-                fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
-                let action = if device.connected { "Disconnect" } else if device.paired { "Connect" } else { "Pair" };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, action, 760, y as i32, 8.0, accent)?;
-                if device.paired {
-                    draw_ui_text(
-                        &mut pixels, WIDTH, HEIGHT,
-                        if device.trusted { "Untrust" } else { "Trust" },
-                        830, y as i32, 7.0, secondary,
-                    )?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Forget", 878, y as i32, 7.0, secondary)?;
-                }
-                y += 34;
-            }
+        let paired_devices = bluetooth.devices.iter().filter(|device| device.paired).take(2);
+        let nearby_devices = bluetooth.devices.iter().filter(|device| !device.paired).take(2);
+        let mut paired_count = 0usize;
+        for device in paired_devices {
+            paired_count += 1;
+            let state = if device.connected { "Connected" } else { "Paired" };
+            let line = format!("{}  ·  {}", device.name, state);
+            fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
+            fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.connected { "Disconnect" } else { "Connect" }, 760, y as i32, 8.0, accent)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, if device.trusted { "Untrust" } else { "Trust" }, 830, y as i32, 7.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Forget", 878, y as i32, 7.0, secondary)?;
+            y += 34;
         }
-
+        if paired_count == 0 {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "No known paired devices", 340, y as i32, 8.0, secondary)?;
+            y += 24;
+        }
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Nearby devices", 326, y as i32, 10.0, primary)?;
+        y += 22;
+        let mut nearby_count = 0usize;
+        for device in nearby_devices {
+            nearby_count += 1;
+            let line = format!("{}  ·  Available", device.name);
+            fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
+            fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Pair", 760, y as i32, 8.0, accent)?;
+            y += 34;
+        }
+        if nearby_count == 0 {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Search for devices to pair a new accessory", 340, y as i32, 8.0, secondary)?;
+        }
         if let Some((_, device_id, prompt)) = bluetooth.pending_pairings.first() {
             let prompt_title = match prompt {
                 Pairing::RequestPinCode => "Enter the device PIN",
