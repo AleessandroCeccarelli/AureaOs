@@ -21,7 +21,12 @@ mod history;
 mod state;
 mod transfer;
 
-use history::{ClipboardHistoryEngine, ClipboardHistoryStore};
+pub use history::{
+    ClipboardHistoryEngine, ClipboardHistoryStore, HistoryRecovery, HistoryRepresentation,
+    NewHistoryEntry, HISTORY_CAPTURE_QUEUE_CAPACITY, MAX_HISTORY_QUERY_ENTRIES,
+    MAX_HISTORY_REPRESENTATIONS,
+};
+use history::ClipboardHistoryEngine;
 use state::{ActiveOffer, ClientPermissions, State};
 use transfer::{ActiveTransfer, ActiveTransferGuard};
 
