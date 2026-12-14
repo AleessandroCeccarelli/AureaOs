@@ -2,7 +2,7 @@
 
 # AureaOS Application Installation Manifest
 
-- Status: version 1 format decision for implementation; not yet consumed by the installer or runtime catalog.
+- Status: version 1 format specified; a bounded Rust parser and unit tests are implemented. Installer consumption and runtime RPM catalog integration remain pending.
 - Encoding: UTF-8 JSON.
 - Canonical location: package-owned `/usr/share/aureaos/applications/<application-id>/manifest.json`.
 - Maximum file size: 64 KiB.
@@ -92,4 +92,4 @@ The parser must have tests for valid fixtures, duplicate keys at nested levels, 
 
 ## 7. Security status
 
-This document fixes the proposed on-disk contract and trust boundaries. It does not implement JSON parsing, installer writes, RPM database access, signature verification, provenance storage or process-to-package attribution. Until those components exist and are verified on Fedora 45, `LinuxInstalledUnixApplicationResolver` remains a fail-closed integration seam and must not authenticate RPM applications in production.
+The parser is implemented in `Aurea-Platform/aurea-security/src/linux/application_manifest.rs`. It enforces the 64 KiB input bound, UTF-8, schema version, typed application validation, unknown-field rejection, duplicate typed-field rejection, executable count/ID/path constraints and package-relative path normalization. Unit tests cover valid input, unknown fields, duplicate application fields, unsupported versions and unsafe paths. The parser does not yet implement installer writes, RPM database access, signature verification, provenance storage or process-to-package attribution. JSON duplicate object keys that collide only through unknown nested metadata are rejected by the strict typed schema where applicable; any future free-form metadata must use an explicit duplicate-key-rejecting parser. Until those components exist and are verified on Fedora 45, `LinuxInstalledUnixApplicationResolver` remains a fail-closed integration seam and must not authenticate RPM applications in production.
