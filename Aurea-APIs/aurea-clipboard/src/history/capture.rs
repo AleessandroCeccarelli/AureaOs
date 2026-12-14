@@ -76,8 +76,8 @@ impl ClipboardHistoryEngine {
         validate_persistence_mode(effective, store.persistence_mode())?;
         let recovery = store.recover()?;
         if effective.enabled {
-            let _ = store.delete_expired(expiry_cutoff(effective.retention_seconds));
-            let _ = store.enforce_entry_limit(effective.maximum_entries);
+            store.delete_expired(expiry_cutoff(effective.retention_seconds))?;
+            store.enforce_entry_limit(effective.maximum_entries)?;
         }
 
         let (queue, receiver) = mpsc::sync_channel(HISTORY_CAPTURE_QUEUE_CAPACITY);
@@ -117,13 +117,19 @@ impl ClipboardHistoryEngine {
                         {
                             continue;
                         }
-                        // Storage failure is intentionally isolated from the
-                        // live clipboard path; no in-memory fallback is kept.
-                        if worker_store.insert(entry).is_ok() {
-                            let _ = worker_store
-                                .delete_expired(expiry_cutoff(current_policy.retention_seconds));
-                            let _ = worker_store.enforce_entry_limit(current_policy.maximum_entries);
+                        // Trim before insertion so even a cleanup failure
+                        // cannot leave the configured entry count exceeded.
+                        // Storage failure drops only this history copy.
+                        if worker_store
+                            .delete_expired(expiry_cutoff(current_policy.retention_seconds))
+                            .is_err()
+                            || worker_store
+                                .enforce_entry_limit(current_policy.maximum_entries.saturating_sub(1))
+                                .is_err()
+                        {
+                            continue;
                         }
+                        let _ = worker_store.insert(entry);
                     }
                 }
             })
@@ -173,15 +179,15 @@ impl ClipboardHistoryEngine {
         let _commit = self.commit_gate
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if effective.enabled {
+            self.store.delete_expired(expiry_cutoff(effective.retention_seconds))?;
+            self.store.enforce_entry_limit(effective.maximum_entries)?;
+        }
         self.generation.fetch_add(1, Ordering::AcqRel);
         *self
             .policy
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = effective;
-        if effective.enabled {
-            let _ = self.store.delete_expired(expiry_cutoff(effective.retention_seconds));
-            let _ = self.store.enforce_entry_limit(effective.maximum_entries);
-        }
         Ok(())
     }
 
