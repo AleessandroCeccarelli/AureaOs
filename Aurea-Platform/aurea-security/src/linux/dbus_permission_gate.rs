@@ -97,18 +97,7 @@ impl AuthenticatedDbusPermissionGate {
         }
     }
 
-    /// Ends only the authenticated application's current session grants.
-    /// This must be called from a trusted session-lifecycle event, not exposed
-    /// as an unrestricted application method.
-    pub fn end_authenticated_session(
-        &self,
-        header: &Header<'_>,
-    ) -> Result<u64, DbusPermissionGateError> {
-        let caller = self.authenticate(header)?;
-        self.permissions
-            .end_session(&caller)
-            .map_err(map_broker_error)
-    }
+
 }
 
 fn map_broker_error(error: PermissionBrokerError) -> DbusPermissionGateError {
