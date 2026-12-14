@@ -82,7 +82,9 @@ fn same_file_snapshot(before: &nix::libc::stat, after: &nix::libc::stat) -> bool
         && before.st_nlink == after.st_nlink
         && before.st_size == after.st_size
         && before.st_mtime == after.st_mtime
+        && before.st_mtime_nsec == after.st_mtime_nsec
         && before.st_ctime == after.st_ctime
+        && before.st_ctime_nsec == after.st_ctime_nsec
 }
 
 /// Reads the fixed RPM provenance ledger leaf relative to an already-open,
