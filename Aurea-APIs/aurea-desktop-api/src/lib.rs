@@ -11,6 +11,7 @@
 pub mod accessibility;
 pub mod ai;
 pub mod appearance;
+#[path = "backdrop.rs"]
 pub mod backdrop;
 pub mod application;
 pub mod calendar;
