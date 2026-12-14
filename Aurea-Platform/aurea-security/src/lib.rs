@@ -29,7 +29,8 @@ pub use ipc::{
     ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
 };
 pub use linux::{
-    AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuthenticatedDbusPermissionGate,
+    ApplicationExecutable, ApplicationInstallManifestError, ParsedApplicationInstallManifest,
+    parse_application_install_manifest, AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, AuthenticatedDbusPermissionGate,
     AuditEvent, AuditEventCorrelator,
     AuditEventCorrelatorConfig, AuditEventCorrelatorError, AuditEventKey, AuditEventState,
     AuditFieldParseError, AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields,
