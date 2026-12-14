@@ -1041,6 +1041,7 @@ fn system_settings_snapshot(
         }
 
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Known and paired devices", 326, 232, 11.0, primary)?;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Select a profile to change access", 700, 232, 7.0, secondary)?;
         let mut y = 256usize;
         let paired_devices = bluetooth.devices.iter().filter(|device| device.paired).take(2);
         let nearby_devices = bluetooth.devices.iter().filter(|device| !device.paired).take(2);
@@ -1049,8 +1050,8 @@ fn system_settings_snapshot(
             paired_count += 1;
             let state = if device.connected { "Connected" } else { "Paired" };
             let line = format!("{}  ·  {}", device.name, state);
-            fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 8, 6, border);
-            fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 6, 5, elevated);
+            fill_rounded_panel_rect(&mut pixels, 326, y.saturating_sub(13), 914, y + 24, 6, border);
+            fill_rounded_panel_rect(&mut pixels, 328, y.saturating_sub(11), 912, y + 22, 5, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &line, 340, y as i32, 9.0, primary)?;
             for (index, uuid) in device.service_uuids.iter().take(3).enumerate() {
                 let access = device.service_access.iter()
