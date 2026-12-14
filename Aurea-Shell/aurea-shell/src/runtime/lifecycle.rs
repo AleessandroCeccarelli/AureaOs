@@ -80,6 +80,7 @@ impl ShellRuntime {
             });
             interactions.set_active_panel(active_panel);
             self.poll_network_status();
+            self.poll_audio_status();
             self.poll_bluetooth_status();
             self.poll_bluetooth_inventory();
             self.poll_bluetooth_command_results();
