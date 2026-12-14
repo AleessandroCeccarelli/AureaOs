@@ -35,7 +35,7 @@ The current core registry includes General, Appearance, Display & Video, Network
 
 The Desktop API exposes `SettingsSection` and `DesktopInteraction::OpenSettingsSection`. A caller such as the Dock requests a semantic destination. Shell maps that stable destination to its own `SettingsCategory`, opens the existing System Settings surface and selects the requested page. The Shell retains the selected category when Settings closes.
 
-This first navigation contract is source-level plumbing. Dock glyph hit-testing and dispatch to the new section request still need to be connected; the four System Area icons remain visual-only until that is done.
+Dock System Area hit-testing now routes Volume, Network, Bluetooth and Clock to semantic Settings destinations. Volume, Network and Bluetooth open their corresponding categories; Clock currently opens General. The fixed System Area geometry is shared by rendering and hit-testing.
 
 ## Page design
 
@@ -52,8 +52,8 @@ Use macOS System Settings as a functional reference for category organization an
 
 ## Service rollout order
 
-1. NetworkManager: discover and manage Wi-Fi/Ethernet connections and their security from Settings → Network.
-2. BlueZ: radio, discovery, pairing and connected devices from Settings → Bluetooth & Devices.
+1. NetworkManager: discover and manage Wi-Fi/Ethernet connections and their security from Settings → Network; add Proxy and VPN as independent modules in the same category.
+2. BlueZ: radio, discovery, capability-aware secure pairing, service authorization and connected devices from Settings → Bluetooth & Devices.
 3. PipeWire/WirePlumber: input/output routing, device selection, volume and mute from Settings → Sound.
 4. Display and color: outputs, resolution, refresh rate, scaling and profiles from Settings → Display & Video.
 5. Power and battery, then privacy/security and additional system capabilities.
@@ -72,3 +72,8 @@ Each provider and page is a separate module. A missing provider must degrade onl
 - BlueZ and PipeWire/WirePlumber providers: pending.
 
 No build, tests, CI, ISO or physical-hardware validation is claimed for this implementation increment.
+
+
+## Connectivity security scope
+
+Network is decomposed into Wi-Fi, Ethernet, Proxy and VPN modules; Bluetooth & Devices is decomposed into inventory, discovery and pairing modules. Their security requirements, protocol choices, secret-handling rules and validation gates are defined in [AureaOS connectivity and security architecture](AUREA-CONNECTIVITY-SECURITY-ARCHITECTURE.md). All modules remain inside the single System Settings surface and use independent provider boundaries.
