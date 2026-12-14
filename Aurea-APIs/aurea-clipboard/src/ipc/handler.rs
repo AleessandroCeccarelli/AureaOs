@@ -305,11 +305,17 @@ mod tests {
         ).unwrap()
     }
 
+    fn begin(handler: &SystemClipboardIpcHandler, connection: u64) -> u64 {
+        match handler.begin_write(connection, offer()).unwrap() {
+            ClipboardIpcResponse::Payload(bytes) => u64::from_be_bytes(bytes.try_into().unwrap()),
+            ClipboardIpcResponse::Stream(_) => panic!("BeginWrite must return a transfer ID"),
+        }
+    }
+
     #[test]
     fn pending_write_is_bound_to_its_authenticated_connection() {
         let handler = SystemClipboardIpcHandler::new();
-        let response = handler.begin_write(10, offer()).unwrap();
-        let transfer_id = u64::from_be_bytes(response.try_into().unwrap());
+        let transfer_id = begin(&handler, 10);
         assert_eq!(
             handler.write_chunk(
                 11,
