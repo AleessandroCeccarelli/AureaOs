@@ -179,6 +179,7 @@ pub enum BluetoothCommandKind {
     SetPowered,
     StartDiscovery,
     StopDiscovery,
+    PairDevice,
     ConnectDevice,
     DisconnectDevice,
     RemoveDevice,
