@@ -15,7 +15,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, Sender},
+        mpsc::{self, Receiver, SyncSender},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -80,7 +80,7 @@ fn read_status() -> AudioServiceStatus {
     }
 }
 
-fn run_monitor(sender: Sender<AudioServiceStatus>, stop: Arc<AtomicBool>) {
+fn run_monitor(sender: SyncSender<AudioServiceStatus>, stop: Arc<AtomicBool>) {
     let mut previous = None;
     while !stop.load(Ordering::Acquire) {
         let status = read_status();

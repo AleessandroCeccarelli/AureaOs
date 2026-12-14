@@ -14,7 +14,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, RecvTimeoutError, Sender},
+        mpsc::{self, Receiver, SyncSender},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -80,9 +80,9 @@ impl Drop for NetworkManagerMonitor {
     }
 }
 
-fn run_monitor(sender: Sender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
+fn run_monitor(sender: SyncSender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
     let mut last = None;
-    let mut connection = None;
+    let mut connection: Option<Connection> = None;
     while !stop.load(Ordering::Acquire) {
         if connection.is_none() {
             connection = Connection::system().ok();
@@ -115,7 +115,7 @@ fn run_monitor(sender: Sender<NetworkStatusEvent>, stop: Arc<AtomicBool>) {
     }
 }
 
-fn publish_latest(sender: &Sender<NetworkStatusEvent>, event: NetworkStatusEvent) -> bool {
+fn publish_latest(sender: &SyncSender<NetworkStatusEvent>, event: NetworkStatusEvent) -> bool {
     match sender.try_send(event) {
         Ok(()) => true,
         Err(mpsc::TrySendError::Full(_)) => false,

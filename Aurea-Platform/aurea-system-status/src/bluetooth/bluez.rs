@@ -13,7 +13,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, Sender},
+        mpsc::{self, Receiver, SyncSender},
     },
     thread::{self, JoinHandle},
     time::Duration,
@@ -153,12 +153,14 @@ impl BluetoothController {
     /// Changes adapter radio power. BlueZ may reject this when rfkill blocks it.
     pub fn set_powered(&self, adapter_path: &str, powered: bool) -> zbus::Result<()> {
         let proxy = adapter_proxy(adapter_path)?;
-        proxy.set_property("Powered", powered)
+        proxy.set_property("Powered", powered)?;
+        Ok(())
     }
 
     /// Controls whether this adapter advertises itself as visible to nearby peers.
     pub fn set_discoverable(&self, adapter_path: &str, discoverable: bool) -> zbus::Result<()> {
-        adapter_proxy(adapter_path)?.set_property("Discoverable", discoverable)
+        adapter_proxy(adapter_path)?.set_property("Discoverable", discoverable)?;
+        Ok(())
     }
 
     /// Starts discovery on the selected adapter.
@@ -178,7 +180,8 @@ impl BluetoothController {
 
     /// Changes BlueZ trust independently from pairing and connection.
     pub fn set_device_trusted(&self, device_path: &str, trusted: bool) -> zbus::Result<()> {
-        device_proxy(device_path)?.set_property("Trusted", trusted)
+        device_proxy(device_path)?.set_property("Trusted", trusted)?;
+        Ok(())
     }
 
     /// Connects a known BlueZ device object.
@@ -503,7 +506,7 @@ impl Drop for BluetoothServiceMonitor {
     }
 }
 
-fn run_monitor(sender: Sender<BluetoothServiceStatus>, stop: Arc<AtomicBool>) {
+fn run_monitor(sender: SyncSender<BluetoothServiceStatus>, stop: Arc<AtomicBool>) {
     let mut previous = None;
     while !stop.load(Ordering::Acquire) {
         let status = read_status().unwrap_or_default();
