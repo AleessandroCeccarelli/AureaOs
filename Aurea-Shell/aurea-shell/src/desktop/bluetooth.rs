@@ -174,6 +174,7 @@ mod tests {
             paired: false,
             connected: false,
             trusted: false,
+            battery_percentage: None,
             service_uuids: Vec::new(),
         }
     }
