@@ -62,6 +62,8 @@ pub struct BluetoothDevicePresentation {
     pub paired: bool,
     pub connected: bool,
     pub trusted: bool,
+    /// Battery percentage reported by the peer, absent when unsupported or unknown.
+    pub battery_percentage: Option<u8>,
     pub service_uuids: Vec<String>,
     /// Current session decision for each advertised service profile.
     pub service_access: Vec<(String, BluetoothServiceAccess)>,
