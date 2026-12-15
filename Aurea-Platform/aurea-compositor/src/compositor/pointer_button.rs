@@ -147,6 +147,22 @@ impl AureaCompositor {
             } else {
                 if button == BTN_LEFT
                     && self.desktop_interactions.active_panel()
+                        == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation)
+                {
+                    if let Some((_, artwork_x, artwork_y)) = panel_hit {
+                        if (24.0..124.0).contains(&artwork_x)
+                            && (112.0..138.0).contains(&artwork_y)
+                        {
+                            let _ = self.desktop_interactions.send(DesktopInteraction::ClearClipboardHistory);
+                        } else if (132.0..232.0).contains(&artwork_x)
+                            && (112.0..138.0).contains(&artwork_y)
+                        {
+                            let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
+                        }
+                    }
+                }
+                if button == BTN_LEFT
+                    && self.desktop_interactions.active_panel()
                         == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
                 {
                     if let Some((_, _, artwork_y)) = panel_hit {
