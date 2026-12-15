@@ -65,6 +65,88 @@ struct ExecutableDocument {
     path: String,
 }
 
+/// Maximum number of nested JSON arrays/objects accepted by security metadata.
+const MAX_JSON_CONTAINER_DEPTH: usize = 16;
+
+/// Validates JSON without first materializing it into a map, so duplicate keys
+/// (including differently escaped spellings of the same key) cannot disappear.
+pub(super) fn validate_json_structure(bytes: &[u8]) -> Result<(), serde_json::Error> {
+    let mut deserializer = serde_json::Deserializer::from_slice(bytes);
+    JsonStructureSeed { depth: 0 }.deserialize(&mut deserializer)?;
+    deserializer.end()
+}
+
+struct JsonStructureSeed {
+    depth: usize,
+}
+
+impl<'de> DeserializeSeed<'de> for JsonStructureSeed {
+    type Value = ();
+
+    fn deserialize<D>(self, deserializer: D) -> Result<Self::Value, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        deserializer.deserialize_any(JsonStructureVisitor { depth: self.depth })
+    }
+}
+
+struct JsonStructureVisitor {
+    depth: usize,
+}
+
+impl<'de> Visitor<'de> for JsonStructureVisitor {
+    type Value = ();
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a JSON value with unique object keys and bounded nesting")
+    }
+
+    fn visit_bool<E>(self, _: bool) -> Result<(), E> { Ok(()) }
+    fn visit_i64<E>(self, _: i64) -> Result<(), E> { Ok(()) }
+    fn visit_u64<E>(self, _: u64) -> Result<(), E> { Ok(()) }
+    fn visit_f64<E>(self, _: f64) -> Result<(), E> { Ok(()) }
+    fn visit_str<E>(self, _: &str) -> Result<(), E> { Ok(()) }
+    fn visit_borrowed_str<E>(self, _: &'de str) -> Result<(), E> { Ok(()) }
+    fn visit_string<E>(self, _: String) -> Result<(), E> { Ok(()) }
+    fn visit_unit<E>(self) -> Result<(), E> { Ok(()) }
+    fn visit_none<E>(self) -> Result<(), E> { Ok(()) }
+    fn visit_some<D>(self, deserializer: D) -> Result<(), D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        JsonStructureSeed { depth: self.depth }.deserialize(deserializer)
+    }
+
+    fn visit_seq<A>(self, mut sequence: A) -> Result<(), A::Error>
+    where
+        A: SeqAccess<'de>,
+    {
+        if self.depth >= MAX_JSON_CONTAINER_DEPTH {
+            return Err(serde::de::Error::custom("JSON nesting limit exceeded"));
+        }
+        while sequence.next_element_seed(JsonStructureSeed { depth: self.depth + 1 })?.is_some() {}
+        Ok(())
+    }
+
+    fn visit_map<A>(self, mut map: A) -> Result<(), A::Error>
+    where
+        A: MapAccess<'de>,
+    {
+        if self.depth >= MAX_JSON_CONTAINER_DEPTH {
+            return Err(serde::de::Error::custom("JSON nesting limit exceeded"));
+        }
+        let mut keys = BTreeSet::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if !keys.insert(key) {
+                return Err(serde::de::Error::custom("duplicate JSON object key"));
+            }
+            map.next_value_seed(JsonStructureSeed { depth: self.depth + 1 })?;
+        }
+        Ok(())
+    }
+}
+
 /// Parses a version-1 application installation manifest.
 ///
 /// Struct deserialization rejects duplicate known fields; deny_unknown_fields
