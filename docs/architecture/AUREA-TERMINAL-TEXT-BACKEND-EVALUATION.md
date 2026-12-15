@@ -73,6 +73,6 @@ Before selecting or wiring a production backend, demonstrate:
 
 ## Decision
 
-**Proceed with an isolated HarfRust + Skrifa + Swash prototype, and evaluate Fontique as the font-selection layer.** Prefer Parley Engine only if the prototype demonstrates materially better bidi/itemization/fallback correctness without imposing unwanted paragraph layout or an incompatible MSRV. Keep COSMIC Text as a comparison reference, not a project identity or UI dependency.
+**Selected (15 December 2026): HarfRust + Skrifa + Swash behind a private `font_backend`, with Fontique evaluated as the font-selection layer.** Prefer Parley Engine only if the prototype demonstrates materially better bidi/itemization/fallback correctness without imposing unwanted paragraph layout or an incompatible MSRV. Keep COSMIC Text as a comparison reference, not a project identity or UI dependency.
 
 No Cargo dependency has been added and no production backend is claimed to exist. This decision authorizes the next isolated prototype step only; final selection follows the acceptance gates above.

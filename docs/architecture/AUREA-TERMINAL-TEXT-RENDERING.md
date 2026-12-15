@@ -120,6 +120,6 @@ Before connecting any backend, replace the per-grapheme trait with an Aurea-owne
 
 ## Current recommendation
 
-Do not treat COSMIC Text as selected or accepted for implementation. Keep it as a strong integrated candidate. In parallel, evaluate the focused-library composition because it offers greater direct control over fallback, cell mapping and cache policy, at the cost of more AureaOS-owned code.
+**Decision (15 December 2026):** the focused-library composition — HarfRust for shaping, Skrifa for font parsing and metrics, Swash for rasterization, with Fontique evaluated for fallback — is the selected backend. A terminal draws a fixed cell grid, so direct control over cell mapping, fallback and bounded caches matters more than the paragraph layout and bidi machinery of COSMIC Text. COSMIC Text stays a comparison reference and is not a dependency. All third-party types remain private behind `font_backend`; the row/run interface in `text_layout.rs` is the only contract the renderer sees.
 
-No Cargo dependency, font backend implementation or public API commitment should be made until this comparison is complete.
+Dependencies are added only together with the `font_backend` implementation, pinned to versions compatible with the workspace MSRV, and covered by tests for fallback, cell mapping, cache bounds and malformed fonts.
