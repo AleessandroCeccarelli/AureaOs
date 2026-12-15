@@ -62,7 +62,7 @@ fn draw_bluetooth_toggle(
     fill_rounded_panel_rect(pixels, thumb_x, y + 3, thumb_x + 14, y + 17, 7, thumb);
 }
 
-fn system_settings_snapshot(
+pub(crate) fn system_settings_snapshot(
     theme: DesktopTheme,
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
