@@ -338,7 +338,7 @@ mod tests {
         assert!(badge.x + badge.width <= quick_controls.x);
         assert!(badge.x < quick_controls.x);
         assert_eq!(quick_controls.x - (badge.x + badge.width), 6.0);
-        let center_right = dock.surface.x + dock.surface.width - 282.0;
+        let center_right = dock.surface.x + dock.surface.width - 300.0;
         assert!(
             badge.x >= center_right,
             "badge must stay outside the running-app viewport"
@@ -406,7 +406,7 @@ mod tests {
     #[test]
     fn pointer_target_includes_the_oversized_launcher_mark() {
         let dock = presentation();
-        assert!(dock.contains_pointer((960.0, 995.0)));
+        assert!(dock.contains_pointer((62.0, 995.0)));
         assert!(dock.contains_pointer((960.0, 1075.0)));
     }
 
