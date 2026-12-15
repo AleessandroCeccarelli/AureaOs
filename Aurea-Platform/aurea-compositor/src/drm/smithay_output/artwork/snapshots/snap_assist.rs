@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
+pub(crate) fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 256;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
@@ -28,7 +28,7 @@ pub(super) fn workspace_transition_snapshot() -> Result<ShmBufferSnapshot, Strin
 }
 
 /// Rasterizes a white seven-segment workspace digit on a subtle dark plate.
-pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String> {
+pub(crate) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 256;
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
@@ -77,7 +77,7 @@ pub(super) fn workspace_number_snapshot(workspace: u8) -> Result<ShmBufferSnapsh
 
 /// Renders a Fluent Snap Group badge with a rounded material plate,
 /// overlapping-window glyph and a readable member count.
-pub(super) fn snap_group_badge_snapshot(
+pub(crate) fn snap_group_badge_snapshot(
     member_count: usize,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -143,7 +143,7 @@ pub(super) fn snap_group_badge_snapshot(
         .map_err(|error| format!("AureaOS Snap group badge is invalid: {error}"))
 }
 
-pub(super) fn snap_assist_preview_revision(candidate_id: &str, revision: u64) -> u64 {
+pub(crate) fn snap_assist_preview_revision(candidate_id: &str, revision: u64) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     candidate_id.hash(&mut hasher);
@@ -151,7 +151,7 @@ pub(super) fn snap_assist_preview_revision(candidate_id: &str, revision: u64) ->
     hasher.finish()
 }
 
-pub(super) fn title_revision(title: &str, index: usize) -> u64 {
+pub(crate) fn title_revision(title: &str, index: usize) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     title.hash(&mut hasher);
@@ -160,7 +160,7 @@ pub(super) fn title_revision(title: &str, index: usize) -> u64 {
 }
 
 /// Rasterizes a compact, transparent Snap Bar caption using semantic theme colors.
-pub(super) fn snap_bar_label_snapshot(
+pub(crate) fn snap_bar_label_snapshot(
     label: &str,
     selected: bool,
     theme: DesktopTheme,
@@ -179,7 +179,7 @@ pub(super) fn snap_bar_label_snapshot(
 }
 
 /// Renders the localized instruction surface shown while Snap Assist is active.
-pub(super) fn snap_assist_guidance_snapshot(
+pub(crate) fn snap_assist_guidance_snapshot(
     theme: DesktopTheme,
     locale: aurea_human_interfaces::localization::Locale,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -250,7 +250,7 @@ pub(super) fn snap_assist_guidance_snapshot(
 }
 
 /// Rasterizes a compact Fluent-style title plate for one Snap Assist candidate.
-pub(super) fn snap_assist_title_snapshot(
+pub(crate) fn snap_assist_title_snapshot(
     title: &str,
     selected: bool,
     theme: DesktopTheme,
@@ -408,7 +408,7 @@ pub(super) fn snap_assist_title_snapshot(
 
 /// Rasterizes a theme-aware rounded backing plate for a Snap Assist thumbnail.
 /// Draws only the animated focus outline; card contents remain untouched beneath it.
-pub(super) fn snap_assist_focus_ring_snapshot(
+pub(crate) fn snap_assist_focus_ring_snapshot(
     width: u32,
     height: u32,
     theme: DesktopTheme,
@@ -452,7 +452,7 @@ pub(super) fn snap_assist_focus_ring_snapshot(
         .map_err(|error| format!("AureaOS Snap Assist focus ring is invalid: {error}"))
 }
 
-pub(super) fn snap_assist_thumbnail_frame_snapshot(
+pub(crate) fn snap_assist_thumbnail_frame_snapshot(
     width: u32,
     height: u32,
     theme: DesktopTheme,
