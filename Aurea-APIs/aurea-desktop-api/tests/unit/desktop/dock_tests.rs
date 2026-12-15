@@ -164,8 +164,12 @@ fn running_application_overflow_scrolls_without_moving_fixed_zones() {
 #[test]
 fn pointer_target_includes_the_oversized_launcher_mark() {
     let dock = presentation();
+    // Inside the launcher mark, above the Dock surface.
     assert!(dock.contains_pointer((62.0, 995.0)));
-    assert!(dock.contains_pointer((960.0, 1075.0)));
+    // Inside the Dock surface (y 1000..1068).
+    assert!(dock.contains_pointer((960.0, 1035.0)));
+    // The bottom inset below the surface belongs to neither the Dock nor the mark.
+    assert!(!dock.contains_pointer((960.0, 1075.0)));
 }
 
 #[test]
