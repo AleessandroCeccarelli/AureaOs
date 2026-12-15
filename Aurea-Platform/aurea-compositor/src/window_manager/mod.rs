@@ -71,20 +71,5 @@ impl WindowManager {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::WindowManager;
-
-    #[test]
-    fn window_size_is_clamped_to_supported_bounds() {
-        assert_eq!(WindowManager::bounded_window_size((1, 1)), (320, 240));
-        assert_eq!(
-            WindowManager::bounded_window_size((9000, 9000)),
-            (3840, 2160)
-        );
-    }
-
-    #[test]
-    fn window_size_preserves_supported_dimensions() {
-        assert_eq!(WindowManager::bounded_window_size((1280, 720)), (1280, 720));
-    }
-}
+#[path = "../../tests/unit/window_manager/mod_tests.rs"]
+mod tests;
