@@ -13,3 +13,5 @@ mod mutation;
 mod clipboard;
 #[path = "text_buffer/delete_selection_tests.rs"]
 mod delete_selection;
+#[path = "text_editor_tests.rs"]
+mod text_editor;
