@@ -558,7 +558,7 @@ fn system_settings_snapshot(
                     | Pairing::AuthorizePairing
                     | Pairing::AuthorizeService { .. }
             ) {
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Accept", 720, 512, 8.0, accent)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "Accept", 720, 512, 8.0, accent_rgb)?;
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,
