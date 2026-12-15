@@ -116,7 +116,16 @@ fn expired_agent_request_cannot_be_answered_later() {
     let worker = std::thread::spawn(move || {
         agent.request_decision("/org/bluez/hci0/dev_A", PairingPromptKind::AuthorizePairing)
     });
-    let prompt = broker.try_recv().expect("prompt delivered");
+    // The worker thread may not have published its prompt yet, so poll for it.
+    // The prompt stays queued even after the request expires.
+    let prompt = (0..400)
+        .find_map(|_| {
+            broker.try_recv().ok().or_else(|| {
+                std::thread::sleep(Duration::from_millis(5));
+                None
+            })
+        })
+        .expect("prompt delivered");
     assert!(matches!(
         worker.join().expect("agent worker"),
         Err(PairingRequestError::TimedOut)
