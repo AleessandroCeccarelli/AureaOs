@@ -147,7 +147,9 @@ fn one_connection_cannot_monopolize_pending_write_slots() {
 
 #[test]
 fn pending_write_memory_is_bounded_per_connection_and_globally() {
-    assert!(MAX_PENDING_WRITE_BYTES_PER_CONNECTION <= MAX_PENDING_WRITE_BYTES_GLOBAL);
-    assert!(MAX_PENDING_WRITE_BYTES_GLOBAL < MAX_CLIPBOARD_TRANSFER_BYTES);
-    assert!(MAX_PENDING_WRITES_PER_CONNECTION <= MAX_PENDING_WRITES_GLOBAL);
+    const {
+        assert!(MAX_PENDING_WRITE_BYTES_PER_CONNECTION <= MAX_PENDING_WRITE_BYTES_GLOBAL);
+        assert!(MAX_PENDING_WRITE_BYTES_GLOBAL < MAX_CLIPBOARD_TRANSFER_BYTES);
+        assert!(MAX_PENDING_WRITES_PER_CONNECTION <= MAX_PENDING_WRITES_GLOBAL);
+    }
 }

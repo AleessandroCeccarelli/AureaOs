@@ -317,16 +317,8 @@ impl<'a> PayloadCursor<'a> {
         ClipboardMimeType::new(value).map_err(|_| ClipboardPayloadError::InvalidMimeType)
     }
 
-    fn remaining(&self) -> &'a [u8] {
-        &self.bytes[self.offset..]
-    }
-
     fn remaining_len(&self) -> usize {
         self.bytes.len() - self.offset
-    }
-
-    fn consume_remaining(&mut self) {
-        self.offset = self.bytes.len();
     }
 }
 

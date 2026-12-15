@@ -203,10 +203,10 @@ impl ApplicationClipboard for UnixClipboardApplication {
                     }
                 };
                 drop(source_stream);
-                if transfer_result.is_err() {
-                    if let Err(error) = client.cancel_write(transfer_id) {
-                        fatal_transport |= is_fatal_transport_error(&error);
-                    }
+                if transfer_result.is_err()
+                    && let Err(error) = client.cancel_write(transfer_id)
+                {
+                    fatal_transport |= is_fatal_transport_error(&error);
                 }
                 if worker.join().is_err() {
                     let _ = client.cancel_write(transfer_id);
