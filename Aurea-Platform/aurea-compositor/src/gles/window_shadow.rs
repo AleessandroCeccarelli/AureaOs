@@ -116,31 +116,34 @@ impl GlesWindowShadowCache {
                 blue: recipe.color.blue,
                 alpha: color_alpha,
             };
-            if !self.textures.contains_key(&key) {
-                let pixels = rasterize_shadow(key, pad)?;
-                let texture = TextureBuffer::from_memory(
-                    renderer,
-                    &pixels,
-                    Fourcc::Abgr8888,
-                    Size::from((width, height)),
-                    false,
-                    1,
-                    Transform::Normal,
-                    None,
-                )
-                .map_err(|error| format!("Window shadow texture upload failed: {error}"))?;
-                self.textures.insert(key, texture);
-                self.recency.push_back(key);
-                while self.textures.len() > MAX_SHADOW_TEXTURES {
-                    if let Some(oldest) = self.recency.pop_front() {
-                        self.textures.remove(&oldest);
-                    } else {
-                        break;
+            match self.textures.entry(key) {
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let pixels = rasterize_shadow(key, pad)?;
+                    let texture = TextureBuffer::from_memory(
+                        renderer,
+                        &pixels,
+                        Fourcc::Abgr8888,
+                        Size::from((width, height)),
+                        false,
+                        1,
+                        Transform::Normal,
+                        None,
+                    )
+                    .map_err(|error| format!("Window shadow texture upload failed: {error}"))?;
+                    entry.insert(texture);
+                    self.recency.push_back(key);
+                    while self.textures.len() > MAX_SHADOW_TEXTURES {
+                        if let Some(oldest) = self.recency.pop_front() {
+                            self.textures.remove(&oldest);
+                        } else {
+                            break;
+                        }
                     }
                 }
-            } else {
-                self.recency.retain(|entry| *entry != key);
-                self.recency.push_back(key);
+                std::collections::hash_map::Entry::Occupied(_) => {
+                    self.recency.retain(|entry| *entry != key);
+                    self.recency.push_back(key);
+                }
             }
 
             if let Some(texture) = self.textures.get(&key) {
