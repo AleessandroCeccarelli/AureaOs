@@ -2,134 +2,134 @@
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/interaction/engine.rs.
 use super::*;
 
-    #[test]
-    fn completed_three_finger_swipe_queues_workspace_action() {
-        let mut engine = InteractionEngine::new();
-        let device = InputDeviceId(1);
-        engine.begin_swipe(device, 3);
-        engine.update_swipe(device, -80.0, 2.0);
-        engine.end_swipe(device, false);
+#[test]
+fn completed_three_finger_swipe_queues_workspace_action() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(1);
+    engine.begin_swipe(device, 3);
+    engine.update_swipe(device, -80.0, 2.0);
+    engine.end_swipe(device, false);
 
-        assert_eq!(
-            engine.take_pending_interaction(),
-            Some(PointingInteraction::NextWorkspace)
-        );
-        assert_eq!(engine.take_pending_interaction(), None);
-    }
+    assert_eq!(
+        engine.take_pending_interaction(),
+        Some(PointingInteraction::NextWorkspace)
+    );
+    assert_eq!(engine.take_pending_interaction(), None);
+}
 
-    #[test]
-    fn simultaneous_devices_keep_independent_swipe_sequences() {
-        let mut engine = InteractionEngine::new();
-        let first = InputDeviceId(1);
-        let second = InputDeviceId(2);
-        engine.begin_swipe(first, 3);
-        engine.begin_swipe(second, 3);
-        engine.update_swipe(first, -80.0, 0.0);
-        engine.update_swipe(second, 80.0, 0.0);
-        engine.end_swipe(first, false);
-        engine.end_swipe(second, false);
+#[test]
+fn simultaneous_devices_keep_independent_swipe_sequences() {
+    let mut engine = InteractionEngine::new();
+    let first = InputDeviceId(1);
+    let second = InputDeviceId(2);
+    engine.begin_swipe(first, 3);
+    engine.begin_swipe(second, 3);
+    engine.update_swipe(first, -80.0, 0.0);
+    engine.update_swipe(second, 80.0, 0.0);
+    engine.end_swipe(first, false);
+    engine.end_swipe(second, false);
 
-        assert_eq!(
-            engine.take_pending_interaction(),
-            Some(PointingInteraction::NextWorkspace)
-        );
-        assert_eq!(
-            engine.take_pending_interaction(),
-            Some(PointingInteraction::PreviousWorkspace)
-        );
-    }
+    assert_eq!(
+        engine.take_pending_interaction(),
+        Some(PointingInteraction::NextWorkspace)
+    );
+    assert_eq!(
+        engine.take_pending_interaction(),
+        Some(PointingInteraction::PreviousWorkspace)
+    );
+}
 
-    #[test]
-    fn cancelled_swipe_does_not_queue_action() {
-        let mut engine = InteractionEngine::new();
-        let device = InputDeviceId(3);
-        engine.begin_swipe(device, 3);
-        engine.update_swipe(device, -100.0, 0.0);
-        engine.end_swipe(device, true);
+#[test]
+fn cancelled_swipe_does_not_queue_action() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(3);
+    engine.begin_swipe(device, 3);
+    engine.update_swipe(device, -100.0, 0.0);
+    engine.end_swipe(device, true);
 
-        assert_eq!(engine.take_pending_interaction(), None);
-    }
+    assert_eq!(engine.take_pending_interaction(), None);
+}
 
-    #[test]
-    fn ending_a_different_gesture_kind_does_not_discard_active_sequence() {
-        let mut engine = InteractionEngine::new();
-        let device = InputDeviceId(5);
+#[test]
+fn ending_a_different_gesture_kind_does_not_discard_active_sequence() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(5);
+    engine.begin_swipe(device, 3);
+    engine.update_swipe(device, -80.0, 0.0);
+
+    engine.end_pinch(device, false);
+    engine.end_swipe(device, false);
+
+    assert_eq!(
+        engine.take_pending_interaction(),
+        Some(PointingInteraction::NextWorkspace)
+    );
+}
+
+#[test]
+fn disconnect_removes_completed_but_not_yet_dispatched_actions() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(6);
+    engine.begin_swipe(device, 3);
+    engine.update_swipe(device, -80.0, 0.0);
+    engine.end_swipe(device, false);
+
+    engine.remove_device(device);
+
+    assert_eq!(engine.take_pending_interaction(), None);
+}
+
+#[test]
+fn disconnecting_one_device_preserves_other_device_actions() {
+    let mut engine = InteractionEngine::new();
+    let removed = InputDeviceId(7);
+    let retained = InputDeviceId(8);
+
+    engine.begin_swipe(removed, 3);
+    engine.update_swipe(removed, -80.0, 0.0);
+    engine.end_swipe(removed, false);
+    engine.begin_swipe(retained, 3);
+    engine.update_swipe(retained, 80.0, 0.0);
+    engine.end_swipe(retained, false);
+
+    engine.remove_device(removed);
+
+    assert_eq!(
+        engine.take_pending_interaction(),
+        Some(PointingInteraction::PreviousWorkspace)
+    );
+    assert_eq!(engine.take_pending_interaction(), None);
+}
+
+#[test]
+fn pending_interaction_queue_is_bounded() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(9);
+
+    for _ in 0..(MAX_PENDING_INTERACTIONS + 1) {
         engine.begin_swipe(device, 3);
         engine.update_swipe(device, -80.0, 0.0);
-
-        engine.end_pinch(device, false);
         engine.end_swipe(device, false);
-
-        assert_eq!(
-            engine.take_pending_interaction(),
-            Some(PointingInteraction::NextWorkspace)
-        );
     }
 
-    #[test]
-    fn disconnect_removes_completed_but_not_yet_dispatched_actions() {
-        let mut engine = InteractionEngine::new();
-        let device = InputDeviceId(6);
-        engine.begin_swipe(device, 3);
-        engine.update_swipe(device, -80.0, 0.0);
-        engine.end_swipe(device, false);
-
-        engine.remove_device(device);
-
-        assert_eq!(engine.take_pending_interaction(), None);
+    let mut received = 0;
+    while engine.take_pending_interaction().is_some() {
+        received += 1;
     }
 
-    #[test]
-    fn disconnecting_one_device_preserves_other_device_actions() {
-        let mut engine = InteractionEngine::new();
-        let removed = InputDeviceId(7);
-        let retained = InputDeviceId(8);
+    assert_eq!(received, MAX_PENDING_INTERACTIONS);
+}
 
-        engine.begin_swipe(removed, 3);
-        engine.update_swipe(removed, -80.0, 0.0);
-        engine.end_swipe(removed, false);
-        engine.begin_swipe(retained, 3);
-        engine.update_swipe(retained, 80.0, 0.0);
-        engine.end_swipe(retained, false);
+#[test]
+fn completed_pinch_queues_overview_action() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(4);
+    engine.begin_pinch(device, 4);
+    engine.update_pinch(device, 0.8, 0.0);
+    engine.end_pinch(device, false);
 
-        engine.remove_device(removed);
-
-        assert_eq!(
-            engine.take_pending_interaction(),
-            Some(PointingInteraction::PreviousWorkspace)
-        );
-        assert_eq!(engine.take_pending_interaction(), None);
-    }
-
-    #[test]
-    fn pending_interaction_queue_is_bounded() {
-        let mut engine = InteractionEngine::new();
-        let device = InputDeviceId(9);
-
-        for _ in 0..(MAX_PENDING_INTERACTIONS + 1) {
-            engine.begin_swipe(device, 3);
-            engine.update_swipe(device, -80.0, 0.0);
-            engine.end_swipe(device, false);
-        }
-
-        let mut received = 0;
-        while engine.take_pending_interaction().is_some() {
-            received += 1;
-        }
-
-        assert_eq!(received, MAX_PENDING_INTERACTIONS);
-    }
-
-    #[test]
-    fn completed_pinch_queues_overview_action() {
-        let mut engine = InteractionEngine::new();
-        let device = InputDeviceId(4);
-        engine.begin_pinch(device, 4);
-        engine.update_pinch(device, 0.8, 0.0);
-        engine.end_pinch(device, false);
-
-        assert_eq!(
-            engine.take_pending_interaction(),
-            Some(PointingInteraction::Overview)
-        );
-    }
+    assert_eq!(
+        engine.take_pending_interaction(),
+        Some(PointingInteraction::Overview)
+    );
+}

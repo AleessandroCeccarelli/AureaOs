@@ -1,78 +1,78 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/pointing/tablet_tools.rs.
 use super::*;
-    use smithay::backend::input::{TabletToolCapabilities, TabletToolType};
+use smithay::backend::input::{TabletToolCapabilities, TabletToolType};
 
-    fn tool(serial: u64) -> TabletToolDescriptor {
-        TabletToolDescriptor {
-            tool_type: TabletToolType::Pen,
-            hardware_serial: serial,
-            hardware_id_wacom: serial + 100,
-            capabilities: TabletToolCapabilities::PRESSURE | TabletToolCapabilities::TILT,
-        }
+fn tool(serial: u64) -> TabletToolDescriptor {
+    TabletToolDescriptor {
+        tool_type: TabletToolType::Pen,
+        hardware_serial: serial,
+        hardware_id_wacom: serial + 100,
+        capabilities: TabletToolCapabilities::PRESSURE | TabletToolCapabilities::TILT,
     }
+}
 
-    #[test]
-    fn one_tablet_cannot_send_events_for_another_tablets_active_pen() {
-        let mut registry = TabletToolRegistry::default();
-        let first = InputDeviceId(1);
-        let second = InputDeviceId(2);
-        let pen = tool(10);
+#[test]
+fn one_tablet_cannot_send_events_for_another_tablets_active_pen() {
+    let mut registry = TabletToolRegistry::default();
+    let first = InputDeviceId(1);
+    let second = InputDeviceId(2);
+    let pen = tool(10);
 
-        registry.activate(first, pen.clone(), 100);
-        assert!(registry.is_active_on(first, &pen));
-        assert!(!registry.is_active_on(second, &pen));
-        assert!(!registry.update_time(second, &pen, 200));
-    }
+    registry.activate(first, pen.clone(), 100);
+    assert!(registry.is_active_on(first, &pen));
+    assert!(!registry.is_active_on(second, &pen));
+    assert!(!registry.update_time(second, &pen, 200));
+}
 
-    #[test]
-    fn same_unique_pen_can_move_between_tablets_without_duplicate_ownership() {
-        let mut registry = TabletToolRegistry::default();
-        let first = InputDeviceId(3);
-        let second = InputDeviceId(4);
-        let pen = tool(20);
+#[test]
+fn same_unique_pen_can_move_between_tablets_without_duplicate_ownership() {
+    let mut registry = TabletToolRegistry::default();
+    let first = InputDeviceId(3);
+    let second = InputDeviceId(4);
+    let pen = tool(20);
 
-        registry.activate(first, pen.clone(), 100);
-        assert_eq!(
-            registry.activate(second, pen.clone(), 200),
-            Some((first, 100))
-        );
-        assert!(!registry.is_active_on(first, &pen));
-        assert!(registry.is_active_on(second, &pen));
-        assert!(registry.is_owned_by(first, &pen));
-        assert!(registry.is_owned_by(second, &pen));
-    }
+    registry.activate(first, pen.clone(), 100);
+    assert_eq!(
+        registry.activate(second, pen.clone(), 200),
+        Some((first, 100))
+    );
+    assert!(!registry.is_active_on(first, &pen));
+    assert!(registry.is_active_on(second, &pen));
+    assert!(registry.is_owned_by(first, &pen));
+    assert!(registry.is_owned_by(second, &pen));
+}
 
-    #[test]
-    fn disconnecting_one_tablet_preserves_a_pen_owned_by_another() {
-        let mut registry = TabletToolRegistry::default();
-        let first = InputDeviceId(5);
-        let second = InputDeviceId(6);
-        let pen = tool(30);
+#[test]
+fn disconnecting_one_tablet_preserves_a_pen_owned_by_another() {
+    let mut registry = TabletToolRegistry::default();
+    let first = InputDeviceId(5);
+    let second = InputDeviceId(6);
+    let pen = tool(30);
 
-        registry.observe(first, pen.clone());
-        registry.activate(second, pen.clone(), 300);
+    registry.observe(first, pen.clone());
+    registry.activate(second, pen.clone(), 300);
 
-        let removed = registry.remove_device(first);
-        assert_eq!(removed.len(), 1);
-        assert!(removed[0].active_time.is_none());
-        assert!(removed[0].still_owned);
-        assert!(registry.is_active_on(second, &pen));
-    }
+    let removed = registry.remove_device(first);
+    assert_eq!(removed.len(), 1);
+    assert!(removed[0].active_time.is_none());
+    assert!(removed[0].still_owned);
+    assert!(registry.is_active_on(second, &pen));
+}
 
-    #[test]
-    fn disconnecting_active_tablet_ends_only_its_tool_session() {
-        let mut registry = TabletToolRegistry::default();
-        let first = InputDeviceId(7);
-        let second = InputDeviceId(8);
-        let first_pen = tool(40);
-        let second_pen = tool(41);
-        registry.activate(first, first_pen.clone(), 400);
-        registry.activate(second, second_pen.clone(), 500);
+#[test]
+fn disconnecting_active_tablet_ends_only_its_tool_session() {
+    let mut registry = TabletToolRegistry::default();
+    let first = InputDeviceId(7);
+    let second = InputDeviceId(8);
+    let first_pen = tool(40);
+    let second_pen = tool(41);
+    registry.activate(first, first_pen.clone(), 400);
+    registry.activate(second, second_pen.clone(), 500);
 
-        let removed = registry.remove_device(first);
-        assert_eq!(removed.len(), 1);
-        assert_eq!(removed[0].active_time, Some(400));
-        assert!(!removed[0].still_owned);
-        assert!(registry.is_active_on(second, &second_pen));
-    }
+    let removed = registry.remove_device(first);
+    assert_eq!(removed.len(), 1);
+    assert_eq!(removed[0].active_time, Some(400));
+    assert!(!removed[0].still_owned);
+    assert!(registry.is_active_on(second, &second_pen));
+}
