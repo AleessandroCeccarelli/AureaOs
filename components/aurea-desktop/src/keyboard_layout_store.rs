@@ -118,5 +118,5 @@ fn parse_layout(content: &str) -> Option<KeyboardLayoutId> {
 }
 
 #[cfg(test)]
-#[path = "tests/keyboard_layout_store.rs"]
+#[path = "../tests/unit/keyboard_layout_store.rs"]
 mod tests;

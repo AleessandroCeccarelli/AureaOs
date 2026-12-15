@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Migrated test file from components/aurea-human-interfaces/src/tests/geometry.rs.
 use super::{Insets, Point, Rect, Size};
 
 #[test]

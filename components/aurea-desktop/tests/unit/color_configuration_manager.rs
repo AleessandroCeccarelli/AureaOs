@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Migrated test file from components/aurea-desktop/src/tests/color_configuration_manager.rs.
 use super::DesktopColorConfigurationManager;
 use crate::display_color_assignment_store::DisplayColorAssignmentStore;
 use aurea_desktop_api::display::{

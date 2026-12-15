@@ -106,5 +106,5 @@ impl Insets {
 }
 
 #[cfg(test)]
-#[path = "tests/geometry.rs"]
+#[path = "../tests/unit/geometry.rs"]
 mod tests;

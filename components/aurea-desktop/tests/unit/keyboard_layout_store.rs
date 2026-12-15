@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Migrated test file from components/aurea-desktop/src/tests/keyboard_layout_store.rs.
 use super::{KeyboardLayoutStore, parse_layout};
 use aurea_desktop_api::keyboard::KeyboardLayoutId;
 use std::{

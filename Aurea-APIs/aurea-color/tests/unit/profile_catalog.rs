@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Migrated test file from Aurea-APIs/aurea-color/src/tests/profile_catalog.rs.
 use super::IccProfileCatalog;
 use aurea_desktop_api::display::{
     DisplayIccProfileAssignment, DisplayId, IccProfileFormat, IccProfileId, IccProfileImport,

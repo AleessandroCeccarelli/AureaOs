@@ -285,5 +285,5 @@ impl DisplayColorConfigurationManager for DesktopColorConfigurationManager {
 }
 
 #[cfg(test)]
-#[path = "tests/color_configuration_manager.rs"]
+#[path = "../tests/unit/color_configuration_manager.rs"]
 mod tests;
