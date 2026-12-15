@@ -29,7 +29,7 @@ pub use dock::{
     WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect,
     WindowPreviewRequest, WindowPreviews, WirelessSignalLevel,
 };
-pub use launcher::LauncherState;
+pub use launcher::{LauncherQuery, LauncherSelection, LauncherState};
 pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
 };
