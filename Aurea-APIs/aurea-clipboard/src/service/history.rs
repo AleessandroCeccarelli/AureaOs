@@ -67,6 +67,30 @@ impl ClipboardService {
     }
 
     /// Clears retained history without clearing the active clipboard selection.
+
+
+    /// Restores one retained representation as the active clipboard selection.
+    ///
+    /// The restored offer is Ephemeral so it is never captured as a second
+    /// history entry. The history record itself remains unchanged.
+    pub fn restore_history(
+        &self,
+        entry: ClipboardHistoryEntryId,
+        mime_type: &ClipboardMimeType,
+    ) -> Result<ClipboardOfferId, ClipboardError> {
+        let payload = self.read_history(entry, mime_type)?;
+        let offer = ClipboardWriteOffer::new_classified(
+            vec![mime_type.clone()],
+            aurea_desktop_api::clipboard::ClipboardContentClassification::Ephemeral,
+        )?;
+        aurea_desktop_api::clipboard::ClipboardProvider::write(
+            self,
+            offer,
+            Arc::new(RetainedClipboardPayload(payload)),
+        )
+    }
+
+    /// Immutable payload source used only while publishing a restored entry.
     pub fn clear_history(&self) -> Result<(), ClipboardError> {
         let history = self
             .history
@@ -92,5 +116,22 @@ impl ClipboardService {
             // never turn a successful clipboard write into a failed write.
             let _ = engine.capture(source, mime_types, classification);
         }
+    }
+}
+
+
+/// Immutable bounded payload source for a restored history representation.
+struct RetainedClipboardPayload(Vec<u8>);
+
+impl ClipboardWriteSource for RetainedClipboardPayload {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: aurea_desktop_api::clipboard::ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        for chunk in self.0.chunks(aurea_desktop_api::clipboard::MAX_CLIPBOARD_CHUNK_BYTES) {
+            sink.send_chunk(chunk.to_vec())?;
+        }
+        Ok(())
     }
 }
