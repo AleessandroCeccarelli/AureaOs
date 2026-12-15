@@ -8,9 +8,11 @@ Approved product direction and architecture contract. Quaero's global search UI 
 
 ## Product principle
 
-Quaero is the single global entry point to AureaOS information, tools and assistance. It combines local system search with optional online capabilities in one coherent experience. Aurea Intelligence supplies ChatGPT conversations and AI-assisted operations through AureaOS-owned contracts and the private ChatGPT bridge; it does not replace Quaero's search router or deterministic system tools.
+Quaero is the visible identity and interaction surface of AureaOS global search: the user-facing mask of Aurea Intelligence. Quaero is not a competing search engine or an isolated assistant. Aurea Intelligence is the intelligence and orchestration layer behind it: it interprets requests, plans and coordinates searches, invokes the appropriate local search services and online adapters, and uses the configured AI provider to read, explain, summarize and combine authorized results. Quaero exposes that coordinated work in one consistent experience.
 
-The user should not need to decide which backend to use. Quaero interprets the query, checks available sources and routes it to the appropriate local index, deterministic tool, web provider or Aurea Intelligence capability. Results are presented in one interface with clear provenance.
+Quaero can run as a standalone desktop-facing service while Aurea Intelligence integration is being completed. Its contracts must be designed for the final connection from the beginning: standalone operation is a delivery milestone, not a separate architecture or a second search brain. When Aurea Intelligence is unavailable, Quaero may expose explicitly available basic local results through the same contracts; it must never pretend that AI interpretation or document analysis occurred.
+
+The user should not need to choose which backend to use. A query entered in Quaero is submitted to Aurea Intelligence, which coordinates the relevant local indexes, deterministic tools and online providers, then returns typed results and optional AI-generated explanations. Quaero presents them with clear provenance, capability state and consent boundaries.
 
 ## Two operating states
 
@@ -42,7 +44,7 @@ Network availability is a capability signal, not a guarantee that every provider
 
 ## Query routing
 
-Quaero uses a deterministic intent router before invoking any AI model. The router can classify a query into one or more bounded intents:
+Aurea Intelligence owns request interpretation and orchestration. It uses deterministic intent classification and policy checks before invoking a model, and delegates retrieval to narrowly scoped search services. The router can classify a query into one or more bounded intents:
 
 - `LocalApplicationSearch`
 - `LocalFileSearch`
@@ -75,7 +77,7 @@ Ambiguous natural-language queries may offer combined results: local matches fir
 
 ## Aurea Intelligence integration
 
-Quaero is a client of the shared Aurea Intelligence service. It must not embed ChatGPT SDKs, provider credentials or provider-specific protocol code.
+Quaero is the primary first-party client and presentation mask of the shared Aurea Intelligence service. It must not embed ChatGPT SDKs, provider credentials, provider-specific protocol code or a duplicate AI/search orchestrator.
 
 - Provider connection is configured once per user in Aurea Settings.
 - Quaero, the desktop chatbot and authorized applications reuse the same provider profile and default selection.
@@ -121,13 +123,13 @@ No model SDK or remote network call belongs in Quaero's UI thread or compositor.
 
 ## Delivery sequence
 
-1. Define Quaero query, intent, result, source-provenance and adapter contracts in `aurea-desktop-api`.
-2. Implement local application and settings search; integrate file search when its index/portal contract is ready.
-3. Add deterministic calculator and unit conversion.
-4. Add connectivity-aware routing and explicit offline/online states.
-5. Add web-search adapter with source attribution.
-6. Connect Quaero to Aurea Intelligence and shared per-user provider profiles.
-7. Add one-shot chat and follow-up conversation in the same surface.
+1. Define provider-neutral Quaero request, result, provenance and streaming contracts in `aurea-desktop-api`, with Aurea Intelligence as the orchestrator.
+2. Implement the standalone Quaero service boundary and local application/settings search adapters; integrate file search when its index/portal contract is ready.
+3. Connect Quaero requests to Aurea Intelligence and shared per-user provider profiles; keep the standalone fallback on the same contracts.
+4. Add Aurea Intelligence orchestration for local retrieval, deterministic calculator/unit conversion and connectivity-aware online/offline planning.
+5. Add web-search adapter with source attribution, invoked through Aurea Intelligence.
+6. Add permissioned file-content extraction and AI reading/summarization: search returns matches first; the user selects/authorizes the file or excerpt before content is passed to the AI provider.
+7. Add one-shot chat and follow-up conversation in the same Quaero surface.
 8. Add currency conversion with timestamped exchange-rate source and clear freshness.
 9. Add further online tools behind independent adapters and permission policies.
 10. Validate keyboard-first UX, offline behavior, network loss, provider errors, privacy disclosure and physical desktop performance.
@@ -140,12 +142,27 @@ No model SDK or remote network call belongs in Quaero's UI thread or compositor.
 - [ ] Online results appear only when their specific adapter is available.
 - [ ] Currency rates always include source and timestamp.
 - [ ] Web results preserve canonical source URLs and provenance.
-- [ ] Chat uses Aurea Intelligence; no provider credentials or SDKs live in Quaero.
+- [ ] Quaero is a presentation/client layer; Aurea Intelligence owns query understanding, search orchestration and AI interpretation.
+- [ ] No provider credentials or SDKs live in Quaero.
+- [ ] File search returns scoped matches first; file contents are extracted and sent to AI only after explicit user authorization.
 - [ ] The provider configured once per user is shared with the desktop chatbot and other authorized clients.
 - [ ] No local content is attached to remote requests without explicit user selection and disclosure.
 - [ ] Network loss, missing credentials and provider failure never block local search.
 - [ ] All asynchronous operations support cancellation and bounded resource use.
 - [ ] Search and AI operations never block compositor rendering or input.
+
+## File search and AI reading flow
+
+A file query is handled as a coordinated workflow, not as an unrestricted filesystem read:
+
+1. Quaero submits the query to Aurea Intelligence.
+2. Aurea Intelligence invokes the authorized local file-search service with the user's permitted search scope.
+3. The file service returns matching metadata and bounded snippets, not arbitrary file contents.
+4. Quaero presents the matches and lets the user choose a file or excerpt.
+5. Only after the user authorizes reading, Aurea Intelligence requests bounded extraction through the document capability, applies the relevant permission and privacy checks, and sends the selected content to the configured AI provider when remote processing is required.
+6. Aurea Intelligence streams a summary, explanation or answer back to Quaero, preserving links to the original files and source provenance.
+
+Searching for a file does not itself grant permission to read or upload it. Local-only extraction and local AI, if available, must be identified distinctly from remote provider processing.
 
 ## Explicit non-goals
 

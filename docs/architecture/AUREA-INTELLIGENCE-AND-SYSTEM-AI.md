@@ -22,7 +22,7 @@ Aurea Intelligence also separates AI-provider connectivity from operating-system
 
 Aurea Intelligence is not a hard dependency for boot, login, input, search or basic desktop operation.
 
-Quaero owns the unified global search and conversational experience, including local/offline search, online tools and the chatbot surface (see [Quaero Unified Search and AI](QUAERO-UNIFIED-SEARCH-AND-AI.md)). Aurea Intelligence owns the ChatGPT connection lifecycle, request orchestration, context assembly, privacy policy, capability authorization and audit metadata. The compositor remains a renderer and input/window authority; it must never call a model or upload screen content itself.
+Aurea Intelligence is the intelligence and orchestration engine behind Quaero, AureaOS's global search identity. It interprets Quaero requests, coordinates local search services and online adapters, invokes deterministic tools, and uses the configured AI provider to read, explain, summarize and combine user-authorized results. Quaero owns the visible global-search experience and exposes Aurea Intelligence results through its Dock and Launcher entry points; it is not a separate search brain. Quaero can be delivered initially as a standalone service against provider-neutral contracts, with its Aurea Intelligence attachment added without changing its public interaction model. Aurea Intelligence owns the ChatGPT connection lifecycle, query/search orchestration, context assembly, privacy policy, capability authorization and audit metadata. Local search services remain separate and return bounded, permission-scoped results. The compositor remains a renderer and input/window authority; it must never call a model or upload screen content itself.
 
 ## Text, voice and accessibility integration
 
@@ -56,7 +56,8 @@ Keep implementation modular. Aurea Intelligence is intended to become the stable
 - bridge: private, versioned provider-connection protocol; only the ChatGPT adapter is active in Roma.
 - account: per-user OpenAI connection, protected credentials/tokens, connection status, entitlement and billing disclosure, shared by authorized AureaOS clients.
 - providers/chatgpt: the sole Roma adapter for Responses and Realtime API protocol translation.
-- orchestrator: ChatGPT request lifecycle, retries, cancellation, timeouts, streaming and bounded concurrency; provider switching is not exposed to application clients.
+- orchestrator: query interpretation and search/tool planning, local and online adapter coordination, ChatGPT request lifecycle, retries, cancellation, timeouts, streaming and bounded concurrency; provider switching is not exposed to application clients.
+- search: provider-neutral coordination contracts for application, settings, file and web retrieval; delegates actual indexing/query execution to isolated local or online adapters and preserves source provenance.
 - context: typed context sources and explicit context assembly; no ambient unrestricted desktop scrape.
 - permissions: capability checks, consent, session grants, revocation and operation-time revalidation through the Aurea permission broker. This is the only route for provider modules to use protected OS capabilities; providers never receive ambient or unrestricted desktop access.
 - privacy: data classification, redaction, disclosure summary, retention policy and local/remote routing.
@@ -72,7 +73,7 @@ Clients depend on aurea-desktop-api contracts, not the OpenAI SDK. OpenAI-specif
 
 A provider adapter exposes a stable asynchronous interface with ChatGPT connection identity and availability, supported modalities and model capabilities, request submission and streaming events, cancellation, typed errors, bounded request/response sizes, deadlines and usage metadata where available. The adapter contract concerns model inference only; it does not grant filesystem, screen, microphone, clipboard, network or desktop-control privileges. Those are separate AureaOS capabilities mediated by system-owned services and permissions.
 
-The orchestrator owns the request ID, cancellation token, deadline, active ChatGPT connection, permission snapshot and provenance. Stream chunks are untrusted data and are rendered as text until a separate, explicitly authorized action is confirmed.
+The orchestrator owns the request ID, cancellation token, deadline, active ChatGPT connection, permission snapshot, search plan and provenance. Search adapters never receive provider credentials and never bypass the local permission boundary. Stream chunks are untrusted data and are rendered as text until a separate, explicitly authorized action is confirmed.
 
 ChatGPT integration uses the official supported API surface selected at implementation time. Never embed a shared API key in the ISO, source code, application bundle or system-wide readable configuration. Credentials belong in the protected Aurea credential/secret service and are scoped to the current user. Provider setup and billing/account requirements must be disclosed. No model request is required for basic desktop operation.
 
@@ -209,3 +210,12 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 Aurea Intelligence Host must be the only AI component authorized to reach the privileged AureaOS capability broker. Its identity is established by OS-managed service isolation, kernel-authenticated local IPC peer credentials and SELinux policy, never by a process name, executable path, client-supplied ID or static secret embedded in a binary. Provider adapters and remote agents are untrusted workers: they receive only bounded host-mediated request/response channels and never receive privileged sockets, descriptors, signing keys, direct system-service permissions or Wallet/credential access.
 
 The broker binds requests to the active user/session, checks exact capability and operation grants, revalidates authorization at execution time and supports immediate revocation. Domain services reject direct provider or ordinary-app requests. There is no network listener, arbitrary command execution or fallback path around the broker. If the required service identity, peer verification or SELinux policy is unavailable, privileged AI integration remains disabled. See [AureaOS AI Privileged Interface Security](AUREA-AI-PRIVILEGED-INTERFACE-SECURITY.md). This is a future implementation contract, not a claim that the protection is already active.
+
+
+## Quaero relationship and file-reading workflow
+
+Quaero is the user-facing global search identity of AureaOS and the primary surface through which users interact with Aurea Intelligence. It is not an independent search engine that happens to call AI afterward. Aurea Intelligence is responsible for interpreting a query, coordinating retrieval and tools, and applying AI reasoning to authorized results. Quaero presents the work and keeps the experience coherent across the Dock's centered panel and the Launcher's integrated search field.
+
+The initial Quaero service may operate independently while Aurea Intelligence is being implemented. Its request and result contracts must already match the future Aurea Intelligence boundary; do not create a second intent router or duplicate provider logic inside Quaero.
+
+For a file query, Aurea Intelligence asks the permission-scoped local file-search service for matching items. Search results alone do not authorize reading the files. After the user selects a result and authorizes content access, Aurea Intelligence obtains bounded extracted text through the document capability, applies disclosure and privacy policy, and submits only the selected content to the configured provider when remote AI processing is needed. It returns the summary or analysis to Quaero with source references. This workflow must never silently upload home-directory content, clipboard data or unrelated files.
