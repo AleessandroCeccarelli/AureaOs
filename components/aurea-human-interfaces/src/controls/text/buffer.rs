@@ -116,7 +116,6 @@ impl TextBuffer {
         }
         self.prepare_keyboard_selection(extend);
         self.cursor = next_boundary(&self.text, self.cursor);
-        self.finish_keyboard_selection(extend);
     }
 
     /// Inserts at the cursor, replacing an active selection.
