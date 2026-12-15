@@ -378,11 +378,11 @@ impl SecretInputController {
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(request) = state.request.as_ref() {
-            if state.response.is_none() {
-                state.response = Some((request.id.clone(), SecretRequestResponse::Cancelled));
-                state.deadline = None;
-            }
+        if let Some(request) = state.request.as_ref()
+            && state.response.is_none()
+        {
+            state.response = Some((request.id.clone(), SecretRequestResponse::Cancelled));
+            state.deadline = None;
         }
         state.buffer.zeroize();
         state.len = 0;

@@ -55,10 +55,12 @@ fn error_names_are_stable_and_namespaced() {
 
 #[test]
 fn resource_limits_are_nonzero_and_ordered() {
-    assert!(MAX_IN_FLIGHT_CALLS_PER_APPLICATION > 0);
-    assert!(MAX_QUEUED_CALLS_PER_APPLICATION > 0);
-    assert!(MAX_REQUEST_BYTES > 0);
-    assert!(MAX_RESPONSE_BYTES > 0);
-    assert!(MAX_SIGNAL_BYTES > 0);
-    assert!(MAX_SIGNAL_BYTES <= MAX_REQUEST_BYTES);
+    const {
+        assert!(MAX_IN_FLIGHT_CALLS_PER_APPLICATION > 0);
+        assert!(MAX_QUEUED_CALLS_PER_APPLICATION > 0);
+        assert!(MAX_REQUEST_BYTES > 0);
+        assert!(MAX_RESPONSE_BYTES > 0);
+        assert!(MAX_SIGNAL_BYTES > 0);
+        assert!(MAX_SIGNAL_BYTES <= MAX_REQUEST_BYTES);
+    }
 }

@@ -319,15 +319,6 @@ pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream)
     )
 }
 
-/// Trusted in-process provider contract shared by Shell and compositor.
-///
-/// This is a trusted in-process capability, not an application-facing IPC
-/// endpoint. The compositor maps authenticated Wayland client identities to
-/// provider-issued IDs, and this provider enforces independent read/write
-/// grants. A future Shell permission surface may change those grants; it must
-/// never expose this capability directly to untrusted processes. An offer ID
-/// is a freshness token, not an authorization credential. Providers must
-
 #[cfg(test)]
 #[path = "../../tests/unit/clipboard/transfer_tests.rs"]
 mod tests;
