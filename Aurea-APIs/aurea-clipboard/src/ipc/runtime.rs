@@ -89,3 +89,7 @@ impl Drop for ClipboardIpcRuntime {
         let _ = self.stop();
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/ipc_runtime_tests.rs"]
+mod tests;
