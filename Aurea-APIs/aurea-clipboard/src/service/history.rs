@@ -66,9 +66,6 @@ impl ClipboardService {
             .read(entry, mime_type)
     }
 
-    /// Clears retained history without clearing the active clipboard selection.
-
-
     /// Restores one retained representation as the active clipboard selection.
     ///
     /// The restored offer is Ephemeral so it is never captured as a second
@@ -90,7 +87,7 @@ impl ClipboardService {
         )
     }
 
-    /// Immutable payload source used only while publishing a restored entry.
+    /// Clears retained history without clearing the active clipboard selection.
     pub fn clear_history(&self) -> Result<(), ClipboardError> {
         let history = self
             .history
