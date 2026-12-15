@@ -4,17 +4,17 @@
 
 ## Status
 
-Approved product direction and implementation contract. For AureaOS Roma, OpenAI/ChatGPT is the sole supported AI provider. This document defines integration boundaries; it does not claim that the OpenAI adapter, speech engine, OCR pipeline or graphical AI surface is implemented.
+Approved product direction and implementation contract. AureaAI supports two execution paths: online inference through the user's configured ChatGPT connection, and offline inference through an on-device model. This document defines integration boundaries; it does not claim that either inference adapter, speech engine, OCR pipeline or graphical AI surface is implemented.
 
 ## Third-party application integration
 
-Aurea Intelligence is intended to be available to authorized third-party applications through the public AureaOS API. Application contracts remain independent of OpenAI-specific SDK types, while Roma itself connects only to ChatGPT. Applications may submit bounded, user-authorized inference requests and may optionally publish typed app-owned actions and context providers for system experiences. They never receive the trusted host identity, provider credentials or privileged system-control channel. The complete developer API, capability model, macOS/Windows research and EU privacy requirements are defined in [Aurea Intelligence — Third-Party Developer API and Permission Model](AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md).
+Aurea Intelligence is intended to be available to authorized third-party applications through the public AureaOS API. Application contracts remain independent of provider-specific SDK types. When online, Roma connects to ChatGPT; when offline, the trusted Host routes inference to an installed local model. Applications may submit bounded, user-authorized inference requests and may optionally publish typed app-owned actions and context providers for system experiences. They never receive the trusted host identity, provider credentials or privileged system-control channel. The complete developer API, capability model, macOS/Windows research and EU privacy requirements are defined in [Aurea Intelligence — Third-Party Developer API and Permission Model](AUREA-INTELLIGENCE-THIRD-PARTY-DEVELOPER-API.md).
 
 ## Product direction
 
-**Aurea Intelligence is not an AI model. It is AureaOS's system integration, capability, context, privacy and authorization layer.** For Roma, ChatGPT is the sole provider and supplies the model intelligence. Aurea Intelligence exposes only the system and application capabilities that the current user/session is allowed to use.
+**Aurea Intelligence is not an AI model. It is AureaOS's system integration, capability, context, privacy and authorization layer.** ChatGPT supplies online model intelligence, while an on-device model supplies local inference when the system is offline or the user chooses local processing. Aurea Intelligence owns backend selection and exposes only the system and application capabilities that the current user/session is allowed to use.
 
-Aurea AI is the optional system command console and policy gateway. AureaOS publishes typed capabilities; Aurea AI filters and authorizes them; the Provider Contact Bus transports bounded messages; and an attached Provider Package encapsulates all provider-specific APIs, authentication, streaming and protocol details. For Roma, ChatGPT/OpenAI is the first and only shipped package. The package is detachable, and the contract permits future providers without changing AureaOS capability APIs. The bus is transport only: it never owns permissions or system authority. See the [approved bilingual Roma provider architecture](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md) / [Italian edition](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.it.md). See [AureaOS Roma — ChatGPT Integration and Capability Bus](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md).
+Aurea AI is the optional system command console and policy gateway. AureaOS publishes typed capabilities; Aurea AI filters and authorizes them; the Provider Contact Bus transports bounded messages; and an attached Provider Package encapsulates all provider-specific APIs, authentication, streaming and protocol details. ChatGPT/OpenAI is the online provider package; a separate local-inference package runs an installed model without network access. Both attach through the same provider-neutral host boundary and neither changes AureaOS capability APIs. The bus is transport only: it never owns permissions or system authority. See the [approved bilingual Roma provider architecture](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md) / [Italian edition](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.it.md). See [AureaOS Roma — ChatGPT Integration and Capability Bus](AUREAOS-ROMA-CHATGPT-INTEGRATION-AND-CAPABILITY-BUS.md).
 
 Provider/account setup is per user and system-wide. Quaero, the desktop assistant and authorized apps share the same Host connection; applications do not log in to OpenAI independently and cannot choose a provider per request. The Host owns authentication, quota/error reporting, disclosure and cancellation. The OpenAI account path must distinguish Sign in with ChatGPT eligibility from API-key configuration and explain that ChatGPT subscription billing and API billing are generally separate.
 
@@ -53,9 +53,10 @@ Capabilities are separate. Dictation does not imply ambient microphone access. S
 
 Keep implementation modular. Aurea Intelligence is intended to become the stable host and contract boundary; the ChatGPT adapter is a replaceable integration, not an owner of system resources. The host, orchestrator and provider adapters remain implementation work. Proposed modules, initially within a small aurea-intelligence workspace component unless a concrete process boundary requires otherwise:
 
-- bridge: private, versioned provider-connection protocol; only the ChatGPT adapter is active in Roma.
-- account: per-user OpenAI connection, protected credentials/tokens, connection status, entitlement and billing disclosure, shared by authorized AureaOS clients.
-- providers/chatgpt: the sole Roma adapter for Responses and Realtime API protocol translation.
+- bridge: private, versioned provider protocol shared by remote and on-device inference backends.
+- account: per-user ChatGPT connection, protected credentials/tokens, connection status, entitlement and billing disclosure, shared by authorized AureaOS clients; local inference does not require an online account.
+- providers/chatgpt: online adapter for supported ChatGPT API protocol translation.
+- providers/local: on-device model discovery, installation/availability, loading, bounded inference, cancellation and resource management; no credentials or network dependency.
 - orchestrator: query interpretation and search/tool planning, local and online adapter coordination, ChatGPT request lifecycle, retries, cancellation, timeouts, streaming and bounded concurrency; provider switching is not exposed to application clients.
 - search: provider-neutral coordination contracts for application, settings, file and web retrieval; delegates actual indexing/query execution to isolated local or online adapters and preserves source provenance.
 - context: typed context sources and explicit context assembly; no ambient unrestricted desktop scrape.
@@ -73,9 +74,9 @@ Clients depend on aurea-desktop-api contracts, not the OpenAI SDK. OpenAI-specif
 
 A provider adapter exposes a stable asynchronous interface with ChatGPT connection identity and availability, supported modalities and model capabilities, request submission and streaming events, cancellation, typed errors, bounded request/response sizes, deadlines and usage metadata where available. The adapter contract concerns model inference only; it does not grant filesystem, screen, microphone, clipboard, network or desktop-control privileges. Those are separate AureaOS capabilities mediated by system-owned services and permissions.
 
-The orchestrator owns the request ID, cancellation token, deadline, active ChatGPT connection, permission snapshot, search plan and provenance. Search adapters never receive provider credentials and never bypass the local permission boundary. Stream chunks are untrusted data and are rendered as text until a separate, explicitly authorized action is confirmed.
+The orchestrator owns the request ID, cancellation token, deadline, selected execution backend, permission snapshot, search plan and provenance. Backend routing is a Host policy: it may use ChatGPT online or the installed local model offline, and must report when neither is available. Search adapters never receive provider credentials and never bypass the local permission boundary. Stream chunks are untrusted data and are rendered as text until a separate, explicitly authorized action is confirmed.
 
-ChatGPT integration uses the official supported API surface selected at implementation time. Never embed a shared API key in the ISO, source code, application bundle or system-wide readable configuration. Credentials belong in the protected Aurea credential/secret service and are scoped to the current user. Provider setup and billing/account requirements must be disclosed. No model request is required for basic desktop operation.
+ChatGPT integration uses the official supported API surface selected at implementation time. Never embed a shared API key in the ISO, source code, application bundle or system-wide readable configuration. Credentials belong in the protected Aurea credential/secret service and are scoped to the current user. Provider setup and billing/account requirements must be disclosed. Local inference uses a model installed and managed by AureaOS, runs on-device and must not require network access or an online account. No model request is required for basic desktop operation.
 
 ## Context and consent model
 
@@ -97,7 +98,7 @@ Screen capture reuses Aurea Capture and the approved screen portal/compositor ad
 
 Dictation is a user-started, user-stopped session. The service requests microphone permission, displays a persistent recording indicator while the microphone is active, supports immediate stop/cancel, and inserts text only into the authorized focused target. The target is revalidated before insertion; if focus changes, pause and ask before inserting elsewhere.
 
-Keep capture, speech recognition and text insertion as separate adapters. The Roma voice path uses the approved OpenAI Realtime/audio interfaces where supported; local speech recognition is not part of this provider decision. Never imply offline dictation unless a local engine is installed and available.
+Keep capture, speech recognition and text insertion as separate adapters. The online voice path may use approved ChatGPT Realtime/audio interfaces where supported. Offline dictation and voice conversation require separately installed local speech/audio models and explicit availability; the presence of a local text model alone must never imply that local speech is available.
 
 Voice conversation is distinct from dictation: it may send audio and receive generated speech, and requires its own explicit disclosure and grants.
 
@@ -150,7 +151,7 @@ The action adapter delegates to the existing owner (Shell, Settings, Fides/file 
 - Contextual entry: selected text, file, window or region can be sent to Quaero through an explicit Ask Aurea AI action.
 - Dictation: shared input action exposed to first-party text fields through the desktop API.
 - Read aloud: selected content can be spoken through the system speech output service.
-- Results: streaming responses, cancel/stop, retry, ChatGPT connection/offline state, source/context disclosure and copy/insert actions.
+- Results: streaming responses, cancel/stop, retry, active online/local mode and backend availability, source/context disclosure and copy/insert actions.
 - Settings: provider/account setup, privacy defaults, capability grants, voice input/output, model availability and history controls.
 - Accessibility: keyboard-first operation, visible focus, screen-reader labels, captions/transcripts and reduced-motion support.
 
@@ -168,9 +169,10 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 
 ## Implementation sequence
 
-1. Foundation: establish the Aurea Intelligence Host, private detachable provider bridge and typed contracts in aurea-desktop-api; implement only the ChatGPT adapter for Roma, with no OpenAI dependency in Shell or Compositor.
+1. Foundation: establish the Aurea Intelligence Host, private provider bridge and typed contracts in aurea-desktop-api, including explicit online/local runtime state; no provider SDK dependency in Shell or Compositor.
 2. Permission/context: connect the existing application permission broker and Aurea Capture authorization model; define context manifests and disclosure UI contract.
-3. First provider: implement ChatGPT adapter with secure per-user credentials, streaming, cancellation, timeouts and offline/error handling.
+3. Online backend: implement the ChatGPT adapter with secure per-user credentials, streaming, cancellation, timeouts and remote-disclosure handling.
+4. Offline backend: implement local model discovery, installation/availability, loading, bounded inference, streaming and cancellation without network access; expose hardware/resource constraints honestly.
 4. Quaero entry point: expose conversation and selected-text/file context with provenance and confirmation.
 5. Dictation: microphone permission, capture adapter, transcription provider and safe focused-target insertion.
 6. Screen context/OCR: selected window/region only, bounded OCR/visual analysis and clear sharing preview.
@@ -181,8 +183,9 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 
 ## Acceptance criteria
 
-- [ ] Desktop, Quaero/chatbot and first-party applications use the same Aurea Intelligence contracts and per-user ChatGPT connection; no app-specific OpenAI login is required.
-- [ ] ChatGPT is the sole Roma adapter, not a system identity or authority.
+- [ ] Desktop, Quaero and first-party applications use the same Aurea Intelligence contracts and per-user Host; no app-specific provider login is required.
+- [ ] Online inference uses the configured ChatGPT connection; offline inference uses an installed on-device model through the same Host boundary.
+- [ ] Network loss can switch to local inference when a compatible local model is ready, without silently sending local context to a remote provider.
 - [ ] No credentials are embedded in ISO, repository or application bundles.
 - [ ] The ChatGPT connection is configured once per user and reused by all authorized clients through Aurea Intelligence.
 - [ ] Each modality has a separate capability grant and clear user-initiated activation.
@@ -193,7 +196,9 @@ AI surfaces follow Aurea Human Interfaces and the active locale; they must not b
 - [ ] Revocation cancels work and stops capture.
 - [ ] No AI request or media processing blocks compositor rendering/input.
 - [ ] Actions are typed, permission-checked and confirmed where consequential.
-- [ ] Basic desktop functionality remains available offline and without an AI account.
+- [ ] Basic desktop functionality and local Quaero search remain available offline and without an AI account.
+- [ ] Local AI inference works with networking disabled when a compatible local model is installed and ready.
+- [ ] Online and local backend availability are separately visible; missing local models and unavailable remote services are reported honestly.
 - [ ] Dictation, screen context, OCR, summaries, read-aloud and provider streaming have automated contract tests and physical usability validation before release.
 
 ## Explicit non-goals
