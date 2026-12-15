@@ -15,6 +15,8 @@
 
 ## Commands
 
+The manager is executable and can be launched directly from the repository root.
+
 ```bash
 # Discover workspace packages
 tools/tests/test-manager.sh --list
