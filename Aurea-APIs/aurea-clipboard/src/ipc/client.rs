@@ -291,6 +291,7 @@ impl ClipboardIpcClient {
         if matches!(
             result,
             Err(ClipboardIpcClientError::Io(_)
+                | ClipboardIpcClientError::Unavailable
                 | ClipboardIpcClientError::InvalidResponse
                 | ClipboardIpcClientError::TransferTooLarge)
         ) {
