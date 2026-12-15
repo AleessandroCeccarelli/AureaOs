@@ -7,29 +7,35 @@
 
 use super::*;
 
+pub(crate) struct OverviewPanelSnapshotInput<'a> {
+    pub panel: DesktopPanelKind,
+    pub power_confirmation: Option<aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation>,
+    pub permission_consent: Option<&'a aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
+    pub theme: DesktopTheme,
+    pub window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
+    pub active_workspace: usize,
+    pub settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
+    pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
+    pub locale: Locale,
+    pub emoji_query: &'a str,
+    pub emoji_category: &'a str,
+    pub emoji_recents: &'a [String],
+    pub emoji_selected_index: usize,
+    pub emoji_selected_variant_index: usize,
+    pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
+    pub snap_layout_selected_index: usize,
+}
+
 pub(crate) fn overview_panel_snapshot(
-    panel: DesktopPanelKind,
-    power_confirmation: Option<
-        aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
-    >,
-    permission_consent: Option<
-        &aurea_desktop_api::desktop_interaction::PermissionConsentPresentation,
-    >,
-    theme: DesktopTheme,
-    window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
-    active_workspace: usize,
-    settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
-    bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
-    secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
-    locale: Locale,
-    emoji_query: &str,
-    emoji_category: &str,
-    emoji_recents: &[String],
-    emoji_selected_index: usize,
-    emoji_selected_variant_index: usize,
-    input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
-    snap_layout_selected_index: usize,
+    input: OverviewPanelSnapshotInput<'_>,
 ) -> Result<ShmBufferSnapshot, String> {
+    let OverviewPanelSnapshotInput {
+        panel, power_confirmation, permission_consent, theme, window_management,
+        active_workspace, settings_section, bluetooth, secret_input, locale,
+        emoji_query, emoji_category, emoji_recents, emoji_selected_index,
+        emoji_selected_variant_index, input_availability, snap_layout_selected_index,
+    } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, locale);
     }

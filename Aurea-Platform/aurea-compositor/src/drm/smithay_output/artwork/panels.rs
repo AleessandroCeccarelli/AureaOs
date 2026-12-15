@@ -190,25 +190,25 @@ impl SmithayDrmOutput {
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(panel_key)
         {
-            entry.insert(Some(overview_panel_snapshot(
+            entry.insert(Some(overview_panel_snapshot(OverviewPanelSnapshotInput {
                 panel,
                 power_confirmation,
                 permission_consent,
-                scene.context_menu_theme(),
-                window_management_preferences,
+                theme: scene.context_menu_theme(),
+                window_management: window_management_preferences,
                 active_workspace,
-                scene.settings_section(),
-                scene.bluetooth_settings(),
-                scene.secret_input(),
-                scene.locale(),
-                scene.emoji_picker_query(),
-                scene.emoji_picker_category(),
-                scene.emoji_picker_recents(),
-                scene.emoji_picker_selected_index(),
-                scene.emoji_picker_selected_variant_index(),
+                settings_section: scene.settings_section(),
+                bluetooth: scene.bluetooth_settings(),
+                secret_input: scene.secret_input(),
+                locale: scene.locale(),
+                emoji_query: scene.emoji_picker_query(),
+                emoji_category: scene.emoji_picker_category(),
+                emoji_recents: scene.emoji_picker_recents(),
+                emoji_selected_index: scene.emoji_picker_selected_index(),
+                emoji_selected_variant_index: scene.emoji_picker_selected_variant_index(),
                 input_availability,
-                scene.snap_layout_selected_index(),
-            )?));
+                snap_layout_selected_index: scene.snap_layout_selected_index(),
+            })?));
         }
         let panel_snapshot = self
             .desktop_artwork_snapshots
