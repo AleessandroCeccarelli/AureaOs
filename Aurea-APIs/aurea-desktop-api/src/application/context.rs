@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use super::clipboard::ApplicationClipboard;
+use crate::clipboard::ApplicationClipboard;
 
 /// Services made available to one running application instance.
 #[derive(Clone, Default)]
