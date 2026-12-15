@@ -133,7 +133,7 @@ impl ShellRuntime {
         }
         self.last_clipboard_history_badge_refresh = Some(now);
 
-        let count = self
+        let entries = self
             .clipboard_service
             .as_ref()
             .and_then(|service| {
@@ -144,7 +144,24 @@ impl ShellRuntime {
                     })
                     .ok()
             })
-            .map_or(0, |entries| entries.len());
+            .unwrap_or_default();
+        let count = entries.len();
+        if let Some(controller) = self.clipboard_history_controller.as_ref() {
+            let presentation = entries
+                .iter()
+                .take(aurea_desktop_api::desktop_interaction::clipboard_history::MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES)
+                .map(|entry| {
+                    aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentationEntry {
+                        id: entry.id.value(),
+                        created_at_unix_millis: entry.created_at_unix_millis,
+                        mime_types: entry.mime_types.iter().map(|mime| mime.as_str().to_owned()).collect(),
+                        content_bytes: entry.content_bytes,
+                        text_preview: entry.text_preview.clone(),
+                    }
+                })
+                .collect();
+            controller.set_entries(presentation);
+        }
         self.desktop.dock.set_clipboard_history_entries(count);
     }
 
