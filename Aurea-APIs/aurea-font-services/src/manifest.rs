@@ -102,33 +102,5 @@ impl FontManifestEntry {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::BTreeSet;
-
-    #[test]
-    fn manifest_has_unique_ids_and_paths() {
-        let ids = AUREA_FONT_MANIFEST
-            .iter()
-            .map(|entry| entry.id)
-            .collect::<BTreeSet<_>>();
-        let paths = AUREA_FONT_MANIFEST
-            .iter()
-            .map(|entry| entry.relative_path)
-            .collect::<BTreeSet<_>>();
-        assert_eq!(ids.len(), AUREA_FONT_MANIFEST.len());
-        assert_eq!(paths.len(), AUREA_FONT_MANIFEST.len());
-    }
-
-    #[test]
-    fn manifest_has_exactly_one_primary_face() {
-        assert_eq!(
-            AUREA_FONT_MANIFEST
-                .iter()
-                .filter(|entry| entry.primary)
-                .count(),
-            1
-        );
-        assert_eq!(AUREA_FONT_MANIFEST[0].family, "Noto Sans");
-    }
-}
+#[path = "../tests/unit/manifest_tests.rs"]
+mod tests;
