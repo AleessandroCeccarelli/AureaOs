@@ -39,7 +39,7 @@ mod panels;
 mod preload;
 
 mod snapshots;
-pub(super) use snapshots::*;
+pub(crate) use snapshots::*;
 
 #[cfg(test)]
 mod context_menu_geometry_tests {
