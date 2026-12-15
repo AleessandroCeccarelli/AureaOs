@@ -35,7 +35,11 @@ fn only_overflow_entries_can_be_focused_or_activated() {
         panel.activate_focused(&groups).map(|service| service.id),
         Some("printer:office".into())
     );
-    assert!(!panel.focus(Some("usb:visible"), &groups));
+    // A visible (non-overflow) service cannot take focus. Moving focus to it
+    // clears the previous focus, so `focus` reports a change.
+    assert!(panel.focus(Some("usb:visible"), &groups));
+    assert_eq!(panel.focused_service_id(), None);
+    assert_eq!(panel.activate_focused(&groups), None);
     assert_eq!(panel.activate("usb:visible", &groups), None);
 }
 

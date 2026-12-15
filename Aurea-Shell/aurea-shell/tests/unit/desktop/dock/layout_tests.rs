@@ -36,7 +36,9 @@ fn launcher_mark_is_part_of_dock_pointer_hit_testing() {
     let layout = DockLayout::for_output((1280.0, 720.0), appearance).unwrap();
     let mark = layout.launcher_mark();
     assert!(layout.contains_pointer((mark.x + 2.0, mark.y + 2.0)));
-    assert!(layout.surface().contains((mark.x + 2.0, mark.y + 2.0)));
+    // The mark protrudes above the shelf, so this point is outside the surface
+    // rectangle and is owned by the Dock only through the launcher mark.
+    assert!(!layout.surface().contains((mark.x + 2.0, mark.y + 2.0)));
 }
 
 #[test]
