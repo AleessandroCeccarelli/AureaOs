@@ -30,7 +30,7 @@ use crate::drm::{DrmSession, device::DrmDevice};
 #[cfg(feature = "drm")]
 use crate::input::pointing::AppliedTouchpadSettings;
 
-use crate::AureaCompositor;
+use crate::{AureaCompositor, CompositorSessionServices};
 
 use super::{
     display_events::register_display_events, socket::register_wayland_socket, state::WaylandState,
@@ -75,8 +75,10 @@ pub(super) fn build(
         dock_windows,
         dock_previews,
         dock_system_status,
-        tiling_settings,
-        clipboard,
+        CompositorSessionServices {
+            tiling_settings,
+            clipboard_provider: clipboard,
+        },
     );
 
     // Create the Shell input-method capability as a private connected socket pair.

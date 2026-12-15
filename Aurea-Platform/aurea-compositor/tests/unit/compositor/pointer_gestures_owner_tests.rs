@@ -98,8 +98,10 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
         aurea_desktop_api::desktop::DockWindowsController::default(),
         aurea_desktop_api::desktop::DockPreviewController::default(),
         aurea_desktop_api::desktop::DockSystemStatusController::default(),
-        aurea_desktop_api::tiling::TilingSettingsController::default(),
-        None,
+        crate::CompositorSessionServices {
+            tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
+            clipboard_provider: None,
+        },
     );
     let device = InputDeviceId(42);
 
@@ -134,8 +136,10 @@ fn cancelled_three_finger_swipe_does_not_reach_shell() {
         aurea_desktop_api::desktop::DockWindowsController::default(),
         aurea_desktop_api::desktop::DockPreviewController::default(),
         aurea_desktop_api::desktop::DockSystemStatusController::default(),
-        aurea_desktop_api::tiling::TilingSettingsController::default(),
-        None,
+        crate::CompositorSessionServices {
+            tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
+            clipboard_provider: None,
+        },
     );
     let device = InputDeviceId(43);
 

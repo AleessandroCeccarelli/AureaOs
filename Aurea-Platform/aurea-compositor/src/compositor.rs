@@ -276,6 +276,14 @@ impl SeatHandler for AureaCompositor {
     }
 }
 
+/// Closely related session services consumed during compositor construction.
+/// Keeping them together prevents the constructor from accumulating one
+/// argument for every platform capability.
+pub(crate) struct CompositorSessionServices {
+    pub tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
+    pub clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+}
+
 impl AureaCompositor {
     /// Creates the compositor protocol states and managers.
     /// Publishes provider-owned application selections into Smithay's native
@@ -347,9 +355,10 @@ impl AureaCompositor {
         dock_windows: DockWindowsController,
         dock_previews: aurea_desktop_api::desktop::DockPreviewController,
         dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
-        tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
-        clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+        services: CompositorSessionServices,
     ) -> Self {
+        let tiling_settings = services.tiling_settings;
+        let clipboard_provider = services.clipboard_provider;
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
             .revision();
