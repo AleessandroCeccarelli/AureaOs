@@ -49,6 +49,25 @@ impl LauncherState {
         self.query.set(query);
         self.selection.clear();
     }
+    
+    /// Appends printable text and invalidates results for the previous query.
+    pub fn insert_query_text(&mut self, text: &str) {
+        self.query.insert(text);
+        self.selection.clear();
+    }
+
+    /// Removes the final character and invalidates stale results.
+    pub fn backspace_query(&mut self) {
+        self.query.backspace();
+        self.selection.clear();
+    }
+
+    /// Removes the previous whitespace-delimited word.
+    pub fn delete_previous_query_word(&mut self) {
+        self.query.delete_previous_word();
+        self.selection.clear();
+    }
+
 
     /// Publishes stable result identifiers supplied by an external search provider.
     ///
