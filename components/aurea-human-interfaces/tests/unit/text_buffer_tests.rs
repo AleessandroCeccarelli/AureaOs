@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//
-// AureaOS — Human Interfaces
-// Copyright (C) 2026 Alessandro Ceccarelli
-
-//! Function-focused tests for the shared text editing state.
+// Migrated test module aggregator for the renderer-independent text control.
 
 #[path = "text_buffer/construction_tests.rs"]
 mod construction;

@@ -8,7 +8,9 @@
 //! owns text, cursor and selection semantics only.
 
 mod buffer;
+mod clipboard;
 mod selection;
 
 pub use buffer::TextBuffer;
+pub use clipboard::{TextClipboardActions, TextClipboardError};
 pub use selection::TextSelection;
