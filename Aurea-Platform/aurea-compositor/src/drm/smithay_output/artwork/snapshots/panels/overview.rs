@@ -689,6 +689,23 @@ pub(crate) fn overview_panel_snapshot(
             // Dock badge toggle without requiring the pointer to leave the panel.
             fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 223, 37, 10.0, primary_text)?;
+            fill_rounded_panel_rect(&mut pixels, 174, 22, 210, 42, 5, elevated_surface);
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                match locale.language_tag().split('-').next().unwrap_or("en") {
+                    "it" => "Pulisci",
+                    "de" => "Leeren",
+                    "fr" => "Effacer",
+                    "es" => "Borrar",
+                    _ => "Clear",
+                },
+                181,
+                35,
+                5.5,
+                secondary_text,
+            )?;
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
