@@ -172,7 +172,8 @@ impl DockPresentation {
         scroll_offset: f32,
     ) -> Option<DockPresentationRect> {
         const LEFT_RESERVED: f32 = 208.0;
-        const RIGHT_RESERVED: f32 = 282.0;
+        // Reserve the Clipboard badge slot before the fixed System Area.
+        const RIGHT_RESERVED: f32 = 300.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
 
@@ -283,7 +284,7 @@ mod tests {
                 height: 68.0,
             },
             launcher_mark: DockPresentationRect {
-                x: (1920.0 - 88.0) / 2.0,
+                x: 18.0,
                 y: 990.0,
                 width: 88.0,
                 height: 88.0,
