@@ -31,7 +31,6 @@ const MAX_PENDING_WRITES_GLOBAL: usize = 16;
 const MAX_PENDING_WRITE_BYTES_PER_CONNECTION: u64 = 32 * 1024 * 1024;
 const MAX_PENDING_WRITE_BYTES_GLOBAL: u64 = 64 * 1024 * 1024;
 
-#[derive(Default)]
 pub struct SystemClipboardIpcHandler {
     next_transfer: AtomicU64,
     writes: Mutex<HashMap<(u64, u64), PendingWrite>>,
@@ -41,6 +40,16 @@ struct PendingWrite {
     offer: ClipboardWriteOffer,
     representations: HashMap<ClipboardMimeType, Vec<u8>>,
     total_bytes: u64,
+}
+
+impl Default for SystemClipboardIpcHandler {
+    fn default() -> Self {
+        Self {
+            // Zero is reserved as an invalid transfer identifier.
+            next_transfer: AtomicU64::new(1),
+            writes: Mutex::new(HashMap::new()),
+        }
+    }
 }
 
 impl SystemClipboardIpcHandler {
