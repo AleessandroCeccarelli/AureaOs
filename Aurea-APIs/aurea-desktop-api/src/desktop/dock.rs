@@ -138,7 +138,7 @@ impl DockPresentation {
     /// System Area controls. It remains in the fixed right zone.
     pub fn quaero_icon_rect(self) -> DockPresentationRect {
         const ICON_SIZE: f32 = 26.0;
-        const RIGHT_INSET: f32 = 330.0;
+        const RIGHT_INSET: f32 = 336.0;
         DockPresentationRect {
             x: self.surface.x + self.surface.width - RIGHT_INSET,
             y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
