@@ -157,6 +157,11 @@ impl SmithayDrmOutput {
         } else {
             0
         };
+        let clipboard_history_revision = if panel == DesktopPanelKind::ClipboardHistory {
+            scene.clipboard_history().revision.rotate_left(13)
+        } else {
+            0
+        };
         let panel_revision = base_panel_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ secret_input_revision.rotate_left(23)
@@ -166,7 +171,8 @@ impl SmithayDrmOutput {
             ^ recents_revision
             ^ category_revision
             ^ selection_revision
-            ^ (input_availability_revision << 48);
+            ^ (input_availability_revision << 48)
+            ^ clipboard_history_revision;
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -204,6 +210,7 @@ impl SmithayDrmOutput {
                 emoji_query: scene.emoji_picker_query(),
                 emoji_category: scene.emoji_picker_category(),
                 emoji_recents: scene.emoji_picker_recents(),
+                clipboard_history: scene.clipboard_history(),
                 emoji_selected_index: scene.emoji_picker_selected_index(),
                 emoji_selected_variant_index: scene.emoji_picker_selected_variant_index(),
                 input_availability,
