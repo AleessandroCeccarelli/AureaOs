@@ -279,7 +279,11 @@ impl ClipboardProvider for ClipboardService {
             }));
         }
         self.publish_selection_event();
-        self.enqueue_history_capture(history_source, history_mime_types, history_classification);
+        if history_classification
+            == aurea_desktop_api::clipboard::ClipboardContentClassification::General
+        {
+            self.enqueue_history_capture(history_source, history_mime_types, history_classification);
+        }
         Ok(id)
     }
 
