@@ -10,6 +10,6 @@ mod overview;
 mod permission_consent;
 mod system_settings;
 
-pub(super) use overview::*;
-pub(super) use permission_consent::*;
-pub(super) use system_settings::*;
+pub(crate) use overview::*;
+pub(crate) use permission_consent::*;
+pub(crate) use system_settings::*;
