@@ -5,9 +5,7 @@
 
 //! Compilation and lifetime grouping for the separable backdrop material programs.
 
-use smithay::backend::renderer::gles::{
-    GlesError, GlesRenderer, GlesTexProgram,
-};
+use smithay::backend::renderer::gles::{GlesError, GlesRenderer, GlesTexProgram};
 
 use super::shaders::{
     HORIZONTAL_BLUR_FRAGMENT_SHADER, SATURATION_FRAGMENT_SHADER, VERTICAL_BLUR_FRAGMENT_SHADER,

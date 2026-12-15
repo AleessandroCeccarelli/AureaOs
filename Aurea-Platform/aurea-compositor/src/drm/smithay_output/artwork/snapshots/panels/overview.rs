@@ -9,8 +9,10 @@ use super::*;
 
 pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub panel: DesktopPanelKind,
-    pub power_confirmation: Option<aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation>,
-    pub permission_consent: Option<&'a aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
+    pub power_confirmation:
+        Option<aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation>,
+    pub permission_consent:
+        Option<&'a aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
     pub theme: DesktopTheme,
     pub window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     pub active_workspace: usize,
@@ -31,10 +33,23 @@ pub(crate) fn overview_panel_snapshot(
     input: OverviewPanelSnapshotInput<'_>,
 ) -> Result<ShmBufferSnapshot, String> {
     let OverviewPanelSnapshotInput {
-        panel, power_confirmation, permission_consent, theme, window_management,
-        active_workspace, settings_section, bluetooth, secret_input, locale,
-        emoji_query, emoji_category, emoji_recents, emoji_selected_index,
-        emoji_selected_variant_index, input_availability, snap_layout_selected_index,
+        panel,
+        power_confirmation,
+        permission_consent,
+        theme,
+        window_management,
+        active_workspace,
+        settings_section,
+        bluetooth,
+        secret_input,
+        locale,
+        emoji_query,
+        emoji_category,
+        emoji_recents,
+        emoji_selected_index,
+        emoji_selected_variant_index,
+        input_availability,
+        snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, locale);
