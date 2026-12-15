@@ -6,11 +6,12 @@
 //! Compilation and lifetime grouping for the separable backdrop material programs.
 
 use smithay::backend::renderer::gles::{
-    GlesError, GlesRenderer, GlesTexProgram, UniformName, UniformType,
+    GlesError, GlesRenderer, GlesTexProgram,
 };
 
 use super::shaders::{
     HORIZONTAL_BLUR_FRAGMENT_SHADER, SATURATION_FRAGMENT_SHADER, VERTICAL_BLUR_FRAGMENT_SHADER,
+    horizontal_blur_uniforms, saturation_uniforms, vertical_blur_uniforms,
 };
 
 /// Independently compiled horizontal, vertical and saturation stages.
@@ -27,15 +28,16 @@ impl GlesBackdropPrograms {
     /// Compiles all material stages during renderer/output initialization.
     /// This method must not be called from the frame loop.
     pub fn compile(renderer: &mut GlesRenderer) -> Result<Self, GlesError> {
-        let blur_uniforms = [UniformName::new("texel_step", UniformType::_2f)];
+        let horizontal_uniforms = horizontal_blur_uniforms();
         let horizontal = renderer
-            .compile_custom_texture_shader(HORIZONTAL_BLUR_FRAGMENT_SHADER, &blur_uniforms)?;
+            .compile_custom_texture_shader(HORIZONTAL_BLUR_FRAGMENT_SHADER, &horizontal_uniforms)?;
+        let vertical_uniforms = vertical_blur_uniforms();
         let vertical = renderer
-            .compile_custom_texture_shader(VERTICAL_BLUR_FRAGMENT_SHADER, &blur_uniforms)?;
+            .compile_custom_texture_shader(VERTICAL_BLUR_FRAGMENT_SHADER, &vertical_uniforms)?;
 
-        let saturation_uniforms = [UniformName::new("saturation", UniformType::_1f)];
+        let saturation_parameters = saturation_uniforms();
         let saturation = renderer
-            .compile_custom_texture_shader(SATURATION_FRAGMENT_SHADER, &saturation_uniforms)?;
+            .compile_custom_texture_shader(SATURATION_FRAGMENT_SHADER, &saturation_parameters)?;
 
         Ok(Self {
             horizontal,
