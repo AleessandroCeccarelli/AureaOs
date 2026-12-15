@@ -128,20 +128,12 @@ fn read_network_status(connection: &Connection) -> zbus::Result<DockNetworkState
     let state: u32 = manager.get_property("State")?;
     let wireless_enabled: bool = manager.get_property("WirelessEnabled")?;
     if !is_connected_local_or_better(state) {
-        return Ok(disconnected_network_status(
-            connection,
-            &manager,
-            wireless_enabled,
-        )?);
+        return disconnected_network_status(connection, &manager, wireless_enabled);
     }
 
     let primary: OwnedObjectPath = manager.get_property("PrimaryConnection")?;
     if primary.as_str() == "/" {
-        return Ok(disconnected_network_status(
-            connection,
-            &manager,
-            wireless_enabled,
-        )?);
+        return disconnected_network_status(connection, &manager, wireless_enabled);
     }
     let active = Proxy::new(
         connection,

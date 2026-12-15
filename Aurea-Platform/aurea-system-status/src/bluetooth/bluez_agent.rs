@@ -39,13 +39,14 @@ const AGENT_PATH: &str = "/org/aureaos/Bluetooth/Agent";
 // The native system credential surface provides trusted keyboard entry and
 // can display comparison codes. Advertise the full input/output capability.
 const AGENT_CAPABILITY: &str = "KeyboardDisplay";
-const AGENT_INTERFACE: &str = "org.bluez.Agent1";
 
 #[derive(Debug, DBusError)]
 #[zbus(prefix = "org.bluez.Error")]
 enum BluezAgentError {
     Rejected(String),
     Canceled(String),
+    // Part of the org.bluez.Error set; no code path produces it yet.
+    #[allow(dead_code)]
     AuthenticationRejected(String),
     Failed(String),
 }

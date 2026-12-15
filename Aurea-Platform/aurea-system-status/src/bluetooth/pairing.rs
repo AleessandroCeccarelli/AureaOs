@@ -229,13 +229,12 @@ impl PairingAgentClient {
         ) {
             return Err(PairingRequestError::InvalidPrompt);
         }
-        if let PairingPromptKind::DisplayPinCode { pin_code } = &kind {
-            if pin_code.is_empty()
+        if let PairingPromptKind::DisplayPinCode { pin_code } = &kind
+            && (pin_code.is_empty()
                 || pin_code.len() > MAX_PIN_BYTES
-                || pin_code.as_bytes().contains(&0)
-            {
-                return Err(PairingRequestError::InvalidPrompt);
-            }
+                || pin_code.as_bytes().contains(&0))
+        {
+            return Err(PairingRequestError::InvalidPrompt);
         }
         let request_id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         self.inner
