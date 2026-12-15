@@ -7,15 +7,15 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-CFG_TEST = r"#\\s*\\[\\s*cfg\\s*\\([^]]*\\btest\\b[^]]*\\)\\s*\\]"
+CFG_TEST = r'#\s*\[\s*cfg\s*\([^]]*\btest\b[^]]*\)\s*\]'
 INLINE_MODULE = re.compile(
-    CFG_TEST + r"\\s*(?:#\\s*\\[[^]]+\\]\\s*)*"
-    r"mod\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\{",
+    CFG_TEST + r'\s*(?:#\s*\[[^]]+\]\s*)*'
+    r'mod\s+[A-Za-z_][A-Za-z0-9_]*\s*\{',
     re.MULTILINE,
 )
 MODULE_DECLARATION = re.compile(
-    CFG_TEST + r"\\s*(?:#\\s*\\[\\s*path\\s*=\\s*\\"([^\\"]+)\\"\\s*\\]\\s*)?"
-    r"mod\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*;",
+    CFG_TEST + r'\s*(?:#\s*\[\s*path\s*=\s*"([^"]+)"\s*\]\s*)?'
+    r'mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;',
     re.MULTILINE,
 )
 
@@ -35,11 +35,11 @@ for source in source_files:
         continue
 
     for match in INLINE_MODULE.finditer(content):
-        line = content.count("\\n", 0, match.start()) + 1
+        line = content.count("\n", 0, match.start()) + 1
         violations.append((relative, line, "inline test module body"))
 
     for match in MODULE_DECLARATION.finditer(content):
-        line = content.count("\\n", 0, match.start()) + 1
+        line = content.count("\n", 0, match.start()) + 1
         explicit_path, module_name = match.groups()
         if explicit_path:
             target = (source.parent / explicit_path).resolve()
@@ -57,7 +57,7 @@ if violations:
     print("Rust test layout violations:")
     for path, line, reason in violations:
         print(f"  {path}:{line}: {reason}")
-    print(f"\\nTotal: {len(violations)} violations")
+    print(f"\nTotal: {len(violations)} violations")
     sys.exit(1)
 
 print(f"Test layout OK: scanned {len(source_files)} Rust source files; all test code is outside src/.")
