@@ -161,5 +161,5 @@ impl DockZoneGeometry {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/zones_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock/zones_tests.rs"]
 mod tests;

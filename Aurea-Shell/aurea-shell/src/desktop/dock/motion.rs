@@ -167,5 +167,5 @@ fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/motion_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock/motion_tests.rs"]
 mod tests;

@@ -95,5 +95,5 @@ impl ShellRuntime {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/consent_tests.rs"]
+#[path = "../../tests/unit/runtime/consent_tests.rs"]
 mod tests;

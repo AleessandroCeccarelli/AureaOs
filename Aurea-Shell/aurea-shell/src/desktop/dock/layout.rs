@@ -119,5 +119,5 @@ impl DockLayout {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/layout_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock/layout_tests.rs"]
 mod tests;

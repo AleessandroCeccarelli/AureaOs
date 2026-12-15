@@ -173,5 +173,5 @@ impl BluetoothInventoryState {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/bluetooth_tests.rs"]
+#[path = "../../tests/unit/desktop/bluetooth_tests.rs"]
 mod tests;

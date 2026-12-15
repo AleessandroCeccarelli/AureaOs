@@ -111,5 +111,5 @@ impl NightLightState {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/night_light_tests.rs"]
+#[path = "../../tests/unit/desktop/night_light_tests.rs"]
 mod tests;
