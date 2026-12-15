@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn launcher_content_snapshot(
+pub(crate) fn launcher_content_snapshot(
     theme: DesktopTheme,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
