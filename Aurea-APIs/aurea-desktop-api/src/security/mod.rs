@@ -52,4 +52,5 @@ pub use threat_lookup::{
 };
 
 #[cfg(test)]
+#[path = "../../tests/unit/security_contract.rs"]
 mod tests;

@@ -97,5 +97,5 @@ impl PowerRequestState {
 }
 
 #[cfg(test)]
-#[path = "tests/power.rs"]
+#[path = "../tests/unit/power.rs"]
 mod tests;
