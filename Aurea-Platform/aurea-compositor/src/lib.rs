@@ -31,6 +31,7 @@ pub mod drm;
 pub mod service;
 
 pub use compositor::AureaCompositor;
+pub(crate) use compositor::CompositorSessionServices;
 pub use gpu::{GpuAvailability, GpuDevice, GpuManager, GpuManagerError, GpuSelectionMetadata};
 pub use renderer::{RenderBackend, RenderPreference};
 pub use server::WaylandServer;
