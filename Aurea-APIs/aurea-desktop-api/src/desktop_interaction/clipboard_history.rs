@@ -13,7 +13,7 @@ use std::sync::{
 /// Maximum number of recent Clipboard History rows presented by the desktop.
 pub const MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES: usize = 8;
 /// Maximum number of Unicode scalar values shown in a row preview.
-pub const MAX_CLIPBOARD_HISTORY_PREVIEW_CHARACTERS: usize = 112;
+pub const MAX_CLIPBOARD_HISTORY_PREVIEW_CHARACTERS: usize = 52;
 
 /// One safe-to-display history record. It never contains clipboard payload bytes.
 #[derive(Debug, Clone, PartialEq, Eq)]
