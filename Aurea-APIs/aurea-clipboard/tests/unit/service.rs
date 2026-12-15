@@ -987,7 +987,7 @@ fn restoring_binary_history_preserves_the_original_mime_representation() {
         .unwrap();
 
     let mime = ClipboardMimeType::new("image/png").unwrap();
-    let payload = b"\\x89PNG\\r\\n\\x1a\\nAureaOS-restored-image";
+    let payload = b"\x89PNG\r\n\x1a\nAureaOS-restored-image";
     let offer = ClipboardWriteOffer::new_classified(
         vec![mime.clone()],
         aurea_desktop_api::clipboard::ClipboardContentClassification::General,
