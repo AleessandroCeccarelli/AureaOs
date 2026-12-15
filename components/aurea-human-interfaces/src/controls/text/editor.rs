@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Human Interfaces
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Complete shared text editor control with the system Clipboard attached.
+//!
+//! First-party applications should embed this control instead of rebuilding
+//! selection and Clipboard dispatch independently. The renderer owns visual
+//! presentation; this type owns editing state and standard Edit commands.
+
+use std::sync::Arc;
+
+use aurea_desktop_api::{
+    clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream},
+    menus::MenuCommand,
+};
+
+use super::{
+    TextBuffer, TextClipboardActions, TextClipboardCommandResult, TextClipboardError,
+};
+
+/// Shared text editor state and Clipboard capability for native applications.
+pub struct TextEditor {
+    buffer: TextBuffer,
+    clipboard: TextClipboardActions,
+}
+
+impl TextEditor {
+    /// Creates an editor bound to the session's shared Clipboard capability.
+    pub fn new(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
+        Self {
+            buffer: TextBuffer::new(),
+            clipboard: TextClipboardActions::new(clipboard),
+        }
+    }
+
+    /// Creates an editor with initial text and the shared Clipboard capability.
+    pub fn with_text(
+        text: impl Into<String>,
+        clipboard: Arc<dyn ApplicationClipboard>,
+    ) -> Self {
+        Self {
+            buffer: TextBuffer::with_text(text),
+            clipboard: TextClipboardActions::new(clipboard),
+        }
+    }
+
+    pub fn buffer(&self) -> &TextBuffer {
+        &self.buffer
+    }
+
+    pub fn buffer_mut(&mut self) -> &mut TextBuffer {
+        &mut self.buffer
+    }
+
+    pub fn set_text(&mut self, text: impl Into<String>) {
+        self.buffer.set_text(text);
+    }
+
+    /// Executes the same semantic command used by Edit menus and context menus.
+    pub fn execute(
+        &mut self,
+        command: MenuCommand,
+    ) -> Result<TextClipboardCommandResult, TextClipboardError> {
+        self.clipboard.execute(command, &mut self.buffer)
+    }
+
+    /// Starts paste asynchronously. The application must collect this stream
+    /// on a worker and call apply_paste on its UI thread afterwards.
+    pub fn request_paste(&self) -> Result<ClipboardReadStream, TextClipboardError> {
+        self.clipboard.request_paste()
+    }
+
+    /// Applies completed paste data to the current selection or cursor.
+    pub fn apply_paste(&mut self, text: &str) {
+        TextClipboardActions::apply_paste(&mut self.buffer, text);
+    }
+
+    /// Copies selected text without changing the selection.
+    pub fn copy(&self) -> Result<bool, TextClipboardError> {
+        self.clipboard.copy(&self.buffer)
+    }
+
+    /// Cuts only after the system Clipboard accepts the selected text.
+    pub fn cut(&mut self) -> Result<bool, TextClipboardError> {
+        self.clipboard.cut(&mut self.buffer)
+    }
+
+    /// Returns the underlying system error, if the action failed in transport.
+    pub fn clipboard_error(error: TextClipboardError) -> Option<ClipboardError> {
+        match error {
+            TextClipboardError::Clipboard(error) => Some(error),
+            TextClipboardError::NoSelection => None,
+        }
+    }
+}
