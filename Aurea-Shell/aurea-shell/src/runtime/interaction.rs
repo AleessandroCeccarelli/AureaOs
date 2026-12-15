@@ -181,6 +181,9 @@ impl ShellRuntime {
                     }
                 }
             }
+            DesktopInteraction::ConfirmClearClipboardHistory => {
+                self.desktop.panels.confirm_clipboard_history_clear();
+            }
             DesktopInteraction::ClearClipboardHistory => {
                 if self.desktop.panels.active()
                     == Some(DesktopPanel::ClipboardHistoryClearConfirmation)
