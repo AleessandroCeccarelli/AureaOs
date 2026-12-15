@@ -428,7 +428,12 @@ fn token_value(token: &str, scheme: ColorScheme) -> Option<String> {
 }
 
 fn parse_px(value: &str) -> Option<f32> {
-    value.trim().strip_suffix("px")?.trim().parse().ok()
+    let value = value.trim();
+    if let Some(number) = value.strip_suffix("px") {
+        return number.trim().parse().ok();
+    }
+    // CSS allows a unitless `0` wherever a length is expected.
+    (value.parse::<f32>().ok()? == 0.0).then_some(0.0)
 }
 
 fn parse_shadow(value: &str) -> Option<ShadowStyle> {
