@@ -104,7 +104,6 @@ impl TextBuffer {
         }
         self.prepare_keyboard_selection(extend);
         self.cursor = previous_boundary(&self.text, self.cursor);
-        self.finish_keyboard_selection(extend);
     }
 
     pub fn move_right(&mut self, extend: bool) {
@@ -186,12 +185,6 @@ impl TextBuffer {
             }
         } else {
             self.clear_selection();
-        }
-    }
-
-    fn finish_keyboard_selection(&mut self, extend: bool) {
-        if !extend || self.selection().is_none() {
-            self.selection_anchor = if extend { self.selection_anchor } else { None };
         }
     }
 }
