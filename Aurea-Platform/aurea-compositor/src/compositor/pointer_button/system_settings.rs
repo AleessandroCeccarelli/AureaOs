@@ -23,7 +23,6 @@ impl AureaCompositor {
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
         {
             if button == BTN_LEFT {
-                let location = location;
                 let control = self
                     .output_manager
                     .registry()

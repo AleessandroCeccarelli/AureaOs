@@ -346,7 +346,7 @@ impl AureaCompositor {
                         .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let width = (size.width.saturating_mul(88) / 100).min(1280).max(1);
+                    let width = (size.width.saturating_mul(88) / 100).clamp(1, 1280);
                     let height =
                         (width.saturating_mul(82) / 88).min(size.height.saturating_sub(32).max(1));
                     let left = (size.width - width) / 2;
@@ -513,7 +513,7 @@ impl AureaCompositor {
                             for (index, peer) in bluetooth.devices.iter().filter(|peer| !peer.paired).take(2).enumerate() {
                                 visible_device_rows.push((peer, nearby_header_y + 22.0 + index as f32 * 34.0));
                             }
-                            let action = if (124.0..=150.0).contains(&y) && (800.0..=910.0).contains(&x) {
+                            if (124.0..=150.0).contains(&y) && (800.0..=910.0).contains(&x) {
                                 bluetooth.adapters.first().map(|adapter| {
                                     aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::SetAdapterPowered {
                                         adapter_id: adapter.id.clone(),
