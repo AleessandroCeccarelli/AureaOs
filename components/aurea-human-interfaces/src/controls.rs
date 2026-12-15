@@ -7,6 +7,8 @@
 
 use crate::geometry::Rect;
 
+pub mod text;
+
 /// Stable identity for one control within its owning view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ControlId(pub u64);
