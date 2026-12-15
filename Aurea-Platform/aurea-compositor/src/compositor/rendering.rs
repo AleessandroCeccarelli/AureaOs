@@ -95,6 +95,21 @@ impl AureaCompositor {
         true
     }
 
+    /// Schedules panel artwork refreshes when Shell publishes Clipboard History changes.
+    pub fn poll_clipboard_history_updates(&mut self) -> bool {
+        let revision = self.desktop_interactions.clipboard_history().revision;
+        if revision == self.clipboard_history_revision {
+            return false;
+        }
+        self.clipboard_history_revision = revision;
+        if self.desktop_interactions.active_panel()
+            == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
+        {
+            self.request_all_output_frames();
+        }
+        true
+    }
+
     /// Returns whether the Launcher transition still needs animation frames.
     pub fn launcher_animation_active(&self) -> bool {
         self.dock_presentation
