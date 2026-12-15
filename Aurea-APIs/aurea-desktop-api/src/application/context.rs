@@ -28,6 +28,11 @@ impl ApplicationServices {
         Self { clipboard }
     }
 
+    /// Creates an application service set with the shared system Clipboard.
+    pub fn with_clipboard(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
+        Self::new(Some(clipboard))
+    }
+
     /// Returns the shared system Clipboard capability when it was supplied
     /// to this application by the trusted launcher.
     pub fn clipboard(&self) -> Option<Arc<dyn ApplicationClipboard>> {
@@ -47,6 +52,11 @@ pub struct ApplicationContext {
 impl ApplicationContext {
     pub fn new(services: ApplicationServices) -> Self {
         Self { services }
+    }
+
+    /// Creates a context for an application with the shared Clipboard capability.
+    pub fn with_clipboard(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
+        Self::new(ApplicationServices::with_clipboard(clipboard))
     }
 
     pub fn services(&self) -> &ApplicationServices {

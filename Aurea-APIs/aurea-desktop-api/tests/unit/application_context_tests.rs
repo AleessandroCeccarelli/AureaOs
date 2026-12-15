@@ -70,3 +70,29 @@ fn applications_without_clipboard_capability_receive_no_clipboard_handle() {
     let context = ApplicationContext::new(ApplicationServices::default());
     assert!(context.clipboard().is_none());
 }
+
+#[test]
+fn cloned_application_contexts_share_the_same_clipboard_capability() {
+    let clipboard: Arc<dyn ApplicationClipboard> = Arc::new(TestClipboard);
+    let context = ApplicationContext::with_clipboard(Arc::clone(&clipboard));
+    let clone = context.clone();
+
+    let original_handle = context.clipboard().expect("Clipboard capability");
+    let cloned_handle = clone.clipboard().expect("cloned Clipboard capability");
+
+    assert!(Arc::ptr_eq(&original_handle, &cloned_handle));
+    assert!(Arc::ptr_eq(&original_handle, &clipboard));
+}
+
+#[test]
+fn service_builder_keeps_clipboard_optional_without_a_fake_fallback() {
+    let services = ApplicationServices::default();
+    assert!(services.clipboard().is_none());
+
+    let clipboard: Arc<dyn ApplicationClipboard> = Arc::new(TestClipboard);
+    let services = ApplicationServices::with_clipboard(Arc::clone(&clipboard));
+    assert!(Arc::ptr_eq(
+        &services.clipboard().expect("Clipboard capability"),
+        &clipboard
+    ));
+}
