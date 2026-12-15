@@ -74,7 +74,7 @@ fn shorten(value: &str, max_chars: usize) -> String {
     }
 }
 
-pub(super) fn permission_consent_snapshot(
+pub(crate) fn permission_consent_snapshot(
     theme: DesktopTheme,
     locale: Locale,
     request: Option<&aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
