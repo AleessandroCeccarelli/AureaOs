@@ -102,5 +102,5 @@ impl CaptureFrameQueue {
 }
 
 #[cfg(test)]
-#[path = "tests/frame_queue.rs"]
+#[path = "../tests/unit/frame_queue.rs"]
 mod tests;

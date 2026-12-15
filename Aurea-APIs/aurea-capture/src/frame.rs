@@ -113,5 +113,5 @@ impl CaptureFrame {
 }
 
 #[cfg(test)]
-#[path = "tests/frame.rs"]
+#[path = "../tests/unit/frame.rs"]
 mod tests;

@@ -121,5 +121,5 @@ impl CaptureFrameInbox {
 }
 
 #[cfg(test)]
-#[path = "tests/inbox.rs"]
+#[path = "../tests/unit/inbox.rs"]
 mod tests;
