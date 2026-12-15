@@ -10,6 +10,7 @@
 mod api_version;
 mod broker;
 mod capability;
+mod context;
 mod capture_guard;
 mod capture_worker_authorizer;
 mod grant_store;
@@ -22,6 +23,7 @@ mod window_guard;
 
 pub use api_version::{ApiVersion, CURRENT_API_VERSION};
 pub use capability::{ApplicationCapability, PermissionGrant, PermissionScope};
+pub use context::{ApplicationContext, ApplicationServices};
 pub use manifest::{ApplicationId, ApplicationManifest, ManifestError};
 pub use permission::{
     AuthenticatedApplication, CapabilityRequest, CapabilityRequestError,
