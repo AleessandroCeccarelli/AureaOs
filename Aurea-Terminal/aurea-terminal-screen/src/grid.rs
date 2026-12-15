@@ -10,6 +10,9 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 use crate::grapheme::extends_previous_grapheme;
 use crate::{Cell, CellAttributes, CellWidth, Cursor, Scrollback};
 
+mod edit;
+mod motion;
+
 /// Hard upper bound to avoid pathological allocations from terminal resize.
 pub const MAX_GRID_CELLS: usize = 1_000_000;
 
@@ -289,12 +292,6 @@ impl Grid {
         self.cursor.wrap_pending = false;
     }
 
-    pub fn move_relative(&mut self, rows: isize, columns: isize) {
-        let row = self.cursor.row.saturating_add_signed(rows);
-        let column = self.cursor.column.saturating_add_signed(columns);
-        self.move_cursor(row, column);
-    }
-
     pub fn save_cursor(&mut self) {
         self.saved_cursor = self.cursor;
     }
@@ -310,6 +307,12 @@ impl Grid {
             self.scroll_bottom = bottom;
             self.move_cursor(0, 0);
         }
+    }
+
+    /// First row addressed by cursor-position commands: the top margin in
+    /// origin mode, otherwise the first screen row.
+    pub fn origin_top(&self) -> usize {
+        if self.origin_mode { self.scroll_top } else { 0 }
     }
 
     pub fn set_origin_mode(&mut self, enabled: bool) {

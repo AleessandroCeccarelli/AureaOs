@@ -135,12 +135,11 @@ impl QuaeroSearchResult {
     pub fn validate(&self) -> Result<(), QuaeroContractError> {
         validate_label(&self.result_id, 128)?;
         validate_label(&self.title, MAX_QUAERO_TITLE_BYTES)?;
-        if let Some(summary) = &self.summary {
-            if summary.len() > MAX_QUAERO_SUMMARY_BYTES
-                || summary.chars().any(char::is_control)
-            {
-                return Err(QuaeroContractError::InvalidResult);
-            }
+        if let Some(summary) = &self.summary
+            && (summary.len() > MAX_QUAERO_SUMMARY_BYTES
+                || summary.chars().any(char::is_control))
+        {
+            return Err(QuaeroContractError::InvalidResult);
         }
         validate_label(&self.provenance.source_label, 128)?;
         validate_label(&self.provenance.source_id, 256)?;

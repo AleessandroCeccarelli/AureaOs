@@ -17,12 +17,15 @@ mod grapheme;
 mod grid;
 mod layout;
 mod metadata;
+mod modes;
 mod palette;
 mod render_snapshot;
+mod replies;
 mod screen;
 mod scrollback;
 mod search;
 mod selection;
+mod tabstops;
 mod text;
 mod viewport;
 
@@ -37,6 +40,7 @@ pub use layout::{
     TerminalRenderLayout,
 };
 pub use metadata::{Hyperlink, TerminalMetadata};
+pub use modes::{CursorShape, MouseEncoding, MouseTracking, TerminalModes};
 pub use palette::{ResolvedCellStyle, TerminalPalette, TerminalRgba};
 pub use render_snapshot::{TerminalRenderRow, TerminalRenderSnapshot};
 pub use screen::TerminalScreen;

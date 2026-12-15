@@ -10,6 +10,7 @@
 
 mod clipboard;
 mod command_dispatch;
+mod mouse;
 mod preferences;
 mod session_manager;
 mod shortcuts;
@@ -22,6 +23,8 @@ pub use command_dispatch::{
 pub use clipboard::{
     MAX_TERMINAL_CLIPBOARD_TEXT_BYTES, TERMINAL_CLIPBOARD_READ_TIMEOUT, TerminalClipboard,
 };
+
+pub use mouse::{TerminalMouseAction, TerminalMouseButton, TerminalMouseEvent, encode_mouse};
 
 pub use preferences::{
     DEFAULT_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_FONT_SIZE_TENTHS,
@@ -273,6 +276,34 @@ impl TerminalRuntime {
         Ok(())
     }
 
+    /// Report a pointer event when the application enabled mouse tracking.
+    ///
+    /// Returns whether the event was sent. When it was not, the frontend keeps
+    /// the event for its own use (selection, scrolling, context menu).
+    pub fn send_mouse(&self, event: &TerminalMouseEvent) -> Result<bool, TerminalRuntimeError> {
+        let modes = self.screen.modes();
+        match encode_mouse(event, modes.mouse_tracking, modes.mouse_encoding) {
+            Some(bytes) => {
+                self.send_input(&bytes)?;
+                Ok(true)
+            }
+            None => Ok(false),
+        }
+    }
+
+    /// Whether the application asked to receive pointer events.
+    pub fn mouse_reporting_active(&self) -> bool {
+        self.screen.modes().mouse_tracking != aurea_terminal_screen::MouseTracking::Off
+    }
+
+    /// Tell the application about window focus when it enabled focus reporting.
+    pub fn send_focus(&self, focused: bool) -> Result<(), TerminalRuntimeError> {
+        if self.screen.modes().focus_reporting {
+            self.send_input(if focused { b"\x1b[I" } else { b"\x1b[O" })?;
+        }
+        Ok(())
+    }
+
     /// Encode clipboard text according to the active bracketed-paste mode.
     pub fn paste(&self, text: &str) -> Result<(), TerminalRuntimeError> {
         self.send_input(&encode_paste(text, self.keyboard_mode()))
@@ -305,6 +336,12 @@ impl TerminalRuntime {
                         }
                         update.screen_changed = true;
                         self.screen_revision = self.screen_revision.wrapping_add(1);
+                        let replies = self.screen.take_replies();
+                        if !replies.is_empty()
+                            && let Err(error) = self.send_input(&replies)
+                        {
+                            update.errors.push(format!("terminal reply: {error}"));
+                        }
                     }
                 }
                 SessionEvent::OutputClosed => {
