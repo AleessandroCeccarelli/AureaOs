@@ -255,6 +255,6 @@ mod launcher;
 mod panels;
 mod snap_assist;
 
-pub(super) use launcher::*;
-pub(super) use panels::*;
-pub(super) use snap_assist::*;
+pub(crate) use launcher::*;
+pub(crate) use panels::*;
+pub(crate) use snap_assist::*;
