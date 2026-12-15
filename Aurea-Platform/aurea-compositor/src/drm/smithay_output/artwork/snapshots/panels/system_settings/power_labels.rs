@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn launcher_power_label_key(
+pub(crate) fn launcher_power_label_key(
     action: PowerAction,
     theme: DesktopTheme,
     locale: Locale,
@@ -40,7 +40,7 @@ pub(super) fn launcher_power_label_key(
     }
 }
 
-pub(super) fn launcher_power_label_snapshot(
+pub(crate) fn launcher_power_label_snapshot(
     action: PowerAction,
     theme: DesktopTheme,
     locale: Locale,
