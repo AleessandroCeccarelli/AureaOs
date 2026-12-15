@@ -769,13 +769,26 @@ pub(crate) fn overview_panel_snapshot(
                         2,
                         if index % 2 == 0 { elevated_surface } else { panel_surface },
                     );
+                    let language = locale.language_tag().split('-').next().unwrap_or("en");
                     let preview = entry.text_preview.as_deref().unwrap_or_else(|| {
-                        if entry.mime_types.iter().any(|mime| mime.starts_with("image/")) {
-                            "Immagine"
-                        } else if entry.mime_types.iter().any(|mime| mime.starts_with("text/")) {
-                            "Testo"
-                        } else {
-                            "Contenuto"
+                        let image = entry.mime_types.iter().any(|mime| mime.starts_with("image/"));
+                        let text = entry.mime_types.iter().any(|mime| mime.starts_with("text/"));
+                        match (image, text, language) {
+                            (true, _, "it") => "Immagine",
+                            (true, _, "de") => "Bild",
+                            (true, _, "fr") => "Image",
+                            (true, _, "es") => "Imagen",
+                            (_, true, "it") => "Testo",
+                            (_, true, "de") => "Text",
+                            (_, true, "fr") => "Texte",
+                            (_, true, "es") => "Texto",
+                            (_, _, "it") => "Contenuto",
+                            (_, _, "de") => "Inhalt",
+                            (_, _, "fr") => "Contenu",
+                            (_, _, "es") => "Contenido",
+                            (true, _, _) => "Image",
+                            (_, true, _) => "Text",
+                            _ => "Content",
                         }
                     });
                     draw_ui_text(
