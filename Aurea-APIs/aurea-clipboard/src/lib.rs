@@ -94,4 +94,5 @@ impl ClipboardService {
 mod service;
 
 #[cfg(test)]
+#[path = "../tests/unit/service.rs"]
 mod tests;
