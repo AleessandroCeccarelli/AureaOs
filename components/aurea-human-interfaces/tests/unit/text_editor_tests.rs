@@ -106,3 +106,24 @@ fn unavailable_current_clipboard_is_reported_without_mutating_editor() {
     ));
     assert_eq!(editor.buffer().text(), "AureaOS");
 }
+
+#[test]
+fn text_editor_is_created_from_the_shared_application_context() {
+    let context = aurea_desktop_api::application::ApplicationContext::new(
+        aurea_desktop_api::application::ApplicationServices::new(Some(
+            Arc::new(UnavailableClipboard),
+        )),
+    );
+    let mut editor = TextEditor::from_application(&context)
+        .expect("launcher supplied the shared Clipboard capability");
+
+    editor.buffer_mut().insert_text("AureaOS");
+    assert_eq!(editor.buffer().text(), "AureaOS");
+    assert_eq!(editor.copy(), Ok(false));
+}
+
+#[test]
+fn text_editor_is_not_constructed_when_clipboard_capability_is_absent() {
+    let context = aurea_desktop_api::application::ApplicationContext::default();
+    assert!(TextEditor::from_application(&context).is_none());
+}
