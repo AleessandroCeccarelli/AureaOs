@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn settings_section_presentation(
+pub(crate) fn settings_section_presentation(
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     locale: Locale,
 ) -> (usize, &'static str) {
