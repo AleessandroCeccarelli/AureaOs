@@ -346,6 +346,7 @@ pub struct DesktopInteractionReceiver {
     settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
     emoji_picker_recents: EmojiPickerRecentsController,
+    clipboard_history: ClipboardHistoryController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
