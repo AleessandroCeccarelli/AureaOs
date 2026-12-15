@@ -76,3 +76,43 @@ impl TextClipboardActions {
         buffer.paste_text(text);
     }
 }
+
+
+/// Result of dispatching a standard Edit menu or context-menu command.
+pub enum TextClipboardCommandResult {
+    Applied,
+    NoChange,
+    /// Paste was requested; collect this stream on a worker and apply it later.
+    Paste(ClipboardReadStream),
+    Unsupported,
+}
+
+impl TextClipboardActions {
+    /// Execute shared text-editing commands for the currently focused control.
+    /// The compositor must never invoke these operations against application-owned text.
+    pub fn execute(
+        &self,
+        command: aurea_desktop_api::menus::MenuCommand,
+        buffer: &mut TextBuffer,
+    ) -> Result<TextClipboardCommandResult, TextClipboardError> {
+        use aurea_desktop_api::menus::MenuCommand;
+        match command {
+            MenuCommand::Copy => Ok(if self.copy(buffer)? {
+                TextClipboardCommandResult::Applied
+            } else {
+                TextClipboardCommandResult::NoChange
+            }),
+            MenuCommand::Cut => Ok(if self.cut(buffer)? {
+                TextClipboardCommandResult::Applied
+            } else {
+                TextClipboardCommandResult::NoChange
+            }),
+            MenuCommand::Paste => self.request_paste().map(TextClipboardCommandResult::Paste),
+            MenuCommand::SelectAll => {
+                buffer.select_all();
+                Ok(TextClipboardCommandResult::Applied)
+            }
+            _ => Ok(TextClipboardCommandResult::Unsupported),
+        }
+    }
+}
