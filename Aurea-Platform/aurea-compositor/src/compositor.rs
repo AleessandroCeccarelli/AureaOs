@@ -11,7 +11,7 @@ use std::{
     time::Instant,
 };
 
-use aurea_desktop_api::clipboard::{ClipboardOfferId, ClipboardSelectionEvent};
+use aurea_desktop_api::clipboard::ClipboardSelectionEvent;
 use aurea_desktop_api::{
     desktop::{
         DesktopManager as DesktopItemsManager, DockPresentationController, DockWindowsController,

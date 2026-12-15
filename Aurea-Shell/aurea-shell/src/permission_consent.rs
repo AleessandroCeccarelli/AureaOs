@@ -18,8 +18,8 @@ use std::{
 };
 
 use aurea_desktop_api::application::{
-    ApplicationCapability, AuthenticatedApplication, CapabilityRequest, ConsentDecision,
-    PermissionBrokerError, PermissionConsent, PermissionScope,
+    AuthenticatedApplication, CapabilityRequest, ConsentDecision, PermissionBrokerError,
+    PermissionConsent,
 };
 
 const MAX_PENDING_CONSENT_REQUESTS: usize = 16;
@@ -118,7 +118,7 @@ impl PermissionConsent for ShellPermissionConsent {
             .map_err(|_| PermissionBrokerError::InvalidRequest)?;
         let request_id = self
             .next_request_id
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| PermissionBrokerError::StorageUnavailable)?;
