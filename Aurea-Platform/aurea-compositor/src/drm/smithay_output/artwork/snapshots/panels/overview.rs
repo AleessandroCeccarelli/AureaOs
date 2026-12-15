@@ -23,6 +23,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub emoji_query: &'a str,
     pub emoji_category: &'a str,
     pub emoji_recents: &'a [String],
+    pub clipboard_history: &'a aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentation,
     pub emoji_selected_index: usize,
     pub emoji_selected_variant_index: usize,
     pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
@@ -46,6 +47,7 @@ pub(crate) fn overview_panel_snapshot(
         emoji_query,
         emoji_category,
         emoji_recents,
+        clipboard_history,
         emoji_selected_index,
         emoji_selected_variant_index,
         input_availability,
@@ -720,8 +722,57 @@ pub(crate) fn overview_panel_snapshot(
                 7.0,
                 secondary_text,
             )?;
-            // Entry rows are supplied by the Shell-owned history snapshot in
-            // the next integration layer; never fabricate copied content here.
+            if clipboard_history.entries.is_empty() {
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    match locale.language_tag().split('-').next().unwrap_or("en") {
+                        "it" => "Nessun elemento",
+                        "de" => "Keine Einträge",
+                        "fr" => "Aucun élément",
+                        "es" => "Sin elementos",
+                        _ => "No items yet",
+                    },
+                    32,
+                    96,
+                    8.0,
+                    secondary_text,
+                )?;
+            } else {
+                for (index, entry) in clipboard_history.entries.iter().enumerate() {
+                    let top = 74 + index * 9;
+                    let bottom = top + 8;
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        24,
+                        top,
+                        232,
+                        bottom,
+                        2,
+                        if index % 2 == 0 { elevated_surface } else { panel_surface },
+                    );
+                    let preview = entry.text_preview.as_deref().unwrap_or_else(|| {
+                        if entry.mime_types.iter().any(|mime| mime.starts_with("image/")) {
+                            "Immagine"
+                        } else if entry.mime_types.iter().any(|mime| mime.starts_with("text/")) {
+                            "Testo"
+                        } else {
+                            "Contenuto"
+                        }
+                    });
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        preview,
+                        30,
+                        (top + 6) as i32,
+                        5.5,
+                        primary_text,
+                    )?;
+                }
+            }
         }
         DesktopPanelKind::ClipboardHistoryClearConfirmation => {
             fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
