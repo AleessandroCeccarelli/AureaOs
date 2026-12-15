@@ -9,6 +9,7 @@
 //! channel orchestration is kept separate from presentation state.
 
 mod bluetooth;
+mod clipboard_history;
 mod channel;
 mod emoji_picker;
 mod input_method;
@@ -25,6 +26,7 @@ mod settings;
 mod tests;
 
 pub use crate::power::{PowerAction, PowerRequestState};
+pub use clipboard_history::{ClipboardHistoryController, ClipboardHistoryPresentation, ClipboardHistoryPresentationEntry};
 pub use bluetooth::{
     BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,
     BluetoothServiceAccess, BluetoothSettingsAction, BluetoothSettingsController,
