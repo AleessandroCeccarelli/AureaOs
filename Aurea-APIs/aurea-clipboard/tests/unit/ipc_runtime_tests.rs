@@ -7,8 +7,9 @@ use super::*;
 use crate::ipc::UnixClipboardApplication;
 use aurea_desktop_api::{
     application::{
-        ApplicationCapability, ApplicationId, AuthenticatedApplication, AuthenticatedUnixCallerResolver,
-        CapabilityRequest, IdentityResolutionError, InstalledApplicationIdentity,
+        ApplicationCapability, ApplicationId, AuthenticatedApplication,
+        AuthenticatedUnixCallerResolver, CapabilityRequest, IdentityResolutionError,
+        InstalledApplicationIdentity,
         InstalledUnixApplicationResolver, PermissionBroker, PermissionBrokerError,
         PermissionDecision, PermissionGrantId, PermissionGrantRecord, UnixPeerCredentials,
         UnixPeerSessionProvider,
@@ -25,7 +26,10 @@ use std::{
 struct TestSessionProvider;
 
 impl UnixPeerSessionProvider for TestSessionProvider {
-    fn session_for_peer(&self, _credentials: UnixPeerCredentials) -> Result<String, IdentityResolutionError> {
+    fn session_for_peer(
+        &self,
+        _credentials: UnixPeerCredentials,
+    ) -> Result<String, IdentityResolutionError> {
         Ok("test-session".to_owned())
     }
 }
@@ -85,7 +89,10 @@ impl PermissionBroker for TestPermissionBroker {
         Err(PermissionBrokerError::GrantNotFound)
     }
 
-    fn end_session(&self, _caller: &AuthenticatedApplication) -> Result<u64, PermissionBrokerError> {
+    fn end_session(
+        &self,
+        _caller: &AuthenticatedApplication,
+    ) -> Result<u64, PermissionBrokerError> {
         Ok(0)
     }
 }
@@ -113,22 +120,24 @@ fn runtime_serves_authenticated_application_writes_and_cleans_up_socket() {
     ));
     let permissions: Arc<dyn PermissionBroker> = Arc::new(TestPermissionBroker);
 
-    let runtime = ClipboardIpcRuntime::start(
-        &socket,
-        Arc::clone(&service),
-        resolver,
-        permissions,
-    )
+    let runtime = ClipboardIpcRuntime::start(&socket, Arc::clone(&service), resolver, permissions)
     .expect("IPC listener should start in a private runtime directory");
 
     let application = UnixClipboardApplication::new(&socket);
     application
-        .write_text("AureaOS shared Clipboard", ClipboardContentClassification::General)
+        .write_text(
+            "AureaOS shared Clipboard",
+            ClipboardContentClassification::General,
+        )
         .expect("authenticated application should publish text through IPC");
 
-    let offer = ClipboardProvider::snapshot(service.as_ref()).offer
+    let offer = ClipboardProvider::snapshot(service.as_ref())
+        .offer
         .expect("the shared service should own the published offer");
-    assert!(offer.mime_types().iter().any(|mime| mime.as_str() == "text/plain;charset=utf-8"));
+    assert!(offer
+        .mime_types()
+        .iter()
+        .any(|mime| mime.as_str() == "text/plain;charset=utf-8"));
 
     drop(application);
     runtime.shutdown().expect("IPC listener should stop cleanly");
