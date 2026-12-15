@@ -27,7 +27,6 @@ mod window_previews;
 mod zones;
 
 pub use appearance::DockAppearance;
-pub use clipboard_history::ClipboardHistoryDockState;
 pub use launcher_mark::LauncherMark;
 pub use layout::{DockLayout, DockRect};
 pub use manager::{DockManager, DockMode};
@@ -37,7 +36,6 @@ pub use quick_launch::QuickLaunch;
 pub use quick_settings::{QuickSetting, QuickSettings};
 pub use running_apps::{DockWindowId, RunningApp, RunningAppGroup, RunningApps};
 pub use sections::{DockSection, QuickLaunchApp};
-pub use service_overflow::ServiceOverflow;
 pub use system_status::{
     AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, EthernetLinkSpeed,
     NetworkStatus, SystemService, SystemServiceGroups, SystemServiceKind, SystemStatus,
@@ -47,7 +45,6 @@ pub use window_previews::{
     WindowPreviewGroupRequest, WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout,
     WindowPreviewRect, WindowPreviewRequest, WindowPreviews,
 };
-pub use zones::{DockZoneGeometry, DockZoneRect};
 
 /// Compatibility name retained for the desktop state API.
 pub type DockState = DockManager;
