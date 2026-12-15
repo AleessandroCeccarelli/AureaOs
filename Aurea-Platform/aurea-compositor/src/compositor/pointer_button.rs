@@ -127,10 +127,14 @@ impl AureaCompositor {
                     }
                     let artwork_x = (x - left) / panel_width * 256.0;
                     let artwork_y = (y - top) / panel_height * 160.0;
-                    Some((216.0..238.0).contains(&artwork_x)
-                        && (22.0..42.0).contains(&artwork_y))
+                    Some((
+                        (216.0..238.0).contains(&artwork_x)
+                            && (22.0..42.0).contains(&artwork_y),
+                        artwork_x,
+                        artwork_y,
+                    ))
                 });
-            if button == BTN_LEFT && panel_hit == Some(true) {
+            if button == BTN_LEFT && panel_hit.is_some_and(|(close, _, _)| close) {
                 let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
             } else if panel_hit.is_none() {
                 let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
@@ -141,6 +145,34 @@ impl AureaCompositor {
                 self.request_all_output_frames();
                 return;
             } else {
+                if button == BTN_LEFT
+                    && self.desktop_interactions.active_panel()
+                        == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
+                {
+                    if let Some((_, _, artwork_y)) = panel_hit {
+                        const FIRST_ROW_TOP: f32 = 74.0;
+                        const ROW_HEIGHT: f32 = 9.0;
+                        if artwork_y >= FIRST_ROW_TOP && artwork_y < 74.0 + 8.0 * ROW_HEIGHT {
+                            let index = ((artwork_y - FIRST_ROW_TOP) / ROW_HEIGHT) as usize;
+                            let snapshot = self.desktop_interactions.clipboard_history();
+                            if let Some(entry) = snapshot.entries.get(index) {
+                                let mime_type = entry
+                                    .mime_types
+                                    .iter()
+                                    .find(|mime| mime.starts_with("text/plain"))
+                                    .or_else(|| entry.mime_types.first());
+                                if let Some(mime_type) = mime_type {
+                                    let _ = self.desktop_interactions.send(
+                                        DesktopInteraction::RestoreClipboardHistory {
+                                            entry_id: entry.id,
+                                            mime_type: mime_type.clone(),
+                                        },
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
                 // The panel surface owns clicks even where no control exists.
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 self.request_all_output_frames();
