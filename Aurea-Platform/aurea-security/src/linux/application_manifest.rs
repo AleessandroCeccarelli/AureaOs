@@ -102,15 +102,33 @@ impl<'de> Visitor<'de> for JsonStructureVisitor {
         formatter.write_str("a JSON value with unique object keys and bounded nesting")
     }
 
-    fn visit_bool<E>(self, _: bool) -> Result<(), E> { Ok(()) }
-    fn visit_i64<E>(self, _: i64) -> Result<(), E> { Ok(()) }
-    fn visit_u64<E>(self, _: u64) -> Result<(), E> { Ok(()) }
-    fn visit_f64<E>(self, _: f64) -> Result<(), E> { Ok(()) }
-    fn visit_str<E>(self, _: &str) -> Result<(), E> { Ok(()) }
-    fn visit_borrowed_str<E>(self, _: &'de str) -> Result<(), E> { Ok(()) }
-    fn visit_string<E>(self, _: String) -> Result<(), E> { Ok(()) }
-    fn visit_unit<E>(self) -> Result<(), E> { Ok(()) }
-    fn visit_none<E>(self) -> Result<(), E> { Ok(()) }
+    fn visit_bool<E>(self, _: bool) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_i64<E>(self, _: i64) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_u64<E>(self, _: u64) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_f64<E>(self, _: f64) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_str<E>(self, _: &str) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_borrowed_str<E>(self, _: &'de str) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_string<E>(self, _: String) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_unit<E>(self) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_none<E>(self) -> Result<(), E> {
+        Ok(())
+    }
     fn visit_some<D>(self, deserializer: D) -> Result<(), D::Error>
     where
         D: Deserializer<'de>,
@@ -125,7 +143,12 @@ impl<'de> Visitor<'de> for JsonStructureVisitor {
         if self.depth >= MAX_JSON_CONTAINER_DEPTH {
             return Err(serde::de::Error::custom("JSON nesting limit exceeded"));
         }
-        while sequence.next_element_seed(JsonStructureSeed { depth: self.depth + 1 })?.is_some() {}
+        while sequence
+            .next_element_seed(JsonStructureSeed {
+                depth: self.depth + 1,
+            })?
+            .is_some()
+        {}
         Ok(())
     }
 
@@ -141,7 +164,9 @@ impl<'de> Visitor<'de> for JsonStructureVisitor {
             if !keys.insert(key) {
                 return Err(serde::de::Error::custom("duplicate JSON object key"));
             }
-            map.next_value_seed(JsonStructureSeed { depth: self.depth + 1 })?;
+            map.next_value_seed(JsonStructureSeed {
+                depth: self.depth + 1,
+            })?;
         }
         Ok(())
     }
