@@ -157,6 +157,17 @@ impl TextBuffer {
         true
     }
 
+    /// Deletes the active selection without touching adjacent text.
+    pub fn delete_selection(&mut self) -> bool {
+        let Some(selection) = self.selection() else {
+            return false;
+        };
+        self.text.replace_range(selection.start()..selection.end(), "");
+        self.cursor = selection.start();
+        self.clear_selection();
+        true
+    }
+
     pub fn copy_selection(&self) -> Option<String> {
         self.selected_text().map(str::to_owned)
     }

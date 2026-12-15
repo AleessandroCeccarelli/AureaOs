@@ -11,3 +11,5 @@ mod navigation;
 mod mutation;
 #[path = "text_buffer/clipboard_tests.rs"]
 mod clipboard;
+#[path = "text_buffer/delete_selection_tests.rs"]
+mod delete_selection;

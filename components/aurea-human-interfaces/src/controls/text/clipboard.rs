@@ -112,6 +112,11 @@ impl TextClipboardActions {
                 buffer.select_all();
                 Ok(TextClipboardCommandResult::Applied)
             }
+            MenuCommand::DeleteSelection => Ok(if buffer.delete_selection() {
+                TextClipboardCommandResult::Applied
+            } else {
+                TextClipboardCommandResult::NoChange
+            })
             _ => Ok(TextClipboardCommandResult::Unsupported),
         }
     }

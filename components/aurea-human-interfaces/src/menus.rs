@@ -62,6 +62,7 @@ impl MenuCommandPresentation {
             MenuCommand::Copy => SymbolName::EditCopy,
             MenuCommand::Paste => SymbolName::Clipboard,
             MenuCommand::SelectAll => SymbolName::Apps,
+            MenuCommand::DeleteSelection => SymbolName::EditDelete,
             MenuCommand::Find => SymbolName::SystemSearch,
             MenuCommand::Refresh => SymbolName::SystemRestart,
             MenuCommand::ZoomIn => SymbolName::ZoomIn,
