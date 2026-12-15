@@ -100,6 +100,8 @@ impl ClipboardIpcRequest {
                 }
                 output.extend_from_slice(&transfer_id.to_be_bytes());
                 put_string(&mut output, mime_type.as_str())?;
+                let length = u32::try_from(bytes.len()).map_err(|_| ClipboardPayloadError::PayloadTooLarge)?;
+                output.extend_from_slice(&length.to_be_bytes());
                 output.extend_from_slice(bytes);
             }
             Self::FinishWrite { transfer_id } | Self::CancelTransfer { transfer_id } => {
@@ -169,11 +171,11 @@ pub fn decode_request(
         ClipboardOperation::WriteChunk => {
             let transfer_id = cursor.read_nonzero_u64()?;
             let mime_type = cursor.read_mime_type()?;
-            let bytes = cursor.remaining().to_vec();
-            if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+            let length = cursor.read_u32()? as usize;
+            if length == 0 || length > MAX_CLIPBOARD_CHUNK_BYTES {
                 return Err(ClipboardPayloadError::PayloadTooLarge);
             }
-            cursor.consume_remaining();
+            let bytes = cursor.read_exact(length)?.to_vec();
             ClipboardIpcRequest::WriteChunk {
                 transfer_id,
                 mime_type,
@@ -275,6 +277,11 @@ impl<'a> PayloadCursor<'a> {
     fn read_u16(&mut self) -> Result<u16, ClipboardPayloadError> {
         let bytes = self.read_exact(2)?;
         Ok(u16::from_be_bytes([bytes[0], bytes[1]]))
+    }
+
+    fn read_u32(&mut self) -> Result<u32, ClipboardPayloadError> {
+        let bytes = self.read_exact(4)?;
+        Ok(u32::from_be_bytes(bytes.try_into().map_err(|_| ClipboardPayloadError::Truncated)?))
     }
 
     fn read_u64(&mut self) -> Result<u64, ClipboardPayloadError> {
