@@ -115,26 +115,5 @@ fn map_broker_error(error: PermissionBrokerError) -> DbusPermissionGateError {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn broker_denial_is_not_reported_as_missing_grant() {
-        assert_eq!(
-            map_broker_error(PermissionBrokerError::PermissionDenied),
-            DbusPermissionGateError::RequestDenied
-        );
-    }
-
-    #[test]
-    fn storage_and_policy_failures_remain_unavailable() {
-        assert_eq!(
-            map_broker_error(PermissionBrokerError::StorageUnavailable),
-            DbusPermissionGateError::BrokerUnavailable
-        );
-        assert_eq!(
-            map_broker_error(PermissionBrokerError::PolicyUnavailable),
-            DbusPermissionGateError::BrokerUnavailable
-        );
-    }
-}
+#[path = "../../tests/unit/linux/dbus_permission_gate_tests.rs"]
+mod tests;
