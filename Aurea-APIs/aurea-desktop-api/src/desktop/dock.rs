@@ -132,6 +132,33 @@ impl DockPresentation {
         }
     }
 
+    /// Canonical glyph geometry for the Dock's Quaero entry point.
+    ///
+    /// Quaero is placed before the Clipboard affordance and the essential
+    /// System Area controls. It remains in the fixed right zone.
+    pub fn quaero_icon_rect(self) -> DockPresentationRect {
+        const ICON_SIZE: f32 = 26.0;
+        const RIGHT_INSET: f32 = 330.0;
+        DockPresentationRect {
+            x: self.surface.x + self.surface.width - RIGHT_INSET,
+            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
+            width: ICON_SIZE,
+            height: ICON_SIZE,
+        }
+    }
+
+    /// Accessible pointer target surrounding the Quaero glyph.
+    pub fn quaero_hit_rect(self) -> DockPresentationRect {
+        const HIT_SIZE: f32 = 40.0;
+        let icon = self.quaero_icon_rect();
+        DockPresentationRect {
+            x: icon.x + (icon.width - HIT_SIZE) / 2.0,
+            y: self.surface.y + (self.surface.height - HIT_SIZE) / 2.0,
+            width: HIT_SIZE,
+            height: HIT_SIZE,
+        }
+    }
+
     /// Canonical glyph geometry for a fixed System Area control.
     pub fn system_control_icon_rect(self, control: DockSystemControl) -> DockPresentationRect {
         const RIGHT_RESERVED: f32 = 282.0;
@@ -173,7 +200,7 @@ impl DockPresentation {
     ) -> Option<DockPresentationRect> {
         const LEFT_RESERVED: f32 = 208.0;
         // Reserve the Clipboard badge slot before the fixed System Area.
-        const RIGHT_RESERVED: f32 = 300.0;
+        const RIGHT_RESERVED: f32 = 370.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
 

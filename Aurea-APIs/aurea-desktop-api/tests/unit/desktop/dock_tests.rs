@@ -178,3 +178,24 @@ fn hidden_dock_does_not_claim_pointer_space() {
     dock.visible = false;
     assert!(!dock.contains_pointer((24.0, 1030.0)));
 }
+
+
+#[test]
+fn quaero_has_a_fixed_right_zone_target_before_clipboard_and_system_controls() {
+    let presentation = DockPresentationStyle::default()
+        .presentation((1920.0, 1080.0), true)
+        .unwrap();
+    let quaero = presentation.quaero_icon_rect();
+    let hit = presentation.quaero_hit_rect();
+    let clipboard = presentation.clipboard_history_badge_rect().unwrap();
+    let volume = presentation.system_control_hit_rect(DockSystemControl::Volume);
+
+    assert_eq!(quaero.width, 26.0);
+    assert_eq!(quaero.height, 26.0);
+    assert_eq!(hit.width, 40.0);
+    assert_eq!(hit.height, 40.0);
+    assert!(hit.x + hit.width <= clipboard.x);
+    assert!(clipboard.x + clipboard.width <= volume.x);
+    assert!(quaero.x > 0.0);
+    assert!(quaero.x + quaero.width < presentation.surface.x + presentation.surface.width);
+}

@@ -52,6 +52,14 @@ No running-state decoration is permitted on the left-side pinned shortcut.
 
 ## 4. Right zone: System Area
 
+The fixed right zone also contains the dedicated **Quaero** entry point. Quaero is positioned to the left of the Clipboard affordance and the essential system controls, with its own 40 logical-pixel hit target and a distinct 26 logical-pixel symbol. It must remain visible whenever the Dock is visible; it is not grouped into service overflow.
+
+Activating Quaero from the Dock opens the shared Quaero search surface centered on the active output and focuses its query field. The same surface is available through the global `Super+Space` shortcut. The Dock icon and keyboard shortcut are alternate entry points to the same Quaero state and query session, not separate search implementations.
+
+The Launcher continues to host Quaero in its own top search field. Both entry points use the same local-first search and result contracts, but retain their own presentation placement: centered floating panel from the Dock, integrated results beneath the Launcher search field.
+
+
+
 The System Area is a fixed-width, right-anchored region. Its geometry and placement are independent of running applications.
 
 ### 4.1 Always-visible essential controls
@@ -160,3 +168,8 @@ Implementation must close these integration gaps without weakening the invariant
 The launcher mark is now left-anchored in both the shared compositor presentation geometry and the Shell layout model. Quick Launch uses a 26 px target; running applications use a separate 40 px target. Aurea Terminal now has two distinct representations: the compact pinned icon on the left and, only while a live Terminal toplevel exists, a larger icon in the center. The center icon has a running/focus marker, opens its preview on hover, and activates/restores the selected live window on click. Hovering the pinned Quick Launch icon does not open a preview. The compositor render scene captures the authoritative Dock window snapshot for this purpose.
 
 This is the first end-to-end running-app entry, not a generic app catalog. Rendering, preview and activation are currently specialized to app IDs containing “terminal”; generic application icon resolution, full horizontal scroll input/persistent offset, right-side service indicators and real audio/network/Bluetooth panels remain outstanding.
+
+
+### Implementation update — 15 December 2026 — Quaero Dock reservation
+
+The shared Dock presentation API now defines a dedicated Quaero glyph rectangle and a larger pointer hit target in the fixed right zone. Running-application layout reserves additional width so the center cannot scroll underneath the Quaero/Clipboard/System Area cluster. A focused API test verifies the ordering and non-overlap of Quaero, Clipboard and Volume hit targets. This establishes geometry only: the Quaero glyph rendering, click route, centered search surface, keyboard shortcut and shared live query/results pipeline remain to be integrated.
