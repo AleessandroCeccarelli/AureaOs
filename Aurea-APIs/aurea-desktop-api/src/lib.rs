@@ -10,6 +10,7 @@
 
 pub mod accessibility;
 pub mod ai;
+pub mod ai_runtime;
 pub mod appearance;
 pub mod application;
 #[path = "backdrop.rs"]
@@ -33,6 +34,7 @@ pub mod menus;
 pub mod notes;
 pub mod notifications;
 pub mod power;
+pub mod quaero;
 pub mod security;
 pub mod text_services;
 pub mod tiling;

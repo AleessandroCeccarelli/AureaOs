@@ -3,14 +3,18 @@
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Public Aurea Intelligence contracts for applications. Roma routes them to ChatGPT;
-//! provider connection and switching remain private Host responsibilities.
+//! Provider-neutral Aurea Intelligence contracts for applications.
+//!
+//! The trusted Host can route inference to ChatGPT while online or to an
+//! on-device model while offline. Provider connection, model loading and
+//! backend selection remain private Host responsibilities.
 //!
 //! These are data contracts only. They do not authenticate callers, grant
 //! permissions, transport data, execute app actions or expose provider secrets.
 //! Runtime authorization remains with the AureaOS service receiving each call.
 
 use serde::{Deserialize, Serialize};
+
 
 /// Opaque identifier used by the trusted Host for its active provider connection and disclosures.
 /// Ordinary application clients cannot select or switch providers.
