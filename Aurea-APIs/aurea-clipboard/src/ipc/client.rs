@@ -523,8 +523,11 @@ mod tests {
             Err(ClipboardIpcClientError::Unavailable)
         ));
         assert_eq!(output, b"partial");
-        let mut byte = [0_u8; 1];
-        assert_eq!(peer.read(&mut byte).unwrap(), 0);
+        // The client has sent a request before receiving the terminal
+        // failure. Drain those bytes and require EOF to verify shutdown.
+        let mut request = Vec::new();
+        peer.read_to_end(&mut request).unwrap();
+        assert!(!request.is_empty());
     }
 
     #[test]
