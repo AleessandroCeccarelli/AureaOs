@@ -149,7 +149,7 @@ impl ShellRuntime {
         if let Some(controller) = self.clipboard_history_controller.as_ref() {
             let presentation = entries
                 .iter()
-                .take(aurea_desktop_api::desktop_interaction::clipboard_history::MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES)
+                .take(aurea_desktop_api::desktop_interaction::MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES)
                 .map(|entry| {
                     aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentationEntry {
                         id: entry.id.value(),
