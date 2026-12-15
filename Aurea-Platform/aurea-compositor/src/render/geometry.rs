@@ -468,5 +468,5 @@ fn round_ratio(value: i128, denominator: u64) -> Option<i128> {
 }
 
 #[cfg(test)]
-#[path = "geometry_tests.rs"]
+#[path = "../../tests/unit/render/geometry_tests.rs"]
 mod tests;

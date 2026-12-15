@@ -21,6 +21,7 @@ mod selection;
 mod settings;
 
 #[cfg(test)]
+#[path = "../tests/unit/desktop_interaction.rs"]
 mod tests;
 
 pub use crate::power::{PowerAction, PowerRequestState};

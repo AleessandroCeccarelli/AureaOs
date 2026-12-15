@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Migrated test file from Aurea-APIs/aurea-desktop-api/src/desktop_interaction/tests.rs.
+// SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli

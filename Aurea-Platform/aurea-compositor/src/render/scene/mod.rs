@@ -13,6 +13,7 @@ mod presentation;
 mod shell;
 mod system;
 #[cfg(test)]
+#[path = "../../../tests/unit/render/scene_tests.rs"]
 mod tests;
 mod windows;
 mod workspace;
