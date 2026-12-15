@@ -568,7 +568,12 @@ mod socket_cleanup_tests {
         let directory = std::env::temp_dir().join(format!(
             "ac-{}-{}",
             std::process::id(),
-            std::thread::current().name().unwrap_or("t").chars().take(8).collect::<String>()
+            std::thread::current()
+                .name()
+                .unwrap_or("t")
+                .chars()
+                .take(8)
+                .collect::<String>()
         ));
         let _ = fs::remove_dir_all(&directory);
         fs::create_dir(&directory).unwrap();
