@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
+pub(crate) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 256;
     const ALPHA: u8 = 112;
     let mut pixels = vec![0_u8; SIZE * SIZE * 4];
@@ -24,6 +24,6 @@ mod context_menu;
 mod power_labels;
 mod settings;
 
-pub(super) use context_menu::*;
-pub(super) use power_labels::*;
-pub(super) use settings::*;
+pub(crate) use context_menu::*;
+pub(crate) use power_labels::*;
+pub(crate) use settings::*;
