@@ -30,7 +30,6 @@ impl AureaCompositor {
                     .snapshot()
                     .snap_enabled
             {
-                let location = location;
                 let selection = self
                     .output_manager
                     .registry()

@@ -29,7 +29,6 @@ impl AureaCompositor {
                         == aurea_desktop_api::power::PowerRequestState::AwaitingConfirmation
                 })
         {
-            let location = location;
             let control = self
                 .output_manager
                 .registry()
