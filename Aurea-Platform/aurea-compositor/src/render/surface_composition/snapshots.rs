@@ -72,7 +72,6 @@ impl<'a> RenderScene<'a> {
     ///
     /// This is the renderer-facing acquisition boundary. The active GLES importer
     /// must validate device-specific format/modifier support before use.
-
     #[cfg(feature = "drm")]
     pub fn dmabuf_snapshots(&self) -> Vec<surface_tree::SurfaceTreeDmabufSnapshot> {
         let mut snapshots = Vec::new();
@@ -110,7 +109,6 @@ impl<'a> RenderScene<'a> {
     /// The renderer must consume this sequence rather than concatenating the
     /// separate SHM and DMA-BUF lists: doing so would move every DMA-BUF surface
     /// above every SHM surface and visibly break Wayland subsurface stacking.
-
     #[cfg(feature = "drm")]
     pub fn ordered_buffer_snapshots(&self) -> Vec<OrderedSurfaceBufferSnapshot> {
         let mut shm = self

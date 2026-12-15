@@ -121,7 +121,6 @@ pub(super) fn dock_surface_snapshot(
 }
 
 /// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
-
 pub(super) fn fill_rounded_panel_rect(
     pixels: &mut [u8],
     left: usize,
