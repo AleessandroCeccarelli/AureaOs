@@ -120,6 +120,8 @@ pub struct ShellRuntime {
     last_clipboard_history_badge_refresh: Option<Instant>,
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
+    clipboard_history_controller:
+        Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryController>,
 }
 
 impl ShellRuntime {
@@ -394,6 +396,7 @@ impl ShellRuntime {
             pending_permission_consents: VecDeque::new(),
             last_clipboard_history_badge_refresh: None,
             emoji_recents_controller: None,
+            clipboard_history_controller: None,
         }
     }
 }
