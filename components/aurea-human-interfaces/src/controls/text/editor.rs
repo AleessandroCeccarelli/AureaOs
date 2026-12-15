@@ -29,7 +29,9 @@ pub struct TextEditor {
 impl TextEditor {
     /// Creates the standard text editor from the application's session context.
     /// Returns None when the launcher did not grant Clipboard capability.
-    pub fn from_application(context: &aurea_desktop_api::application::ApplicationContext) -> Option<Self> {
+    pub fn from_application(
+        context: &aurea_desktop_api::application::ApplicationContext,
+    ) -> Option<Self> {
         context.clipboard().map(Self::new)
     }
 
