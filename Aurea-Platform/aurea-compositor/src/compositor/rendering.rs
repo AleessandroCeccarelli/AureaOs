@@ -309,6 +309,7 @@ impl AureaCompositor {
                     .emoji_picker_recents_controller()
                     .snapshot(),
             )
+            .with_clipboard_history(self.desktop_interactions.clipboard_history())
             .with_emoji_picker_selected_index(
                 self.desktop_interactions
                     .emoji_picker_search_controller()
