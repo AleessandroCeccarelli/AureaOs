@@ -5,17 +5,15 @@
 
 //! Clipboard bridge for terminal text copy and paste.
 //!
-//! The bridge talks only to AureaOS's shared clipboard contract. It does not
-//! bypass provider permissions, retain clipboard history, or access Wayland.
-//! Clipboard reads are streamed and must be collected on a worker thread.
+//! The bridge uses the same application-facing text helpers as every AureaOS
+//! application. Reads are streamed and must be collected on a worker thread.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use aurea_desktop_api::clipboard::{
-    ApplicationClipboard, ClipboardContentClassification, ClipboardError, ClipboardMimeType,
-    ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, ClipboardWriteOffer,
-    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES,
+    ApplicationClipboard, ApplicationClipboardTextExt, ClipboardError, ClipboardReadStream,
+    ClipboardTransferEvent,
 };
 use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 
@@ -23,36 +21,6 @@ use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 pub const MAX_TERMINAL_CLIPBOARD_TEXT_BYTES: usize = 16 * 1024 * 1024;
 /// Idle timeout while collecting a clipboard text transfer on a worker.
 pub const TERMINAL_CLIPBOARD_READ_TIMEOUT: Duration = Duration::from_secs(30);
-
-// Prefer modern MIME types, while advertising UTF8_STRING for clients that
-// still use the established Wayland/X11 text-selection atom.
-const TEXT_MIME_TYPES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
-
-struct TextClipboardSource {
-    text: Arc<[u8]>,
-}
-
-impl ClipboardWriteSource for TextClipboardSource {
-    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
-        Some(Arc::new(Self {
-            text: Arc::clone(&self.text),
-        }))
-    }
-
-    fn stream(
-        &self,
-        _mime_type: &ClipboardMimeType,
-        sink: ClipboardTransferSender,
-    ) -> Result<(), ClipboardError> {
-        for chunk in self.text.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
-            if sink.is_cancelled() {
-                return Err(ClipboardError::TransferClosed);
-            }
-            sink.send_chunk(chunk.to_vec())?;
-        }
-        Ok(())
-    }
-}
 
 /// Shared clipboard operations used by Aurea Terminal frontends.
 pub struct TerminalClipboard {
@@ -103,24 +71,14 @@ impl TerminalClipboard {
     }
 
     /// Publish UTF-8 text through the system clipboard service.
-    ///
-    /// The provider owns the source after publication and streams it on demand.
     pub fn copy_text(&self, text: &str) -> Result<(), ClipboardError> {
         if text.len() > MAX_TERMINAL_CLIPBOARD_TEXT_BYTES {
             return Err(ClipboardError::TransferTooLarge);
         }
-        let bytes: Arc<[u8]> = Arc::from(text.as_bytes());
-
-        let mime_types = TEXT_MIME_TYPES
-            .iter()
-            .map(|candidate| ClipboardMimeType::new(*candidate))
-            .collect::<Result<Vec<_>, _>>()?;
-        let offer = ClipboardWriteOffer::new_classified(
-            mime_types,
-            ClipboardContentClassification::General,
+        self.provider.write_text(
+            text,
+            aurea_desktop_api::clipboard::ClipboardContentClassification::General,
         )?;
-        let source = Arc::new(TextClipboardSource { text: bytes });
-        self.provider.write(offer, source)?;
         Ok(())
     }
 
@@ -130,19 +88,7 @@ impl TerminalClipboard {
     /// the caller. The Shell permission UI must resolve consent; this bridge
     /// never silently grants clipboard access.
     pub fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
-        let offer = self
-            .provider
-            .current()?
-            .ok_or(ClipboardError::ProviderUnavailable)?;
-        let mime_type = TEXT_MIME_TYPES
-            .iter()
-            .find_map(|candidate| {
-                let mime = ClipboardMimeType::new(*candidate).ok()?;
-                offer.supports(&mime).then_some(mime)
-            })
-            .ok_or(ClipboardError::UnsupportedMimeType)?;
-
-        self.provider.read_current(&mime_type)
+        self.provider.request_text_paste()
     }
 
     /// Collect a previously requested text stream on a worker thread.

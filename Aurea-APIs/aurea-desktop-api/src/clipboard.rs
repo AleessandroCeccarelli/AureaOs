@@ -15,6 +15,7 @@ mod limits;
 mod provider;
 mod transfer;
 mod types;
+mod text;
 
 pub use errors::ClipboardError;
 pub use limits::{
@@ -26,3 +27,4 @@ pub use transfer::{
     ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, clipboard_read_stream,
 };
 pub use types::*;
+pub use text::{ApplicationClipboardTextExt, ClipboardTextSource, CLIPBOARD_TEXT_MIME_TYPES};

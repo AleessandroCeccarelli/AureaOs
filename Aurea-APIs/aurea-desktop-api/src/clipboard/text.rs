@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Reusable UTF-8 clipboard operations for every AureaOS application.
+
+use std::sync::Arc;
+
+use super::{
+    ApplicationClipboard, ClipboardContentClassification, ClipboardError, ClipboardMimeType,
+    ClipboardOfferId, ClipboardReadStream, ClipboardTransferSender, ClipboardWriteOffer,
+    ClipboardWriteSource, MAX_CLIPBOARD_CHUNK_BYTES, MAX_CLIPBOARD_TRANSFER_BYTES,
+};
+
+/// Text MIME representations published for broad Wayland application
+/// interoperability, including the established UTF8_STRING selection atom.
+pub const CLIPBOARD_TEXT_MIME_TYPES: [&str; 3] =
+    ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
+
+/// Immutable UTF-8 payload source shared by all first-party applications.
+#[derive(Clone)]
+pub struct ClipboardTextSource {
+    bytes: Arc<[u8]>,
+}
+
+impl ClipboardTextSource {
+    /// Creates a bounded immutable source. Empty text is a valid clipboard value.
+    pub fn new(text: impl AsRef<str>) -> Result<Self, ClipboardError> {
+        let bytes = text.as_ref().as_bytes();
+        if bytes.len() as u64 > MAX_CLIPBOARD_TRANSFER_BYTES {
+            return Err(ClipboardError::TransferTooLarge);
+        }
+        Ok(Self {
+            bytes: Arc::from(bytes),
+        })
+    }
+
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+}
+
+impl ClipboardWriteSource for ClipboardTextSource {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        for chunk in self.bytes.chunks(MAX_CLIPBOARD_CHUNK_BYTES) {
+            if sink.is_cancelled() {
+                return Err(ClipboardError::TransferClosed);
+            }
+            sink.send_chunk(chunk.to_vec())?;
+        }
+        Ok(())
+    }
+
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        Some(Arc::new(self.clone()))
+    }
+}
+
+/// Convenience methods implemented for every application clipboard capability.
+///
+/// These helpers do not bypass authorization: publication and reads still go
+/// through the capability's normal checked operations. Reads return a stream
+/// and must be collected on a worker, never on a graphical event loop.
+pub trait ApplicationClipboardTextExt {
+    fn write_text(
+        &self,
+        text: &str,
+        classification: ClipboardContentClassification,
+    ) -> Result<ClipboardOfferId, ClipboardError>;
+
+    fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError>;
+}
+
+impl<T> ApplicationClipboardTextExt for T
+where
+    T: ApplicationClipboard + ?Sized,
+{
+    fn write_text(
+        &self,
+        text: &str,
+        classification: ClipboardContentClassification,
+    ) -> Result<ClipboardOfferId, ClipboardError> {
+        let source = Arc::new(ClipboardTextSource::new(text)?);
+        let mime_types = CLIPBOARD_TEXT_MIME_TYPES
+            .iter()
+            .map(|value| ClipboardMimeType::new(*value))
+            .collect::<Result<Vec<_>, _>>()?;
+        let offer = ClipboardWriteOffer::new_classified(mime_types, classification)?;
+        self.write(offer, source)
+    }
+
+    fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
+        let offer = self
+            .current()?
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        let mime_type = CLIPBOARD_TEXT_MIME_TYPES
+            .iter()
+            .find_map(|value| {
+                let mime = ClipboardMimeType::new(*value).ok()?;
+                offer.supports(&mime).then_some(mime)
+            })
+            .ok_or(ClipboardError::UnsupportedMimeType)?;
+        self.read_current(&mime_type)
+    }
+}
