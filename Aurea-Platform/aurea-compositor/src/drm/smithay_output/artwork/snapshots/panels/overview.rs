@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn overview_panel_snapshot(
+pub(crate) fn overview_panel_snapshot(
     panel: DesktopPanelKind,
     power_confirmation: Option<
         aurea_desktop_api::desktop_interaction::PowerConfirmationPresentation,
