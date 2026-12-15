@@ -136,6 +136,14 @@ impl AureaCompositor {
                 });
             if button == BTN_LEFT && panel_hit.is_some_and(|(close, _, _)| close) {
                 let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
+            } else if button == BTN_LEFT
+                && self.desktop_interactions.active_panel()
+                    == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
+                && panel_hit.is_some_and(|(_, x, y)| {
+                    (174.0..210.0).contains(&x) && (22.0..42.0).contains(&y)
+                })
+            {
+                let _ = self.desktop_interactions.send(DesktopInteraction::ConfirmClearClipboardHistory);
             } else if panel_hit.is_none() {
                 let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
                 // Consume the dismissing click. In particular, a click on the
