@@ -170,6 +170,17 @@ impl ShellRuntime {
                     }
                 }
             }
+            DesktopInteraction::RestoreClipboardHistory { entry_id, mime_type } => {
+                let entry = aurea_desktop_api::clipboard::ClipboardHistoryEntryId::from_service(entry_id);
+                let result = aurea_desktop_api::clipboard::ClipboardMimeType::new(mime_type)
+                    .and_then(|mime| self.restore_clipboard_history(entry, &mime));
+                match result {
+                    Ok(_) => self.desktop.panels.close(),
+                    Err(error) => {
+                        eprintln!("AureaOS: clipboard history item could not be restored: {error:?}");
+                    }
+                }
+            }
             DesktopInteraction::ClearClipboardHistory => {
                 if self.desktop.panels.active()
                     == Some(DesktopPanel::ClipboardHistoryClearConfirmation)
