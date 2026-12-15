@@ -7,7 +7,7 @@
 
 use super::*;
 
-pub(super) fn context_menu_labels_key(
+pub(crate) fn context_menu_labels_key(
     menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
     theme: DesktopTheme,
     locale: Locale,
@@ -41,7 +41,7 @@ pub(super) fn context_menu_labels_key(
     }
 }
 
-pub(super) fn context_menu_labels_snapshot(
+pub(crate) fn context_menu_labels_snapshot(
     menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
     theme: DesktopTheme,
     locale: Locale,
