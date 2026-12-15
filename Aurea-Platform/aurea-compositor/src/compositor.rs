@@ -348,7 +348,7 @@ impl AureaCompositor {
         );
     }
 
-    pub fn new(
+    pub(crate) fn new(
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
         dock_presentation: DockPresentationController,
