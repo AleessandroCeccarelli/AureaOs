@@ -24,7 +24,6 @@ mod service_overflow;
 mod system_status;
 mod visibility;
 mod window_previews;
-mod zones;
 
 pub use appearance::DockAppearance;
 pub use launcher_mark::LauncherMark;

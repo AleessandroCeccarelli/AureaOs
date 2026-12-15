@@ -81,7 +81,7 @@ pub(crate) fn system_settings_snapshot(
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
     let accent_rgb = [accent[0], accent[1], accent[2]];
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
         pixel.copy_from_slice(&background);
     }
 

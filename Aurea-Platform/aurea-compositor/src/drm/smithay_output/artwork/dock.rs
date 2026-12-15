@@ -304,7 +304,7 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_snapshots.entry(indicator_key)
             {
                 let mut pixels = vec![0_u8; 24 * 4 * 4];
-                for pixel in pixels.chunks_exact_mut(4) {
+                for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
                     pixel.copy_from_slice(&[0, 103, 192, 255]);
                 }
                 entry.insert(Some(

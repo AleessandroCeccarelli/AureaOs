@@ -302,19 +302,18 @@ impl ShellRuntime {
 
         // Keep the prompt owning the secure field at the front of the visible
         // queue so the device label and credential request cannot diverge.
-        if let Some(request) = secret_input.snapshot() {
-            if let Some(request_id) = request
+        if let Some(request) = secret_input.snapshot()
+            && let Some(request_id) = request
                 .request
                 .id
                 .as_str()
                 .strip_prefix("bluetooth:")
                 .and_then(|value| value.parse::<u64>().ok())
-                && let Some(index) = pending_pairings
-                    .iter()
-                    .position(|(id, _, _)| *id == request_id)
-            {
-                pending_pairings.swap(0, index);
-            }
+            && let Some(index) = pending_pairings
+                .iter()
+                .position(|(id, _, _)| *id == request_id)
+        {
+            pending_pairings.swap(0, index);
         }
 
         controller.set(BluetoothSettingsPresentation {

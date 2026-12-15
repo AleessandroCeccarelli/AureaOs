@@ -43,7 +43,6 @@ mod window_preview;
 
 impl AureaCompositor {
     /// Sends a physical button event and focuses/raises the clicked toplevel.
-
     pub fn handle_pointer_button(
         &mut self,
         device: InputDeviceId,
@@ -492,7 +491,7 @@ impl AureaCompositor {
                             let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                             let origin = bounds.origin();
                             let size = bounds.size();
-                            let width = (size.width.saturating_mul(88) / 100).min(1280).max(1);
+                            let width = (size.width.saturating_mul(88) / 100).clamp(1, 1280);
                             let height = (width.saturating_mul(82) / 88).min(size.height.saturating_sub(32).max(1));
                             let left = (size.width - width) / 2;
                             let top = (size.height - height) / 2;

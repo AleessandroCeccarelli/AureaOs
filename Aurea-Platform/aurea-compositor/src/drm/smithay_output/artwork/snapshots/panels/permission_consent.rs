@@ -92,7 +92,9 @@ pub(crate) fn permission_consent_snapshot(
 
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
     pixels
-        .chunks_exact_mut(4)
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
         .for_each(|pixel| pixel.copy_from_slice(&background));
     fill_rounded_panel_rect(&mut pixels, 12, 12, 244, 148, 14, subtle_border);
     fill_rounded_panel_rect(&mut pixels, 18, 18, 238, 142, 12, background);
