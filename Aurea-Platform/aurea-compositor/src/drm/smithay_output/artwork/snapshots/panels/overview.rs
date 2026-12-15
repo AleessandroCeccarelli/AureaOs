@@ -43,6 +43,7 @@ pub(crate) fn overview_panel_snapshot(
         DesktopPanelKind::SystemSettings | DesktopPanelKind::PowerConfirmation => {
             MaterialRole::WindowMica
         }
+        DesktopPanelKind::ApplicationPermissionConsent => MaterialRole::WindowMica,
         DesktopPanelKind::Overview
         | DesktopPanelKind::AppExpose
         | DesktopPanelKind::EmojiPicker
@@ -862,7 +863,7 @@ pub(crate) fn overview_panel_snapshot(
                 )?;
             }
         }
-        DesktopPanelKind::ContextMenu => {}
+        DesktopPanelKind::ApplicationPermissionConsent | DesktopPanelKind::ContextMenu => {}
     }
     // The panel plate remains neutral; real application thumbnails are
     // composited above it by prepare_window_preview_artwork.
