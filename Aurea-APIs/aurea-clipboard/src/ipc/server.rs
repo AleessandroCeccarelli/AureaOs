@@ -566,9 +566,9 @@ mod socket_cleanup_tests {
     #[test]
     fn cleanup_does_not_remove_a_replacement_path() {
         let directory = std::env::temp_dir().join(format!(
-            "aurea-clipboard-socket-cleanup-{}-{}",
+            "ac-{}-{}",
             std::process::id(),
-            std::thread::current().name().unwrap_or("test")
+            std::thread::current().name().unwrap_or("t").chars().take(8).collect::<String>()
         ));
         let _ = fs::remove_dir_all(&directory);
         fs::create_dir(&directory).unwrap();
