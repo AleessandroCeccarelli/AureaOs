@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+// Security crate tests migrated from src/tests.rs.
+// SPDX-License-Identifier: GPL-3.0-or-later
 //
 // AureaOS — cryptographic adapter tests
 // Copyright (C) 2026 Alessandro Ceccarelli

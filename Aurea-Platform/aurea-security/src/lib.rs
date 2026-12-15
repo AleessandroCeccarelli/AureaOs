@@ -69,4 +69,5 @@ pub use shield::{
 };
 
 #[cfg(test)]
+#[path = "../tests/unit/security.rs"]
 mod tests;
