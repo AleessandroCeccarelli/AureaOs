@@ -153,5 +153,5 @@ fn map_sticker_backend_error(error: image::ImageError) -> DecodeError {
 }
 
 #[cfg(test)]
-#[path = "tests/decoder.rs"]
+#[path = "../tests/unit/decoder.rs"]
 mod tests;

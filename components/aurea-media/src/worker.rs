@@ -129,5 +129,5 @@ fn worker_loop(receiver: Receiver<DecodeRequest>) {
 }
 
 #[cfg(test)]
-#[path = "tests/worker.rs"]
+#[path = "../tests/unit/worker.rs"]
 mod tests;

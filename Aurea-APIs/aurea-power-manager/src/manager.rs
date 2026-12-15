@@ -161,5 +161,5 @@ impl<B: PowerBackend> PowerManager<B> {
 }
 
 #[cfg(test)]
-#[path = "tests/manager.rs"]
+#[path = "../tests/unit/manager.rs"]
 mod tests;
