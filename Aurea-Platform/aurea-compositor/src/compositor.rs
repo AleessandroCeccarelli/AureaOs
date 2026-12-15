@@ -219,6 +219,7 @@ pub struct AureaCompositor {
     pointer_gesture_owner: pointer_gestures::PointerGestureOwner,
     desktop_interactions: DesktopInteractionSender,
     permission_consent_revision: u64,
+    clipboard_history_revision: u64,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
     desktop_click_tracker: DesktopClickTracker,
     /// Pointer buttons consumed by compositor-owned desktop panels.
@@ -352,6 +353,7 @@ impl AureaCompositor {
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
             .revision();
+        let clipboard_history_revision = desktop_interactions.clipboard_history().revision;
         let clipboard_selection_events = clipboard_provider
             .as_ref()
             .map(|provider| provider.subscribe_selection_events());
@@ -474,6 +476,7 @@ impl AureaCompositor {
             desktop_selection: desktop_interactions.selection_controller(),
             desktop_interactions,
             permission_consent_revision,
+            clipboard_history_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
             desktop_panel_consumed_buttons: HashSet::new(),
             pointer_shake: PointerShakeManager::default(),
