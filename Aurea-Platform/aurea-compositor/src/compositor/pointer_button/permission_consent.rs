@@ -81,10 +81,10 @@ impl AureaCompositor {
                 }
             });
 
-        if let Some(Some(interaction)) = control {
-            if let Err(error) = self.desktop_interactions.send(interaction) {
-                tracing::debug!("Shell permission-consent receiver is unavailable: {error}");
-            }
+        if let Some(Some(interaction)) = control
+            && let Err(error) = self.desktop_interactions.send(interaction)
+        {
+            tracing::debug!("Shell permission-consent receiver is unavailable: {error}");
         }
 
         self.desktop_panel_consumed_buttons.insert((device, button));

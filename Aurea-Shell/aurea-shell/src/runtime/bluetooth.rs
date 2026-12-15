@@ -94,14 +94,13 @@ impl ShellRuntime {
             // decision that can no longer be delivered by Settings.
             if self.desktop.bluetooth.pending_pairing_prompts().len()
                 >= crate::desktop::BluetoothInventoryState::MAX_PENDING_PAIRING_PROMPTS
+                && let Some(oldest) = self.desktop.bluetooth.pending_pairing_prompts().first()
             {
-                if let Some(oldest) = self.desktop.bluetooth.pending_pairing_prompts().first() {
-                    let request_id = oldest.request_id;
-                    if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
-                        broker.cancel(request_id);
-                    }
-                    self.desktop.bluetooth.remove_pairing_prompt(request_id);
+                let request_id = oldest.request_id;
+                if let Some(broker) = self.bluetooth_pairing_broker.as_ref() {
+                    broker.cancel(request_id);
                 }
+                self.desktop.bluetooth.remove_pairing_prompt(request_id);
             }
 
             let kind = match &prompt.kind {
