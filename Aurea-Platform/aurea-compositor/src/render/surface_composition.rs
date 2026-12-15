@@ -11,7 +11,7 @@ use crate::render::surface_tree::SurfaceTreeSnapshot;
 use smithay::{
     desktop::PopupManager,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::{Logical, Physical, Point},
+    utils::{Logical, Point},
     wayland::shell::xdg::ToplevelSurface,
 };
 

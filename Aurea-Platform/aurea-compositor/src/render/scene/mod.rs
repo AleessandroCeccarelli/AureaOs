@@ -26,7 +26,6 @@ pub use presentation::{
 use super::{cursor as render_cursor, surface_tree};
 use aurea_desktop_api::credential_interaction::SecretInputSnapshot;
 use aurea_desktop_api::window_style::WindowTransitionFrame;
-use surface_tree::SurfaceTreeSnapshot;
 
 use aurea_desktop_api::{
     desktop::{
