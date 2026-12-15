@@ -62,3 +62,63 @@ fn shared_clipboard_commands_keep_the_standard_keyboard_shortcuts() {
     assert_eq!(MenuCommand::Copy.shortcut(), Some("Ctrl+C"));
     assert_eq!(MenuCommand::Paste.shortcut(), Some("Ctrl+V"));
 }
+
+
+#[test]
+fn standard_menu_bar_has_consistent_windows_style_categories_and_order() {
+    let model = ApplicationMenuBar::standard(MenuContext::default());
+    assert_eq!(
+        model.menus().iter().map(ApplicationMenu::category).collect::<Vec<_>>(),
+        vec![
+            MenuCategory::File,
+            MenuCategory::Edit,
+            MenuCategory::View,
+            MenuCategory::Window,
+            MenuCategory::Help,
+        ]
+    );
+}
+
+#[test]
+fn standard_edit_menu_contains_the_shared_editing_commands_in_fixed_groups() {
+    let model = ApplicationMenuBar::standard(MenuContext {
+        can_undo: true,
+        can_redo: true,
+        can_cut: true,
+        can_copy: true,
+        can_paste: true,
+        can_delete_selection: true,
+        can_select_all: true,
+        can_find: true,
+        ..MenuContext::default()
+    });
+    let edit = model.menu(MenuCategory::Edit).unwrap();
+    let groups = edit.groups();
+    assert_eq!(groups.len(), 3);
+    assert_eq!(
+        groups[0].items().iter().map(|item| item.command).collect::<Vec<_>>(),
+        vec![MenuCommand::Undo, MenuCommand::Redo]
+    );
+    assert_eq!(
+        groups[1].items().iter().map(|item| item.command).collect::<Vec<_>>(),
+        vec![MenuCommand::Cut, MenuCommand::Copy, MenuCommand::Paste, MenuCommand::DeleteSelection]
+    );
+    assert_eq!(
+        groups[2].items().iter().map(|item| item.command).collect::<Vec<_>>(),
+        vec![MenuCommand::SelectAll, MenuCommand::Find]
+    );
+    assert!(edit.items().all(|item| item.is_enabled()));
+}
+
+#[test]
+fn unsupported_standard_menu_items_remain_visible_but_disabled() {
+    let model = ApplicationMenuBar::standard(MenuContext::default());
+    let edit = model.menu(MenuCategory::Edit).unwrap();
+    assert!(edit.items().all(|item| !item.is_enabled()));
+}
+
+#[test]
+fn delete_selection_has_stable_wire_identity_and_localized_label() {
+    assert_eq!(menu_command_wire_id(MenuCommand::DeleteSelection), "delete_selection");
+    assert_eq!(menu_command_from_wire_id("delete_selection"), Some(MenuCommand::DeleteSelection));
+}

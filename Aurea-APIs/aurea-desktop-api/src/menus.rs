@@ -57,6 +57,7 @@ pub enum MenuCommand {
     Copy,
     Paste,
     SelectAll,
+    DeleteSelection,
     Find,
     Refresh,
     ZoomIn,
@@ -103,6 +104,7 @@ impl MenuCommand {
             | Self::Copy
             | Self::Paste
             | Self::SelectAll
+            | Self::DeleteSelection
             | Self::Find => MenuCategory::Edit,
             Self::Refresh | Self::ZoomIn | Self::ZoomOut | Self::ResetZoom => MenuCategory::View,
             Self::Back | Self::Forward | Self::Up => MenuCategory::Navigate,
@@ -145,6 +147,7 @@ impl MenuCommand {
             Self::Copy => "command.copy",
             Self::Paste => "command.paste",
             Self::SelectAll => "command.select_all",
+            Self::DeleteSelection => "command.delete_selection",
             Self::Find => "command.find",
             Self::Refresh => "command.refresh",
             Self::ZoomIn => "command.zoom_in",
@@ -207,6 +210,22 @@ pub struct MenuContext {
     pub can_copy: bool,
     pub can_paste: bool,
     pub can_select_all: bool,
+    pub can_delete_selection: bool,
+    pub can_new: bool,
+    pub can_open_document: bool,
+    pub can_save: bool,
+    pub can_save_as: bool,
+    pub can_print_document: bool,
+    pub can_close_document: bool,
+    pub can_find: bool,
+    pub can_refresh: bool,
+    pub can_zoom: bool,
+    pub can_new_window: bool,
+    pub can_minimize_window: bool,
+    pub can_maximize_window: bool,
+    pub can_arrange_windows: bool,
+    pub can_show_help: bool,
+    pub can_show_about: bool,
     pub can_undo: bool,
     pub can_redo: bool,
     pub can_rename: bool,
@@ -634,3 +653,138 @@ pub struct MenuCommandInvocation {
 #[cfg(test)]
 #[path = "../tests/unit/menus_clipboard_context_tests.rs"]
 mod clipboard_context_tests;
+
+
+/// One visually separated group in a standard application menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MenuGroup {
+    items: Vec<MenuCommandItem>,
+}
+
+impl MenuGroup {
+    pub fn new(items: impl IntoIterator<Item = MenuCommandItem>) -> Self {
+        Self { items: items.into_iter().collect() }
+    }
+
+    pub fn items(&self) -> &[MenuCommandItem] {
+        &self.items
+    }
+}
+
+/// A standard top-level application menu and its ordered command groups.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationMenu {
+    category: MenuCategory,
+    groups: Vec<MenuGroup>,
+}
+
+impl ApplicationMenu {
+    pub fn new(category: MenuCategory, groups: impl IntoIterator<Item = MenuGroup>) -> Self {
+        Self {
+            category,
+            groups: groups.into_iter().filter(|group| !group.items.is_empty()).collect(),
+        }
+    }
+
+    pub const fn category(&self) -> MenuCategory {
+        self.category
+    }
+
+    pub fn groups(&self) -> &[MenuGroup] {
+        &self.groups
+    }
+
+    pub fn items(&self) -> impl Iterator<Item = &MenuCommandItem> {
+        self.groups.iter().flat_map(|group| group.items.iter())
+    }
+}
+
+/// Canonical menu bar shared by first-party AureaOS applications.
+///
+/// Every application receives the same top-level menus and command ordering.
+/// The owning application supplies current capabilities; unsupported commands
+/// remain present but disabled. Application-specific commands may be appended
+/// after the shared groups without changing their order or identity.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationMenuBar {
+    menus: Vec<ApplicationMenu>,
+}
+
+impl ApplicationMenuBar {
+    pub fn standard(context: MenuContext) -> Self {
+        use MenuCategory as Category;
+        use MenuCommand as Command;
+        let item = MenuCommandItem::new;
+        Self {
+            menus: vec![
+                ApplicationMenu::new(Category::File, [
+                    MenuGroup::new([
+                        item(Command::New, context.can_new),
+                        item(Command::Open, context.can_open_document),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::Save, context.can_save),
+                        item(Command::SaveAs, context.can_save_as),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::Print, context.can_print_document),
+                        item(Command::Close, context.can_close_document),
+                    ]),
+                ]),
+                ApplicationMenu::new(Category::Edit, [
+                    MenuGroup::new([
+                        item(Command::Undo, context.can_undo),
+                        item(Command::Redo, context.can_redo),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::Cut, context.can_cut),
+                        item(Command::Copy, context.can_copy),
+                        item(Command::Paste, context.can_paste),
+                        item(Command::DeleteSelection, context.can_delete_selection),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::SelectAll, context.can_select_all),
+                        item(Command::Find, context.can_find),
+                    ]),
+                ]),
+                ApplicationMenu::new(Category::View, [
+                    MenuGroup::new([
+                        item(Command::Refresh, context.can_refresh),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::ZoomIn, context.can_zoom),
+                        item(Command::ZoomOut, context.can_zoom),
+                        item(Command::ResetZoom, context.can_zoom),
+                    ]),
+                ]),
+                ApplicationMenu::new(Category::Window, [
+                    MenuGroup::new([
+                        item(Command::NewWindow, context.can_new_window),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::Minimize, context.can_minimize_window),
+                        item(Command::MaximizeRestore, context.can_maximize_window),
+                        item(Command::ArrangeWindows, context.can_arrange_windows),
+                    ]),
+                ]),
+                ApplicationMenu::new(Category::Help, [
+                    MenuGroup::new([
+                        item(Command::KeyboardShortcuts, context.can_show_help),
+                        item(Command::HelpContents, context.can_show_help),
+                    ]),
+                    MenuGroup::new([
+                        item(Command::About, context.can_show_about),
+                    ]),
+                ]),
+            ],
+        }
+    }
+
+    pub fn menus(&self) -> &[ApplicationMenu] {
+        &self.menus
+    }
+
+    pub fn menu(&self, category: MenuCategory) -> Option<&ApplicationMenu> {
+        self.menus.iter().find(|menu| menu.category == category)
+    }
+}
