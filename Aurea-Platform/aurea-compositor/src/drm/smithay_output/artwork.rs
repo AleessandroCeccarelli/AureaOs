@@ -39,15 +39,7 @@ mod panels;
 mod preload;
 
 mod snapshots;
-use snapshots::{
-    context_menu_labels_key, context_menu_labels_snapshot, launcher_content_snapshot,
-    launcher_power_label_key, launcher_power_label_snapshot, overview_panel_snapshot,
-    panel_dimmer_snapshot, settings_section_presentation, snap_assist_focus_ring_snapshot,
-    snap_assist_guidance_snapshot, snap_assist_preview_revision,
-    snap_assist_thumbnail_frame_snapshot, snap_assist_title_snapshot, snap_bar_label_snapshot,
-    snap_group_badge_snapshot, system_settings_snapshot, title_revision, workspace_number_snapshot,
-    workspace_transition_snapshot,
-};
+pub(super) use snapshots::*;
 
 #[cfg(test)]
 mod context_menu_geometry_tests {
