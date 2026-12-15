@@ -44,6 +44,8 @@ pub enum DesktopInteraction {
     ToggleEmojiPicker,
     /// Opens the Dock-anchored clipboard history panel.
     OpenClipboardHistory,
+    /// Opens the confirmation surface before deleting retained clipboard items.
+    ConfirmClearClipboardHistory,
     /// Requests the Shell to clear retained clipboard history after confirmation.
     ClearClipboardHistory,
     /// Restores one retained Clipboard History representation as the active selection.
