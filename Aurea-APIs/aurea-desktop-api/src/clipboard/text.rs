@@ -108,3 +108,8 @@ where
         self.read_current(&mime_type)
     }
 }
+
+
+#[cfg(test)]
+#[path = "../../tests/unit/clipboard_text_tests.rs"]
+mod tests;
