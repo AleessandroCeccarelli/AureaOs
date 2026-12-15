@@ -113,14 +113,5 @@ pub(super) fn shared_font_set() -> Result<&'static FontSet, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn font_set_has_a_primary_face_and_ordered_fallbacks() {
-        assert_eq!(FONT_PATHS.len(), 3);
-        assert!(FONT_PATHS[0].contains("noto-sans/NotoSans"));
-        assert!(FONT_PATHS[1].contains("noto-sans-symbols-2"));
-        assert!(FONT_PATHS[2].contains("noto-sans-math"));
-    }
-}
+#[path = "../../../tests/unit/render/text/font_set_tests.rs"]
+mod tests;
