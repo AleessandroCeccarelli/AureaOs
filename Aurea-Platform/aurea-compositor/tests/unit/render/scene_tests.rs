@@ -7,7 +7,6 @@
 
 //! Focused tests for immutable render-scene snapshots.
 
-use super::*;
 
 use super::*;
 use crate::window_manager::WindowManager;

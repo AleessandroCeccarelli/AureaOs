@@ -564,7 +564,7 @@ impl AureaCompositor {
                                 } else {
                                     aurea_desktop_api::desktop_interaction::BluetoothSettingsAction::PairDevice { device_id: peer.id.clone() }
                                 })
-                            } else if let Some((peer, baseline)) = visible_device_rows.iter().find(|(peer, baseline)| {
+                            } else if let Some((peer, _)) = visible_device_rows.iter().find(|(peer, baseline)| {
                                 peer.paired && (*baseline + 8.0..=*baseline + 22.0).contains(&y)
                                     && (340.0..=724.0).contains(&x)
                             }) {
