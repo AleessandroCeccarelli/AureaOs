@@ -24,8 +24,10 @@ pub struct DesktopManager {
 
 mod appearance;
 #[cfg(test)]
+#[path = "../../../tests/unit/desktop_manager/stress.rs"]
 mod stress;
 #[cfg(test)]
+#[path = "../../../tests/unit/desktop_manager/tests.rs"]
 mod tests;
 mod wallpaper;
 
