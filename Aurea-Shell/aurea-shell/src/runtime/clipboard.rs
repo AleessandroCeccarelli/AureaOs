@@ -103,6 +103,22 @@ impl ShellRuntime {
         service.read_history(entry, mime_type)
     }
 
+    /// Restores a retained representation as the active system clipboard selection.
+    ///
+    /// The Clipboard service publishes it as an ephemeral offer, preventing a
+    /// restore action from duplicating the retained history record.
+    pub fn restore_clipboard_history(
+        &self,
+        entry: aurea_desktop_api::clipboard::ClipboardHistoryEntryId,
+        mime_type: &aurea_desktop_api::clipboard::ClipboardMimeType,
+    ) -> Result<aurea_desktop_api::clipboard::ClipboardOfferId, ClipboardError> {
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.restore_history(entry, mime_type)
+    }
+
     /// Removes every retained item without changing the active selection.
     pub fn refresh_clipboard_history_dock_badge(&mut self) {
         // The Shell loop wakes every 50 ms; history metadata can involve a
