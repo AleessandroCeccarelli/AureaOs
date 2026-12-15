@@ -7,6 +7,7 @@
 
 use smithay::utils::{Logical, Point};
 
+#[cfg(feature = "drm")]
 use super::surface_tree::{self, SurfaceTreeSnapshot};
 
 /// Immutable bounds of the one toplevel that owns keyboard focus.

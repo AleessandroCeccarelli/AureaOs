@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Shell/aurea-shell/src/permission_consent.rs.
 use super::*;
+use aurea_desktop_api::application::{ApplicationCapability, PermissionScope};
 
 #[test]
 fn shell_controller_receives_only_bounded_pending_requests() {

@@ -14,7 +14,6 @@ use std::{
 use aurea_desktop_api::input::{
     desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
 };
-use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
     desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController, keyboard::KeyboardLayoutId, tiling::TilingSettingsController,

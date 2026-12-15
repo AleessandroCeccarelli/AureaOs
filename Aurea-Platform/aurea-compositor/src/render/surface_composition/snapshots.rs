@@ -8,7 +8,9 @@
 use super::super::surface_tree::{collect_surface_tree_ids, collect_surface_tree_snapshots};
 #[cfg(feature = "drm")]
 use crate::render::OrderedSurfaceBufferSnapshot;
+#[cfg(feature = "drm")]
 use crate::render::surface_tree;
+#[cfg(feature = "drm")]
 use std::collections::HashMap;
 
 use super::*;

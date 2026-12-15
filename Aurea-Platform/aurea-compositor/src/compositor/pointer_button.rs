@@ -605,8 +605,7 @@ impl AureaCompositor {
                                         device_id: peer.id.clone(),
                                     }
                                 })
-                            } else { None };
-                            action
+                            } else { None }
                         });
                     if let Some(action) = hit {
                         if self.desktop_interactions.send(
