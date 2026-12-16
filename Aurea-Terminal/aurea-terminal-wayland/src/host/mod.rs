@@ -10,7 +10,7 @@
 //! `pointer` and `output` (protocol handlers). All behavior lives in the
 //! display-independent view controller.
 
-mod keyboard;
+mod clipboard;\nmod keyboard;
 mod output;
 mod pointer;
 mod seat;
