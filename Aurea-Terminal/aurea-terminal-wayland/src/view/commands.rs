@@ -59,6 +59,11 @@ impl TerminalView {
     }
 
     pub(super) fn start_paste(&mut self) {
+        if self.paste.is_some() {
+            self.status = Some("paste: a clipboard transfer is already in progress".into());
+            self.dirty = true;
+            return;
+        }
         let request = match self.app.request_paste() {
             Ok(request) => request,
             Err(ClipboardError::ProviderUnavailable) => {
