@@ -225,6 +225,49 @@ impl MenuCommand {
             .into_iter()
             .find(|command| command.shortcut() == Some(shortcut))
     }
+
+    /// Resolves a physical key event using the same canonical shortcut table.
+    ///
+    /// The caller invokes this only for a key press directed at a focused
+    /// application control. The compositor must not consume these app-level
+    /// editing shortcuts as global desktop shortcuts.
+    pub fn from_key_event(key: char, modifiers: MenuShortcutModifiers) -> Option<Self> {
+        if !modifiers.control || modifiers.alt || modifiers.shift || modifiers.super_key {
+            return None;
+        }
+
+        let key = key.to_ascii_uppercase();
+        const COMMANDS: [MenuCommand; 10] = [
+            Self::Undo,
+            Self::Redo,
+            Self::Cut,
+            Self::Copy,
+            Self::Paste,
+            Self::SelectAll,
+            Self::Find,
+            Self::Save,
+            Self::NewWindow,
+            Self::Close,
+        ];
+
+        COMMANDS.into_iter().find(|command| {
+            command.shortcut().is_some_and(|shortcut| {
+                shortcut
+                    .strip_prefix("Ctrl+")
+                    .and_then(|shortcut_key| shortcut_key.chars().next())
+                    == Some(key)
+            })
+        })
+    }
+}
+
+/// Modifier state supplied by an application's focused-control keyboard adapter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MenuShortcutModifiers {
+    pub control: bool,
+    pub alt: bool,
+    pub shift: bool,
+    pub super_key: bool,
 }
 
 /// Capabilities of the current application focus/selection at menu-open time.
