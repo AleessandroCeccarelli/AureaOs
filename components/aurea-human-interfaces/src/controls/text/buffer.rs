@@ -60,6 +60,8 @@ impl TextBuffer {
             cursor,
             selection_anchor: None,
             dragging_selection: false,
+            undo: Vec::new(),
+            redo: Vec::new(),
         }
     }
 
