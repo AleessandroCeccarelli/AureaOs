@@ -20,8 +20,7 @@ use super::{
     TextBuffer, TextClipboardActions, TextClipboardCommandResult, TextClipboardError,
 };
 
-/// One asynchronous Clipboard paste tied to the editor state that requested it.
-pub struct PendingTextPaste {
+/// State returned while completing an asynchronous text paste.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum TextPastePollResult {\n    Pending,\n    Applied,\n    StaleTarget,\n}\n\n/// One asynchronous Clipboard paste tied to the editor state that requested it.\npub struct PendingTextPaste {
     receiver: std::sync::mpsc::Receiver<Result<String, ClipboardError>>,
     original_buffer: TextBuffer,
 }
@@ -109,20 +108,22 @@ impl TextEditor {
 
     /// Completes a pending paste on the UI thread.
     ///
-    /// Returns Ok(false) while the worker is still collecting, or when the
-    /// editor changed after Paste was requested. In the latter case the
-    /// clipboard result is consumed and deliberately not applied.
-    pub fn poll_paste(&mut self, pending: &PendingTextPaste) -> Result<bool, ClipboardError> {
+    /// Reports whether the worker is pending, the text was applied, or the
+    /// original editor state became stale and the result was discarded.
+    pub fn poll_paste(
+        &mut self,
+        pending: &PendingTextPaste,
+    ) -> Result<TextPastePollResult, ClipboardError> {
         match pending.receiver.try_recv() {
             Ok(Ok(text)) => {
                 if self.buffer != pending.original_buffer {
-                    return Ok(false);
+                    return Ok(TextPastePollResult::StaleTarget);
                 }
                 TextClipboardActions::apply_paste(&mut self.buffer, &text);
-                Ok(true)
+                Ok(TextPastePollResult::Applied)
             }
             Ok(Err(error)) => Err(error),
-            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(false),
+            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(TextPastePollResult::Pending),
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 Err(ClipboardError::TransferClosed)
             }
