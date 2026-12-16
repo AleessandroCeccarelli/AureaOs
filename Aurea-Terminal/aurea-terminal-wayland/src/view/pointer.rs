@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal view controller
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Pointer events: mouse reporting, selection and scrolling.
+
+use aurea_terminal_runtime::{TerminalMouseAction, TerminalMouseButton, TerminalMouseEvent};
+use aurea_terminal_screen::SelectionPoint;
+
+use super::TerminalView;
+use crate::input::{GridPoint, cell_at};
+
+/// Linux evdev button codes delivered by wl_pointer.
+const BTN_LEFT: u32 = 0x110;
+const BTN_RIGHT: u32 = 0x111;
+const BTN_MIDDLE: u32 = 0x112;
+
+fn mouse_button(code: u32) -> Option<TerminalMouseButton> {
+    match code {
+        BTN_LEFT => Some(TerminalMouseButton::Left),
+        BTN_MIDDLE => Some(TerminalMouseButton::Middle),
+        BTN_RIGHT => Some(TerminalMouseButton::Right),
+        _ => None,
+    }
+}
+
+impl TerminalView {
+    fn visible_cell(&self, x: f64, y: f64) -> GridPoint {
+        let metrics = self.painter.metrics();
+        cell_at(
+            x,
+            y,
+            metrics.cell_width,
+            metrics.cell_height,
+            self.columns,
+            self.rows,
+        )
+    }
+
+    fn history_point(&self, cell: GridPoint) -> SelectionPoint {
+        SelectionPoint::new(self.first_visible_row() + cell.row, cell.column)
+    }
+
+    /// Shift lets the user select text even while an application tracks the mouse.
+    fn application_owns_pointer(&self) -> bool {
+        self.app.mouse_reporting_active() && !self.modifiers.shift
+    }
+
+    fn report_mouse(
+        &mut self,
+        action: TerminalMouseAction,
+        button: TerminalMouseButton,
+        cell: GridPoint,
+    ) -> bool {
+        let event = TerminalMouseEvent {
+            action,
+            button,
+            column: cell.column as u16,
+            row: cell.row as u16,
+            modifiers: self.modifiers,
+        };
+        match self.app.send_mouse(&event) {
+            Ok(sent) => sent,
+            Err(error) => {
+                self.status = Some(format!("{error}"));
+                false
+            }
+        }
+    }
+
+    pub fn pointer_moved(&mut self, x: f64, y: f64) {
+        self.pointer = (x, y);
+        let cell = self.visible_cell(x, y);
+        if self.application_owns_pointer() {
+            let button = if self.drag.is_active() {
+                TerminalMouseButton::Left
+            } else {
+                TerminalMouseButton::None
+            };
+            self.report_mouse(TerminalMouseAction::Motion, button, cell);
+            return;
+        }
+        if !self.drag.is_active() {
+            return;
+        }
+        // Dragging past the top or bottom edge scrolls so a selection can
+        // span far more than one screen.
+        if y < 0.0 {
+            self.scroll_rows(-1);
+        } else if y > f64::from(self.height) {
+            self.scroll_rows(1);
+        }
+        let Some(id) = self.app.active_session_id() else {
+            return;
+        };
+        if let Some(selection) = self.app.selection(id)
+            && let Some(extended) = self.drag.drag(selection, self.history_point(cell))
+        {
+            self.app.set_selection(Some(extended));
+            self.dirty = true;
+        }
+    }
+
+    pub fn pointer_button(&mut self, time_ms: u32, code: u32, pressed: bool) {
+        let Some(button) = mouse_button(code) else {
+            return;
+        };
+        let (x, y) = self.pointer;
+        let cell = self.visible_cell(x, y);
+        if self.application_owns_pointer() {
+            let action = if pressed {
+                TerminalMouseAction::Press
+            } else {
+                TerminalMouseAction::Release
+            };
+            self.report_mouse(action, button, cell);
+            return;
+        }
+        match (button, pressed) {
+            (TerminalMouseButton::Left, true) => {
+                let clicks = self.clicks.press(time_ms, cell.row, cell.column);
+                let point = self.history_point(cell);
+                if let Some(runtime) = self.app.active_runtime() {
+                    let start = self.drag.press(runtime.screen(), point, clicks);
+                    self.app.set_selection(Some(start.selection));
+                    self.dirty = true;
+                }
+            }
+            (TerminalMouseButton::Left, false) => {
+                if self.drag.release() && self.app.preferences().copy_on_select() {
+                    self.copy_selection();
+                }
+            }
+            (TerminalMouseButton::Middle, true) => self.start_paste(),
+            _ => {}
+        }
+    }
+
+    /// Scroll by whole rows: positive moves toward newer output.
+    fn scroll_rows(&mut self, rows: isize) {
+        let (Some(id), Some(total)) = (self.app.active_session_id(), self.app.active_total_rows())
+        else {
+            return;
+        };
+        if rows == 0 {
+            return;
+        }
+        // The controller scrolls up for negative rows and down for positive.
+        self.app
+            .scroll_viewport(id, rows, total, usize::from(self.rows));
+        self.dirty = true;
+    }
+
+    /// Wheel or touchpad scroll. `pixels` is continuous, `value120` discrete.
+    pub fn pointer_axis(&mut self, pixels: f64, value120: i32) {
+        let (x, y) = self.pointer;
+        let cell = self.visible_cell(x, y);
+        if self.application_owns_pointer() {
+            let notches = if value120 != 0 {
+                value120
+            } else {
+                (pixels.signum() * 120.0) as i32
+            };
+            let button = if notches < 0 {
+                TerminalMouseButton::WheelUp
+            } else {
+                TerminalMouseButton::WheelDown
+            };
+            if notches != 0 {
+                self.report_mouse(TerminalMouseAction::Press, button, cell);
+            }
+            return;
+        }
+        let rows = if value120 != 0 {
+            self.wheel.push_notches(value120)
+        } else {
+            self.wheel
+                .push_pixels(pixels, self.painter.metrics().cell_height)
+        };
+        self.scroll_rows(rows);
+    }
+}

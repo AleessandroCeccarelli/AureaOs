@@ -137,6 +137,11 @@ impl<R> SoftwareRenderer<R> {
     pub fn new(rasterizer: R) -> Self {
         Self { rasterizer }
     }
+
+    /// Mutable access to the font backend, for size changes between frames.
+    pub fn rasterizer_mut(&mut self) -> &mut R {
+        &mut self.rasterizer
+    }
 }
 
 impl<R: GlyphRasterizer> SoftwareRenderer<R> {

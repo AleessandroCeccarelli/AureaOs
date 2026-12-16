@@ -22,3 +22,6 @@ smithay-client-toolkit = "=0.20.0"
 harfrust = "=0.16.2"
 skrifa = "=0.50.0"
 swash = { version = "=0.2.11", default-features = false, features = ["std", "scale", "render"] }
+
+[dev-dependencies]
+aurea-terminal-vt = { path = "../aurea-terminal-vt" }

@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal view controller
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Snapshot to ARGB pixels, owning the font backend.
+
+use aurea_terminal_screen::TerminalRenderSnapshot;
+
+use super::geometry::points_to_pixels;
+use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError};
+use crate::{
+    FramePipelineError, RenderMetrics, RenderViewport, ShmPixelFormat, TerminalAppearance,
+    TerminalFramePipeline, TextDirection,
+};
+
+/// Until the desktop appearance service is connected the terminal is dark.
+const FALLBACK_SYSTEM_IS_DARK: bool = true;
+
+pub struct Painter {
+    pipeline: TerminalFramePipeline<FontBackend>,
+    metrics: CellMetrics,
+}
+
+impl Painter {
+    pub fn new(font_points: f32) -> Result<Self, FontBackendError> {
+        let backend = FontBackend::new(&FontBackendConfig {
+            size_px: points_to_pixels(font_points),
+            ..FontBackendConfig::default()
+        })?;
+        let metrics = backend.metrics();
+        Ok(Self {
+            pipeline: TerminalFramePipeline::with_shaper(
+                backend,
+                TerminalAppearance::System,
+                FALLBACK_SYSTEM_IS_DARK,
+            ),
+            metrics,
+        })
+    }
+
+    pub fn metrics(&self) -> CellMetrics {
+        self.metrics
+    }
+
+    /// Apply a new font size; returns the new cell metrics.
+    pub fn set_font_points(&mut self, points: f32) -> Result<CellMetrics, FontBackendError> {
+        self.metrics = self
+            .pipeline
+            .shaper_mut()
+            .set_size_px(points_to_pixels(points))?;
+        Ok(self.metrics)
+    }
+
+    /// Render one frame as little-endian ARGB8888 bytes of `width` x `height`.
+    pub fn paint(
+        &mut self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+        width: u32,
+        height: u32,
+    ) -> Result<Vec<u8>, FramePipelineError> {
+        let metrics = RenderMetrics {
+            width,
+            height,
+            cell_width: self.metrics.cell_width,
+            cell_height: self.metrics.cell_height,
+            baseline: self.metrics.baseline,
+        };
+        let (_, _, bytes) = self.pipeline.render_shm_shaped(
+            snapshot,
+            viewport,
+            metrics,
+            ShmPixelFormat::Argb8888,
+            TextDirection::LeftToRight,
+        )?;
+        Ok(bytes)
+    }
+}

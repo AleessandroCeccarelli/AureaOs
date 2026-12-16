@@ -211,18 +211,18 @@ impl MenuCommand {
     /// own shortcut-to-action table.
     pub fn from_shortcut(shortcut: &str) -> Option<Self> {
         const COMMANDS: [MenuCommand; 12] = [
-            Self::New,
-            Self::Open,
-            Self::Print,
-            Self::Undo,
-            Self::Redo,
-            Self::Cut,
-            Self::Copy,
-            Self::Paste,
-            Self::SelectAll,
-            Self::Find,
-            Self::Save,
-            Self::Close,
+            MenuCommand::New,
+            MenuCommand::Open,
+            MenuCommand::Print,
+            MenuCommand::Undo,
+            MenuCommand::Redo,
+            MenuCommand::Cut,
+            MenuCommand::Copy,
+            MenuCommand::Paste,
+            MenuCommand::SelectAll,
+            MenuCommand::Find,
+            MenuCommand::Save,
+            MenuCommand::Close,
         ];
 
         COMMANDS
@@ -242,18 +242,18 @@ impl MenuCommand {
 
         let key = key.to_ascii_uppercase();
         const COMMANDS: [MenuCommand; 12] = [
-            Self::New,
-            Self::Open,
-            Self::Save,
-            Self::Print,
-            Self::Undo,
-            Self::Redo,
-            Self::Cut,
-            Self::Copy,
-            Self::Paste,
-            Self::SelectAll,
-            Self::Find,
-            Self::Close,
+            MenuCommand::New,
+            MenuCommand::Open,
+            MenuCommand::Save,
+            MenuCommand::Print,
+            MenuCommand::Undo,
+            MenuCommand::Redo,
+            MenuCommand::Cut,
+            MenuCommand::Copy,
+            MenuCommand::Paste,
+            MenuCommand::SelectAll,
+            MenuCommand::Find,
+            MenuCommand::Close,
         ];
 
         COMMANDS.into_iter().find(|command| {

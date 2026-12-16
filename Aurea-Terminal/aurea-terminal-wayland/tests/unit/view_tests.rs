@@ -1,0 +1,76 @@
+use std::time::{Duration, Instant};
+
+use smithay_client_toolkit::seat::keyboard::Keysym;
+
+use super::{HostRequest, TerminalView, ViewError};
+
+/// A view over a real shell, or `None` when this machine has no monospace font.
+fn view() -> Option<TerminalView> {
+    match TerminalView::new(900, 540) {
+        Ok(view) => Some(view),
+        Err(ViewError::Font(_)) => None,
+        Err(error) => panic!("unexpected failure: {error}"),
+    }
+}
+
+fn pump(view: &mut TerminalView, done: impl Fn(&mut TerminalView) -> bool) -> bool {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        view.poll();
+        if done(view) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    false
+}
+
+#[test]
+fn typed_text_reaches_the_shell_and_comes_back_painted() {
+    let Some(mut view) = view() else { return };
+    for ch in "echo aurea-ok-42\n".chars() {
+        if ch == '\n' {
+            view.key_pressed(Keysym::Return, None);
+        } else {
+            let text = ch.to_string();
+            view.key_pressed(Keysym::from_char(ch), Some(&text));
+        }
+    }
+    let seen = pump(&mut view, |view| {
+        view.app.active_runtime().is_some_and(|runtime| {
+            runtime
+                .screen()
+                .visible_text()
+                .matches("aurea-ok-42")
+                .count()
+                >= 2
+        })
+    });
+    assert!(seen, "the shell never echoed the command output");
+    assert!(view.take_dirty());
+    let pixels = view.paint().expect("a frame");
+    assert_eq!(pixels.len(), 900 * 540 * 4);
+}
+
+#[test]
+fn resizing_updates_the_pty_grid() {
+    let Some(mut view) = view() else { return };
+    let before = (view.columns, view.rows);
+    view.resize(1200, 700);
+    assert!(view.columns > before.0 && view.rows > before.1);
+    view.resize(1200, 700);
+    assert_eq!(view.size(), (1200, 700));
+}
+
+#[test]
+fn exiting_the_shell_closes_the_window() {
+    let Some(mut view) = view() else { return };
+    for ch in "exit".chars() {
+        let text = ch.to_string();
+        view.key_pressed(Keysym::from_char(ch), Some(&text));
+    }
+    view.key_pressed(Keysym::Return, None);
+    let closed = pump(&mut view, |view| view.app.tab_snapshots().is_empty());
+    assert!(closed);
+    assert_eq!(view.poll(), HostRequest::Close);
+}

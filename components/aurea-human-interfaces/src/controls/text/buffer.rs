@@ -256,7 +256,8 @@ impl TextBuffer {
         let Some(previous) = self.undo.pop() else {
             return false;
         };
-        push_bounded_revision(&mut self.redo, TextRevision::capture(self));
+        let current = TextRevision::capture(self);
+        push_bounded_revision(&mut self.redo, current);
         previous.restore(self);
         true
     }
@@ -266,7 +267,8 @@ impl TextBuffer {
         let Some(next) = self.redo.pop() else {
             return false;
         };
-        push_bounded_revision(&mut self.undo, TextRevision::capture(self));
+        let current = TextRevision::capture(self);
+        push_bounded_revision(&mut self.undo, current);
         next.restore(self);
         true
     }

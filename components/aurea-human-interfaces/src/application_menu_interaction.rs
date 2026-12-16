@@ -137,7 +137,9 @@ impl ApplicationMenuBarState {
     pub fn move_top_level_focus(&mut self, delta: isize, menus: &[ApplicationMenuPresentation]) -> bool {
         if menus.is_empty() || delta == 0 { return false; }
         let count = menus.len() as isize;
-        let start = self.focused_menu.unwrap_or(if delta < 0 { 0 } else { count - 1 });
+        let start = self
+            .focused_menu
+            .map_or(if delta < 0 { 0 } else { count - 1 }, |focused| focused as isize);
         for step in 1..=menus.len() {
             let index = (start + delta.signum() * step as isize).rem_euclid(count) as usize;
             if first_enabled(&menus[index]).is_some() {

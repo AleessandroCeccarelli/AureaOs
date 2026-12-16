@@ -93,6 +93,11 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
 /// Kept separate from the prototype grapheme pipeline so the application can
 /// migrate without changing the screen snapshot, palette or SHM contracts.
 impl<S: TextShaper> TerminalFramePipeline<S> {
+    /// Mutable access to the text shaper, for font size changes between frames.
+    pub fn shaper_mut(&mut self) -> &mut S {
+        self.renderer.rasterizer_mut()
+    }
+
     pub fn with_shaper(shaper: S, appearance: TerminalAppearance, system_is_dark: bool) -> Self {
         Self {
             renderer: SoftwareRenderer::new(shaper),

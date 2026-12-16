@@ -84,3 +84,6 @@ pub mod font_backend;
 
 /// Pure translation of keys, pointer positions, clicks and wheel input.
 pub mod input;
+
+/// Display-independent controller: sessions, input, selection and painting.
+pub mod view;
