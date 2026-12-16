@@ -136,8 +136,8 @@ pub fn collect_text_paste_with_timeout(
 
 /// Collects a text paste stream while checking cancellation at a short interval.
 ///
-/// The idle timeout is reset whenever a payload chunk arrives. Dropping the
-/// receiving stream cancels the transfer and is observed within one poll interval.
+/// The idle timeout is reset whenever a payload chunk arrives. The caller's
+/// cancellation token is checked before each receive and at every poll interval.
 pub fn collect_text_paste_cancellable(
     stream: ClipboardReadStream,
     idle_timeout: std::time::Duration,
