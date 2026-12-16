@@ -249,14 +249,6 @@ mod tests {
         assert_eq!(controller.snapshot().entries[0].id, 2);
     }
 
-}
-
-/// Explicit actions exposed by the Clipboard section of System Settings.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ClipboardHistorySettingsAction {
-    SetEnabled(bool),
-    SetMaximumEntries(u16),
-    SetRetentionSeconds(u64),
     #[test]
     fn settings_projection_publishes_only_bounded_session_preferences() {
         let controller = ClipboardHistoryController::default();
@@ -271,4 +263,12 @@ pub enum ClipboardHistorySettingsAction {
         assert_eq!(controller.snapshot().revision, revision);
     }
 
+}
+
+/// Explicit actions exposed by the Clipboard section of System Settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ClipboardHistorySettingsAction {
+    SetEnabled(bool),
+    SetMaximumEntries(u16),
+    SetRetentionSeconds(u64),
 }
