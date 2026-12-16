@@ -20,7 +20,7 @@ use std::{
     fs,
     os::unix::fs::PermissionsExt,
     path::PathBuf,
-    sync::Arc,
+    sync::{Arc, atomic::{AtomicU64, Ordering}},
 };
 
 struct TestSessionProvider;
@@ -97,12 +97,13 @@ impl PermissionBroker for TestPermissionBroker {
     }
 }
 
+static NEXT_RUNTIME_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
 fn private_runtime_directory() -> PathBuf {
-    let path = std::env::temp_dir().join(format!(
-        "aurea-clipboard-ipc-runtime-{}-{}",
-        std::process::id(),
-        std::thread::current().name().unwrap_or("test")
-    ));
+    // AF_UNIX sun_path is limited to 108 bytes on Linux. Keep test socket
+    // paths short regardless of the test runner's long thread names or TMPDIR.
+    let sequence = NEXT_RUNTIME_DIRECTORY.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!("ac-{}-{sequence}", std::process::id()));
     let _ = fs::remove_dir_all(&path);
     fs::create_dir(&path).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
