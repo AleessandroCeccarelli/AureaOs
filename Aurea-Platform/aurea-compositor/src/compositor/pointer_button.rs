@@ -188,8 +188,9 @@ impl AureaCompositor {
                     const FIRST_ROW_TOP: f32 = 74.0;
                     const ROW_HEIGHT: f32 = 9.0;
                     if (FIRST_ROW_TOP..74.0 + 8.0 * ROW_HEIGHT).contains(&artwork_y) {
-                        let index = ((artwork_y - FIRST_ROW_TOP) / ROW_HEIGHT) as usize;
+                        let visible_index = ((artwork_y - FIRST_ROW_TOP) / ROW_HEIGHT) as usize;
                         let snapshot = self.desktop_interactions.clipboard_history();
+                        let index = snapshot.scroll_offset.saturating_add(visible_index);
                         if let Some(entry) = snapshot.entries.get(index) {
                             let mime_type = entry
                                 .mime_types
