@@ -6,6 +6,7 @@
 //! Frontend-owned commands: copy, paste, fullscreen and preference changes.
 
 use aurea_terminal_runtime::{TerminalCommandEffect, TerminalFrontendCommand};
+use aurea_desktop_api::clipboard::ClipboardError;
 
 use super::{HostRequest, TerminalView};
 
@@ -56,6 +57,10 @@ impl TerminalView {
     pub(super) fn start_paste(&mut self) {
         let request = match self.app.request_paste() {
             Ok(request) => request,
+            Err(ClipboardError::ProviderUnavailable) => {
+                self.request_wayland_paste();
+                return;
+            }
             Err(error) => {
                 self.status = Some(format!("paste: {error:?}"));
                 return;
