@@ -110,6 +110,44 @@ where
 }
 
 
+/// Collects a text paste stream into UTF-8.
+///
+/// This function blocks while receiving bounded chunks. Run it on a worker
+/// thread, then pass the returned string to the focused text control on its
+/// UI thread. The destination is updated only after the complete stream has
+/// finished and the entire payload has been validated as UTF-8.
+pub fn collect_text_paste(
+    stream: ClipboardReadStream,
+) -> Result<String, ClipboardError> {
+    use std::sync::mpsc::RecvTimeoutError;
+    use std::time::Duration;
+
+    let mut bytes = Vec::new();
+    loop {
+        match stream.recv_timeout(Duration::from_millis(100)) {
+            Ok(super::ClipboardTransferEvent::Chunk(chunk)) => {
+                let next_len = bytes
+                    .len()
+                    .checked_add(chunk.len())
+                    .filter(|length| *length as u64 <= MAX_CLIPBOARD_TRANSFER_BYTES)
+                    .ok_or(ClipboardError::TransferTooLarge)?;
+                bytes.reserve(next_len.saturating_sub(bytes.len()));
+                bytes.extend_from_slice(&chunk);
+            }
+            Ok(super::ClipboardTransferEvent::Finished) => {
+                return String::from_utf8(bytes).map_err(|_| ClipboardError::TransportFailure);
+            }
+            Ok(super::ClipboardTransferEvent::Failed(error)) => return Err(error),
+            Err(RecvTimeoutError::Timeout) if stream.is_cancelled() => {
+                return Err(ClipboardError::TransferClosed);
+            }
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => return Err(ClipboardError::TransferClosed),
+        }
+    }
+}
+
+
 #[cfg(test)]
 #[path = "../../tests/unit/clipboard_text_tests.rs"]
 mod tests;
