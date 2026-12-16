@@ -27,4 +27,7 @@ pub use transfer::{
     ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, clipboard_read_stream,
 };
 pub use types::*;
-pub use text::{ApplicationClipboardTextExt, ClipboardTextSource, CLIPBOARD_TEXT_MIME_TYPES};
+pub use text::{
+    ApplicationClipboardTextExt, ClipboardTextSource, CLIPBOARD_TEXT_MIME_TYPES,
+    collect_text_paste,
+};
