@@ -7,14 +7,14 @@
 
 use std::sync::{
     Arc, RwLock,
-    atomic::{AtomicU64, Ordering},
+    atomic::{AtomicU64, AtomicUsize, Ordering},
 };
 
 /// Maximum number of recent Clipboard History rows presented by the desktop.
 /// Maximum number of recent Clipboard History metadata records retained for paging.
 pub const MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES: usize = 500;
-/// Number of Clipboard History rows visible in one panel page.
-pub const CLIPBOARD_HISTORY_PAGE_SIZE: usize = 8;
+/// Number of Clipboard History rows visible in the scroll viewport.
+pub const CLIPBOARD_HISTORY_VISIBLE_ROWS: usize = 8;
 /// Maximum number of Unicode scalar values shown in a row preview.
 pub const MAX_CLIPBOARD_HISTORY_PREVIEW_CHARACTERS: usize = 52;
 
@@ -55,6 +55,8 @@ impl ClipboardHistoryPresentationEntry {
 pub struct ClipboardHistoryPresentation {
     pub revision: u64,
     pub entries: Vec<ClipboardHistoryPresentationEntry>,
+    /// First metadata row shown in the scroll viewport.
+    pub scroll_offset: usize,
     /// Whether session-only history capture is currently enabled.
     pub history_enabled: bool,
     /// Maximum number of entries retained by the active Shell policy.
@@ -68,6 +70,7 @@ pub struct ClipboardHistoryPresentation {
 pub struct ClipboardHistoryController {
     entries: Arc<RwLock<Vec<ClipboardHistoryPresentationEntry>>>,
     revision: Arc<AtomicU64>,
+    scroll_offset: Arc<AtomicUsize>,
     settings: Arc<RwLock<(bool, u16, u64)>>,
 }
 
@@ -84,6 +87,31 @@ impl ClipboardHistoryController {
             return false;
         }
         *current = entries;
+        let maximum_offset = current.len().saturating_sub(CLIPBOARD_HISTORY_VISIBLE_ROWS);
+        let previous_offset = self.scroll_offset.load(Ordering::Acquire);
+        let clamped_offset = previous_offset.min(maximum_offset);
+        if clamped_offset != previous_offset {
+            self.scroll_offset.store(clamped_offset, Ordering::Release);
+        }
+        self.revision.fetch_add(1, Ordering::AcqRel);
+        true
+    }
+
+    /// Moves the visible history window by a signed number of rows.
+    /// Positive values scroll toward older entries; negative values return toward the newest.
+    pub fn scroll_by(&self, rows: isize) -> bool {
+        let entries = self.entries.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let maximum_offset = entries.len().saturating_sub(CLIPBOARD_HISTORY_VISIBLE_ROWS);
+        let current = self.scroll_offset.load(Ordering::Acquire).min(maximum_offset);
+        let next = if rows >= 0 {
+            current.saturating_add(rows as usize).min(maximum_offset)
+        } else {
+            current.saturating_sub(rows.unsigned_abs())
+        };
+        if current == next {
+            return false;
+        }
+        self.scroll_offset.store(next, Ordering::Release);
         self.revision.fetch_add(1, Ordering::AcqRel);
         true
     }
@@ -106,6 +134,7 @@ impl ClipboardHistoryController {
             *self.settings.read().unwrap_or_else(std::sync::PoisonError::into_inner);
         ClipboardHistoryPresentation {
             revision: self.revision.load(Ordering::Acquire),
+            scroll_offset: self.scroll_offset.load(Ordering::Acquire),
             entries: self.entries.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone(),
             history_enabled,
             maximum_entries,
@@ -141,7 +170,7 @@ mod tests {
     #[test]
     fn presentation_retains_multiple_pages_without_exceeding_the_metadata_bound() {
         let controller = ClipboardHistoryController::default();
-        let entries = (0..(CLIPBOARD_HISTORY_PAGE_SIZE as u64 + 4))
+        let entries = (0..(CLIPBOARD_HISTORY_VISIBLE_ROWS as u64 + 4))
             .map(|id| ClipboardHistoryPresentationEntry {
                 id,
                 created_at_unix_millis: id,
@@ -154,6 +183,28 @@ mod tests {
         let snapshot = controller.snapshot();
         assert_eq!(snapshot.entries.len(), CLIPBOARD_HISTORY_PAGE_SIZE + 4);
         assert!(snapshot.entries.len() <= MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES);
+    }
+
+    #[test]
+    fn scroll_window_moves_and_clamps_when_history_changes() {
+        let controller = ClipboardHistoryController::default();
+        let make_entry = |id| ClipboardHistoryPresentationEntry {
+            id,
+            created_at_unix_millis: id,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 1,
+            text_preview: None,
+        };
+        controller.set_entries((0..12).map(make_entry).collect());
+        assert!(controller.scroll_by(3));
+        assert_eq!(controller.snapshot().scroll_offset, 3);
+        assert!(controller.scroll_by(100));
+        assert_eq!(controller.snapshot().scroll_offset, 4);
+        assert!(!controller.scroll_by(1));
+        assert!(controller.scroll_by(-2));
+        assert_eq!(controller.snapshot().scroll_offset, 2);
+        controller.set_entries((0..5).map(make_entry).collect());
+        assert_eq!(controller.snapshot().scroll_offset, 0);
     }
 
     #[test]
