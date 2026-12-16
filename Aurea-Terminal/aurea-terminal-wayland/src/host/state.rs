@@ -111,6 +111,7 @@ impl TerminalWindow {
     pub fn tick(&mut self) {
         let request = self.view.poll();
         let copy_payload = self.view.take_wayland_copy_payload();
+        let had_copy_payload = copy_payload.is_some();
         let paste_requested = self.view.take_wayland_paste_request();
 
         if let Some(clipboard) = self.clipboard.as_mut() {
@@ -131,7 +132,7 @@ impl TerminalWindow {
                 }
             }
             clipboard.poll(&mut self.view);
-        } else if copy_payload.is_some() || paste_requested {
+        } else if had_copy_payload || paste_requested {
             self.view.set_external_clipboard_error(
                 self.clipboard_bind_error
                     .clone()
