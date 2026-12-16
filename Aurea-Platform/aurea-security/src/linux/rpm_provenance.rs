@@ -23,7 +23,10 @@ impl RpmFileIdentity {
         self.inode != 0
     }
 
-    /// Compares RPM's major/minor/inode tuple with a kernel device and inode.
+    /// Compares an actual installed filesystem object's stat identity with a
+    /// kernel device and inode. The trusted adapter must obtain this tuple
+    /// from an opened file descriptor; RPM FILEDEVICES/FILEINODES tags are
+    /// abstract hard-link metadata and must never be used here.
     /// Linux encodes device numbers in dev_t using the generic kernel layout.
     pub fn matches_kernel_file(&self, device: u64, inode: u64) -> bool {
         if !self.is_valid() || inode == 0 {
