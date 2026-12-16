@@ -15,7 +15,7 @@ use std::{
     sync::OnceLock,
 };
 
-use librpm::{Db, FileState, Index, PackageHeader};
+use librpm::{Db, FileState, Index, PackageHeader, Tag};
 
 const MAX_OWNER_CANDIDATES: usize = 2;
 const MAX_RPM_PATH_BYTES: usize = 4096;
@@ -110,17 +110,50 @@ fn candidate_from_header(
     if digest.is_some_and(|value| value.is_empty() || value.len() > MAX_FILE_DIGEST_BYTES) {
         return Err(RpmCatalogError::InvalidFileDigest);
     }
-    let epoch = package.epoch().map(|value| {
-        u64::try_from(value).map_err(|_| RpmCatalogError::InvalidPackageMetadata)
-    }).transpose()?;
-    let architecture = package.arch().ok_or(RpmCatalogError::InvalidPackageMetadata)?;
+    // Avoid PackageHeader convenience accessors here: librpm.rs implements
+    // several of them with expect(), which can panic on malformed database
+    // headers. The catalog must convert malformed metadata into a fail-closed
+    // error instead of terminating its caller.
+    let name = package
+        .get(Tag::NAME)
+        .and_then(|value| value.as_str().ok())
+        .filter(|value| !value.is_empty())
+        .ok_or(RpmCatalogError::InvalidPackageMetadata)?
+        .to_owned();
+    let version = package
+        .get(Tag::VERSION)
+        .and_then(|value| value.as_str().ok())
+        .filter(|value| !value.is_empty())
+        .ok_or(RpmCatalogError::InvalidPackageMetadata)?
+        .to_owned();
+    let release = package
+        .get(Tag::RELEASE)
+        .and_then(|value| value.as_str().ok())
+        .filter(|value| !value.is_empty())
+        .ok_or(RpmCatalogError::InvalidPackageMetadata)?
+        .to_owned();
+    let epoch = if package.has_tag(Tag::EPOCH) {
+        let value = package
+            .get(Tag::EPOCH)
+            .and_then(|value| value.as_int32().ok())
+            .ok_or(RpmCatalogError::InvalidPackageMetadata)?;
+        Some(u64::try_from(value).map_err(|_| RpmCatalogError::InvalidPackageMetadata)?)
+    } else {
+        None
+    };
+    let architecture = package
+        .get(Tag::ARCH)
+        .and_then(|value| value.as_str().ok())
+        .filter(|value| !value.is_empty())
+        .ok_or(RpmCatalogError::InvalidPackageMetadata)?
+        .to_owned();
 
     Ok(Some(RpmFileOwnerCandidate {
-        name: package.name().to_owned(),
+        name,
         epoch,
-        version: package.version().to_owned(),
-        release: package.release().to_owned(),
-        architecture: architecture.to_owned(),
+        version,
+        release,
+        architecture,
         file_path: path.to_owned(),
         file_size: file.size(),
         file_mode: file.mode(),
