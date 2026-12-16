@@ -480,10 +480,11 @@ pub(crate) fn verify_flatpak_deployment(
 
 /// Trusted source of installed Flatpak deployment records.
 ///
-/// A Fedora adapter must implement this using bounded descriptor-relative
-/// reads, rejecting symlinks, writable/untrusted parent directories,
-/// concurrent deployment changes and unapproved origins. This trait is
-/// intentionally not implemented by a pathname-only filesystem scanner.
+/// The Linux system-installation implementation lives in
+/// `flatpak_source.rs`. It uses bounded descriptor-relative enumeration,
+/// rejects symlinks and writable/untrusted parent directories, revalidates
+/// active deployment changes and requires an approved OSTree signature.
+/// A pathname-only filesystem scanner is never a valid implementation.
 pub trait TrustedFlatpakDeploymentSource: Send + Sync {
     fn deployments_for_session(
         &self,
