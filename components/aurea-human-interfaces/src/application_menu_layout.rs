@@ -70,6 +70,16 @@ pub struct ApplicationDropdownRowLayout {
     pub layout: MenuItemLayout,
 }
 
+/// A complete frame-ready dropdown row: immutable content and geometry
+/// combined with the current pointer/keyboard visual state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ApplicationDropdownRowPresentation {
+    pub item: crate::application_menu::ApplicationMenuItemPresentation,
+    pub group_index: usize,
+    pub layout: MenuItemLayout,
+    pub visual_state: crate::menus::MenuItemVisualState,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApplicationDropdownLayout {
     pub bounds: Rect,
@@ -131,6 +141,35 @@ impl ApplicationDropdownLayout {
             }
         }
         Some(Self { bounds, rows, separators })
+    }
+
+    /// Resolve every row into one frame-ready value. Row indices are
+    /// flattened in the same order used by the interaction controller.
+    /// Checked, hovered and pressed indices are supplied by the owning app.
+    pub fn present_rows(
+        &self,
+        state: &crate::application_menu_interaction::ApplicationMenuBarState,
+        menu_index: usize,
+        menus: &[ApplicationMenuPresentation],
+        hovered_row: Option<usize>,
+        pressed_row: Option<usize>,
+        checked_rows: &[usize],
+    ) -> Vec<ApplicationDropdownRowPresentation> {
+        self.rows.iter().enumerate().map(|(index, row)| {
+            ApplicationDropdownRowPresentation {
+                item: row.item,
+                group_index: row.group_index,
+                layout: row.layout,
+                visual_state: state.item_visual_state(
+                    menu_index,
+                    index,
+                    menus,
+                    hovered_row.map(|row| (menu_index, row)),
+                    pressed_row.map(|row| (menu_index, row)),
+                    checked_rows.contains(&index),
+                ),
+            }
+        }).collect()
     }
 
     /// Returns the flattened row index under the pointer.
