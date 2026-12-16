@@ -125,3 +125,20 @@ fn text_editor_is_not_constructed_when_clipboard_capability_is_absent() {
     let context = aurea_desktop_api::application::ApplicationContext::default();
     assert!(TextEditor::from_application(&context).is_none());
 }
+
+#[test]
+fn failed_clipboard_write_keeps_cut_selection_and_text_unchanged() {
+    let mut editor = editor("AureaOS");
+    editor.buffer_mut().begin_selection(0);
+    editor.buffer_mut().update_selection(5);
+    editor.buffer_mut().end_selection();
+
+    assert!(matches!(
+        editor.cut(),
+        Err(crate::controls::text::TextClipboardError::Clipboard(
+            ClipboardError::ProviderUnavailable
+        ))
+    ));
+    assert_eq!(editor.buffer().text(), "AureaOS");
+    assert_eq!(editor.buffer().selected_text(), Some("Aurea"));
+}
