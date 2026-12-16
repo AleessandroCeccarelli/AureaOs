@@ -69,6 +69,27 @@ impl TextClipboardActions {
         Ok(true)
     }
 
+    /// Whether the active system offer contains a supported UTF-8 text representation.
+    ///
+    /// This reads metadata only; payload bytes remain unavailable until Paste is
+    /// explicitly invoked and authorized by the Clipboard service.
+    pub fn can_paste_text(&self) -> bool {
+        let Ok(Some(offer)) = self.clipboard.current() else {
+            return false;
+        };
+
+        offer.mime_types().iter().any(|mime| {
+            matches!(
+                mime.as_str(),
+                "text/plain"
+                    | "text/plain;charset=utf-8"
+                    | "text/plain;charset=UTF-8"
+                    | "UTF8_STRING"
+                    | "TEXT"
+            )
+        })
+    }
+
     /// Begin paste without blocking. Collect the returned stream on a worker,
     /// then pass the resulting UTF-8 string to TextBuffer::paste_text.
     pub fn request_paste(&self) -> Result<ClipboardReadStream, TextClipboardError> {
