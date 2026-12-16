@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Human Interfaces
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Logical geometry for application menu bars and dropdown surfaces.
+//! Text widths come from the active renderer; no font or graphics backend is required.
+
+use crate::application_menu::ApplicationMenuPresentation;
+use crate::geometry::Rect;
+use crate::menus::{MenuItemLayout, MenuMetrics};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ApplicationMenuBarMetrics {
+    pub height: u32,
+    pub horizontal_padding: u32,
+    pub item_gap: u32,
+}
+
+impl Default for ApplicationMenuBarMetrics {
+    fn default() -> Self {
+        Self { height: 40, horizontal_padding: 12, item_gap: 4 }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationMenuBarLayout {
+    pub bounds: Rect,
+    pub items: Vec<Rect>,
+}
+
+impl ApplicationMenuBarLayout {
+    /// Widths must follow the canonical order of the localized menu categories.
+    pub fn new(bounds: Rect, metrics: ApplicationMenuBarMetrics, measured_widths: &[u32]) -> Option<Self> {
+        if bounds.size.is_empty() || bounds.size.height < metrics.height || measured_widths.is_empty() {
+            return None;
+        }
+        let mut x = bounds.origin.x.checked_add(i32::try_from(metrics.horizontal_padding).ok()?)?;
+        let y = bounds.origin.y.checked_add(i32::try_from((bounds.size.height - metrics.height) / 2).ok()?)?;
+        let right_edge = bounds.origin.x.checked_add(i32::try_from(bounds.size.width).ok()?)?;
+        let mut items = Vec::with_capacity(measured_widths.len());
+        for (index, width) in measured_widths.iter().copied().enumerate() {
+            if width == 0 { return None; }
+            let item_width = width.checked_add(metrics.horizontal_padding.checked_mul(2)?)?;
+            let item = Rect::new(x, y, item_width, metrics.height);
+            let right = x.checked_add(i32::try_from(item_width).ok()?)?;
+            if right > right_edge { return None; }
+            items.push(item);
+            x = right;
+            if index + 1 < measured_widths.len() {
+                x = x.checked_add(i32::try_from(metrics.item_gap).ok()?)?;
+            }
+        }
+        Some(Self { bounds, items })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ApplicationDropdownRowLayout {
+    pub command: aurea_desktop_api::menus::MenuCommand,
+    pub layout: MenuItemLayout,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationDropdownLayout {
+    pub bounds: Rect,
+    pub rows: Vec<ApplicationDropdownRowLayout>,
+    pub separators: Vec<Rect>,
+}
+
+impl ApplicationDropdownLayout {
+    /// Label widths follow flattened group order. One maximum shortcut width
+    /// is reserved by every row, while only commands with shortcuts draw text.
+    pub fn new(
+        menu: &ApplicationMenuPresentation,
+        origin_x: i32,
+        origin_y: i32,
+        width: u32,
+        metrics: MenuMetrics,
+        measured_label_widths: &[u32],
+        shortcut_column_width: Option<u32>,
+        group_gap: u32,
+    ) -> Option<Self> {
+        if width == 0 || metrics.row_height == 0 { return None; }
+        let item_count: usize = menu.groups.iter().map(|group| group.items.len()).sum();
+        if item_count == 0 || measured_label_widths.len() != item_count { return None; }
+        let separator_count = menu.groups.iter().filter(|group| !group.items.is_empty()).count().saturating_sub(1);
+        let rows_height = u32::try_from(item_count).ok()?.checked_mul(metrics.row_height)?;
+        let height = rows_height.checked_add(u32::try_from(separator_count).ok()?.checked_mul(group_gap)?)?;
+        let bounds = Rect::new(origin_x, origin_y, width, height);
+        let mut rows = Vec::with_capacity(item_count);
+        let mut separators = Vec::with_capacity(separator_count);
+        let mut y = origin_y;
+        let mut measured_index = 0usize;
+        let mut seen_group = false;
+
+        for group in &menu.groups {
+            if group.items.is_empty() { continue; }
+            if seen_group {
+                separators.push(Rect::new(origin_x, y.checked_add(i32::try_from(group_gap / 2).ok()?)?, width, 1));
+                y = y.checked_add(i32::try_from(group_gap).ok()?)?;
+            }
+            seen_group = true;
+            for item in &group.items {
+                let row = Rect::new(origin_x, y, width, metrics.row_height);
+                let layout = item.layout_in_shared_column(row, metrics, measured_label_widths[measured_index], shortcut_column_width)?;
+                rows.push(ApplicationDropdownRowLayout { command: item.command, layout });
+                measured_index += 1;
+                y = y.checked_add(i32::try_from(metrics.row_height).ok()?)?;
+            }
+        }
+        Some(Self { bounds, rows, separators })
+    }
+}
+
+#[cfg(test)]
+#[path = "../tests/unit/application_menu_layout_tests.rs"]
+mod tests;
