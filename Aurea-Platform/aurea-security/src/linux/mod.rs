@@ -10,6 +10,7 @@ mod application_registry;
 mod audit;
 mod dbus_permission_gate;
 mod flatpak_deployment;
+mod flatpak_policy;
 mod flatpak_filesystem;
 mod flatpak_installation;
 mod flatpak_ostree;
@@ -51,6 +52,8 @@ pub use flatpak_deployment::{
     TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakCommitSignature,
     VerifiedFlatpakDeployment, parse_flatpak_application_metadata, parse_flatpak_origin_policy,
 };
+
+pub use flatpak_policy::load_system_flatpak_origin_policy;
 
 pub use flatpak_installation::{
     SystemFlatpakBranchDirectory, SystemFlatpakInstallation, open_system_flatpak_installation,
