@@ -75,9 +75,13 @@ impl TerminalClipboard {
         if text.len() > MAX_TERMINAL_CLIPBOARD_TEXT_BYTES {
             return Err(ClipboardError::TransferTooLarge);
         }
+        // Terminal output is arbitrary command data and can contain secrets
+        // (tokens, credentials, private paths or command arguments). A terminal
+        // selection is therefore sensitive by default and must never be copied
+        // into the optional clipboard history.
         self.provider.write_text(
             text,
-            aurea_desktop_api::clipboard::ClipboardContentClassification::General,
+            aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive,
         )?;
         Ok(())
     }
