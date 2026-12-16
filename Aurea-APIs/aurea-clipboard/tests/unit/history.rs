@@ -113,7 +113,7 @@ fn image_and_gif_payloads_survive_live_copy_and_paste_byte_for_byte() {
     for (mime_name, payload) in [
         (
             "image/png",
-            b"\\x89PNG\\r\\n\\x1a\\nAureaOS-image".as_slice(),
+            b"\\x89PNG\r\n\\x1a\\nAureaOS-image".as_slice(),
         ),
         ("image/gif", b"GIF89aAureaOS-animation".as_slice()),
     ] {
@@ -190,7 +190,7 @@ fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
         .configure_history(enabled_history_policy(), store)
         .unwrap();
 
-    let png = b"\\x89PNG\\r\\n\\x1a\\nimage-payload".to_vec();
+    let png = b"\\x89PNG\r\n\\x1a\\nimage-payload".to_vec();
     service
         .write(
             classified_offer(
@@ -225,7 +225,7 @@ fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
                 "image/png",
                 aurea_desktop_api::clipboard::ClipboardContentClassification::Sensitive,
             ),
-            Arc::new(BytesSource(b"\\x89PNG\\r\\n\\x1a\\nsecret-image".to_vec())),
+            Arc::new(BytesSource(b"\\x89PNG\r\n\\x1a\\nsecret-image".to_vec())),
         )
         .unwrap();
 
@@ -476,8 +476,8 @@ fn restoring_jpeg_and_webp_history_preserves_mime_and_payload() {
 #[test]
 fn file_list_history_preserves_uri_list_and_file_manager_operation_payloads() {
     for (mime_name, payload) in [
-        ("text/uri-list", b"file:///home/user/Pictures/photo.jpg\\r\\n".as_slice()),
-        ("x-special/gnome-copied-files", b"copy\\nfile:///home/user/Documents/report.pdf\\n".as_slice()),
+        ("text/uri-list", b"file:///home/user/Pictures/photo.jpg\r\n".as_slice()),
+        ("x-special/gnome-copied-files", b"copy\nfile:///home/user/Documents/report.pdf\\n".as_slice()),
     ] {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
