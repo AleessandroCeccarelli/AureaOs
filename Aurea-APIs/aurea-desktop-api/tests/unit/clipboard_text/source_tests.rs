@@ -85,6 +85,7 @@ fn cancellable_text_collection_stops_after_receiving_a_partial_payload() {
     });
 
     sender.send_chunk(b"partial".to_vec()).unwrap();
+    std::thread::sleep(Duration::from_millis(20));
     cancellation.store(true, Ordering::Release);
 
     assert_eq!(worker.join().unwrap(), Err(ClipboardError::TransferClosed));
