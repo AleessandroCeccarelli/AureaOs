@@ -33,7 +33,13 @@ impl ClipboardHistoryPresentationEntry {
         self.text_preview = self.text_preview.map(|preview| {
             preview
                 .chars()
-                .filter(|character| !character.is_control() || *character == ' ')
+                .filter_map(|character| {
+                    if character.is_control() {
+                        character.is_whitespace().then_some(' ')
+                    } else {
+                        Some(character)
+                    }
+                })
                 .take(MAX_CLIPBOARD_HISTORY_PREVIEW_CHARACTERS)
                 .collect()
         });
@@ -216,7 +222,7 @@ mod tests {
 
         assert_eq!(
             controller.snapshot().entries[0].text_preview.as_deref(),
-            Some("firstsecondthird")
+            Some("first second third")
         );
     }
 
