@@ -46,7 +46,7 @@ pub use icon_bundle_loader::{
     load_system_application_icon_bundles,
 };
 pub use layout::{PersonalizationLayout, Viewport};
-pub use menus::{MenuCategoryPresentation, MenuCommandPresentation};
+pub use menus::{MenuCategoryPresentation, MenuCommandPresentation, MenuItemVisualState};
 pub use symbols::{SymbolName, SymbolSource, SymbolVariant};
 pub use theme::{
     ElevationRole, MaterialRole, MaterialStyle, MotionStyle, RadiusRole, RgbaColor, ShadowStyle,
