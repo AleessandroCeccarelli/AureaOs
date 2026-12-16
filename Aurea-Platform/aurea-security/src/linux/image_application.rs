@@ -40,6 +40,8 @@ struct ImageApplicationRecord {
     application_id: String,
     executable: String,
     sha256: String,
+    #[serde(default)]
+    capabilities: Vec<ApplicationCapability>,
 }
 
 pub struct ImageInstalledApplicationCatalog {
@@ -50,6 +52,7 @@ struct ValidatedImageApplication {
     application_id: ApplicationId,
     executable: PathBuf,
     sha256: [u8; 32],
+    capabilities: Vec<ApplicationCapability>,
 }
 
 fn denied(message: &'static str) -> io::Error {
@@ -141,6 +144,7 @@ fn read_manifest() -> io::Result<Vec<ValidatedImageApplication>> {
             application_id,
             executable,
             sha256,
+            capabilities: record.capabilities,
         });
     }
     Ok(records)
