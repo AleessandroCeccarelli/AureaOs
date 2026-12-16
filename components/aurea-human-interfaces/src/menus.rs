@@ -153,8 +153,23 @@ impl MenuItemLayout {
         label_width: u32,
         shortcut_width: Option<u32>,
     ) -> Option<Self> {
+        Self::new_with_shortcut_column(row, metrics, label_width, shortcut_width, shortcut_width.is_some())
+    }
+
+    /// Reserves one shared shortcut column for every row while creating a
+    /// shortcut text rectangle only for rows that actually have a shortcut.
+    pub fn new_with_shortcut_column(
+        row: crate::geometry::Rect,
+        metrics: MenuMetrics,
+        label_width: u32,
+        shortcut_column_width: Option<u32>,
+        has_shortcut: bool,
+    ) -> Option<Self> {
         use crate::geometry::Rect;
 
+        if has_shortcut && shortcut_column_width.is_none() {
+            return None;
+        }
         if row.size.width == 0
             || row.size.height < metrics.row_height
             || metrics.icon_size == 0
@@ -184,18 +199,24 @@ impl MenuItemLayout {
             .x
             .checked_add(i32::try_from(row.size.width).ok()?)?;
         let trailing = right_edge.checked_sub(trailing_padding)?;
-        let shortcut = if let Some(width) = shortcut_width {
+        let shortcut_column_left = if let Some(width) = shortcut_column_width {
             let shortcut_x = trailing.checked_sub(i32::try_from(width).ok()?)?;
             let label_right = shortcut_x.checked_sub(shortcut_gap)?;
             if label_right < label_x || width == 0 {
                 return None;
             }
-            Some(Rect::new(shortcut_x, row.origin.y, width, row.size.height))
+            Some(shortcut_x)
         } else {
             None
         };
-        let label_right = match shortcut {
-            Some(bounds) => bounds.origin.x.checked_sub(shortcut_gap)?,
+        let shortcut = if has_shortcut {
+            let x = shortcut_column_left?;
+            Some(Rect::new(x, row.origin.y, shortcut_column_width?, row.size.height))
+        } else {
+            None
+        };
+        let label_right = match shortcut_column_left {
+            Some(x) => x.checked_sub(shortcut_gap)?,
             None => trailing,
         };
         let available_label_width = u32::try_from(label_right.checked_sub(label_x)?).ok()?;
