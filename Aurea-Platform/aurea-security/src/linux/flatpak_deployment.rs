@@ -179,6 +179,26 @@ pub struct VerifiedFlatpakCommitSignature {
 }
 
 impl VerifiedFlatpakCommitSignature {
+    /// Exact OSTree commit authenticated by the backend.
+    pub fn commit(&self) -> &str {
+        &self.commit
+    }
+
+    /// Configured OSTree remote used for signature verification.
+    pub fn remote_name(&self) -> &str {
+        &self.remote_name
+    }
+
+    /// Full signing-key fingerprint returned by libostree.
+    pub fn signer_fingerprint(&self) -> &str {
+        &self.signer_fingerprint
+    }
+
+    /// Cryptographic mechanism used by the verifier.
+    pub fn mechanism(&self) -> FlatpakSignatureMechanism {
+        self.mechanism
+    }
+
     /// Internal constructor for the libostree adapter, after successful
     /// ostree_repo_verify_commit[_for_remote] or signature-engine verification.
     pub(super) fn from_verified_backend(
@@ -248,6 +268,21 @@ impl FlatpakOriginPolicy {
             approved_remotes: remotes,
             approved_signer_fingerprints: fingerprints,
         })
+    }
+
+    /// Returns the single configured remote. The strict policy-file parser
+    /// currently accepts exactly one remote/signer pair.
+    pub fn approved_remote(&self) -> Option<&str> {
+        (self.approved_remotes.len() == 1)
+            .then(|| self.approved_remotes.first().map(String::as_str))
+            .flatten()
+    }
+
+    /// Returns the single configured full signing-key fingerprint.
+    pub fn approved_signer_fingerprint(&self) -> Option<&str> {
+        (self.approved_signer_fingerprints.len() == 1)
+            .then(|| self.approved_signer_fingerprints.first().map(String::as_str))
+            .flatten()
     }
 
     fn accepts(&self, signature: &VerifiedFlatpakCommitSignature, expected_commit: &str) -> bool {
