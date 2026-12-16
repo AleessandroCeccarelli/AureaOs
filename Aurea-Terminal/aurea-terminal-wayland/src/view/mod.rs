@@ -18,7 +18,7 @@ mod pointer;
 
 use std::sync::mpsc::Receiver;
 
-use aurea_desktop_api::clipboard::ClipboardError;
+use aurea_desktop_api::{application::ApplicationContext, clipboard::ClipboardError};
 use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload};
 use aurea_terminal_core::{KeyModifiers, TerminalSize};
 
@@ -81,12 +81,24 @@ pub struct TerminalView {
 impl TerminalView {
     /// Start the first shell sized to a `width` x `height` pixel surface.
     pub fn new(width: u32, height: u32) -> Result<Self, ViewError> {
+        Self::new_with_context(width, height, &ApplicationContext::default())
+    }
+
+    /// Start Terminal with the capabilities granted by the trusted application launcher.
+    ///
+    /// The view stores only the application-facing capability; it never creates
+    /// a Clipboard provider, IPC listener or independent clipboard state.
+    pub fn new_with_context(
+        width: u32,
+        height: u32,
+        context: &ApplicationContext,
+    ) -> Result<Self, ViewError> {
         let initial = aurea_terminal_runtime::TerminalPreferences::default();
         let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
         let geometry =
             geometry_for(width, height, painter.metrics()).map_err(ViewError::Geometry)?;
         let size: TerminalSize = geometry.terminal_size();
-        let mut app = AureaTerminalApplication::new(size);
+        let mut app = AureaTerminalApplication::from_application(size, context);
         app.start().map_err(ViewError::Application)?;
         Ok(Self {
             app,
