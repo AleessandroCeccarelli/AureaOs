@@ -85,6 +85,7 @@ pub struct ApplicationMenuGroupPresentation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApplicationMenuPresentation {
     pub category: MenuCategoryPresentation,
+    pub label: &'static str,
     pub groups: Vec<ApplicationMenuGroupPresentation>,
 }
 
@@ -94,6 +95,7 @@ impl ApplicationMenuPresentation {
     pub fn new(menu: &ApplicationMenu, locale: Locale) -> Self {
         Self {
             category: MenuCategoryPresentation::new(menu.category()),
+            label: menu_category_label(menu.category(), locale),
             groups: menu
                 .groups()
                 .iter()
@@ -113,3 +115,51 @@ impl ApplicationMenuPresentation {
 #[cfg(test)]
 #[path = "../tests/unit/application_menu_presentation_tests.rs"]
 mod presentation_tests;
+
+
+/// Complete, ordered presentation model for the shared application menu bar.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ApplicationMenuBarPresentation {
+    pub menus: Vec<ApplicationMenuPresentation>,
+}
+
+impl ApplicationMenuBarPresentation {
+    /// Resolve all canonical top-level menus in API-defined order.
+    pub fn new(
+        menu_bar: &aurea_desktop_api::menus::ApplicationMenuBar,
+        locale: Locale,
+    ) -> Self {
+        Self {
+            menus: menu_bar
+                .menus()
+                .iter()
+                .map(|menu| ApplicationMenuPresentation::new(menu, locale))
+                .collect(),
+        }
+    }
+}
+
+const fn menu_category_label(
+    category: aurea_desktop_api::menus::MenuCategory,
+    locale: Locale,
+) -> &'static str {
+    use aurea_desktop_api::menus::MenuCategory;
+    let labels: [&'static str; 7] = match category {
+        MenuCategory::File => ["File", "File", "File", "Datei", "Fichier", "Archivo", "Ficheiro"],
+        MenuCategory::Edit => ["Modifica", "Edit", "Edit", "Bearbeiten", "Édition", "Editar", "Editar"],
+        MenuCategory::View => ["Visualizza", "View", "View", "Ansicht", "Affichage", "Ver", "Ver"],
+        MenuCategory::Navigate => ["Vai", "Navigate", "Navigate", "Navigation", "Navigation", "Navegar", "Navegar"],
+        MenuCategory::Window => ["Finestra", "Window", "Window", "Fenster", "Fenêtre", "Ventana", "Janela"],
+        MenuCategory::Help => ["Aiuto", "Help", "Help", "Hilfe", "Aide", "Ayuda", "Ajuda"],
+    };
+    let index = match locale {
+        Locale::Italian => 0,
+        Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => 1,
+        Locale::German => 3,
+        Locale::French => 4,
+        Locale::Spanish => 5,
+        Locale::Portuguese => 6,
+        _ => 1,
+    };
+    labels[index]
+}
