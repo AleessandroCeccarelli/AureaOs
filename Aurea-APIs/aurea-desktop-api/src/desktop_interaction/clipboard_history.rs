@@ -11,7 +11,7 @@ use std::sync::{
 };
 
 /// Maximum number of recent Clipboard History rows presented by the desktop.
-/// Maximum number of recent Clipboard History metadata records retained for paging.
+/// Maximum number of recent Clipboard History metadata records retained for scrolling.
 pub const MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES: usize = 500;
 /// Number of Clipboard History rows visible in the scroll viewport.
 pub const CLIPBOARD_HISTORY_VISIBLE_ROWS: usize = 8;
@@ -168,7 +168,7 @@ mod tests {
     }
 
     #[test]
-    fn presentation_retains_multiple_pages_without_exceeding_the_metadata_bound() {
+    fn presentation_retains_scrolled_history_without_exceeding_the_metadata_bound() {
         let controller = ClipboardHistoryController::default();
         let entries = (0..(CLIPBOARD_HISTORY_VISIBLE_ROWS as u64 + 4))
             .map(|id| ClipboardHistoryPresentationEntry {
@@ -181,7 +181,7 @@ mod tests {
             .collect();
         controller.set_entries(entries);
         let snapshot = controller.snapshot();
-        assert_eq!(snapshot.entries.len(), CLIPBOARD_HISTORY_PAGE_SIZE + 4);
+        assert_eq!(snapshot.entries.len(), CLIPBOARD_HISTORY_VISIBLE_ROWS + 4);
         assert!(snapshot.entries.len() <= MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES);
     }
 
