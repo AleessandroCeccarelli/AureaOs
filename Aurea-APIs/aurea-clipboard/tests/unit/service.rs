@@ -1023,3 +1023,27 @@ fn restoring_binary_history_preserves_the_original_mime_representation() {
     }
     assert_eq!(restored, payload);
 }
+
+#[test]
+fn authenticated_client_copy_survives_history_snapshot_panic() {
+    let service = ClipboardService::new();
+    let client = service.register_client().unwrap();
+
+    let offer_id = service
+        .write_for(client, offer(), Arc::new(PanickingHistorySnapshotSource))
+        .expect("history snapshot panic must not reject an authenticated client write");
+
+    assert_eq!(service.snapshot().offer.unwrap().id(), offer_id);
+    assert_eq!(service.owned_offer(client).unwrap().unwrap().id(), offer_id);
+
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+    let stream = service.read_for(client, offer_id, &mime).unwrap();
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Chunk(b"still live".to_vec())
+    );
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Finished
+    );
+}
