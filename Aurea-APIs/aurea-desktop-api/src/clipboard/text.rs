@@ -15,8 +15,13 @@ use super::{
 
 /// Text MIME representations published for broad Wayland application
 /// interoperability, including the established UTF8_STRING selection atom.
-pub const CLIPBOARD_TEXT_MIME_TYPES: [&str; 3] =
-    ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
+pub const CLIPBOARD_TEXT_MIME_TYPES: [&str; 5] = [
+    "text/plain;charset=utf-8",
+    "text/plain;charset=UTF-8",
+    "text/plain",
+    "UTF8_STRING",
+    "TEXT",
+];
 
 /// Immutable UTF-8 payload source shared by all first-party applications.
 #[derive(Clone)]
