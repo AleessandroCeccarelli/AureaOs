@@ -23,7 +23,9 @@ pub mod settings;
 pub mod symbols;
 pub mod theme;
 
-pub use application_menu_interaction::{ApplicationMenuBarState, ApplicationMenuKey};
+pub use application_menu_interaction::{
+    ApplicationMenuBarState, ApplicationMenuCategoryVisualState, ApplicationMenuKey,
+};
 pub use application_menu_layout::{
     ApplicationDropdownLayout, ApplicationDropdownRowLayout, ApplicationMenuBarLayout,
     ApplicationMenuBarMetrics,
