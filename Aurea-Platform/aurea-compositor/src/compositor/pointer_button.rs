@@ -156,43 +156,41 @@ impl AureaCompositor {
                 if button == BTN_LEFT
                     && self.desktop_interactions.active_panel()
                         == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation)
+                    && let Some((_, artwork_x, artwork_y)) = panel_hit
                 {
-                    if let Some((_, artwork_x, artwork_y)) = panel_hit {
-                        if (24.0..124.0).contains(&artwork_x)
-                            && (112.0..138.0).contains(&artwork_y)
-                        {
-                            let _ = self.desktop_interactions.send(DesktopInteraction::ClearClipboardHistory);
-                        } else if (132.0..232.0).contains(&artwork_x)
-                            && (112.0..138.0).contains(&artwork_y)
-                        {
-                            let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
-                        }
+                    if (24.0..124.0).contains(&artwork_x)
+                        && (112.0..138.0).contains(&artwork_y)
+                    {
+                        let _ = self.desktop_interactions.send(DesktopInteraction::ClearClipboardHistory);
+                    } else if (132.0..232.0).contains(&artwork_x)
+                        && (112.0..138.0).contains(&artwork_y)
+                    {
+                        let _ = self.desktop_interactions.send(DesktopInteraction::DismissActivePanel);
                     }
                 }
                 if button == BTN_LEFT
                     && self.desktop_interactions.active_panel()
                         == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
+                    && let Some((_, _, artwork_y)) = panel_hit
                 {
-                    if let Some((_, _, artwork_y)) = panel_hit {
-                        const FIRST_ROW_TOP: f32 = 74.0;
-                        const ROW_HEIGHT: f32 = 9.0;
-                        if artwork_y >= FIRST_ROW_TOP && artwork_y < 74.0 + 8.0 * ROW_HEIGHT {
-                            let index = ((artwork_y - FIRST_ROW_TOP) / ROW_HEIGHT) as usize;
-                            let snapshot = self.desktop_interactions.clipboard_history();
-                            if let Some(entry) = snapshot.entries.get(index) {
-                                let mime_type = entry
-                                    .mime_types
-                                    .iter()
-                                    .find(|mime| mime.starts_with("text/plain"))
-                                    .or_else(|| entry.mime_types.first());
-                                if let Some(mime_type) = mime_type {
-                                    let _ = self.desktop_interactions.send(
-                                        DesktopInteraction::RestoreClipboardHistory {
-                                            entry_id: entry.id,
-                                            mime_type: mime_type.clone(),
-                                        },
-                                    );
-                                }
+                    const FIRST_ROW_TOP: f32 = 74.0;
+                    const ROW_HEIGHT: f32 = 9.0;
+                    if (FIRST_ROW_TOP..74.0 + 8.0 * ROW_HEIGHT).contains(&artwork_y) {
+                        let index = ((artwork_y - FIRST_ROW_TOP) / ROW_HEIGHT) as usize;
+                        let snapshot = self.desktop_interactions.clipboard_history();
+                        if let Some(entry) = snapshot.entries.get(index) {
+                            let mime_type = entry
+                                .mime_types
+                                .iter()
+                                .find(|mime| mime.starts_with("text/plain"))
+                                .or_else(|| entry.mime_types.first());
+                            if let Some(mime_type) = mime_type {
+                                let _ = self.desktop_interactions.send(
+                                    DesktopInteraction::RestoreClipboardHistory {
+                                        entry_id: entry.id,
+                                        mime_type: mime_type.clone(),
+                                    },
+                                );
                             }
                         }
                     }
