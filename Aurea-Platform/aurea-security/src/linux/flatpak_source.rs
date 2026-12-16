@@ -41,7 +41,21 @@ impl SystemFlatpakDeploymentSource {
     /// Opens the protected system installation and loads the root-managed
     /// remote/key policy. Missing or invalid policy prevents construction.
     pub fn open_system() -> io::Result<Self> {
+        Self::from_policy(load_system_flatpak_origin_policy()?)
+    }
+
+    /// Builds the installed-application catalog and its source from the same
+    /// root-managed policy snapshot, avoiding independently supplied trust data.
+    pub fn open_system_catalog() -> io::Result<super::flatpak_deployment::FlatpakInstalledApplicationCatalog> {
         let policy = load_system_flatpak_origin_policy()?;
+        let source = Self::from_policy(policy.clone())?;
+        Ok(super::flatpak_deployment::FlatpakInstalledApplicationCatalog::new(
+            Box::new(source),
+            policy,
+        ))
+    }
+
+    fn from_policy(policy: super::flatpak_deployment::FlatpakOriginPolicy) -> io::Result<Self> {
         let remote_name = policy
             .approved_remote()
             .ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "Flatpak policy must contain exactly one remote"))?
