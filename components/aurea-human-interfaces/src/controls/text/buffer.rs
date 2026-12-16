@@ -9,6 +9,33 @@
 
 use super::TextSelection;
 
+/// One reversible text state. Selection and cursor are restored with the text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TextRevision {
+    text: String,
+    cursor: usize,
+    selection_anchor: Option<usize>,
+    dragging_selection: bool,
+}
+
+impl TextRevision {
+    fn capture(buffer: &TextBuffer) -> Self {
+        Self {
+            text: buffer.text.clone(),
+            cursor: buffer.cursor,
+            selection_anchor: buffer.selection_anchor,
+            dragging_selection: buffer.dragging_selection,
+        }
+    }
+
+    fn restore(self, buffer: &mut TextBuffer) {
+        buffer.text = self.text;
+        buffer.cursor = self.cursor;
+        buffer.selection_anchor = self.selection_anchor;
+        buffer.dragging_selection = self.dragging_selection;
+    }
+}
+
 /// Editable UTF-8 text state for a native AureaOS text control.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TextBuffer {
@@ -16,6 +43,8 @@ pub struct TextBuffer {
     cursor: usize,
     selection_anchor: Option<usize>,
     dragging_selection: bool,
+    undo: Vec<TextRevision>,
+    redo: Vec<TextRevision>,
 }
 
 impl TextBuffer {
@@ -52,7 +81,12 @@ impl TextBuffer {
     }
 
     pub fn set_text(&mut self, text: impl Into<String>) {
-        self.text = text.into();
+        let text = text.into();
+        if self.text == text {
+            return;
+        }
+        self.record_undo();
+        self.text = text;
         self.cursor = self.text.len();
         self.clear_selection();
     }
@@ -124,6 +158,10 @@ impl TextBuffer {
         let range = self
             .selection()
             .map_or(self.cursor..self.cursor, |s| s.start()..s.end());
+        if range.is_empty() && value.is_empty() {
+            return;
+        }
+        self.record_undo();
         self.text.replace_range(range.clone(), value);
         self.cursor = range.start + value.len();
         self.clear_selection();
@@ -140,6 +178,7 @@ impl TextBuffer {
         if self.cursor == 0 {
             return false;
         }
+        self.record_undo();
         let previous = previous_boundary(&self.text, self.cursor);
         self.text.replace_range(previous..self.cursor, "");
         self.cursor = previous;
@@ -157,6 +196,7 @@ impl TextBuffer {
         if self.cursor == self.text.len() {
             return false;
         }
+        self.record_undo();
         let next = next_boundary(&self.text, self.cursor);
         self.text.replace_range(self.cursor..next, "");
         true
@@ -167,6 +207,7 @@ impl TextBuffer {
         let Some(selection) = self.selection() else {
             return false;
         };
+        self.record_undo();
         self.text
             .replace_range(selection.start()..selection.end(), "");
         self.cursor = selection.start();
@@ -183,11 +224,47 @@ impl TextBuffer {
     pub fn cut_selection(&mut self) -> Option<String> {
         let payload = self.copy_selection()?;
         let selection = self.selection()?;
+        self.record_undo();
         self.text
             .replace_range(selection.start()..selection.end(), "");
         self.cursor = selection.start();
         self.clear_selection();
         Some(payload)
+    }
+
+    /// Whether a previous text mutation can be undone.
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    /// Whether an undone text mutation can be redone.
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    /// Restores the previous text, cursor and selection state.
+    pub fn undo(&mut self) -> bool {
+        let Some(previous) = self.undo.pop() else {
+            return false;
+        };
+        self.redo.push(TextRevision::capture(self));
+        previous.restore(self);
+        true
+    }
+
+    /// Reapplies the most recently undone text mutation.
+    pub fn redo(&mut self) -> bool {
+        let Some(next) = self.redo.pop() else {
+            return false;
+        };
+        self.undo.push(TextRevision::capture(self));
+        next.restore(self);
+        true
+    }
+
+    fn record_undo(&mut self) {
+        self.undo.push(TextRevision::capture(self));
+        self.redo.clear();
     }
 
     /// Inserts text received from the shared system Clipboard.
