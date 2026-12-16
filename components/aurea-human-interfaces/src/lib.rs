@@ -13,6 +13,7 @@ pub mod application_icons;
 pub mod application_menu;
 pub mod application_menu_interaction;
 pub mod application_menu_layout;
+pub mod application_menu_theme;
 pub mod controls;
 pub mod geometry;
 pub mod icon_bundle_loader;
@@ -26,6 +27,7 @@ pub mod theme;
 pub use application_menu_interaction::{
     ApplicationMenuBarState, ApplicationMenuCategoryVisualState, ApplicationMenuKey,
 };
+pub use application_menu_theme::ApplicationMenuTheme;
 pub use application_menu_layout::{
     ApplicationDropdownLayout, ApplicationDropdownRowLayout, ApplicationMenuBarLayout,
     ApplicationMenuBarMetrics,
