@@ -252,8 +252,10 @@ pub fn parse_rpm_provenance_ledger(
 /// or rebuilt header with the same visible version tuple to inherit an older
 /// installation attestation.
 /// A candidate emitted by the native RPM database adapter for one installed
-/// package file. The adapter must populate the identity from RPM's installed
-/// file metadata, not from a pathname lookup or a shell command.
+/// package file. The adapter resolves the package's declared file path through
+/// the native RPM database, opens that installed object safely, and populates
+/// this identity from the opened descriptor's stat data. RPM FILEDEVICES and
+/// FILEINODES tags are abstract hard-link metadata, not host inode identity.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RpmInstalledFileOwner {
     pub package: RpmPackageInstance,
@@ -276,7 +278,9 @@ impl RpmProvenanceLedger {
     /// that exact package instance has an approved completed-install record.
     ///
     /// The caller must obtain `owners` from a single consistent native RPM
-    /// database snapshot and independently authenticate the manifest bytes
+    /// database snapshot, with each file identity measured from an opened
+    /// installed path (never inferred from RPM FILEDEVICES/FILEINODES), and
+    /// independently authenticate the manifest bytes
     /// using the descriptor-safe manifest reader. This function deliberately
     /// does not infer ownership from a pathname.
     pub fn verify_executable_owner(
