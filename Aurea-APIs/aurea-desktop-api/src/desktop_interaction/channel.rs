@@ -174,6 +174,36 @@ impl DesktopInteractionSender {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// Changes whether session Clipboard History is enabled.
+    pub fn set_clipboard_history_enabled(
+        &self,
+        enabled: bool,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        self.send(DesktopInteraction::ClipboardHistorySettingsAction(
+            ClipboardHistorySettingsAction::SetEnabled(enabled),
+        ))
+    }
+
+    /// Changes the bounded number of Clipboard History entries to retain.
+    pub fn set_clipboard_history_maximum_entries(
+        &self,
+        maximum_entries: u16,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        self.send(DesktopInteraction::ClipboardHistorySettingsAction(
+            ClipboardHistorySettingsAction::SetMaximumEntries(maximum_entries),
+        ))
+    }
+
+    /// Changes Clipboard History retention to one supported session period.
+    pub fn set_clipboard_history_retention_seconds(
+        &self,
+        seconds: u64,
+    ) -> Result<(), SendError<DesktopInteraction>> {
+        self.send(DesktopInteraction::ClipboardHistorySettingsAction(
+            ClipboardHistorySettingsAction::SetRetentionSeconds(seconds),
+        ))
+    }
+
     /// Sends one completed desktop interaction.
     pub fn send(
         &self,
