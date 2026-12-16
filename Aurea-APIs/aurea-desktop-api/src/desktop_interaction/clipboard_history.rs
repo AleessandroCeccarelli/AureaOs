@@ -46,6 +46,12 @@ impl ClipboardHistoryPresentationEntry {
 pub struct ClipboardHistoryPresentation {
     pub revision: u64,
     pub entries: Vec<ClipboardHistoryPresentationEntry>,
+    /// Whether session-only history capture is currently enabled.
+    pub history_enabled: bool,
+    /// Maximum number of entries retained by the active Shell policy.
+    pub maximum_entries: u16,
+    /// Retention period in seconds for the active Shell policy.
+    pub retention_seconds: u64,
 }
 
 /// Shared Shell-to-compositor projection for Clipboard History.
@@ -53,6 +59,7 @@ pub struct ClipboardHistoryPresentation {
 pub struct ClipboardHistoryController {
     entries: Arc<RwLock<Vec<ClipboardHistoryPresentationEntry>>>,
     revision: Arc<AtomicU64>,
+    settings: Arc<RwLock<(bool, u16, u64)>>,
 }
 
 impl ClipboardHistoryController {
@@ -72,11 +79,28 @@ impl ClipboardHistoryController {
         true
     }
 
+    /// Publishes the active, non-persistent history preferences to the compositor.
+    pub fn set_settings(&self, enabled: bool, maximum_entries: u16, retention_seconds: u64) -> bool {
+        let settings = (enabled, maximum_entries.clamp(1, 500), retention_seconds);
+        let mut current = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *current == settings {
+            return false;
+        }
+        *current = settings;
+        self.revision.fetch_add(1, Ordering::AcqRel);
+        true
+    }
+
     /// Returns an owned, bounded snapshot suitable for a render pass.
     pub fn snapshot(&self) -> ClipboardHistoryPresentation {
+        let (history_enabled, maximum_entries, retention_seconds) =
+            *self.settings.read().unwrap_or_else(std::sync::PoisonError::into_inner);
         ClipboardHistoryPresentation {
             revision: self.revision.load(Ordering::Acquire),
             entries: self.entries.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone(),
+            history_enabled,
+            maximum_entries,
+            retention_seconds,
         }
     }
 }
