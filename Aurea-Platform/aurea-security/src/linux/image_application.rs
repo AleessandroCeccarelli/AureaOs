@@ -15,7 +15,9 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use aurea_desktop_api::application::{ApplicationId, InstalledApplicationIdentity};
+use aurea_desktop_api::application::{
+    ApplicationCapability, ApplicationId, InstalledApplicationIdentity,
+};
 use sha2::{Digest, Sha256};
 
 use super::{LinuxProcessApplicationEvidence, TrustedInstalledApplicationCatalog, VerifiedSystemdUnit};
@@ -212,7 +214,7 @@ impl TrustedInstalledApplicationCatalog for ImageInstalledApplicationCatalog {
             if Self::matches_executable(record, evidence)? {
                 matches.push(InstalledApplicationIdentity {
                     application_id: record.application_id.clone(),
-                    declared_capabilities: Vec::new(),
+                    declared_capabilities: record.capabilities.clone(),
                 });
                 if matches.len() > 1 {
                     return Ok(matches);
