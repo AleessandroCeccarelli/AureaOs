@@ -11,6 +11,7 @@ mod audit;
 mod dbus_permission_gate;
 mod flatpak_deployment;
 mod flatpak_policy;
+mod flatpak_source;
 mod flatpak_filesystem;
 mod flatpak_installation;
 mod flatpak_ostree;
@@ -54,6 +55,7 @@ pub use flatpak_deployment::{
 };
 
 pub use flatpak_policy::load_system_flatpak_origin_policy;
+pub use flatpak_source::SystemFlatpakDeploymentSource;
 
 pub use flatpak_installation::{
     SystemFlatpakBranchDirectory, SystemFlatpakInstallation, open_system_flatpak_installation,
@@ -99,6 +101,6 @@ pub use systemd_scope::{
 };
 
 pub use flatpak_ostree::{
-    VerifiedSystemFlatpakDeployment, resolve_active_system_flatpak_deployment,
+    VerifiedSystemFlatpakDeployment, active_system_flatpak_commit, resolve_active_system_flatpak_deployment,
     verify_system_flatpak_commit,
 };
