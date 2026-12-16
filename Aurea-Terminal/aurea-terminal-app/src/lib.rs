@@ -138,7 +138,7 @@ impl TerminalPasteRequest {
                     worker_cancellation,
                 )
                 .map(|text| TerminalPastePayload {
-                    target: self.target,
+                    target,
                     text,
                 });
                 let _ = sender.send(result);
