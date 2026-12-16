@@ -8,6 +8,8 @@
 //! viewport state and the shared Clipboard bridge. A Wayland presentation
 //! adapter can consume its snapshots and effects without owning PTYs.
 
+mod active_session;
+
 use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
 use std::thread;

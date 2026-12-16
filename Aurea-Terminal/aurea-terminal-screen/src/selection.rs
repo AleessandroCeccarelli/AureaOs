@@ -171,7 +171,7 @@ impl TerminalSelection {
 }
 
 /// Resolve a cell in oldest-first combined history coordinates.
-fn history_cell(
+pub(crate) fn history_cell(
     screen: &TerminalScreen,
     history_rows: usize,
     row: usize,

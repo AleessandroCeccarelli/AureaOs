@@ -389,6 +389,9 @@ version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
  "aurea-human-interfaces",
+ "aurea-terminal-app",
+ "aurea-terminal-core",
+ "aurea-terminal-runtime",
  "aurea-terminal-screen",
  "harfrust",
  "skrifa",

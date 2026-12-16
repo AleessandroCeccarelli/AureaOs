@@ -81,3 +81,6 @@ pub use frame_pipeline::{FramePipelineError, TerminalFramePipeline, terminal_can
 
 /// Private font adapter: HarfRust shaping, Skrifa metrics and Swash rasterization.
 pub mod font_backend;
+
+/// Pure translation of keys, pointer positions, clicks and wheel input.
+pub mod input;
