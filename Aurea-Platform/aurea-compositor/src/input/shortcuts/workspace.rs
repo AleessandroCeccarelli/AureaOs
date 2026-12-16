@@ -64,18 +64,6 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         };
     }
 
-    // Super+Ctrl+Alt adjusts the active workspace layout without changing
-    // the current desktop or stealing ordinary application shortcuts.
-    if modifiers.logo && modifiers.ctrl && modifiers.alt && !modifiers.shift {
-        return match keysym {
-            keysyms::KEY_Left => Some(ShortcutAction::DecreaseTilingMasterRatio),
-            keysyms::KEY_Right => Some(ShortcutAction::IncreaseTilingMasterRatio),
-            keysyms::KEY_Up => Some(ShortcutAction::ToggleTilingSplitAxis),
-            keysyms::KEY_Down => Some(ShortcutAction::ResetTilingMasterRatio),
-            _ => None,
-        };
-    }
-
     if !modifiers.logo || !modifiers.ctrl || modifiers.alt || modifiers.shift {
         return None;
     }
@@ -83,8 +71,6 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
     match keysym {
         keysyms::KEY_Left => Some(ShortcutAction::PreviousWorkspace),
         keysyms::KEY_Right => Some(ShortcutAction::NextWorkspace),
-        keysyms::KEY_Up => Some(ShortcutAction::ShowOverview),
-        keysyms::KEY_Down => Some(ShortcutAction::ShowAppExpose),
         _ => None,
     }
 }
