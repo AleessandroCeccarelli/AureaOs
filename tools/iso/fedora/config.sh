@@ -16,7 +16,7 @@ trap report_config_error ERR
 # shellcheck disable=SC1091
 [[ ! -f /.kconfig ]] || . /.kconfig
 
-SOURCE=/usr/src/aureaos
+SOURCE=/var/lib/aureaos-build-source
 SYSTEMD_SOURCE="$SOURCE/tools/iso/systemd/aurea-desktop.service"
 PAM_SOURCE="$SOURCE/tools/iso/pam/aurea-desktop"
 SESSION_SOURCE="$SOURCE/tools/iso/scripts/aurea-live-session"
@@ -762,3 +762,6 @@ Git metadata (.git directory) is intentionally not included; build provenance is
 The source tree includes implementation, APIs, applications, tests, documentation, packaging, and design assets.
 AUREAOS_SOURCE_SNAPSHOT
 rm -rf "$SOURCE/target" "$CARGO_HOME" /tmp/rustup-init /root/.cargo /root/.rustup
+# The byte-for-byte user-facing source archive lives separately at /usr/src/aureaos.
+# Remove the disposable build copy so no compiler tree or build cache enters the ISO.
+rm -rf -- "$SOURCE"
