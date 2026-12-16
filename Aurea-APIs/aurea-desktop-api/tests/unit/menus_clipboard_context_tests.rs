@@ -122,3 +122,24 @@ fn delete_selection_has_stable_wire_identity_and_localized_label() {
     assert_eq!(menu_command_wire_id(MenuCommand::DeleteSelection), "delete_selection");
     assert_eq!(menu_command_from_wire_id("delete_selection"), Some(MenuCommand::DeleteSelection));
 }
+
+#[test]
+fn keyboard_shortcut_adapter_resolves_the_canonical_edit_commands() {
+    for (shortcut, expected) in [
+        ("Ctrl+Z", MenuCommand::Undo),
+        ("Ctrl+Y", MenuCommand::Redo),
+        ("Ctrl+X", MenuCommand::Cut),
+        ("Ctrl+C", MenuCommand::Copy),
+        ("Ctrl+V", MenuCommand::Paste),
+        ("Ctrl+A", MenuCommand::SelectAll),
+    ] {
+        assert_eq!(MenuCommand::from_shortcut(shortcut), Some(expected));
+    }
+}
+
+#[test]
+fn keyboard_shortcut_adapter_rejects_unknown_or_noncanonical_labels() {
+    assert_eq!(MenuCommand::from_shortcut("Ctrl+Shift+V"), None);
+    assert_eq!(MenuCommand::from_shortcut("ctrl+v"), None);
+    assert_eq!(MenuCommand::from_shortcut(""), None);
+}
