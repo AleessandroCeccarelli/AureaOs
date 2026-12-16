@@ -27,7 +27,7 @@ that every Windows feature or application shortcut is implemented.
 | Super (tap/release) | Toggle Launcher | Start menu |
 | Super + Tab | Desktop/window Overview | Task View |
 | Super + Ctrl + Left / Right | Previous / next virtual workspace | Switch virtual desktop |
-| Super + Ctrl + Shift + Left / Right | Move active window to previous / next workspace | AureaOS extension; Windows offers moving windows through Task View |
+| Super + Ctrl + Shift + Left / Right | Move active window to previous / next virtual desktop | Windows 11 convention |
 | Super + Z | Open Snap Layouts, when Snap is enabled | Snap layouts |
 | Super + Ctrl + Up | Overview | AureaOS extension |
 | Super + Ctrl + Down | App Exposé | AureaOS extension |
@@ -37,7 +37,7 @@ that every Windows feature or application shortcut is implemented.
 | Super + . | Toggle the system Emoji Picker | AureaOS extension; source-level picker and trusted text-insertion path present, full accessibility polish remains open |
 | Escape | Dismiss active compositor panel | Common dialog dismissal |
 
-## Compatibility targets not yet implemented
+## Shared application shortcuts\n\nEvery native AureaOS application uses the same Windows-compatible command map.\nThe owning application enables a command only when it supports that operation.\n\n| Shortcut | Standard action |\n|---|---|\n| Ctrl + N | New document or window, according to the application |\n| Ctrl + O | Open |\n| Ctrl + S | Save |\n| Ctrl + P | Print |\n| Ctrl + W | Close current document or tab |\n| Ctrl + Z / Ctrl + Y | Undo / Redo |\n| Ctrl + X / C / V | Cut / Copy / Paste |\n| Ctrl + A | Select all |\n| Ctrl + F | Find |\n\nTerminal-specific combinations follow the Windows Terminal convention where\nneeded to preserve shell input (for example Ctrl + Shift + C/V for copy/paste);\nthey are scoped to the Terminal and never redefine shared application commands.\n\n## Compatibility targets not yet implemented
 
 These Windows shortcuts are useful targets, but must not be advertised as
 working until the corresponding AureaOS action and end-to-end behavior exist:
