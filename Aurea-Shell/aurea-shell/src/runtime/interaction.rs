@@ -93,6 +93,31 @@ impl ShellRuntime {
                     eprintln!("AureaOS: Bluetooth Settings action failed: {error}");
                 }
             }
+            DesktopInteraction::ClipboardHistorySettingsAction(action) => {
+                use aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction as Action;
+                let result = match action {
+                    Action::SetEnabled(enabled) => {
+                        self.set_clipboard_history_enabled(enabled)
+                    }
+                    Action::SetMaximumEntries(maximum_entries) => {
+                        self.set_clipboard_history_maximum_entries(maximum_entries)
+                    }
+                    Action::SetRetentionSeconds(seconds) => {
+                        let retention = match seconds {
+                            86_400 => Some(crate::desktop::ClipboardHistoryRetention::OneDay),
+                            604_800 => Some(crate::desktop::ClipboardHistoryRetention::SevenDays),
+                            2_592_000 => Some(crate::desktop::ClipboardHistoryRetention::ThirtyDays),
+                            _ => None,
+                        };
+                        retention
+                            .ok_or(aurea_desktop_api::clipboard::ClipboardError::InvalidOffer)
+                            .and_then(|retention| self.set_clipboard_history_retention(retention))
+                    }
+                };
+                if let Err(error) = result {
+                    eprintln!("AureaOS: Clipboard Settings action failed: {error:?}");
+                }
+            }
             DesktopInteraction::SetLocale { ref language_tag } => {
                 let result = self.apply_locale_tag(language_tag);
                 if let Err(error) = &result {
