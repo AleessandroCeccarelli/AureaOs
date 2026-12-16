@@ -286,7 +286,7 @@ fn snapshot_validation_rejects_incorrect_rgba_byte_count() {
 fn application_menu_rows_resolve_their_fluent_glyph_from_semantic_presentation() {
     use aurea_desktop_api::menus::{ApplicationMenuBar, MenuCategory, MenuContext, MenuCommand};
     use aurea_human_interfaces::{
-        ApplicationDropdownLayout, ApplicationMenuPresentation, MenuItemVisualState,
+        ApplicationDropdownLayout, ApplicationDropdownLayoutConfig, ApplicationMenuPresentation, MenuItemVisualState,
         MenuMetrics, localization::Locale,
     };
 
@@ -300,7 +300,7 @@ fn application_menu_rows_resolve_their_fluent_glyph_from_semantic_presentation()
     );
     let widths = vec![80; edit.groups.iter().map(|group| group.items.len()).sum()];
     let layout = ApplicationDropdownLayout::new(
-        &edit, 0, 0, 420, MenuMetrics::default(), &widths, Some(64), 8,
+        &edit, ApplicationDropdownLayoutConfig { origin: aurea_human_interfaces::Point::new(0, 0), width: 420, metrics: MenuMetrics::default(), measured_label_widths: &widths, shortcut_column_width: Some(64), group_gap: 8 },
     ).expect("dropdown layout");
     let undo = layout.rows.iter().find(|row| row.item.command == MenuCommand::Undo)
         .expect("Undo row");
