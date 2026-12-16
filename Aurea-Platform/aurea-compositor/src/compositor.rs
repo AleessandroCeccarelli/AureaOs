@@ -363,7 +363,8 @@ impl AureaCompositor {
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
             .revision();
-        let clipboard_history_revision = desktop_interactions.clipboard_history().revision;\n        let application_menus = desktop_interactions.application_menu_controller();
+        let clipboard_history_revision = desktop_interactions.clipboard_history().revision;
+        let application_menus = desktop_interactions.application_menu_controller();
         let clipboard_selection_events = clipboard_provider
             .as_ref()
             .map(|provider| provider.subscribe_selection_events());
@@ -484,7 +485,9 @@ impl AureaCompositor {
             #[cfg(feature = "drm")]
             pointer_gesture_owner: pointer_gestures::PointerGestureOwner::default(),
             desktop_selection: desktop_interactions.selection_controller(),
-            desktop_interactions,\n            application_menus,\n            permission_consent_revision,
+            desktop_interactions,
+            application_menus,
+            permission_consent_revision,
             clipboard_history_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
             desktop_panel_consumed_buttons: HashSet::new(),
