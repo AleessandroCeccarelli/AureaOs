@@ -80,6 +80,26 @@ impl TextEditor {
         self.clipboard.request_paste()
     }
 
+    /// Starts a complete paste operation without blocking the UI thread.
+    ///
+    /// The returned receiver can be polled by the application's event loop.
+    /// The worker collects the bounded stream and sends one complete UTF-8
+    /// result; the application then calls apply_paste_result on its UI thread.
+    pub fn request_paste_async(
+        &self,
+    ) -> Result<std::sync::mpsc::Receiver<Result<String, ClipboardError>>, TextClipboardError> {
+        let stream = self.request_paste()?;
+        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .name("aurea-clipboard-paste".to_owned())
+            .spawn(move || {
+                let result = aurea_desktop_api::clipboard::collect_text_paste(stream);
+                let _ = sender.send(result);
+            })
+            .map_err(|_| ClipboardError::TransportFailure)?;
+        Ok(receiver)
+    }
+
     /// Applies completed paste data to the current selection or cursor.
     pub fn apply_paste(&mut self, text: &str) {
         TextClipboardActions::apply_paste(&mut self.buffer, text);
