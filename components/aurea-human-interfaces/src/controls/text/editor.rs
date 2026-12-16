@@ -26,10 +26,13 @@ pub enum TextPastePollResult {
     Pending,
     Applied,
     StaleTarget,
+    /// The operation has already produced a terminal result and was consumed.
+    Completed,
 }
 
-/// One asynchronous Clipboard paste tied to the editor state that requested it.\npub struct PendingTextPaste {
-    receiver: std::sync::mpsc::Receiver<Result<String, ClipboardError>>,
+/// One asynchronous Clipboard paste tied to the editor state that requested it.
+pub struct PendingTextPaste {
+    receiver: Option<std::sync::mpsc::Receiver<Result<String, ClipboardError>>>,
     original_buffer: TextBuffer,
 }
 
@@ -109,7 +112,7 @@ impl TextEditor {
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
         Ok(PendingTextPaste {
-            receiver,
+            receiver: Some(receiver),
             original_buffer: self.buffer.clone(),
         })
     }
@@ -120,19 +123,29 @@ impl TextEditor {
     /// original editor state became stale and the result was discarded.
     pub fn poll_paste(
         &mut self,
-        pending: &PendingTextPaste,
+        pending: &mut PendingTextPaste,
     ) -> Result<TextPastePollResult, ClipboardError> {
-        match pending.receiver.try_recv() {
+        let result = match pending.receiver.as_ref() {
+            Some(receiver) => receiver.try_recv(),
+            None => return Ok(TextPastePollResult::Completed),
+        };
+
+        match result {
+            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(TextPastePollResult::Pending),
             Ok(Ok(text)) => {
+                pending.receiver.take();
                 if self.buffer != pending.original_buffer {
                     return Ok(TextPastePollResult::StaleTarget);
                 }
                 TextClipboardActions::apply_paste(&mut self.buffer, &text);
                 Ok(TextPastePollResult::Applied)
             }
-            Ok(Err(error)) => Err(error),
-            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(TextPastePollResult::Pending),
+            Ok(Err(error)) => {
+                pending.receiver.take();
+                Err(error)
+            }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                pending.receiver.take();
                 Err(ClipboardError::TransferClosed)
             }
         }
