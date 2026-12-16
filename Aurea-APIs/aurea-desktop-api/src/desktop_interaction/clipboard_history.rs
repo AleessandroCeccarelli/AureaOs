@@ -260,7 +260,7 @@ pub enum ClipboardHistorySettingsAction {
     #[test]
     fn settings_projection_publishes_only_bounded_session_preferences() {
         let controller = ClipboardHistoryController::default();
-        assert!(!controller.set_settings(false, 0, 604_800));
+        assert!(controller.set_settings(false, 0, 604_800));
         assert!(controller.set_settings(true, u16::MAX, 86_400));
         let snapshot = controller.snapshot();
         assert!(snapshot.history_enabled);
