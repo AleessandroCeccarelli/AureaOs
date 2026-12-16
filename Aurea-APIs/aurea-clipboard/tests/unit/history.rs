@@ -477,7 +477,7 @@ fn restoring_jpeg_and_webp_history_preserves_mime_and_payload() {
 fn file_list_history_preserves_uri_list_and_file_manager_operation_payloads() {
     for (mime_name, payload) in [
         ("text/uri-list", b"file:///home/user/Pictures/photo.jpg\r\n".as_slice()),
-        ("x-special/gnome-copied-files", b"copy\nfile:///home/user/Documents/report.pdf\\n".as_slice()),
+        ("x-special/gnome-copied-files", b"copy\nfile:///home/user/Documents/report.pdf\n".as_slice()),
     ] {
         let service = ClipboardService::new();
         service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
