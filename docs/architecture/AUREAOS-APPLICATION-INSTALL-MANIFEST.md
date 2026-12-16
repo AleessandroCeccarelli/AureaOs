@@ -331,3 +331,57 @@ No implementation may treat `SHA256HEADER` presence on an RPM archive as
 proof that the same value is available on an installed database header.
 No raw librpm pointer, header handle, or unverified archive is an acceptable
 substitute for this identity contract.
+
+## 19. Preferred rpmdb identity candidate: verified installed package-file digest
+
+A more practical identity source is available in modern RPM: the
+`PACKAGEDIGESTS` and `PACKAGEDIGESTALGOS` header tags. RPM documents these as
+digests calculated over the entire package file during installation and stored
+in the installed package's rpmdb header. This is distinct from
+`SHA256HEADER`: it identifies the exact RPM archive bytes, not just its
+immutable main-header region.
+
+This can avoid exporting or serializing a private librpm header pointer, but it
+is usable only when the target RPM build actually records the tags. RPM
+documentation states that no package digest is calculated or stored when
+installation uses `--noverify`. Therefore the AureaOS installer must not use
+that option, must configure a supported strong digest algorithm, and must
+reject transactions where the installed header lacks a matching digest and
+algorithm entry.
+
+The implementation candidate is:
+
+1. During the privileged install transaction, capture the SHA-256 digest of
+   the exact RPM archive whose signature and signer fingerprint were
+   successfully verified. Bind it to the completed transaction and package
+   identity.
+2. Ensure RPM stores the corresponding whole-package digest in the installed
+   rpmdb header. Verify the tag's presence, array shape, algorithm ID and value
+   against the transaction evidence; never infer that it exists merely because
+   the RPM release supports the tag.
+3. At runtime, read `PACKAGEDIGESTS` and `PACKAGEDIGESTALGOS` from the exact
+   installed package header. Require one unambiguous SHA-256 entry and compare
+   it with the installer ledger record. Missing tags, mismatched array lengths,
+   unsupported algorithms, malformed hex, or multiple conflicting entries
+   fail closed.
+4. Rename/version the ledger identity field to make its semantics explicit,
+   for example `package_file_digest_sha256` under a new ledger schema version.
+   Do not silently reinterpret existing `header_digest_sha256` records.
+5. Keep the signer fingerprint, origin, completed transaction ID and
+   application manifest digest bound to that exact package-file digest.
+6. Retain the independent descriptor-derived executable device/inode check
+   and installed file-content digest verification. A package archive digest
+   does not replace either check.
+
+The Rust `librpm.rs` 0.6.0 source conditionally exposes
+`Tag::PACKAGEDIGESTS` and `Tag::PACKAGEDIGESTALGOS` when the corresponding
+RPM headers define those tags, and its tag-data API supports string-array and
+integer-array access. This is a promising route, not yet a Fedora 45
+compatibility claim: the build must confirm those cfgs and tags against Fedora
+45's RPM 6.1 headers, then integration tests must install a test RPM through
+the intended transaction path and read back the exact values from rpmdb.
+
+Until that Fedora 45 experiment and transaction-binding implementation pass,
+the production catalog remains fail-closed. The existing schema-1
+`header_digest_sha256` field keeps its original meaning and must not be filled
+with a package-file digest.
