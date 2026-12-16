@@ -7,7 +7,13 @@ use crate::clipboard::ClipboardContentClassification;
 fn shared_text_mime_contract_includes_wayland_legacy_atom() {
     assert_eq!(
         CLIPBOARD_TEXT_MIME_TYPES,
-        ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+        [
+            "text/plain;charset=utf-8",
+            "text/plain;charset=UTF-8",
+            "text/plain",
+            "UTF8_STRING",
+            "TEXT",
+        ]
     );
 }
 
