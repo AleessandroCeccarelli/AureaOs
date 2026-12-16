@@ -239,14 +239,21 @@ impl DataOfferHandler for TerminalWindow {
 // data source below is the interoperability fallback for standalone launches.
 impl DataSourceHandler for TerminalWindow {
     fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
-    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: String, mut fd: WritePipe) {
-        let payload = self.clipboard.as_ref().and_then(|clipboard| clipboard.source_payloads.get(source).cloned()).unwrap_or_default();
-        let _ = thread::Builder::new()
+    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource, _: String, mut fd: WritePipe) {
+        let payload = self.clipboard.as_ref()
+            .and_then(|clipboard| clipboard.source_payloads.get(source).cloned())
+            .unwrap_or_default();
+        if let Err(error) = thread::Builder::new()
             .name("aurea-terminal-wayland-clipboard-source".into())
             .spawn(move || {
                 let _ = fd.write_all(payload.as_slice());
                 let _ = fd.flush();
-            });
+            })
+        {
+            // The protocol callback cannot retry this transfer; dropping the
+            // pipe closes the receiver side cleanly instead of blocking dispatch.
+            self.view.set_external_clipboard_error(format!("copy: cannot start Wayland transfer: {error}"));
+        }
     }
     fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
         if let Some(clipboard) = self.clipboard.as_mut() {
