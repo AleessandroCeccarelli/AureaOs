@@ -17,10 +17,6 @@ mod installed_application;
 mod logind_session;
 mod process_identity;
 mod rpm_provenance;
-// The descriptor-authenticated ledger reader is intentionally staged until
-// the trusted RPM catalog backend is connected. Keep its independently tested
-// implementation without exporting an unusable partial public API.
-#[allow(dead_code)]
 mod rpm_provenance_ledger;
 mod session_bus_caller;
 mod session_bus_credentials;
@@ -65,6 +61,12 @@ pub use flatpak_filesystem::{
 };
 
 pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
+
+pub use rpm_provenance_ledger::{
+    RpmProvenanceLedger, RpmProvenanceLedgerError, load_system_rpm_provenance_ledger,
+    open_system_rpm_provenance_directory, parse_rpm_provenance_ledger,
+    read_rpm_provenance_ledger,
+};
 
 pub use rpm_provenance::{
     RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
