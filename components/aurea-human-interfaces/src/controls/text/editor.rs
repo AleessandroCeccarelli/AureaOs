@@ -85,6 +85,18 @@ impl TextEditor {
         TextClipboardActions::apply_paste(&mut self.buffer, text);
     }
 
+    /// Applies a worker-collected paste result on the UI thread.
+    ///
+    /// Failed, cancelled or invalid UTF-8 transfers leave the editor unchanged.
+    pub fn apply_paste_result(
+        &mut self,
+        result: Result<String, ClipboardError>,
+    ) -> Result<(), ClipboardError> {
+        let text = result?;
+        TextClipboardActions::apply_paste(&mut self.buffer, &text);
+        Ok(())
+    }
+
     /// Copies selected text without changing the selection.
     pub fn copy(&self) -> Result<bool, TextClipboardError> {
         self.clipboard.copy(&self.buffer)
