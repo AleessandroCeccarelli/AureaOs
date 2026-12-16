@@ -329,7 +329,13 @@ pub fn verify_system_flatpak_commit(
 /// hexadecimal basename; serial suffixes and nested paths are rejected.
 pub fn active_system_flatpak_commit(branch_directory: &OwnedFd) -> io::Result<String> {
     verify_root_directory(branch_directory)?;
-    let active_target = readlinkat(branch_directory, "active").map_err(io::Error::other)?;
+    let active_target = readlinkat(branch_directory, "active").map_err(|error| {
+        if error == nix::errno::Errno::ENOENT {
+            io::Error::new(io::ErrorKind::NotFound, "Flatpak branch has no active deployment")
+        } else {
+            io::Error::other(error)
+        }
+    })?;
     let target = active_target
         .to_str()
         .ok_or_else(|| denied("Flatpak active target is not UTF-8"))?;
