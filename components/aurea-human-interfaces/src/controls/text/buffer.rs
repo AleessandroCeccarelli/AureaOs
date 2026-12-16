@@ -190,6 +190,7 @@ impl TextBuffer {
 
     pub fn delete_forward(&mut self) -> bool {
         if let Some(selection) = self.selection() {
+            self.record_undo();
             self.text
                 .replace_range(selection.start()..selection.end(), "");
             self.cursor = selection.start();
