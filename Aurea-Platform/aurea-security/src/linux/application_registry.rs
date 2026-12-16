@@ -176,6 +176,9 @@ impl ApplicationRegistryStore {
     /// Atomically inserts a record after an internal trusted installer has
     /// completed package verification. This method is not exposed outside
     /// this crate; never widen its visibility to an application-facing API.
+    // Reserved for the trusted installer transaction adapter; keep private
+    // until that adapter is connected rather than widening the write surface.
+    #[allow(dead_code)]
     pub(crate) fn register_verified(
         &self,
         record: ApplicationRegistryRecord,
@@ -205,6 +208,9 @@ impl ApplicationRegistryStore {
 
     /// Replaces an existing record as part of a verified package upgrade.
     /// The caller must serialize this operation with the package transaction.
+    // Reserved for the trusted installer transaction adapter; keep private
+    // until that adapter is connected rather than widening the write surface.
+    #[allow(dead_code)]
     pub(crate) fn replace_verified(
         &self,
         record: ApplicationRegistryRecord,
@@ -230,6 +236,9 @@ impl ApplicationRegistryStore {
 
     /// Removes an application only after the trusted installer confirms that
     /// its uninstall transaction has completed successfully.
+    // Reserved for the trusted installer transaction adapter; keep private
+    // until that adapter is connected rather than widening the write surface.
+    #[allow(dead_code)]
     pub(crate) fn remove_verified(
         &self,
         application_id: &ApplicationId,
