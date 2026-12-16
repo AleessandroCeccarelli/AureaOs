@@ -188,8 +188,7 @@ impl TextEditor {
         if command == MenuCommand::Paste {
             return self
                 .request_paste_async()
-                .map(TextEditorCommandResult::PendingPaste)
-                .map_err(TextClipboardError::from);
+                .map(TextEditorCommandResult::PendingPaste);
         }
 
         self.execute(command)
