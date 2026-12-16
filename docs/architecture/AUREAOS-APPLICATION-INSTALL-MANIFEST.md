@@ -229,17 +229,53 @@ The runtime attribution algorithm has two separate evidence sources:
 The libdnf5 package API documents installed package file-list access and an installed header checksum. Its RPM signature-check API checks an RPM package file; that operation must not be represented as an independent cryptographic verification of a header already stored in rpmdb. The trusted installer transaction must capture signature verification and bind it to the installed header checksum in the provenance ledger. Runtime lookup then requires that exact ledger record. Fedora 45 support and the concrete native adapter still require build and integration validation.
 
 
-## 17. Native libdnf5 catalog adapter contract
+## 17. Native RPM catalog adapter contract
 
-The Fedora RPM catalog adapter is based on the native C++ libdnf5 API (`libdnf5-devel`), not a shell invocation and not a Python binding. The read-only query path is:
+The selected implementation is the Rust `librpm` wrapper
+(`rpm-software-management/librpm.rs`) over Fedora's public RPM C library.
+A libdnf5 C++ bridge is not required for the currently identified catalog
+operations and is not part of the selected architecture. The isolated native
+boundary and the conditions for any future C++ exception are documented in
+`Aurea-Platform/aurea-security/native/rpm/README.md`.
 
-1. Construct `libdnf5::Base`, call `load_config()` and `setup()` once.
-2. Obtain the repository sack, create repositories from system configuration and load only the system repository. The catalog must not refresh remote metadata or execute a package transaction during identity resolution.
-3. Construct `libdnf5::rpm::PackageQuery`, call `filter_installed()`, then `filter_file()` for the exact manifest-relative executable path. The result must be bounded and must contain exactly one owning installed package.
-4. From that installed `Package`, collect `get_name()`, `get_epoch()`, `get_version()`, `get_release()`, `get_arch()`, `get_files()` and `get_hdr_checksum()`. Reject missing file lists, empty/unsupported header checksums, malformed NEVRA, duplicate package owners and results exceeding the catalog's fixed limits. The header checksum type and bytes must be preserved; only SHA-256 may be mapped to the current ledger field.
-5. Resolve the declared executable path in the target process root/mount namespace using descriptor-relative no-follow traversal. Obtain `RpmFileIdentity` from the opened descriptor's `fstat`, compare it to the process-pinned `/proc/PID/exe` identity, and verify the file content digest against RPM file metadata when a trustworthy digest is available. If metadata is absent or ambiguous, deny RPM application attribution.
-6. Match the exact installed header checksum and NEVRA to one completed installer ledger record. The ledger's signer fingerprint and origin must have been captured by the privileged installer only after libdnf5/RPM reported successful signature verification for the exact transaction package. The runtime catalog must not infer the signer from vendor, repository label, package name or key presence.
+The intended read-only query path is:
 
-Relevant libdnf5 API references: `libdnf5::Base::load_config`, `Base::setup`, `RepoSack::load_repos`, `rpm::PackageQuery::filter_installed`, `PackageQuery::filter_file`, `rpm::Package::get_files`, `Package::get_hdr_checksum`, and `rpm::RpmSignature::check_package_signature`. `RpmSignature::check_package_signature` verifies an RPM package object/file; the runtime must not claim it independently re-verifies the installed rpmdb header. The installer transaction is the trust boundary for signature verification and ledger creation.
+1. Initialize the RPM library once within the adapter and open the system
+   RPM database in read-only mode using the supported librpm API.
+2. Query installed package headers using exact file-list ownership lookup.
+   Bound result counts and require exactly one package owner for the exact
+   manifest-declared executable path.
+3. Collect the installed package's name, epoch, version, release,
+   architecture, header checksum and declared file metadata. Preserve the
+   checksum algorithm and bytes; only SHA-256 may be mapped to the current
+   ledger field. Reject unsupported checksum algorithms rather than silently
+   relabeling their digest.
+4. Resolve the executable in the target process root/mount namespace using
+   descriptor-relative no-follow traversal. Obtain `RpmFileIdentity` from
+   the opened descriptor's `fstat`, compare it to the process-pinned
+   `/proc/PID/exe` identity, and verify the file content digest against RPM
+   file metadata. Missing or ambiguous evidence denies attribution.
+5. Match the exact installed header identity and NEVRA to one completed
+   installer ledger record. The signer fingerprint and origin must have been
+   captured by the privileged installer only after successful signature
+   verification for the exact transaction package. Runtime lookup must not
+   infer signer identity from vendor, repository label, package name or key
+   presence.
 
-The native bridge must be compiled and tested against Fedora 45's exact libdnf5 headers and runtime ABI before enabling the adapter. Until that build, signature/transaction hook and namespace-safe file resolver are integrated, the production RPM resolver remains fail-closed. No successful native catalog integration is claimed by this contract alone.
+The RPM library is a C API; the AureaOS integration and its wrapper remain
+Rust. No C++ source or libdnf5 dependency is introduced by this design.
+
+The upstream binding currently documents Fedora 44 with RPM 6.0 as tested,
+while Fedora 45 ships RPM 6.1. Fedora 45 compatibility is therefore an
+explicit build and integration gate, not an assumed fact. The adapter must
+be compiled and exercised against Fedora 45's exact headers, shared library
+and live RPM database before it can be enabled.
+
+The RPM signature API for an RPM package file must not be represented as an
+independent cryptographic verification of an already-installed rpmdb header.
+The installer transaction remains the trust boundary for signature
+verification and ledger creation. Until the Fedora 45 build, read-only
+database query, exact file attribution, transaction hook and namespace-safe
+file resolver are integrated and validated, the production RPM resolver
+remains fail-closed. No successful native catalog integration is claimed by
+this contract alone.
