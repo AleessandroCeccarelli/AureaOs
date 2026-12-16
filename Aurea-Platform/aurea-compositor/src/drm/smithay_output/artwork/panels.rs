@@ -157,7 +157,11 @@ impl SmithayDrmOutput {
         } else {
             0
         };
-        let clipboard_history_revision = if panel == DesktopPanelKind::ClipboardHistory {
+        let clipboard_history_revision = if panel == DesktopPanelKind::ClipboardHistory
+            || (panel == DesktopPanelKind::SystemSettings
+                && scene.settings_section()
+                    == aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity)
+        {
             scene.clipboard_history().revision.rotate_left(13)
         } else {
             0
