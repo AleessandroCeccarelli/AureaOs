@@ -24,7 +24,10 @@ use nix::{
 
 use super::{
     application_manifest::validate_json_structure,
-    rpm_provenance::{RpmInstallProvenance, RpmProvenancePolicy},
+    rpm_provenance::{
+        RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
+        VerifiedRpmPackage,
+    },
 };
 
 const MAX_LEDGER_BYTES: usize = 1024 * 1024;
@@ -248,7 +251,79 @@ pub fn parse_rpm_provenance_ledger(
 /// The digest is part of the key: matching only NEVRA would allow a replaced
 /// or rebuilt header with the same visible version tuple to inherit an older
 /// installation attestation.
+/// A candidate emitted by the native RPM database adapter for one installed
+/// package file. The adapter must populate the identity from RPM's installed
+/// file metadata, not from a pathname lookup or a shell command.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RpmInstalledFileOwner {
+    pub package: RpmPackageInstance,
+    pub file: RpmFileIdentity,
+}
+
+/// Result of binding one live executable to its unique installed RPM owner.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RpmExecutableAttributionError {
+    NoOwner,
+    MultipleOwners,
+    InvalidFileIdentity,
+    MissingProvenance,
+    ManifestMismatch,
+}
+
 impl RpmProvenanceLedger {
+    /// Authenticates a process executable only when the native RPM adapter
+    /// reports exactly one package owning the same device/inode object and
+    /// that exact package instance has an approved completed-install record.
+    ///
+    /// The caller must obtain `owners` from a single consistent native RPM
+    /// database snapshot and independently authenticate the manifest bytes
+    /// using the descriptor-safe manifest reader. This function deliberately
+    /// does not infer ownership from a pathname.
+    pub fn verify_executable_owner(
+        &self,
+        owners: &[RpmInstalledFileOwner],
+        executable_device: u64,
+        executable_inode: u64,
+        actual_manifest_sha256: &str,
+        policy: &RpmProvenancePolicy,
+    ) -> Result<VerifiedRpmPackage, RpmExecutableAttributionError> {
+        if executable_inode == 0 {
+            return Err(RpmExecutableAttributionError::InvalidFileIdentity);
+        }
+
+        let mut matches = owners.iter().filter(|owner| {
+            owner.file.is_valid()
+                && owner
+                    .file
+                    .matches_kernel_file(executable_device, executable_inode)
+        });
+
+        let owner = matches.next().ok_or(RpmExecutableAttributionError::NoOwner)?;
+        if matches.next().is_some() {
+            return Err(RpmExecutableAttributionError::MultipleOwners);
+        }
+
+        let package = &owner.package;
+        let provenance = self
+            .find_package(
+                &package.name,
+                package.epoch,
+                &package.version,
+                &package.release,
+                &package.architecture,
+                &package.header_digest_sha256,
+            )
+            .ok_or(RpmExecutableAttributionError::MissingProvenance)?;
+
+        VerifiedRpmPackage::from_verified_backend(
+            provenance,
+            owner.file.clone(),
+            policy,
+            actual_manifest_sha256,
+        )
+        .ok_or(RpmExecutableAttributionError::ManifestMismatch)
+    }
+
     pub fn find_package(
         &self,
         name: &str,
