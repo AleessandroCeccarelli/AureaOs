@@ -89,3 +89,7 @@ impl ApplicationMenuPresentation {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/application_menu_presentation_tests.rs"]
+mod presentation_tests;
