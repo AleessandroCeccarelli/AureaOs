@@ -48,6 +48,25 @@ These are interface glyphs, not application identity marks. Resolve them through
 
 An item may also contain an optional shortcut, submenu indicator and checked/state indicator. Group related commands and avoid unnecessary separators.
 
+### Keyboard shortcut labels
+
+In every application menu bar dropdown (File, Edit, View, Navigate, Window,
+Help and app-specific menus), render the command's assigned keyboard shortcut
+in a dedicated trailing column, right-aligned consistently across all rows.
+For example, the Italian Edit menu displays "Copia" on the left and "Ctrl+C"
+on the right. Use the shortcut from the canonical
+`MenuCommandPresentation.shortcut` metadata; never hard-code a second mapping
+inside an application or renderer.
+
+Show a shortcut only when that command actually has an assigned, supported
+binding. Do not display guessed shortcuts, placeholders or disabled bindings
+as if they worked. Keep the label visible for a disabled command only when the
+shortcut remains a valid binding for that application and context.
+
+Do not repeat shortcut labels in context menus. Context menus remain compact
+and task-focused; the main application menus are the discoverability surface
+for keyboard commands.
+
 ## Surface and appearance
 
 Floating menus use a shared elevated surface with a subtle border, rounded corners and soft shadow. The design takes interaction cues from modern desktop conventions, but AureaOS must retain its own visual identity rather than reproduce another vendor's exact menu geometry, spacing, surfaces or animations. Aurea menus use the Aurea theme tokens, a slightly warmer neutral surface and a restrained Aurea accent for focus/selection; a very fine tricolour detail may appear only on branded surfaces, never as decoration on every row. A restrained translucent material may be used for menus detached from dense content, but menu text and icons remain crisp and high-contrast. Use shared material tokens only where the backdrop and compositor support them; otherwise use an opaque elevated surface. Avoid bright gradients inside menu rows.
