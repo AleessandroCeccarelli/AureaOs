@@ -78,3 +78,23 @@ fn ordinary_application_shortcuts_are_not_intercepted() {
         None
     );
 }
+
+
+#[test]
+fn non_windows_custom_tiling_chords_are_not_reserved_by_the_compositor() {
+    assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, true, true, false)), None);
+    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, true, false, false)), None);
+    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, true, false, false)), None);
+}
+
+#[test]
+fn windows_shortcut_for_moving_window_between_desktops_is_preserved() {
+    assert_eq!(
+        resolve(keysyms::KEY_Left, modifiers(true, true, false, true)),
+        Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Right, modifiers(true, true, false, true)),
+        Some(ShortcutAction::MoveActiveWindowToNextWorkspace)
+    );
+}
