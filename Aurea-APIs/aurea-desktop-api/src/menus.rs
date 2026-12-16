@@ -292,6 +292,9 @@ pub struct MenuContext {
     pub can_print_document: bool,
     pub can_close_document: bool,
     pub can_find: bool,
+    pub can_navigate_back: bool,
+    pub can_navigate_forward: bool,
+    pub can_navigate_up: bool,
     pub can_refresh: bool,
     pub can_zoom: bool,
     pub can_new_window: bool,
@@ -829,6 +832,13 @@ impl ApplicationMenuBar {
                         item(Command::ZoomIn, context.can_zoom),
                         item(Command::ZoomOut, context.can_zoom),
                         item(Command::ResetZoom, context.can_zoom),
+                    ]),
+                ]),
+                ApplicationMenu::new(Category::Navigate, [
+                    MenuGroup::new([
+                        item(Command::Back, context.can_navigate_back),
+                        item(Command::Forward, context.can_navigate_forward),
+                        item(Command::Up, context.can_navigate_up),
                     ]),
                 ]),
                 ApplicationMenu::new(Category::Window, [
