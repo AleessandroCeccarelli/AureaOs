@@ -55,7 +55,7 @@ fn rejects_duplicate_keys_with_equivalent_escapes() {
 fn rejects_nesting_deeper_than_sixteen_containers() {
     let nested = format!(
         r#"{{"schema_version":1,"application":{{"id":"org.aureaos.example","name":"Example","version":"1.0.0","api_version":{{"major":1,"minor":2}},"capabilities":["notifications"]}},"executables":[{{"id":"main","path":"usr/bin/example"}}],"metadata":{}}}"#,
-        format!("{}0{}", "[".repeat(16), "]".repeat(16))
+        format_args!("{}0{}", "[".repeat(16), "]".repeat(16))
     );
     assert_eq!(
         parse_application_install_manifest(nested.as_bytes()),
