@@ -8,7 +8,6 @@
 //! This crate is the application-facing session boundary. It deliberately
 //! knows nothing about Wayland surfaces, widgets, fonts or GPU resources.
 
-mod clipboard;
 mod command_dispatch;
 mod mouse;
 mod preferences;
@@ -18,10 +17,6 @@ mod shortcuts;
 pub use command_dispatch::{
     TerminalCommandDispatchError, TerminalCommandDispatcher, TerminalCommandEffect,
     TerminalFrontendCommand,
-};
-
-pub use clipboard::{
-    MAX_TERMINAL_CLIPBOARD_TEXT_BYTES, TERMINAL_CLIPBOARD_READ_TIMEOUT, TerminalClipboard,
 };
 
 pub use mouse::{TerminalMouseAction, TerminalMouseButton, TerminalMouseEvent, encode_mouse};
