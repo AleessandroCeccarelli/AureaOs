@@ -171,6 +171,10 @@ impl WaylandClipboard {
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
                     self.pending = false;
+                    view.cancel_wayland_paste_request();
+                    view.set_external_clipboard_error(
+                        "clipboard worker stopped before completing the transfer".into(),
+                    );
                     break;
                 }
             }
