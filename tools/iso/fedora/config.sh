@@ -371,6 +371,35 @@ cargo build \
 
 install -D -m 0755 "$SOURCE/target/release/aurea-desktop" /usr/bin/aurea-desktop
 install -D -m 0755 "$SOURCE/target/release/aurea-terminal-wayland" /usr/bin/aurea-terminal
+
+# Bind first-party native executable identities to the exact binaries shipped
+# in this image. Runtime resolution also compares the opened executable inode
+# with /proc/PID/exe, so a matching pathname alone can never authenticate a peer.
+python3 - <<'PY'
+import hashlib
+import json
+from pathlib import Path
+
+applications = []
+for app_id, executable in [
+    ("org.aureaos.Terminal", Path("/usr/bin/aurea-terminal")),
+]:
+    if not executable.is_file():
+        raise SystemExit(f"missing first-party executable: {executable}")
+    applications.append({
+        "application_id": app_id,
+        "executable": str(executable),
+        "sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
+    })
+target = Path("/usr/share/aureaos/installed-applications.json")
+target.parent.mkdir(parents=True, exist_ok=True)
+target.write_text(
+    json.dumps({"schema_version": 1, "applications": applications}, indent=2, sort_keys=True) + "\\n",
+    encoding="utf-8",
+)
+target.chmod(0o644)
+PY
+
 install -D -m 0644 "$SYSTEMD_SOURCE" /usr/lib/systemd/system/aurea-desktop.service
 install -D -m 0644 "$PAM_SOURCE" /etc/pam.d/aurea-desktop
 install -D -m 0755 "$SESSION_SOURCE" /usr/libexec/aureaos/aurea-live-session
