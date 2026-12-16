@@ -54,7 +54,7 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, clipboard_history, locale);
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
