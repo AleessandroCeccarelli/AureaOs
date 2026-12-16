@@ -102,7 +102,7 @@ impl ApplicationDropdownLayout {
         for group in &menu.groups {
             if group.items.is_empty() { continue; }
             if seen_group {
-                separators.push(Rect::new(origin_x, y.checked_add(i32::try_from(group_gap / 2).ok()?)?, width, 1));
+                let inset = metrics.horizontal_padding.min(width / 2);\n                let separator_width = width.checked_sub(inset.checked_mul(2)?)?;\n                if separator_width == 0 { return None; }\n                separators.push(Rect::new(\n                    origin_x.checked_add(i32::try_from(inset).ok()?)?,\n                    y.checked_add(i32::try_from(group_gap / 2).ok()?)?,\n                    separator_width,\n                    1,\n                ));
                 y = y.checked_add(i32::try_from(group_gap).ok()?)?;
             }
             seen_group = true;
