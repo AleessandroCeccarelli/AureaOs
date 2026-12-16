@@ -48,8 +48,7 @@ jobs:
           name: aureaos-prepared-workspace-metadata
           path: |
             Cargo.lock
-            Aurea-APIs/aurea-font-services/src/lib.rs
-            Aurea-APIs/aurea-font-services/src/face_cache.rs
+            **/*.rs
           if-no-files-found: error
           retention-days: 1
 
