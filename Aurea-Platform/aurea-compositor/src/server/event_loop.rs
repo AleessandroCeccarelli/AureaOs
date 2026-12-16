@@ -472,6 +472,7 @@ impl WaylandServer {
 
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_permission_consent_updates();
+                self.state.compositor.poll_application_menu_updates();
 
                 super::text_insertion::process_requests(&mut self.state);
                 self.state.compositor.poll_clipboard_selection_events();
