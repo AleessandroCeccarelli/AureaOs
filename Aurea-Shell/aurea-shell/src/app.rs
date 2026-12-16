@@ -70,6 +70,7 @@ fn run_with_shutdown_handler(
         AppearanceSnapshot::default().apply_accessibility(&accessibility.snapshot()),
     );
     let dock_presentation = DockPresentationController::new();
+    let application_menus = aurea_desktop_api::desktop::ApplicationMenuBarController::new();
     let dock_windows = aurea_desktop_api::desktop::DockWindowsController::default();
     let dock_previews = aurea_desktop_api::desktop::DockPreviewController::default();
     let dock_system_status = aurea_desktop_api::desktop::DockSystemStatusController::default();
@@ -101,6 +102,7 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
+    runtime.attach_application_menu_controller(application_menus.clone());
     runtime.attach_dock_windows_controller(dock_windows.clone());
     runtime.attach_permission_consent_adapter(
         permission_consent_adapter,
@@ -179,6 +181,7 @@ fn run_with_shutdown_handler(
     let compositor_thread = thread::spawn(move || {
         // Create the compositor inside its owning thread.
         let mut compositor = compositor_factory.create(CompositorCreateInfo {
+            application_menus,
             display_color,
             dock_presentation,
             dock_windows,
