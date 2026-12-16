@@ -147,6 +147,20 @@ fn start_clipboard_security_runtime(
     })
 }
 
+/// Opens the user's durable storage backend for non-content preferences.
+fn open_clipboard_preferences_store(
+) -> Result<crate::clipboard_preferences_store::ClipboardPreferencesStore, ShellError> {
+    let state_root = std::env::var_os("XDG_STATE_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
+        .ok_or(ShellError::InitializationFailed("User state directory is unavailable"))?
+        .join("aureaos/storage");
+    let storage = aurea_storage_local::LocalStorageBackend::new(&state_root)
+        .map_err(|_| ShellError::InitializationFailed("Clipboard preference storage is unavailable"))?;
+    crate::clipboard_preferences_store::ClipboardPreferencesStore::open(&storage)
+        .map_err(|_| ShellError::InitializationFailed("Clipboard preferences could not be loaded"))
+}
+
 /// Requests runtime shutdown through the event bus.
 fn request_shutdown(event_bus: &EventBus) {
     let _ = event_bus.publish(ShellEvent::ShutdownRequested);
@@ -218,6 +232,12 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
+    match open_clipboard_preferences_store() {
+        Ok(store) => runtime.attach_clipboard_preferences_store(store),
+        Err(error) => {
+            eprintln!("AureaOS: Clipboard preferences unavailable; privacy-safe defaults remain active: {error}");
+        }
+    }
     runtime.attach_dock_windows_controller(dock_windows.clone());
     runtime.attach_permission_consent_adapter(
         permission_consent_adapter.clone(),
