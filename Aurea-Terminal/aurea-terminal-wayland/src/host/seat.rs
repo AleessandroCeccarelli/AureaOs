@@ -41,6 +41,11 @@ impl SeatHandler for TerminalWindow {
                 self.keyboard = Some(keyboard);
             }
         }
+        if capability == Capability::Keyboard
+            && let Some(clipboard) = self.clipboard.as_mut()
+        {
+            clipboard.attach_seat(qh, &seat);
+        }
         if capability == Capability::Pointer
             && self.pointer.is_none()
             && let Ok(pointer) = self.seat_state.get_pointer(qh, &seat)
