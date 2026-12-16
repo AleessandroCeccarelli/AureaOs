@@ -5,7 +5,7 @@
 
 //! Presentation-independent application controller for one Aurea Terminal
 //! window. Owns tab orchestration, shared preferences, shortcuts, selection,
-//! viewport state and the shared Clipboard bridge. A Wayland presentation
+//! viewport state. System capabilities are consumed through the ordinary application context. A Wayland presentation
 //! adapter can consume its snapshots and effects without owning PTYs.
 
 mod active_session;
@@ -129,6 +129,15 @@ impl AureaTerminalApplication {
             clipboard: None,
             size,
         }
+    }
+
+    /// Create Terminal with the capabilities granted to this application by AureaOS.
+    /// Terminal receives the same application-facing API as every other native app;
+    /// it never constructs or owns the system Clipboard service.
+    pub fn from_application(size: TerminalSize, context: &ApplicationContext) -> Self {
+        let mut application = Self::new(size);
+        application.clipboard = context.clipboard();
+        application
     }
 
     /// Start the first configured login-shell tab.
