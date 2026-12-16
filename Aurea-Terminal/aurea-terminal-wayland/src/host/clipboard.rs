@@ -80,10 +80,8 @@ impl WaylandClipboard {
     }
 
     pub fn request_paste(&mut self) {
-        let Some(offer) = self.selection.clone() else { return };
-        if self.pending {
-            return;
-        }
+        let Some(offer) = self.selection.clone() else {\n            return;\n        };
+        if self.pending {\n            return;\n        }
         let mime = offer.with_mime_types(|types| {
             TEXT_MIME_TYPES.iter()
                 .find(|candidate| types.iter().any(|value| value == **candidate))
@@ -112,7 +110,7 @@ impl WaylandClipboard {
         serial: u32,
         text: String,
     ) {
-        let Some(device) = self.device.as_ref() else { return };
+        let Some(device) = self.device.as_ref() else {\n            return;\n        };
         let source = self.manager.create_copy_paste_source(
             qh,
             ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"],
@@ -193,6 +191,7 @@ impl DataSourceHandler for TerminalWindow {
             && clipboard.source.as_ref().is_some_and(|active| active.inner() == source)
         {
             clipboard.source = None;
+            clipboard.payload = Arc::new(Vec::new());
         }
     }
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
