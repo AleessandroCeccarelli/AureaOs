@@ -202,7 +202,7 @@ impl AureaCompositor {
                 self.request_all_output_frames();
                 return;
             }
-            if panel_hit == Some(true) {
+            if panel_hit.is_some_and(|(hit, _, _)| hit) {
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 self.request_all_output_frames();
                 return;
