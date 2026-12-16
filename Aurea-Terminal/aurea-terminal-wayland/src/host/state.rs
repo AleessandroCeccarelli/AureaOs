@@ -128,6 +128,7 @@ impl TerminalWindow {
             }
             if paste_requested {
                 if let Err(error) = clipboard.request_paste() {
+                    self.view.cancel_wayland_paste_request();
                     self.view.set_external_clipboard_error(error);
                 }
             }
