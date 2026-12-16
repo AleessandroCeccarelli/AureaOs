@@ -217,11 +217,7 @@ impl AureaCompositor {
                         let snapshot = self.desktop_interactions.clipboard_history();
                         let index = snapshot.scroll_offset.saturating_add(visible_index);
                         if let Some(entry) = snapshot.entries.get(index) {
-                            let mime_type = entry
-                                .mime_types
-                                .iter()
-                                .find(|mime| mime.starts_with("text/plain"))
-                                .or_else(|| entry.mime_types.first());
+                            let mime_type = entry.preferred_restore_mime_type();
                             if let Some(mime_type) = mime_type {
                                 let _ = self.desktop_interactions.send(
                                     DesktopInteraction::RestoreClipboardHistory {
