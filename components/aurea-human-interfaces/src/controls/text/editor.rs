@@ -111,7 +111,12 @@ impl TextEditor {
         std::thread::Builder::new()
             .name("aurea-clipboard-paste".to_owned())
             .spawn(move || {
-                let result = aurea_desktop_api::clipboard::collect_text_paste(stream);
+                let result = aurea_desktop_api::clipboard::collect_text_paste_cancellable(
+                    stream,
+                    std::time::Duration::from_secs(30),
+                    std::time::Duration::from_millis(40),
+                    aurea_desktop_api::clipboard::MAX_CLIPBOARD_TRANSFER_BYTES as usize,
+                );
                 let _ = sender.send(result);
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
