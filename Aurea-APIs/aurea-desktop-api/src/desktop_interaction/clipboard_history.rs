@@ -139,9 +139,9 @@ mod tests {
     }
 
     #[test]
-    fn presentation_keeps_only_the_most_recent_eight_entries() {
+    fn presentation_retains_multiple_pages_without_exceeding_the_metadata_bound() {
         let controller = ClipboardHistoryController::default();
-        let entries = (0..12)
+        let entries = (0..(CLIPBOARD_HISTORY_PAGE_SIZE as u64 + 4))
             .map(|id| ClipboardHistoryPresentationEntry {
                 id,
                 created_at_unix_millis: id,
@@ -151,10 +151,9 @@ mod tests {
             })
             .collect();
         controller.set_entries(entries);
-        assert_eq!(
-            controller.snapshot().entries.len(),
-            MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES
-        );
+        let snapshot = controller.snapshot();
+        assert_eq!(snapshot.entries.len(), CLIPBOARD_HISTORY_PAGE_SIZE + 4);
+        assert!(snapshot.entries.len() <= MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES);
     }
 
     #[test]
