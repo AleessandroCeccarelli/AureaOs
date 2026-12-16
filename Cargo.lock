@@ -296,6 +296,7 @@ dependencies = [
  "aurea-storage",
  "chacha20poly1305",
  "getrandom 0.4.4",
+ "libc",
  "librpm",
  "nix",
  "ostree",
@@ -316,13 +317,14 @@ dependencies = [
  "aurea-power-manager",
  "aurea-security",
  "aurea-storage",
+ "aurea-storage-local",
  "aurea-system-status",
  "aurea-text-services",
  "ctrlc",
+ "libc",
  "wayland-client",
  "wayland-protocols-misc",
  "zeroize",
- "aurea-storage-local",
 ]
 
 [[package]]
@@ -400,6 +402,7 @@ dependencies = [
 name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
+ "aurea-clipboard",
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-terminal-app",
