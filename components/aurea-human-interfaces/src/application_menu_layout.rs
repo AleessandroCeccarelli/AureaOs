@@ -62,7 +62,11 @@ impl ApplicationMenuBarLayout {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ApplicationDropdownRowLayout {
-    pub command: aurea_desktop_api::menus::MenuCommand,
+    /// Complete semantic row content; renderers never need to re-join rows
+    /// with a separately flattened menu model.
+    pub item: crate::application_menu::ApplicationMenuItemPresentation,
+    /// Zero-based index of the source group, including gaps from empty groups.
+    pub group_index: usize,
     pub layout: MenuItemLayout,
 }
 
@@ -99,17 +103,29 @@ impl ApplicationDropdownLayout {
         let mut measured_index = 0usize;
         let mut seen_group = false;
 
-        for group in &menu.groups {
+        for (group_index, group) in menu.groups.iter().enumerate() {
             if group.items.is_empty() { continue; }
             if seen_group {
-                let inset = metrics.horizontal_padding.min(width / 2);\n                let separator_width = width.checked_sub(inset.checked_mul(2)?)?;\n                if separator_width == 0 { return None; }\n                separators.push(Rect::new(\n                    origin_x.checked_add(i32::try_from(inset).ok()?)?,\n                    y.checked_add(i32::try_from(group_gap / 2).ok()?)?,\n                    separator_width,\n                    1,\n                ));
+                let inset = metrics.horizontal_padding.min(width / 2);
+                let separator_width = width.checked_sub(inset.checked_mul(2)?)?;
+                if separator_width == 0 { return None; }
+                separators.push(Rect::new(
+                    origin_x.checked_add(i32::try_from(inset).ok()?)?,
+                    y.checked_add(i32::try_from(group_gap / 2).ok()?)?,
+                    separator_width,
+                    1,
+                ));
                 y = y.checked_add(i32::try_from(group_gap).ok()?)?;
             }
             seen_group = true;
             for item in &group.items {
                 let row = Rect::new(origin_x, y, width, metrics.row_height);
                 let layout = item.layout_in_shared_column(row, metrics, measured_label_widths[measured_index], shortcut_column_width)?;
-                rows.push(ApplicationDropdownRowLayout { command: item.command, layout });
+                rows.push(ApplicationDropdownRowLayout {
+                    item: *item,
+                    group_index,
+                    layout,
+                });
                 measured_index += 1;
                 y = y.checked_add(i32::try_from(metrics.row_height).ok()?)?;
             }
