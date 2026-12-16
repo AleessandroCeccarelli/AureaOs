@@ -68,6 +68,39 @@ fn rpm_file_identity_matches_linux_device_and_inode() {
 }
 
 #[test]
+fn rpm_file_identity_matches_extended_linux_device_numbers() {
+    // Exercise the upper major/minor bits used by Linux's 64-bit dev_t
+    // encoding, not only the legacy 8:8 device-number range.
+    let major = 0x1234_u64;
+    let minor = 0x5678_u64;
+    let encoded = ((major & 0x0fff) << 8)
+        | (minor & 0x00ff)
+        | ((minor & 0xffff_ff00) << 12)
+        | ((major & 0xffff_f000) << 32);
+    let identity = RpmFileIdentity {
+        device_major: major as u32,
+        device_minor: minor as u32,
+        inode: 9,
+    };
+
+    assert!(identity.matches_kernel_file(encoded, 9));
+    assert!(!identity.matches_kernel_file(encoded, 10));
+    assert!(!identity.matches_kernel_file(encoded ^ (1 << 20), 9));
+}
+
+#[test]
+fn rpm_file_identity_rejects_zero_inode() {
+    let identity = RpmFileIdentity {
+        device_major: 8,
+        device_minor: 1,
+        inode: 0,
+    };
+
+    assert!(!identity.is_valid());
+    assert!(!identity.matches_kernel_file((8_u64 << 8) | 1, 0));
+}
+
+#[test]
 fn verified_evidence_binds_file_and_manifest() {
     let (policy, provenance) = fixture();
     let file = RpmFileIdentity {
