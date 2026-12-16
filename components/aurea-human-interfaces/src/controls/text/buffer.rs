@@ -36,6 +36,11 @@ impl TextRevision {
     }
 }
 
+/// Maximum number of retained revisions in each history direction.
+const MAX_HISTORY_STEPS: usize = 64;
+/// Maximum UTF-8 text payload retained by each history direction (4 MiB).
+const MAX_HISTORY_BYTES: usize = 4 * 1024 * 1024;
+
 /// Editable UTF-8 text state for a native AureaOS text control.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TextBuffer {
@@ -251,7 +256,7 @@ impl TextBuffer {
         let Some(previous) = self.undo.pop() else {
             return false;
         };
-        self.redo.push(TextRevision::capture(self));
+        push_bounded_revision(&mut self.redo, TextRevision::capture(self));
         previous.restore(self);
         true
     }
@@ -261,14 +266,15 @@ impl TextBuffer {
         let Some(next) = self.redo.pop() else {
             return false;
         };
-        self.undo.push(TextRevision::capture(self));
+        push_bounded_revision(&mut self.undo, TextRevision::capture(self));
         next.restore(self);
         true
     }
 
     fn record_undo(&mut self) {
-        self.undo.push(TextRevision::capture(self));
+        let revision = TextRevision::capture(self);
         self.redo.clear();
+        push_bounded_revision(&mut self.undo, revision);
     }
 
     /// Inserts text received from the shared system Clipboard.
@@ -284,6 +290,20 @@ impl TextBuffer {
         } else {
             self.clear_selection();
         }
+    }
+}
+
+fn push_bounded_revision(history: &mut Vec<TextRevision>, revision: TextRevision) {
+    if revision.text.len() > MAX_HISTORY_BYTES {
+        history.clear();
+        return;
+    }
+
+    history.push(revision);
+    while history.len() > MAX_HISTORY_STEPS
+        || history.iter().map(|entry| entry.text.len()).sum::<usize>() > MAX_HISTORY_BYTES
+    {
+        history.remove(0);
     }
 }
 
