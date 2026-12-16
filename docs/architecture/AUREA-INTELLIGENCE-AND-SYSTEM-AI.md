@@ -44,10 +44,30 @@ Expose independently permissioned capabilities:
 | ai.summarize | Summarize selected text, document or transcript | User selects source |
 | ai.translate | Translate selected text or permitted document excerpt | User selects source and target |
 | ai.rewrite | Rewrite, proofread or change tone of selected text | User selects text |
+| ai.clipboard-context | Read the current clipboard selection for a single, user-requested AI task | User explicitly invokes an action such as “Explain/Summarize clipboard”; one-shot grant |
 | ai.accessibility | Describe selected visual content and assist reading | User invokes an assistive action |
 | ai.desktop-actions | Propose safe settings, navigation and application actions | User request and confirmation |
 
 Capabilities are separate. Dictation does not imply ambient microphone access. Screen context does not imply continuous desktop capture. Read-aloud does not imply permission to inspect unrelated windows.
+
+### Clipboard context — explicit AI integration boundary
+
+The shared Clipboard remains an OS-owned service used by every application. Aurea Intelligence may consume it only through a narrow, typed context adapter owned by the trusted Host; provider adapters, remote agents and ordinary applications never receive the Clipboard provider, its IPC socket or a subscription to selection-change events.
+
+The `ai.clipboard-context` capability is distinct from ordinary `ClipboardRead` and from `ClipboardHistoryRead`. It authorizes only a one-shot read of the current selection for the exact task the user initiated. It never grants background monitoring, automatic context attachment, clipboard-history access, or access to another session. The Host revalidates the grant and current offer at read time, applies size/MIME limits, and records only minimal audit metadata.
+
+The Clipboard classification is authoritative input to this boundary:
+- `General` content may be supplied to the selected AI task after explicit user invocation and a clear local/remote destination disclosure.
+- `Sensitive` and `Ephemeral` content are categorically excluded from AI context, including local inference. No prompt, provider request or user-granted general AI permission may override this exclusion.
+- Missing, stale, unknown or unsupported classification fails closed: the content is not supplied.
+
+Clipboard history is never an AI context source. The Host does not enumerate, search, subscribe to or read retained history. If the user wants AI to process a past item, the user must first restore/select that item as the current Clipboard content through the ordinary Clipboard UI, after which the same one-shot rules apply.
+
+Remote processing requires a separate `AiRemoteProcessing` grant and a pre-send disclosure that identifies the configured provider and the selected Clipboard content as an outgoing source. Local inference does not imply remote permission. The user can cancel before transmission; revoking either grant cancels the pending read/request and prevents subsequent chunks from being forwarded.
+
+AureaAI does not need write access to the Clipboard. To copy an AI result, the user invokes the ordinary system “Copy” action on that result; the UI writes it through the normal application Clipboard API under the user's action. This keeps model output from silently replacing user content.
+
+The Clipboard service must not trust a classification supplied solely by an AI client. Classification is attached by the originating trusted UI/application path, preserved across IPC, and checked by the Host adapter before payload bytes are exposed. A classification downgrade or missing provenance is rejected.
 
 ## Architecture and ownership
 
