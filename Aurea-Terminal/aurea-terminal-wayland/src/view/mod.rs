@@ -21,6 +21,7 @@ use std::sync::mpsc::Receiver;
 use aurea_desktop_api::{application::ApplicationContext, clipboard::ClipboardError};
 use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload};
 use aurea_terminal_core::{KeyModifiers, TerminalSize};
+use aurea_terminal_runtime::TerminalSessionId;
 
 use crate::RenderViewport;
 use crate::font_backend::FontBackendError;
@@ -76,6 +77,7 @@ pub struct TerminalView {
     pointer: (f64, f64),
     dirty: bool,
     status: Option<String>,
+    wayland_paste_target: Option<TerminalSessionId>,
 }
 
 impl TerminalView {
@@ -115,6 +117,7 @@ impl TerminalView {
             pointer: (0.0, 0.0),
             dirty: true,
             status: None,
+            wayland_paste_target: None,
         })
     }
 
@@ -229,8 +232,16 @@ impl TerminalView {
 
     /// Forward window focus to applications that asked for focus reports.
     /// Deliver text received from the standard Wayland selection to the active PTY.
+    pub fn request_wayland_paste(&mut self) {
+        self.wayland_paste_target = self.app.active_session_id();
+    }
+
+    pub fn take_wayland_paste_request(&mut self) -> bool {
+        self.wayland_paste_target.is_some()
+    }
+
     pub fn paste_external_text(&mut self, text: String) {
-        let Some(target) = self.app.active_session_id() else { return };
+        let Some(target) = self.wayland_paste_target.take() else { return };
         let payload = TerminalPastePayload { target, text };
         match self.app.deliver_paste(payload) {
             Ok(true) => self.status = None,
