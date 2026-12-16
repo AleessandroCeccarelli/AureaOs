@@ -52,7 +52,7 @@ pub struct TerminalWindow {
     pub frame_pending: bool,
     pub fullscreen: bool,
     pub exit: bool,
-    pub(super) clipboard: Option<super::clipboard::WaylandClipboard>,
+    pub(super) clipboard: Option<super::clipboard::WaylandClipboard>,\n    pub(super) last_input_serial: Option<u32>,
 }
 
 impl TerminalWindow {
@@ -96,7 +96,7 @@ impl TerminalWindow {
             frame_pending: false,
             fullscreen: false,
             exit: false,
-            clipboard,
+            clipboard,\n            last_input_serial: None,
         })
     }
 
