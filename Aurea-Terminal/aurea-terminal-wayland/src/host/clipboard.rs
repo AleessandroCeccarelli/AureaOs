@@ -44,7 +44,8 @@ pub(super) struct WaylandClipboard {
     pub device: Option<DataDevice>,
     receiver: Receiver<Result<String, String>>,
     sender: Sender<Result<String, String>>,
-    pending: bool,\n    selection: Option<SelectionOffer>,
+    pending: bool,
+    selection: Option<SelectionOffer>,
 }
 
 impl WaylandClipboard {
