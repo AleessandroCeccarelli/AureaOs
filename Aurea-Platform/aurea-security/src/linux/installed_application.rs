@@ -408,3 +408,57 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
         }
     }
 }
+
+
+/// Combines independent trusted package catalogs for one desktop session.
+///
+/// Every backend receives the same kernel-derived process snapshot. A backend
+/// error aborts resolution; it is never treated as an empty result. More than
+/// one matching installation is intentionally left ambiguous for the outer
+/// resolver to reject, including matches reported by different package
+/// backends.
+pub struct CompositeTrustedInstalledApplicationCatalog {
+    catalogs: Vec<Box<dyn TrustedInstalledApplicationCatalog>>,
+}
+
+impl CompositeTrustedInstalledApplicationCatalog {
+    /// Creates a composite from the package backends enabled by this system.
+    ///
+    /// An empty catalog list is valid but resolves no application; callers
+    /// should normally treat that as an unavailable installation identity.
+    pub fn new(catalogs: Vec<Box<dyn TrustedInstalledApplicationCatalog>>) -> Self {
+        Self { catalogs }
+    }
+
+    /// Returns the number of configured package backends.
+    pub fn backend_count(&self) -> usize {
+        self.catalogs.len()
+    }
+}
+
+impl TrustedInstalledApplicationCatalog for CompositeTrustedInstalledApplicationCatalog {
+    fn resolve_process(
+        &self,
+        evidence: &LinuxProcessApplicationEvidence,
+        session_id: &str,
+        verified_systemd_units: &[VerifiedSystemdUnit],
+    ) -> io::Result<Vec<InstalledApplicationIdentity>> {
+        let mut matches = Vec::new();
+
+        for catalog in &self.catalogs {
+            let mut backend_matches =
+                catalog.resolve_process(evidence, session_id, verified_systemd_units)?;
+
+            // Two records are enough to establish ambiguity. Do not keep
+            // enumerating package databases once a second owner is found.
+            for candidate in backend_matches.drain(..) {
+                matches.push(candidate);
+                if matches.len() > 1 {
+                    return Ok(matches);
+                }
+            }
+        }
+
+        Ok(matches)
+    }
+}
