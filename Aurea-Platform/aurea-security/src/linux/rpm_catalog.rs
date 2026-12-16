@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — read-only RPM catalog adapter
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Read-only installed-file ownership queries through the Rust librpm API.
+//!
+//! This adapter deliberately returns candidates, not authenticated packages.
+//! RPM database ownership, file digests and live filesystem identity are
+//! separate evidence. Signature and installer provenance verification remain
+//! mandatory before a candidate can become a trusted application.
+
+use std::{
+    path::Path,
+    sync::OnceLock,
+};
+
+use librpm::{Db, FileState, Index, PackageHeader};
+
+const MAX_OWNER_CANDIDATES: usize = 2;
+const MAX_RPM_PATH_BYTES: usize = 4096;
+const MAX_FILE_DIGEST_BYTES: usize = 64;
+
+static RPM_INITIALIZATION: OnceLock<Result<(), String>> = OnceLock::new();
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RpmCatalogError {
+    Initialization(String),
+    Database(String),
+    InvalidPath,
+    InvalidPackageMetadata,
+    InvalidFileDigest,
+}
+
+impl std::fmt::Display for RpmCatalogError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Initialization(message) => write!(formatter, "RPM initialization failed: {message}"),
+            Self::Database(message) => write!(formatter, "RPM database query failed: {message}"),
+            Self::InvalidPath => formatter.write_str("RPM file lookup path is invalid"),
+            Self::InvalidPackageMetadata => formatter.write_str("RPM package metadata is invalid"),
+            Self::InvalidFileDigest => formatter.write_str("RPM file digest metadata is invalid"),
+        }
+    }
+}
+
+impl std::error::Error for RpmCatalogError {}
+
+/// Metadata returned for one exact RPM file-owner candidate.
+///
+/// This is intentionally not a `VerifiedRpmPackage`: it does not prove
+/// package signature, installer origin, header identity or live file identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RpmFileOwnerCandidate {
+    pub name: String,
+    pub epoch: Option<u64>,
+    pub version: String,
+    pub release: String,
+    pub architecture: String,
+    pub file_path: String,
+    pub file_size: u64,
+    pub file_mode: u16,
+    /// RPM digest algorithm identifier. It is not assumed to be SHA-256.
+    pub file_digest_algorithm: i32,
+    /// Lowercase hexadecimal encoding of the RPM file digest.
+    pub file_digest_hex: Option<String>,
+    pub file_state_is_normal: bool,
+}
+
+fn initialize_rpm() -> Result<(), RpmCatalogError> {
+    let result = RPM_INITIALIZATION.get_or_init(|| {
+        librpm::init().map_err(|error| error.to_string())
+    });
+    result
+        .as_ref()
+        .map_err(|message| RpmCatalogError::Initialization(message.clone()))
+}
+
+fn valid_lookup_path(path: &Path) -> Result<&str, RpmCatalogError> {
+    let value = path.to_str().ok_or(RpmCatalogError::InvalidPath)?;
+    if !path.is_absolute()
+        || value.len() > MAX_RPM_PATH_BYTES
+        || value.as_bytes().contains(&0)
+        || value.split('/').any(|component| component == "..")
+    {
+        return Err(RpmCatalogError::InvalidPath);
+    }
+    Ok(value)
+}
+
+fn encode_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[(byte >> 4) as usize] as char);
+        output.push(HEX[(byte & 0x0f) as usize] as char);
+    }
+    output
+}
+
+fn candidate_from_header(
+    package: &PackageHeader,
+    path: &str,
+) -> Result<Option<RpmFileOwnerCandidate>, RpmCatalogError> {
+    let files = package.files();
+    let Some(file) = files.find(path) else {
+        return Ok(None);
+    };
+    let digest = file.digest();
+    if digest.is_some_and(|value| value.is_empty() || value.len() > MAX_FILE_DIGEST_BYTES) {
+        return Err(RpmCatalogError::InvalidFileDigest);
+    }
+    let epoch = package.epoch().map(|value| {
+        u64::try_from(value).map_err(|_| RpmCatalogError::InvalidPackageMetadata)
+    }).transpose()?;
+    let architecture = package.arch().ok_or(RpmCatalogError::InvalidPackageMetadata)?;
+
+    Ok(Some(RpmFileOwnerCandidate {
+        name: package.name().to_owned(),
+        epoch,
+        version: package.version().to_owned(),
+        release: package.release().to_owned(),
+        architecture: architecture.to_owned(),
+        file_path: path.to_owned(),
+        file_size: file.size(),
+        file_mode: file.mode(),
+        file_digest_algorithm: files.digest_algo(),
+        file_digest_hex: digest.map(encode_hex),
+        file_state_is_normal: file.state() == FileState::Normal,
+    }))
+}
+
+/// Query the installed RPM database for packages declaring exact ownership of
+/// an absolute executable path.
+///
+/// At most two results are collected: zero means no owner, one means a unique
+/// owner candidate, and two means ambiguous ownership. Callers must still
+/// compare the actual descriptor-derived device/inode and file digest, and
+/// authenticate the package against the installer provenance ledger. This
+/// function never marks a package as trusted.
+pub fn query_installed_file_owners(
+    path: &Path,
+) -> Result<Vec<RpmFileOwnerCandidate>, RpmCatalogError> {
+    initialize_rpm()?;
+    let path = valid_lookup_path(path)?;
+    let database = Db::open().map_err(|error| RpmCatalogError::Database(error.to_string()))?;
+    let mut matches = database.find(Index::Instfilenames, path);
+    let mut owners = Vec::with_capacity(MAX_OWNER_CANDIDATES);
+
+    while owners.len() < MAX_OWNER_CANDIDATES {
+        let Some(package) = matches.next() else {
+            break;
+        };
+        if let Some(candidate) = candidate_from_header(&package, path)? {
+            owners.push(candidate);
+        }
+    }
+
+    Ok(owners)
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/linux/rpm_catalog_tests.rs"]
+mod tests;
