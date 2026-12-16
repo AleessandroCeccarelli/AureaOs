@@ -6,7 +6,7 @@
 //! Bounded, payload-free Clipboard History presentation shared with the compositor.
 
 use std::sync::{
-    Arc, RwLock,
+    Arc, Mutex, RwLock,
     atomic::{AtomicU64, AtomicUsize, Ordering},
 };
 
@@ -71,6 +71,7 @@ pub struct ClipboardHistoryController {
     entries: Arc<RwLock<Vec<ClipboardHistoryPresentationEntry>>>,
     revision: Arc<AtomicU64>,
     scroll_offset: Arc<AtomicUsize>,
+    axis_remainder_milli: Arc<Mutex<i64>>,
     settings: Arc<RwLock<(bool, u16, u64)>>,
 }
 
@@ -114,6 +115,48 @@ impl ClipboardHistoryController {
         self.scroll_offset.store(next, Ordering::Release);
         self.revision.fetch_add(1, Ordering::AcqRel);
         true
+    }
+
+    /// Accumulates high-resolution vertical axis movement before advancing a row.
+    ///
+    /// The compositor reports logical axis deltas, which may be fractional for
+    /// touchpads. Nine logical pixels correspond to one history row. The
+    /// fractional remainder is retained across events and discarded at either
+    /// end of the list so reversing direction responds immediately.
+    pub fn scroll_by_axis(&self, delta: f64) -> bool {
+        if !delta.is_finite() || delta == 0.0 {
+            return false;
+        }
+
+        const UNITS_PER_PIXEL: f64 = 1_000.0;
+        const ROW_THRESHOLD: i64 = 9_000;
+        let bounded_delta = delta.clamp(-1_000_000.0, 1_000_000.0);
+        let delta_milli = (bounded_delta * UNITS_PER_PIXEL).round() as i64;
+        if delta_milli == 0 {
+            return false;
+        }
+
+        let rows = {
+            let mut remainder = self.axis_remainder_milli
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let accumulated = remainder.saturating_add(delta_milli);
+            let rows = accumulated / ROW_THRESHOLD;
+            *remainder = accumulated % ROW_THRESHOLD;
+            rows
+        };
+
+        if rows == 0 {
+            return false;
+        }
+
+        let moved = self.scroll_by(rows.clamp(isize::MIN as i64, isize::MAX as i64) as isize);
+        if !moved {
+            *self.axis_remainder_milli
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = 0;
+        }
+        moved
     }
 
     /// Publishes the active, non-persistent history preferences to the compositor.
@@ -343,6 +386,59 @@ mod tests {
         let revision = snapshot.revision;
         assert!(!controller.set_settings(true, u16::MAX, 86_400));
         assert_eq!(controller.snapshot().revision, revision);
+    }
+
+    #[test]
+    fn fractional_axis_deltas_accumulate_until_one_row() {
+        let controller = ClipboardHistoryController::default();
+        let make_entry = |id| ClipboardHistoryPresentationEntry {
+            id,
+            created_at_unix_millis: id,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 1,
+            text_preview: None,
+        };
+        controller.set_entries((0..12).map(make_entry).collect());
+        assert!(!controller.scroll_by_axis(2.5));
+        assert!(!controller.scroll_by_axis(2.5));
+        assert!(!controller.scroll_by_axis(3.0));
+        assert!(controller.scroll_by_axis(1.0));
+        assert_eq!(controller.snapshot().scroll_offset, 1);
+    }
+
+    #[test]
+    fn opposite_axis_motion_cancels_fractional_remainder() {
+        let controller = ClipboardHistoryController::default();
+        let make_entry = |id| ClipboardHistoryPresentationEntry {
+            id,
+            created_at_unix_millis: id,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 1,
+            text_preview: None,
+        };
+        controller.set_entries((0..12).map(make_entry).collect());
+        assert!(!controller.scroll_by_axis(5.0));
+        assert!(!controller.scroll_by_axis(-5.0));
+        assert!(!controller.scroll_by_axis(4.0));
+        assert_eq!(controller.snapshot().scroll_offset, 0);
+    }
+
+    #[test]
+    fn axis_remainder_is_cleared_at_history_boundaries() {
+        let controller = ClipboardHistoryController::default();
+        let make_entry = |id| ClipboardHistoryPresentationEntry {
+            id,
+            created_at_unix_millis: id,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 1,
+            text_preview: None,
+        };
+        controller.set_entries((0..9).map(make_entry).collect());
+        assert!(!controller.scroll_by_axis(8.0));
+        assert!(!controller.scroll_by_axis(2.0));
+        assert!(!controller.scroll_by_axis(8.0));
+        assert!(!controller.scroll_by_axis(-8.0));
+        assert_eq!(controller.snapshot().scroll_offset, 0);
     }
 
 }
