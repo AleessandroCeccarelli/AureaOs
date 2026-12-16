@@ -18,7 +18,11 @@ impl SeatHandler for TerminalWindow {
         &mut self.seat_state
     }
 
-    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+    fn new_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+        if let Some(clipboard) = self.clipboard.as_mut() {
+            clipboard.attach_seat(qh, &seat);
+        }
+    }
 
     fn new_capability(
         &mut self,
@@ -41,11 +45,6 @@ impl SeatHandler for TerminalWindow {
                 self.keyboard = Some(keyboard);
             }
         }
-        if capability == Capability::Keyboard
-            && let Some(clipboard) = self.clipboard.as_mut()
-        {
-            clipboard.attach_seat(qh, &seat);
-        }
         if capability == Capability::Pointer
             && self.pointer.is_none()
             && let Ok(pointer) = self.seat_state.get_pointer(qh, &seat)
@@ -65,10 +64,6 @@ impl SeatHandler for TerminalWindow {
             if let Some(keyboard) = self.keyboard.take() {
                 keyboard.release();
             }
-            if let Some(clipboard) = self.clipboard.as_mut() {
-                clipboard.detach_seat();
-            }
-            self.view.cancel_wayland_paste_request();
         }
         if capability == Capability::Pointer
             && let Some(pointer) = self.pointer.take()
@@ -77,7 +72,12 @@ impl SeatHandler for TerminalWindow {
         }
     }
 
-    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {
+        if let Some(clipboard) = self.clipboard.as_mut() {
+            clipboard.detach_seat();
+        }
+        self.view.cancel_wayland_paste_request();
+    }
 }
 
 delegate_seat!(TerminalWindow);
