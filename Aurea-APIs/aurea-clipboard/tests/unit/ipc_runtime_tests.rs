@@ -14,7 +14,7 @@ use aurea_desktop_api::{
         PermissionDecision, PermissionGrantId, PermissionGrantRecord, UnixPeerCredentials,
         UnixPeerSessionProvider,
     },
-    clipboard::{ApplicationClipboard, ApplicationClipboardTextExt, ClipboardContentClassification, ClipboardProvider},
+    clipboard::{ApplicationClipboardTextExt, ClipboardContentClassification, ClipboardProvider},
 };
 use std::{
     fs,
