@@ -65,7 +65,7 @@ A package may declare multiple executables, but each process is attributed only 
 
 ## 4. RPM provenance boundary
 
-RPM database ownership answers which installed package claims a file; it does not, by itself, prove that the package came from an approved signer. The trusted RPM adapter must use native RPM/libdnf interfaces and an AureaOS-owned provenance policy.
+RPM database ownership answers which installed package claims a file; it does not, by itself, prove that the package came from an approved signer. The trusted RPM adapter must use the RPM C library through its Rust bindings and an AureaOS-owned provenance policy.
 
 The installer must record a durable, root-owned installation provenance record containing at least:
 - package NEVRA and RPM header identity/digest;
@@ -120,7 +120,7 @@ semantics before depending on it; verifying a downloaded RPM file is not
 automatically equivalent to proving the signer of an already-installed
 rpmdb header.
 
-The next adapter must use a supported native RPM/libdnf API to enumerate exact installed package file lists and obtain the installed header checksum. It must resolve the manifest-declared package-relative path, validate the actual opened executable object against the process-pinned device/inode, and compare available package file digests. It must reject zero or multiple owners and correlate the exact installed header identity with a root-owned installer provenance ledger. The adapter must not mutate RPM keys or the RPM database during identity resolution. It must not interpret RPM `FILEDEVICES` or `FILEINODES` tags as host filesystem device/inode values.
+The next adapter must use the supported librpm Rust binding to enumerate exact installed package file lists and obtain the installed header checksum. It must resolve the manifest-declared package-relative path, validate the actual opened executable object against the process-pinned device/inode, and compare available package file digests. It must reject zero or multiple owners and correlate the exact installed header identity with a root-owned installer provenance ledger. The adapter must not mutate RPM keys or the RPM database during identity resolution. It must not interpret RPM `FILEDEVICES` or `FILEINODES` tags as host filesystem device/inode values.
 
 
 ## 9. RPM provenance ledger parser
@@ -226,22 +226,27 @@ The runtime attribution algorithm has two separate evidence sources:
 
 `RpmFileIdentity` is consequently an adapter-produced identity of an actual opened installed filesystem object. Its field names describe Linux `stat` identity, not RPM header tags. The current comparison helper remains useful, but the earlier interpretation of RPM file-device/file-inode tags as its input was incorrect and is explicitly withdrawn.
 
-The libdnf5 package API documents installed package file-list access and an installed header checksum. Its RPM signature-check API checks an RPM package file; that operation must not be represented as an independent cryptographic verification of a header already stored in rpmdb. The trusted installer transaction must capture signature verification and bind it to the installed header checksum in the provenance ledger. Runtime lookup then requires that exact ledger record. Fedora 45 support and the concrete native adapter still require build and integration validation.
+The RPM signature API for an RPM package file must not be represented as an independent cryptographic verification of a header already stored in rpmdb. The trusted installer transaction must capture signature verification and bind it to the installed header checksum in the provenance ledger. Runtime lookup then requires that exact ledger record. Fedora 45 support and the concrete adapter still require build and integration validation.
 
 
-## 17. Native RPM catalog adapter contract
+## 17. Rust RPM catalog adapter contract
 
-The selected implementation is the Rust `librpm` wrapper
-(`rpm-software-management/librpm.rs`) over Fedora's public RPM C library.
-A libdnf5 C++ bridge is not required for the currently identified catalog
-operations and is not part of the selected architecture. The isolated native
-boundary and the conditions for any future C++ exception are documented in
-`Aurea-Platform/aurea-security/native/rpm/README.md`.
+The catalog implementation is Rust-only. It uses the Rust
+`librpm` wrapper (`rpm-software-management/librpm.rs`) to access Fedora's
+public RPM C library. The C library is an operating-system dependency; it does
+not introduce C++ source, C++ objects or a C++ ABI into AureaOS.
+
+The dependency boundary is confined to the RPM adapter module inside
+`aurea-security`. No librpm handle, pointer, iterator, header object or
+native error type may escape that module. The adapter converts native data
+immediately into bounded AureaOS-owned Rust types and owns native resources
+through RAII. Application policy, provenance decisions, manifest validation,
+process attribution and public APIs remain entirely Rust.
 
 The intended read-only query path is:
 
-1. Initialize the RPM library once within the adapter and open the system
-   RPM database in read-only mode using the supported librpm API.
+1. Initialize librpm once within the adapter and open the system RPM database
+   in read-only mode using the supported Rust binding.
 2. Query installed package headers using exact file-list ownership lookup.
    Bound result counts and require exactly one package owner for the exact
    manifest-declared executable path.
@@ -262,14 +267,15 @@ The intended read-only query path is:
    infer signer identity from vendor, repository label, package name or key
    presence.
 
-The RPM library is a C API; the AureaOS integration and its wrapper remain
-Rust. No C++ source or libdnf5 dependency is introduced by this design.
+No shell command, package-manager subprocess, Python helper or alternate
+language bridge is permitted in the runtime catalog. Database access remains
+read-only and must respect RPM's own consistency and locking rules.
 
-The upstream binding currently documents Fedora 44 with RPM 6.0 as tested,
-while Fedora 45 ships RPM 6.1. Fedora 45 compatibility is therefore an
-explicit build and integration gate, not an assumed fact. The adapter must
-be compiled and exercised against Fedora 45's exact headers, shared library
-and live RPM database before it can be enabled.
+The upstream Rust binding currently documents Fedora 44 with RPM 6.0 as
+tested, while Fedora 45 ships RPM 6.1. Fedora 45 compatibility is therefore
+an explicit build and integration gate, not an assumed fact. The adapter
+must be compiled and exercised against Fedora 45's exact headers, shared
+library and live RPM database before it can be enabled.
 
 The RPM signature API for an RPM package file must not be represented as an
 independent cryptographic verification of an already-installed rpmdb header.
