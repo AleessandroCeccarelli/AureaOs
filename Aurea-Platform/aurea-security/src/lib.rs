@@ -48,6 +48,7 @@ pub use linux::{
     MAX_AUDIT_RECORD_BYTES, MAX_PENDING_AUDIT_RECORDS, MAX_RECORDS_PER_AUDIT_EVENT,
     ParsedApplicationInstallManifest, ProcessIdentityError, RegistryExecutable,
     RegistryPackageBackend, RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance,
+    RpmProvenanceLedger, RpmProvenanceLedgerError,
     RpmProvenancePolicy, RpmSignerIdentity, SessionBusCredentialProvider,
     SessionBusCredentialProviderError, SystemFlatpakBranchDirectory, SystemFlatpakDeployment,
     SystemFlatpakInstallation, SystemdCgroupUnitResolver, SystemdCgroupUnitResolverError,
@@ -56,7 +57,9 @@ pub use linux::{
     VerifiedSystemFlatpakDeployment, VerifiedSystemdUnit, open_system_flatpak_files_directory,
     open_system_flatpak_installation, parse_application_install_manifest, parse_audit_datagram,
     parse_flatpak_application_metadata, parse_linux_mountinfo, parse_numeric_fields,
-    pin_system_flatpak_deployment, read_system_flatpak_deployment_metadata,
+    pin_system_flatpak_deployment, read_rpm_provenance_ledger,
+    read_system_flatpak_deployment_metadata, open_system_rpm_provenance_directory,
+    load_system_rpm_provenance_ledger, parse_rpm_provenance_ledger,
     resolve_active_system_flatpak_deployment, resolve_event_subject,
     validate_system_flatpak_deployment_directory, verify_system_flatpak_commit,
 };
