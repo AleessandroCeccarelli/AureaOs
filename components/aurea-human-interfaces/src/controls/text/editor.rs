@@ -38,9 +38,25 @@ pub struct PendingTextPaste {
     cancellation: Arc<std::sync::atomic::AtomicBool>,
 }
 
+impl PendingTextPaste {
+    /// Cancels the transfer and detaches its result from the editor.
+    ///
+    /// Applications should call this when the owning text control loses focus,
+    /// is closed, or is replaced. Dropping the operation has the same effect.
+    pub fn cancel(&mut self) {
+        self.cancellation.store(true, std::sync::atomic::Ordering::Release);
+        self.receiver.take();
+    }
+
+    /// Returns whether cancellation has been requested.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancellation.load(std::sync::atomic::Ordering::Acquire)
+    }
+}
+
 impl Drop for PendingTextPaste {
     fn drop(&mut self) {
-        self.cancellation.store(true, std::sync::atomic::Ordering::Release);
+        self.cancel();
     }
 }
 
