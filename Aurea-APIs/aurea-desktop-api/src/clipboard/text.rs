@@ -134,6 +134,60 @@ pub fn collect_text_paste_with_timeout(
     collect_text_paste_with_limits(stream, idle_timeout, MAX_CLIPBOARD_TRANSFER_BYTES as usize)
 }
 
+/// Collects a text paste stream while checking cancellation at a short interval.
+///
+/// The idle timeout is reset whenever a payload chunk arrives. Dropping the
+/// receiving stream cancels the transfer and is observed within one poll interval.
+pub fn collect_text_paste_cancellable(
+    stream: ClipboardReadStream,
+    idle_timeout: std::time::Duration,
+    poll_interval: std::time::Duration,
+    max_bytes: usize,
+) -> Result<String, ClipboardError> {
+    use super::ClipboardTransferEvent;
+    use std::time::Instant;
+
+    if poll_interval.is_zero() || idle_timeout.is_zero() {
+        return Err(ClipboardError::TransportFailure);
+    }
+
+    let mut bytes = Vec::new();
+    let mut last_activity = Instant::now();
+    loop {
+        if stream.is_cancelled() {
+            return Err(ClipboardError::TransferClosed);
+        }
+        let wait = poll_interval.min(idle_timeout.saturating_sub(last_activity.elapsed()));
+        match stream.recv_timeout(wait) {
+            Ok(ClipboardTransferEvent::Chunk(chunk)) => {
+                let next_len = bytes
+                    .len()
+                    .checked_add(chunk.len())
+                    .filter(|length| *length <= max_bytes)
+                    .ok_or(ClipboardError::TransferTooLarge)?;
+                bytes.reserve(next_len.saturating_sub(bytes.len()));
+                bytes.extend_from_slice(&chunk);
+                last_activity = Instant::now();
+            }
+            Ok(ClipboardTransferEvent::Finished) => {
+                return String::from_utf8(bytes).map_err(|_| ClipboardError::TransportFailure);
+            }
+            Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                if stream.is_cancelled() {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                if last_activity.elapsed() >= idle_timeout {
+                    return Err(ClipboardError::TransportFailure);
+                }
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                return Err(ClipboardError::TransferClosed);
+            }
+        }
+    }
+}
+
 /// Collects a text paste stream with explicit timeout and destination size limit.
 ///
 /// Use from a worker thread. A timeout or size violation leaves the destination
