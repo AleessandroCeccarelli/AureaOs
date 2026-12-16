@@ -12,6 +12,8 @@
 
 use std::{fs::File, io, os::fd::OwnedFd};
 
+use nix::dir::Dir;
+
 use nix::{
     fcntl::{OFlag, openat},
     sys::stat::{Mode, SFlag, fstat},
@@ -65,6 +67,43 @@ fn valid_component(value: &str, max_bytes: usize) -> bool {
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
 }
 
+const MAX_DIRECTORY_ENTRIES: usize = 4096;
+
+fn list_trusted_directories(parent: &OwnedFd, validate_name: impl Fn(&str) -> bool) -> io::Result<Vec<String>> {
+    verify_directory(parent)?;
+    let duplicate = openat(
+        parent,
+        ".",
+        OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
+        Mode::empty(),
+    ).map_err(io::Error::other)?;
+    let mut directory = Dir::from_fd(duplicate).map_err(io::Error::other)?;
+    let mut names = Vec::new();
+
+    for result in directory.iter() {
+        let entry = result.map_err(io::Error::other)?;
+        let name = entry.file_name().to_str()
+            .map_err(|_| denied("Flatpak directory contains a non-UTF-8 entry"))?;
+        if name == "." || name == ".." || !validate_name(name) {
+            continue;
+        }
+        if names.len() >= MAX_DIRECTORY_ENTRIES {
+            return Err(denied("Flatpak directory entry limit exceeded"));
+        }
+        let child = openat(
+            parent,
+            name,
+            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
+            Mode::empty(),
+        ).map_err(io::Error::other)?;
+        verify_directory(&child)?;
+        names.push(name.to_owned());
+    }
+    names.sort_unstable();
+    names.dedup();
+    Ok(names)
+}
+
 /// Opens /var/lib/flatpak/app without following a symlink at any level.
 pub fn open_system_flatpak_installation() -> io::Result<SystemFlatpakInstallation> {
     let filesystem_root = File::open("/")?;
@@ -110,6 +149,40 @@ pub fn open_system_flatpak_installation() -> io::Result<SystemFlatpakInstallatio
 }
 
 impl SystemFlatpakInstallation {
+    /// Enumerates installed application identifiers through the pinned
+    /// system installation descriptor.
+    pub fn application_ids(&self) -> io::Result<Vec<String>> {
+        list_trusted_directories(&self.applications, valid_application_id)
+    }
+
+    /// Enumerates architecture directories for one validated application.
+    pub fn architectures(&self, application_id: &str) -> io::Result<Vec<String>> {
+        if !valid_application_id(application_id) {
+            return Err(denied("system Flatpak application ID is invalid"));
+        }
+        let application = openat(&self.applications, application_id,
+            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
+            Mode::empty()).map_err(io::Error::other)?;
+        verify_directory(&application)?;
+        list_trusted_directories(&application, |name| valid_component(name, 64))
+    }
+
+    /// Enumerates branch directories for one validated application/architecture.
+    pub fn branches(&self, application_id: &str, architecture: &str) -> io::Result<Vec<String>> {
+        if !valid_application_id(application_id) || !valid_component(architecture, 64) {
+            return Err(denied("system Flatpak reference is invalid"));
+        }
+        let application = openat(&self.applications, application_id,
+            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
+            Mode::empty()).map_err(io::Error::other)?;
+        verify_directory(&application)?;
+        let arch = openat(&application, architecture,
+            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
+            Mode::empty()).map_err(io::Error::other)?;
+        verify_directory(&arch)?;
+        list_trusted_directories(&arch, |name| valid_component(name, 255))
+    }
+
     /// Opens one app/architecture/branch chain relative to the pinned
     /// installation descriptor. Identifiers are validated as single path
     /// components; symlinks, writable directories and non-directories fail.
