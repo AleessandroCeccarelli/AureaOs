@@ -139,4 +139,90 @@ mod tests {
         assert!(!controller.set_entries(vec![entry]));
         assert_eq!(controller.snapshot().revision, revision);
     }
+
+    #[test]
+    fn presentation_filters_invalid_mime_metadata_and_bounds_the_list() {
+        let controller = ClipboardHistoryController::default();
+        let mime_types = vec![
+            String::new(),
+            "x".repeat(256),
+            "text/plain".to_owned(),
+            "text/html".to_owned(),
+            "application/json".to_owned(),
+            "image/png".to_owned(),
+            "image/jpeg".to_owned(),
+            "application/pdf".to_owned(),
+            "text/uri-list".to_owned(),
+            "application/octet-stream".to_owned(),
+            "application/xml".to_owned(),
+        ];
+
+        controller.set_entries(vec![ClipboardHistoryPresentationEntry {
+            id: 9,
+            created_at_unix_millis: 90,
+            mime_types,
+            content_bytes: 4096,
+            text_preview: None,
+        }]);
+
+        let snapshot = controller.snapshot();
+        assert_eq!(
+            snapshot.entries[0].mime_types,
+            vec![
+                "text/plain",
+                "text/html",
+                "application/json",
+                "image/png",
+                "image/jpeg",
+                "application/pdf",
+            ]
+        );
+    }
+
+    #[test]
+    fn presentation_preview_removes_control_characters_before_rendering() {
+        let controller = ClipboardHistoryController::default();
+        controller.set_entries(vec![ClipboardHistoryPresentationEntry {
+            id: 10,
+            created_at_unix_millis: 100,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 12,
+            text_preview: Some("first\\nsecond\\tthird\\u{0007}".to_owned()),
+        }]);
+
+        assert_eq!(
+            controller.snapshot().entries[0].text_preview.as_deref(),
+            Some("firstsecondthird")
+        );
+    }
+
+    #[test]
+    fn previously_captured_frame_snapshot_is_immutable() {
+        let controller = ClipboardHistoryController::default();
+        let first = ClipboardHistoryPresentationEntry {
+            id: 1,
+            created_at_unix_millis: 1,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 5,
+            text_preview: Some("first".to_owned()),
+        };
+        controller.set_entries(vec![first]);
+
+        let frame_snapshot = controller.snapshot();
+        controller.set_entries(vec![ClipboardHistoryPresentationEntry {
+            id: 2,
+            created_at_unix_millis: 2,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 6,
+            text_preview: Some("second".to_owned()),
+        }]);
+
+        assert_eq!(frame_snapshot.entries[0].id, 1);
+        assert_eq!(
+            frame_snapshot.entries[0].text_preview.as_deref(),
+            Some("first")
+        );
+        assert_eq!(controller.snapshot().entries[0].id, 2);
+    }
+
 }
