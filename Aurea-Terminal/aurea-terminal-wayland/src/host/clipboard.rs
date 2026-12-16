@@ -85,8 +85,9 @@ impl WaylandClipboard {
     }
 
     pub fn set_selection(&mut self, offer: Option<SelectionOffer>) {
-        self.generation = self.generation.wrapping_add(1);
-        self.pending = false;
+        // An in-flight paste owns the offer it started from. A newer clipboard
+        // selection only affects subsequent requests; it must not invalidate
+        // or retarget the transfer already requested by the user.
         self.selection = offer;
     }
 
@@ -161,7 +162,10 @@ impl WaylandClipboard {
                     self.pending = false;
                     match result {
                         Ok(text) => view.paste_external_text(text),
-                        Err(error) => view.set_external_clipboard_error(error),
+                        Err(error) => {
+                            view.cancel_wayland_paste_request();
+                            view.set_external_clipboard_error(error);
+                        },
                     }
                 }
                 Err(TryRecvError::Empty) => break,
