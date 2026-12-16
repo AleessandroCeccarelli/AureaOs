@@ -5,7 +5,7 @@
 
 //! Snapshot to ARGB pixels, owning the font backend.
 
-use aurea_terminal_screen::TerminalRenderSnapshot;
+use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
 
 use super::geometry::points_to_pixels;
 use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError};
@@ -57,9 +57,11 @@ impl Painter {
         &mut self,
         snapshot: &TerminalRenderSnapshot,
         viewport: RenderViewport,
+        selection: Option<TerminalSelection>,
         width: u32,
         height: u32,
     ) -> Result<Vec<u8>, FramePipelineError> {
+        self.pipeline.set_selection(selection);
         let metrics = RenderMetrics {
             width,
             height,

@@ -6,8 +6,9 @@
 //! End-to-end CPU frame pipeline from application snapshots to SHM-ready bytes.
 //! The font backend is injected; this layer owns palette, viewport and sizing.
 
-use aurea_terminal_screen::TerminalRenderSnapshot;
+use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
 
+use crate::selection_overlay::apply_selection;
 use crate::{
     Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport, ShmBufferLayout,
     ShmPixelFormat, SoftwareFrame, SoftwareRenderer, TerminalAppearance, TerminalPalette,
@@ -47,6 +48,32 @@ pub struct TerminalFramePipeline<R> {
     renderer: SoftwareRenderer<R>,
     appearance: TerminalAppearance,
     system_is_dark: bool,
+    selection: Option<TerminalSelection>,
+}
+
+impl<R> TerminalFramePipeline<R> {
+    /// Selection highlighted in the next frames; `None` clears it.
+    pub fn set_selection(&mut self, selection: Option<TerminalSelection>) {
+        self.selection = selection;
+    }
+
+    fn plan_for(
+        &self,
+        snapshot: &TerminalRenderSnapshot,
+        viewport: RenderViewport,
+    ) -> TerminalRenderPlan {
+        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
+        let mut plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        if let Some(selection) = self.selection {
+            apply_selection(
+                &mut plan,
+                selection,
+                palette.terminal_selection,
+                Color::rgb(255, 255, 255),
+            );
+        }
+        plan
+    }
 }
 
 impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
@@ -55,6 +82,7 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
             renderer: SoftwareRenderer::new(rasterizer),
             appearance,
             system_is_dark,
+            selection: None,
         }
     }
 
@@ -69,8 +97,7 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
         viewport: RenderViewport,
         metrics: RenderMetrics,
     ) -> Result<SoftwareFrame, FramePipelineError> {
-        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
-        let plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        let plan = self.plan_for(snapshot, viewport);
         Ok(self.renderer.render(&plan, metrics)?)
     }
 
@@ -103,6 +130,7 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
             renderer: SoftwareRenderer::new(shaper),
             appearance,
             system_is_dark,
+            selection: None,
         }
     }
 
@@ -118,8 +146,7 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
         metrics: RenderMetrics,
         direction: TextDirection,
     ) -> Result<SoftwareFrame, FramePipelineError> {
-        let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
-        let plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        let plan = self.plan_for(snapshot, viewport);
         Ok(self.renderer.render_shaped(&plan, metrics, direction)?)
     }
 

@@ -50,6 +50,8 @@ pub mod render_plan;
 pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan};
 
 /// Bounded CPU renderer and font-backend contract for terminal surfaces.
+pub mod selection_overlay;
+
 pub mod software_renderer;
 
 pub use software_renderer::{

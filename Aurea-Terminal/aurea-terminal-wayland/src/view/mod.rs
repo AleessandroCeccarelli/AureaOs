@@ -200,9 +200,13 @@ impl TerminalView {
     pub fn paint(&mut self) -> Option<Vec<u8>> {
         let snapshot = self.app.active_render_snapshot()?;
         let viewport = self.render_viewport(snapshot.total_rows());
+        let selection = self
+            .app
+            .active_session_id()
+            .and_then(|id| self.app.selection(id));
         match self
             .painter
-            .paint(&snapshot, viewport, self.width, self.height)
+            .paint(&snapshot, viewport, selection, self.width, self.height)
         {
             Ok(bytes) => Some(bytes),
             Err(error) => {
