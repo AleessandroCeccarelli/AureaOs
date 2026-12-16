@@ -20,6 +20,12 @@ use super::{
     TextBuffer, TextClipboardActions, TextClipboardCommandResult, TextClipboardError,
 };
 
+/// One asynchronous Clipboard paste tied to the editor state that requested it.
+pub struct PendingTextPaste {
+    receiver: std::sync::mpsc::Receiver<Result<String, ClipboardError>>,
+    original_buffer: TextBuffer,
+}
+
 /// Shared text editor state and Clipboard capability for native applications.
 pub struct TextEditor {
     buffer: TextBuffer,
