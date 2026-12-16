@@ -228,6 +228,23 @@ impl TerminalView {
     }
 
     /// Forward window focus to applications that asked for focus reports.
+    /// Deliver text received from the standard Wayland selection to the active PTY.
+    pub fn paste_external_text(&mut self, text: String) {
+        let Some(target) = self.app.active_session_id() else { return };
+        let payload = TerminalPastePayload { target, text };
+        match self.app.deliver_paste(payload) {
+            Ok(true) => self.status = None,
+            Ok(false) => self.status = Some("paste: target terminal tab no longer exists".into()),
+            Err(error) => self.status = Some(format!("paste: {error:?}")),
+        }
+        self.dirty = true;
+    }
+
+    pub fn set_external_clipboard_error(&mut self, error: String) {
+        self.status = Some(format!("paste: {error}"));
+        self.dirty = true;
+    }
+
     pub fn set_focus(&mut self, focused: bool) {
         if let Err(error) = self.app.send_focus(focused) {
             self.status = Some(format!("{error}"));
