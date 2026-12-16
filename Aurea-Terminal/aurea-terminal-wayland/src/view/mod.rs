@@ -16,7 +16,7 @@ mod keys;
 mod painter;
 mod pointer;
 
-use aurea_desktop_api::{application::ApplicationContext, clipboard::ClipboardError};
+use aurea_desktop_api::application::ApplicationContext;
 use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload, TerminalPasteWorker};
 use aurea_terminal_core::{KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::TerminalSessionId;
