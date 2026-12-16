@@ -44,7 +44,7 @@ pub(super) struct WaylandClipboard {
     pub device: Option<DataDevice>,
     receiver: Receiver<Result<String, String>>,
     sender: Sender<Result<String, String>>,
-    pending: bool,
+    pending: bool,\n    selection: Option<SelectionOffer>,
 }
 
 impl WaylandClipboard {
@@ -54,7 +54,7 @@ impl WaylandClipboard {
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let manager = DataDeviceManagerState::bind(globals, qh)?;
         let (sender, receiver) = mpsc::channel();
-        Ok(Self { manager, device: None, receiver, sender, pending: false })
+        Ok(Self { manager, device: None, receiver, sender, pending: false, selection: None })
     }
 
     pub fn attach_seat(
@@ -135,7 +135,7 @@ impl DataDeviceHandler for TerminalWindow {
         let offer = device.data::<smithay_client_toolkit::data_device_manager::data_device::DataDeviceData>()
             .and_then(|data| data.selection_offer());
         if let Some(clipboard) = self.clipboard.as_mut() {
-            clipboard.receive_selection(offer);
+            clipboard.set_selection(offer);
         }
     }
     fn drop_performed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
