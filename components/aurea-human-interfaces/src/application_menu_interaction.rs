@@ -10,6 +10,8 @@
 //! for executing and revalidating those commands.
 
 use crate::application_menu::ApplicationMenuPresentation;
+use crate::application_menu_layout::{ApplicationDropdownLayout, ApplicationMenuBarLayout};
+use crate::geometry::Point;
 use aurea_desktop_api::menus::MenuCommand;
 
 /// Keyboard navigation keys understood by the shared menu-bar controller.
@@ -111,6 +113,88 @@ impl ApplicationMenuBarState {
             ApplicationMenuKey::Enter | ApplicationMenuKey::Space => return self.activate_focused(menus),
         }
         None
+    }
+
+    /// Pointer activation toggles a top-level menu. Clicking another menu
+    /// while one is open switches directly to the new dropdown.
+    pub fn press_menu(
+        &mut self,
+        menu_index: usize,
+        menus: &[ApplicationMenuPresentation],
+    ) -> bool {
+        if self.active_menu == Some(menu_index) {
+            self.close();
+            return true;
+        }
+        self.open(menu_index, menus)
+    }
+
+    /// Hovering a top-level item switches menus only while the menu bar is
+    /// already engaged; ordinary pointer movement does not unexpectedly open it.
+    pub fn hover_menu(
+        &mut self,
+        menu_index: usize,
+        menus: &[ApplicationMenuPresentation],
+    ) -> bool {
+        if !self.is_open() || self.active_menu == Some(menu_index) {
+            return false;
+        }
+        self.open(menu_index, menus)
+    }
+
+    /// Hit-tests the dropdown and updates focus to an enabled command row.
+    pub fn hover_dropdown(
+        &mut self,
+        point: Point,
+        dropdown: &ApplicationDropdownLayout,
+        menus: &[ApplicationMenuPresentation],
+    ) -> bool {
+        if !dropdown.bounds.contains(point) {
+            return false;
+        }
+        let Some((index, _)) = dropdown.rows.iter().enumerate()
+            .find(|(_, row)| row.layout.contains_pointer(point))
+        else {
+            return false;
+        };
+        self.focus_item(index, menus)
+    }
+
+    /// Activates the enabled row under the pointer and returns its semantic command.
+    pub fn press_dropdown(
+        &mut self,
+        point: Point,
+        dropdown: &ApplicationDropdownLayout,
+        menus: &[ApplicationMenuPresentation],
+    ) -> Option<MenuCommand> {
+        if !dropdown.bounds.contains(point) {
+            return None;
+        }
+        let (index, _) = dropdown.rows.iter().enumerate()
+            .find(|(_, row)| row.layout.contains_pointer(point))?;
+        if !self.focus_item(index, menus) {
+            return None;
+        }
+        self.activate_focused(menus)
+    }
+
+    /// A press outside both the menu bar and active dropdown dismisses it.
+    pub fn press_outside(
+        &mut self,
+        point: Point,
+        bar: &ApplicationMenuBarLayout,
+        dropdown: Option<&ApplicationDropdownLayout>,
+    ) -> bool {
+        if !self.is_open() {
+            return false;
+        }
+        let inside_bar = bar.items.iter().any(|item| item.contains(point));
+        let inside_dropdown = dropdown.is_some_and(|layout| layout.bounds.contains(point));
+        if inside_bar || inside_dropdown {
+            return false;
+        }
+        self.close();
+        true
     }
 
     /// Pointer selection changes the focused row without executing it.
