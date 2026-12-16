@@ -16,6 +16,7 @@ mod flatpak_filesystem;
 mod flatpak_installation;
 mod flatpak_ostree;
 mod installed_application;
+mod image_application;
 mod logind_session;
 mod process_identity;
 mod rpm_catalog;
@@ -89,6 +90,8 @@ pub use session_bus_credentials::{
 };
 
 pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
+
+pub use image_application::ImageInstalledApplicationCatalog;
 
 pub use installed_application::{
     CompositeTrustedInstalledApplicationCatalog, LinuxInstalledUnixApplicationResolver,
