@@ -48,19 +48,45 @@ fn start_clipboard_security_runtime(
         .map(PathBuf::from)
         .ok_or(ShellError::InitializationFailed("XDG_RUNTIME_DIR is unavailable"))?;
     let socket_directory = runtime_root.join("aureaos");
-    fs::create_dir_all(&socket_directory)
-        .map_err(|_| ShellError::InitializationFailed("Clipboard runtime directory is unavailable"))?;
-    fs::set_permissions(&socket_directory, fs::Permissions::from_mode(0o700))
-        .map_err(|_| ShellError::InitializationFailed("Clipboard runtime directory permissions could not be secured"))?;
+    // Do not chmod a path until its own inode has been inspected: doing so
+    // before rejecting symlinks could change permissions on an attacker-chosen
+    // target inside the user's runtime directory.
+    match fs::create_dir(&socket_directory) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+        Err(_) => {
+            return Err(ShellError::InitializationFailed(
+                "Clipboard runtime directory is unavailable",
+            ));
+        }
+    }
     let socket_metadata = fs::symlink_metadata(&socket_directory)
         .map_err(|_| ShellError::InitializationFailed("Clipboard runtime directory cannot be inspected"))?;
     if !socket_metadata.is_dir()
         || socket_metadata.file_type().is_symlink()
         || socket_metadata.uid() != unsafe { libc::geteuid() }
-        || socket_metadata.mode() & 0o077 != 0
     {
         return Err(ShellError::InitializationFailed(
-            "Clipboard runtime directory is not private to the logged-in user",
+            "Clipboard runtime directory is not owned by the logged-in user",
+        ));
+    }
+    if socket_metadata.mode() & 0o077 != 0 {
+        fs::set_permissions(&socket_directory, fs::Permissions::from_mode(0o700))
+            .map_err(|_| ShellError::InitializationFailed(
+                "Clipboard runtime directory permissions could not be secured",
+            ))?;
+    }
+    let secured_metadata = fs::symlink_metadata(&socket_directory)
+        .map_err(|_| ShellError::InitializationFailed("Clipboard runtime directory cannot be rechecked"))?;
+    if !secured_metadata.is_dir()
+        || secured_metadata.file_type().is_symlink()
+        || secured_metadata.uid() != unsafe { libc::geteuid() }
+        || secured_metadata.mode() & 0o077 != 0
+        || secured_metadata.dev() != socket_metadata.dev()
+        || secured_metadata.ino() != socket_metadata.ino()
+    {
+        return Err(ShellError::InitializationFailed(
+            "Clipboard runtime directory changed while being secured",
         ));
     }
     let socket_path = socket_directory.join("clipboard.sock");
