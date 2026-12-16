@@ -187,3 +187,25 @@ fn blur_clears_dropdown_and_top_level_focus() {
     assert_eq!(state.focused_menu(), None);
     assert_eq!(state.focused_item(), None);
 }
+
+
+#[test]
+fn category_visual_state_distinguishes_hover_focus_pressed_and_expanded() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+    assert!(state.open(1, &menus));
+
+    let visual = state.category_visual_state(1, &menus, Some(2), Some(1));
+    assert!(visual.enabled);
+    assert!(!visual.hovered);
+    assert!(visual.focused);
+    assert!(visual.pressed);
+    assert!(visual.expanded);
+    assert!(visual.shows_emphasis());
+
+    let hovered = state.category_visual_state(2, &menus, Some(2), None);
+    assert!(hovered.enabled);
+    assert!(hovered.hovered);
+    assert!(!hovered.expanded);
+    assert!(hovered.shows_emphasis());
+}
