@@ -6,6 +6,12 @@ use aurea_desktop_api::clipboard::CLIPBOARD_TEXT_MIME_TYPES;
 fn terminal_text_uses_the_shared_modern_and_legacy_utf8_formats() {
     assert_eq!(
         CLIPBOARD_TEXT_MIME_TYPES,
-        ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"]
+        [
+            "text/plain;charset=utf-8",
+            "text/plain;charset=UTF-8",
+            "text/plain",
+            "UTF8_STRING",
+            "TEXT",
+        ]
     );
 }
