@@ -62,10 +62,10 @@ impl KeyboardHandler for TerminalWindow {
         _: &Connection,
         _: &QueueHandle<Self>,
         _: &wl_keyboard::WlKeyboard,
-        _: u32,
+        serial: u32,
         event: KeyEvent,
     ) {
-        self.last_input_serial = Some(_serial_placeholder);
+        self.last_input_serial = Some(serial);
         self.handle_key(event);
     }
 
