@@ -13,6 +13,7 @@ pub mod ai;
 pub mod ai_runtime;
 pub mod appearance;
 pub mod application;
+pub mod application_menu_requests;
 #[path = "backdrop.rs"]
 pub mod backdrop;
 pub mod calendar;
