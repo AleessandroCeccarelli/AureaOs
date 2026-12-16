@@ -100,6 +100,47 @@ fn write_clipboard_chunk(
     Ok(())
 }
 
+
+/// Relays one authorized provider stream to a Wayland receive fd.
+///
+/// Both compositor-owned application offers and native-owner mirrors use
+/// this path, so size limits, cancellation and nonblocking destination writes
+/// remain identical.
+fn relay_clipboard_stream(
+    stream: ClipboardReadStream,
+    fd: OwnedFd,
+    worker_name: &'static str,
+) {
+    let mut writer = File::from(fd);
+    let raw_fd = writer.as_raw_fd();
+    let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
+    if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        return;
+    }
+
+    let _ = thread::Builder::new()
+        .name(worker_name.to_owned())
+        .spawn(move || {
+            let mut transferred = 0_u64;
+            loop {
+                match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
+                    Ok(ClipboardTransferEvent::Chunk(bytes)) => {
+                        transferred = transferred.saturating_add(bytes.len() as u64);
+                        if transferred > MAX_CLIPBOARD_TRANSFER_BYTES
+                            || write_clipboard_chunk(&mut writer, &stream, &bytes).is_err()
+                        {
+                            return;
+                        }
+                    }
+                    Ok(ClipboardTransferEvent::Finished)
+                    | Ok(ClipboardTransferEvent::Failed(_))
+                    | Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+                    | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+                }
+            }
+        });
+}
+
 /// Shared lifetime state for a Wayland source and its immutable history
 /// leases. Replacing the live selection defers Smithay cancellation until
 /// already-issued history leases have finished materializing their payload.
@@ -408,35 +449,7 @@ impl SelectionHandler for AureaCompositor {
         let Ok(stream) = provider.read_for(recipient, *offer_id, &mime_type) else {
             return;
         };
-        let mut writer = File::from(fd);
-        let raw_fd = writer.as_raw_fd();
-        let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
-        {
-            return;
-        }
-        let _ = thread::Builder::new()
-            .name("aurea-clipboard-app-relay".to_owned())
-            .spawn(move || {
-                let mut transferred = 0_u64;
-                loop {
-                    match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
-                        Ok(ClipboardTransferEvent::Chunk(bytes)) => {
-                            transferred = transferred.saturating_add(bytes.len() as u64);
-                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES {
-                                return;
-                            }
-                            if write_clipboard_chunk(&mut writer, &stream, &bytes).is_err() {
-                                return;
-                            }
-                        }
-                        Ok(ClipboardTransferEvent::Finished) => return,
-                        Ok(ClipboardTransferEvent::Failed(_)) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
-                    }
-                }
-            });
+        relay_clipboard_stream(stream, fd, "aurea-clipboard-app-relay");
     }
 
     fn receive_selection(
@@ -483,37 +496,7 @@ impl SelectionHandler for AureaCompositor {
         // The target's fd is never written on the Wayland event loop. Use
         // nonblocking writes so revocation remains responsive when the client
         // stops reading from its pipe or socket.
-        let mut writer = File::from(fd);
-        let raw_fd = writer.as_raw_fd();
-        let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
-        {
-            return;
-        }
-
-        let _ = thread::Builder::new()
-            .name("aurea-clipboard-relay".to_owned())
-            .spawn(move || {
-                let mut transferred = 0_u64;
-                loop {
-                    match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
-                        Ok(ClipboardTransferEvent::Chunk(bytes)) => {
-                            transferred = transferred.saturating_add(bytes.len() as u64);
-                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES {
-                                return;
-                            }
-
-                            if write_clipboard_chunk(&mut writer, &stream, &bytes).is_err() {
-                                return;
-                            }
-                        }
-                        Ok(ClipboardTransferEvent::Finished) => return,
-                        Ok(ClipboardTransferEvent::Failed(_)) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
-                    }
-                }
-            });
+        relay_clipboard_stream(stream, fd, "aurea-clipboard-relay");
     }
 
     fn allow_selection_receive(&mut self, client_id: ClientId, ty: SelectionTarget) -> bool {
