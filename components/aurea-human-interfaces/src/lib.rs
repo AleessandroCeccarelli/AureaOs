@@ -9,6 +9,10 @@
 //! interaction contracts. Rendering backends consume immutable widget trees;
 //! they do not define control behavior or accessibility meaning.
 
+// Keep the canonical crate name available to unit-test modules included from
+// src/ as well as to downstream crates.
+extern crate self as aurea_human_interfaces;
+
 pub mod application_icons;
 pub mod application_menu;
 pub mod application_menu_interaction;
