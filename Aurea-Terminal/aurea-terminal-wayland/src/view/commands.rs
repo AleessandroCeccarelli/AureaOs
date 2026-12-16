@@ -50,6 +50,10 @@ impl TerminalView {
     pub fn copy_selection(&mut self) {
         match self.app.copy_selection(true) {
             Ok(_) => self.status = None,
+            Err(ClipboardError::ProviderUnavailable) => {
+                self.copy_selection_for_wayland();
+                self.status = None;
+            }
             Err(error) => self.status = Some(format!("copy: {error:?}")),
         }
     }
