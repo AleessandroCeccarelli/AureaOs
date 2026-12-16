@@ -55,10 +55,10 @@ The path is interpreted relative to the verified package payload root, not relat
 
 At runtime the catalog must:
 1. Resolve the executable file identity from the live process using kernel process evidence.
-2. Resolve the package owner of that exact installed file through the trusted RPM library/database adapter; never invoke `rpm -qf` through a shell.
+2. Resolve the process executable's package-relative path against the exact installed RPM file list through the trusted native RPM database adapter; never invoke `rpm -qf` through a shell. The adapter must account for the process mount namespace and reject path aliases or ambiguous package ownership.
 3. Prove that the package is in the AureaOS-approved signer/provenance policy and that the package installation record is consistent with the trusted installation transaction record.
 4. Open the manifest and executable using descriptor-relative traversal without following symlinks; validate regular-file type, ownership, parent directory chain, mode and bounded size.
-5. Match the executable's device/inode identity to the manifest-declared package-relative path. Reject aliases, hard-link ambiguity, symlink escapes, deleted executables, multiple package owners and package transaction races.
+5. Open the manifest-declared executable through descriptor-relative traversal in the process root/mount context, compare the opened object's device/inode with the kernel-pinned `/proc/PID/exe` descriptor, and verify its content against the trusted package file digest where RPM metadata provides one. Reject aliases, hard-link ambiguity, symlink escapes, deleted executables, multiple package owners and package transaction races.
 6. Confirm the manifest application ID and package record agree with the installer's trusted package-to-application binding.
 
 A package may declare multiple executables, but each process is attributed only to the exact declared executable entry. Package membership alone must not make every binary in that RPM the same application.
@@ -120,11 +120,7 @@ semantics before depending on it; verifying a downloaded RPM file is not
 automatically equivalent to proving the signer of an already-installed
 rpmdb header.
 
-The next adapter must use librpm directly, enumerate exact file ownership
-from the installed database, reject zero or multiple owners, compare
-device/inode and package file metadata, and correlate the result with a
-root-owned installer provenance ledger. The adapter must not mutate RPM
-keys or the RPM database during identity resolution.
+The next adapter must use a supported native RPM/libdnf API to enumerate exact installed package file lists and obtain the installed header checksum. It must resolve the manifest-declared package-relative path, validate the actual opened executable object against the process-pinned device/inode, and compare available package file digests. It must reject zero or multiple owners and correlate the exact installed header identity with a root-owned installer provenance ledger. The adapter must not mutate RPM keys or the RPM database during identity resolution. It must not interpret RPM `FILEDEVICES` or `FILEINODES` tags as host filesystem device/inode values.
 
 
 ## 9. RPM provenance ledger parser
@@ -214,6 +210,20 @@ These are kernel-derived file/process identity signals, not package provenance. 
 
 ## 15. RPM file identity comparison primitive
 
-`RpmFileIdentity::matches_kernel_file` now compares the RPM database's device-major/device-minor/inode tuple against the `st_dev` and inode obtained from the opened `/proc/PID/exe` descriptor. It decodes Linux `dev_t` using the kernel's extended major/minor layout and rejects zero inodes. This is a shared comparison primitive for a future native RPM catalog; it does not enumerate RPM file owners, authenticate the RPM header, or prove signer provenance.
+`RpmFileIdentity::matches_kernel_file` compares a device/inode identity supplied by a trusted adapter against the `st_dev` and inode obtained from the opened `/proc/PID/exe` descriptor. It decodes Linux `dev_t` using the kernel's extended major/minor layout and rejects zero inodes. This identity must come from an actual opened installed file, not from RPM `FILEDEVICES`/`FILEINODES` tags.
 
 The process identity resolver also rejects PIDs outside the Linux `pid_t` range before calling `pidfd_open`, with a regression test for the upper boundary.
+
+
+## 16. RPM file metadata is not host inode identity
+
+The RPM tag reference defines `FILEDEVICES` (1095) as an abstract device identifier used for hard-link calculation and `FILEINODES` (1096) as an abstract inode number used for the same purpose. They describe package hard-link relationships; they are not the device and inode assigned by the target filesystem after installation. Therefore these tags must never be converted into `RpmFileIdentity` or compared with `stat(2)`/`fstat(2)` data.
+
+The runtime attribution algorithm has two separate evidence sources:
+
+- The native RPM database adapter identifies the unique installed package that declares the exact manifest-relative executable path, and supplies the installed header checksum plus package file digest metadata where available.
+- The process resolver supplies the kernel-pinned executable descriptor identity. The catalog opens the declared path in the process' root and mount context, then compares that opened object's device/inode with the pinned executable descriptor. It must also verify the executable content against the package file digest and reject ambiguous path/package matches.
+
+`RpmFileIdentity` is consequently an adapter-produced identity of an actual opened installed filesystem object. Its field names describe Linux `stat` identity, not RPM header tags. The current comparison helper remains useful, but the earlier interpretation of RPM file-device/file-inode tags as its input was incorrect and is explicitly withdrawn.
+
+The libdnf5 package API documents installed package file-list access and an installed header checksum. Its RPM signature-check API checks an RPM package file; that operation must not be represented as an independent cryptographic verification of a header already stored in rpmdb. The trusted installer transaction must capture signature verification and bind it to the installed header checksum in the provenance ledger. Runtime lookup then requires that exact ledger record. Fedora 45 support and the concrete native adapter still require build and integration validation.
