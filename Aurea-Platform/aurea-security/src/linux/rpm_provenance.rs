@@ -154,6 +154,8 @@ pub struct VerifiedRpmPackage {
 }
 
 impl VerifiedRpmPackage {
+    // Called by the trusted native RPM adapter once that backend is integrated.
+    #[allow(dead_code)]
     pub(super) fn from_verified_backend(
         provenance: &RpmInstallProvenance,
         file: RpmFileIdentity,
