@@ -119,12 +119,22 @@ where
 pub fn collect_text_paste(
     stream: ClipboardReadStream,
 ) -> Result<String, ClipboardError> {
+    collect_text_paste_with_timeout(stream, std::time::Duration::from_secs(30))
+}
+
+/// Collects a text paste stream with an explicit idle timeout.
+///
+/// Use from a worker thread. A timeout ends the transfer without modifying
+/// the destination control; callers can present or retry the failed paste.
+pub fn collect_text_paste_with_timeout(
+    stream: ClipboardReadStream,
+    idle_timeout: std::time::Duration,
+) -> Result<String, ClipboardError> {
     use std::sync::mpsc::RecvTimeoutError;
-    use std::time::Duration;
 
     let mut bytes = Vec::new();
     loop {
-        match stream.recv_timeout(Duration::from_millis(100)) {
+        match stream.recv_timeout(idle_timeout) {
             Ok(super::ClipboardTransferEvent::Chunk(chunk)) => {
                 let next_len = bytes
                     .len()
