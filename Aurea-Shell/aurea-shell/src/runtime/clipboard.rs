@@ -24,6 +24,12 @@ impl ShellRuntime {
             .clipboard_service
             .as_ref()
             .ok_or(ClipboardError::ProviderUnavailable)?;
+        // Turning history off is also an explicit privacy action: remove every
+        // retained record before publishing the disabled preference. This
+        // prevents old entries from reappearing if the user enables it later.
+        if !enabled {
+            service.clear_history()?;
+        }
         service.set_history_policy(settings.service_policy())?;
         self.clipboard_history_settings = settings;
         self.last_clipboard_history_badge_refresh = None;
