@@ -244,12 +244,20 @@ impl TerminalView {
         self.wayland_copy_payload = self.app.selected_text(true);
     }
 
-    pub fn request_wayland_paste(&mut self) {
+    /// Pin a Wayland paste to the active terminal tab.
+    ///
+    /// Returns false when another Wayland paste is already pending or no
+    /// terminal tab is available; callers can then report the rejected action.
+    pub fn request_wayland_paste(&mut self) -> bool {
         if self.wayland_paste_target.is_some() {
-            return;
+            return false;
         }
-        self.wayland_paste_target = self.app.active_session_id();
-        self.wayland_paste_requested = self.wayland_paste_target.is_some();
+        let Some(target) = self.app.active_session_id() else {
+            return false;
+        };
+        self.wayland_paste_target = Some(target);
+        self.wayland_paste_requested = true;
+        true
     }
 
     pub fn cancel_wayland_paste_request(&mut self) {
