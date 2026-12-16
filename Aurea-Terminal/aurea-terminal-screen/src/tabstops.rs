@@ -27,8 +27,8 @@ impl TabStops {
     pub fn resize(&mut self, columns: usize) {
         let old = self.stops.len();
         self.stops.resize(columns, false);
-        for column in old..columns {
-            self.stops[column] = Self::is_default_stop(column);
+        for (column, stop) in self.stops.iter_mut().enumerate().skip(old) {
+            *stop = Self::is_default_stop(column);
         }
     }
 
