@@ -113,6 +113,7 @@ pub struct ShellRuntime {
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
+    clipboard_history_settings: crate::desktop::ClipboardHistorySettings,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -413,6 +414,7 @@ impl ShellRuntime {
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
             clipboard_service: None,
+            clipboard_history_settings: crate::desktop::ClipboardHistorySettings::default(),
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
