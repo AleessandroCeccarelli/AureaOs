@@ -219,6 +219,7 @@ pub struct AureaCompositor {
     pointer_gesture_owner: pointer_gestures::PointerGestureOwner,
     desktop_interactions: DesktopInteractionSender,
     application_menus: aurea_desktop_api::desktop::ApplicationMenuBarController,
+    application_menu_revision: u64,
     permission_consent_revision: u64,
     clipboard_history_revision: u64,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
@@ -365,6 +366,7 @@ impl AureaCompositor {
             .revision();
         let clipboard_history_revision = desktop_interactions.clipboard_history().revision;
         let application_menus = desktop_interactions.application_menu_controller();
+        let application_menu_revision = application_menus.snapshot().revision;
         let clipboard_selection_events = clipboard_provider
             .as_ref()
             .map(|provider| provider.subscribe_selection_events());
@@ -487,6 +489,7 @@ impl AureaCompositor {
             desktop_selection: desktop_interactions.selection_controller(),
             desktop_interactions,
             application_menus,
+            application_menu_revision,
             permission_consent_revision,
             clipboard_history_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
