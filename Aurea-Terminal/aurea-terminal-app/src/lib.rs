@@ -85,11 +85,17 @@ pub struct TerminalPastePayload {
 
 /// Cancellable worker handle for one Terminal paste operation.
 pub struct TerminalPasteWorker {
+    target: TerminalSessionId,
     receiver: mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>,
     cancellation: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl TerminalPasteWorker {
+    /// Returns the tab that owns this paste operation.
+    pub fn target(&self) -> TerminalSessionId {
+        self.target
+    }
+
     /// Polls the completed result without blocking the Terminal event loop.
     pub fn try_recv(
         &self,
@@ -117,6 +123,7 @@ impl TerminalPasteRequest {
     /// Dropping the handle or explicitly cancelling it interrupts collection
     /// within one poll interval instead of leaving a worker alive until timeout.
     pub fn collect_on_worker(self) -> std::io::Result<TerminalPasteWorker> {
+        let target = self.target;
         let (sender, receiver) = mpsc::sync_channel(1);
         let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let worker_cancellation = Arc::clone(&cancellation);
@@ -137,6 +144,7 @@ impl TerminalPasteRequest {
                 let _ = sender.send(result);
             })?;
         Ok(TerminalPasteWorker {
+            target,
             receiver,
             cancellation,
         })
