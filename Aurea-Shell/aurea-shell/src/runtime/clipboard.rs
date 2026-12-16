@@ -8,30 +8,61 @@
 use super::*;
 
 impl ShellRuntime {
-    /// Attaches the durable preferences archive and restores only user choices.\n    pub(crate) fn attach_clipboard_preferences_store(\n        &mut self,\n        store: crate::clipboard_preferences_store::ClipboardPreferencesStore,\n    ) {\n        self.clipboard_history_settings = store.settings();\n        self.clipboard_preferences_store = Some(store);\n    }\n\n    /// Returns the active Clipboard History preferences shown by System Settings.
+    /// Attaches the durable preferences archive and restores only user choices.
+    pub(crate) fn attach_clipboard_preferences_store(
+        &mut self,
+        store: crate::clipboard_preferences_store::ClipboardPreferencesStore,
+    ) {
+        self.clipboard_history_settings = store.settings();
+        self.clipboard_preferences_store = Some(store);
+    }
+
+    /// Returns the active Clipboard History preferences shown by System Settings.
     pub fn clipboard_history_settings(&self) -> crate::desktop::ClipboardHistorySettings {
         self.clipboard_history_settings
     }
 
-    /// Enables or disables session-only Clipboard History.
-    ///
-    /// The service policy is applied before the Shell preference changes, so a
-    /// rejected update never leaves the UI claiming a state that is not active.
-    pub fn set_clipboard_history_enabled(&mut self, enabled: bool) -> Result<(), ClipboardError> {
-        let mut settings = self.clipboard_history_settings;
-        settings.set_enabled(enabled);
+    /// Persists a preference change, applies the matching service policy, then
+    /// publishes the new Shell snapshot. A rejected policy restores the previous
+    /// durable record so Settings never advertises an unapplied choice.
+    fn commit_clipboard_history_settings(
+        &mut self,
+        settings: crate::desktop::ClipboardHistorySettings,
+    ) -> Result<(), ClipboardError> {
+        let previous = self.clipboard_history_settings;
         let service = self
             .clipboard_service
             .as_ref()
             .ok_or(ClipboardError::ProviderUnavailable)?;
-        // Turning history off is also an explicit privacy action: remove every
-        // retained record before publishing the disabled preference. This
-        // prevents old entries from reappearing if the user enables it later.
-        if !enabled {
-            service.clear_history()?;
+        let store = self
+            .clipboard_preferences_store
+            .as_mut()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        store
+            .save(settings)
+            .map_err(|_| ClipboardError::ProviderUnavailable)?;
+        if let Err(error) = service.set_history_policy(settings.service_policy()) {
+            let _ = store.save(previous);
+            return Err(error);
         }
-        service.set_history_policy(settings.service_policy())?;
         self.clipboard_history_settings = settings;
+        Ok(())
+    }
+
+    /// Enables or disables session-only Clipboard History.
+    ///
+    /// Turning history off first removes retained data, then commits the
+    /// preference and service policy. No setting can enable content persistence.
+    pub fn set_clipboard_history_enabled(&mut self, enabled: bool) -> Result<(), ClipboardError> {
+        let mut settings = self.clipboard_history_settings;
+        settings.set_enabled(enabled);
+        if !enabled {
+            self.clipboard_service
+                .as_ref()
+                .ok_or(ClipboardError::ProviderUnavailable)?
+                .clear_history()?;
+        }
+        self.commit_clipboard_history_settings(settings)?;
         self.last_clipboard_history_badge_refresh = None;
         self.refresh_clipboard_history_dock_badge();
         Ok(())
@@ -44,13 +75,7 @@ impl ShellRuntime {
     ) -> Result<(), ClipboardError> {
         let mut settings = self.clipboard_history_settings;
         settings.set_maximum_entries(maximum_entries);
-        let service = self
-            .clipboard_service
-            .as_ref()
-            .ok_or(ClipboardError::ProviderUnavailable)?;
-        service.set_history_policy(settings.service_policy())?;
-        self.clipboard_history_settings = settings;
-        Ok(())
+        self.commit_clipboard_history_settings(settings)
     }
 
     /// Changes session-history retention without enabling durable persistence.
@@ -60,15 +85,13 @@ impl ShellRuntime {
     ) -> Result<(), ClipboardError> {
         let mut settings = self.clipboard_history_settings;
         settings.set_retention(retention);
-        let service = self
-            .clipboard_service
-            .as_ref()
-            .ok_or(ClipboardError::ProviderUnavailable)?;
-        service.set_history_policy(settings.service_policy())?;
-        self.clipboard_history_settings = settings;
-        Ok(())
+        self.commit_clipboard_history_settings(settings)
     }
+
     pub(crate) fn attach_clipboard_service(&mut self, service: Arc<ClipboardService>) {
+        if let Err(error) = service.set_history_policy(self.clipboard_history_settings.service_policy()) {
+            eprintln!("AureaOS: saved Clipboard preferences could not be applied: {error:?}");
+        }
         self.clipboard_service = Some(service);
     }
 
