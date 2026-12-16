@@ -115,9 +115,21 @@ impl AureaCompositor {
                     let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.58).clamp(1.0, 720.0);
+                    // Keep hit-testing geometry identical to the artwork layout
+                    // in artwork/panels.rs: the history surface is 42% wide,
+                    // while its destructive-confirmation surface is shorter.
+                    let panel_width = (size.width as f32 * 0.42).clamp(1.0, 560.0);
+                    let (height_ratio, width_ratio) =
+                        if self.desktop_interactions.active_panel()
+                            == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation)
+                        {
+                            (36.0, 42.0)
+                        } else {
+                            (58.0, 42.0)
+                        };
                     let panel_height =
-                        (panel_width * 54.0 / 58.0).min((size.height as f32 - 32.0).max(1.0));
+                        (panel_width * height_ratio / width_ratio)
+                            .min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let x = (location.x - origin.x as f64) as f32;
