@@ -78,7 +78,8 @@ pub struct TerminalView {
     dirty: bool,
     status: Option<String>,
     wayland_paste_target: Option<TerminalSessionId>,
-    wayland_paste_requested: bool,\n    wayland_copy_payload: Option<String>,
+    wayland_paste_requested: bool,
+    wayland_copy_payload: Option<String>,
 }
 
 impl TerminalView {
@@ -119,7 +120,8 @@ impl TerminalView {
             dirty: true,
             status: None,
             wayland_paste_target: None,
-            wayland_paste_requested: false,\n            wayland_copy_payload: None,
+            wayland_paste_requested: false,
+            wayland_copy_payload: None,
         })
     }
 
