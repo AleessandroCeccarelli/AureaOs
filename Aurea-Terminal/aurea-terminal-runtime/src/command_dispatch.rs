@@ -8,13 +8,10 @@
 
 use std::fmt;
 
-use aurea_desktop_api::clipboard::{ClipboardError, ClipboardReadStream};
-use aurea_terminal_screen::TerminalSelection;
-
 use aurea_terminal_core::TerminalSize;
 
 use crate::{
-    SearchResults, TerminalClipboard, TerminalCommand, TerminalPreferences, TerminalSessionId,
+    SearchResults, TerminalCommand, TerminalPreferences, TerminalSessionId,
     TerminalSessionManager, TerminalSessionManagerError,
 };
 
@@ -66,26 +63,7 @@ impl From<TerminalSessionManagerError> for TerminalCommandDispatchError {
     }
 }
 
-/// Clipboard-specific command adapters. Clipboard reads are deliberately
-/// returned as streams: the caller must collect them on a worker, never on UI.
 impl TerminalCommandDispatcher {
-    /// Copy the active tab's selection through AureaOS's shared clipboard.
-    pub fn copy_selection(
-        sessions: &TerminalSessionManager,
-        clipboard: &TerminalClipboard,
-        selection: &TerminalSelection,
-        include_scrollback: bool,
-    ) -> Result<bool, ClipboardError> {
-        let Some(runtime) = sessions.active() else {
-            return Ok(false);
-        };
-        if include_scrollback {
-            clipboard.copy_history_selection(selection, runtime.screen())
-        } else {
-            clipboard.copy_selection(selection, runtime.screen())
-        }
-    }
-
     /// Search visible output and retained scrollback in the active tab.
     pub fn find_output(
         sessions: &TerminalSessionManager,
@@ -97,30 +75,6 @@ impl TerminalCommandDispatcher {
             .map(|runtime| runtime.search_output(query, case_sensitive))
     }
 
-    /// Request clipboard text without blocking. Collect the returned stream on
-    /// a worker with TerminalClipboard::collect_text.
-    pub fn request_paste(
-        clipboard: &TerminalClipboard,
-    ) -> Result<ClipboardReadStream, ClipboardError> {
-        clipboard.request_text_paste()
-    }
-
-    /// Deliver text collected from the clipboard worker to its originating tab.
-    ///
-    /// The caller must retain the session identity captured when the paste was
-    /// requested. If that tab has closed, the text is discarded rather than
-    /// redirected to whichever tab happens to be active.
-    pub fn paste_text(
-        sessions: &TerminalSessionManager,
-        target: TerminalSessionId,
-        text: &str,
-    ) -> Result<bool, crate::TerminalRuntimeError> {
-        let Some(runtime) = sessions.get(target) else {
-            return Ok(false);
-        };
-        runtime.paste(text)?;
-        Ok(true)
-    }
 }
 
 /// Executes runtime-owned commands and explicitly hands frontend-owned work
