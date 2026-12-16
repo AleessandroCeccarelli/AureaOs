@@ -130,3 +130,60 @@ fn outside_pointer_press_dismisses_dropdown_but_inside_press_does_not() {
     assert!(state.press_outside(Point::new(700, 500), &bar, None));
     assert!(!state.is_open());
 }
+
+
+#[test]
+fn closed_menu_bar_moves_top_level_focus_and_opens_focused_category() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+
+    assert_eq!(state.focused_menu(), None);
+    assert_eq!(state.handle_key(ApplicationMenuKey::ArrowRight, &menus), None);
+    assert_eq!(state.focused_menu(), Some(1));
+    assert!(!state.is_open());
+
+    assert_eq!(state.handle_key(ApplicationMenuKey::Enter, &menus), None);
+    assert!(state.is_open());
+    assert_eq!(state.active_menu(), Some(1));
+    assert_eq!(state.focused_menu(), Some(1));
+    assert_eq!(state.focused_item(), Some(0));
+}
+
+#[test]
+fn escape_closes_dropdown_but_preserves_category_focus_until_second_escape() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+
+    assert!(state.open(2, &menus));
+    assert_eq!(state.handle_key(ApplicationMenuKey::Escape, &menus), None);
+    assert!(!state.is_open());
+    assert_eq!(state.focused_menu(), Some(2));
+
+    assert_eq!(state.handle_key(ApplicationMenuKey::Escape, &menus), None);
+    assert_eq!(state.focused_menu(), None);
+}
+
+#[test]
+fn arrow_up_opens_focused_category_at_last_enabled_command() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+
+    assert_eq!(state.handle_key(ApplicationMenuKey::ArrowRight, &menus), None);
+    assert_eq!(state.handle_key(ApplicationMenuKey::ArrowUp, &menus), None);
+    assert_eq!(state.active_menu(), Some(1));
+    let last_enabled = menus[1].groups.iter().flat_map(|group| group.items.iter())
+        .enumerate().filter_map(|(index, item)| item.enabled.then_some(index)).last();
+    assert_eq!(state.focused_item(), last_enabled);
+}
+
+#[test]
+fn blur_clears_dropdown_and_top_level_focus() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+
+    assert!(state.open(0, &menus));
+    state.blur();
+    assert!(!state.is_open());
+    assert_eq!(state.focused_menu(), None);
+    assert_eq!(state.focused_item(), None);
+}
