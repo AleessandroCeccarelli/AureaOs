@@ -30,12 +30,17 @@ pub enum ApplicationMenuKey {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ApplicationMenuBarState {
     active_menu: Option<usize>,
+    focused_menu: Option<usize>,
     focused_item: Option<usize>,
 }
 
 impl ApplicationMenuBarState {
     pub const fn active_menu(self) -> Option<usize> {
         self.active_menu
+    }
+
+    pub const fn focused_menu(self) -> Option<usize> {
+        self.focused_menu
     }
 
     pub const fn focused_item(self) -> Option<usize> {
@@ -52,14 +57,36 @@ impl ApplicationMenuBarState {
             return false;
         };
         self.active_menu = Some(menu_index);
+        self.focused_menu = Some(menu_index);
         self.focused_item = first_enabled(menu);
         true
     }
 
-    /// Closes the dropdown and clears its transient item focus.
+    /// Closes the dropdown while retaining the top-level keyboard focus.
     pub fn close(&mut self) {
         self.active_menu = None;
         self.focused_item = None;
+    }
+
+    /// Clears all keyboard focus when the menu bar loses application focus.
+    pub fn blur(&mut self) {
+        self.close();
+        self.focused_menu = None;
+    }
+
+    /// Moves keyboard focus across top-level categories, skipping empty menus.
+    pub fn move_top_level_focus(&mut self, delta: isize, menus: &[ApplicationMenuPresentation]) -> bool {
+        if menus.is_empty() || delta == 0 { return false; }
+        let count = menus.len() as isize;
+        let start = self.focused_menu.unwrap_or(if delta < 0 { 0 } else { count - 1 });
+        for step in 1..=menus.len() {
+            let index = (start + delta.signum() * step as isize).rem_euclid(count) as usize;
+            if first_enabled(&menus[index]).is_some() {
+                self.focused_menu = Some(index);
+                return true;
+            }
+        }
+        false
     }
 
     /// Moves focus to the next/previous enabled item, wrapping within a menu.
@@ -83,13 +110,14 @@ impl ApplicationMenuBarState {
 
     /// Switches to an adjacent top-level menu, wrapping and skipping empty menus.
     pub fn move_menu_focus(&mut self, delta: isize, menus: &[ApplicationMenuPresentation]) -> bool {
-        let Some(current) = self.active_menu else { return false };
+        let Some(current) = self.active_menu else { return self.move_top_level_focus(delta, menus) };
         if menus.is_empty() { self.close(); return false; }
         let count = menus.len() as isize;
         for step in 1..=menus.len() {
             let index = (current as isize + delta.signum() * step as isize).rem_euclid(count) as usize;
             if first_enabled(&menus[index]).is_some() {
                 self.active_menu = Some(index);
+                self.focused_menu = Some(index);
                 self.focused_item = first_enabled(&menus[index]);
                 return true;
             }
@@ -105,12 +133,37 @@ impl ApplicationMenuBarState {
         menus: &[ApplicationMenuPresentation],
     ) -> Option<MenuCommand> {
         match key {
-            ApplicationMenuKey::Escape => self.close(),
-            ApplicationMenuKey::ArrowDown => { if !self.is_open() { let _ = self.open(0, menus); } else { let _ = self.move_item_focus(1, menus); } }
-            ApplicationMenuKey::ArrowUp => { if !self.is_open() { let _ = self.open(0, menus); let _ = self.move_item_focus(-1, menus); } else { let _ = self.move_item_focus(-1, menus); } }
-            ApplicationMenuKey::ArrowLeft => { let _ = self.move_menu_focus(-1, menus); }
-            ApplicationMenuKey::ArrowRight => { let _ = self.move_menu_focus(1, menus); }
-            ApplicationMenuKey::Enter | ApplicationMenuKey::Space => return self.activate_focused(menus),
+            ApplicationMenuKey::Escape => {
+                if self.is_open() { self.close(); } else { self.focused_menu = None; }
+            }
+            ApplicationMenuKey::ArrowDown => {
+                if self.is_open() { let _ = self.move_item_focus(1, menus); }
+                else { let index = self.focused_menu.unwrap_or(0); let _ = self.open(index, menus); }
+            }
+            ApplicationMenuKey::ArrowUp => {
+                if self.is_open() { let _ = self.move_item_focus(-1, menus); }
+                else {
+                    let index = self.focused_menu.unwrap_or(0);
+                    if self.open(index, menus) {
+                        if let Some(menu) = menus.get(index) {
+                            self.focused_item = enabled_indices(menu).last().copied();
+                        }
+                    }
+                }
+            }
+            ApplicationMenuKey::ArrowLeft => {
+                if self.is_open() { let _ = self.move_menu_focus(-1, menus); }
+                else { let _ = self.move_top_level_focus(-1, menus); }
+            }
+            ApplicationMenuKey::ArrowRight => {
+                if self.is_open() { let _ = self.move_menu_focus(1, menus); }
+                else { let _ = self.move_top_level_focus(1, menus); }
+            }
+            ApplicationMenuKey::Enter | ApplicationMenuKey::Space => {
+                if self.is_open() { return self.activate_focused(menus); }
+                let index = self.focused_menu.unwrap_or(0);
+                let _ = self.open(index, menus);
+            }
         }
         None
     }
@@ -193,7 +246,7 @@ impl ApplicationMenuBarState {
         if inside_bar || inside_dropdown {
             return false;
         }
-        self.close();
+        self.blur();
         true
     }
 
