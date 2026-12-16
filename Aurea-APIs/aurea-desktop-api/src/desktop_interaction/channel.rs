@@ -153,6 +153,11 @@ impl DesktopInteractionSender {
         self.clipboard_history.snapshot()
     }
 
+    /// Scrolls the shared Clipboard History viewport without changing its contents.
+    pub fn scroll_clipboard_history(&self, rows: isize) -> bool {
+        self.clipboard_history.scroll_by(rows)
+    }
+
     /// Returns the shared recent-emoji projection.
     pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
         self.emoji_picker_recents.clone()
