@@ -187,7 +187,7 @@ mod tests {
             created_at_unix_millis: 100,
             mime_types: vec!["text/plain".to_owned()],
             content_bytes: 12,
-            text_preview: Some("first\\nsecond\\tthird\\u{0007}".to_owned()),
+            text_preview: Some("first\nsecond\tthird\u{0007}".to_owned()),
         }]);
 
         assert_eq!(
