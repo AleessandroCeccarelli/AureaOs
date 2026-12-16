@@ -10,6 +10,15 @@ use super::*;
 const MAX_PENDING_SHELL_CONSENTS: usize = 16;
 
 impl ShellRuntime {
+    /// Publishes the active permission request to the compositor-owned modal.
+    pub fn attach_permission_consent_presentation_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop_interaction::PermissionConsentController,
+    ) {
+        self.permission_consent_presentation = Some(controller);
+        self.publish_permission_consent_presentation();
+    }
+
     /// Attaches the trusted endpoint paired with the broker's consent adapter.
     pub fn attach_permission_consent(
         &mut self,
