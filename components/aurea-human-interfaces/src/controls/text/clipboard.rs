@@ -64,7 +64,7 @@ impl TextClipboardActions {
             return Ok(false);
         };
         self.clipboard
-            .write_text(&text, ClipboardContentClassification::General)?;
+            .write_text(&text, ClipboardContentClassification::Sensitive)?;
         let _ = buffer.cut_selection();
         Ok(true)
     }
