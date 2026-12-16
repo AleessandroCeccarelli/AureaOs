@@ -20,7 +20,15 @@ use super::{
     TextBuffer, TextClipboardActions, TextClipboardCommandResult, TextClipboardError,
 };
 
-/// State returned while completing an asynchronous text paste.\n#[derive(Debug, Clone, Copy, PartialEq, Eq)]\npub enum TextPastePollResult {\n    Pending,\n    Applied,\n    StaleTarget,\n}\n\n/// One asynchronous Clipboard paste tied to the editor state that requested it.\npub struct PendingTextPaste {
+/// State returned while completing an asynchronous text paste.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextPastePollResult {
+    Pending,
+    Applied,
+    StaleTarget,
+}
+
+/// One asynchronous Clipboard paste tied to the editor state that requested it.\npub struct PendingTextPaste {
     receiver: std::sync::mpsc::Receiver<Result<String, ClipboardError>>,
     original_buffer: TextBuffer,
 }
