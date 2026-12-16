@@ -241,13 +241,7 @@ impl TerminalView {
     }
 
     pub fn copy_selection_for_wayland(&mut self) {
-        let Some(id) = self.app.active_session_id() else { return };
-        let Some(selection) = self.app.selection(id) else { return };
-        let Some(runtime) = self.app.active_runtime() else { return };
-        let text = selection.selected_history_text(runtime.screen());
-        if !text.is_empty() {
-            self.wayland_copy_payload = Some(text);
-        }
+        self.wayland_copy_payload = self.app.selected_text(true);
     }
 
     pub fn request_wayland_paste(&mut self) {
