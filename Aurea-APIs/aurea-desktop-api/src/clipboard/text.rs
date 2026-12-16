@@ -119,16 +119,29 @@ where
 pub fn collect_text_paste(
     stream: ClipboardReadStream,
 ) -> Result<String, ClipboardError> {
-    collect_text_paste_with_timeout(stream, std::time::Duration::from_secs(30))
+    collect_text_paste_with_limits(
+        stream,
+        std::time::Duration::from_secs(30),
+        MAX_CLIPBOARD_TRANSFER_BYTES as usize,
+    )
 }
 
 /// Collects a text paste stream with an explicit idle timeout.
-///
-/// Use from a worker thread. A timeout ends the transfer without modifying
-/// the destination control; callers can present or retry the failed paste.
 pub fn collect_text_paste_with_timeout(
     stream: ClipboardReadStream,
     idle_timeout: std::time::Duration,
+) -> Result<String, ClipboardError> {
+    collect_text_paste_with_limits(stream, idle_timeout, MAX_CLIPBOARD_TRANSFER_BYTES as usize)
+}
+
+/// Collects a text paste stream with explicit timeout and destination size limit.
+///
+/// Use from a worker thread. A timeout or size violation leaves the destination
+/// control unchanged because no partial string is returned.
+pub fn collect_text_paste_with_limits(
+    stream: ClipboardReadStream,
+    idle_timeout: std::time::Duration,
+    max_bytes: usize,
 ) -> Result<String, ClipboardError> {
     use std::sync::mpsc::RecvTimeoutError;
 
@@ -139,7 +152,7 @@ pub fn collect_text_paste_with_timeout(
                 let next_len = bytes
                     .len()
                     .checked_add(chunk.len())
-                    .filter(|length| *length as u64 <= MAX_CLIPBOARD_TRANSFER_BYTES)
+                    .filter(|length| *length <= max_bytes)
                     .ok_or(ClipboardError::TransferTooLarge)?;
                 bytes.reserve(next_len.saturating_sub(bytes.len()));
                 bytes.extend_from_slice(&chunk);
