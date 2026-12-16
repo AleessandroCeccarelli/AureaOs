@@ -261,8 +261,10 @@ impl FlatpakOriginPolicy {
 
 /// Parses the contents of a root-managed Flatpak origin policy.
 ///
-/// Format: one `remote=<name>` and one or more `signer=<full fingerprint>`
-/// records per approved origin. The parser is deliberately independent from
+/// Format: exactly one `remote=<name>` and one `signer=<full fingerprint>`.
+/// The current policy model cannot safely express remote-to-signer pairs when
+/// multiple values are present, so this parser rejects that ambiguity. The
+/// parser is deliberately independent from
 /// file loading: callers must obtain these bytes from a root-owned,
 /// non-writable, descriptor-anchored policy file before constructing trust.
 ///
@@ -315,6 +317,9 @@ pub fn parse_flatpak_origin_policy(contents: &str) -> Option<FlatpakOriginPolicy
         }
     }
 
+    if remotes.len() != 1 || signers.len() != 1 {
+        return None;
+    }
     FlatpakOriginPolicy::new(remotes, signers)
 }
 
