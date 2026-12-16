@@ -105,7 +105,7 @@ fn pointer_dropdown_hit_testing_activates_only_enabled_rows() {
 
     let mut state = ApplicationMenuBarState::default();
     assert!(state.open(0, &presentation));
-    let new_row = dropdown.rows.iter().find(|row| row.command == MenuCommand::New).unwrap();
+    let new_row = dropdown.rows.iter().find(|row| row.item.command == MenuCommand::New).unwrap();
     let point = Point::new(new_row.layout.row.origin.x + 8, new_row.layout.row.origin.y + 8);
     assert_eq!(state.press_dropdown(point, &dropdown, &presentation), Some(MenuCommand::New));
     assert!(!state.is_open());
