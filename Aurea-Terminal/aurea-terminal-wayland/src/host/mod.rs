@@ -29,8 +29,8 @@ use smithay_client_toolkit::reexports::{
     client::{Connection, globals::registry_queue_init},
 };
 
-use aurea_terminal_wayland::view::TerminalView;
-use aurea_terminal_wayland::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
+use crate::view::TerminalView;
+use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
 
 use state::TerminalWindow;
 
