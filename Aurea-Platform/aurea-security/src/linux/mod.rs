@@ -16,6 +16,7 @@ mod flatpak_ostree;
 mod installed_application;
 mod logind_session;
 mod process_identity;
+mod rpm_catalog;
 mod rpm_provenance;
 mod rpm_provenance_ledger;
 mod session_bus_caller;
@@ -68,6 +69,8 @@ pub use rpm_provenance_ledger::{
     open_system_rpm_provenance_directory, parse_rpm_provenance_ledger,
     read_rpm_provenance_ledger,
 };
+
+pub use rpm_catalog::{RpmCatalogError, RpmFileOwnerCandidate, query_installed_file_owners};
 
 pub use rpm_provenance::{
     RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
