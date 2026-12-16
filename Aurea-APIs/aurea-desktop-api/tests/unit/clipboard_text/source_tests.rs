@@ -19,7 +19,7 @@ fn cancellable_text_collection_stops_when_the_caller_cancels() {
     };
     use std::sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::AtomicBool,
     };
     use std::time::Duration;
 
