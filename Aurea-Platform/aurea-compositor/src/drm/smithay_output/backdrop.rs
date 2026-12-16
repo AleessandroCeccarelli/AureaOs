@@ -27,10 +27,16 @@ impl SmithayDrmOutput {
 
     /// Changes the output's default translucent-surface material without
     /// recreating the target or recompiling shader programs.
+    // Public output capability retained for the translucent-surface pipeline;
+    // current scene composition has not connected its consumer yet.
+    #[allow(dead_code)]
     pub fn set_backdrop_material(&mut self, material: BackdropMaterial) {
         self.backdrop_manager.set_material(material);
     }
 
+    // Public output capability retained for the translucent-surface pipeline;
+    // current scene composition has not connected its consumer yet.
+    #[allow(dead_code)]
     pub fn backdrop_material(&self) -> BackdropMaterial {
         self.backdrop_manager.material()
     }
@@ -40,6 +46,9 @@ impl SmithayDrmOutput {
     /// itself and every foreground element to prevent recursive blur.
     ///
     /// The operation stays on the GLES owner thread and performs no CPU readback.
+    // Public output capability retained for the translucent-surface pipeline;
+    // current scene composition has not connected its consumer yet.
+    #[allow(dead_code)]
     pub fn capture_backdrop<E>(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -63,6 +72,9 @@ impl SmithayDrmOutput {
     }
 
     /// Releases the output-local target and shader programs before renderer teardown.
+    // Public output capability retained for the translucent-surface pipeline;
+    // current scene composition has not connected its consumer yet.
+    #[allow(dead_code)]
     pub fn clear_backdrop(&mut self) {
         self.backdrop_manager.clear();
     }
