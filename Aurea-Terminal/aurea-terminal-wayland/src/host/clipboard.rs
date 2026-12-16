@@ -144,6 +144,7 @@ impl WaylandClipboard {
             ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"],
         );
         let payload = Arc::new(bytes);
+        self.source_payloads.clear();
         source.set_selection(device, serial);
         self.source_payloads.insert(source.inner().clone(), payload);
         self.source = Some(source);
