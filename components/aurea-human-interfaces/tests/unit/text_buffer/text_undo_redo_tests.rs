@@ -45,3 +45,17 @@ fn undo_restores_selection_when_replacing_selected_text() {
     assert_eq!(buffer.text(), "AureaOS");
     assert_eq!(buffer.selected_text(), Some("Aurea"));
 }
+
+#[test]
+fn undo_history_is_bounded_to_the_most_recent_revisions() {
+    let mut buffer = TextBuffer::with_text("");
+    for _ in 0..65 {
+        buffer.insert_text("x");
+    }
+
+    for _ in 0..64 {
+        assert!(buffer.undo());
+    }
+    assert_eq!(buffer.text(), "x");
+    assert!(!buffer.can_undo());
+}
