@@ -164,7 +164,7 @@ impl WaylandClipboard {
                         Ok(text) => view.paste_external_text(text),
                         Err(error) => {
                             view.cancel_wayland_paste_request();
-                            view.set_external_clipboard_error(error);
+                            view.set_external_clipboard_error(format!("paste: {error}"));
                         },
                     }
                 }
@@ -173,7 +173,7 @@ impl WaylandClipboard {
                     self.pending = false;
                     view.cancel_wayland_paste_request();
                     view.set_external_clipboard_error(
-                        "clipboard worker stopped before completing the transfer".into(),
+                        "paste: clipboard worker stopped before completing the transfer".into(),
                     );
                     break;
                 }
