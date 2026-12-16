@@ -802,6 +802,44 @@ pub(crate) fn overview_panel_snapshot(
                         primary_text,
                     )?;
                 }
+                // A compact scrollbar communicates both the retained history
+                // depth and the current viewport without adding page controls.
+                if clipboard_history.entries.len()
+                    > aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS
+                {
+                    let track_top = 74_usize;
+                    let track_height = 72_usize;
+                    let total = clipboard_history.entries.len();
+                    let visible = aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS;
+                    let thumb_height = (track_height * visible / total).clamp(8, track_height);
+                    let maximum_offset = total.saturating_sub(visible);
+                    let thumb_travel = track_height.saturating_sub(thumb_height);
+                    let thumb_top = track_top
+                        + if maximum_offset == 0 {
+                            0
+                        } else {
+                            thumb_travel * clipboard_history.scroll_offset.min(maximum_offset)
+                                / maximum_offset
+                        };
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        240,
+                        track_top,
+                        244,
+                        track_top + track_height,
+                        2,
+                        subtle_border,
+                    );
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        240,
+                        thumb_top,
+                        244,
+                        thumb_top + thumb_height,
+                        2,
+                        accent,
+                    );
+                }
             }
         }
         DesktopPanelKind::ClipboardHistoryClearConfirmation => {
