@@ -8,6 +8,60 @@
 use super::*;
 
 impl ShellRuntime {
+    /// Returns the active Clipboard History preferences shown by System Settings.
+    pub fn clipboard_history_settings(&self) -> crate::desktop::ClipboardHistorySettings {
+        self.clipboard_history_settings
+    }
+
+    /// Enables or disables session-only Clipboard History.
+    ///
+    /// The service policy is applied before the Shell preference changes, so a
+    /// rejected update never leaves the UI claiming a state that is not active.
+    pub fn set_clipboard_history_enabled(&mut self, enabled: bool) -> Result<(), ClipboardError> {
+        let mut settings = self.clipboard_history_settings;
+        settings.set_enabled(enabled);
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.set_history_policy(settings.service_policy())?;
+        self.clipboard_history_settings = settings;
+        self.last_clipboard_history_badge_refresh = None;
+        self.refresh_clipboard_history_dock_badge();
+        Ok(())
+    }
+
+    /// Changes the maximum retained item count, clamped to the platform limit.
+    pub fn set_clipboard_history_maximum_entries(
+        &mut self,
+        maximum_entries: u16,
+    ) -> Result<(), ClipboardError> {
+        let mut settings = self.clipboard_history_settings;
+        settings.set_maximum_entries(maximum_entries);
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.set_history_policy(settings.service_policy())?;
+        self.clipboard_history_settings = settings;
+        Ok(())
+    }
+
+    /// Changes session-history retention without enabling durable persistence.
+    pub fn set_clipboard_history_retention(
+        &mut self,
+        retention: crate::desktop::ClipboardHistoryRetention,
+    ) -> Result<(), ClipboardError> {
+        let mut settings = self.clipboard_history_settings;
+        settings.set_retention(retention);
+        let service = self
+            .clipboard_service
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        service.set_history_policy(settings.service_policy())?;
+        self.clipboard_history_settings = settings;
+        Ok(())
+    }
     pub(crate) fn attach_clipboard_service(&mut self, service: Arc<ClipboardService>) {
         self.clipboard_service = Some(service);
     }
