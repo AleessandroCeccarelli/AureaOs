@@ -7,7 +7,7 @@ fail() { echo "AureaOS Live ISO validation: $*" >&2; exit 1; }
 [[ $# == 1 ]] || usage
 ISO="$(realpath -- "$1")"
 [[ -s "$ISO" ]] || fail "ISO is missing or empty: $ISO"
-for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd stat; do
+for tool in xorriso unsquashfs mktemp grep find mdir lsinitrd stat sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || fail "required validation tool not found: $tool"
 done
 TEMP="$(mktemp -d "${TMPDIR:-/tmp}/aureaos-iso-validation.XXXXXX")"
@@ -112,12 +112,8 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/aureaos/human-interfaces/symbols/generated/launcher-power-actions \
     usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher \
     usr/share/aureaos/source-snapshot.txt \
-    usr/src/aureaos/Cargo.toml usr/src/aureaos/Cargo.lock \
-    usr/src/aureaos/Aurea-Platform/aurea-security/Cargo.toml \
-    usr/src/aureaos/Aurea-Terminal/aurea-terminal-runtime/Cargo.toml \
-    usr/src/aureaos/docs/architecture \
-    usr/src/aureaos/Aurea-Platform/aurea-security/tests/unit \
-    usr/src/aureaos/Aurea-Platform/aurea-compositor/tests/unit >/dev/null || fail "cannot extract required AureaOS files"
+    usr/share/aureaos/source-snapshot.sha256 \
+    usr/src/aureaos >/dev/null || fail "cannot extract the complete AureaOS repository snapshot"
 for size in 96 128 192 256; do
     launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
     expected_bytes=$((size * size * 4))
@@ -175,6 +171,11 @@ SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -s "$SOURCE_ROOT/tools/security/configure-fedora-clamd.sh" ]] || fail "Aurea Shield Fedora ClamD provisioning tool is missing from the Live image"
 [[ -s "$SOURCE_ROOT/packaging/aurea-shield-clamav/clamd.conf" ]] || fail "Aurea Shield ClamD reference profile is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-compositor/tests/unit/drm_modeset.rs" ]] || fail "AureaOS compositor external test suite is missing from the Live image"
+[[ -s "$TEMP/rootfs/usr/share/aureaos/source-snapshot.sha256" ]] || fail "complete repository checksum manifest is missing from the Live image"
+(
+    cd "$SOURCE_ROOT"
+    sha256sum --quiet --check "$TEMP/rootfs/usr/share/aureaos/source-snapshot.sha256"
+) || fail "one or more files from the exact Git repository snapshot are missing or modified in the Live image"
 
 # Validate the actual installed font payloads, not just the repository sources.
 FONT_ROOT="$TEMP/rootfs/usr/share/fonts/aureaos"
