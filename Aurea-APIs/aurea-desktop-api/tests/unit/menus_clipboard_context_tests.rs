@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-APIs/aurea-desktop-api/src/menus.rs.
 use super::*;
+use crate::menu_wire::{menu_command_from_wire_id, menu_command_wire_id};
 
 #[test]
 fn text_context_menu_exposes_copy_cut_paste_from_focused_control_capabilities() {
