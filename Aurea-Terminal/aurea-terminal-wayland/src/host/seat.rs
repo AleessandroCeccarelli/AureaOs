@@ -60,10 +60,10 @@ impl SeatHandler for TerminalWindow {
         _: wl_seat::WlSeat,
         capability: Capability,
     ) {
-        if capability == Capability::Keyboard {
-            if let Some(keyboard) = self.keyboard.take() {
-                keyboard.release();
-            }
+        if capability == Capability::Keyboard
+            && let Some(keyboard) = self.keyboard.take()
+        {
+            keyboard.release();
         }
         if capability == Capability::Pointer
             && let Some(pointer) = self.pointer.take()

@@ -131,12 +131,10 @@ impl TerminalWindow {
                     );
                 }
             }
-            if paste_requested {
-                if let Err(error) = clipboard.request_paste() {
-                    self.view.cancel_wayland_paste_request();
-                    self.view
-                        .set_external_clipboard_error(format!("paste: {error}"));
-                }
+            if paste_requested && let Err(error) = clipboard.request_paste() {
+                self.view.cancel_wayland_paste_request();
+                self.view
+                    .set_external_clipboard_error(format!("paste: {error}"));
             }
             clipboard.poll(&mut self.view);
         } else if had_copy_payload || paste_requested {
