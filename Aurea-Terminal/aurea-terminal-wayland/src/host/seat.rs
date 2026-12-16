@@ -65,6 +65,9 @@ impl SeatHandler for TerminalWindow {
             && let Some(keyboard) = self.keyboard.take()
         {
             keyboard.release();
+            if let Some(clipboard) = self.clipboard.as_mut() {
+                clipboard.detach_seat();
+            }
         }
         if capability == Capability::Pointer
             && let Some(pointer) = self.pointer.take()
