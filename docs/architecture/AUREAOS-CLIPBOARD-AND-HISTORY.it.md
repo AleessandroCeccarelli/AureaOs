@@ -59,6 +59,14 @@ L'acquisizione non deve bloccare il Compositor o il ciclo grafico. Materializzaz
 
 Il servizio non deve troncare silenziosamente i contenuti. Ogni elemento conservato rispetta la policy e il limite massimo di trasferimento della piattaforma. Le rappresentazioni MIME vengono conservate solo se ammesse esplicitamente dalla policy di acquisizione. Le anteprime sono facoltative, limitate in dimensione e generate localmente.
 
+## Identità applicative e integrazione di produzione
+
+Il backend Flatpak di Aurea Security ora dispone di una sorgente concreta per le installazioni di sistema: enumera app/architettura/branch tramite directory descriptor-anchored, legge esclusivamente il target `active` come checksum completo, apre il deployment senza seguire symlink e verifica il commit con libostree contro il remote e il fingerprint configurati nella policy protetta `/etc/aureaos/flatpak-origin.conf`. Prima di attribuire un processo, la sorgente riapre il branch, ricontrolla che il deployment attivo non sia cambiato, rilegge i metadati e ricontrolla la firma; il mount `/app` viene correlato al descrittore del deployment. Un deployment non approvato non produce un'identità applicativa.
+
+La policy non contiene un remote o una chiave predefiniti: l'immagine non deve inventare fiducia né approvare implicitamente Flathub o altri repository. In assenza della policy protetta, la sorgente non viene costruita e l'attribuzione Flatpak resta indisponibile. Le installazioni Flatpak per utente, i layout di deployment con suffissi/seriali non verificati e la verifica Ed25519 non sono dichiarati supportati.
+
+Questo backend è un componente della catena di fiducia, non equivale ancora all'avvio del servizio IPC Clipboard. Il gate di rilascio resta aperto finché Shell non compone il resolver con il provider di sessione logind, il catalogo delle applicazioni native installate, lo storage locale dei grant e il consenso UI; nonché finché il listener non viene avviato e arrestato con la sessione e le app native, incluso Aurea Terminal, non ricevono la capability IPC autenticata. Non si deve sostituire alcun anello mancante con identità basate su nome processo, desktop entry o percorso non verificato.
+
 ## Decisione sulla tecnologia di persistenza
 
 Clipboard utilizza i contratti generici di Aurea Storage e non importa tipi di database. Il backend target selezionato è redb, dietro un adattatore privato. L'integrazione resta bloccata finché la correzione upstream relativa alla validazione delle lunghezze custom di chiavi/valori codificati non sarà inclusa in una release ufficiale e approvata dalla revisione AureaOS. Fino ad allora non aggiungiamo dipendenze redb e l'adattatore Clipboard resta indipendente dal backend.
