@@ -141,6 +141,42 @@ fn image_and_gif_payloads_survive_live_copy_and_paste_byte_for_byte() {
     }
 }
 
+
+#[test]
+fn history_prefers_text_and_retains_common_static_raster_representations() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let (inserted, receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    service.configure_history(enabled_history_policy(), store).unwrap();
+
+    let mimes = [
+        "text/plain;charset=utf-8",
+        "text/plain",
+        "UTF8_STRING",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+    ].into_iter().map(|name| ClipboardMimeType::new(name).unwrap()).collect();
+    let offer = ClipboardWriteOffer::new_classified(
+        mimes,
+        aurea_desktop_api::clipboard::ClipboardContentClassification::General,
+    ).unwrap();
+    service.write(offer, Arc::new(BytesSource(b"multi-format payload".to_vec()))).unwrap();
+
+    let entry = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+    let retained = entry.representations.iter()
+        .map(|representation| representation.mime_type.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(retained, vec![
+        "text/plain;charset=utf-8", "image/png", "image/jpeg", "image/webp"
+    ]);
+    assert_eq!(entry.text_preview.as_deref(), Some("multi-format payload"));
+}
+
 #[test]
 fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
     let service = ClipboardService::new();
