@@ -257,4 +257,18 @@ pub enum ClipboardHistorySettingsAction {
     SetEnabled(bool),
     SetMaximumEntries(u16),
     SetRetentionSeconds(u64),
+    #[test]
+    fn settings_projection_publishes_only_bounded_session_preferences() {
+        let controller = ClipboardHistoryController::default();
+        assert!(!controller.set_settings(false, 0, 604_800));
+        assert!(controller.set_settings(true, u16::MAX, 86_400));
+        let snapshot = controller.snapshot();
+        assert!(snapshot.history_enabled);
+        assert_eq!(snapshot.maximum_entries, 500);
+        assert_eq!(snapshot.retention_seconds, 86_400);
+        let revision = snapshot.revision;
+        assert!(!controller.set_settings(true, u16::MAX, 86_400));
+        assert_eq!(controller.snapshot().revision, revision);
+    }
+
 }
