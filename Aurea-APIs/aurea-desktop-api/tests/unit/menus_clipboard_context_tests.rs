@@ -126,6 +126,9 @@ fn delete_selection_has_stable_wire_identity_and_localized_label() {
 #[test]
 fn keyboard_shortcut_adapter_resolves_the_canonical_edit_commands() {
     for (shortcut, expected) in [
+        ("Ctrl+N", MenuCommand::New),
+        ("Ctrl+O", MenuCommand::Open),
+        ("Ctrl+P", MenuCommand::Print),
         ("Ctrl+Z", MenuCommand::Undo),
         ("Ctrl+Y", MenuCommand::Redo),
         ("Ctrl+X", MenuCommand::Cut),
@@ -153,6 +156,9 @@ fn physical_key_events_resolve_through_the_shared_shortcut_table() {
     };
 
     for (key, expected) in [
+        ('n', MenuCommand::New),
+        ('o', MenuCommand::Open),
+        ('p', MenuCommand::Print),
         ('z', MenuCommand::Undo),
         ('Y', MenuCommand::Redo),
         ('x', MenuCommand::Cut),
