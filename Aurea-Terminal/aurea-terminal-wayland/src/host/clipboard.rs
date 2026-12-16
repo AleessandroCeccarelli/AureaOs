@@ -14,6 +14,8 @@ use std::{
     sync::Arc,
     sync::mpsc::{self, Receiver, Sender, TryRecvError},
     thread,
+    time::{Duration, Instant},
+    os::fd::AsRawFd,
 };
 
 use smithay_client_toolkit::{
@@ -152,16 +154,45 @@ impl WaylandClipboard {
 }
 
 fn read_bounded_text(mut pipe: ReadPipe) -> Result<String, String> {
+    let deadline = Instant::now() + Duration::from_secs(30);
     let mut bytes = Vec::new();
     let mut chunk = [0_u8; 8192];
+
     loop {
-        let count = pipe.read(&mut chunk).map_err(|error| format!("clipboard read: {error}"))?;
-        if count == 0 { break; }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err("clipboard provider did not finish within 30 seconds".into());
+        }
+        let timeout_ms = remaining.as_millis().clamp(1, i32::MAX as u128) as i32;
+        let mut descriptor = libc::pollfd {
+            fd: pipe.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
+        if ready == 0 {
+            return Err("clipboard provider did not finish within 30 seconds".into());
+        }
+        if ready < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(format!("clipboard poll: {error}"));
+        }
+
+        let count = pipe
+            .read(&mut chunk)
+            .map_err(|error| format!("clipboard read: {error}"))?;
+        if count == 0 {
+            break;
+        }
         if bytes.len().saturating_add(count) > MAX_WAYLAND_CLIPBOARD_BYTES {
             return Err("clipboard text exceeds the 16 MiB transfer limit".into());
         }
         bytes.extend_from_slice(&chunk[..count]);
     }
+
     String::from_utf8(bytes).map_err(|_| "clipboard text is not valid UTF-8".into())
 }
 
