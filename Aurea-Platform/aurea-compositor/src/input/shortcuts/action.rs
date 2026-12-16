@@ -16,20 +16,10 @@ pub enum ShortcutAction {
     MoveActiveWindowToPreviousWorkspace,
     /// Move the active window to the next virtual workspace.
     MoveActiveWindowToNextWorkspace,
-    /// Increase the active workspace's master tile proportion.
-    IncreaseTilingMasterRatio,
-    /// Decrease the active workspace's master tile proportion.
-    DecreaseTilingMasterRatio,
-    /// Toggle the active workspace's manual split orientation.
-    ToggleTilingSplitAxis,
-    /// Restore an even 50/50 master split.
-    ResetTilingMasterRatio,
     /// Open the Windows-inspired Snap Layout picker.
     ShowSnapLayouts,
     /// Open the desktop overview.
     ShowOverview,
-    /// Open the overview of all application windows.
-    ShowAppExpose,
     /// Dismiss the currently presented desktop panel.
     DismissPanel,
     /// Toggle the application Launcher with the standalone Super key.
