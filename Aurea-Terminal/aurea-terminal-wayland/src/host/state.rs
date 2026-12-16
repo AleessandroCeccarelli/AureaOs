@@ -133,6 +133,9 @@ impl TerminalWindow {
             }
             clipboard.poll(&mut self.view);
         } else if had_copy_payload || paste_requested {
+            if paste_requested {
+                self.view.cancel_wayland_paste_request();
+            }
             self.view.set_external_clipboard_error(
                 self.clipboard_bind_error
                     .clone()
