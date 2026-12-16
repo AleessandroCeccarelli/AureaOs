@@ -3,11 +3,9 @@
 // AureaOS — Aurea Terminal native Wayland window
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native Aurea Terminal executable. All behavior lives in the library's
-//! display-independent view controller; `host` only speaks Wayland.
-
-mod host;
+//! Native Aurea Terminal executable. The reusable host entry points live in
+//! the library so the trusted AureaOS launcher can inject application services.
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    host::run()
+    aurea_terminal_wayland::host::run()
 }
