@@ -45,7 +45,7 @@ The intended behavior for AureaOS native text components is:
 3. right-click the destination to open the context menu, offering Paste when a compatible readable offer exists;
 4. Paste reads from the central service and respects permissions, MIME negotiation, transfer limits and stream cancellation.
 
-Selection remains the responsibility of the component that displays the text; content transfer belongs to the Clipboard service. The Compositor provides the standard Wayland path for compatible applications, but must not arbitrarily intercept or reinterpret the internal gestures of third-party applications. External applications retain their own menus and interaction behavior; AureaOS provides interoperability through `wl_data_device` and supported MIME/selection atoms.
+Selection remains the responsibility of the component that displays the text; content transfer belongs to the Clipboard service. Generic shared text controls classify copied and cut selections as Sensitive because they cannot infer whether arbitrary selected text contains private data; only a trusted application with sufficient data-model context may explicitly publish General content. The Compositor provides the standard Wayland path for compatible applications, but must not arbitrarily intercept or reinterpret the internal gestures of third-party applications. External applications retain their own menus and interaction behavior; AureaOS provides interoperability through `wl_data_device` and supported MIME/selection atoms.
 
 Native applications should share the same context-menu design, while action availability remains contextual: Copy/Cut require a valid selection and Paste requires a compatible readable offer. No action may simulate keystrokes or bypass the central Clipboard service to transfer content.
 
@@ -108,7 +108,7 @@ If persistence fails, clipboard copy/paste continues and history reports unavail
 7. Integrate first-party applications through the same public API; publish third-party developer documentation.
 8. Validate persistence recovery, revocation, large transfers, multi-app interoperability and sensitive-content exclusion.
 
-The current engine and generic archive adapter are implemented, but they are not yet a running end-user history feature: Shell does not configure a concrete persistent archive, native Wayland offers remain conservatively classified as Sensitive until a trusted per-application classification path exists, and third-party IPC and the history panel remain outstanding.
+The current engine and generic archive adapter are implemented, but they are not yet a running end-user history feature: Shell does not configure a concrete persistent archive, native Wayland offers remain conservatively classified as Sensitive until a trusted per-application classification path exists, and the authenticated Unix IPC components are not yet composed into the production Shell bootstrap or injected into launched applications. The user-facing history settings and panel also remain outstanding.
 
 
 ## Storage infrastructure boundary
