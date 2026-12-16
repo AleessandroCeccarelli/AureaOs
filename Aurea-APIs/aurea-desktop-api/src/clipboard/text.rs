@@ -143,6 +143,7 @@ pub fn collect_text_paste_cancellable(
     idle_timeout: std::time::Duration,
     poll_interval: std::time::Duration,
     max_bytes: usize,
+    cancellation: Arc<std::sync::atomic::AtomicBool>,
 ) -> Result<String, ClipboardError> {
     use super::ClipboardTransferEvent;
     use std::time::Instant;
@@ -154,7 +155,7 @@ pub fn collect_text_paste_cancellable(
     let mut bytes = Vec::new();
     let mut last_activity = Instant::now();
     loop {
-        if stream.is_cancelled() {
+        if cancellation.load(std::sync::atomic::Ordering::Acquire) || stream.is_cancelled() {
             return Err(ClipboardError::TransferClosed);
         }
         let wait = poll_interval.min(idle_timeout.saturating_sub(last_activity.elapsed()));
@@ -174,7 +175,7 @@ pub fn collect_text_paste_cancellable(
             }
             Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                if stream.is_cancelled() {
+                if cancellation.load(std::sync::atomic::Ordering::Acquire) || stream.is_cancelled() {
                     return Err(ClipboardError::TransferClosed);
                 }
                 if last_activity.elapsed() >= idle_timeout {
