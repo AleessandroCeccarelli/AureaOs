@@ -222,6 +222,21 @@ else
     cp -a "$PROFILE_SOURCE/." "$DESCRIPTION/"
     chmod 0755 "$DESCRIPTION/config.sh"
     cp -a "$SOURCE_SNAPSHOT/." "$DESCRIPTION/root/usr/src/aureaos/"
+
+    # Produce a checksum manifest from the exact clean Git archive before
+    # KIWI runs any build-time asset generators inside the copied source tree.
+    # This lets the final ISO validator prove that every archived repository
+    # file survived image assembly, not merely a handful of representative paths.
+    install -d -m 0755 "$DESCRIPTION/root/usr/share/aureaos"
+    (
+        cd "$SOURCE_SNAPSHOT"
+        find . -type f -print0 | sort -z | xargs -0 -r sha256sum
+    ) > "$DESCRIPTION/root/usr/share/aureaos/source-snapshot.sha256"
+    [[ -s "$DESCRIPTION/root/usr/share/aureaos/source-snapshot.sha256" ]] || {
+        echo "The clean AureaOS Git archive produced an empty source checksum manifest." >&2
+        exit 1
+    }
+
     rm -rf -- "$SOURCE_SNAPSHOT"
     trap - EXIT
 
