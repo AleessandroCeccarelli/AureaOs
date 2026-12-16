@@ -29,7 +29,7 @@ pub use application_menu_interaction::{
 };
 pub use application_menu_theme::ApplicationMenuTheme;
 pub use application_menu_layout::{
-    ApplicationDropdownLayout, ApplicationDropdownRowLayout, ApplicationMenuBarLayout,
+    ApplicationDropdownLayout, ApplicationDropdownRowLayout, ApplicationDropdownRowPresentation, ApplicationMenuBarLayout,
     ApplicationMenuBarMetrics,
 };
 pub use application_menu::{
