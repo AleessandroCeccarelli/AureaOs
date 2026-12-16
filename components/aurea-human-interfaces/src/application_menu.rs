@@ -62,6 +62,26 @@ impl ApplicationMenuItemPresentation {
         MenuItemLayout::new(row, metrics, measured_label_width, shortcut_column_width)
     }
 
+    /// Layout a row while reserving the dropdown-wide shortcut column.
+    ///
+    /// Rows without a shortcut keep the column empty but still constrain the
+    /// label to the same text boundary as rows that display a shortcut.
+    pub fn layout_in_shared_column(
+        self,
+        row: Rect,
+        metrics: MenuMetrics,
+        measured_label_width: u32,
+        shortcut_column_width: Option<u32>,
+    ) -> Option<MenuItemLayout> {
+        MenuItemLayout::new_with_shortcut_column(
+            row,
+            metrics,
+            measured_label_width,
+            shortcut_column_width,
+            self.shortcut.is_some(),
+        )
+    }
+
     /// Accessible description for assistive technology.
     ///
     /// The renderer can expose the label and shortcut as separate accessible
