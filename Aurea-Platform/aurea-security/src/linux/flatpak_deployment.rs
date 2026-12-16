@@ -259,6 +259,65 @@ impl FlatpakOriginPolicy {
     }
 }
 
+/// Parses the contents of a root-managed Flatpak origin policy.
+///
+/// Format: one `remote=<name>` and one or more `signer=<full fingerprint>`
+/// records per approved origin. The parser is deliberately independent from
+/// file loading: callers must obtain these bytes from a root-owned,
+/// non-writable, descriptor-anchored policy file before constructing trust.
+///
+/// Blank lines and comments beginning with `#` are accepted. Duplicate
+/// remotes, duplicate signers and unknown records are rejected.
+pub fn parse_flatpak_origin_policy(contents: &str) -> Option<FlatpakOriginPolicy> {
+    const MAX_POLICY_BYTES: usize = 32 * 1024;
+    const MAX_POLICY_LINES: usize = 512;
+
+    if contents.is_empty()
+        || contents.len() > MAX_POLICY_BYTES
+        || contents.contains('\\0')
+        || contents
+            .chars()
+            .any(|character| character.is_control() && !matches!(character, '\\n' | '\\r' | '\\t'))
+    {
+        return None;
+    }
+
+    let lines: Vec<&str> = contents.lines().collect();
+    if lines.len() > MAX_POLICY_LINES {
+        return None;
+    }
+
+    let mut remotes = std::collections::BTreeSet::new();
+    let mut signers = std::collections::BTreeSet::new();
+    for raw_line in lines {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let (key, value) = line.split_once('=')?;
+        let key = key.trim();
+        let value = value.trim();
+        if value.is_empty() || value.len() > 128 || value.bytes().any(|byte| byte.is_ascii_whitespace()) {
+            return None;
+        }
+        match key {
+            "remote" => {
+                if !remotes.insert(value.to_owned()) {
+                    return None;
+                }
+            }
+            "signer" => {
+                if !signers.insert(value.to_ascii_uppercase()) {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+
+    FlatpakOriginPolicy::new(remotes, signers)
+}
+
 /// Installation scope recorded by the trusted Flatpak filesystem adapter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FlatpakInstallationScope {
