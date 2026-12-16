@@ -276,10 +276,10 @@ pub fn parse_flatpak_origin_policy(contents: &str) -> Option<FlatpakOriginPolicy
 
     if contents.is_empty()
         || contents.len() > MAX_POLICY_BYTES
-        || contents.contains('\\0')
+        || contents.contains('\0')
         || contents
             .chars()
-            .any(|character| character.is_control() && !matches!(character, '\\n' | '\\r' | '\\t'))
+            .any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
     {
         return None;
     }
