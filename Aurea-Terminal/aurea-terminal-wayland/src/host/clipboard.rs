@@ -10,7 +10,7 @@
 //! originating terminal session without blocking the event loop.
 
 use std::{
-    io::Read,
+    io::{Read, Write},\n    sync::Arc,
     sync::mpsc::{self, Receiver, Sender, TryRecvError},
     thread,
 };
@@ -19,7 +19,7 @@ use smithay_client_toolkit::{
     data_device_manager::{
         DataDeviceHandler, DataDeviceManagerState,
         data_offer::{DataOfferHandler, DragOffer, SelectionOffer},
-        data_source::{DataSourceHandler},
+        data_source::{CopyPasteSource, DataSourceHandler},
         DataDevice, ReadPipe, WritePipe,
     },
     delegate_data_device,
@@ -45,7 +45,7 @@ pub(super) struct WaylandClipboard {
     receiver: Receiver<Result<String, String>>,
     sender: Sender<Result<String, String>>,
     pending: bool,
-    selection: Option<SelectionOffer>,
+    selection: Option<SelectionOffer>,\n    source: Option<CopyPasteSource>,\n    payload: Arc<Vec<u8>>,
 }
 
 impl WaylandClipboard {
@@ -55,7 +55,7 @@ impl WaylandClipboard {
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let manager = DataDeviceManagerState::bind(globals, qh)?;
         let (sender, receiver) = mpsc::channel();
-        Ok(Self { manager, device: None, receiver, sender, pending: false, selection: None })
+        Ok(Self { manager, device: None, receiver, sender, pending: false, selection: None, source: None, payload: Arc::new(Vec::new()) })
     }
 
     pub fn attach_seat(
@@ -101,6 +101,22 @@ impl WaylandClipboard {
         {
             self.pending = false;
         }
+    }
+
+    pub fn publish_selection(
+        &mut self,
+        qh: &QueueHandle<TerminalWindow>,
+        serial: u32,
+        text: String,
+    ) {
+        let Some(device) = self.device.as_ref() else { return };
+        let source = self.manager.create_copy_paste_source(
+            qh,
+            ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"],
+        );
+        self.payload = Arc::new(text.into_bytes());
+        source.set_selection(device, serial);
+        self.source = Some(source);
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
@@ -161,10 +177,16 @@ impl DataOfferHandler for TerminalWindow {
 // republishes as the standard Wayland selection for every other client.
 impl DataSourceHandler for TerminalWindow {
     fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
-    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: String, fd: WritePipe) {
-        drop(fd);
+    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: String, mut fd: WritePipe) {
+        let payload = self.clipboard.as_ref().map(|clipboard| clipboard.payload.clone()).unwrap_or_default();
+        let _ = thread::Builder::new()
+            .name("aurea-terminal-wayland-clipboard-source".into())
+            .spawn(move || {
+                let _ = fd.write_all(payload.as_slice());
+                let _ = fd.flush();
+            });
     }
-    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
+    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {\n        if let Some(clipboard) = self.clipboard.as_mut() { clipboard.source = None; }\n    }
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
     fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
     fn action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: DndAction) {}
