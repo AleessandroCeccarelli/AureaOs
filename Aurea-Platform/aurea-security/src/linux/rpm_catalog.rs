@@ -73,6 +73,7 @@ fn initialize_rpm() -> Result<(), RpmCatalogError> {
     });
     result
         .as_ref()
+        .map(|_| ())
         .map_err(|message| RpmCatalogError::Initialization(message.clone()))
 }
 
@@ -155,26 +156,26 @@ fn candidate_from_header(
     // error instead of terminating its caller.
     let name = package
         .get(Tag::NAME)
-        .and_then(|value| value.as_str().ok())
+        .and_then(|value| value.as_str())
         .filter(|value| !value.is_empty())
         .ok_or(RpmCatalogError::InvalidPackageMetadata)?
         .to_owned();
     let version = package
         .get(Tag::VERSION)
-        .and_then(|value| value.as_str().ok())
+        .and_then(|value| value.as_str())
         .filter(|value| !value.is_empty())
         .ok_or(RpmCatalogError::InvalidPackageMetadata)?
         .to_owned();
     let release = package
         .get(Tag::RELEASE)
-        .and_then(|value| value.as_str().ok())
+        .and_then(|value| value.as_str())
         .filter(|value| !value.is_empty())
         .ok_or(RpmCatalogError::InvalidPackageMetadata)?
         .to_owned();
     let epoch = if package.has_tag(Tag::EPOCH) {
         let value = package
             .get(Tag::EPOCH)
-            .and_then(|value| value.as_int32().ok())
+            .and_then(|value| value.as_int32())
             .ok_or(RpmCatalogError::InvalidPackageMetadata)?;
         Some(u64::try_from(value).map_err(|_| RpmCatalogError::InvalidPackageMetadata)?)
     } else {
@@ -182,7 +183,7 @@ fn candidate_from_header(
     };
     let architecture = package
         .get(Tag::ARCH)
-        .and_then(|value| value.as_str().ok())
+        .and_then(|value| value.as_str())
         .filter(|value| !value.is_empty())
         .ok_or(RpmCatalogError::InvalidPackageMetadata)?
         .to_owned();
