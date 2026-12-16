@@ -53,6 +53,7 @@ pub struct TerminalWindow {
     pub fullscreen: bool,
     pub exit: bool,
     pub(super) clipboard: Option<super::clipboard::WaylandClipboard>,
+    clipboard_bind_error: Option<String>,
     pub(super) last_input_serial: Option<u32>,
 }
 
@@ -64,7 +65,10 @@ impl TerminalWindow {
         view: TerminalView,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let compositor = CompositorState::bind(globals, qh)?;
-        let clipboard = super::clipboard::WaylandClipboard::bind(globals, qh).ok();
+        let (clipboard, clipboard_bind_error) = match super::clipboard::WaylandClipboard::bind(globals, qh) {
+            Ok(clipboard) => (Some(clipboard), None),
+            Err(error) => (None, Some(format!("Wayland clipboard unavailable: {error}"))),
+        };
         let xdg_shell = XdgShell::bind(globals, qh)?;
         let shm = Shm::bind(globals, qh)?;
 
@@ -98,6 +102,7 @@ impl TerminalWindow {
             fullscreen: false,
             exit: false,
             clipboard,
+            clipboard_bind_error,
             last_input_serial: None,
         })
     }
@@ -106,19 +111,34 @@ impl TerminalWindow {
     pub fn tick(&mut self) {
         let request = self.view.poll();
         let copy_payload = self.view.take_wayland_copy_payload();
+        let paste_requested = self.view.take_wayland_paste_request();
+
         if let Some(clipboard) = self.clipboard.as_mut() {
-            if let (Some(text), Some(serial)) = (copy_payload, self.last_input_serial)
-                && let Err(error) = clipboard.publish_selection(&self.qh, serial, text)
-            {
-                self.view.set_external_clipboard_error(error);
+            if let Some(text) = copy_payload {
+                if let Some(serial) = self.last_input_serial {
+                    if let Err(error) = clipboard.publish_selection(&self.qh, serial, text) {
+                        self.view.set_external_clipboard_error(error);
+                    }
+                } else {
+                    self.view.set_external_clipboard_error(
+                        "copy: no valid Wayland input serial is available".into(),
+                    );
+                }
             }
-            if self.view.take_wayland_paste_request()
-                && let Err(error) = clipboard.request_paste()
-            {
-                self.view.set_external_clipboard_error(error);
+            if paste_requested {
+                if let Err(error) = clipboard.request_paste() {
+                    self.view.set_external_clipboard_error(error);
+                }
             }
             clipboard.poll(&mut self.view);
+        } else if copy_payload.is_some() || paste_requested {
+            self.view.set_external_clipboard_error(
+                self.clipboard_bind_error
+                    .clone()
+                    .unwrap_or_else(|| "Wayland clipboard is unavailable".into()),
+            );
         }
+
         self.apply(request);
         self.redraw_if_needed();
     }
