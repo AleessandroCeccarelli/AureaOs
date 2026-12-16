@@ -75,3 +75,31 @@ fn shortcut_column_uses_the_shared_row_layout_and_rejects_missing_width() {
         .layout(Rect::new(0, 0, 360, 36), MenuMetrics::default(), 72, Some(56))
         .is_none());
 }
+
+
+#[test]
+fn application_menu_bar_exposes_six_localized_menus_in_canonical_order() {
+    use aurea_human_interfaces::ApplicationMenuBarPresentation;
+
+    let model = ApplicationMenuBar::standard(MenuContext::default());
+    let presentation = ApplicationMenuBarPresentation::new(&model, Locale::Italian);
+
+    assert_eq!(presentation.menus.len(), 6);
+    assert_eq!(
+        presentation.menus.iter().map(|menu| menu.category.category).collect::<Vec<_>>(),
+        MenuCategory::ORDER
+    );
+    assert_eq!(
+        presentation.menus.iter().map(|menu| menu.label).collect::<Vec<_>>(),
+        ["File", "Modifica", "Visualizza", "Vai", "Finestra", "Aiuto"]
+    );
+
+    let navigate = presentation.menus[3]
+        .groups
+        .first()
+        .expect("Navigate command group");
+    assert_eq!(
+        navigate.items.iter().map(|item| item.command).collect::<Vec<_>>(),
+        [MenuCommand::Back, MenuCommand::Forward, MenuCommand::Up]
+    );
+}
