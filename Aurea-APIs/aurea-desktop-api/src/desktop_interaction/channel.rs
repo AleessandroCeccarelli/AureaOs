@@ -163,6 +163,11 @@ impl DesktopInteractionSender {
         self.clipboard_history.scroll_by_axis(delta)
     }
 
+    /// Moves the Clipboard History viewport to an absolute row offset.
+    pub fn set_clipboard_history_scroll_offset(&self, offset: usize) -> bool {
+        self.clipboard_history.scroll_to_offset(offset)
+    }
+
     /// Returns the shared recent-emoji projection.
     pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
         self.emoji_picker_recents.clone()
