@@ -158,6 +158,11 @@ impl DesktopInteractionSender {
         self.clipboard_history.scroll_by(rows)
     }
 
+    /// Applies a high-resolution vertical axis delta to the shared history viewport.
+    pub fn scroll_clipboard_history_axis(&self, delta: f64) -> bool {
+        self.clipboard_history.scroll_by_axis(delta)
+    }
+
     /// Returns the shared recent-emoji projection.
     pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
         self.emoji_picker_recents.clone()
