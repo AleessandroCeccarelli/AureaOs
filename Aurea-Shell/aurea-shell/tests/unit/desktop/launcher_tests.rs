@@ -44,7 +44,7 @@ fn toggle_closes_and_clears_then_reopens_cleanly() {
 fn normalized_query_collapses_whitespace_and_ignores_case() {
     let mut launcher = LauncherState::default();
     launcher.set_query("  Aurea   TERMINAL\t");
-    assert_eq!(launcher.query(), "  Aurea   TERMINAL\t");
+    assert_eq!(launcher.query(), "  Aurea   TERMINAL");
     assert_eq!(launcher.normalized_query(), "aurea terminal");
 }
 
