@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aurea_desktop_api::clipboard::{
-    collect_text_paste_with_timeout, ApplicationClipboard, ApplicationClipboardTextExt,
+    collect_text_paste_with_limits, ApplicationClipboard, ApplicationClipboardTextExt,
     ClipboardError, ClipboardReadStream,
 };
 use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
@@ -97,7 +97,11 @@ impl TerminalClipboard {
     /// compositor or graphical event loop. The returned string can then be
     /// passed to TerminalRuntime::paste, which applies bracketed-paste mode.
     pub fn collect_text(stream: ClipboardReadStream) -> Result<String, ClipboardError> {
-        collect_text_paste_with_timeout(stream, TERMINAL_CLIPBOARD_READ_TIMEOUT)
+        collect_text_paste_with_limits(
+            stream,
+            TERMINAL_CLIPBOARD_READ_TIMEOUT,
+            MAX_TERMINAL_CLIPBOARD_TEXT_BYTES,
+        )
     }
 }
 
