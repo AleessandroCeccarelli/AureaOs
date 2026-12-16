@@ -117,6 +117,23 @@ impl ClipboardHistoryController {
         true
     }
 
+    /// Moves the history viewport directly to a bounded absolute row offset.
+    pub fn scroll_to_offset(&self, offset: usize) -> bool {
+        let entries = self.entries.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let maximum_offset = entries.len().saturating_sub(CLIPBOARD_HISTORY_VISIBLE_ROWS);
+        let next = offset.min(maximum_offset);
+        let current = self.scroll_offset.load(Ordering::Acquire);
+        if current == next {
+            return false;
+        }
+        self.scroll_offset.store(next, Ordering::Release);
+        *self.axis_remainder_milli
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = 0;
+        self.revision.fetch_add(1, Ordering::AcqRel);
+        true
+    }
+
     /// Accumulates high-resolution vertical axis movement before advancing a row.
     ///
     /// The compositor reports logical axis deltas, which may be fractional for
@@ -386,6 +403,25 @@ mod tests {
         let revision = snapshot.revision;
         assert!(!controller.set_settings(true, u16::MAX, 86_400));
         assert_eq!(controller.snapshot().revision, revision);
+    }
+
+    #[test]
+    fn direct_scroll_offset_is_bounded_and_resets_fractional_motion() {
+        let controller = ClipboardHistoryController::default();
+        let make_entry = |id| ClipboardHistoryPresentationEntry {
+            id,
+            created_at_unix_millis: id,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 1,
+            text_preview: None,
+        };
+        controller.set_entries((0..20).map(make_entry).collect());
+        assert!(!controller.scroll_by_axis(4.0));
+        assert!(controller.scroll_to_offset(7));
+        assert_eq!(controller.snapshot().scroll_offset, 7);
+        assert!(!controller.scroll_by_axis(4.0));
+        assert!(controller.scroll_to_offset(usize::MAX));
+        assert_eq!(controller.snapshot().scroll_offset, 12);
     }
 
     #[test]
