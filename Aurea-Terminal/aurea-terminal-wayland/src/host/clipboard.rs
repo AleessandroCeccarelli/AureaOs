@@ -175,9 +175,8 @@ impl DataOfferHandler for TerminalWindow {
     fn selected_action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &mut DragOffer, _: DndAction) {}
 }
 
-// Terminal does not create Wayland data sources: outgoing copies are written
-// through the AureaOS ApplicationClipboard capability, which the compositor
-// republishes as the standard Wayland selection for every other client.
+// Outgoing copies normally use AureaOS ApplicationClipboard. The Wayland
+// data source below is the interoperability fallback for standalone launches.
 impl DataSourceHandler for TerminalWindow {
     fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
     fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: String, mut fd: WritePipe) {
@@ -189,8 +188,12 @@ impl DataSourceHandler for TerminalWindow {
                 let _ = fd.flush();
             });
     }
-    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {
-        if let Some(clipboard) = self.clipboard.as_mut() { clipboard.source = None; }
+    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
+        if let Some(clipboard) = self.clipboard.as_mut()
+            && clipboard.source.as_ref().is_some_and(|active| active.inner() == source)
+        {
+            clipboard.source = None;
+        }
     }
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
     fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
