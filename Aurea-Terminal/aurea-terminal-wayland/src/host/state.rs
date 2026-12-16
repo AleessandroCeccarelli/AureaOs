@@ -113,8 +113,10 @@ impl TerminalWindow {
                 self.view.set_external_clipboard_error(error);
             }
             clipboard.refresh_selection();
-            if self.view.take_wayland_paste_request() {
-                clipboard.request_paste();
+            if self.view.take_wayland_paste_request()
+                && let Err(error) = clipboard.request_paste()
+            {
+                self.view.set_external_clipboard_error(error);
             }
             clipboard.poll(&mut self.view);
         }
