@@ -67,7 +67,12 @@ impl TerminalView {
         let request = match self.app.request_paste() {
             Ok(request) => request,
             Err(ClipboardError::ProviderUnavailable) => {
-                self.request_wayland_paste();
+                if !self.request_wayland_paste() {
+                    self.status = Some(
+                        "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
+                    );
+                    self.dirty = true;
+                }
                 return;
             }
             Err(error) => {
