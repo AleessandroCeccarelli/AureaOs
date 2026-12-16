@@ -104,6 +104,9 @@ impl TerminalWindow {
     pub fn tick(&mut self) {
         let request = self.view.poll();
         if let Some(clipboard) = self.clipboard.as_mut() {
+            if self.view.take_wayland_paste_request() {
+                clipboard.request_paste();
+            }
             clipboard.poll(&mut self.view);
         }
         self.apply(request);
