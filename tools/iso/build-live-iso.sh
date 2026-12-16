@@ -219,9 +219,14 @@ else
     git -C "$REPO_ROOT" archive --format=tar "$SOURCE_COMMIT" | tar -xf - -C "$SOURCE_SNAPSHOT"
 
     mkdir -p "$DESCRIPTION/root/usr/src/aureaos"
+    mkdir -p "$DESCRIPTION/root/var/lib/aureaos-build-source"
     cp -a "$PROFILE_SOURCE/." "$DESCRIPTION/"
     chmod 0755 "$DESCRIPTION/config.sh"
+    # Preserve one byte-for-byte repository snapshot for users and build from
+    # a separate disposable copy. KIWI config.sh generates assets in its SOURCE
+    # tree; building in the preserved tree would invalidate the source manifest.
     cp -a "$SOURCE_SNAPSHOT/." "$DESCRIPTION/root/usr/src/aureaos/"
+    cp -a "$SOURCE_SNAPSHOT/." "$DESCRIPTION/root/var/lib/aureaos-build-source/"
 
     # Produce a checksum manifest from the exact clean Git archive before
     # KIWI runs any build-time asset generators inside the copied source tree.
