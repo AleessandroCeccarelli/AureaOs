@@ -123,13 +123,26 @@ impl TrustedFlatpakDeploymentSource for SystemFlatpakDeploymentSource {
                         &architecture,
                         &branch_name,
                     )?;
-                    let commit = active_system_flatpak_commit(branch.as_fd())?;
-                    let verified = resolve_active_system_flatpak_deployment(
+                    let commit = match active_system_flatpak_commit(branch.as_fd()) {
+                        Ok(commit) => commit,
+                        // Old/unpublished branches have no active deployment and
+                        // cannot identify a running application process.
+                        Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                        Err(error) => return Err(error),
+                    };
+                    let verified = match resolve_active_system_flatpak_deployment(
                         branch.as_fd(),
                         &self.remote_name,
                         &commit,
                         &self.signer_fingerprint,
-                    )?;
+                    ) {
+                        Ok(verified) => verified,
+                        // A deployment signed by another key, with a revoked/
+                        // expired signature, or with invalid metadata is simply
+                        // not a trusted application candidate. Never promote it.
+                        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => continue,
+                        Err(error) => return Err(error),
+                    };
                     let metadata = verified.deployment().metadata().clone();
                     if metadata.application_id.as_str() != application_id {
                         return Err(io::Error::new(
