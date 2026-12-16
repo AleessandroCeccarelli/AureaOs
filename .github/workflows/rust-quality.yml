@@ -24,7 +24,7 @@ jobs:
     steps:
       - name: Install native build dependencies
         run: |
-          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rustfmt clippy
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rpm-devel clang-devel rustfmt clippy
           dnf -y install libudev-devel libinput-devel libseat-devel ostree-devel
           dnf -y install wayland-devel libxkbcommon-devel
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
@@ -62,7 +62,7 @@ jobs:
     steps:
       - name: Install native build dependencies
         run: |
-          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rustfmt clippy
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rpm-devel clang-devel rustfmt clippy
           dnf -y install libudev-devel libinput-devel libseat-devel ostree-devel
           dnf -y install wayland-devel libxkbcommon-devel
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
@@ -122,7 +122,7 @@ jobs:
     steps:
       - name: Install native build dependencies
         run: |
-          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rustfmt clippy
+          dnf -y install git gcc gcc-c++ make pkgconf-pkg-config rust cargo rpm-devel clang-devel rustfmt clippy
           dnf -y install libudev-devel libinput-devel libseat-devel ostree-devel
           dnf -y install wayland-devel libxkbcommon-devel
           dnf -y install mesa-libEGL-devel mesa-libGLES-devel
