@@ -48,12 +48,16 @@ impl TerminalView {
 
     /// Copy the selection, including scrollback beyond the visible screen.
     pub fn copy_selection(&mut self) {
+        if !self.app.has_clipboard_capability() {
+            // Only an explicitly standalone launch may use Wayland directly.
+            // If AureaOS injected its system capability, even an unavailable
+            // provider must not be bypassed through a second transport.
+            self.copy_selection_for_wayland();
+            self.status = None;
+            return;
+        }
         match self.app.copy_selection(true) {
             Ok(_) => self.status = None,
-            Err(ClipboardError::ProviderUnavailable) => {
-                self.copy_selection_for_wayland();
-                self.status = None;
-            }
             Err(error) => self.status = Some(format!("copy: {error:?}")),
         }
     }
@@ -64,17 +68,17 @@ impl TerminalView {
             self.dirty = true;
             return;
         }
+        if !self.app.has_clipboard_capability() {
+            if !self.request_wayland_paste() {
+                self.status = Some(
+                    "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
+                );
+                self.dirty = true;
+            }
+            return;
+        }
         let request = match self.app.request_paste() {
             Ok(request) => request,
-            Err(ClipboardError::ProviderUnavailable) => {
-                if !self.request_wayland_paste() {
-                    self.status = Some(
-                        "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
-                    );
-                    self.dirty = true;
-                }
-                return;
-            }
             Err(error) => {
                 self.status = Some(format!("paste: {error:?}"));
                 return;
