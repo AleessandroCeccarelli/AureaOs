@@ -119,8 +119,7 @@ impl TextEditor {
     }
 
     /// Builds the shared Edit/context-menu availability from this control
-    /// and the active system Clipboard offer. Undo/Redo remain disabled until
-    /// this editor owns an edit-history implementation.
+    /// and the active system Clipboard offer.
     pub fn menu_context(&self) -> MenuContext {
         let has_selection = self.buffer.selection().is_some();
         let can_select_all = !self.buffer.text().is_empty();
@@ -131,8 +130,8 @@ impl TextEditor {
             can_paste: self.clipboard.can_paste_text(),
             can_select_all,
             can_delete_selection: has_selection,
-            can_undo: false,
-            can_redo: false,
+            can_undo: self.buffer.can_undo(),
+            can_redo: self.buffer.can_redo(),
             ..MenuContext::default()
         }
     }
