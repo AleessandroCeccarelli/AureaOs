@@ -8,7 +8,7 @@
 use super::*;
 
 impl ShellRuntime {
-    /// Returns the active Clipboard History preferences shown by System Settings.
+    /// Attaches the durable preferences archive and restores only user choices.\n    pub(crate) fn attach_clipboard_preferences_store(\n        &mut self,\n        store: crate::clipboard_preferences_store::ClipboardPreferencesStore,\n    ) {\n        self.clipboard_history_settings = store.settings();\n        self.clipboard_preferences_store = Some(store);\n    }\n\n    /// Returns the active Clipboard History preferences shown by System Settings.
     pub fn clipboard_history_settings(&self) -> crate::desktop::ClipboardHistorySettings {
         self.clipboard_history_settings
     }
