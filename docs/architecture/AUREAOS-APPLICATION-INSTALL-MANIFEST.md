@@ -285,3 +285,49 @@ database query, exact file attribution, transaction hook and namespace-safe
 file resolver are integrated and validated, the production RPM resolver
 remains fail-closed. No successful native catalog integration is claimed by
 this contract alone.
+
+## 18. Installed RPM header identity: signature-header digest is not rpmdb header serialization
+
+The ledger field `header_digest_sha256` is intended to identify the exact immutable
+main header stored in the installed RPM database. It must not be populated from
+NEVRA, package file metadata, payload digests, or a digest copied from an RPM
+archive without a transaction-bound verification record.
+
+RPM's `SHA256HEADER` tag (tag 273) is defined as a digest of the main header,
+but RPM classifies it as a signature-header tag. It is not safe to assume that
+this tag is retained as an ordinary entry in every installed rpmdb header.
+The runtime adapter must test tag presence and type against the exact Fedora 45
+RPM 6.1 build; absence means that this source cannot identify the installed
+header.
+
+The current `librpm.rs` 0.6.0 binding exposes `PackageHeader::get` and the
+`Tag::SHA256HEADER` enum, but that alone does not establish that the tag is
+available on rpmdb-returned headers. Its low-level build allowlist explicitly
+does not expose `headerExport`, `headerCopy` or `headerImport`. Therefore
+AureaOS must not introduce direct raw-pointer access to the private
+`PackageHeader` internals or silently fall back to a package archive digest.
+
+Before implementing the installer/runtime bridge, select and validate one
+header-identity mechanism on Fedora 45:
+
+1. Prefer a supported librpm API that returns the digest for the exact
+   installed main header and whose semantics are identical at transaction
+   completion and runtime lookup.
+2. If the required serialization/export API is not exposed by the Rust
+   binding, extend or upstream a small safe Rust wrapper around the public
+   librpm API. Keep all FFI and native handles inside that adapter; do not
+   leak them into AureaOS interfaces.
+3. Version the ledger identity scheme if the digest representation or
+   canonicalization rules differ from the current schema. Store the scheme
+   identifier with the digest, and reject unknown schemes.
+4. During installation, compute the identity from the exact header accepted
+   by the completed transaction, after signature verification, and bind it
+   to signer fingerprint, origin, transaction ID and installed NEVRA.
+5. At runtime, compute the same identity from the installed rpmdb header and
+   require an exact unique ledger match. If the binding cannot be reproduced,
+   return an unavailable/untrusted result.
+
+No implementation may treat `SHA256HEADER` presence on an RPM archive as
+proof that the same value is available on an installed database header.
+No raw librpm pointer, header handle, or unverified archive is an acceptable
+substitute for this identity contract.
