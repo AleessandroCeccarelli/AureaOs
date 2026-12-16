@@ -65,7 +65,7 @@ impl KeyboardHandler for TerminalWindow {
         _: u32,
         event: KeyEvent,
     ) {
-        self.handle_key(event);
+        self.last_input_serial = Some(_serial_placeholder);\n        self.handle_key(event);
     }
 
     fn repeat_key(
