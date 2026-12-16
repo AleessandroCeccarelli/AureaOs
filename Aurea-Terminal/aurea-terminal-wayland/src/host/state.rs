@@ -51,7 +51,7 @@ pub struct TerminalWindow {
     pub configured: bool,
     pub frame_pending: bool,
     pub fullscreen: bool,
-    pub exit: bool,
+    pub exit: bool,\n    pub(super) clipboard: Option<super::clipboard::WaylandClipboard>,
 }
 
 impl TerminalWindow {
@@ -61,7 +61,7 @@ impl TerminalWindow {
         loop_handle: LoopHandle<'static, Self>,
         view: TerminalView,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        let compositor = CompositorState::bind(globals, qh)?;
+        let compositor = CompositorState::bind(globals, qh)?;\n        let clipboard = super::clipboard::WaylandClipboard::bind(globals, qh).ok();
         let xdg_shell = XdgShell::bind(globals, qh)?;
         let shm = Shm::bind(globals, qh)?;
 
@@ -93,13 +93,13 @@ impl TerminalWindow {
             configured: false,
             frame_pending: false,
             fullscreen: false,
-            exit: false,
+            exit: false,\n            clipboard,
         })
     }
 
     /// Periodic work: drain the PTY and draw if something changed.
     pub fn tick(&mut self) {
-        let request = self.view.poll();
+        let request = self.view.poll();\n        if let Some(clipboard) = self.clipboard.as_mut() {\n            clipboard.poll(&mut self.view);\n        }
         self.apply(request);
         self.redraw_if_needed();
     }
