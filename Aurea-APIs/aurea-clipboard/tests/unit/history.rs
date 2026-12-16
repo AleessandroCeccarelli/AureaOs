@@ -25,8 +25,6 @@ fn history_worker_captures_only_from_a_stable_source_snapshot() {
     assert_eq!(entry.text_preview.as_deref(), Some("captured history"));
 }
 
-
-
 #[test]
 fn sensitive_clipboard_offers_never_enter_history() {
     let service = ClipboardService::new();
@@ -58,8 +56,6 @@ fn sensitive_clipboard_offers_never_enter_history() {
     ));
 }
 
-
-
 #[test]
 fn durable_history_preference_rejects_a_session_only_store() {
     let service = ClipboardService::new();
@@ -78,8 +74,6 @@ fn durable_history_preference_rejects_a_session_only_store() {
         Err(ClipboardError::ProviderUnavailable)
     );
 }
-
-
 
 #[test]
 fn explicit_session_store_starts_with_an_empty_history() {
@@ -110,8 +104,6 @@ fn explicit_session_store_starts_with_an_empty_history() {
         Err(ClipboardError::ProviderUnavailable)
     );
 }
-
-
 
 #[test]
 fn image_and_gif_payloads_survive_live_copy_and_paste_byte_for_byte() {
@@ -148,8 +140,6 @@ fn image_and_gif_payloads_survive_live_copy_and_paste_byte_for_byte() {
         assert_eq!(pasted, payload, "payload changed for {mime_name}");
     }
 }
-
-
 
 #[test]
 fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
@@ -209,8 +199,6 @@ fn history_retains_allowed_png_but_excludes_gif_and_sensitive_image_data() {
     ));
 }
 
-
-
 #[test]
 fn live_copy_and_paste_survive_history_snapshot_panic() {
     let service = ClipboardService::new();
@@ -230,8 +218,6 @@ fn live_copy_and_paste_survive_history_snapshot_panic() {
         ClipboardTransferEvent::Finished
     );
 }
-
-
 
 #[test]
 fn live_copy_and_paste_survive_history_storage_failure() {
@@ -271,8 +257,6 @@ fn live_copy_and_paste_survive_history_storage_failure() {
     assert_eq!(service.snapshot().offer.unwrap().id(), offer_id);
 }
 
-
-
 #[test]
 fn oversized_history_candidate_is_dropped_without_truncating_or_storing() {
     let service = ClipboardService::new();
@@ -300,9 +284,6 @@ fn oversized_history_candidate_is_dropped_without_truncating_or_storing() {
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
 }
-
-
-
 
 #[test]
 fn restoring_history_republishes_payload_without_creating_a_duplicate_entry() {
@@ -360,9 +341,6 @@ fn restoring_history_republishes_payload_without_creating_a_duplicate_entry() {
     assert_eq!(entries[0].id, entry.id);
 }
 
-
-
-
 #[test]
 fn restoring_binary_history_preserves_the_original_mime_representation() {
     let service = ClipboardService::new();
@@ -411,8 +389,6 @@ fn restoring_binary_history_preserves_the_original_mime_representation() {
     }
     assert_eq!(restored, payload);
 }
-
-
 
 #[test]
 fn authenticated_client_copy_survives_history_snapshot_panic() {

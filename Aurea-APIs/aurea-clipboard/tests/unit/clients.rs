@@ -36,8 +36,6 @@ fn shell_subscribers_receive_client_lifecycle_and_permission_events() {
     );
 }
 
-
-
 #[test]
 fn clipboard_clients_receive_isolated_default_permissions() {
     let service = ClipboardService::new();
@@ -89,8 +87,6 @@ fn clipboard_clients_receive_isolated_default_permissions() {
     assert_ne!(offer_id.value(), 0);
 }
 
-
-
 #[test]
 fn revoking_a_client_write_grant_removes_only_its_offer() {
     let service = ClipboardService::new();
@@ -135,8 +131,6 @@ fn revoking_a_client_write_grant_removes_only_its_offer() {
     );
 }
 
-
-
 #[test]
 fn per_client_read_revocation_cancels_only_that_clients_active_transfer() {
     let service = ClipboardService::new();
@@ -165,8 +159,6 @@ fn per_client_read_revocation_cancels_only_that_clients_active_transfer() {
     assert_eq!(service.snapshot().offer.unwrap().id(), id);
 }
 
-
-
 #[test]
 fn read_permission_is_enforced_and_revocation_takes_effect() {
     let service = ClipboardService::new();
@@ -184,8 +176,6 @@ fn read_permission_is_enforced_and_revocation_takes_effect() {
         Err(ClipboardError::PermissionDenied)
     ));
 }
-
-
 
 #[test]
 fn read_permission_revocation_cancels_in_flight_transfer_without_erasing_offer() {
@@ -206,8 +196,6 @@ fn read_permission_revocation_cancels_in_flight_transfer_without_erasing_offer()
     assert_eq!(service.snapshot().offer.unwrap().id(), id);
 }
 
-
-
 #[test]
 fn revoking_write_permission_clears_the_owned_source() {
     let service = ClipboardService::new();
@@ -225,4 +213,3 @@ fn revoking_write_permission_clears_the_owned_source() {
     assert!(service.snapshot().offer.is_none());
     assert_eq!(cancellations.load(Ordering::Acquire), 1);
 }
-

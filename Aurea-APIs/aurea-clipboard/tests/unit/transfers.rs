@@ -24,8 +24,6 @@ fn writes_offer_and_reads_its_payload_asynchronously() {
     );
 }
 
-
-
 #[test]
 fn large_payload_is_streamed_in_bounded_chunks_without_truncation() {
     let service = ClipboardService::new();
@@ -53,8 +51,6 @@ fn large_payload_is_streamed_in_bounded_chunks_without_truncation() {
     assert_eq!(received, expected_len);
 }
 
-
-
 #[test]
 fn source_panics_are_contained_as_transfer_failures() {
     let service = ClipboardService::new();
@@ -69,8 +65,6 @@ fn source_panics_are_contained_as_transfer_failures() {
     );
 }
 
-
-
 #[test]
 fn source_failure_is_delivered_as_a_terminal_transfer_event() {
     let service = ClipboardService::new();
@@ -84,8 +78,6 @@ fn source_failure_is_delivered_as_a_terminal_transfer_event() {
         ClipboardTransferEvent::Failed(ClipboardError::TransportFailure)
     );
 }
-
-
 
 #[test]
 fn stale_offer_and_unsupported_mime_are_rejected() {
@@ -105,8 +97,6 @@ fn stale_offer_and_unsupported_mime_are_rejected() {
     ));
 }
 
-
-
 #[test]
 fn dead_wayland_sources_are_pruned_from_the_authoritative_snapshot() {
     let service = ClipboardService::new();
@@ -119,8 +109,6 @@ fn dead_wayland_sources_are_pruned_from_the_authoritative_snapshot() {
     assert!(service.snapshot().offer.is_none());
     assert_eq!(cancellations.load(Ordering::Acquire), 1);
 }
-
-
 
 #[test]
 fn replaced_and_cleared_sources_are_cancelled_once() {
@@ -149,8 +137,6 @@ fn replaced_and_cleared_sources_are_cancelled_once() {
     assert_eq!(second_cancellations.load(Ordering::Acquire), 1);
 }
 
-
-
 #[test]
 fn incomplete_paste_is_reported_as_failure_not_success() {
     let service = ClipboardService::new();
@@ -170,8 +156,6 @@ fn incomplete_paste_is_reported_as_failure_not_success() {
         ClipboardTransferEvent::Failed(ClipboardError::TransportFailure)
     );
 }
-
-
 
 #[test]
 fn malformed_mime_identifiers_are_rejected_before_publication() {
@@ -194,4 +178,3 @@ fn malformed_mime_identifiers_are_rejected_before_publication() {
     assert!(ClipboardMimeType::new("image/png").is_ok());
     assert!(ClipboardMimeType::new("image/gif").is_ok());
 }
-

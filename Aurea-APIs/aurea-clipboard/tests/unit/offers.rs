@@ -22,8 +22,6 @@ fn replacing_an_offer_cancels_reads_of_the_previous_generation() {
     );
 }
 
-
-
 #[test]
 fn replacing_and_clearing_offer_updates_the_single_authoritative_snapshot() {
     let service = ClipboardService::new();
@@ -39,4 +37,3 @@ fn replacing_and_clearing_offer_updates_the_single_authoritative_snapshot() {
     service.clear().unwrap();
     assert!(service.snapshot().offer.is_none());
 }
-

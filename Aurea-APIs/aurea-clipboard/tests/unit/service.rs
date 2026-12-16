@@ -208,7 +208,6 @@ impl ClipboardWriteSource for PanickingHistorySnapshotSource {
     }
 }
 
-
 #[path = "clients.rs"]
 mod clients;
 #[path = "history.rs"]
