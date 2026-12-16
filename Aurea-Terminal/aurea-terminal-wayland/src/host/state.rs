@@ -107,8 +107,10 @@ impl TerminalWindow {
         let request = self.view.poll();
         let copy_payload = self.view.take_wayland_copy_payload();
         if let Some(clipboard) = self.clipboard.as_mut() {
-            if let (Some(text), Some(serial)) = (copy_payload, self.last_input_serial) {
-                clipboard.publish_selection(&self.qh, serial, text);
+            if let (Some(text), Some(serial)) = (copy_payload, self.last_input_serial)
+                && let Err(error) = clipboard.publish_selection(&self.qh, serial, text)
+            {
+                self.view.set_external_clipboard_error(error);
             }
             clipboard.refresh_selection();
             if self.view.take_wayland_paste_request() {
