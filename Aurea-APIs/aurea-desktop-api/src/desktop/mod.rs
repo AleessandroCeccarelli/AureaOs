@@ -5,6 +5,7 @@
 
 //! Technology-independent contracts for the user's desktop space.
 
+mod application_menus;
 mod context_menu;
 mod dock;
 pub mod dock_previews;
@@ -20,6 +21,7 @@ mod trash_state;
 mod wallpaper_preferences;
 mod window_preview_layout;
 
+pub use application_menus::{ApplicationMenuBarController, ApplicationMenuBarSnapshot};
 pub use context_menu::{
     DesktopContextMenuItem, DesktopContextMenuLayout, DesktopContextMenuRegion,
 };
