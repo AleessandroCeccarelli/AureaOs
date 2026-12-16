@@ -280,3 +280,68 @@ fn snapshot_validation_rejects_incorrect_rgba_byte_count() {
 
     assert!(asset.snapshot(&[0; 4]).is_err());
 }
+
+
+#[test]
+fn application_menu_rows_resolve_their_fluent_glyph_from_semantic_presentation() {
+    use aurea_desktop_api::menus::{ApplicationMenuBar, MenuCategory, MenuContext, MenuCommand};
+    use aurea_human_interfaces::{
+        ApplicationDropdownLayout, ApplicationMenuPresentation, MenuItemVisualState,
+        MenuMetrics, localization::Locale,
+    };
+
+    let model = ApplicationMenuBar::standard(MenuContext {
+        can_undo: true,
+        ..MenuContext::default()
+    });
+    let edit = ApplicationMenuPresentation::new(
+        model.menu(MenuCategory::Edit).expect("Edit menu"),
+        Locale::Italian,
+    );
+    let widths = vec![80; edit.groups.iter().map(|group| group.items.len()).sum()];
+    let layout = ApplicationDropdownLayout::new(
+        &edit, 0, 0, 420, MenuMetrics::default(), &widths, Some(64), 8,
+    ).expect("dropdown layout");
+    let undo = layout.rows.iter().find(|row| row.item.command == MenuCommand::Undo)
+        .expect("Undo row");
+
+    let regular_row = aurea_human_interfaces::ApplicationDropdownRowPresentation {
+        item: undo.item,
+        group_index: undo.group_index,
+        layout: undo.layout,
+        visual_state: MenuItemVisualState { enabled: true, ..Default::default() },
+    };
+    let regular = super::application_menu_row_symbol_asset(
+        &regular_row, DesktopTheme::Light, 1.0,
+    );
+    assert_eq!(regular.key.asset_id, undo.item.symbol.source(
+        aurea_human_interfaces::SymbolVariant::Regular
+    ).source_path);
+    assert!(regular.relative_path.ends_with("ic_fluent_edit_24_regular-light-24.rgba"));
+
+    let checked_row = aurea_human_interfaces::ApplicationDropdownRowPresentation {
+        visual_state: MenuItemVisualState { enabled: true, checked: true, ..Default::default() },
+        ..regular_row
+    };
+    let checked = super::application_menu_row_symbol_asset(
+        &checked_row, DesktopTheme::Dark, 2.0,
+    );
+    assert_eq!(checked.key.asset_id, undo.item.symbol.source(
+        aurea_human_interfaces::SymbolVariant::Filled
+    ).source_path);
+    assert!(checked.relative_path.ends_with("ic_fluent_edit_24_filled-dark-48.rgba"));
+}
+
+#[test]
+fn application_menu_category_uses_the_shared_fluent_catalog_and_density() {
+    use aurea_desktop_api::menus::MenuCategory;
+    use aurea_human_interfaces::{MenuCategoryPresentation, SymbolVariant};
+
+    let category = MenuCategoryPresentation::new(MenuCategory::Navigate);
+    let asset = super::application_menu_category_symbol_asset(
+        category, SymbolVariant::Regular, DesktopTheme::Dark, 1.5,
+    );
+    assert_eq!(asset.key.asset_id, category.symbol.source(SymbolVariant::Regular).source_path);
+    assert_eq!(asset.key.pixel_size, 36);
+    assert!(asset.relative_path.ends_with("-dark-36.rgba"));
+}
