@@ -47,7 +47,8 @@ pub(super) struct WaylandClipboard {
     pub device: Option<DataDevice>,
     receiver: Receiver<(u64, Result<String, String>)>,
     sender: Sender<(u64, Result<String, String>)>,
-    pending: bool,\n    generation: u64,
+    pending: bool,
+    generation: u64,
     selection: Option<SelectionOffer>,
     source: Option<CopyPasteSource>,
     payload: Arc<Vec<u8>>,
@@ -74,6 +75,7 @@ impl WaylandClipboard {
     }
 
     pub fn detach_seat(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
         self.device = None;
         self.selection = None;
         self.source = None;
@@ -82,6 +84,8 @@ impl WaylandClipboard {
     }
 
     pub fn set_selection(&mut self, offer: Option<SelectionOffer>) {
+        self.generation = self.generation.wrapping_add(1);
+        self.pending = false;
         self.selection = offer;
     }
 
@@ -110,6 +114,7 @@ impl WaylandClipboard {
             .map_err(|error| format!("cannot receive clipboard selection: {error}"))?;
 
         self.pending = true;
+        let generation = self.generation;
         let sender = self.sender.clone();
         if let Err(error) = thread::Builder::new()
             .name("aurea-terminal-wayland-clipboard".into())
@@ -150,7 +155,10 @@ impl WaylandClipboard {
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
         loop {
             match self.receiver.try_recv() {
-                Ok(result) => {
+                Ok((generation, result)) => {
+                    if generation != self.generation {
+                        continue;
+                    }
                     self.pending = false;
                     match result {
                         Ok(text) => view.paste_external_text(text),
