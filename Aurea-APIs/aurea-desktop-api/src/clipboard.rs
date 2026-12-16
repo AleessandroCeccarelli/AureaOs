@@ -29,5 +29,5 @@ pub use transfer::{
 pub use types::*;
 pub use text::{
     ApplicationClipboardTextExt, ClipboardTextSource, CLIPBOARD_TEXT_MIME_TYPES,
-    collect_text_paste, collect_text_paste_with_timeout,
+    collect_text_paste, collect_text_paste_with_timeout, collect_text_paste_with_limits,
 };
