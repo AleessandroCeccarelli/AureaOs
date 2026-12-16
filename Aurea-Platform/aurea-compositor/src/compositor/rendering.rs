@@ -81,6 +81,20 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
 impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 
 impl AureaCompositor {
+    /// Schedules output frames when the focused application's menu model changes.
+    ///
+    /// The compositor consumes only the immutable semantic snapshot. Menu
+    /// ownership and command execution remain with the focused application.
+    pub fn poll_application_menu_updates(&mut self) -> bool {
+        let snapshot = self.application_menus.snapshot();
+        if snapshot.revision == self.application_menu_revision {
+            return false;
+        }
+        self.application_menu_revision = snapshot.revision;
+        self.request_all_output_frames();
+        true
+    }
+
     /// Schedules a frame whenever the Shell publishes a new consent prompt.
     pub fn poll_permission_consent_updates(&mut self) -> bool {
         let revision = self
