@@ -183,6 +183,22 @@ impl AureaCompositor {
                 if button == BTN_LEFT
                     && self.desktop_interactions.active_panel()
                         == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
+                    && let Some((_, artwork_x, artwork_y)) = panel_hit
+                    && (238.0..248.0).contains(&artwork_x)
+                    && (74.0..146.0).contains(&artwork_y)
+                {
+                    const TRACK_TOP: f32 = 74.0;
+                    const TRACK_HEIGHT: f32 = 72.0;
+                    let snapshot = self.desktop_interactions.clipboard_history();
+                    let maximum_offset = snapshot.entries.len().saturating_sub(
+                        aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS,
+                    );
+                    let fraction = ((artwork_y - TRACK_TOP) / TRACK_HEIGHT).clamp(0.0, 1.0);
+                    let target = (fraction * maximum_offset as f32).round() as usize;
+                    let _ = self.desktop_interactions.set_clipboard_history_scroll_offset(target);
+                } else if button == BTN_LEFT
+                    && self.desktop_interactions.active_panel()
+                        == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
                     && let Some((_, _, artwork_y)) = panel_hit
                 {
                     const FIRST_ROW_TOP: f32 = 74.0;
