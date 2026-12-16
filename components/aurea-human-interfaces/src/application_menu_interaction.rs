@@ -10,7 +10,7 @@
 //! for executing and revalidating those commands.
 
 use crate::application_menu::ApplicationMenuPresentation;
-use aurea_desktop_api::menus::{MenuCategory, MenuCommand};
+use aurea_desktop_api::menus::MenuCommand;
 
 /// Keyboard navigation keys understood by the shared menu-bar controller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
