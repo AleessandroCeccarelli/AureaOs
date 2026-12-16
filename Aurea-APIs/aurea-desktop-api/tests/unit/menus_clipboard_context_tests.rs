@@ -74,6 +74,7 @@ fn standard_menu_bar_has_consistent_windows_style_categories_and_order() {
             MenuCategory::File,
             MenuCategory::Edit,
             MenuCategory::View,
+            MenuCategory::Navigate,
             MenuCategory::Window,
             MenuCategory::Help,
         ]
