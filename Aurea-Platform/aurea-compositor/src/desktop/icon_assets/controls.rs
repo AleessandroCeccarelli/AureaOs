@@ -56,6 +56,7 @@ pub(crate) fn fluent_settings_symbol_asset(
 ///
 /// The row presentation owns semantic identity and visual state. The compositor
 /// owns only theme/density selection and the generated runtime asset descriptor.
+#[cfg(test)]
 pub(crate) fn application_menu_row_symbol_asset(
     row: &aurea_human_interfaces::ApplicationDropdownRowPresentation,
     theme: DesktopTheme,
@@ -70,6 +71,7 @@ pub(crate) fn application_menu_row_symbol_asset(
 }
 
 /// Resolves a top-level application menu category glyph using the same catalog.
+#[cfg(test)]
 pub(crate) fn application_menu_category_symbol_asset(
     category: aurea_human_interfaces::MenuCategoryPresentation,
     variant: aurea_human_interfaces::SymbolVariant,
