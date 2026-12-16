@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
 use std::thread;
 
-use aurea_desktop_api::clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream};
+use aurea_desktop_api::{application::ApplicationContext, clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream}};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::{
     RecordOutcome, TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
