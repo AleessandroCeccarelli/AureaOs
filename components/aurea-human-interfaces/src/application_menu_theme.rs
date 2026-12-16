@@ -28,6 +28,54 @@ pub struct ApplicationMenuTheme {
     pub exit_motion: Option<MotionStyle>,
 }
 
+/// Resolved colors and emphasis for one dropdown command row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ApplicationMenuRowTheme {
+    pub foreground: Option<RgbaColor>,
+    pub icon: Option<RgbaColor>,
+    pub shortcut: Option<RgbaColor>,
+    pub background: Option<RgbaColor>,
+    pub focus_border: Option<RgbaColor>,
+}
+
+impl ApplicationMenuTheme {
+    /// Resolve all row colors from the shared menu theme and interaction state.
+    /// Pressed takes precedence over hover; focus remains an independent outline.
+    pub fn row_style(
+        self,
+        state: crate::menus::MenuItemVisualState,
+    ) -> ApplicationMenuRowTheme {
+        let foreground = if state.enabled {
+            self.primary_text
+        } else {
+            self.primary_text.map(|color| with_opacity(color, self.disabled_opacity))
+        };
+        let background = if !state.enabled {
+            None
+        } else if state.pressed {
+            self.pressed_fill
+        } else if state.hovered || state.checked {
+            self.hover_fill
+        } else {
+            None
+        };
+        ApplicationMenuRowTheme {
+            foreground,
+            icon: foreground,
+            shortcut: if state.enabled { self.secondary_text } else {
+                self.secondary_text.map(|color| with_opacity(color, self.disabled_opacity))
+            },
+            background,
+            focus_border: (state.enabled && state.focused).then_some(self.focus_border).flatten(),
+        }
+    }
+}
+
+fn with_opacity(mut color: RgbaColor, opacity: f32) -> RgbaColor {
+    color.alpha = (f32::from(color.alpha) * opacity.clamp(0.0, 1.0)).round() as u8;
+    color
+}
+
 impl ApplicationMenuTheme {
     /// Resolve menu styling from the active system scheme and accessibility preferences.
     pub fn resolve(
