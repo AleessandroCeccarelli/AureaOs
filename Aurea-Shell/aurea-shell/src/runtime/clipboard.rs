@@ -201,6 +201,11 @@ impl ShellRuntime {
             .unwrap_or_default();
         let count = entries.len();
         if let Some(controller) = self.clipboard_history_controller.as_ref() {
+            controller.set_settings(
+                self.clipboard_history_settings.enabled(),
+                self.clipboard_history_settings.maximum_entries(),
+                self.clipboard_history_settings.retention().seconds(),
+            );
             let presentation = entries
                 .iter()
                 .take(aurea_desktop_api::desktop_interaction::MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES)
