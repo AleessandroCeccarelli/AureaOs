@@ -50,7 +50,7 @@ impl AureaCompositor {
         if self.desktop_interactions.active_panel()
             == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
             && let Some(delta) = finite_axis_value(vertical)
-            && delta.abs() >= 1.0
+            && delta != 0.0
         {
             let location = pointer.current_location();
             let over_clipboard_panel = self
@@ -74,9 +74,7 @@ impl AureaCompositor {
                     x >= left && x < left + panel_width && y >= top && y < top + panel_height
                 });
             if over_clipboard_panel {
-                let rows = (delta.abs() / 8.0).ceil().max(1.0) as isize;
-                let rows = if delta > 0.0 { rows } else { -rows };
-                if self.desktop_interactions.scroll_clipboard_history(rows) {
+                if self.desktop_interactions.scroll_clipboard_history_axis(delta) {
                     self.request_all_output_frames();
                 }
                 return;
