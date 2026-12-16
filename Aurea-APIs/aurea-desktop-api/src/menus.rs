@@ -241,7 +241,11 @@ impl MenuCommand {
         }
 
         let key = key.to_ascii_uppercase();
-        const COMMANDS: [MenuCommand; 10] = [
+        const COMMANDS: [MenuCommand; 12] = [
+            Self::New,
+            Self::Open,
+            Self::Save,
+            Self::Print,
             Self::Undo,
             Self::Redo,
             Self::Cut,
@@ -249,8 +253,6 @@ impl MenuCommand {
             Self::Paste,
             Self::SelectAll,
             Self::Find,
-            Self::Save,
-            Self::NewWindow,
             Self::Close,
         ];
 
