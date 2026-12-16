@@ -92,12 +92,12 @@ impl WaylandClipboard {
     }
 
     pub fn request_paste(&mut self) -> Result<(), String> {
-        let Some(offer) = self.selection.clone() else {
-            return Err("the Wayland clipboard is empty".into());
-        };
         if self.pending {
             return Err("a clipboard paste is already in progress".into());
         }
+        let Some(offer) = self.selection.clone() else {
+            return Err("the Wayland clipboard is empty".into());
+        };
         let mime = offer.with_mime_types(|types| {
             TEXT_MIME_TYPES
                 .iter()
@@ -249,9 +249,16 @@ impl DataOfferHandler for TerminalWindow {
 impl DataSourceHandler for TerminalWindow {
     fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
     fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource, _: String, mut fd: WritePipe) {
-        let payload = self.clipboard.as_ref()
+        let Some(payload) = self.clipboard.as_ref()
             .and_then(|clipboard| clipboard.source_payloads.get(source).cloned())
-            .unwrap_or_default();
+        else {
+            // A request for an expired or unknown source is a protocol
+            // lifecycle failure, not a valid empty clipboard payload.
+            self.view.set_external_clipboard_error(
+                "copy: Wayland requested data from an expired clipboard source".into(),
+            );
+            return;
+        };
         if let Err(error) = thread::Builder::new()
             .name("aurea-terminal-wayland-clipboard-source".into())
             .spawn(move || {
