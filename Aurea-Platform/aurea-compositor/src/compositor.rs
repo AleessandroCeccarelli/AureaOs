@@ -350,10 +350,6 @@ impl AureaCompositor {
         );
     }
 
-    #[expect(
-        clippy::too_many_arguments,
-        reason = "The compositor composition root receives independently owned protocol, desktop and session services; grouping these unrelated lifetimes would obscure ownership."
-    )]
     pub(crate) fn new(
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
