@@ -17,7 +17,7 @@ mod seat;
 mod state;
 mod window;
 
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
 use aurea_desktop_api::application::ApplicationContext;
 use smithay_client_toolkit::reexports::{
