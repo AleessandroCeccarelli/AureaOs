@@ -86,8 +86,9 @@ pub use session_bus_credentials::{
 pub use logind_session::{LogindSessionProviderError, LogindUnixPeerSessionProvider};
 
 pub use installed_application::{
-    LinuxInstalledUnixApplicationResolver, LinuxMountInfoEntry, LinuxProcessApplicationEvidence,
-    TrustedInstalledApplicationCatalog, parse_linux_mountinfo,
+    CompositeTrustedInstalledApplicationCatalog, LinuxInstalledUnixApplicationResolver,
+    LinuxMountInfoEntry, LinuxProcessApplicationEvidence, TrustedInstalledApplicationCatalog,
+    parse_linux_mountinfo,
 };
 
 pub use systemd_scope::{
