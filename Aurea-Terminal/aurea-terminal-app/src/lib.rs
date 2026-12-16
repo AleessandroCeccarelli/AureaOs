@@ -230,6 +230,15 @@ impl AureaTerminalApplication {
         self.dispatch(command).map(Some)
     }
 
+    /// Whether the trusted launcher injected the shared system Clipboard capability.
+    ///
+    /// This distinguishes a standalone Wayland launch from a running AureaOS
+    /// application whose Clipboard service is unavailable. The latter must
+    /// never silently bypass the permission broker through wl_data_device.
+    pub fn has_clipboard_capability(&self) -> bool {
+        self.clipboard.is_some()
+    }
+
     pub fn shortcuts(&self) -> &TerminalShortcutMap {
         &self.shortcuts
     }
