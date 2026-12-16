@@ -48,10 +48,16 @@ fn dropdown_reserves_one_shortcut_column_for_rows_without_shortcuts() {
 
     assert_eq!(layout.rows.len(), widths.len());
     assert_eq!(layout.separators.len(), 2);
-    let undo = layout.rows.iter().find(|row| row.command == aurea_desktop_api::menus::MenuCommand::Undo).unwrap();
-    let delete = layout.rows.iter().find(|row| row.command == aurea_desktop_api::menus::MenuCommand::DeleteSelection).unwrap();
+    let undo = layout.rows.iter().find(|row| row.item.command == aurea_desktop_api::menus::MenuCommand::Undo).unwrap();
+    let delete = layout.rows.iter().find(|row| row.item.command == aurea_desktop_api::menus::MenuCommand::DeleteSelection).unwrap();
     assert!(undo.layout.shortcut.is_some());
     assert!(delete.layout.shortcut.is_none());
+    assert_eq!(undo.item.shortcut, Some("Ctrl+Z"));
+    assert_eq!(undo.item.label, "Annulla");
+    assert!(undo.item.enabled);
+    assert_eq!(delete.item.command, aurea_desktop_api::menus::MenuCommand::DeleteSelection);
+    assert!(!delete.item.enabled);
+    assert!(undo.group_index < layout.rows.iter().find(|row| row.item.command == aurea_desktop_api::menus::MenuCommand::Copy).unwrap().group_index);
     assert_eq!(undo.layout.label.size.width, delete.layout.label.size.width);
     assert!(layout.rows.windows(2).all(|pair| pair[0].layout.row.origin.y < pair[1].layout.row.origin.y));
 }
