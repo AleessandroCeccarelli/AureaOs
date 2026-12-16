@@ -142,3 +142,19 @@ fn failed_clipboard_write_keeps_cut_selection_and_text_unchanged() {
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("Aurea"));
 }
+
+#[test]
+fn keyboard_shortcuts_use_the_same_text_editor_command_dispatcher() {
+    let mut editor = editor("AureaOS");
+
+    assert!(matches!(
+        editor.execute_shortcut_async("Ctrl+A"),
+        Ok(Some(crate::controls::text::TextEditorCommandResult::Immediate(
+            TextClipboardCommandResult::Applied
+        )))
+    ));
+    assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
+
+    assert!(matches!(editor.execute_shortcut_async("Ctrl+Shift+V"), Ok(None)));
+    assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
+}
