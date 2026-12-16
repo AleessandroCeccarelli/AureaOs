@@ -42,12 +42,16 @@ impl TextClipboardActions {
     }
 
     /// Copy the selected text. The selection remains unchanged.
+    ///
+    /// Generic text controls cannot determine whether selected text contains
+    /// private data, so they classify it as Sensitive. A trusted application
+    /// may opt into General only when its own data model can establish that.
     pub fn copy(&self, buffer: &TextBuffer) -> Result<bool, TextClipboardError> {
         let Some(text) = buffer.copy_selection() else {
             return Ok(false);
         };
         self.clipboard
-            .write_text(&text, ClipboardContentClassification::General)?;
+            .write_text(&text, ClipboardContentClassification::Sensitive)?;
         Ok(true)
     }
 
