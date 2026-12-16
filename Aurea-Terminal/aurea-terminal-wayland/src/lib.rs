@@ -87,3 +87,6 @@ pub mod input;
 
 /// Display-independent controller: sessions, input, selection and painting.
 pub mod view;
+
+/// Native Wayland host and capability-aware application entry points.
+pub mod host;
