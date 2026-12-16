@@ -11,7 +11,7 @@ use aurea_desktop_api::clipboard::{
     ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
     ClipboardReadStream, ClipboardWriteOffer,
 };
-use aurea_desktop_api::menus::MenuCommand;
+use aurea_desktop_api::menus::{MenuCommand, MenuShortcutModifiers};
 
 struct UnavailableClipboard;
 
@@ -157,4 +157,45 @@ fn keyboard_shortcuts_use_the_same_text_editor_command_dispatcher() {
 
     assert!(matches!(editor.execute_shortcut_async("Ctrl+Shift+V"), Ok(None)));
     assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
+}
+
+
+#[test]
+fn focused_text_control_routes_physical_ctrl_a_to_select_all() {
+    let mut editor = editor("AureaOS");
+    let result = editor
+        .handle_key_shortcut_async(
+            'a',
+            MenuShortcutModifiers {
+                control: true,
+                ..MenuShortcutModifiers::default()
+            },
+        )
+        .expect("shortcut dispatch succeeds");
+
+    assert!(matches!(
+        result,
+        Some(crate::controls::text::TextEditorCommandResult::Immediate(
+            TextClipboardCommandResult::Applied
+        ))
+    ));
+    assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
+}
+
+#[test]
+fn focused_text_control_does_not_consume_unmapped_key_events() {
+    let mut editor = editor("AureaOS");
+    let result = editor
+        .handle_key_shortcut_async(
+            'v',
+            MenuShortcutModifiers {
+                control: true,
+                shift: true,
+                ..MenuShortcutModifiers::default()
+            },
+        )
+        .expect("unmapped event is not an execution error");
+
+    assert!(result.is_none());
+    assert_eq!(editor.buffer().text(), "AureaOS");
 }
