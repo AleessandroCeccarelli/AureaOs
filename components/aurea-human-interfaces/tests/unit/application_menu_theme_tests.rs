@@ -49,3 +49,45 @@ fn reduced_motion_makes_all_menu_transitions_immediate() {
     assert_eq!(theme.entrance_motion.unwrap().duration_ms, 0);
     assert_eq!(theme.exit_motion.unwrap().duration_ms, 0);
 }
+
+
+#[test]
+fn row_style_resolves_hover_pressed_focus_and_disabled_states() {
+    use aurea_human_interfaces::MenuItemVisualState;
+
+    let theme = ApplicationMenuTheme::resolve(ColorScheme::Light, false, false, false)
+        .expect("menu theme");
+    let normal = theme.row_style(MenuItemVisualState {
+        enabled: true,
+        ..MenuItemVisualState::default()
+    });
+    let hovered = theme.row_style(MenuItemVisualState {
+        enabled: true,
+        hovered: true,
+        focused: true,
+        ..MenuItemVisualState::default()
+    });
+    let pressed = theme.row_style(MenuItemVisualState {
+        enabled: true,
+        pressed: true,
+        focused: true,
+        ..MenuItemVisualState::default()
+    });
+    let disabled = theme.row_style(MenuItemVisualState {
+        enabled: false,
+        hovered: true,
+        focused: true,
+        checked: true,
+        ..MenuItemVisualState::default()
+    });
+
+    assert!(normal.foreground.is_some());
+    assert_eq!(normal.background, None);
+    assert_eq!(hovered.background, theme.hover_fill);
+    assert_eq!(hovered.focus_border, theme.focus_border);
+    assert_eq!(pressed.background, theme.pressed_fill);
+    assert_eq!(disabled.background, None);
+    assert_eq!(disabled.focus_border, None);
+    assert!(disabled.foreground.unwrap().alpha <= normal.foreground.unwrap().alpha);
+    assert!(disabled.shortcut.unwrap().alpha <= theme.secondary_text.unwrap().alpha);
+}
