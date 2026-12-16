@@ -68,6 +68,7 @@ impl SeatHandler for TerminalWindow {
             if let Some(clipboard) = self.clipboard.as_mut() {
                 clipboard.detach_seat();
             }
+            self.view.cancel_wayland_paste_request();
         }
         if capability == Capability::Pointer
             && let Some(pointer) = self.pointer.take()
