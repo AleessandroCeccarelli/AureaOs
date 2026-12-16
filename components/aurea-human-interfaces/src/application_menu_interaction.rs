@@ -34,6 +34,23 @@ pub struct ApplicationMenuBarState {
     focused_item: Option<usize>,
 }
 
+/// Renderer-independent visual state for one top-level menu category.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ApplicationMenuCategoryVisualState {
+    pub enabled: bool,
+    pub hovered: bool,
+    pub focused: bool,
+    pub pressed: bool,
+    pub expanded: bool,
+}
+
+impl ApplicationMenuCategoryVisualState {
+    /// Disabled categories never receive interaction emphasis.
+    pub const fn shows_emphasis(self) -> bool {
+        self.enabled && (self.hovered || self.focused || self.pressed || self.expanded)
+    }
+}
+
 impl ApplicationMenuBarState {
     pub const fn active_menu(self) -> Option<usize> {
         self.active_menu
@@ -45,6 +62,25 @@ impl ApplicationMenuBarState {
 
     pub const fn focused_item(self) -> Option<usize> {
         self.focused_item
+    }
+
+    /// Resolve category states for the renderer without coupling it to pointer devices.
+    pub fn category_visual_state(
+        self,
+        menu_index: usize,
+        menus: &[ApplicationMenuPresentation],
+        hovered_menu: Option<usize>,
+        pressed_menu: Option<usize>,
+    ) -> ApplicationMenuCategoryVisualState {
+        let enabled = menus.get(menu_index)
+            .is_some_and(|menu| menu.groups.iter().flat_map(|group| group.items.iter()).any(|item| item.enabled));
+        ApplicationMenuCategoryVisualState {
+            enabled,
+            hovered: hovered_menu == Some(menu_index),
+            focused: self.focused_menu == Some(menu_index),
+            pressed: pressed_menu == Some(menu_index),
+            expanded: self.active_menu == Some(menu_index),
+        }
     }
 
     pub const fn is_open(self) -> bool {
