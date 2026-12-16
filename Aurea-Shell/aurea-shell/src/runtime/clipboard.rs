@@ -38,12 +38,17 @@ impl ShellRuntime {
             .clipboard_preferences_store
             .as_mut()
             .ok_or(ClipboardError::ProviderUnavailable)?;
-        store
-            .save(settings)
-            .map_err(|_| ClipboardError::ProviderUnavailable)?;
-        if let Err(error) = service.set_history_policy(settings.service_policy()) {
-            let _ = store.save(previous);
-            return Err(error);
+        // Apply the policy before publishing the durable preference. If the
+        // archive commit fails, restore the previous service policy so the
+        // running session and the persisted settings cannot silently diverge.
+        service.set_history_policy(settings.service_policy())?;
+        if store.save(settings).is_err() {
+            if let Err(rollback_error) = service.set_history_policy(previous.service_policy()) {
+                eprintln!(
+                    "AureaOS: Clipboard policy rollback failed after preference storage error: {rollback_error:?}"
+                );
+            }
+            return Err(ClipboardError::ProviderUnavailable);
         }
         self.clipboard_history_settings = settings;
         Ok(())
