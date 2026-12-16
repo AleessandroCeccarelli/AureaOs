@@ -164,7 +164,7 @@ pub fn collect_text_paste_with_limits(
             Err(RecvTimeoutError::Timeout) if stream.is_cancelled() => {
                 return Err(ClipboardError::TransferClosed);
             }
-            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Timeout) => return Err(ClipboardError::TransportFailure),
             Err(RecvTimeoutError::Disconnected) => return Err(ClipboardError::TransferClosed),
         }
     }
