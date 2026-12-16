@@ -324,6 +324,21 @@ pub fn verify_system_flatpak_commit(
     .ok_or_else(|| denied("Flatpak OSTree signature evidence is malformed"))
 }
 
+/// Reads and validates the exact active deployment checksum from a pinned
+/// system Flatpak branch directory. The symlink target must be one 64-digit
+/// hexadecimal basename; serial suffixes and nested paths are rejected.
+pub fn active_system_flatpak_commit(branch_directory: &OwnedFd) -> io::Result<String> {
+    verify_root_directory(branch_directory)?;
+    let active_target = readlinkat(branch_directory, "active").map_err(io::Error::other)?;
+    let target = active_target
+        .to_str()
+        .ok_or_else(|| denied("Flatpak active target is not UTF-8"))?;
+    if target.len() != 64 || !target.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(denied("Flatpak active target is not an exact commit checksum"));
+    }
+    Ok(target.to_ascii_lowercase())
+}
+
 /// Resolve the system installation's `active` symlink relative to an already
 /// opened application/architecture/branch directory, then bind the opened
 /// checkout to the exact OSTree commit verified against the trusted remote.
