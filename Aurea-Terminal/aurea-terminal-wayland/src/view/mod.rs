@@ -78,6 +78,7 @@ pub struct TerminalView {
     dirty: bool,
     status: Option<String>,
     wayland_paste_target: Option<TerminalSessionId>,
+    wayland_paste_requested: bool,
 }
 
 impl TerminalView {
@@ -118,6 +119,7 @@ impl TerminalView {
             dirty: true,
             status: None,
             wayland_paste_target: None,
+            wayland_paste_requested: false,
         })
     }
 
@@ -234,10 +236,11 @@ impl TerminalView {
     /// Deliver text received from the standard Wayland selection to the active PTY.
     pub fn request_wayland_paste(&mut self) {
         self.wayland_paste_target = self.app.active_session_id();
+        self.wayland_paste_requested = self.wayland_paste_target.is_some();
     }
 
     pub fn take_wayland_paste_request(&mut self) -> bool {
-        self.wayland_paste_target.is_some()
+        std::mem::take(&mut self.wayland_paste_requested)
     }
 
     pub fn paste_external_text(&mut self, text: String) {
