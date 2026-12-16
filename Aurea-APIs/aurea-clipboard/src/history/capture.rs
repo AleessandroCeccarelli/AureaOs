@@ -32,7 +32,7 @@ use super::store::{
 /// unbounded backlog when a source or storage device is slow.
 pub const HISTORY_CAPTURE_QUEUE_CAPACITY: usize = 4;
 /// Maximum number of MIME representations retained for one offer.
-pub const MAX_HISTORY_REPRESENTATIONS: usize = 4;
+pub const MAX_HISTORY_REPRESENTATIONS: usize = 5;
 /// Maximum number of metadata rows returned by one API request.
 pub const MAX_HISTORY_QUERY_ENTRIES: u16 = 100;
 /// Maximum idle period for a source while a history representation is read.
@@ -40,11 +40,12 @@ const CAPTURE_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Maximum text preview retained in metadata.
 const TEXT_PREVIEW_BYTES: usize = 2048;
 
-// Prefer one canonical text representation and common static raster formats.
- // Legacy text atoms are fallbacks, so they cannot crowd an offered image out
- // of the bounded representation set. Animated GIF and active SVG are omitted.
+// Prefer canonical text, standard file-list formats, then static raster images.
+// Legacy text atoms are fallbacks. Animated GIF and active SVG remain excluded.
 const CAPTURE_MIME_TYPES: &[&str] = &[
     "text/plain;charset=utf-8",
+    "text/uri-list",
+    "x-special/gnome-copied-files",
     "image/png",
     "image/jpeg",
     "image/webp",
