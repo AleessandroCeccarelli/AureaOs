@@ -53,6 +53,11 @@ impl ApplicationMenuBarLayout {
         }
         Some(Self { bounds, items })
     }
+
+    /// Returns the canonical menu index under the pointer.
+    pub fn menu_at(&self, point: crate::geometry::Point) -> Option<usize> {
+        self.items.iter().position(|item| item.contains(point))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +115,11 @@ impl ApplicationDropdownLayout {
             }
         }
         Some(Self { bounds, rows, separators })
+    }
+
+    /// Returns the flattened row index under the pointer.
+    pub fn row_at(&self, point: crate::geometry::Point) -> Option<usize> {
+        self.rows.iter().position(|row| row.layout.contains_pointer(point))
     }
 }
 
