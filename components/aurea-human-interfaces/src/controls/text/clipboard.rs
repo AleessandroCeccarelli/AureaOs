@@ -121,6 +121,16 @@ impl TextClipboardActions {
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
         use aurea_desktop_api::menus::MenuCommand;
         match command {
+            MenuCommand::Undo => Ok(if buffer.undo() {
+                TextClipboardCommandResult::Applied
+            } else {
+                TextClipboardCommandResult::NoChange
+            }),
+            MenuCommand::Redo => Ok(if buffer.redo() {
+                TextClipboardCommandResult::Applied
+            } else {
+                TextClipboardCommandResult::NoChange
+            }),
             MenuCommand::Copy => Ok(if self.copy(buffer)? {
                 TextClipboardCommandResult::Applied
             } else {
