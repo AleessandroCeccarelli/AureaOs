@@ -196,6 +196,21 @@ impl TextEditor {
             .map(TextEditorCommandResult::Immediate)
     }
 
+    /// Resolves a canonical shared shortcut label and dispatches it through
+    /// the same command path used by Edit and context menus.
+    ///
+    /// The input adapter is responsible only for translating physical key
+    /// events into the canonical label (for example, "Ctrl+V").
+    pub fn execute_shortcut_async(
+        &mut self,
+        shortcut: &str,
+    ) -> Result<Option<TextEditorCommandResult>, TextClipboardError> {
+        let Some(command) = MenuCommand::from_shortcut(shortcut) else {
+            return Ok(None);
+        };
+        self.execute_async(command).map(Some)
+    }
+
     /// Starts paste asynchronously. The application must collect this stream
     /// on a worker and call apply_paste on its UI thread afterwards.
     pub fn request_paste(&self) -> Result<ClipboardReadStream, TextClipboardError> {
