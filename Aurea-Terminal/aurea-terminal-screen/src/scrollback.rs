@@ -12,7 +12,7 @@ use std::mem::size_of;
 use crate::{Cell, text::cells_to_text};
 
 /// Default retained history budget per terminal session (cell metadata + text).
-pub const DEFAULT_SCROLLBACK_BYTE_BUDGET: usize = 16 * 1024 * 1024;
+pub const DEFAULT_SCROLLBACK_BYTE_BUDGET: usize = 512 * 1024 * 1024;
 
 /// Retains lines that have scrolled out of the visible screen.
 #[derive(Debug, Clone)]

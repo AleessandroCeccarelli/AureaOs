@@ -14,9 +14,9 @@ pub const MIN_TERMINAL_FONT_SIZE_TENTHS: u16 = 80;
 /// Largest supported terminal font size, in tenths of a point.
 pub const MAX_TERMINAL_FONT_SIZE_TENTHS: u16 = 320;
 /// Maximum retained scrollback rows for one terminal tab.
-pub const MAX_TERMINAL_SCROLLBACK_LINES: usize = 100_000;
+pub const MAX_TERMINAL_SCROLLBACK_LINES: usize = 1_000_000;
 /// Default retained scrollback rows for one terminal tab.
-pub const DEFAULT_TERMINAL_SCROLLBACK_LINES: usize = 10_000;
+pub const DEFAULT_TERMINAL_SCROLLBACK_LINES: usize = 100_000;
 
 /// Visual cursor shape. Rendering and animation are handled by the frontend.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
