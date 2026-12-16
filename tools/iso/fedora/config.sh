@@ -390,6 +390,7 @@ for app_id, executable in [
         "application_id": app_id,
         "executable": str(executable),
         "sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
+        "capabilities": ["clipboard-read", "clipboard-write"],
     })
 target = Path("/usr/share/aureaos/installed-applications.json")
 target.parent.mkdir(parents=True, exist_ok=True)
