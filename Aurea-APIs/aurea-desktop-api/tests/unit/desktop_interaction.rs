@@ -345,3 +345,31 @@ fn receiver_reports_disconnected_sender() {
 
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Disconnected));
 }
+
+#[test]
+fn clipboard_history_settings_actions_are_delivered_in_order() {
+    let (sender, receiver) = desktop_interaction_channel();
+
+    sender.set_clipboard_history_enabled(true).unwrap();
+    sender.set_clipboard_history_maximum_entries(250).unwrap();
+    sender.set_clipboard_history_retention_seconds(604_800).unwrap();
+
+    assert_eq!(
+        receiver.try_recv(),
+        Ok(DesktopInteraction::ClipboardHistorySettingsAction(
+            ClipboardHistorySettingsAction::SetEnabled(true)
+        ))
+    );
+    assert_eq!(
+        receiver.try_recv(),
+        Ok(DesktopInteraction::ClipboardHistorySettingsAction(
+            ClipboardHistorySettingsAction::SetMaximumEntries(250)
+        ))
+    );
+    assert_eq!(
+        receiver.try_recv(),
+        Ok(DesktopInteraction::ClipboardHistorySettingsAction(
+            ClipboardHistorySettingsAction::SetRetentionSeconds(604_800)
+        ))
+    );
+}
