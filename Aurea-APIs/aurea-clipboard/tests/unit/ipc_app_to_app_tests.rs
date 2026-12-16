@@ -3,7 +3,7 @@
 // AureaOS — Clipboard IPC
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Cross-process contract tests for the shared application Clipboard.
+//! Independent-client IPC contract tests for the shared system Clipboard.
 
 use super::*;
 use aurea_desktop_api::clipboard::{
@@ -11,7 +11,7 @@ use aurea_desktop_api::clipboard::{
 };
 
 #[test]
-fn one_application_can_paste_text_published_by_another_application() {
+fn independent_application_connections_share_the_same_clipboard_selection() {
     let directory = private_runtime_directory();
     let socket = directory.join("clipboard.sock");
     let service = Arc::new(ClipboardService::new());
@@ -23,8 +23,10 @@ fn one_application_can_paste_text_published_by_another_application() {
     let runtime = ClipboardIpcRuntime::start(&socket, Arc::clone(&service), resolver, permissions)
         .expect("system Clipboard IPC listener should start");
 
-    // Each application owns an independent Unix connection. The server
-    // derives the peer identity for both; neither client supplies an app ID.
+    // Each client owns an independent Unix connection. Both connections run
+    // in this test process, so this verifies shared-service semantics and
+    // transport isolation, not distinct OS-process application identities.
+    // The server derives peer credentials; neither client supplies an app ID.
     let writer = UnixClipboardApplication::new(&socket);
     let reader = UnixClipboardApplication::new(&socket);
     let expected = "Testo copiato nell'applicazione sorgente e incollato nella destinazione";
