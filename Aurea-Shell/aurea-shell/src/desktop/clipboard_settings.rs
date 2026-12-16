@@ -28,11 +28,21 @@ impl ClipboardHistoryRetention {
 
 /// Shell-side settings model. Persistent history is deliberately not exposed
 /// until a durable backend has been approved and connected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ClipboardHistorySettings {
     enabled: bool,
     maximum_entries: u16,
     retention: ClipboardHistoryRetention,
+}
+
+impl Default for ClipboardHistorySettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            maximum_entries: 100,
+            retention: ClipboardHistoryRetention::SevenDays,
+        }
+    }
 }
 
 impl ClipboardHistorySettings {
@@ -90,7 +100,7 @@ mod tests {
     fn entry_limit_is_clamped_to_platform_ceiling() {
         let mut settings = ClipboardHistorySettings::default();
         settings.set_maximum_entries(u16::MAX);
-        assert_eq!(settings.maximum_entries(), Self::MAXIMUM_ENTRIES);
+        assert_eq!(settings.maximum_entries(), ClipboardHistorySettings::MAXIMUM_ENTRIES);
     }
 
     #[test]
