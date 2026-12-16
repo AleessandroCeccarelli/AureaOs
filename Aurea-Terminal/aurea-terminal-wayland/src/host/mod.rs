@@ -3,7 +3,7 @@
 // AureaOS — Aurea Terminal native Wayland host
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native Wayland host: connects the display server to [`TerminalView`].
+//! Native Wayland host: connects the display server to `TerminalView`.
 //!
 //! One responsibility per file: `state` (the window state), `window`
 //! (surface, configure, drawing), `seat` (device discovery), `keyboard`,
@@ -28,7 +28,7 @@ use smithay_client_toolkit::reexports::{
     client::{Connection, globals::registry_queue_init},
 };
 
-use aurea_desktop_api::application::ApplicationContext;\nuse aurea_terminal_wayland::view::TerminalView;
+use aurea_terminal_wayland::view::TerminalView;
 use aurea_terminal_wayland::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH};
 
 use state::TerminalWindow;
@@ -44,7 +44,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop: EventLoop<TerminalWindow> = EventLoop::try_new()?;
     WaylandSource::new(connection.clone(), event_queue).insert(event_loop.handle())?;
 
-    let view = TerminalView::new_with_context(\n        DEFAULT_WINDOW_WIDTH,\n        DEFAULT_WINDOW_HEIGHT,\n        context,\n    )?;
+    let view = TerminalView::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)?;
     let mut app = TerminalWindow::new(&globals, &qh, event_loop.handle(), view)?;
 
     event_loop
