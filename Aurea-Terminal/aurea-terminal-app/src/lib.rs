@@ -319,7 +319,7 @@ impl AureaTerminalApplication {
         state.viewport.clamp(total_rows, viewport_rows);
     }
 
-    /// Copy the active selection through the shared provider.
+    /// Copy the active selection through the ordinary application Clipboard capability.
     pub fn copy_selection(&self, include_scrollback: bool) -> Result<bool, ClipboardError> {
         let Some(id) = self.sessions.active_id() else {
             return Ok(false);
