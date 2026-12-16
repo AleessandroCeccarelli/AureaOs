@@ -68,17 +68,18 @@ impl WaylandClipboard {
         }
     }
 
-    fn receive_selection(&mut self, offer: Option<SelectionOffer>) {
-        let Some(offer) = offer else {
-            self.pending = false;
-            return;
-        };
+    pub fn set_selection(&mut self, offer: Option<SelectionOffer>) {
+        self.selection = offer;
+    }
+
+    pub fn request_paste(&mut self) {
+        let Some(offer) = self.selection.clone() else { return };
         if self.pending {
             return;
         }
-
         let mime = offer.with_mime_types(|types| {
-            TEXT_MIME_TYPES.iter().find(|candidate| types.iter().any(|value| value == **candidate))
+            TEXT_MIME_TYPES.iter()
+                .find(|candidate| types.iter().any(|value| value == **candidate))
                 .map(|value| (*value).to_string())
         });
         let Some(mime) = mime else { return };
@@ -86,12 +87,16 @@ impl WaylandClipboard {
 
         self.pending = true;
         let sender = self.sender.clone();
-        let _ = thread::Builder::new()
+        if thread::Builder::new()
             .name("aurea-terminal-wayland-clipboard".into())
             .spawn(move || {
                 let result = read_bounded_text(pipe);
                 let _ = sender.send(result);
-            });
+            })
+            .is_err()
+        {
+            self.pending = false;
+        }
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
