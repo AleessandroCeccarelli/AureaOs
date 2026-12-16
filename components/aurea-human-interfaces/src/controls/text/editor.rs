@@ -33,11 +33,13 @@ pub enum TextPastePollResult {
 /// One asynchronous Clipboard paste tied to the editor state that requested it.
 pub struct PendingTextPaste {
     receiver: Option<std::sync::mpsc::Receiver<Result<String, ClipboardError>>>,
+    editor_identity: std::sync::Weak<()>,
     original_buffer: TextBuffer,
 }
 
 /// Shared text editor state and Clipboard capability for native applications.
 pub struct TextEditor {
+    identity: Arc<()>,
     buffer: TextBuffer,
     clipboard: TextClipboardActions,
 }
@@ -54,6 +56,7 @@ impl TextEditor {
     /// Creates an editor bound to the session's shared Clipboard capability.
     pub fn new(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
         Self {
+            identity: Arc::new(()),
             buffer: TextBuffer::new(),
             clipboard: TextClipboardActions::new(clipboard),
         }
@@ -65,6 +68,7 @@ impl TextEditor {
         clipboard: Arc<dyn ApplicationClipboard>,
     ) -> Self {
         Self {
+            identity: Arc::new(()),
             buffer: TextBuffer::with_text(text),
             clipboard: TextClipboardActions::new(clipboard),
         }
@@ -113,6 +117,7 @@ impl TextEditor {
             .map_err(|_| ClipboardError::TransportFailure)?;
         Ok(PendingTextPaste {
             receiver: Some(receiver),
+            editor_identity: Arc::downgrade(&self.identity),
             original_buffer: self.buffer.clone(),
         })
     }
@@ -134,7 +139,10 @@ impl TextEditor {
             Err(std::sync::mpsc::TryRecvError::Empty) => Ok(TextPastePollResult::Pending),
             Ok(Ok(text)) => {
                 pending.receiver.take();
-                if self.buffer != pending.original_buffer {
+                if !std::sync::Weak::ptr_eq(
+                    &pending.editor_identity,
+                    &Arc::downgrade(&self.identity),
+                ) || self.buffer != pending.original_buffer {
                     return Ok(TextPastePollResult::StaleTarget);
                 }
                 TextClipboardActions::apply_paste(&mut self.buffer, &text);
