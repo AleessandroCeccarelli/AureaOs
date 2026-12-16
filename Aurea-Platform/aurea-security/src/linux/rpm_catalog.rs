@@ -98,6 +98,37 @@ fn encode_hex(bytes: &[u8]) -> String {
     output
 }
 
+fn validate_executable_file_metadata(
+    size: u64,
+    mode: u16,
+    digest_algorithm: i32,
+    digest: Option<&[u8]>,
+    state: FileState,
+) -> Result<(), RpmCatalogError> {
+    // The catalog is used to attribute live executable processes. A missing,
+    // replaced, non-regular or non-executable file record cannot establish
+    // that attribution and must not be treated as weak-but-usable evidence.
+    const S_IFMT: u16 = 0o170000;
+    const S_IFREG: u16 = 0o100000;
+    if size == 0
+        || mode & S_IFMT != S_IFREG
+        || mode & 0o111 == 0
+        || state != FileState::Normal
+    {
+        return Err(RpmCatalogError::InvalidPackageMetadata);
+    }
+
+    let digest = digest.ok_or(RpmCatalogError::InvalidFileDigest)?;
+    if digest.is_empty()
+        || digest.len() > MAX_FILE_DIGEST_BYTES
+        || digest_algorithm <= 0
+    {
+        return Err(RpmCatalogError::InvalidFileDigest);
+    }
+
+    Ok(())
+}
+
 fn candidate_from_header(
     package: &PackageHeader,
     path: &str,
@@ -107,9 +138,17 @@ fn candidate_from_header(
         return Ok(None);
     };
     let digest = file.digest();
-    if digest.is_some_and(|value| value.is_empty() || value.len() > MAX_FILE_DIGEST_BYTES) {
-        return Err(RpmCatalogError::InvalidFileDigest);
-    }
+    let file_size = file.size();
+    let file_mode = file.mode();
+    let digest_algorithm = files.digest_algo();
+    let file_state = file.state();
+    validate_executable_file_metadata(
+        file_size,
+        file_mode,
+        digest_algorithm,
+        digest,
+        file_state,
+    )?;
     // Avoid PackageHeader convenience accessors here: librpm.rs implements
     // several of them with expect(), which can panic on malformed database
     // headers. The catalog must convert malformed metadata into a fail-closed
@@ -155,11 +194,11 @@ fn candidate_from_header(
         release,
         architecture,
         file_path: path.to_owned(),
-        file_size: file.size(),
-        file_mode: file.mode(),
-        file_digest_algorithm: files.digest_algo(),
+        file_size,
+        file_mode,
+        file_digest_algorithm: digest_algorithm,
         file_digest_hex: digest.map(encode_hex),
-        file_state_is_normal: file.state() == FileState::Normal,
+        file_state_is_normal: true,
     }))
 }
 
