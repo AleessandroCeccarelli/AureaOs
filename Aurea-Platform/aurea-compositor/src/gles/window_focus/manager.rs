@@ -95,6 +95,10 @@ impl GlesWindowFocusManager {
     ///
     /// Bounds are global logical coordinates. A window is drawn only by the
     /// output that intersects its bounds; all other monitors remain neutral.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Each argument is an independent renderer input: GLES context, immutable focus state, theme, output geometry, scale and style."
+    )]
     pub fn render_elements(
         &mut self,
         renderer: &mut GlesRenderer,
