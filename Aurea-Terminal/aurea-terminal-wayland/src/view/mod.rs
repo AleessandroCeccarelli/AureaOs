@@ -245,8 +245,16 @@ impl TerminalView {
     }
 
     pub fn request_wayland_paste(&mut self) {
+        if self.wayland_paste_target.is_some() {
+            return;
+        }
         self.wayland_paste_target = self.app.active_session_id();
         self.wayland_paste_requested = self.wayland_paste_target.is_some();
+    }
+
+    pub fn cancel_wayland_paste_request(&mut self) {
+        self.wayland_paste_target = None;
+        self.wayland_paste_requested = false;
     }
 
     pub fn take_wayland_paste_request(&mut self) -> bool {
