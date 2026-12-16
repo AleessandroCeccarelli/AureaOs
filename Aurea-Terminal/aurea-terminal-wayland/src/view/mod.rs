@@ -78,7 +78,7 @@ pub struct TerminalView {
     dirty: bool,
     status: Option<String>,
     wayland_paste_target: Option<TerminalSessionId>,
-    wayland_paste_requested: bool,
+    wayland_paste_requested: bool,\n    wayland_copy_payload: Option<String>,
 }
 
 impl TerminalView {
@@ -119,7 +119,7 @@ impl TerminalView {
             dirty: true,
             status: None,
             wayland_paste_target: None,
-            wayland_paste_requested: false,
+            wayland_paste_requested: false,\n            wayland_copy_payload: None,
         })
     }
 
@@ -234,6 +234,20 @@ impl TerminalView {
 
     /// Forward window focus to applications that asked for focus reports.
     /// Deliver text received from the standard Wayland selection to the active PTY.
+    pub fn take_wayland_copy_payload(&mut self) -> Option<String> {
+        self.wayland_copy_payload.take()
+    }
+
+    pub fn copy_selection_for_wayland(&mut self) {
+        let Some(id) = self.app.active_session_id() else { return };
+        let Some(selection) = self.app.selection(id) else { return };
+        let Some(runtime) = self.app.active_runtime() else { return };
+        let text = selection.selected_history_text(runtime.screen());
+        if !text.is_empty() {
+            self.wayland_copy_payload = Some(text);
+        }
+    }
+
     pub fn request_wayland_paste(&mut self) {
         self.wayland_paste_target = self.app.active_session_id();
         self.wayland_paste_requested = self.wayland_paste_target.is_some();
