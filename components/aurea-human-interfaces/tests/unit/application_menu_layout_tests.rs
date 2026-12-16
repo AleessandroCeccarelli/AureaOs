@@ -5,7 +5,7 @@
 
 use aurea_desktop_api::menus::{ApplicationMenuBar, MenuCategory, MenuContext};
 use aurea_human_interfaces::{
-    ApplicationDropdownLayout, ApplicationMenuBarLayout, ApplicationMenuBarMetrics,
+    ApplicationDropdownLayout, ApplicationDropdownLayoutConfig, ApplicationMenuBarLayout, ApplicationMenuBarMetrics,
     ApplicationMenuPresentation, MenuMetrics, Rect, localization::Locale,
 };
 
@@ -43,7 +43,7 @@ fn dropdown_reserves_one_shortcut_column_for_rows_without_shortcuts() {
     );
     let widths = vec![72; edit.groups.iter().map(|group| group.items.len()).sum()];
     let layout = ApplicationDropdownLayout::new(
-        &edit, 10, 50, 420, MenuMetrics::default(), &widths, Some(64), 8,
+        &edit, ApplicationDropdownLayoutConfig { origin: aurea_human_interfaces::Point::new(10, 50), width: 420, metrics: MenuMetrics::default(), measured_label_widths: &widths, shortcut_column_width: Some(64), group_gap: 8 },
     ).expect("dropdown layout");
 
     assert_eq!(layout.rows.len(), widths.len());
@@ -70,11 +70,11 @@ fn dropdown_rejects_incomplete_text_measurements_and_too_narrow_width() {
         Locale::Italian,
     );
     assert!(ApplicationDropdownLayout::new(
-        &file, 0, 0, 300, MenuMetrics::default(), &[40], None, 8,
+        &file, ApplicationDropdownLayoutConfig { origin: aurea_human_interfaces::Point::new(0, 0), width: 300, metrics: MenuMetrics::default(), measured_label_widths: &[40], shortcut_column_width: None, group_gap: 8 },
     ).is_none());
     let count = file.groups.iter().map(|group| group.items.len()).sum();
     assert!(ApplicationDropdownLayout::new(
-        &file, 0, 0, 80, MenuMetrics::default(), &vec![60; count], Some(64), 8,
+        &file, ApplicationDropdownLayoutConfig { origin: aurea_human_interfaces::Point::new(0, 0), width: 80, metrics: MenuMetrics::default(), measured_label_widths: &vec![60; count], shortcut_column_width: Some(64), group_gap: 8 },
     ).is_none());
 }
 
@@ -98,7 +98,7 @@ fn dropdown_group_separators_are_inset_from_surface_edges() {
     let widths = vec![48; edit.groups.iter().map(|group| group.items.len()).sum()];
     let metrics = MenuMetrics::default();
     let layout = ApplicationDropdownLayout::new(
-        &edit, 20, 40, 400, metrics, &widths, Some(64), 8,
+        &edit, ApplicationDropdownLayoutConfig { origin: aurea_human_interfaces::Point::new(20, 40), width: 400, metrics, measured_label_widths: &widths, shortcut_column_width: Some(64), group_gap: 8 },
     ).expect("dropdown layout");
 
     assert_eq!(layout.separators.len(), 2);
@@ -129,7 +129,7 @@ fn frame_ready_rows_combine_content_geometry_and_interaction_state() {
     let menus = vec![edit.clone()];
     let widths = vec![64; edit.groups.iter().map(|group| group.items.len()).sum()];
     let layout = ApplicationDropdownLayout::new(
-        &edit, 0, 40, 420, MenuMetrics::default(), &widths, Some(64), 8,
+        &edit, ApplicationDropdownLayoutConfig { origin: aurea_human_interfaces::Point::new(0, 40), width: 420, metrics: MenuMetrics::default(), measured_label_widths: &widths, shortcut_column_width: Some(64), group_gap: 8 },
     ).expect("dropdown layout");
     let undo_index = layout.rows.iter().position(|row|
         row.item.command == aurea_desktop_api::menus::MenuCommand::Undo
