@@ -25,4 +25,6 @@ aurea-power-manager = { path = "../../Aurea-APIs/aurea-power-manager" }
 aurea-system-status = { path = "../../Aurea-Platform/aurea-system-status" }
 aurea-security = { path = "../../Aurea-Platform/aurea-security" }
 aurea-storage = { path = "../../Aurea-APIs/aurea-storage" }
+aurea-storage-local = { path = "../../Aurea-Platform/aurea-storage-local" }
+libc = "0.2"
 zeroize = "1"
