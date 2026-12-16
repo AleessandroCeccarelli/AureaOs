@@ -132,3 +132,7 @@ impl ClipboardWriteSource for RetainedClipboardPayload {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/history_service_tests.rs"]
+mod tests;
