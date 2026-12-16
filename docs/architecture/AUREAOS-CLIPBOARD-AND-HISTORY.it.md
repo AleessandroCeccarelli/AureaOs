@@ -12,7 +12,7 @@ L'immagine genera il manifesto delle applicazioni native, associando l'identità
 
 La cronologia è collegata al motore e all'adattatore generico `StorageClipboardHistoryStore`, che scrive metadati e payload MIME nella stessa transazione Aurea Storage. Il backend locale di Aurea Storage fornisce transazioni su snapshot, checksum, lock e commit atomico; tuttavia il progetto mantiene il gate di approvazione del backend di produzione e non abilita ancora la persistenza della cronologia nella sessione. Attualmente la Shell configura esplicitamente uno store volatile e la policy predefinita disabilitata. Non esiste un fallback automatico in memoria se un backend durevole non è disponibile.
 
-Restano da completare le impostazioni Shell per attivazione, retention e limiti, il pannello Cronologia, l'integrazione delle altre app proprietarie nel manifesto e nel contesto capability, oltre alla build `--locked` e alle prove d'integrazione su Fedora e hardware. Questo documento distingue il codice implementato dal comportamento effettivamente verificato. Il backend Flatpak supporta soltanto deployment di sistema nel formato verificato; installazioni per utente e layout alternativi non sono dichiarati supportati. La policy Flatpak non contiene remote o chiavi predefiniti e non approva implicitamente Flathub o altri repository.
+Le impostazioni Shell per attivazione, retention e limite degli elementi sono ora collegate alla policy di sessione e mostrate nella sezione Privacy e sicurezza del Compositor; la disattivazione elimina anche tutti gli elementi conservati. Restano da completare il pannello Cronologia completo, la persistenza delle preferenze tra sessioni, l'integrazione delle altre app proprietarie nel manifesto e nel contesto capability, oltre alla build `--locked` e alle prove d'integrazione su Fedora e hardware. Questo documento distingue il codice implementato dal comportamento effettivamente verificato. Il backend Flatpak supporta soltanto deployment di sistema nel formato verificato; installazioni per utente e layout alternativi non sono dichiarati supportati. La policy Flatpak non contiene remote o chiavi predefiniti e non approva implicitamente Flathub o altri repository.
 
 ## Proprietà e responsabilità
 
@@ -110,11 +110,11 @@ Se la persistenza fallisce, copia e incolla continuano a funzionare e la cronolo
 3. Completato: adattatore generico `StorageClipboardHistoryStore` sopra Aurea Storage.
 4. Completare l'approvazione del backend persistente secondo il gate redb e configurare l'archivio privato nella sessione Shell.
 5. Completato nel codice: trasporto IPC autenticato, permission broker, consenso Shell, catalogo immagine per le app native e collegamento del Terminale. La verifica di build e sessione reale resta un gate di rilascio.
-6. Aggiungere nelle impostazioni Shell attivazione, retention, limiti e pannello Cronologia.
+6. Completato nel codice: impostazioni Shell per attivazione, retention e limite degli elementi; resta il pannello Cronologia completo e la persistenza delle preferenze.
 7. Aurea Terminal è collegato alla stessa API pubblica; le altre app proprietarie dovranno essere aggiunte al manifesto immagine e avviate con il medesimo contesto capability.
 8. Validare recupero della persistenza, revoca, trasferimenti grandi, interoperabilità tra app ed esclusione dei contenuti sensibili.
 
-Il motore, l'adattatore storage, il trasporto IPC e l'integrazione Terminal/Shell sono ora collegati nel codice. La cronologia resta disattivata per impostazione predefinita e usa uno store volatile di sessione; la persistenza durevole, il pannello Cronologia e le impostazioni di retention restano da completare. Il blocco Clipboard non va dichiarato pronto per la ISO prima della build --locked e delle prove di integrazione su sessione reale.
+Il motore, l'adattatore storage, il trasporto IPC, l'integrazione Terminal/Shell e le impostazioni di sessione sono collegati nel codice. La cronologia resta disattivata per impostazione predefinita e usa uno store volatile di sessione; la persistenza durevole, il salvataggio delle preferenze tra sessioni e il pannello Cronologia completo restano da completare. Il blocco Clipboard non va dichiarato pronto per la ISO prima della build --locked e delle prove di integrazione su sessione reale.
 
 
 ## Piano di verifica
