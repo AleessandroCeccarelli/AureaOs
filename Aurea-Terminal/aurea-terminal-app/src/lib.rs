@@ -18,7 +18,7 @@ use std::thread;
 use aurea_desktop_api::{
     application::ApplicationContext,
     clipboard::{
-        collect_text_paste_with_limits, ApplicationClipboard, ApplicationClipboardTextExt,
+        collect_text_paste_cancellable, ApplicationClipboard, ApplicationClipboardTextExt,
         ClipboardContentClassification, ClipboardError, ClipboardReadStream,
         MAX_CLIPBOARD_TRANSFER_BYTES,
     },
@@ -83,28 +83,63 @@ pub struct TerminalPastePayload {
     pub text: String,
 }
 
+/// Cancellable worker handle for one Terminal paste operation.
+pub struct TerminalPasteWorker {
+    receiver: mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>,
+    cancellation: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl TerminalPasteWorker {
+    /// Polls the completed result without blocking the Terminal event loop.
+    pub fn try_recv(
+        &self,
+    ) -> Result<Result<TerminalPastePayload, ClipboardError>, mpsc::TryRecvError> {
+        self.receiver.try_recv()
+    }
+
+    /// Requests cancellation of the underlying Clipboard stream.
+    pub fn cancel(&self) {
+        self.cancellation
+            .store(true, std::sync::atomic::Ordering::Release);
+    }
+}
+
+impl Drop for TerminalPasteWorker {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
 impl TerminalPasteRequest {
-    /// Collect clipboard chunks on a dedicated worker and return a receiver
-    /// that the UI can poll without blocking its event loop.
-    pub fn collect_on_worker(
-        self,
-    ) -> std::io::Result<mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>> {
+    /// Collect clipboard chunks on a dedicated worker and return a cancellable
+    /// handle that the UI can poll without blocking its event loop.
+    ///
+    /// Dropping the handle or explicitly cancelling it interrupts collection
+    /// within one poll interval instead of leaving a worker alive until timeout.
+    pub fn collect_on_worker(self) -> std::io::Result<TerminalPasteWorker> {
         let (sender, receiver) = mpsc::sync_channel(1);
+        let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let worker_cancellation = Arc::clone(&cancellation);
         thread::Builder::new()
             .name("aurea-terminal-clipboard-paste".into())
             .spawn(move || {
-                let result =
-                    collect_text_paste_with_limits(
-                        self.stream,
-                        Duration::from_secs(30),
-                        MAX_CLIPBOARD_TRANSFER_BYTES as usize,
-                    ).map(|text| TerminalPastePayload {
-                        target: self.target,
-                        text,
-                    });
+                let result = collect_text_paste_cancellable(
+                    self.stream,
+                    Duration::from_secs(30),
+                    Duration::from_millis(40),
+                    MAX_CLIPBOARD_TRANSFER_BYTES as usize,
+                    worker_cancellation,
+                )
+                .map(|text| TerminalPastePayload {
+                    target: self.target,
+                    text,
+                });
                 let _ = sender.send(result);
             })?;
-        Ok(receiver)
+        Ok(TerminalPasteWorker {
+            receiver,
+            cancellation,
+        })
     }
 }
 
