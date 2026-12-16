@@ -242,6 +242,50 @@ pub fn parse_rpm_provenance_ledger(
     })
 }
 
+
+/// Exact package-instance lookup used by the runtime RPM catalog.
+///
+/// The digest is part of the key: matching only NEVRA would allow a replaced
+/// or rebuilt header with the same visible version tuple to inherit an older
+/// installation attestation.
+impl RpmProvenanceLedger {
+    pub fn find_package(
+        &self,
+        name: &str,
+        epoch: Option<u64>,
+        version: &str,
+        release: &str,
+        architecture: &str,
+        header_digest_sha256: &str,
+    ) -> Option<&RpmInstallProvenance> {
+        if header_digest_sha256.len() != 64
+            || !header_digest_sha256.bytes().all(|byte| byte.is_ascii_hexdigit())
+        {
+            return None;
+        }
+
+        let mut matches = self.records.iter().filter(|record| {
+            let package = &record.package;
+            package.name == name
+                && package.epoch == epoch
+                && package.version == version
+                && package.release == release
+                && package.architecture == architecture
+                && package
+                    .header_digest_sha256
+                    .eq_ignore_ascii_case(header_digest_sha256)
+        });
+
+        let matched = matches.next()?;
+        // A ledger that somehow contains duplicate exact identities is
+        // ambiguous and must not authenticate either record.
+        if matches.next().is_some() {
+            return None;
+        }
+        Some(matched)
+    }
+}
+
 #[cfg(test)]
 #[path = "../../tests/unit/linux/rpm_provenance_ledger_tests.rs"]
 mod tests;
