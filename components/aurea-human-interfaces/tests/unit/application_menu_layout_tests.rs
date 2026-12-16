@@ -108,3 +108,58 @@ fn dropdown_group_separators_are_inset_from_surface_edges() {
         assert_eq!(separator.size.height, 1);
     }
 }
+
+
+#[test]
+fn frame_ready_rows_combine_content_geometry_and_interaction_state() {
+    let model = ApplicationMenuBar::standard(MenuContext {
+        can_undo: true,
+        can_redo: true,
+        can_cut: true,
+        can_copy: true,
+        can_paste: true,
+        can_select_all: true,
+        can_find: true,
+        ..MenuContext::default()
+    });
+    let edit = ApplicationMenuPresentation::new(
+        model.menu(MenuCategory::Edit).expect("Edit menu"),
+        Locale::Italian,
+    );
+    let menus = vec![edit.clone()];
+    let widths = vec![64; edit.groups.iter().map(|group| group.items.len()).sum()];
+    let layout = ApplicationDropdownLayout::new(
+        &edit, 0, 40, 420, MenuMetrics::default(), &widths, Some(64), 8,
+    ).expect("dropdown layout");
+    let undo_index = layout.rows.iter().position(|row|
+        row.item.command == aurea_desktop_api::menus::MenuCommand::Undo
+    ).expect("Undo row");
+    let mut state = aurea_human_interfaces::ApplicationMenuBarState::default();
+    assert!(state.open(0, &menus));
+
+    let frame = layout.present_rows(
+        &state,
+        0,
+        &menus,
+        Some(undo_index),
+        None,
+        &[undo_index],
+    );
+    let undo = &frame[undo_index];
+    assert_eq!(undo.item.command, aurea_desktop_api::menus::MenuCommand::Undo);
+    assert_eq!(undo.item.symbol, layout.rows[undo_index].item.symbol);
+    assert_eq!(undo.layout, layout.rows[undo_index].layout);
+    assert!(undo.visual_state.enabled);
+    assert!(undo.visual_state.hovered);
+    assert!(undo.visual_state.focused);
+    assert!(undo.visual_state.checked);
+    assert!(undo.visual_state.shows_emphasis());
+
+    let disabled_index = layout.rows.iter().position(|row| !row.item.enabled)
+        .expect("disabled command row");
+    let disabled = &frame[disabled_index];
+    assert!(!disabled.visual_state.enabled);
+    assert!(!disabled.visual_state.hovered);
+    assert!(!disabled.visual_state.focused);
+    assert!(!disabled.visual_state.checked);
+}
