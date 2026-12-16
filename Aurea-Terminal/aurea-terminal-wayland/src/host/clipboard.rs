@@ -10,7 +10,8 @@
 //! originating terminal session without blocking the event loop.
 
 use std::{
-    io::{Read, Write},\n    sync::Arc,
+    io::{Read, Write},
+    sync::Arc,
     sync::mpsc::{self, Receiver, Sender, TryRecvError},
     thread,
 };
@@ -45,7 +46,9 @@ pub(super) struct WaylandClipboard {
     receiver: Receiver<Result<String, String>>,
     sender: Sender<Result<String, String>>,
     pending: bool,
-    selection: Option<SelectionOffer>,\n    source: Option<CopyPasteSource>,\n    payload: Arc<Vec<u8>>,
+    selection: Option<SelectionOffer>,
+    source: Option<CopyPasteSource>,
+    payload: Arc<Vec<u8>>,
 }
 
 impl WaylandClipboard {
@@ -186,7 +189,9 @@ impl DataSourceHandler for TerminalWindow {
                 let _ = fd.flush();
             });
     }
-    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {\n        if let Some(clipboard) = self.clipboard.as_mut() { clipboard.source = None; }\n    }
+    fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {
+        if let Some(clipboard) = self.clipboard.as_mut() { clipboard.source = None; }
+    }
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
     fn dnd_finished(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
     fn action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: DndAction) {}
