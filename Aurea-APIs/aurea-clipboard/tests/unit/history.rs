@@ -426,6 +426,52 @@ fn restoring_binary_history_preserves_the_original_mime_representation() {
     assert_eq!(restored, payload);
 }
 
+
+#[test]
+fn restoring_jpeg_and_webp_history_preserves_mime_and_payload() {
+    for (mime_name, payload) in [
+        ("image/jpeg", b"jpeg-binary-payload".as_slice()),
+        ("image/webp", b"webp-binary-payload".as_slice()),
+    ] {
+        let service = ClipboardService::new();
+        service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+        service.configure_history(
+            enabled_history_policy(),
+            Arc::new(VolatileClipboardHistoryStore::new()),
+        ).unwrap();
+
+        let mime = ClipboardMimeType::new(mime_name).unwrap();
+        let offer = ClipboardWriteOffer::new_classified(
+            vec![mime.clone()],
+            aurea_desktop_api::clipboard::ClipboardContentClassification::General,
+        ).unwrap();
+        service.write(offer, Arc::new(BytesSource(payload.to_vec()))).unwrap();
+
+        let entry = (0..100).find_map(|_| {
+            let entries = service.history(ClipboardHistoryQuery { before: None, limit: 10 }).unwrap();
+            if entries.is_empty() {
+                std::thread::sleep(Duration::from_millis(10));
+                None
+            } else {
+                Some(entries[0].clone())
+            }
+        }).expect("raster history capture should complete");
+        assert!(entry.mime_types.contains(&mime));
+
+        let restored_offer = service.restore_history(entry.id, &mime).unwrap();
+        let stream = service.read(restored_offer, &mime).unwrap();
+        let mut restored = Vec::new();
+        loop {
+            match stream.recv_timeout(Duration::from_secs(1)).unwrap() {
+                ClipboardTransferEvent::Chunk(chunk) => restored.extend_from_slice(&chunk),
+                ClipboardTransferEvent::Finished => break,
+                ClipboardTransferEvent::Failed(error) => panic!("raster restore failed: {error:?}"),
+            }
+        }
+        assert_eq!(restored, payload, "restored bytes changed for {mime_name}");
+    }
+}
+
 #[test]
 fn authenticated_client_copy_survives_history_snapshot_panic() {
     let service = ClipboardService::new();
