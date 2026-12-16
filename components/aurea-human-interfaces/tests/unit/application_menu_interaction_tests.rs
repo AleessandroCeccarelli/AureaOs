@@ -65,7 +65,7 @@ fn disabled_item_cannot_receive_pointer_focus_or_activation() {
     let mut state = ApplicationMenuBarState::default();
 
     assert!(state.open(0, &menus));
-    assert!(!state.focus_item(2, &menus));
+    assert!(!state.focus_item(3, &menus));
     assert_eq!(state.activate_focused(&menus), Some(MenuCommand::New));
 }
 
@@ -139,13 +139,13 @@ fn closed_menu_bar_moves_top_level_focus_and_opens_focused_category() {
 
     assert_eq!(state.focused_menu(), None);
     assert_eq!(state.handle_key(ApplicationMenuKey::ArrowRight, &menus), None);
-    assert_eq!(state.focused_menu(), Some(1));
+    assert_eq!(state.focused_menu(), Some(0));
     assert!(!state.is_open());
 
     assert_eq!(state.handle_key(ApplicationMenuKey::Enter, &menus), None);
     assert!(state.is_open());
-    assert_eq!(state.active_menu(), Some(1));
-    assert_eq!(state.focused_menu(), Some(1));
+    assert_eq!(state.active_menu(), Some(0));
+    assert_eq!(state.focused_menu(), Some(0));
     assert_eq!(state.focused_item(), Some(0));
 }
 
@@ -170,8 +170,8 @@ fn arrow_up_opens_focused_category_at_last_enabled_command() {
 
     assert_eq!(state.handle_key(ApplicationMenuKey::ArrowRight, &menus), None);
     assert_eq!(state.handle_key(ApplicationMenuKey::ArrowUp, &menus), None);
-    assert_eq!(state.active_menu(), Some(1));
-    let last_enabled = menus[1].groups.iter().flat_map(|group| group.items.iter())
+    assert_eq!(state.active_menu(), Some(0));
+    let last_enabled = menus[0].groups.iter().flat_map(|group| group.items.iter())
         .enumerate().filter_map(|(index, item)| item.enabled.then_some(index)).last();
     assert_eq!(state.focused_item(), last_enabled);
 }
@@ -203,7 +203,7 @@ fn category_visual_state_distinguishes_hover_focus_pressed_and_expanded() {
     assert!(visual.expanded);
     assert!(visual.shows_emphasis());
 
-    let hovered = state.category_visual_state(2, &menus, Some(2), None);
+    let hovered = state.category_visual_state(0, &menus, Some(0), None);
     assert!(hovered.enabled);
     assert!(hovered.hovered);
     assert!(!hovered.expanded);
@@ -225,7 +225,7 @@ fn dropdown_row_visual_state_combines_enabled_hover_focus_press_and_checked() {
     assert!(row.checked);
     assert!(row.shows_emphasis());
 
-    let disabled = state.item_visual_state(0, 2, &menus, Some((0, 2)), Some((0, 2)), true);
+    let disabled = state.item_visual_state(0, 3, &menus, Some((0, 3)), Some((0, 3)), true);
     assert!(!disabled.enabled);
     assert!(!disabled.hovered);
     assert!(!disabled.focused);
