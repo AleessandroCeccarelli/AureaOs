@@ -71,3 +71,34 @@ fn dropdown_rejects_incomplete_text_measurements_and_too_narrow_width() {
         &file, 0, 0, 80, MenuMetrics::default(), &vec![60; count], Some(64), 8,
     ).is_none());
 }
+
+
+#[test]
+fn dropdown_group_separators_are_inset_from_surface_edges() {
+    let model = ApplicationMenuBar::standard(MenuContext {
+        can_undo: true,
+        can_redo: true,
+        can_cut: true,
+        can_copy: true,
+        can_paste: true,
+        can_select_all: true,
+        can_find: true,
+        ..MenuContext::default()
+    });
+    let edit = ApplicationMenuPresentation::new(
+        model.menu(MenuCategory::Edit).expect("Edit menu"),
+        Locale::Italian,
+    );
+    let widths = vec![48; edit.groups.iter().map(|group| group.items.len()).sum()];
+    let metrics = MenuMetrics::default();
+    let layout = ApplicationDropdownLayout::new(
+        &edit, 20, 40, 400, metrics, &widths, Some(64), 8,
+    ).expect("dropdown layout");
+
+    assert_eq!(layout.separators.len(), 2);
+    for separator in &layout.separators {
+        assert_eq!(separator.origin.x, 20 + metrics.horizontal_padding as i32);
+        assert_eq!(separator.size.width, 400 - metrics.horizontal_padding * 2);
+        assert_eq!(separator.size.height, 1);
+    }
+}
