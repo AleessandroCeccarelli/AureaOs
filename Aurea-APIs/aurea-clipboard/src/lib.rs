@@ -20,6 +20,7 @@ use std::thread;
 mod application;
 mod history;
 pub mod ipc;
+pub use ipc::ClipboardIpcRuntime;
 mod state;
 mod transfer;
 
