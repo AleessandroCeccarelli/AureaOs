@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use aurea_desktop_api::{
     clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream},
-    menus::{MenuCommand, MenuContext},
+    menus::{MenuCommand, MenuContext, MenuShortcutModifiers},
 };
 
 use super::{
@@ -206,6 +206,22 @@ impl TextEditor {
         shortcut: &str,
     ) -> Result<Option<TextEditorCommandResult>, TextClipboardError> {
         let Some(command) = MenuCommand::from_shortcut(shortcut) else {
+            return Ok(None);
+        };
+        self.execute_async(command).map(Some)
+    }
+
+    /// Handles a key press delivered to this focused text control.
+    ///
+    /// The physical event is resolved by the desktop API's shared shortcut
+    /// table, then dispatched through the same command path as menus. Callers
+    /// must not forward compositor-reserved global shortcuts here.
+    pub fn handle_key_shortcut_async(
+        &mut self,
+        key: char,
+        modifiers: MenuShortcutModifiers,
+    ) -> Result<Option<TextEditorCommandResult>, TextClipboardError> {
+        let Some(command) = MenuCommand::from_key_event(key, modifiers) else {
             return Ok(None);
         };
         self.execute_async(command).map(Some)
