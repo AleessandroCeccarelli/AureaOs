@@ -143,3 +143,54 @@ fn keyboard_shortcut_adapter_rejects_unknown_or_noncanonical_labels() {
     assert_eq!(MenuCommand::from_shortcut("ctrl+v"), None);
     assert_eq!(MenuCommand::from_shortcut(""), None);
 }
+
+
+#[test]
+fn physical_key_events_resolve_through_the_shared_shortcut_table() {
+    let control = MenuShortcutModifiers {
+        control: true,
+        ..MenuShortcutModifiers::default()
+    };
+
+    for (key, expected) in [
+        ('z', MenuCommand::Undo),
+        ('Y', MenuCommand::Redo),
+        ('x', MenuCommand::Cut),
+        ('c', MenuCommand::Copy),
+        ('v', MenuCommand::Paste),
+        ('a', MenuCommand::SelectAll),
+        ('f', MenuCommand::Find),
+    ] {
+        assert_eq!(MenuCommand::from_key_event(key, control), Some(expected));
+    }
+}
+
+#[test]
+fn physical_key_events_reject_unmodified_and_modified_variants_not_in_the_menu_contract() {
+    assert_eq!(
+        MenuCommand::from_key_event('v', MenuShortcutModifiers::default()),
+        None
+    );
+    assert_eq!(
+        MenuCommand::from_key_event(
+            'v',
+            MenuShortcutModifiers {
+                control: true,
+                shift: true,
+                ..MenuShortcutModifiers::default()
+            }
+        ),
+        None
+    );
+    assert_eq!(
+        MenuCommand::from_key_event(
+            'v',
+            MenuShortcutModifiers {
+                control: true,
+                alt: true,
+                ..MenuShortcutModifiers::default()
+            }
+        ),
+        None
+    );
+}
