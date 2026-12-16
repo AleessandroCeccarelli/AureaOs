@@ -81,33 +81,39 @@ impl WaylandClipboard {
         self.selection = self.device.as_ref().and_then(|device| device.data().selection_offer());
     }
 
-    pub fn request_paste(&mut self) {
+    pub fn request_paste(&mut self) -> Result<(), String> {
         let Some(offer) = self.selection.clone() else {
-            return;
+            return Err("the Wayland clipboard is empty".into());
         };
         if self.pending {
-            return;
+            return Err("a clipboard paste is already in progress".into());
         }
         let mime = offer.with_mime_types(|types| {
-            TEXT_MIME_TYPES.iter()
+            TEXT_MIME_TYPES
+                .iter()
                 .find(|candidate| types.iter().any(|value| value == **candidate))
                 .map(|value| (*value).to_string())
         });
-        let Some(mime) = mime else { return };
-        let Ok(pipe) = offer.receive(mime) else { return };
+        let Some(mime) = mime else {
+            return Err("the clipboard does not contain a supported text format".into());
+        };
+        let pipe = offer
+            .receive(mime)
+            .map_err(|error| format!("cannot receive clipboard selection: {error}"))?;
 
         self.pending = true;
         let sender = self.sender.clone();
-        if thread::Builder::new()
+        if let Err(error) = thread::Builder::new()
             .name("aurea-terminal-wayland-clipboard".into())
             .spawn(move || {
                 let result = read_bounded_text(pipe);
                 let _ = sender.send(result);
             })
-            .is_err()
         {
             self.pending = false;
+            return Err(format!("cannot start clipboard worker: {error}"));
         }
+        Ok(())
     }
 
     pub fn publish_selection(
