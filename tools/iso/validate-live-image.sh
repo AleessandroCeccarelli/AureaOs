@@ -194,6 +194,8 @@ if len(matches) != 1:
 digest = hashlib.sha256(terminal_path.read_bytes()).hexdigest()
 if matches[0].get("sha256") != digest:
     raise SystemExit("Aurea Terminal executable does not match its trusted image identity record")
+if set(matches[0].get("capabilities", [])) != {"clipboard-read", "clipboard-write"}:
+    raise SystemExit("Aurea Terminal image identity does not declare the Clipboard capabilities")
 PY
 (
     cd "$SOURCE_ROOT"
