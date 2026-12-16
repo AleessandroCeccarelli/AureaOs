@@ -45,9 +45,9 @@ const MAX_WAYLAND_CLIPBOARD_BYTES: usize = 16 * 1024 * 1024;
 pub(super) struct WaylandClipboard {
     pub manager: DataDeviceManagerState,
     pub device: Option<DataDevice>,
-    receiver: Receiver<Result<String, String>>,
-    sender: Sender<Result<String, String>>,
-    pending: bool,
+    receiver: Receiver<(u64, Result<String, String>)>,
+    sender: Sender<(u64, Result<String, String>)>,
+    pending: bool,\n    generation: u64,
     selection: Option<SelectionOffer>,
     source: Option<CopyPasteSource>,
     payload: Arc<Vec<u8>>,
@@ -60,7 +60,7 @@ impl WaylandClipboard {
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let manager = DataDeviceManagerState::bind(globals, qh)?;
         let (sender, receiver) = mpsc::channel();
-        Ok(Self { manager, device: None, receiver, sender, pending: false, selection: None, source: None, payload: Arc::new(Vec::new()) })
+        Ok(Self { manager, device: None, receiver, sender, pending: false, generation: 0, selection: None, source: None, payload: Arc::new(Vec::new()) })
     }
 
     pub fn attach_seat(
@@ -115,7 +115,7 @@ impl WaylandClipboard {
             .name("aurea-terminal-wayland-clipboard".into())
             .spawn(move || {
                 let result = read_bounded_text(pipe);
-                let _ = sender.send(result);
+                let _ = sender.send((generation, result));
             })
         {
             self.pending = false;
