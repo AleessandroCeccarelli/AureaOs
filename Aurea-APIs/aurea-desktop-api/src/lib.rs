@@ -8,6 +8,10 @@
 //! This crate contains technology-independent interfaces.
 //! It must not depend on the shell, compositor or graphics backends.
 
+// Allow source-included unit tests to use the same canonical crate path as
+// integration tests and downstream consumers.
+extern crate self as aurea_desktop_api;
+
 pub mod accessibility;
 pub mod ai;
 pub mod ai_runtime;
