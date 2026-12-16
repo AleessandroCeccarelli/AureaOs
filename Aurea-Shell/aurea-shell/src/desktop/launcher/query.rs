@@ -44,7 +44,10 @@ impl LauncherQuery {
 
     pub(super) fn delete_previous_word(&mut self) {
         let trimmed = self.text.trim_end();
-        let boundary = trimmed.rfind(char::is_whitespace).unwrap_or(0);
+        let boundary = trimmed
+            .rfind(char::is_whitespace)
+            .map(|index| trimmed[..index].trim_end().len())
+            .unwrap_or(0);
         self.text.truncate(boundary);
     }
 
