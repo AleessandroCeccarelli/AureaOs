@@ -49,7 +49,7 @@ pub use flatpak_deployment::{
     FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
     FlatpakInstalledApplicationCatalog, FlatpakOriginPolicy, FlatpakSignatureMechanism,
     TrustedFlatpakDeployment, TrustedFlatpakDeploymentSource, VerifiedFlatpakCommitSignature,
-    VerifiedFlatpakDeployment, parse_flatpak_application_metadata,
+    VerifiedFlatpakDeployment, parse_flatpak_application_metadata, parse_flatpak_origin_policy,
 };
 
 pub use flatpak_installation::{
