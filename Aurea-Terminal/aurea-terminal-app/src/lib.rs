@@ -328,6 +328,20 @@ impl AureaTerminalApplication {
         state.viewport.clamp(total_rows, viewport_rows);
     }
 
+    /// Return the active terminal selection for a presentation adapter.
+    /// This does not access or create a Clipboard provider.
+    pub fn selected_text(&self, include_scrollback: bool) -> Option<String> {
+        let id = self.sessions.active_id()?;
+        let selection = self.selection(id)?;
+        let runtime = self.sessions.active()?;
+        let text = if include_scrollback {
+            selection.selected_history_text(runtime.screen())
+        } else {
+            selection.selected_text(runtime.screen())
+        };
+        (!text.is_empty()).then_some(text)
+    }
+
     /// Copy the active selection through the ordinary application Clipboard capability.
     pub fn copy_selection(&self, include_scrollback: bool) -> Result<bool, ClipboardError> {
         let Some(id) = self.sessions.active_id() else {
