@@ -83,6 +83,29 @@ impl ApplicationMenuBarState {
         }
     }
 
+    /// Resolve one dropdown row's visual state from canonical menu identity and input state.
+    pub fn item_visual_state(
+        self,
+        menu_index: usize,
+        item_index: usize,
+        menus: &[ApplicationMenuPresentation],
+        hovered_item: Option<(usize, usize)>,
+        pressed_item: Option<(usize, usize)>,
+        checked: bool,
+    ) -> crate::menus::MenuItemVisualState {
+        let enabled = menus.get(menu_index)
+            .and_then(|menu| item_at(menu, item_index))
+            .is_some_and(|item| item.enabled);
+        let is_active_menu = self.active_menu == Some(menu_index);
+        crate::menus::MenuItemVisualState {
+            enabled,
+            hovered: enabled && hovered_item == Some((menu_index, item_index)),
+            focused: enabled && is_active_menu && self.focused_item == Some(item_index),
+            pressed: enabled && pressed_item == Some((menu_index, item_index)),
+            checked: enabled && checked,
+        }
+    }
+
     pub const fn is_open(self) -> bool {
         self.active_menu.is_some()
     }
