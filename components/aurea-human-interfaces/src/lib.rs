@@ -33,7 +33,7 @@ pub use application_menu_interaction::{
 };
 pub use application_menu_theme::{ApplicationMenuRowTheme, ApplicationMenuTheme};
 pub use application_menu_layout::{
-    ApplicationDropdownLayout, ApplicationDropdownRowLayout, ApplicationDropdownRowPresentation, ApplicationMenuBarLayout,
+    ApplicationDropdownLayout, ApplicationDropdownLayoutConfig, ApplicationDropdownRowLayout, ApplicationDropdownRowPresentation, ApplicationMenuBarLayout,
     ApplicationMenuBarMetrics,
 };
 pub use application_menu::{
