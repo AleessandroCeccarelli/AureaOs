@@ -209,3 +209,37 @@ fn category_visual_state_distinguishes_hover_focus_pressed_and_expanded() {
     assert!(!hovered.expanded);
     assert!(hovered.shows_emphasis());
 }
+
+
+#[test]
+fn dropdown_row_visual_state_combines_enabled_hover_focus_press_and_checked() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+    assert!(state.open(0, &menus));
+
+    let row = state.item_visual_state(0, 0, &menus, Some((0, 0)), Some((0, 0)), true);
+    assert!(row.enabled);
+    assert!(row.hovered);
+    assert!(row.focused);
+    assert!(row.pressed);
+    assert!(row.checked);
+    assert!(row.shows_emphasis());
+
+    let disabled = state.item_visual_state(0, 2, &menus, Some((0, 2)), Some((0, 2)), true);
+    assert!(!disabled.enabled);
+    assert!(!disabled.hovered);
+    assert!(!disabled.focused);
+    assert!(!disabled.pressed);
+    assert!(!disabled.checked);
+    assert!(!disabled.shows_emphasis());
+}
+
+#[test]
+fn row_focus_is_not_leaked_to_an_inactive_dropdown() {
+    let menus = menus();
+    let mut state = ApplicationMenuBarState::default();
+    assert!(state.open(0, &menus));
+
+    let inactive = state.item_visual_state(1, 0, &menus, None, None, false);
+    assert!(!inactive.focused);
+}
