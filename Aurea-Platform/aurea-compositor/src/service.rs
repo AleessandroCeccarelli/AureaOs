@@ -96,6 +96,7 @@ impl Default for WaylandCompositorFactory {
 impl CompositorFactory for WaylandCompositorFactory {
     fn create(&self, info: CompositorCreateInfo) -> io::Result<Box<dyn CompositorService>> {
         let CompositorCreateInfo {
+            application_menus,
             display_color,
             dock_presentation,
             dock_windows,
@@ -143,13 +144,15 @@ impl CompositorFactory for WaylandCompositorFactory {
             );
         }
 
-        Ok(Box::new(WaylandCompositorService { server }))
+        Ok(Box::new(WaylandCompositorService { server, application_menus }))
     }
 }
 
 /// Native Wayland server implementing the shared compositor contract.
 struct WaylandCompositorService {
     server: WaylandServer,
+    // Retained for the compositor scene consumer; the scene reads immutable snapshots.
+    application_menus: aurea_desktop_api::desktop::ApplicationMenuBarController,
 }
 
 impl CompositorService for WaylandCompositorService {
@@ -158,6 +161,7 @@ impl CompositorService for WaylandCompositorService {
     }
 
     fn run(&mut self, shutdown: &ShutdownSignal) -> io::Result<()> {
+        let _initial_application_menu_revision = self.application_menus.snapshot().revision;
         let shutdown_flag = shutdown.atomic_flag();
         self.server.run(&shutdown_flag)
     }
