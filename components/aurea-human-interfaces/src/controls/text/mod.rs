@@ -14,5 +14,5 @@ mod selection;
 
 pub use buffer::TextBuffer;
 pub use clipboard::{TextClipboardActions, TextClipboardCommandResult, TextClipboardError};
-pub use editor::TextEditor;
+pub use editor::{PendingTextPaste, TextEditor};
 pub use selection::TextSelection;
