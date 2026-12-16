@@ -394,7 +394,7 @@ for app_id, executable in [
 target = Path("/usr/share/aureaos/installed-applications.json")
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(
-    json.dumps({"schema_version": 1, "applications": applications}, indent=2, sort_keys=True) + "\\n",
+    json.dumps({"schema_version": 1, "applications": applications}, indent=2, sort_keys=True) + "\n",
     encoding="utf-8",
 )
 target.chmod(0o644)
