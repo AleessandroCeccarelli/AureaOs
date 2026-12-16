@@ -80,8 +80,12 @@ impl WaylandClipboard {
     }
 
     pub fn request_paste(&mut self) {
-        let Some(offer) = self.selection.clone() else {\n            return;\n        };
-        if self.pending {\n            return;\n        }
+        let Some(offer) = self.selection.clone() else {
+            return;
+        };
+        if self.pending {
+            return;
+        }
         let mime = offer.with_mime_types(|types| {
             TEXT_MIME_TYPES.iter()
                 .find(|candidate| types.iter().any(|value| value == **candidate))
@@ -109,15 +113,22 @@ impl WaylandClipboard {
         qh: &QueueHandle<TerminalWindow>,
         serial: u32,
         text: String,
-    ) {
-        let Some(device) = self.device.as_ref() else {\n            return;\n        };
+    ) -> Result<(), String> {
+        let Some(device) = self.device.as_ref() else {
+            return Err("Wayland clipboard device is unavailable".into());
+        };
+        let bytes = text.into_bytes();
+        if bytes.len() > MAX_WAYLAND_CLIPBOARD_BYTES {
+            return Err("selected text exceeds the 16 MiB clipboard limit".into());
+        }
         let source = self.manager.create_copy_paste_source(
             qh,
             ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"],
         );
-        self.payload = Arc::new(text.into_bytes());
+        self.payload = Arc::new(bytes);
         source.set_selection(device, serial);
         self.source = Some(source);
+        Ok(())
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
