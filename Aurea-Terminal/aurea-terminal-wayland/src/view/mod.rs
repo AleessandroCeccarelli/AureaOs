@@ -16,10 +16,8 @@ mod keys;
 mod painter;
 mod pointer;
 
-use std::sync::mpsc::Receiver;
-
 use aurea_desktop_api::{application::ApplicationContext, clipboard::ClipboardError};
-use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload};
+use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload, TerminalPasteWorker};
 use aurea_terminal_core::{KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::TerminalSessionId;
 
@@ -60,7 +58,7 @@ impl std::fmt::Display for ViewError {
 
 impl std::error::Error for ViewError {}
 
-type PasteReceiver = Receiver<Result<TerminalPastePayload, ClipboardError>>;
+type PasteReceiver = TerminalPasteWorker;
 
 pub struct TerminalView {
     app: AureaTerminalApplication,
