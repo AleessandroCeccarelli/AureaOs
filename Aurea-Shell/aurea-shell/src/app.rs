@@ -70,7 +70,6 @@ fn run_with_shutdown_handler(
         AppearanceSnapshot::default().apply_accessibility(&accessibility.snapshot()),
     );
     let dock_presentation = DockPresentationController::new();
-    let application_menus = aurea_desktop_api::desktop::ApplicationMenuBarController::new();
     let dock_windows = aurea_desktop_api::desktop::DockWindowsController::default();
     let dock_previews = aurea_desktop_api::desktop::DockPreviewController::default();
     let dock_system_status = aurea_desktop_api::desktop::DockSystemStatusController::default();
@@ -102,7 +101,6 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
-    runtime.attach_application_menu_controller(application_menus.clone());
     runtime.attach_dock_windows_controller(dock_windows.clone());
     runtime.attach_permission_consent_adapter(
         permission_consent_adapter,
@@ -160,6 +158,8 @@ fn run_with_shutdown_handler(
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
+    let application_menus = interaction_sender.application_menu_controller();
+    runtime.attach_application_menu_controller(application_menus.clone());
     let input_method_availability = interaction_receiver.input_method_availability_controller();
     runtime.attach_emoji_recents_controller(interaction_receiver.emoji_picker_recents_controller());
     interaction_sender
