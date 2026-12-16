@@ -9,7 +9,7 @@
 //! selection and Clipboard dispatch independently. The renderer owns visual
 //! presentation; this type owns editing state and standard Edit commands.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, Weak};
 
 use aurea_desktop_api::{
     clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream},
@@ -74,6 +74,20 @@ pub struct TextEditor {
     identity: Arc<()>,
     buffer: TextBuffer,
     clipboard: TextClipboardActions,
+    pending_cancellations: Mutex<Vec<Weak<std::sync::atomic::AtomicBool>>>,
+}
+
+impl Drop for TextEditor {
+    fn drop(&mut self) {
+        let pending = self
+            .pending_cancellations
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for cancellation in pending.iter().filter_map(Weak::upgrade) {
+            cancellation.store(true, std::sync::atomic::Ordering::Release);
+        }
+        pending.clear();
+    }
 }
 
 impl TextEditor {
@@ -91,6 +105,7 @@ impl TextEditor {
             identity: Arc::new(()),
             buffer: TextBuffer::new(),
             clipboard: TextClipboardActions::new(clipboard),
+            pending_cancellations: Mutex::new(Vec::new()),
         }
     }
 
@@ -103,6 +118,7 @@ impl TextEditor {
             identity: Arc::new(()),
             buffer: TextBuffer::with_text(text),
             clipboard: TextClipboardActions::new(clipboard),
+            pending_cancellations: Mutex::new(Vec::new()),
         }
     }
 
@@ -178,6 +194,14 @@ impl TextEditor {
         let (sender, receiver) = std::sync::mpsc::sync_channel(1);
         let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let worker_cancellation = Arc::clone(&cancellation);
+        {
+            let mut pending = self
+                .pending_cancellations
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            pending.retain(|entry| entry.strong_count() > 0);
+            pending.push(Arc::downgrade(&cancellation));
+        }
         std::thread::Builder::new()
             .name("aurea-clipboard-paste".to_owned())
             .spawn(move || {
