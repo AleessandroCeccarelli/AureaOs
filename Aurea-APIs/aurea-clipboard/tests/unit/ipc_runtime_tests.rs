@@ -144,3 +144,6 @@ fn runtime_serves_authenticated_application_writes_and_cleans_up_socket() {
     assert!(!socket.exists());
     fs::remove_dir_all(directory).unwrap();
 }
+
+#[path = "ipc_app_to_app_tests.rs"]
+mod app_to_app;
