@@ -7,7 +7,7 @@
 //! Text widths come from the active renderer; no font or graphics backend is required.
 
 use crate::application_menu::ApplicationMenuPresentation;
-use crate::geometry::Rect;
+use crate::geometry::{Point, Rect};
 use crate::menus::{MenuItemLayout, MenuMetrics};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -87,19 +87,32 @@ pub struct ApplicationDropdownLayout {
     pub separators: Vec<Rect>,
 }
 
+/// Geometry and text measurements used to build one application dropdown.
+#[derive(Debug, Clone, Copy)]
+pub struct ApplicationDropdownLayoutConfig<'a> {
+    pub origin: Point,
+    pub width: u32,
+    pub metrics: MenuMetrics,
+    pub measured_label_widths: &'a [u32],
+    pub shortcut_column_width: Option<u32>,
+    pub group_gap: u32,
+}
+
 impl ApplicationDropdownLayout {
     /// Label widths follow flattened group order. One maximum shortcut width
     /// is reserved by every row, while only commands with shortcuts draw text.
     pub fn new(
         menu: &ApplicationMenuPresentation,
-        origin_x: i32,
-        origin_y: i32,
-        width: u32,
-        metrics: MenuMetrics,
-        measured_label_widths: &[u32],
-        shortcut_column_width: Option<u32>,
-        group_gap: u32,
+        config: ApplicationDropdownLayoutConfig<'_>,
     ) -> Option<Self> {
+        let ApplicationDropdownLayoutConfig {
+            origin: Point { x: origin_x, y: origin_y },
+            width,
+            metrics,
+            measured_label_widths,
+            shortcut_column_width,
+            group_gap,
+        } = config;
         if width == 0 || metrics.row_height == 0 { return None; }
         let item_count: usize = menu.groups.iter().map(|group| group.items.len()).sum();
         if item_count == 0 || measured_label_widths.len() != item_count { return None; }
