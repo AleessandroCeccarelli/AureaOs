@@ -37,7 +37,7 @@ L'API espone metadati limitati negli elenchi; i payload vengono letti tramite st
 
 ## Interazione utente e comportamento uniforme
 
-Il Clipboard è un servizio di sistema condiviso: non appartiene al Terminale né a una singola applicazione. Ogni app nativa deve usare lo stesso contratto `ApplicationClipboard`; il Terminale è un client ordinario e non può introdurre un provider parallelo.
+Il Clipboard è un servizio di sistema condiviso: non appartiene al Terminale né a una singola applicazione. Ogni app nativa deve usare lo stesso contratto `ApplicationClipboard`; il Terminale è un client ordinario e non può introdurre un provider parallelo. Il suo adattatore Wayland diretto è ammesso esclusivamente quando viene avviato senza una capability Clipboard AureaOS (modalità standalone); quando la capability è stata iniettata, errori o indisponibilità del servizio non autorizzano un ripiego su `wl_data_device`, che aggirerebbe il permission broker.
 
 Il comportamento previsto per i componenti di testo AureaOS è:
 1. selezione del testo con il tasto sinistro e trascinamento;
