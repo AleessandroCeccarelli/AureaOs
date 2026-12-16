@@ -398,6 +398,7 @@ dependencies = [
  "aurea-terminal-screen",
  "aurea-terminal-vt",
  "harfrust",
+ "libc",
  "skrifa",
  "smithay-client-toolkit",
  "swash",
