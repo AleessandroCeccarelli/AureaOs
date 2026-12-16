@@ -24,6 +24,7 @@ use std::{
 
 use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
+use crate::clipboard_preferences_store::ClipboardPreferencesStore;
 use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::clipboard::{
     ClipboardClientEvent, ClipboardClientId, ClipboardError, ClipboardPermission,
@@ -114,6 +115,7 @@ pub struct ShellRuntime {
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_history_settings: crate::desktop::ClipboardHistorySettings,
+    clipboard_preferences_store: Option<ClipboardPreferencesStore>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -415,6 +417,7 @@ impl ShellRuntime {
             text_services: TextServices::new(),
             clipboard_service: None,
             clipboard_history_settings: crate::desktop::ClipboardHistorySettings::default(),
+            clipboard_preferences_store: None,
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
