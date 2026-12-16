@@ -29,6 +29,42 @@ pub struct ClipboardHistoryPresentationEntry {
 }
 
 impl ClipboardHistoryPresentationEntry {
+    /// Returns true when the entry carries a file-manager selection payload.
+    pub fn contains_file_list(&self) -> bool {
+        self.mime_types.iter().any(|mime| {
+            let mime = mime.split(';').next().unwrap_or(mime).trim();
+            mime.eq_ignore_ascii_case("text/uri-list")
+                || mime.eq_ignore_ascii_case("x-special/gnome-copied-files")
+        })
+    }
+
+    /// Selects the most useful representation when the user restores an entry.
+    /// File-manager payloads take precedence over their accompanying plain-text
+    /// fallback so Paste restores files rather than a textual URI listing.
+    pub fn preferred_restore_mime_type(&self) -> Option<&str> {
+        const PREFERRED: [&str; 4] = [
+            "x-special/gnome-copied-files",
+            "text/uri-list",
+            "text/plain;charset=utf-8",
+            "text/plain",
+        ];
+
+        PREFERRED
+            .iter()
+            .find_map(|preferred| {
+                self.mime_types.iter().find(|mime| {
+                    let candidate = mime.split(';').next().unwrap_or(mime).trim();
+                    if preferred.eq_ignore_ascii_case("text/plain;charset=utf-8") {
+                        mime.eq_ignore_ascii_case(preferred)
+                    } else {
+                        candidate.eq_ignore_ascii_case(preferred)
+                    }
+                })
+            })
+            .map(String::as_str)
+            .or_else(|| self.mime_types.first().map(String::as_str))
+    }
+
     /// Sanitizes service metadata before it crosses into compositor presentation.
     pub fn sanitized(mut self) -> Self {
         self.mime_types.truncate(8);
@@ -206,6 +242,64 @@ impl ClipboardHistoryController {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn file_list_restore_prefers_file_manager_payload_over_plain_text() {
+        let entry = ClipboardHistoryPresentationEntry {
+            id: 1,
+            created_at_unix_millis: 1,
+            mime_types: vec![
+                "text/plain;charset=utf-8".to_owned(),
+                "text/uri-list".to_owned(),
+                "x-special/gnome-copied-files".to_owned(),
+            ],
+            content_bytes: 64,
+            text_preview: None,
+        };
+
+        assert!(entry.contains_file_list());
+        assert_eq!(
+            entry.preferred_restore_mime_type(),
+            Some("x-special/gnome-copied-files")
+        );
+    }
+
+    #[test]
+    fn uri_list_restore_precedes_plain_text_and_is_case_insensitive() {
+        let entry = ClipboardHistoryPresentationEntry {
+            id: 2,
+            created_at_unix_millis: 2,
+            mime_types: vec![
+                "text/plain".to_owned(),
+                "Text/Uri-List".to_owned(),
+            ],
+            content_bytes: 32,
+            text_preview: None,
+        };
+
+        assert!(entry.contains_file_list());
+        assert_eq!(entry.preferred_restore_mime_type(), Some("Text/Uri-List"));
+    }
+
+    #[test]
+    fn ordinary_text_restore_remains_preferred_without_file_list() {
+        let entry = ClipboardHistoryPresentationEntry {
+            id: 3,
+            created_at_unix_millis: 3,
+            mime_types: vec![
+                "image/png".to_owned(),
+                "text/plain;charset=utf-8".to_owned(),
+            ],
+            content_bytes: 16,
+            text_preview: None,
+        };
+
+        assert!(!entry.contains_file_list());
+        assert_eq!(
+            entry.preferred_restore_mime_type(),
+            Some("text/plain;charset=utf-8")
+        );
+    }
 
     #[test]
     fn presentation_is_bounded_and_sanitizes_preview() {
