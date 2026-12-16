@@ -30,6 +30,8 @@ pub enum DesktopInteraction {
     },
     /// Executes one explicit action from the native Bluetooth Settings page.
     BluetoothSettingsAction(BluetoothSettingsAction),
+    /// Applies an explicit preference from Privacy and Security → Clipboard.
+    ClipboardHistorySettingsAction(ClipboardHistorySettingsAction),
     /// Applies a user-selected interface locale; keyboard layout is unaffected.
     SetLocale {
         language_tag: String,
