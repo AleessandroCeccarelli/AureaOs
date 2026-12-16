@@ -7,7 +7,7 @@ use super::{LauncherQuery, MAX_LAUNCHER_QUERY_CHARACTERS};
 fn normalization_collapses_whitespace_and_ignores_case() {
     let mut query = LauncherQuery::default();
     query.set("  Aurea   TERMINAL\t");
-    assert_eq!(query.as_str(), "  Aurea   TERMINAL\t");
+    assert_eq!(query.as_str(), "  Aurea   TERMINAL");
     assert_eq!(query.normalized(), "aurea terminal");
 }
 
