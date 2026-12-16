@@ -83,11 +83,17 @@ impl Drop for TextEditor {
             .pending_cancellations
             .get_mut()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for cancellation in pending.iter().filter_map(Weak::upgrade) {
-            cancellation.store(true, std::sync::atomic::Ordering::Release);
-        }
-        pending.clear();
+        cancel_registered_pastes(pending);
     }
+}
+
+fn cancel_registered_pastes(
+    pending: &mut Vec<Weak<std::sync::atomic::AtomicBool>>,
+) {
+    for cancellation in pending.iter().filter_map(Weak::upgrade) {
+        cancellation.store(true, std::sync::atomic::Ordering::Release);
+    }
+    pending.clear();
 }
 
 impl TextEditor {
@@ -132,6 +138,18 @@ impl TextEditor {
 
     pub fn set_text(&mut self, text: impl Into<String>) {
         self.buffer.set_text(text);
+    }
+
+    /// Cancels every pending paste owned by this editor.
+    ///
+    /// Call when the control loses focus or is detached from its view. Closing
+    /// the editor performs the same cancellation automatically.
+    pub fn cancel_pending_pastes(&self) {
+        let mut pending = self
+            .pending_cancellations
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        cancel_registered_pastes(&mut pending);
     }
 
     /// Builds the shared Edit/context-menu availability from this control
