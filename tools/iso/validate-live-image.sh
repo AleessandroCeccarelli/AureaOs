@@ -156,6 +156,7 @@ grep -Fxq 'StreamMaxLength 100M' "$TEMP/rootfs/usr/share/aureaos/shield/clamd.co
 [[ ! -e "$TEMP/rootfs/etc/systemd/system/multi-user.target.wants/clamav-freshclam.service" ]] || fail "FreshClam must remain independently managed and disabled in the Live image"
 
 SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
+[[ ! -e "$TEMP/rootfs/var/lib/aureaos-build-source" ]] || fail "disposable AureaOS build source tree leaked into the final image"
 [[ -s "$TEMP/rootfs/usr/share/aureaos/source-snapshot.txt" ]] || fail "AureaOS source snapshot manifest is missing"
 [[ -s "$SOURCE_ROOT/Cargo.toml" && -s "$SOURCE_ROOT/Cargo.lock" ]] || fail "AureaOS workspace source snapshot is incomplete"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-security/Cargo.toml" ]] || fail "Aurea Shield source is missing from the Live image"
