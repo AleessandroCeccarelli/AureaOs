@@ -1,4 +1,4 @@
-use aurea_human_interfaces::controls::text::TextBuffer;
+use crate::controls::text::TextBuffer;
 
 #[test]
 fn copy_selection_returns_selected_utf8_text() {

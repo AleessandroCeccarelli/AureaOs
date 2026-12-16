@@ -1,4 +1,4 @@
-use aurea_human_interfaces::controls::text::TextBuffer;
+use crate::controls::text::TextBuffer;
 
 #[test]
 fn delete_selection_removes_selected_text_only() {

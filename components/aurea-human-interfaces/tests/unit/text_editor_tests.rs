@@ -5,15 +5,13 @@
 
 use std::sync::Arc;
 
+use crate::controls::text::{TextClipboardCommandResult, TextEditor};
 use aurea_desktop_api::clipboard::{
     ApplicationClipboard, ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId,
     ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
     ClipboardReadStream, ClipboardWriteOffer,
 };
 use aurea_desktop_api::menus::MenuCommand;
-use aurea_human_interfaces::controls::text::{
-    TextClipboardCommandResult, TextEditor,
-};
 
 struct UnavailableClipboard;
 
@@ -100,7 +98,7 @@ fn unavailable_current_clipboard_is_reported_without_mutating_editor() {
     let editor = editor("AureaOS");
     assert!(matches!(
         editor.request_paste(),
-        Err(aurea_human_interfaces::controls::text::TextClipboardError::Clipboard(
+        Err(crate::controls::text::TextClipboardError::Clipboard(
             ClipboardError::ProviderUnavailable
         ))
     ));
@@ -110,9 +108,9 @@ fn unavailable_current_clipboard_is_reported_without_mutating_editor() {
 #[test]
 fn text_editor_is_created_from_the_shared_application_context() {
     let context = aurea_desktop_api::application::ApplicationContext::new(
-        aurea_desktop_api::application::ApplicationServices::new(Some(
-            Arc::new(UnavailableClipboard),
-        )),
+        aurea_desktop_api::application::ApplicationServices::new(Some(Arc::new(
+            UnavailableClipboard,
+        ))),
     );
     let mut editor = TextEditor::from_application(&context)
         .expect("launcher supplied the shared Clipboard capability");

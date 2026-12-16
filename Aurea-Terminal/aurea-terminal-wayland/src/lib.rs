@@ -78,3 +78,6 @@ pub use shm_buffer::{
 pub mod frame_pipeline;
 
 pub use frame_pipeline::{FramePipelineError, TerminalFramePipeline, terminal_canvas_color};
+
+/// Private font adapter: HarfRust shaping, Skrifa metrics and Swash rasterization.
+pub mod font_backend;

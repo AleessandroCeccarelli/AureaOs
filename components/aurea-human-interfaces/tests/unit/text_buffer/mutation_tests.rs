@@ -18,5 +18,5 @@ fn backspace_and_forward_delete_remove_one_unicode_scalar() {
     assert_eq!(buffer.text(), "caff");
     buffer.set_cursor(1);
     assert!(buffer.delete_forward());
-    assert_eq!(buffer.text(), "aff");
+    assert_eq!(buffer.text(), "cff");
 }

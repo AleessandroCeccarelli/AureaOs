@@ -26,7 +26,12 @@ impl TextBuffer {
     pub fn with_text(text: impl Into<String>) -> Self {
         let text = text.into();
         let cursor = text.len();
-        Self { text, cursor, selection_anchor: None, dragging_selection: false }
+        Self {
+            text,
+            cursor,
+            selection_anchor: None,
+            dragging_selection: false,
+        }
     }
 
     pub fn text(&self) -> &str {
@@ -95,24 +100,20 @@ impl TextBuffer {
     }
 
     pub fn move_left(&mut self, extend: bool) {
-        if !extend {
-            if let Some(selection) = self.selection() {
-                self.cursor = selection.start();
-                self.clear_selection();
-                return;
-            }
+        if !extend && let Some(selection) = self.selection() {
+            self.cursor = selection.start();
+            self.clear_selection();
+            return;
         }
         self.prepare_keyboard_selection(extend);
         self.cursor = previous_boundary(&self.text, self.cursor);
     }
 
     pub fn move_right(&mut self, extend: bool) {
-        if !extend {
-            if let Some(selection) = self.selection() {
-                self.cursor = selection.end();
-                self.clear_selection();
-                return;
-            }
+        if !extend && let Some(selection) = self.selection() {
+            self.cursor = selection.end();
+            self.clear_selection();
+            return;
         }
         self.prepare_keyboard_selection(extend);
         self.cursor = next_boundary(&self.text, self.cursor);
@@ -120,7 +121,9 @@ impl TextBuffer {
 
     /// Inserts at the cursor, replacing an active selection.
     pub fn insert_text(&mut self, value: &str) {
-        let range = self.selection().map_or(self.cursor..self.cursor, |s| s.start()..s.end());
+        let range = self
+            .selection()
+            .map_or(self.cursor..self.cursor, |s| s.start()..s.end());
         self.text.replace_range(range.clone(), value);
         self.cursor = range.start + value.len();
         self.clear_selection();
@@ -128,7 +131,8 @@ impl TextBuffer {
 
     pub fn backspace(&mut self) -> bool {
         if let Some(selection) = self.selection() {
-            self.text.replace_range(selection.start()..selection.end(), "");
+            self.text
+                .replace_range(selection.start()..selection.end(), "");
             self.cursor = selection.start();
             self.clear_selection();
             return true;
@@ -144,7 +148,8 @@ impl TextBuffer {
 
     pub fn delete_forward(&mut self) -> bool {
         if let Some(selection) = self.selection() {
-            self.text.replace_range(selection.start()..selection.end(), "");
+            self.text
+                .replace_range(selection.start()..selection.end(), "");
             self.cursor = selection.start();
             self.clear_selection();
             return true;
@@ -162,7 +167,8 @@ impl TextBuffer {
         let Some(selection) = self.selection() else {
             return false;
         };
-        self.text.replace_range(selection.start()..selection.end(), "");
+        self.text
+            .replace_range(selection.start()..selection.end(), "");
         self.cursor = selection.start();
         self.clear_selection();
         true
@@ -177,7 +183,8 @@ impl TextBuffer {
     pub fn cut_selection(&mut self) -> Option<String> {
         let payload = self.copy_selection()?;
         let selection = self.selection()?;
-        self.text.replace_range(selection.start()..selection.end(), "");
+        self.text
+            .replace_range(selection.start()..selection.end(), "");
         self.cursor = selection.start();
         self.clear_selection();
         Some(payload)
@@ -200,15 +207,23 @@ impl TextBuffer {
 }
 
 fn byte_offset_for_character(text: &str, character_index: usize) -> usize {
-    text.char_indices().nth(character_index).map_or(text.len(), |(offset, _)| offset)
+    text.char_indices()
+        .nth(character_index)
+        .map_or(text.len(), |(offset, _)| offset)
 }
 
 fn previous_boundary(text: &str, offset: usize) -> usize {
-    text[..offset].char_indices().next_back().map_or(0, |(position, _)| position)
+    text[..offset]
+        .char_indices()
+        .next_back()
+        .map_or(0, |(position, _)| position)
 }
 
 fn next_boundary(text: &str, offset: usize) -> usize {
-    text[offset..].chars().next().map_or(text.len(), |character| offset + character.len_utf8())
+    text[offset..]
+        .chars()
+        .next()
+        .map_or(text.len(), |character| offset + character.len_utf8())
 }
 
 #[cfg(test)]

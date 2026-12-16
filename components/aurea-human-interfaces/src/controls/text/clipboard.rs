@@ -77,7 +77,6 @@ impl TextClipboardActions {
     }
 }
 
-
 /// Result of dispatching a standard Edit menu or context-menu command.
 pub enum TextClipboardCommandResult {
     Applied,
@@ -116,7 +115,7 @@ impl TextClipboardActions {
                 TextClipboardCommandResult::Applied
             } else {
                 TextClipboardCommandResult::NoChange
-            })
+            }),
             _ => Ok(TextClipboardCommandResult::Unsupported),
         }
     }

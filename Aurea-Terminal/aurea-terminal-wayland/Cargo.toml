@@ -16,3 +16,6 @@ aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 smithay-client-toolkit = "=0.20.0"
+harfrust = "=0.16.2"
+skrifa = "=0.50.0"
+swash = { version = "=0.2.11", default-features = false, features = ["std", "scale", "render"] }
