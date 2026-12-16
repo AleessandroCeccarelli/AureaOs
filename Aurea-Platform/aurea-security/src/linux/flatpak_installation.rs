@@ -68,6 +68,7 @@ fn valid_component(value: &str, max_bytes: usize) -> bool {
 }
 
 const MAX_DIRECTORY_ENTRIES: usize = 4096;
+const MAX_DIRECTORY_SCAN_ENTRIES: usize = 16_384;
 
 fn list_trusted_directories(parent: &OwnedFd, validate_name: impl Fn(&str) -> bool) -> io::Result<Vec<String>> {
     verify_directory(parent)?;
@@ -79,8 +80,13 @@ fn list_trusted_directories(parent: &OwnedFd, validate_name: impl Fn(&str) -> bo
     ).map_err(io::Error::other)?;
     let mut directory = Dir::from_fd(duplicate).map_err(io::Error::other)?;
     let mut names = Vec::new();
+    let mut scanned = 0usize;
 
     for result in directory.iter() {
+        scanned = scanned.saturating_add(1);
+        if scanned > MAX_DIRECTORY_SCAN_ENTRIES {
+            return Err(denied("Flatpak directory scan limit exceeded"));
+        }
         let entry = result.map_err(io::Error::other)?;
         let name = entry.file_name().to_str()
             .map_err(|_| denied("Flatpak directory contains a non-UTF-8 entry"))?;
