@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use aurea_desktop_api::clipboard::{
     ApplicationClipboard, ApplicationClipboardTextExt, ClipboardContentClassification,
-    ClipboardError, ClipboardReadStream,
+    ClipboardError, ClipboardReadStream, CLIPBOARD_TEXT_MIME_TYPES,
 };
 
 use super::TextBuffer;
@@ -79,14 +79,7 @@ impl TextClipboardActions {
         };
 
         offer.mime_types().iter().any(|mime| {
-            matches!(
-                mime.as_str(),
-                "text/plain"
-                    | "text/plain;charset=utf-8"
-                    | "text/plain;charset=UTF-8"
-                    | "UTF8_STRING"
-                    | "TEXT"
-            )
+            CLIPBOARD_TEXT_MIME_TYPES.contains(&mime.as_str())
         })
     }
 
