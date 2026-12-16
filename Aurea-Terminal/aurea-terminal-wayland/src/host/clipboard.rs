@@ -249,11 +249,11 @@ impl DataSourceHandler for TerminalWindow {
             });
     }
     fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
-        if let Some(clipboard) = self.clipboard.as_mut()
-            && clipboard.source.as_ref().is_some_and(|active| active.inner() == source)
-        {
-            clipboard.source = None;
+        if let Some(clipboard) = self.clipboard.as_mut() {
             clipboard.source_payloads.remove(source);
+            if clipboard.source.as_ref().is_some_and(|active| active.inner() == source) {
+                clipboard.source = None;
+            }
         }
     }
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
