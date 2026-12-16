@@ -78,6 +78,7 @@ pub struct ShellRuntime {
     pointer_settings: PointerSettingsController,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
+    application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
     bluetooth_monitor: Option<aurea_system_status::BluetoothServiceMonitor>,
@@ -125,6 +126,27 @@ pub struct ShellRuntime {
 }
 
 impl ShellRuntime {
+    /// Attaches the Shell-to-compositor application menu snapshot channel.
+    pub fn attach_application_menu_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop::ApplicationMenuBarController,
+    ) {
+        self.application_menus = Some(controller);
+    }
+
+    /// Publishes the focused application's validated menu bar to the compositor.
+    ///
+    /// Pass None when focus leaves an application surface or the focused app
+    /// does not expose a menu bar. Command execution remains app-owned.
+    pub fn publish_application_menu(
+        &self,
+        request: Option<aurea_desktop_api::application_menu_requests::ApplicationMenuBarRequest>,
+    ) -> bool {
+        self.application_menus
+            .as_ref()
+            .is_some_and(|controller| controller.publish(request))
+    }
+
     /// Attaches the shared Shell-to-compositor System Area status channel.
     pub fn attach_dock_system_status_controller(
         &mut self,
@@ -358,6 +380,7 @@ impl ShellRuntime {
             pointer_settings,
             desktop_pointer_behavior,
             dock_presentation,
+            application_menus: None,
             dock_system_status: None,
             network_monitor: None,
             bluetooth_monitor: None,
