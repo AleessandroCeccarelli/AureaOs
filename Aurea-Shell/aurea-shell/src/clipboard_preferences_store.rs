@@ -143,3 +143,47 @@ fn decode(bytes: &[u8]) -> Result<ClipboardHistorySettings, ClipboardPreferences
     settings.set_retention(retention);
     Ok(settings)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preferences_round_trip_without_content_persistence_fields() {
+        let mut settings = ClipboardHistorySettings::default();
+        settings.set_enabled(true);
+        settings.set_maximum_entries(250);
+        settings.set_retention(ClipboardHistoryRetention::ThirtyDays);
+
+        let decoded = decode(&encode(settings)).expect("valid preferences decode");
+        assert_eq!(decoded, settings);
+        assert!(!decoded.service_policy().persist_across_restarts);
+    }
+
+    #[test]
+    fn missing_preference_record_uses_disabled_defaults() {
+        let settings = ClipboardHistorySettings::default();
+        assert!(!settings.enabled());
+        assert_eq!(settings.maximum_entries(), 100);
+        assert_eq!(settings.retention(), ClipboardHistoryRetention::SevenDays);
+        assert!(!settings.service_policy().persist_across_restarts);
+    }
+
+    #[test]
+    fn malformed_or_unsupported_records_are_rejected() {
+        for bytes in [
+            vec![],
+            vec![FORMAT_VERSION, 2, 0, 100, 1],
+            vec![FORMAT_VERSION, 0, 0, 0, 1],
+            vec![FORMAT_VERSION, 0, 1, 245, 1],
+            vec![FORMAT_VERSION, 0, 0, 100, 3],
+            vec![FORMAT_VERSION + 1, 0, 0, 100, 1],
+        ] {
+            assert!(matches!(
+                decode(&bytes),
+                Err(ClipboardPreferencesStoreError::InvalidRecord)
+            ));
+        }
+    }
+}
