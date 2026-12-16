@@ -52,6 +52,33 @@ pub(crate) fn fluent_settings_symbol_asset(
     }
 }
 
+/// Resolves the Fluent glyph carried by a complete application-menu row.
+///
+/// The row presentation owns semantic identity and visual state. The compositor
+/// owns only theme/density selection and the generated runtime asset descriptor.
+pub(crate) fn application_menu_row_symbol_asset(
+    row: &aurea_human_interfaces::ApplicationDropdownRowPresentation,
+    theme: DesktopTheme,
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
+    let variant = if row.visual_state.enabled && row.visual_state.checked {
+        aurea_human_interfaces::SymbolVariant::Filled
+    } else {
+        row.item.symbol_variant
+    };
+    fluent_symbol_asset(row.item.symbol, variant, theme, output_scale)
+}
+
+/// Resolves a top-level application menu category glyph using the same catalog.
+pub(crate) fn application_menu_category_symbol_asset(
+    category: aurea_human_interfaces::MenuCategoryPresentation,
+    variant: aurea_human_interfaces::SymbolVariant,
+    theme: DesktopTheme,
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
+    fluent_symbol_asset(category.symbol, variant, theme, output_scale)
+}
+
 /// Resolves any retained Fluent semantic symbol to its generated RGBA8 runtime asset.
 pub(crate) fn fluent_symbol_asset(
     symbol: aurea_human_interfaces::SymbolName,
