@@ -65,7 +65,7 @@ Il backend Flatpak di Aurea Security ora dispone di una sorgente concreta per le
 
 La policy non contiene un remote o una chiave predefiniti: l'immagine non deve inventare fiducia né approvare implicitamente Flathub o altri repository. In assenza della policy protetta, la sorgente non viene costruita e l'attribuzione Flatpak resta indisponibile. Le installazioni Flatpak per utente, i layout di deployment con suffissi/seriali non verificati e la verifica Ed25519 non sono dichiarati supportati.
 
-Questo backend è un componente della catena di fiducia, non equivale ancora all'avvio del servizio IPC Clipboard. Il gate di rilascio resta aperto finché Shell non compone il resolver con il provider di sessione logind, il catalogo delle applicazioni native installate, lo storage locale dei grant e il consenso UI; nonché finché il listener non viene avviato e arrestato con la sessione e le app native, incluso Aurea Terminal, non ricevono la capability IPC autenticata. Non si deve sostituire alcun anello mancante con identità basate su nome processo, desktop entry o percorso non verificato.
+Questo backend è un componente della catena di fiducia, non equivale ancora all'avvio del servizio IPC Clipboard. Shell ora compone il provider di sessione logind, il catalogo delle applicazioni native dell'immagine, il catalogo Flatpak opzionale, lo storage locale dei grant e il listener IPC per-sessione. Il consenso viene proiettato nel modal di sistema. Aurea Terminal riceve il client IPC e dichiara nel manifesto immagine le capability Clipboard di lettura e scrittura; il server verifica SO_PEERCRED, sessione attiva, digest dell'eseguibile e identità inode/device prima di autorizzare il broker. L'attribuzione Flatpak resta disabilitata finché non è installata una policy remota/chiave protetta. Questi collegamenti sono implementati nel codice, ma non ancora validati con build e prove su hardware.
 
 ## Decisione sulla tecnologia di persistenza
 
@@ -101,12 +101,12 @@ Se la persistenza fallisce, copia e incolla continuano a funzionare e la cronolo
 2. Completato: worker limitato, snapshot immutabili, acquisizione Terminale e interfaccia storage indipendente dal backend.
 3. Completato: adattatore generico `StorageClipboardHistoryStore` sopra Aurea Storage.
 4. Completare l'approvazione del backend persistente secondo il gate redb e configurare l'archivio privato nella sessione Shell.
-5. Completare il trasporto IPC autenticato e il permission broker per le app.
+5. Completato nel codice: trasporto IPC autenticato, permission broker, consenso Shell, catalogo immagine per le app native e collegamento del Terminale. La verifica di build e sessione reale resta un gate di rilascio.
 6. Aggiungere nelle impostazioni Shell attivazione, retention, limiti e pannello Cronologia.
-7. Integrare le app proprietarie attraverso la stessa API pubblica e pubblicare la documentazione per sviluppatori terzi.
+7. Aurea Terminal è collegato alla stessa API pubblica; le altre app proprietarie dovranno essere aggiunte al manifesto immagine e avviate con il medesimo contesto capability.
 8. Validare recupero della persistenza, revoca, trasferimenti grandi, interoperabilità tra app ed esclusione dei contenuti sensibili.
 
-Il motore di acquisizione e l'adattatore generico sono implementati, ma non costituiscono ancora una funzione pronta all'uso: Shell non configura un archivio persistente concreto, il trasporto IPC e il pannello Cronologia restano da completare.
+Il motore, l'adattatore storage, il trasporto IPC e l'integrazione Terminal/Shell sono ora collegati nel codice. La cronologia resta disattivata per impostazione predefinita e usa uno store volatile di sessione; la persistenza durevole, il pannello Cronologia e le impostazioni di retention restano da completare. Il blocco Clipboard non va dichiarato pronto per la ISO prima della build --locked e delle prove di integrazione su sessione reale.
 
 
 ## Piano di verifica
