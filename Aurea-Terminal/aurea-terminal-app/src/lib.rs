@@ -12,12 +12,20 @@ mod active_session;
 
 use std::collections::HashMap;
 use std::sync::{Arc, mpsc};
+use std::time::Duration;
 use std::thread;
 
-use aurea_desktop_api::{application::ApplicationContext, clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream}};
+use aurea_desktop_api::{
+    application::ApplicationContext,
+    clipboard::{
+        collect_text_paste_with_limits, ApplicationClipboard, ApplicationClipboardTextExt,
+        ClipboardContentClassification, ClipboardError, ClipboardReadStream,
+        MAX_CLIPBOARD_TRANSFER_BYTES,
+    },
+};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::{
-    RecordOutcome, TerminalClipboard, TerminalCommand, TerminalCommandDispatchError,
+    RecordOutcome, TerminalCommand, TerminalCommandDispatchError,
     TerminalCommandDispatcher, TerminalCommandEffect, TerminalPoll, TerminalPreferences,
     TerminalRuntimeError, TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError,
     TerminalShortcutMap, TerminalTabSnapshot,
@@ -86,7 +94,11 @@ impl TerminalPasteRequest {
             .name("aurea-terminal-clipboard-paste".into())
             .spawn(move || {
                 let result =
-                    TerminalClipboard::collect_text(self.stream).map(|text| TerminalPastePayload {
+                    collect_text_paste_with_limits(
+                        self.stream,
+                        Duration::from_secs(30),
+                        MAX_CLIPBOARD_TRANSFER_BYTES as usize,
+                    ).map(|text| TerminalPastePayload {
                         target: self.target,
                         text,
                     });
@@ -102,7 +114,7 @@ pub struct AureaTerminalApplication {
     preferences: TerminalPreferences,
     shortcuts: TerminalShortcutMap,
     presentation: HashMap<TerminalSessionId, TerminalTabPresentationState>,
-    clipboard: Option<TerminalClipboard>,
+    clipboard: Option<Arc<dyn ApplicationClipboard>>,
     size: TerminalSize,
 }
 
@@ -117,11 +129,6 @@ impl AureaTerminalApplication {
             clipboard: None,
             size,
         }
-    }
-
-    /// Attach the capability-checked shared Clipboard API. No private service is created.
-    pub fn attach_clipboard(&mut self, provider: Arc<dyn ApplicationClipboard>) {
-        self.clipboard = Some(TerminalClipboard::new(provider));
     }
 
     /// Start the first configured login-shell tab.
@@ -327,11 +334,16 @@ impl AureaTerminalApplication {
             .sessions
             .active()
             .ok_or(ClipboardError::ProviderUnavailable)?;
-        if include_scrollback {
-            clipboard.copy_history_selection(&selection, runtime.screen())
+        let text = if include_scrollback {
+            selection.selected_history_text(runtime.screen())
         } else {
-            clipboard.copy_selection(&selection, runtime.screen())
+            selection.selected_text(runtime.screen())
+        };
+        if text.is_empty() {
+            return Ok(false);
         }
+        clipboard.write_text(&text, ClipboardContentClassification::Sensitive)?;
+        Ok(true)
     }
 
     /// Begin paste without blocking. Collect this stream on a worker.
@@ -354,7 +366,11 @@ impl AureaTerminalApplication {
         &self,
         payload: TerminalPastePayload,
     ) -> Result<bool, TerminalRuntimeError> {
-        TerminalCommandDispatcher::paste_text(&self.sessions, payload.target, &payload.text)
+        let Some(runtime) = self.sessions.get(payload.target) else {
+            return Ok(false);
+        };
+        runtime.paste(&payload.text)?;
+        Ok(true)
     }
 
     pub fn search_active_output(&self, query: &str, case_sensitive: bool) -> Option<SearchResults> {
