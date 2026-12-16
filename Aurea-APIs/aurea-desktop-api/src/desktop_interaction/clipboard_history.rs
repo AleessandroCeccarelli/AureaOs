@@ -11,7 +11,10 @@ use std::sync::{
 };
 
 /// Maximum number of recent Clipboard History rows presented by the desktop.
-pub const MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES: usize = 8;
+/// Maximum number of recent Clipboard History metadata records retained for paging.
+pub const MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES: usize = 500;
+/// Number of Clipboard History rows visible in one panel page.
+pub const CLIPBOARD_HISTORY_PAGE_SIZE: usize = 8;
 /// Maximum number of Unicode scalar values shown in a row preview.
 pub const MAX_CLIPBOARD_HISTORY_PREVIEW_CHARACTERS: usize = 52;
 
