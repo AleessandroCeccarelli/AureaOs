@@ -12,8 +12,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use aurea_desktop_api::clipboard::{
-    ApplicationClipboard, ApplicationClipboardTextExt, ClipboardError, ClipboardReadStream,
-    ClipboardTransferEvent,
+    collect_text_paste_with_timeout, ApplicationClipboard, ApplicationClipboardTextExt,
+    ClipboardError, ClipboardReadStream,
 };
 use aurea_terminal_screen::{TerminalScreen, TerminalSelection};
 
@@ -97,30 +97,7 @@ impl TerminalClipboard {
     /// compositor or graphical event loop. The returned string can then be
     /// passed to TerminalRuntime::paste, which applies bracketed-paste mode.
     pub fn collect_text(stream: ClipboardReadStream) -> Result<String, ClipboardError> {
-        let mut bytes = Vec::new();
-        loop {
-            match stream.recv_timeout(TERMINAL_CLIPBOARD_READ_TIMEOUT) {
-                Ok(ClipboardTransferEvent::Chunk(chunk)) => {
-                    let next_len = bytes
-                        .len()
-                        .checked_add(chunk.len())
-                        .filter(|length| *length <= MAX_TERMINAL_CLIPBOARD_TEXT_BYTES)
-                        .ok_or(ClipboardError::TransferTooLarge)?;
-                    bytes.reserve(next_len.saturating_sub(bytes.len()));
-                    bytes.extend_from_slice(&chunk);
-                }
-                Ok(ClipboardTransferEvent::Finished) => {
-                    return String::from_utf8(bytes).map_err(|_| ClipboardError::TransportFailure);
-                }
-                Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                    return Err(ClipboardError::TransportFailure);
-                }
-                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                    return Err(ClipboardError::TransferClosed);
-                }
-            }
-        }
+        collect_text_paste_with_timeout(stream, TERMINAL_CLIPBOARD_READ_TIMEOUT)
     }
 }
 
