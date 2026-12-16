@@ -233,8 +233,8 @@ The RPM signature API for an RPM package file must not be represented as an inde
 
 The catalog implementation is Rust-only. It uses the Rust
 `librpm` wrapper (`rpm-software-management/librpm.rs`) to access Fedora's
-public RPM C library. The C library is an operating-system dependency; it does
-not introduce C++ source, C++ objects or a C++ ABI into AureaOS.
+public RPM C library. The native library is an operating-system dependency;
+all AureaOS catalog logic and interfaces remain Rust.
 
 The dependency boundary is confined to the RPM adapter module inside
 `aurea-security`. No librpm handle, pointer, iterator, header object or
@@ -267,8 +267,8 @@ The intended read-only query path is:
    infer signer identity from vendor, repository label, package name or key
    presence.
 
-No shell command, package-manager subprocess, Python helper or alternate
-language bridge is permitted in the runtime catalog. Database access remains
+No shell command, package-manager subprocess or Python helper is permitted
+in the runtime catalog. Database access remains
 read-only and must respect RPM's own consistency and locking rules.
 
 The upstream Rust binding currently documents Fedora 44 with RPM 6.0 as
