@@ -113,6 +113,7 @@ unsquashfs -no-progress -no-xattrs -d "$TEMP/rootfs" "$TEMP/squashfs.img" \
     usr/share/aureaos/human-interfaces/illustrations/generated/colosseum-launcher \
     usr/share/aureaos/source-snapshot.txt \
     usr/share/aureaos/source-snapshot.sha256 \
+    usr/share/aureaos/installed-applications.json \
     usr/src/aureaos >/dev/null || fail "cannot extract the complete AureaOS repository snapshot"
 for size in 96 128 192 256; do
     launcher_asset="$TEMP/rootfs/usr/share/aureaos/human-interfaces/icons/generated/launcher/aureaos-launcher-symbol-$size.rgba"
@@ -172,6 +173,28 @@ SOURCE_ROOT="$TEMP/rootfs/usr/src/aureaos"
 [[ -s "$SOURCE_ROOT/packaging/aurea-shield-clamav/clamd.conf" ]] || fail "Aurea Shield ClamD reference profile is missing from the Live image"
 [[ -s "$SOURCE_ROOT/Aurea-Platform/aurea-compositor/tests/unit/drm_modeset.rs" ]] || fail "AureaOS compositor external test suite is missing from the Live image"
 [[ -s "$TEMP/rootfs/usr/share/aureaos/source-snapshot.sha256" ]] || fail "complete repository checksum manifest is missing from the Live image"
+[[ -s "$TEMP/rootfs/usr/share/aureaos/installed-applications.json" ]] || fail "trusted native application identity manifest is missing from the Live image"
+python3 - "$TEMP/rootfs/usr/share/aureaos/installed-applications.json" "$TEMP/rootfs/usr/bin/aurea-terminal" <<'PY'
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+manifest_path, terminal_path = map(Path, sys.argv[1:])
+document = json.loads(manifest_path.read_text(encoding="utf-8"))
+if document.get("schema_version") != 1 or not isinstance(document.get("applications"), list):
+    raise SystemExit("native application identity manifest has an unsupported schema")
+matches = [
+    item for item in document["applications"]
+    if item.get("application_id") == "org.aureaos.Terminal"
+    and item.get("executable") == "/usr/bin/aurea-terminal"
+]
+if len(matches) != 1:
+    raise SystemExit("Aurea Terminal must have exactly one trusted image identity record")
+digest = hashlib.sha256(terminal_path.read_bytes()).hexdigest()
+if matches[0].get("sha256") != digest:
+    raise SystemExit("Aurea Terminal executable does not match its trusted image identity record")
+PY
 (
     cd "$SOURCE_ROOT"
     sha256sum --quiet --check "$TEMP/rootfs/usr/share/aureaos/source-snapshot.sha256"
