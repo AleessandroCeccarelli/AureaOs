@@ -19,12 +19,20 @@ Tutte le applicazioni che espongono una barra menu usano lo stesso ordine:
 1. **File**
 2. **Modifica**
 3. **Visualizza**
-4. **Finestra**
-5. **Aiuto**
+4. **Vai**
+5. **Finestra**
+6. **Aiuto**
+
+Il menu **Vai** raccoglie la navigazione contestuale dell'applicazione (indietro,
+avanti, livello superiore e apertura delle destinazioni disponibili). Le
+applicazioni possono ometterlo solo quando non esistono comandi di navigazione
+significativi.
 
 I menu contestuali e le applicazioni che non hanno una barra menu tradizionale
 possono esporre gli stessi comandi attraverso superfici equivalenti, senza
-cambiare identità, etichette o scorciatoie.
+cambiare identità, etichette o scorciatoie. Le etichette delle scorciatoie sono
+mostrate nei menu principali a discesa, allineate nella colonna destra; non sono
+ripetute nei menu contestuali.
 
 ## Voci canoniche
 
@@ -95,6 +103,12 @@ applicazione e dallo stato della finestra.
   le azioni più comuni e gruppi secondari contestuali.
 - Le applicazioni possono aggiungere comandi propri dopo i gruppi standard;
   non possono cambiare etichette, scorciatoie o semantica dei comandi comuni.
+- La colonna delle scorciatoie deriva esclusivamente da
+  `MenuCommand::shortcut()` tramite `MenuCommandPresentation`; non sono
+  ammesse tabelle duplicate nei renderer o nelle singole applicazioni.
+- Una scorciatoia viene mostrata solo se il comando ha un binding canonico
+  effettivamente supportato. Non si inventano combinazioni per riempire la
+  colonna.
 
 ## Proprietà del contratto
 
