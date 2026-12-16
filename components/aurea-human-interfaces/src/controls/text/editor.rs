@@ -82,12 +82,10 @@ impl TextEditor {
 
     /// Starts a complete paste operation without blocking the UI thread.
     ///
-    /// The returned receiver can be polled by the application's event loop.
-    /// The worker collects the bounded stream and sends one complete UTF-8
-    /// result; the application then calls apply_paste_result on its UI thread.
-    pub fn request_paste_async(
-        &self,
-    ) -> Result<std::sync::mpsc::Receiver<Result<String, ClipboardError>>, TextClipboardError> {
+    /// The pending operation captures the editor state at invocation. If the
+    /// user edits this control before the clipboard transfer completes, the
+    /// result is discarded instead of being inserted at an unrelated cursor.
+    pub fn request_paste_async(&self) -> Result<PendingTextPaste, TextClipboardError> {
         let stream = self.request_paste()?;
         let (sender, receiver) = std::sync::mpsc::sync_channel(1);
         std::thread::Builder::new()
@@ -97,7 +95,32 @@ impl TextEditor {
                 let _ = sender.send(result);
             })
             .map_err(|_| ClipboardError::TransportFailure)?;
-        Ok(receiver)
+        Ok(PendingTextPaste {
+            receiver,
+            original_buffer: self.buffer.clone(),
+        })
+    }
+
+    /// Completes a pending paste on the UI thread.
+    ///
+    /// Returns Ok(false) while the worker is still collecting, or when the
+    /// editor changed after Paste was requested. In the latter case the
+    /// clipboard result is consumed and deliberately not applied.
+    pub fn poll_paste(&mut self, pending: &PendingTextPaste) -> Result<bool, ClipboardError> {
+        match pending.receiver.try_recv() {
+            Ok(Ok(text)) => {
+                if self.buffer != pending.original_buffer {
+                    return Ok(false);
+                }
+                TextClipboardActions::apply_paste(&mut self.buffer, &text);
+                Ok(true)
+            }
+            Ok(Err(error)) => Err(error),
+            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(false),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                Err(ClipboardError::TransferClosed)
+            }
+        }
     }
 
     /// Applies completed paste data to the current selection or cursor.
