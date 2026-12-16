@@ -72,6 +72,10 @@ impl WaylandClipboard {
         self.selection = offer;
     }
 
+    pub fn refresh_selection(&mut self) {
+        self.selection = self.device.as_ref().and_then(|device| device.data().selection_offer());
+    }
+
     pub fn request_paste(&mut self) {
         let Some(offer) = self.selection.clone() else { return };
         if self.pending {
@@ -157,9 +161,8 @@ impl DataOfferHandler for TerminalWindow {
 // republishes as the standard Wayland selection for every other client.
 impl DataSourceHandler for TerminalWindow {
     fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
-    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: String, mut fd: WritePipe) {
-        let _ = thread::Builder::new().name("aurea-terminal-wayland-clipboard-source".into())
-            .spawn(move || { let _ = std::io::Write::flush(&mut fd); });
+    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: String, fd: WritePipe) {
+        drop(fd);
     }
     fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
     fn dnd_dropped(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource) {}
