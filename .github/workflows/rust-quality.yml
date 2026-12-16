@@ -19,7 +19,7 @@ jobs:
     name: Format font cache and resolve Fedora 45 lockfile
     runs-on: ubuntu-24.04
     container:
-      image: fedora:45
+      image: quay.io/fedora/fedora:45
     timeout-minutes: 90
     steps:
       - name: Install native build dependencies
@@ -57,7 +57,7 @@ jobs:
     name: Fedora 45 Rust toolchain and workspace metadata
     runs-on: ubuntu-24.04
     container:
-      image: fedora:45
+      image: quay.io/fedora/fedora:45
     timeout-minutes: 90
     steps:
       - name: Install native build dependencies
@@ -92,7 +92,7 @@ jobs:
     name: Rust formatting
     runs-on: ubuntu-24.04
     container:
-      image: fedora:45
+      image: quay.io/fedora/fedora:45
     timeout-minutes: 20
     steps:
       - name: Install Fedora Rust formatter
@@ -117,7 +117,7 @@ jobs:
     name: Workspace tests and DRM/GLES compilation
     runs-on: ubuntu-24.04
     container:
-      image: fedora:45
+      image: quay.io/fedora/fedora:45
     timeout-minutes: 90
     steps:
       - name: Install native build dependencies
