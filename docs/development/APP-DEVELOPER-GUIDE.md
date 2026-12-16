@@ -64,7 +64,9 @@ let mut editor = TextEditor::from_application(&application_context)
     .expect("Clipboard capability was not supplied to this application");
 ```
 
-The same `TextEditor` command dispatcher is used by the Edit menu, text context menu and keyboard shortcut adapter. Paste streams must be collected off the UI thread and applied on the UI thread after completion. Applications using another toolkit must adapt that toolkit's focused text control to the same `ApplicationClipboard` capability and shared `MenuCommand` semantics; they must not create a second Clipboard implementation.
+The same `TextEditor::execute_async(MenuCommand)` dispatcher is used by the Edit menu, text context menu and keyboard shortcut adapter. Non-paste commands are applied immediately; Paste returns a cancellable `TextEditorCommandResult::PendingPaste`. The application retains that pending operation and calls `poll_paste(&mut pending)` from its UI loop until it returns `Applied`, `StaleTarget` or `Completed`, or an error. Dropping the pending operation cancels the transfer. This keeps collection off the UI thread and applies completed text only on the UI thread, provided the editor state has not changed since the request.
+
+Applications using another toolkit must adapt that toolkit's focused text control to the same `ApplicationClipboard` capability and shared `MenuCommand` semantics; they must not create a second Clipboard implementation.
 
 To support history, implement `ClipboardWriteSource::history_snapshot` with a cheap immutable snapshot that remains readable after the live selection is replaced. Sources that cannot provide this lease are not captured. The public API contracts, bounded history capture engine and generic Aurea Storage archive adapter are implemented. The concrete persistent backend is still gated, and application IPC plus the Shell history UI are not yet available. See [Clipboard and History Architecture](../architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
 
