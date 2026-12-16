@@ -28,8 +28,8 @@ use smithay_client_toolkit::{
     shm::{Shm, slot::SlotPool},
 };
 
-use aurea_terminal_wayland::view::{HostRequest, TerminalView};
-use aurea_terminal_wayland::{
+use crate::view::{HostRequest, TerminalView};
+use crate::{
     APPLICATION_ID, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_TITLE, DEFAULT_WINDOW_WIDTH,
     MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH,
 };
@@ -65,10 +65,14 @@ impl TerminalWindow {
         view: TerminalView,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let compositor = CompositorState::bind(globals, qh)?;
-        let (clipboard, clipboard_bind_error) = match super::clipboard::WaylandClipboard::bind(globals, qh) {
-            Ok(clipboard) => (Some(clipboard), None),
-            Err(error) => (None, Some(format!("Wayland clipboard unavailable: {error}"))),
-        };
+        let (clipboard, clipboard_bind_error) =
+            match super::clipboard::WaylandClipboard::bind(globals, qh) {
+                Ok(clipboard) => (Some(clipboard), None),
+                Err(error) => (
+                    None,
+                    Some(format!("Wayland clipboard unavailable: {error}")),
+                ),
+            };
         let xdg_shell = XdgShell::bind(globals, qh)?;
         let shm = Shm::bind(globals, qh)?;
 
@@ -118,7 +122,8 @@ impl TerminalWindow {
             if let Some(text) = copy_payload {
                 if let Some(serial) = self.last_input_serial {
                     if let Err(error) = clipboard.publish_selection(&self.qh, serial, text) {
-                        self.view.set_external_clipboard_error(format!("copy: {error}"));
+                        self.view
+                            .set_external_clipboard_error(format!("copy: {error}"));
                     }
                 } else {
                     self.view.set_external_clipboard_error(
@@ -129,7 +134,8 @@ impl TerminalWindow {
             if paste_requested {
                 if let Err(error) = clipboard.request_paste() {
                     self.view.cancel_wayland_paste_request();
-                    self.view.set_external_clipboard_error(format!("paste: {error}"));
+                    self.view
+                        .set_external_clipboard_error(format!("paste: {error}"));
                 }
             }
             clipboard.poll(&mut self.view);
@@ -138,10 +144,12 @@ impl TerminalWindow {
                 self.view.cancel_wayland_paste_request();
             }
             let operation = if paste_requested { "paste" } else { "copy" };
-            let reason = self.clipboard_bind_error
+            let reason = self
+                .clipboard_bind_error
                 .clone()
                 .unwrap_or_else(|| "Wayland clipboard is unavailable".into());
-            self.view.set_external_clipboard_error(format!("{operation}: {reason}"));
+            self.view
+                .set_external_clipboard_error(format!("{operation}: {reason}"));
         }
 
         self.apply(request);

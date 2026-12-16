@@ -12,35 +12,34 @@
 use std::{
     collections::HashMap,
     io::{Read, Write},
+    os::fd::AsRawFd,
     sync::Arc,
     sync::mpsc::{self, Receiver, Sender, TryRecvError},
     thread,
     time::{Duration, Instant},
-    os::fd::AsRawFd,
 };
 
+use smithay_client_toolkit::reexports::client::Proxy as _;
 use smithay_client_toolkit::{
     data_device_manager::{
-        DataDeviceHandler, DataDeviceManagerState,
+        DataDeviceManagerState, ReadPipe, WritePipe,
+        data_device::{DataDevice, DataDeviceHandler},
         data_offer::{DataOfferHandler, DragOffer, SelectionOffer},
         data_source::{CopyPasteSource, DataSourceHandler},
-        DataDevice, ReadPipe, WritePipe,
     },
     delegate_data_device,
     reexports::client::{
         Connection, QueueHandle,
-        protocol::{wl_data_device::WlDataDevice, wl_data_device_manager::DndAction,
-            wl_data_source::WlDataSource},
+        protocol::{
+            wl_data_device::WlDataDevice, wl_data_device_manager::DndAction,
+            wl_data_source::WlDataSource,
+        },
     },
 };
 
 use super::state::TerminalWindow;
 
-const TEXT_MIME_TYPES: [&str; 3] = [
-    "text/plain;charset=utf-8",
-    "text/plain",
-    "UTF8_STRING",
-];
+const TEXT_MIME_TYPES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 const MAX_WAYLAND_CLIPBOARD_BYTES: usize = 16 * 1024 * 1024;
 
 pub(super) struct WaylandClipboard {
@@ -62,7 +61,17 @@ impl WaylandClipboard {
     ) -> Result<Self, Box<dyn std::error::Error>> {
         let manager = DataDeviceManagerState::bind(globals, qh)?;
         let (sender, receiver) = mpsc::channel();
-        Ok(Self { manager, device: None, receiver, sender, pending: false, generation: 0, selection: None, source: None, source_payloads: HashMap::new() })
+        Ok(Self {
+            manager,
+            device: None,
+            receiver,
+            sender,
+            pending: false,
+            generation: 0,
+            selection: None,
+            source: None,
+            source_payloads: HashMap::new(),
+        })
     }
 
     pub fn attach_seat(
@@ -165,7 +174,7 @@ impl WaylandClipboard {
                         Err(error) => {
                             view.cancel_wayland_paste_request();
                             view.set_external_clipboard_error(format!("paste: {error}"));
-                        },
+                        }
                     }
                 }
                 Err(TryRecvError::Empty) => break,
@@ -226,11 +235,21 @@ fn read_bounded_text(mut pipe: ReadPipe) -> Result<String, String> {
 }
 
 impl DataDeviceHandler for TerminalWindow {
-    fn enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, _: f64, _: f64, _: &smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface) {}
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &WlDataDevice,
+        _: f64,
+        _: f64,
+        _: &smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface,
+    ) {
+    }
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
     fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, _: f64, _: f64) {}
     fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, device: &WlDataDevice) {
-        let offer = device.data::<smithay_client_toolkit::data_device_manager::data_device::DataDeviceData>()
+        let offer = device
+            .data::<smithay_client_toolkit::data_device_manager::data_device::DataDeviceData>()
             .and_then(|data| data.selection_offer());
         if let Some(clipboard) = self.clipboard.as_mut() {
             clipboard.set_selection(offer);
@@ -240,16 +259,46 @@ impl DataDeviceHandler for TerminalWindow {
 }
 
 impl DataOfferHandler for TerminalWindow {
-    fn source_actions(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &mut DragOffer, _: DndAction) {}
-    fn selected_action(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &mut DragOffer, _: DndAction) {}
+    fn source_actions(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &mut DragOffer,
+        _: DndAction,
+    ) {
+    }
+    fn selected_action(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &mut DragOffer,
+        _: DndAction,
+    ) {
+    }
 }
 
 // Outgoing copies normally use AureaOS ApplicationClipboard. The Wayland
 // data source below is the interoperability fallback for standalone launches.
 impl DataSourceHandler for TerminalWindow {
-    fn accept_mime(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataSource, _: Option<String>) {}
-    fn send_request(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource, _: String, mut fd: WritePipe) {
-        let Some(payload) = self.clipboard.as_ref()
+    fn accept_mime(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &WlDataSource,
+        _: Option<String>,
+    ) {
+    }
+    fn send_request(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        source: &WlDataSource,
+        _: String,
+        mut fd: WritePipe,
+    ) {
+        let Some(payload) = self
+            .clipboard
+            .as_ref()
             .and_then(|clipboard| clipboard.source_payloads.get(source).cloned())
         else {
             // A request for an expired or unknown source is a protocol
@@ -268,13 +317,19 @@ impl DataSourceHandler for TerminalWindow {
         {
             // The protocol callback cannot retry this transfer; dropping the
             // pipe closes the receiver side cleanly instead of blocking dispatch.
-            self.view.set_external_clipboard_error(format!("copy: cannot start Wayland transfer: {error}"));
+            self.view.set_external_clipboard_error(format!(
+                "copy: cannot start Wayland transfer: {error}"
+            ));
         }
     }
     fn cancelled(&mut self, _: &Connection, _: &QueueHandle<Self>, source: &WlDataSource) {
         if let Some(clipboard) = self.clipboard.as_mut() {
             clipboard.source_payloads.remove(source);
-            if clipboard.source.as_ref().is_some_and(|active| active.inner() == source) {
+            if clipboard
+                .source
+                .as_ref()
+                .is_some_and(|active| active.inner() == source)
+            {
                 clipboard.source = None;
             }
         }

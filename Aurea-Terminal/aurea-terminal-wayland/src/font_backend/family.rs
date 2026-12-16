@@ -11,10 +11,11 @@ use super::face::Face;
 
 /// Families tried, in order, when the caller does not request one.
 pub(super) const PREFERRED_FAMILIES: &[&str] = &[
+    // AureaOS managed monospace family first, then common developer fonts.
+    "Source Code Pro",
     "JetBrains Mono",
     "Fira Code",
     "Cascadia Mono",
-    "Source Code Pro",
     "Noto Sans Mono",
     "DejaVu Sans Mono",
     "Liberation Mono",

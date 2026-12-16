@@ -45,9 +45,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Run Terminal with the capabilities granted by AureaOS to this application.
-pub fn run_with_context(
-    context: ApplicationContext,
-) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run_with_context(context: ApplicationContext) -> Result<(), Box<dyn std::error::Error>> {
     let connection = Connection::connect_to_env()?;
     let (globals, event_queue) = registry_queue_init(&connection)?;
     let qh = event_queue.handle();
@@ -55,11 +53,8 @@ pub fn run_with_context(
     let mut event_loop: EventLoop<TerminalWindow> = EventLoop::try_new()?;
     WaylandSource::new(connection.clone(), event_queue).insert(event_loop.handle())?;
 
-    let view = TerminalView::new_with_context(
-        DEFAULT_WINDOW_WIDTH,
-        DEFAULT_WINDOW_HEIGHT,
-        &context,
-    )?;
+    let view =
+        TerminalView::new_with_context(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, &context)?;
     let mut app = TerminalWindow::new(&globals, &qh, event_loop.handle(), view)?;
 
     event_loop

@@ -19,9 +19,7 @@ use smithay_client_toolkit::{
     shm::{Shm, ShmHandler},
 };
 
-use aurea_terminal_wayland::{
-    DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH,
-};
+use crate::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH};
 
 use super::state::TerminalWindow;
 

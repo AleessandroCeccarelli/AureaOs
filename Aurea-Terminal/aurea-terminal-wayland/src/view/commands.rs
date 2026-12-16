@@ -5,8 +5,8 @@
 
 //! Frontend-owned commands: copy, paste, fullscreen and preference changes.
 
-use aurea_terminal_runtime::{TerminalCommandEffect, TerminalFrontendCommand};
 use aurea_desktop_api::clipboard::ClipboardError;
+use aurea_terminal_runtime::{TerminalCommandEffect, TerminalFrontendCommand};
 
 use super::{HostRequest, TerminalView};
 

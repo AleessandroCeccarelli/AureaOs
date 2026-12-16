@@ -270,7 +270,9 @@ impl TerminalView {
     }
 
     pub fn paste_external_text(&mut self, text: String) {
-        let Some(target) = self.wayland_paste_target.take() else { return };
+        let Some(target) = self.wayland_paste_target.take() else {
+            return;
+        };
         let payload = TerminalPastePayload { target, text };
         match self.app.deliver_paste(payload) {
             Ok(true) => self.status = None,

@@ -32,12 +32,20 @@ impl PointerHandler for TerminalWindow {
                     self.view.pointer_moved(x, y);
                 }
                 PointerEventKind::Leave { .. } => {}
-                PointerEventKind::Press { time, button, serial } => {
+                PointerEventKind::Press {
+                    time,
+                    button,
+                    serial,
+                } => {
                     self.last_input_serial = Some(serial);
                     self.view.pointer_moved(x, y);
                     self.view.pointer_button(time, button, true);
                 }
-                PointerEventKind::Release { time, button, serial } => {
+                PointerEventKind::Release {
+                    time,
+                    button,
+                    serial,
+                } => {
                     self.last_input_serial = Some(serial);
                     self.view.pointer_button(time, button, false);
                 }
