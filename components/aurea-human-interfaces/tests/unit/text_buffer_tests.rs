@@ -15,3 +15,6 @@ mod clipboard;
 mod delete_selection;
 #[path = "text_editor_tests.rs"]
 mod text_editor;
+
+#[path = "text_buffer/text_undo_redo_tests.rs"]
+mod undo_redo;
