@@ -322,6 +322,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols-misc",
  "zeroize",
+ "aurea-storage-local",
 ]
 
 [[package]]
