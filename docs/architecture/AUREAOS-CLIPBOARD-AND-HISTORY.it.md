@@ -110,11 +110,11 @@ Se la persistenza fallisce, copia e incolla continuano a funzionare e la cronolo
 3. Completato: adattatore generico `StorageClipboardHistoryStore` sopra Aurea Storage.
 4. Completare l'approvazione del backend persistente secondo il gate redb e configurare l'archivio privato nella sessione Shell.
 5. Completato nel codice: trasporto IPC autenticato, permission broker, consenso Shell, catalogo immagine per le app native e collegamento del Terminale. La verifica di build e sessione reale resta un gate di rilascio.
-6. Completato nel codice: impostazioni Shell per attivazione, retention e limite degli elementi; pannello Cronologia con anteprime limitate, ripristino e conferma di cancellazione. Resta la persistenza delle preferenze.
+6. Completato nel codice: impostazioni Shell per attivazione, retention e limite degli elementi; pannello Cronologia con anteprime limitate, ripristino e conferma di cancellazione. Le sole preferenze sono ora archiviate in Aurea Storage con record versionato e commit durevole; il payload degli appunti resta volatile.
 7. Aurea Terminal è collegato alla stessa API pubblica; le altre app proprietarie dovranno essere aggiunte al manifesto immagine e avviate con il medesimo contesto capability.
 8. Validare recupero della persistenza, revoca, trasferimenti grandi, interoperabilità tra app ed esclusione dei contenuti sensibili.
 
-Il motore, l'adattatore storage, il trasporto IPC, l'integrazione Terminal/Shell, le impostazioni di sessione e il pannello Cronologia sono collegati nel codice. La cronologia resta disattivata per impostazione predefinita e usa uno store volatile di sessione; la persistenza durevole e il salvataggio delle preferenze tra sessioni restano da completare. Il blocco Clipboard non va dichiarato pronto per la ISO prima della build --locked e delle prove di integrazione su sessione reale.
+Il motore, l'adattatore storage, il trasporto IPC, l'integrazione Terminal/Shell, le impostazioni e il pannello Cronologia sono collegati nel codice. Le preferenze di attivazione, limite e retention sono conservate separatamente in Aurea Storage; la cronologia resta disattivata per impostazione predefinita e i contenuti copiati continuano a usare esclusivamente uno store volatile di sessione. Se l'archivio delle preferenze non è disponibile, le impostazioni restano sui valori sicuri predefiniti e le modifiche non vengono accettate. La persistenza dei contenuti resta esclusa. La build --locked e le prove di integrazione su sessione reale restano gate obbligatori prima della ISO. Il blocco Clipboard non va dichiarato pronto per la ISO prima della build --locked e delle prove di integrazione su sessione reale.
 
 
 ## Piano di verifica
