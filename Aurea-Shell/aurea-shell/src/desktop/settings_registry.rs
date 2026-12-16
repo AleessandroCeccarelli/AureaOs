@@ -156,10 +156,13 @@ impl SettingsModuleRegistry {
                     Category::PrivacySecurity,
                     Availability::Planned,
                 ),
+                // Clipboard already has a session service, permission
+                // broker and history policy API; its dedicated controls and
+                // history surface are still being connected.
                 module(
                     "privacy-clipboard",
                     Category::PrivacySecurity,
-                    Availability::Planned,
+                    Availability::InProgress,
                 ),
                 module(
                     "privacy-notifications",
