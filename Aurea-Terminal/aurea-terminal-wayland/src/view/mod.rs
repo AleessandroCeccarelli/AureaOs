@@ -273,7 +273,7 @@ impl TerminalView {
     }
 
     pub fn set_external_clipboard_error(&mut self, error: String) {
-        self.status = Some(format!("paste: {error}"));
+        self.status = Some(error);
         self.dirty = true;
     }
 
