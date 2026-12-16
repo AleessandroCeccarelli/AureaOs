@@ -8,7 +8,7 @@
 //! This module deliberately opens only the system installation. Every path
 //! component is fixed by validated metadata and opened with O_NOFOLLOW;
 //! directory ownership and write permissions are checked through fstat.
-//! User installations and dynamic enumeration are separate integration work.
+//! User installations and active-deployment resolution remain separate integration work.
 
 use std::{fs::File, io, os::fd::OwnedFd};
 
@@ -70,7 +70,10 @@ fn valid_component(value: &str, max_bytes: usize) -> bool {
 const MAX_DIRECTORY_ENTRIES: usize = 4096;
 const MAX_DIRECTORY_SCAN_ENTRIES: usize = 16_384;
 
-fn list_trusted_directories(parent: &OwnedFd, validate_name: impl Fn(&str) -> bool) -> io::Result<Vec<String>> {
+fn list_trusted_directories(
+    parent: &OwnedFd,
+    validate_name: impl Fn(&str) -> bool,
+) -> io::Result<Vec<String>> {
     verify_directory(parent)?;
     let duplicate = openat(
         parent,
@@ -88,7 +91,9 @@ fn list_trusted_directories(parent: &OwnedFd, validate_name: impl Fn(&str) -> bo
             return Err(denied("Flatpak directory scan limit exceeded"));
         }
         let entry = result.map_err(io::Error::other)?;
-        let name = entry.file_name().to_str()
+        let name = entry
+            .file_name()
+            .to_str()
             .map_err(|_| denied("Flatpak directory contains a non-UTF-8 entry"))?;
         if name == "." || name == ".." || !validate_name(name) {
             continue;
@@ -167,8 +172,14 @@ impl SystemFlatpakInstallation {
             return Err(denied("system Flatpak application ID is invalid"));
         }
         let application = openat(&self.applications, application_id,
-            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
-            Mode::empty()).map_err(io::Error::other)?;
+            OFlag::O_RDONLY
+                | OFlag::O_CLOEXEC
+                | OFlag::O_NOFOLLOW
+                | OFlag::O_DIRECTORY
+                | OFlag::O_NONBLOCK,
+            Mode::empty(),
+        )
+        .map_err(io::Error::other)?;
         verify_directory(&application)?;
         list_trusted_directories(&application, |name| valid_component(name, 64))
     }
