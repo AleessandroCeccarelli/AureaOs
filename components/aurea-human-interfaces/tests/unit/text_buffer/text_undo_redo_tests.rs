@@ -59,3 +59,12 @@ fn undo_history_is_bounded_to_the_most_recent_revisions() {
     assert_eq!(buffer.text(), "x");
     assert!(!buffer.can_undo());
 }
+
+#[test]
+fn oversized_document_revision_is_not_retained_in_undo_history() {
+    let mut buffer = TextBuffer::with_text("x".repeat(4 * 1024 * 1024 + 1));
+    buffer.insert_text("y");
+
+    assert_eq!(buffer.text().len(), 4 * 1024 * 1024 + 2);
+    assert!(!buffer.can_undo());
+}
