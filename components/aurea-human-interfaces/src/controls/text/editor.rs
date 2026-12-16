@@ -44,6 +44,15 @@ impl Drop for PendingTextPaste {
     }
 }
 
+/// Result of dispatching a shared Edit command through the native editor.
+///
+/// Paste is asynchronous by construction: callers poll the pending operation
+/// on their UI loop. Other commands are applied immediately.
+pub enum TextEditorCommandResult {
+    Immediate(TextClipboardCommandResult),
+    PendingPaste(PendingTextPaste),
+}
+
 /// Shared text editor state and Clipboard capability for native applications.
 pub struct TextEditor {
     identity: Arc<()>,
@@ -99,6 +108,24 @@ impl TextEditor {
         command: MenuCommand,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
         self.clipboard.execute(command, &mut self.buffer)
+    }
+
+    /// Dispatches a standard Edit command without ever collecting paste on
+    /// the UI thread. All non-paste commands retain the shared synchronous
+    /// editing semantics; Paste returns a cancellable pending operation.
+    pub fn execute_async(
+        &mut self,
+        command: MenuCommand,
+    ) -> Result<TextEditorCommandResult, TextClipboardError> {
+        if command == MenuCommand::Paste {
+            return self
+                .request_paste_async()
+                .map(TextEditorCommandResult::PendingPaste)
+                .map_err(TextClipboardError::from);
+        }
+
+        self.execute(command)
+            .map(TextEditorCommandResult::Immediate)
     }
 
     /// Starts paste asynchronously. The application must collect this stream
