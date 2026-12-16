@@ -255,6 +255,9 @@ fn run_with_shutdown_handler(
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
+    runtime.attach_permission_consent_presentation_controller(
+        interaction_receiver.permission_consent_controller(),
+    );
     let application_menus = interaction_sender.application_menu_controller();
     runtime.attach_application_menu_controller(application_menus.clone());
     let input_method_availability = interaction_receiver.input_method_availability_controller();
