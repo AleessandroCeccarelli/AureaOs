@@ -13,7 +13,7 @@ use std::sync::{Arc, RwLock};
 use crate::application_menu_requests::ApplicationMenuBarRequest;
 
 /// Immutable menu-bar state for the currently focused application.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ApplicationMenuBarSnapshot {
     pub revision: u64,
     pub request: Option<ApplicationMenuBarRequest>,
@@ -24,11 +24,6 @@ pub struct ApplicationMenuBarController {
     state: Arc<RwLock<ApplicationMenuBarSnapshot>>,
 }
 
-impl Default for ApplicationMenuBarSnapshot {
-    fn default() -> Self {
-        Self { revision: 0, request: None }
-    }
-}
 
 impl ApplicationMenuBarController {
     pub fn new() -> Self {
