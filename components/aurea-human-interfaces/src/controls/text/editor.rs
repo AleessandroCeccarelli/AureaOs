@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use aurea_desktop_api::{
     clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream},
-    menus::MenuCommand,
+    menus::{MenuCommand, MenuContext},
 };
 
 use super::{
@@ -116,6 +116,25 @@ impl TextEditor {
 
     pub fn set_text(&mut self, text: impl Into<String>) {
         self.buffer.set_text(text);
+    }
+
+    /// Builds the shared Edit/context-menu availability from this control
+    /// and the active system Clipboard offer. Undo/Redo remain disabled until
+    /// this editor owns an edit-history implementation.
+    pub fn menu_context(&self) -> MenuContext {
+        let has_selection = self.buffer.selection().is_some();
+        let can_select_all = !self.buffer.text().is_empty();
+        MenuContext {
+            has_selection,
+            can_cut: has_selection,
+            can_copy: has_selection,
+            can_paste: self.clipboard.can_paste_text(),
+            can_select_all,
+            can_delete_selection: has_selection,
+            can_undo: false,
+            can_redo: false,
+            ..MenuContext::default()
+        }
     }
 
     /// Executes the same semantic command used by Edit menus and context menus.
