@@ -226,3 +226,11 @@ mod tests {
     }
 
 }
+
+/// Explicit actions exposed by the Clipboard section of System Settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ClipboardHistorySettingsAction {
+    SetEnabled(bool),
+    SetMaximumEntries(u16),
+    SetRetentionSeconds(u64),
+}
