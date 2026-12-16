@@ -73,6 +73,14 @@ impl WaylandClipboard {
         }
     }
 
+    pub fn detach_seat(&mut self) {
+        self.device = None;
+        self.selection = None;
+        self.source = None;
+        self.payload = Arc::new(Vec::new());
+        self.pending = false;
+    }
+
     pub fn set_selection(&mut self, offer: Option<SelectionOffer>) {
         self.selection = offer;
     }
