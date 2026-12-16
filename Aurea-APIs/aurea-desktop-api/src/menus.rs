@@ -200,6 +200,31 @@ impl MenuCommand {
             _ => None,
         }
     }
+
+
+    /// Resolves a normalized shortcut label through the canonical command map.
+    ///
+    /// Keyboard adapters should normalize platform input to this representation
+    /// and dispatch the returned semantic command instead of maintaining their
+    /// own shortcut-to-action table.
+    pub fn from_shortcut(shortcut: &str) -> Option<Self> {
+        const COMMANDS: [MenuCommand; 10] = [
+            Self::Undo,
+            Self::Redo,
+            Self::Cut,
+            Self::Copy,
+            Self::Paste,
+            Self::SelectAll,
+            Self::Find,
+            Self::Save,
+            Self::NewWindow,
+            Self::Close,
+        ];
+
+        COMMANDS
+            .into_iter()
+            .find(|command| command.shortcut() == Some(shortcut))
+    }
 }
 
 /// Capabilities of the current application focus/selection at menu-open time.
