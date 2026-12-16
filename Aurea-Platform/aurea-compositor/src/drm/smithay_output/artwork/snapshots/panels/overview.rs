@@ -757,7 +757,7 @@ pub(crate) fn overview_panel_snapshot(
                     secondary_text,
                 )?;
             } else {
-                for (index, entry) in clipboard_history.entries.iter().enumerate() {
+                for (index, entry) in clipboard_history.entries.iter().take(aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_PAGE_SIZE).enumerate() {
                     let top = 74 + index * 9;
                     let bottom = top + 8;
                     fill_rounded_panel_rect(
