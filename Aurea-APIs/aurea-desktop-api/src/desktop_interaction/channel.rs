@@ -27,11 +27,11 @@ pub struct DesktopInteractionSender {
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
+    application_menus: crate::desktop::ApplicationMenuBarController,
 }
 
 impl DesktopInteractionSender {
-    /// Returns the shared secure credential-input controller.
-    pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
+    /// Returns the shared Shell-to-compositor application menu publication endpoint.\n    pub fn application_menu_controller(&self) -> crate::desktop::ApplicationMenuBarController {\n        self.application_menus.clone()\n    }\n\n    /// Returns the shared secure credential-input controller.\n    pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
         self.secret_input.clone()
     }
 
@@ -442,7 +442,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let clipboard_history = ClipboardHistoryController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
-    let secret_input = crate::credential_interaction::SecretInputController::default();
+    let secret_input = crate::credential_interaction::SecretInputController::default();\n    let application_menus = crate::desktop::ApplicationMenuBarController::new();
     (
         DesktopInteractionSender {
             sender,
@@ -460,8 +460,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             clipboard_history: clipboard_history.clone(),
             input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
-            secret_input: secret_input.clone(),
-        },
+            secret_input: secret_input.clone(),\n            application_menus,\n        },
         DesktopInteractionReceiver {
             receiver,
             selection,
