@@ -54,6 +54,14 @@ impl AureaCompositor {
             self.pointer_manager
                 .update_button(device, button, state == ButtonState::Pressed);
         if state == ButtonState::Released
+            && button == BTN_LEFT
+            && self.clipboard_scrollbar_drag == Some(device)
+        {
+            self.clipboard_scrollbar_drag = None;
+            self.desktop_panel_consumed_buttons.remove(&(device, button));
+            return;
+        }
+        if state == ButtonState::Released
             && self
                 .desktop_panel_consumed_buttons
                 .remove(&(device, button))
@@ -187,6 +195,7 @@ impl AureaCompositor {
                     && (238.0..248.0).contains(&artwork_x)
                     && (74.0..146.0).contains(&artwork_y)
                 {
+                    self.clipboard_scrollbar_drag = Some(device);
                     const TRACK_TOP: f32 = 74.0;
                     const TRACK_HEIGHT: f32 = 72.0;
                     let snapshot = self.desktop_interactions.clipboard_history();
