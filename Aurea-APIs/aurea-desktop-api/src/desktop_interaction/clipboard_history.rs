@@ -227,6 +227,29 @@ mod tests {
     }
 
     #[test]
+    fn preview_sanitization_preserves_word_separation_and_removes_non_whitespace_controls() {
+        let sanitized = ClipboardHistoryPresentationEntry {
+            id: 11,
+            created_at_unix_millis: 110,
+            mime_types: vec!["text/plain".to_owned()],
+            content_bytes: 24,
+            text_preview: Some("alpha\u{0000}beta\r\ngamma\u{0007}delta".to_owned()),
+        }
+        .sanitized();
+
+        assert_eq!(
+            sanitized.text_preview.as_deref(),
+            Some("alphabeta  gammadelta")
+        );
+        assert!(!sanitized
+            .text_preview
+            .as_deref()
+            .unwrap()
+            .chars()
+            .any(char::is_control));
+    }
+
+    #[test]
     fn previously_captured_frame_snapshot_is_immutable() {
         let controller = ClipboardHistoryController::default();
         let first = ClipboardHistoryPresentationEntry {
