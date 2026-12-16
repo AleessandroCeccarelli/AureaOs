@@ -87,7 +87,7 @@ fn pointer_click_switches_menu_and_hover_switches_only_while_open() {
 #[test]
 fn pointer_dropdown_hit_testing_activates_only_enabled_rows() {
     use aurea_desktop_api::menus::{ApplicationMenuBar, MenuCategory, MenuContext};
-    use aurea_human_interfaces::{ApplicationDropdownLayout, MenuMetrics, Point};
+    use aurea_human_interfaces::{ApplicationDropdownLayout, ApplicationDropdownLayoutConfig, MenuMetrics, Point};
 
     let model = ApplicationMenuBar::standard(MenuContext {
         can_new: true,
@@ -100,7 +100,7 @@ fn pointer_dropdown_hit_testing_activates_only_enabled_rows() {
     let file = presentation.iter().find(|menu| menu.category.category == MenuCategory::File).unwrap();
     let widths = vec![48; file.groups.iter().map(|group| group.items.len()).sum()];
     let dropdown = ApplicationDropdownLayout::new(
-        file, 20, 60, 360, MenuMetrics::default(), &widths, Some(64), 8,
+        file, ApplicationDropdownLayoutConfig { origin: Point::new(20, 60), width: 360, metrics: MenuMetrics::default(), measured_label_widths: &widths, shortcut_column_width: Some(64), group_gap: 8 },
     ).expect("File dropdown");
 
     let mut state = ApplicationMenuBarState::default();
