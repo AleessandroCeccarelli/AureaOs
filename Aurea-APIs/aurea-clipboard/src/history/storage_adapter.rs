@@ -28,7 +28,7 @@ use super::store::{
 const META_PREFIX: &[u8] = b"ch/h/m/";
 const PAYLOAD_PREFIX: &[u8] = b"ch/h/r/";
 const RECORD_VERSION: u8 = 1;
-const MAX_REPRESENTATIONS: usize = 3;
+const MAX_REPRESENTATIONS: usize = super::MAX_HISTORY_REPRESENTATIONS;
 const MAX_METADATA_BYTES: usize = 16 * 1024;
 const MAX_SCAN_RECORDS: u32 = 512;
 
