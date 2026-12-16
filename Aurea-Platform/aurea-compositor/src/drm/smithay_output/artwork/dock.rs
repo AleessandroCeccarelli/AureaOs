@@ -678,7 +678,7 @@ impl SmithayDrmOutput {
                     ColorScheme::Light => [250, 250, 250],
                     ColorScheme::Dark => [45, 45, 45],
                 };
-                for pixel in pixels.chunks_exact_mut(4) {
+                for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
                     pixel.copy_from_slice(&[fill[0], fill[1], fill[2], 245]);
                 }
                 crate::render::text::draw_ui_text(
