@@ -162,7 +162,7 @@ impl SettingsModuleRegistry {
                 module(
                     "privacy-clipboard",
                     Category::PrivacySecurity,
-                    Availability::InProgress,
+                    Availability::Ready,
                 ),
                 module(
                     "privacy-notifications",
