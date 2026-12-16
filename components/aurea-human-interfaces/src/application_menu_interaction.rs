@@ -205,10 +205,10 @@ impl ApplicationMenuBarState {
                 if self.is_open() { let _ = self.move_item_focus(-1, menus); }
                 else {
                     let index = self.focused_menu.unwrap_or(0);
-                    if self.open(index, menus) {
-                        if let Some(menu) = menus.get(index) {
-                            self.focused_item = enabled_indices(menu).last().copied();
-                        }
+                    if self.open(index, menus)
+                        && let Some(menu) = menus.get(index)
+                    {
+                        self.focused_item = enabled_indices(menu).last().copied();
                     }
                 }
             }
