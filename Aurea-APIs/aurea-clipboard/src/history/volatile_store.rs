@@ -80,7 +80,7 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
     }
 
     fn insert(&self, entry: NewHistoryEntry) -> Result<ClipboardHistoryEntryId, ClipboardError> {
-        if entry.representations.is_empty() || entry.representations.len() > 3 {
+        if entry.representations.is_empty() || entry.representations.len() > super::super::MAX_HISTORY_REPRESENTATIONS {
             return Err(ClipboardError::InvalidOffer);
         }
         let content_bytes = entry
