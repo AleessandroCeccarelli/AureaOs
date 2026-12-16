@@ -10,7 +10,8 @@
 //! context-menu rows by this module.
 
 use crate::localization::Locale;
-use crate::menus::{MenuCategoryPresentation, MenuCommandPresentation};
+use crate::menus::{MenuCategoryPresentation, MenuCommandPresentation, MenuItemLayout, MenuMetrics};
+use crate::geometry::Rect;
 use crate::symbols::{SymbolName, SymbolVariant};
 use aurea_desktop_api::menus::{ApplicationMenu, MenuCommand, MenuCommandItem};
 
@@ -40,6 +41,25 @@ impl ApplicationMenuItemPresentation {
             shortcut: command.shortcut,
             enabled: item.is_enabled(),
         }
+    }
+
+    /// Build the shared row geometry using widths measured by the active text renderer.
+    ///
+    /// `shortcut_column_width` must be the maximum measured shortcut width for
+    /// the dropdown, not just this row, so every shortcut shares one right edge.
+    /// A width is rejected for commands without a canonical shortcut and is
+    /// required for commands that have one.
+    pub fn layout(
+        self,
+        row: Rect,
+        metrics: MenuMetrics,
+        measured_label_width: u32,
+        shortcut_column_width: Option<u32>,
+    ) -> Option<MenuItemLayout> {
+        if self.shortcut.is_some() != shortcut_column_width.is_some() {
+            return None;
+        }
+        MenuItemLayout::new(row, metrics, measured_label_width, shortcut_column_width)
     }
 
     /// Accessible description for assistive technology.
