@@ -117,13 +117,18 @@ impl AureaCompositor {
                         .min((size.height as f32 - 32.0).max(1.0));
                     let left = origin.x as f64 + f64::from((size.width as f32 - panel_width) / 2.0);
                     let top = origin.y as f64 + f64::from((size.height as f32 - panel_height) / 2.0);
-                    let artwork_y = (location.y - top) / f64::from(panel_height) * 160.0;
-                    if !(74.0..146.0).contains(&(artwork_y as f32))
-                        || location.x < left + f64::from(panel_width) * 238.0 / 256.0
-                        || location.x >= left + f64::from(panel_width) * 248.0 / 256.0
+                    let panel_right = left + f64::from(panel_width);
+                    let panel_bottom = top + f64::from(panel_height);
+                    if location.x < left
+                        || location.x >= panel_right
+                        || location.y < top
+                        || location.y >= panel_bottom
                     {
                         return None;
                     }
+                    let artwork_y = (location.y - top) / f64::from(panel_height) * 160.0;
+                    // Keep the drag captured across the panel surface and clamp
+                    // at either end of the scrollbar track, as native scrollbars do.
                     Some(((artwork_y - 74.0) / 72.0).clamp(0.0, 1.0))
                 });
             if let Some(fraction) = target {
