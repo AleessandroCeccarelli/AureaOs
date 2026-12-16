@@ -24,8 +24,8 @@ pub mod theme;
 
 pub use application_menu_interaction::{ApplicationMenuBarState, ApplicationMenuKey};
 pub use application_menu::{
-    ApplicationMenuGroupPresentation, ApplicationMenuItemPresentation,
-    ApplicationMenuPresentation,
+    ApplicationMenuBarPresentation, ApplicationMenuGroupPresentation,
+    ApplicationMenuItemPresentation, ApplicationMenuPresentation,
 };
 pub use application_icons::{
     ApplicationIconRegistrationError, ApplicationIconRegistry, ApplicationIconVariants,
