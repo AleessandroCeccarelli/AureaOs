@@ -35,6 +35,13 @@ pub struct PendingTextPaste {
     receiver: Option<std::sync::mpsc::Receiver<Result<String, ClipboardError>>>,
     editor_identity: std::sync::Weak<()>,
     original_buffer: TextBuffer,
+    cancellation: Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl Drop for PendingTextPaste {
+    fn drop(&mut self) {
+        self.cancellation.store(true, std::sync::atomic::Ordering::Release);
+    }
 }
 
 /// Shared text editor state and Clipboard capability for native applications.
@@ -108,6 +115,8 @@ impl TextEditor {
     pub fn request_paste_async(&self) -> Result<PendingTextPaste, TextClipboardError> {
         let stream = self.request_paste()?;
         let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+        let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let worker_cancellation = Arc::clone(&cancellation);
         std::thread::Builder::new()
             .name("aurea-clipboard-paste".to_owned())
             .spawn(move || {
@@ -116,6 +125,7 @@ impl TextEditor {
                     std::time::Duration::from_secs(30),
                     std::time::Duration::from_millis(40),
                     aurea_desktop_api::clipboard::MAX_CLIPBOARD_TRANSFER_BYTES as usize,
+                    worker_cancellation,
                 );
                 let _ = sender.send(result);
             })
@@ -124,6 +134,7 @@ impl TextEditor {
             receiver: Some(receiver),
             editor_identity: Arc::downgrade(&self.identity),
             original_buffer: self.buffer.clone(),
+            cancellation,
         })
     }
 
