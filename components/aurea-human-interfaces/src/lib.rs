@@ -27,7 +27,7 @@ pub mod theme;
 pub use application_menu_interaction::{
     ApplicationMenuBarState, ApplicationMenuCategoryVisualState, ApplicationMenuKey,
 };
-pub use application_menu_theme::ApplicationMenuTheme;
+pub use application_menu_theme::{ApplicationMenuRowTheme, ApplicationMenuTheme};
 pub use application_menu_layout::{
     ApplicationDropdownLayout, ApplicationDropdownRowLayout, ApplicationDropdownRowPresentation, ApplicationMenuBarLayout,
     ApplicationMenuBarMetrics,
