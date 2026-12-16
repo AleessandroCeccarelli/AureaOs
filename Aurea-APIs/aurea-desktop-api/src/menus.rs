@@ -187,6 +187,10 @@ impl MenuCommand {
 
     pub const fn shortcut(self) -> Option<&'static str> {
         match self {
+            Self::New => Some("Ctrl+N"),
+            Self::Open => Some("Ctrl+O"),
+            Self::Save => Some("Ctrl+S"),
+            Self::Print => Some("Ctrl+P"),
             Self::Undo => Some("Ctrl+Z"),
             Self::Redo => Some("Ctrl+Y"),
             Self::Cut => Some("Ctrl+X"),
@@ -194,8 +198,6 @@ impl MenuCommand {
             Self::Paste => Some("Ctrl+V"),
             Self::SelectAll => Some("Ctrl+A"),
             Self::Find => Some("Ctrl+F"),
-            Self::Save => Some("Ctrl+S"),
-            Self::NewWindow => Some("Ctrl+N"),
             Self::Close => Some("Ctrl+W"),
             _ => None,
         }
@@ -208,7 +210,10 @@ impl MenuCommand {
     /// and dispatch the returned semantic command instead of maintaining their
     /// own shortcut-to-action table.
     pub fn from_shortcut(shortcut: &str) -> Option<Self> {
-        const COMMANDS: [MenuCommand; 10] = [
+        const COMMANDS: [MenuCommand; 12] = [
+            Self::New,
+            Self::Open,
+            Self::Print,
             Self::Undo,
             Self::Redo,
             Self::Cut,
@@ -217,7 +222,6 @@ impl MenuCommand {
             Self::SelectAll,
             Self::Find,
             Self::Save,
-            Self::NewWindow,
             Self::Close,
         ];
 
