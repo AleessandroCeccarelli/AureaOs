@@ -253,6 +253,11 @@ impl TerminalRuntime {
     /// This path is intentionally separate from logical key encoding: composed
     /// text, dead keys, IME candidates and Unicode input must not be reconstructed
     /// from physical key events or altered by terminal modifier handling.
+    /// True while the shell asks for a password (echo off, line mode).
+    pub fn password_prompt_active(&self) -> bool {
+        self.session.password_prompt_active()
+    }
+
     pub fn send_text(&self, text: &str) -> Result<(), TerminalRuntimeError> {
         self.send_input(text.as_bytes())
     }

@@ -49,6 +49,7 @@ impl TerminalView {
             self.open_palette();
             return HostRequest::None;
         }
+        self.track_password(&input);
         match input {
             KeyInput::Ignore => HostRequest::None,
             KeyInput::Text(text) => {

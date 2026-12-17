@@ -158,6 +158,11 @@ impl TerminalSession {
     }
 
     /// Drain one already-buffered output event without waiting.
+    /// Whether the shell side is reading a secret with echo disabled.
+    pub fn password_prompt_active(&self) -> bool {
+        self.pty.password_prompt_active()
+    }
+
     pub fn try_recv(&self) -> Option<SessionEvent> {
         self.output.try_recv().ok()
     }

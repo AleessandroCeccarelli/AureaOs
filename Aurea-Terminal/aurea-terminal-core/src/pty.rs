@@ -79,8 +79,30 @@ impl PtyPair {
     }
 }
 
+impl PtyPair {
+    /// True while the foreground program reads a line with echo off, which is
+    /// how `sudo`, `ssh` and `passwd` ask for secrets. Full-screen programs also
+    /// turn echo off but leave canonical mode, so they do not count.
+    pub fn password_prompt_active(&self) -> bool {
+        let mut termios = std::mem::MaybeUninit::<libc::termios>::uninit();
+        // SAFETY: the descriptor is the open pty master owned by `self` and
+        // `termios` points to writable storage for one `termios`.
+        let result = unsafe { libc::tcgetattr(self.master.as_raw_fd(), termios.as_mut_ptr()) };
+        if result == -1 {
+            return false;
+        }
+        // SAFETY: tcgetattr succeeded and fully initialized the structure.
+        let flags = unsafe { termios.assume_init() }.c_lflag;
+        flags & libc::ECHO == 0 && flags & libc::ICANON != 0
+    }
+}
+
 impl AsRawFd for PtyPair {
     fn as_raw_fd(&self) -> std::os::fd::RawFd {
         self.master.as_raw_fd()
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/unit/pty_tests.rs"]
+mod tests;

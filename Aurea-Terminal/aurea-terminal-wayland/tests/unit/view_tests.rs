@@ -190,3 +190,22 @@ fn clicking_outside_or_pressing_a_key_closes_the_menu_without_side_effects() {
     assert!(view.dropdown.is_none());
     assert_eq!(view.app.tab_snapshots().len(), 1);
 }
+
+#[test]
+fn password_prompt_draws_one_dot_per_typed_character() {
+    let Some(mut view) = view() else { return };
+    // `read -s` is what a password prompt looks like to the tty: echo off, line mode.
+    type_text(&mut view, "read -s secret");
+    view.key_pressed(Keysym::Return, None);
+    assert!(
+        pump(&mut view, |view| view.password_prompt_active()),
+        "echo-off prompt was not detected"
+    );
+    type_text(&mut view, "abc");
+    assert_eq!(view.password_dots, 3);
+    view.key_pressed(Keysym::BackSpace, None);
+    assert_eq!(view.password_dots, 2);
+    assert!(view.paint().is_some());
+    view.key_pressed(Keysym::Return, None);
+    assert_eq!(view.password_dots, 0);
+}

@@ -11,8 +11,8 @@ use std::fmt;
 use aurea_terminal_core::TerminalSize;
 
 use crate::{
-    SearchResults, TerminalCommand, TerminalPreferences, TerminalSessionId,
-    TerminalSessionManager, TerminalSessionManagerError,
+    SearchResults, TerminalCommand, TerminalPreferences, TerminalSessionId, TerminalSessionManager,
+    TerminalSessionManagerError,
 };
 
 /// Operations that require the application frontend (selection, dialogs or window state).
@@ -74,7 +74,6 @@ impl TerminalCommandDispatcher {
             .active()
             .map(|runtime| runtime.search_output(query, case_sensitive))
     }
-
 }
 
 /// Executes runtime-owned commands and explicitly hands frontend-owned work

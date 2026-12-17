@@ -16,6 +16,7 @@ mod geometry;
 mod keys;
 mod overlay_input;
 mod painter;
+mod password;
 mod pointer;
 mod scrollbar;
 mod tabs;
@@ -84,6 +85,7 @@ pub struct TerminalView {
     overlay: Overlay,
     dropdown: Option<DropdownState>,
     pending_request: HostRequest,
+    password_dots: usize,
 }
 
 impl TerminalView {
@@ -117,6 +119,7 @@ impl TerminalView {
             overlay: Overlay::None,
             dropdown: None,
             pending_request: HostRequest::None,
+            password_dots: 0,
         })
     }
 
@@ -216,6 +219,14 @@ impl TerminalView {
             Ok(mut bytes) => {
                 self.painter
                     .paint_overlay(&mut bytes, (self.width, self.height), &self.overlay);
+                let cursor = snapshot.cursor();
+                if let Some(row) = snapshot
+                    .cursor_history_row()
+                    .checked_sub(viewport.first_row)
+                {
+                    let dot = self.painter.palette().text_primary;
+                    self.paint_password_dots(&mut bytes, (cursor.column, row), dot);
+                }
                 if let (Some((layout, entries)), Some(state)) =
                     (self.dropdown_layout(), self.dropdown)
                 {

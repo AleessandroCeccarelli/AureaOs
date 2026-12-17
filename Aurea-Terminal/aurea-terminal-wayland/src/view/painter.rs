@@ -18,7 +18,7 @@ use crate::chrome::{
 use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError, UiFont};
 use crate::{
     FramePipelineError, RenderMetrics, RenderViewport, ShmPixelFormat, TerminalAppearance,
-    TerminalFramePipeline, TextDirection,
+    TerminalFramePipeline, TerminalPalette, TextDirection,
 };
 
 /// Until the desktop appearance service is connected the chrome is light.
@@ -91,6 +91,11 @@ impl Painter {
                 font,
             );
         }
+    }
+
+    /// Theme palette for the current appearance.
+    pub fn palette(&self) -> TerminalPalette {
+        self.pipeline.palette()
     }
 
     /// Highlight search matches in the next frames.
