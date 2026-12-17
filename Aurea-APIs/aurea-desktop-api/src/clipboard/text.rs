@@ -105,9 +105,19 @@ where
             .ok_or(ClipboardError::ProviderUnavailable)?;
         let mime_type = CLIPBOARD_TEXT_MIME_TYPES
             .iter()
-            .find_map(|value| {
-                let mime = ClipboardMimeType::new(*value).ok()?;
-                offer.supports(&mime).then_some(mime)
+            .find_map(|preferred| {
+                offer
+                    .mime_types()
+                    .iter()
+                    .find(|offered| offered.as_str().eq_ignore_ascii_case(preferred))
+                    .cloned()
+            })
+            .or_else(|| {
+                offer
+                    .mime_types()
+                    .iter()
+                    .find(|offered| offered.is_supported_utf8_text())
+                    .cloned()
             })
             .ok_or(ClipboardError::UnsupportedMimeType)?;
         self.read_current(&mime_type)
