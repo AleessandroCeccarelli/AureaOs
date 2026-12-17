@@ -82,6 +82,7 @@ fn run_with_shutdown_handler(
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
     let text_services = aurea_text_services::TextServices::new();
+    let clipboard_service = std::sync::Arc::new(aurea_clipboard::ClipboardService::new());
     let (permission_consent_adapter, permission_consent_controller) =
         crate::permission_consent::ShellPermissionConsent::new();
     let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
@@ -145,6 +146,7 @@ fn run_with_shutdown_handler(
         }
     }
     runtime.attach_text_services(text_services);
+    runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
@@ -186,6 +188,7 @@ fn run_with_shutdown_handler(
             desktop_pointer_behavior: desktop_pointer_behavior_receiver,
             tiling_settings,
             text_insertion: text_insertion_receiver,
+            clipboard: clipboard_service.clone(),
         })?;
 
         // Transfer the private input-method capability before reporting readiness.
