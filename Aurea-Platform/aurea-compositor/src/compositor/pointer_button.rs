@@ -617,22 +617,23 @@ impl AureaCompositor {
                         running_app_ids.push(window.app_id.clone());
                     }
                 }
-                let terminal_running_index = running_app_ids
+                let running_target = running_windows
                     .iter()
-                    .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"));
-                let terminal_running_window = running_windows
+                    .filter(|window| !window.app_id.is_empty())
+                    .fold(Vec::<(String, u64, bool)>::new(), |mut entries, window| {
+                        if let Some((_, _, focused)) =
+                            entries.iter_mut().find(|(app_id, _, _)| app_id == &window.app_id)
+                        {
+                            *focused |= window.focused;
+                        } else {
+                            entries.push((window.app_id.clone(), window.window_id, window.focused));
+                        }
+                        entries
+                    });
+                let running_hit = running_target
                     .iter()
-                    .filter(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
-                    .find(|window| window.focused)
-                    .or_else(|| {
-                        running_windows
-                            .iter()
-                            .find(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
-                    })
-                    .map(|window| window.window_id);
-                let running_terminal_hit = terminal_running_index
-                    .zip(terminal_running_window)
-                    .and_then(|(index, window_id)| {
+                    .enumerate()
+                    .find_map(|(index, (_, window_id, _))| {
                         self.output_manager
                             .registry()
                             .iter()
@@ -652,27 +653,24 @@ impl AureaCompositor {
                                     .presentation((size.width as f32, size.height as f32), true)?;
                                 let icon = presentation.running_application_icon_rect(
                                     index,
-                                    running_app_ids.len(),
+                                    running_target.len(),
                                     0.0,
                                 )?;
                                 let local_pointer = (
                                     (location.x - origin.x as f64) as f32,
                                     (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                                 );
-                                icon.contains(local_pointer).then_some(window_id)
+                                icon.contains(local_pointer).then_some(*window_id)
                             })
                     });
-                if let Some(window_id) = running_terminal_hit {
-                    // Consume the Dock target even if the window closed between
-                    // the snapshot and activation; never leak the click to a
-                    // different surface underneath the icon.
+                if let Some(window_id) = running_hit {
                     let _ = self.activate_dock_window(window_id);
                     self.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
                 }
 
-                let terminal_hit = self
+                let quick_launch_hit = self
                     .output_manager
                     .registry()
                     .iter()
@@ -690,7 +688,7 @@ impl AureaCompositor {
                         let size = bounds.size();
                         let presentation =
                             style.presentation((size.width as f32, size.height as f32), true)?;
-                        let icon = presentation.terminal_icon_rect();
+                        let icon = presentation.quick_launch_icon_rect(0, 1)?;
                         let local_pointer = (
                             (location.x - origin.x as f64) as f32,
                             (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
@@ -698,7 +696,7 @@ impl AureaCompositor {
                         icon.contains(local_pointer).then_some(())
                     })
                     .is_some();
-                if terminal_hit {
+                if quick_launch_hit {
                     if self
                         .desktop_interactions
                         .send(DesktopInteraction::LaunchTerminal)
