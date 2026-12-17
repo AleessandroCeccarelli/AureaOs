@@ -9,7 +9,7 @@ Reusable Rust client adapter for the standard Wayland `wl_data_device` Clipboard
 - Smithay/Wayland owns and routes the current selection.
 - Each application owns one `WaylandClipboardClient` inside its Wayland event-loop state.
 - Applications may clone `WaylandClipboardBackend` and pass it to shared Human Interfaces text controls.
-- The backend handle only enqueues bounded-size text requests. All Wayland proxies and protocol operations remain on the host event-loop thread.
+- The backend handle implements the technology-independent `aurea_desktop_api::clipboard::TextClipboardBackend` contract and only enqueues bounded-size text requests. All Wayland proxies and protocol operations remain on the host event-loop thread.
 - This crate does not create a service, socket, second selection registry, history store, or permission system.
 
 ## Host integration
@@ -18,7 +18,7 @@ Reusable Rust client adapter for the standard Wayland `wl_data_device` Clipboard
 2. On seat capability creation, call `attach_seat(qh, seat)`.
 3. In the host's `DataDeviceHandler::selection`, call `selection_changed(device)`.
 4. On each event-loop tick, call `dispatch_commands(qh, connection, last_valid_input_serial)`. Supply the most recent valid serial captured from a real input event; do not fabricate one.
-5. Forward `DataSourceHandler::send_request` to `send_request(source, pipe)`, and `cancelled` to `source_cancelled(source)`.
+5. Forward `DataSourceHandler::send_request` to `send_request(source, &mime_type, pipe)`, and `cancelled` to `source_cancelled(source)`. Unsupported MIME requests are rejected by closing the pipe without sending data.
 6. On seat removal or host shutdown, call `detach_seat()`.
 
 The host still owns its own SCTK event dispatch and must delegate the data-device protocol handlers using the SCTK 0.20 API. The helper deliberately does not implement application-specific drag-and-drop callbacks.
