@@ -21,6 +21,38 @@ impl QuickLaunch {
         &self.entries
     }
 
+    /// Replaces favorites from persisted desktop-entry IDs, keeping only valid unique entries.
+    pub fn replace_from_desktop_entry_ids(
+        &mut self,
+        desktop_entry_ids: impl IntoIterator<Item = String>,
+    ) {
+        let mut entries = Vec::with_capacity(MAX_QUICK_LAUNCH_ENTRIES);
+        for id in desktop_entry_ids {
+            if entries.len() >= MAX_QUICK_LAUNCH_ENTRIES {
+                break;
+            }
+            let app = if id == "aurea-terminal.desktop" {
+                Some(QuickLaunchApp::Terminal)
+            } else {
+                QuickLaunchApp::installed(id)
+            };
+            if let Some(app) = app {
+                if !entries.contains(&app) {
+                    entries.push(app);
+                }
+            }
+        }
+        self.entries = entries;
+    }
+
+    /// Returns stable desktop-entry identifiers in the user's chosen order.
+    pub fn desktop_entry_ids(&self) -> Vec<String> {
+        self.entries
+            .iter()
+            .map(|entry| entry.desktop_entry_id().to_owned())
+            .collect()
+    }
+
     /// Pins an entry once, appending it to the end of the launch area.
     pub fn pin(&mut self, app: QuickLaunchApp) -> bool {
         if self.entries.contains(&app) || self.entries.len() >= MAX_QUICK_LAUNCH_ENTRIES {
