@@ -79,6 +79,7 @@ pub struct ShellRuntime {
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
     dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
+    applications: Option<aurea_desktop_api::desktop::DesktopApplicationsController>,
     network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
     bluetooth_monitor: Option<aurea_system_status::BluetoothServiceMonitor>,
     bluetooth_inventory_monitor: Option<aurea_system_status::BluetoothInventoryMonitor>,
@@ -124,7 +125,27 @@ pub struct ShellRuntime {
 impl ShellRuntime {
     /// Publishes the discovered Freedesktop applications into Launcher state.
     pub fn set_application_catalog(&mut self, catalog: crate::desktop::ApplicationCatalog) {
+        let entries = catalog.applications().iter().map(|application| {
+            aurea_desktop_api::desktop::DesktopApplication {
+                desktop_entry_id: application.desktop_entry_id().to_owned(),
+                name: application.name().to_owned(),
+                icon: application.icon().map(str::to_owned),
+                comment: application.comment().map(str::to_owned),
+                categories: application.categories().to_vec(),
+                keywords: application.keywords().to_vec(),
+            }
+        }).collect::<Vec<_>>();
+        if let Some(controller) = &self.applications {
+            controller.publish(entries);
+        }
         self.desktop.launcher.set_applications(catalog.applications().to_vec());
+    }
+
+    pub fn attach_application_catalog_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop::DesktopApplicationsController,
+    ) {
+        self.applications = Some(controller);
     }
 
     /// Attaches the Shell-to-compositor application menu snapshot channel.
