@@ -63,6 +63,28 @@ impl SmithayDrmOutput {
                 for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
                     pixel.copy_from_slice(&[fill[0], fill[1], fill[2], 245]);
                 }
+                // A restrained outline identifies the focused member of a
+                // multi-window group without changing the shared Dock palette.
+                // The active card receives a slightly stronger keyline; all
+                // other cards retain a quiet one-pixel material edge.
+                let border_width = if metadata.focused { 2_usize } else { 1_usize };
+                for y in 0..142_usize {
+                    for x in 0..256_usize {
+                        if x < border_width
+                            || x >= 256 - border_width
+                            || y < border_width
+                            || y >= 142 - border_width
+                        {
+                            let offset = (y * 256 + x) * 4;
+                            pixels[offset..offset + 4].copy_from_slice(&[
+                                dock.border_rgb[0],
+                                dock.border_rgb[1],
+                                dock.border_rgb[2],
+                                if metadata.focused { 255 } else { 190 },
+                            ]);
+                        }
+                    }
+                }
                 crate::render::text::draw_ui_text(
                     &mut pixels,
                     256,
