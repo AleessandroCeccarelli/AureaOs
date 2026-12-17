@@ -110,7 +110,10 @@ impl WaylandClipboard {
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
-        let Some(result) = self.paste_receiver.as_ref().map(Receiver::try_recv) else { return };
+        let result = match self.paste_receiver.as_ref() {
+            Some(receiver) => receiver.try_recv(),
+            None => return,
+        };
         match result {
             Ok(Ok(text)) => {
                 self.paste_receiver = None;
