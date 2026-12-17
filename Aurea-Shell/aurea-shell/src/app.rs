@@ -77,6 +77,7 @@ fn run_with_shutdown_handler(
     let dock_previews = aurea_desktop_api::desktop::DockPreviewController::default();
     let dock_system_status = aurea_desktop_api::desktop::DockSystemStatusController::default();
     let dock_favorites = aurea_desktop_api::desktop::DockFavoritesController::default();
+    let applications = aurea_desktop_api::desktop::DesktopApplicationsController::default();
     let tiling_settings = TilingSettingsController::default();
     let (touchpad_settings, touchpad_receiver) = touchpad_settings_channel();
     let (pointer_settings, pointer_receiver) = pointer_settings_channel();
@@ -102,6 +103,7 @@ fn run_with_shutdown_handler(
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     runtime.attach_dock_favorites_controller(dock_favorites.clone());
+    runtime.attach_application_catalog_controller(applications.clone());
     runtime.set_application_catalog(crate::desktop::ApplicationCatalog::discover());
     match aurea_system_status::NetworkManagerMonitor::start() {
         Ok(monitor) => runtime.attach_network_monitor(monitor),
@@ -186,6 +188,7 @@ fn run_with_shutdown_handler(
             dock_previews,
             dock_system_status,
             dock_favorites,
+            applications,
             interactions: interaction_sender,
             touchpad_settings: touchpad_receiver,
             pointer_settings: pointer_receiver,
