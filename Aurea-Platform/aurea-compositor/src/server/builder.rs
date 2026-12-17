@@ -62,6 +62,7 @@ pub(super) fn build(
     desktop_pointer_behavior_receiver: Receiver<DesktopPointerBehaviorCommand>,
     tiling_settings: TilingSettingsController,
     text_insertion_receiver: Option<TextInsertionReceiver>,
+    clipboard: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
 ) -> io::Result<(EventLoop<'static, WaylandState>, WaylandState)> {
     let event_loop = EventLoop::<WaylandState>::try_new().map_err(io::Error::other)?;
 
@@ -75,6 +76,7 @@ pub(super) fn build(
         dock_previews,
         dock_system_status,
         CompositorSessionServices { tiling_settings },
+        clipboard,
     );
 
     // Create the Shell input-method capability as a private connected socket pair.
