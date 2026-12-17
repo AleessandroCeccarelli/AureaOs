@@ -158,7 +158,10 @@ fn parse_entry(id: &str, contents: &str) -> Option<ParsedApplication> {
     let hidden = bool_value(values.get("Hidden"));
     let visible = !bool_value(values.get("NoDisplay"))
         && desktop_environment_visible(&values);
-    let launchable = values.get("TryExec").is_none_or(|command| command_exists(command));
+    let has_launch_action = values.get("Exec").is_some_and(|command| !command.trim().is_empty())
+        || bool_value(values.get("DBusActivatable"));
+    let launchable = has_launch_action
+        && values.get("TryExec").is_none_or(|command| command_exists(command));
     let name = localized_value(&values, "Name").filter(|value| !value.trim().is_empty())?;
     let application = InstalledApplication {
         desktop_entry_id: id.to_owned(),
