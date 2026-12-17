@@ -101,7 +101,7 @@ The user must also be able to hide or show the dock explicitly from desktop sett
 
 Do not change dock position, grouping or interaction unexpectedly. Dock animations must be brief and must not delay access.
 
-The canonical Dock motion profile is deliberately restrained: reveal in 180 ms, retract in 150 ms, and travel no more than 12 logical pixels vertically for the ordinary reveal/retract transition. Use cubic ease-out when revealing and cubic ease-in when retracting. Reversing direction must continue from the currently sampled position without a jump. The hover response and preview-panel transition must be similarly restrained and must honor reduced-motion preferences. No bounce, elastic overshoot, streaks or decorative trails. The Launcher uses its own 220 ms eased transition while remaining visually attached to the Aurea mark.
+The canonical Dock motion profile is deliberately restrained: reveal in 180 ms, retract in 150 ms, and travel no more than 12 logical pixels vertically for the ordinary reveal/retract transition. Use cubic ease-out when revealing and cubic ease-in when retracting. Reversing direction must continue from the currently sampled position without a jump. The hover response and preview-panel transition must be similarly restrained and must honor reduced-motion preferences. No bounce, elastic overshoot, streaks or decorative trails. Launcher, window-preview miniatures and Dock Quick Settings use one shared floating-panel transition: 180 ms entrance and 150 ms exit from the resolved Human Interfaces motion policy, cubic easing, a subtle 8 logical-pixel vertical settle and a 0.96→1.0 scale. Every panel floats above the Dock with its Dock-facing lower edge anchored; direction reversal continues from the currently sampled progress. Reduced motion removes translation and scaling and settles opacity immediately. No bounce, elastic overshoot, streaks or decorative trails.
 
 ## 4. Application launcher
 
@@ -474,3 +474,8 @@ The window-style API now carries the canonical Mica blur radius and saturation
 hints. This is policy propagation only: actual backdrop sampling, downsampled
 GLES blur passes and damage-aware cache invalidation remain implementation work
 and must not be reported as complete until rendered and physically validated.
+
+
+### Shared floating-panel motion implementation
+
+The Desktop API now defines DockFloatingPanelTransform as the canonical normalized visual transform for Dock-attached floating panels. Launcher panel geometry and its GLES artwork consume this shared transform rather than maintaining independent scale constants. Preview miniatures and Quick Settings are required to consume the same sampled transition and remain above the Dock; their entrance/exit lifecycle wiring is still pending. Do not treat the shared transform declaration alone as proof that all surfaces already animate in lockstep.
