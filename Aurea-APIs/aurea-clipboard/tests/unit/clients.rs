@@ -244,3 +244,57 @@ fn disconnecting_a_reader_cancels_only_its_active_transfer() {
     ));
 }
 
+struct ChunkBeforeCancellationSource {
+    chunk_sent: std::sync::mpsc::Sender<()>,
+}
+
+impl ClipboardWriteSource for ChunkBeforeCancellationSource {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        sink.send_chunk(b"queued-before-revocation".to_vec())?;
+        let _ = self.chunk_sent.send(());
+        while !sink.is_cancelled() {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        Err(ClipboardError::TransferClosed)
+    }
+}
+
+#[test]
+fn read_revocation_discards_queued_chunks_before_reporting_terminal_failure() {
+    let service = ClipboardService::new();
+    let writer = service.register_client().unwrap();
+    let reader = service.register_client().unwrap();
+    let (chunk_sent, chunk_ready) = std::sync::mpsc::channel();
+    let id = service
+        .write_for(
+            writer,
+            offer(),
+            Arc::new(ChunkBeforeCancellationSource { chunk_sent }),
+        )
+        .unwrap();
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+    let stream = service.read_for(reader, id, &mime).unwrap();
+
+    chunk_ready.recv_timeout(Duration::from_secs(1)).unwrap();
+    service
+        .set_client_permissions(
+            reader,
+            ClipboardPermission::Denied,
+            ClipboardPermission::Granted,
+        )
+        .unwrap();
+
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Failed(ClipboardError::PermissionDenied)
+    );
+    assert!(matches!(
+        stream.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Disconnected)
+    ));
+}
+
