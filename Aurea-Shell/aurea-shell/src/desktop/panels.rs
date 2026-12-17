@@ -17,6 +17,7 @@ pub enum DesktopPanel {
     SystemSettings,
     PowerConfirmation,
     EmojiPicker,
+    DockQuickSettings,
 }
 
 /// Tracks which transient desktop surface is currently requested.
