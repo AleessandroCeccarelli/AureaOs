@@ -195,6 +195,34 @@ impl TextEditor {
         }
     }
 
+    /// Builds the canonical application menu bar with this editor's live text state.
+    ///
+    /// The caller supplies capabilities owned by the surrounding application
+    /// (File, View, Window, Help, navigation). Text-editing availability is
+    /// always overwritten from this focused editor so menus cannot drift from
+    /// the actual selection or Clipboard offer.
+    pub fn application_menu_bar(
+        &self,
+        mut application_context: MenuContext,
+    ) -> aurea_desktop_api::menus::ApplicationMenuBar {
+        let text_context = self.menu_context();
+        application_context.has_selection = text_context.has_selection;
+        application_context.can_cut = text_context.can_cut;
+        application_context.can_copy = text_context.can_copy;
+        application_context.can_paste = text_context.can_paste;
+        application_context.can_select_all = text_context.can_select_all;
+        application_context.can_delete_selection = text_context.can_delete_selection;
+        application_context.can_undo = text_context.can_undo;
+        application_context.can_redo = text_context.can_redo;
+        aurea_desktop_api::menus::ApplicationMenuBar::standard(application_context)
+    }
+
+    /// Builds the shared Windows 11-inspired text context menu from this
+    /// editor's current selection, undo state and system Clipboard offer.
+    pub fn context_menu_model(&self) -> aurea_desktop_api::menus::ContextMenuModel {
+        aurea_desktop_api::menus::ContextMenuModel::for_text(self.menu_context())
+    }
+
     /// Executes the same semantic command used by Edit menus and context menus.
     pub fn execute(
         &mut self,
