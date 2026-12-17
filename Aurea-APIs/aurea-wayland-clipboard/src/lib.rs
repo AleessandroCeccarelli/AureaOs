@@ -182,9 +182,12 @@ impl WaylandClipboardClient {
             })
         });
         // Some compositors do not send the source client a selection offer
-        // for its own published source. Keep local Paste availability true
-        // while our current source is still active.
-        self.has_text.store(available || self.source.is_some(), Ordering::Release);
+        // for its own published source. In that case (and only when there is
+        // no current offer at all), keep local Paste availability true while
+        // our source remains active. A present non-text offer must override
+        // a superseded local source, even before its cancelled callback arrives.
+        let own_source_without_offer = self.selection.is_none() && self.source.is_some();
+        self.has_text.store(available || own_source_without_offer, Ordering::Release);
     }
 
     /// Drain requests on the Wayland event-loop thread. A successful Publish
