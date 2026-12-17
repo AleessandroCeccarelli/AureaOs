@@ -688,18 +688,21 @@ impl AureaCompositor {
                         let size = bounds.size();
                         let presentation =
                             style.presentation((size.width as f32, size.height as f32), true)?;
-                        let icon = presentation.quick_launch_icon_rect(0, 1)?;
                         let local_pointer = (
                             (location.x - origin.x as f64) as f32,
                             (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                         );
-                        icon.contains(local_pointer).then_some(())
-                    })
-                    .is_some();
-                if quick_launch_hit {
+                        (0..presentation.quick_launch_count).find_map(|index| {
+                            presentation
+                                .quick_launch_icon_rect(index, presentation.quick_launch_count)
+                                .filter(|icon| icon.contains(local_pointer))
+                                .map(|_| index)
+                        })
+                    });
+                if let Some(index) = quick_launch_hit {
                     if self
                         .desktop_interactions
-                        .send(DesktopInteraction::LaunchQuickLaunchEntry { index: 0 })
+                        .send(DesktopInteraction::LaunchQuickLaunchEntry { index })
                         .is_err()
                     {
                         tracing::debug!("Shell application-launch receiver is no longer available");
