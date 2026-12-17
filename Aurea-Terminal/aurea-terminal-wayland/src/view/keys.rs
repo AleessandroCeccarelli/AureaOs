@@ -8,8 +8,10 @@
 use aurea_terminal_core::KeyModifiers;
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
+use super::overlay_input::{is_palette_chord, overlay_key};
 use super::{HostRequest, TerminalView};
 use crate::input::{KeyInput, translate_key};
+use crate::overlay::OverlayKey;
 
 impl TerminalView {
     /// Track the modifier state reported by the compositor.
@@ -20,7 +22,22 @@ impl TerminalView {
     /// Handle one key press or repeat.
     pub fn key_pressed(&mut self, keysym: Keysym, utf8: Option<&str>) -> HostRequest {
         let modifiers = self.modifiers;
-        match translate_key(keysym, utf8, modifiers) {
+        let input = translate_key(keysym, utf8, modifiers);
+        if self.overlay_open() {
+            let key = match &input {
+                KeyInput::Text(text) => Some(OverlayKey::Text(text.clone())),
+                KeyInput::Key { code, modifiers } => overlay_key(code, *modifiers),
+                KeyInput::Ignore => None,
+            };
+            return key.map_or(HostRequest::None, |key| self.overlay_key_pressed(key));
+        }
+        if let KeyInput::Key { code, modifiers } = &input
+            && is_palette_chord(code, *modifiers)
+        {
+            self.open_palette();
+            return HostRequest::None;
+        }
+        match input {
             KeyInput::Ignore => HostRequest::None,
             KeyInput::Text(text) => {
                 self.snap_to_bottom();

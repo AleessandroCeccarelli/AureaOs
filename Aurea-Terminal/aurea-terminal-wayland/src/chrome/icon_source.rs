@@ -15,6 +15,7 @@ pub enum ChromeIcon {
     NewTab,
     CloseTab,
     Terminal,
+    Search,
 }
 
 impl ChromeIcon {
@@ -25,6 +26,9 @@ impl ChromeIcon {
             ),
             Self::CloseTab => include_str!(
                 "../../../../Aurea-Design/symbols/source/fluent-ui/Dismiss/SVG/ic_fluent_dismiss_24_regular.svg"
+            ),
+            Self::Search => include_str!(
+                "../../../../Aurea-Design/symbols/source/fluent-ui/Search/SVG/ic_fluent_search_24_regular.svg"
             ),
             Self::Terminal => include_str!(
                 "../../../../Aurea-Design/icons/source/applications/aurea-terminal-icon.svg"

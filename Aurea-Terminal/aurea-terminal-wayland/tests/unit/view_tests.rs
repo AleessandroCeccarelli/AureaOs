@@ -74,3 +74,71 @@ fn exiting_the_shell_closes_the_window() {
     assert!(closed);
     assert_eq!(view.poll(), HostRequest::Close);
 }
+
+fn type_text(view: &mut TerminalView, text: &str) {
+    for ch in text.chars() {
+        let utf8 = ch.to_string();
+        view.key_pressed(Keysym::from_char(ch), Some(&utf8));
+    }
+}
+
+#[test]
+fn palette_opens_filters_runs_a_command_and_closes() {
+    let Some(mut view) = view() else { return };
+    view.set_modifiers(aurea_terminal_core::KeyModifiers {
+        control: true,
+        shift: true,
+        ..Default::default()
+    });
+    view.key_pressed(Keysym::P, Some("P"));
+    view.set_modifiers(aurea_terminal_core::KeyModifiers::default());
+    assert!(view.overlay_open(), "Ctrl+Shift+P did not open the palette");
+
+    // While open, typing goes to the palette, not to the shell.
+    type_text(&mut view, "new tab");
+    assert_eq!(view.app.tab_snapshots().len(), 1);
+    view.key_pressed(Keysym::Return, None);
+    assert!(!view.overlay_open());
+    assert_eq!(
+        view.app.tab_snapshots().len(),
+        2,
+        "palette did not run New tab"
+    );
+}
+
+#[test]
+fn escape_closes_the_palette_without_running_anything() {
+    let Some(mut view) = view() else { return };
+    view.set_modifiers(aurea_terminal_core::KeyModifiers {
+        control: true,
+        shift: true,
+        ..Default::default()
+    });
+    view.key_pressed(Keysym::P, Some("P"));
+    view.set_modifiers(aurea_terminal_core::KeyModifiers::default());
+    view.key_pressed(Keysym::Escape, None);
+    assert!(!view.overlay_open());
+    assert_eq!(view.app.tab_snapshots().len(), 1);
+}
+
+#[test]
+fn find_bar_highlights_output_and_paints_overlay() {
+    let Some(mut view) = view() else { return };
+    type_text(&mut view, "echo needle-77\n");
+    view.key_pressed(Keysym::Return, None);
+    assert!(pump(&mut view, |view| {
+        view.app.active_runtime().is_some_and(|runtime| {
+            runtime.screen().visible_text().matches("needle-77").count() >= 2
+        })
+    }));
+    view.open_find();
+    type_text(&mut view, "needle-77");
+    assert!(view.overlay_open());
+    let (matches, current) = view.search_highlights();
+    assert!(!matches.is_empty());
+    assert!(current.is_some());
+    assert!(view.paint().is_some());
+    view.key_pressed(Keysym::Escape, None);
+    assert!(!view.overlay_open());
+    assert!(view.search_highlights().0.is_empty());
+}

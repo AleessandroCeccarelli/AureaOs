@@ -66,6 +66,27 @@ impl Canvas<'_> {
         }
     }
 
+    /// Rectangle with all corners rounded, blended with `alpha` 0..=255.
+    pub fn fill_rounded(
+        &mut self,
+        (x, y, w, h): (u32, u32, u32, u32),
+        radius: u32,
+        color: Color,
+        alpha: u32,
+    ) {
+        let r = radius.min(w / 2).min(h / 2) as f32;
+        for row in 0..h {
+            for column in 0..w {
+                let (fx, fy) = (column as f32 + 0.5, row as f32 + 0.5);
+                let cx = fx.clamp(r, w as f32 - r);
+                let cy = fy.clamp(r, h as f32 - r);
+                let distance = ((fx - cx).powi(2) + (fy - cy).powi(2)).sqrt();
+                let coverage = (r + 0.5 - distance).clamp(0.0, 1.0);
+                self.blend(x + column, y + row, color, (coverage * alpha as f32) as u32);
+            }
+        }
+    }
+
     /// Anti-aliased disc (`thickness` 0.0) or ring.
     pub fn circle(&mut self, (cx, cy): (f32, f32), radius: f32, thickness: f32, color: Color) {
         let (x0, y0) = (

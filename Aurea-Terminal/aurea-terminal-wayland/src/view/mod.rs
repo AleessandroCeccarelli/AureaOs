@@ -13,6 +13,7 @@ mod commands;
 mod drag;
 mod geometry;
 mod keys;
+mod overlay_input;
 mod painter;
 mod pointer;
 mod tabs;
@@ -25,6 +26,7 @@ use crate::RenderViewport;
 use crate::chrome::TabSpec;
 use crate::font_backend::FontBackendError;
 use crate::input::{ClickTracker, WheelAccumulator};
+use crate::overlay::Overlay;
 use drag::SelectionDrag;
 use geometry::geometry_for;
 use painter::Painter;
@@ -76,6 +78,7 @@ pub struct TerminalView {
     wayland_paste_target: Option<TerminalSessionId>,
     wayland_paste_requested: bool,
     wayland_copy_payload: Option<String>,
+    overlay: Overlay,
 }
 
 impl TerminalView {
@@ -109,6 +112,7 @@ impl TerminalView {
             wayland_paste_target: None,
             wayland_paste_requested: false,
             wayland_copy_payload: None,
+            overlay: Overlay::None,
         })
     }
 
@@ -194,15 +198,22 @@ impl TerminalView {
             .app
             .active_session_id()
             .and_then(|id| self.app.selection(id));
-        match self.painter.paint(
+        let (matches, current) = self.search_highlights();
+        self.painter.set_search(matches, current);
+        let result = self.painter.paint(
             &snapshot,
             viewport,
             selection,
             &self.tab_specs(),
             self.width,
             self.height,
-        ) {
-            Ok(bytes) => Some(bytes),
+        );
+        match result {
+            Ok(mut bytes) => {
+                self.painter
+                    .paint_overlay(&mut bytes, (self.width, self.height), &self.overlay);
+                Some(bytes)
+            }
             Err(error) => {
                 self.status = Some(format!("render: {error:?}"));
                 None

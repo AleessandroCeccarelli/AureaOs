@@ -20,9 +20,12 @@ mod icon_source;
 mod menu_layout;
 mod tab_layout;
 
+pub use canvas::Canvas;
 pub use chrome_paint::paint_chrome;
 pub use flatten::flatten;
+pub use icon_paint::draw_icon;
 pub use icon_raster::IconCache;
+pub use icon_source::ChromeIcon;
 pub use menu_layout::{MenuHit, MenuLayout};
 pub use tab_layout::{TabHit, TabLayout, TabSlot, TabSpec};
 

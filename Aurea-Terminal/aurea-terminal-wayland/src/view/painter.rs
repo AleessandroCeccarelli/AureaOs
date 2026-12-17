@@ -5,8 +5,9 @@
 
 //! Snapshot to ARGB pixels, owning the font backend.
 
+use crate::overlay::{Overlay, paint_overlay};
 use aurea_terminal_runtime::TerminalSessionId;
-use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
+use aurea_terminal_screen::{SearchMatch, TerminalRenderSnapshot, TerminalSelection};
 
 use super::geometry::points_to_pixels;
 use crate::chrome::{
@@ -58,6 +59,25 @@ impl Painter {
             .shaper_mut()
             .set_size_px(points_to_pixels(points))?;
         Ok(self.metrics)
+    }
+
+    /// Highlight search matches in the next frames.
+    pub fn set_search(&mut self, matches: Vec<SearchMatch>, current: Option<usize>) {
+        self.pipeline.set_search(matches, current);
+    }
+
+    /// Draw the open overlay over a finished frame.
+    pub fn paint_overlay(&mut self, bytes: &mut [u8], size: (u32, u32), overlay: &Overlay) {
+        if let Some(font) = self.ui_font.as_mut() {
+            paint_overlay(
+                bytes,
+                size,
+                self.pipeline.palette(),
+                overlay,
+                font,
+                &mut self.icons,
+            );
+        }
     }
 
     /// Height in pixels of the menu and tab rows above the terminal grid.

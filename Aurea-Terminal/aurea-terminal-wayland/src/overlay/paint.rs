@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal overlays
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Draws the open overlay with theme tokens, the UI font and Fluent symbols.
+
+use super::{FindState, Overlay, PaletteState};
+use crate::TerminalPalette;
+use crate::chrome::{CHROME_HEIGHT, Canvas, ChromeIcon, IconCache, draw_icon, flatten};
+use crate::font_backend::UiFont;
+
+const CARD_RADIUS: u32 = 12;
+const INPUT_HEIGHT: u32 = 52;
+const ROW_HEIGHT: u32 = 38;
+const MAX_ROWS: usize = 8;
+const SEARCH_ICON_PX: u32 = 18;
+
+struct Ctx<'a> {
+    canvas: Canvas<'a>,
+    font: &'a mut UiFont,
+    icons: &'a mut IconCache,
+    palette: TerminalPalette,
+}
+
+fn rgb(color: crate::Color) -> (u8, u8, u8) {
+    (color.red, color.green, color.blue)
+}
+
+/// Draw `overlay` over a finished frame of `width` x `height` pixels.
+pub fn paint_overlay(
+    bytes: &mut [u8],
+    (width, height): (u32, u32),
+    palette: TerminalPalette,
+    overlay: &Overlay,
+    font: &mut UiFont,
+    icons: &mut IconCache,
+) {
+    let mut ctx = Ctx {
+        canvas: Canvas { bytes, width },
+        font,
+        icons,
+        palette,
+    };
+    match overlay {
+        Overlay::None => {}
+        Overlay::Palette(state) => palette_card(&mut ctx, state, (width, height)),
+        Overlay::Find(state) => find_bar(&mut ctx, state, width),
+    }
+}
+
+fn card(ctx: &mut Ctx<'_>, rect: (u32, u32, u32, u32)) {
+    let (x, y, w, h) = rect;
+    // Soft shadow: a few translucent rounded rectangles growing outward.
+    let shadow = crate::Color::rgb(0, 0, 0);
+    for spread in (1..=8u32).rev() {
+        ctx.canvas.fill_rounded(
+            (
+                x.saturating_sub(spread),
+                y.saturating_sub(spread / 2),
+                w + 2 * spread,
+                h + 2 * spread,
+            ),
+            CARD_RADIUS + spread,
+            shadow,
+            5,
+        );
+    }
+    let border = flatten(ctx.palette.border, ctx.palette.tab_active);
+    ctx.canvas.fill_rounded(rect, CARD_RADIUS, border, 255);
+    ctx.canvas.fill_rounded(
+        (x + 1, y + 1, w - 2, h - 2),
+        CARD_RADIUS - 1,
+        ctx.palette.tab_active,
+        255,
+    );
+}
+
+fn text_baseline(ctx: &Ctx<'_>, top: u32, height: u32) -> i32 {
+    top as i32 + ((height as f32 - ctx.font.line_height()) / 2.0 + ctx.font.ascent()).round() as i32
+}
+
+/// Query text with a caret, or the placeholder when empty.
+fn input_line(
+    ctx: &mut Ctx<'_>,
+    (x, top, height): (u32, u32, u32),
+    query: &str,
+    placeholder: &str,
+) {
+    let baseline = text_baseline(ctx, top, height);
+    let width = ctx.canvas.width;
+    if query.is_empty() {
+        let color = rgb(ctx.palette.text_secondary);
+        ctx.font.draw(
+            ctx.canvas.bytes,
+            width,
+            (x as f32, baseline),
+            placeholder,
+            color,
+        );
+        ctx.canvas
+            .fill(x, top + 14, 2, height - 28, ctx.palette.accent);
+    } else {
+        let color = rgb(ctx.palette.text_primary);
+        ctx.font
+            .draw(ctx.canvas.bytes, width, (x as f32, baseline), query, color);
+        let caret = x + ctx.font.measure(query) as u32 + 1;
+        ctx.canvas
+            .fill(caret, top + 14, 2, height - 28, ctx.palette.accent);
+    }
+}
+
+fn palette_card(ctx: &mut Ctx<'_>, state: &PaletteState, (width, _height): (u32, u32)) {
+    let entries = state.entries();
+    let shown = entries.len().min(MAX_ROWS);
+    let card_w = 560.min(width.saturating_sub(32));
+    let card_h = INPUT_HEIGHT + 1 + shown.max(1) as u32 * ROW_HEIGHT + 12;
+    let (x, y) = ((width - card_w) / 2, CHROME_HEIGHT + 20);
+    card(ctx, (x, y, card_w, card_h));
+
+    draw_icon(
+        &mut ctx.canvas,
+        ctx.icons,
+        ChromeIcon::Search,
+        SEARCH_ICON_PX,
+        (x + 18, y + (INPUT_HEIGHT - SEARCH_ICON_PX) / 2),
+        ctx.palette.text_secondary,
+    );
+    input_line(
+        ctx,
+        (x + 48, y, INPUT_HEIGHT),
+        state.query(),
+        "Type a command",
+    );
+    let divider = flatten(ctx.palette.border, ctx.palette.tab_active);
+    ctx.canvas
+        .fill(x + 1, y + INPUT_HEIGHT, card_w - 2, 1, divider);
+
+    if entries.is_empty() {
+        let baseline = text_baseline(ctx, y + INPUT_HEIGHT + 1, ROW_HEIGHT);
+        let color = rgb(ctx.palette.text_secondary);
+        let width = ctx.canvas.width;
+        ctx.font.draw(
+            ctx.canvas.bytes,
+            width,
+            ((x + 20) as f32, baseline),
+            "No matching command",
+            color,
+        );
+        return;
+    }
+    // Keep the selected row visible in long lists.
+    let first = state.selected().saturating_sub(shown - 1);
+    for (slot, entry) in entries.iter().skip(first).take(shown).enumerate() {
+        let top = y + INPUT_HEIGHT + 1 + 6 + slot as u32 * ROW_HEIGHT;
+        let selected = first + slot == state.selected();
+        if selected {
+            ctx.canvas.fill_rounded(
+                (x + 8, top, card_w - 16, ROW_HEIGHT - 2),
+                8,
+                flatten(ctx.palette.control_hover, ctx.palette.tab_active),
+                255,
+            );
+            ctx.canvas.fill_rounded(
+                (x + 8, top + 8, 3, ROW_HEIGHT - 18),
+                2,
+                ctx.palette.accent,
+                255,
+            );
+        }
+        let baseline = text_baseline(ctx, top, ROW_HEIGHT - 2);
+        let width = ctx.canvas.width;
+        let primary = rgb(ctx.palette.text_primary);
+        ctx.font.draw(
+            ctx.canvas.bytes,
+            width,
+            ((x + 24) as f32, baseline),
+            entry.label,
+            primary,
+        );
+        let secondary = rgb(ctx.palette.text_secondary);
+        let group_x = (x + card_w - 24) as f32 - ctx.font.measure(entry.group);
+        ctx.font.draw(
+            ctx.canvas.bytes,
+            width,
+            (group_x, baseline),
+            entry.group,
+            secondary,
+        );
+    }
+}
+
+fn find_bar(ctx: &mut Ctx<'_>, state: &FindState, width: u32) {
+    let bar_w = 400.min(width.saturating_sub(32));
+    let bar_h = 46;
+    let (x, y) = (width.saturating_sub(bar_w + 24), CHROME_HEIGHT + 14);
+    card(ctx, (x, y, bar_w, bar_h));
+    draw_icon(
+        &mut ctx.canvas,
+        ctx.icons,
+        ChromeIcon::Search,
+        SEARCH_ICON_PX,
+        (x + 14, y + (bar_h - SEARCH_ICON_PX) / 2),
+        ctx.palette.text_secondary,
+    );
+    input_line(ctx, (x + 42, y, bar_h), state.query(), "Find in output");
+    let counter = state.counter();
+    if !counter.is_empty() {
+        let baseline = text_baseline(ctx, y, bar_h);
+        let color = rgb(ctx.palette.text_secondary);
+        let right = (x + bar_w - 16) as f32 - ctx.font.measure(&counter);
+        let width = ctx.canvas.width;
+        ctx.font
+            .draw(ctx.canvas.bytes, width, (right, baseline), &counter, color);
+    }
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/overlay_paint_tests.rs"]
+mod tests;

@@ -28,7 +28,10 @@ impl TerminalView {
                     HostRequest::None
                 }
                 TerminalFrontendCommand::ToggleFullscreen => HostRequest::ToggleFullscreen,
-                TerminalFrontendCommand::Find => HostRequest::None,
+                TerminalFrontendCommand::Find => {
+                    self.open_find();
+                    HostRequest::None
+                }
             },
             TerminalCommandEffect::TabActivated(_)
             | TerminalCommandEffect::ScrollbackCleared(_)
@@ -54,7 +57,8 @@ impl TerminalView {
     pub(super) fn start_paste(&mut self) {
         if !self.request_wayland_paste() {
             self.status = Some(
-                "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
+                "paste: a clipboard transfer is already in progress or no terminal tab is active"
+                    .into(),
             );
             self.dirty = true;
         }

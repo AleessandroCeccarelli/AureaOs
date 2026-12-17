@@ -6,8 +6,9 @@
 //! End-to-end CPU frame pipeline from application snapshots to SHM-ready bytes.
 //! The font backend is injected; this layer owns palette, viewport and sizing.
 
-use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
+use aurea_terminal_screen::{SearchMatch, TerminalRenderSnapshot, TerminalSelection};
 
+use crate::match_overlay::apply_matches;
 use crate::selection_overlay::apply_selection;
 use crate::{
     Color, GlyphRasterizer, RenderError, RenderMetrics, RenderViewport, ShmBufferLayout,
@@ -49,9 +50,15 @@ pub struct TerminalFramePipeline<R> {
     appearance: TerminalAppearance,
     system_is_dark: bool,
     selection: Option<TerminalSelection>,
+    search: (Vec<SearchMatch>, Option<usize>),
 }
 
 impl<R> TerminalFramePipeline<R> {
+    /// Matches highlighted in the next frames, with the focused one.
+    pub fn set_search(&mut self, matches: Vec<SearchMatch>, current: Option<usize>) {
+        self.search = (matches, current);
+    }
+
     /// Palette resolved for the current appearance.
     pub fn palette(&self) -> TerminalPalette {
         self.appearance.palette(self.system_is_dark)
@@ -69,6 +76,20 @@ impl<R> TerminalFramePipeline<R> {
     ) -> TerminalRenderPlan {
         let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
         let mut plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        if !self.search.0.is_empty() {
+            let accent = palette.accent;
+            let soft = Color::rgb(
+                mix(accent.red, palette.terminal_background.red),
+                mix(accent.green, palette.terminal_background.green),
+                mix(accent.blue, palette.terminal_background.blue),
+            );
+            apply_matches(
+                &mut plan,
+                &self.search.0,
+                self.search.1,
+                (soft, accent, Color::rgb(255, 255, 255)),
+            );
+        }
         if let Some(selection) = self.selection {
             apply_selection(
                 &mut plan,
@@ -88,6 +109,7 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
             appearance,
             system_is_dark,
             selection: None,
+            search: (Vec::new(), None),
         }
     }
 
@@ -136,6 +158,7 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
             appearance,
             system_is_dark,
             selection: None,
+            search: (Vec::new(), None),
         }
     }
 
@@ -186,4 +209,9 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
 /// A tiny utility for drawing a renderer-independent solid frame in diagnostics.
 pub fn terminal_canvas_color() -> Color {
     TerminalPalette::dark().terminal_background
+}
+
+/// 35% of `top` over `bottom`.
+fn mix(top: u8, bottom: u8) -> u8 {
+    ((u32::from(top) * 35 + u32::from(bottom) * 65) / 100) as u8
 }
