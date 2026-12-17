@@ -102,7 +102,7 @@ impl SmithayDrmOutput {
         };
         let open_windows_label = format!(
             "{} · {}",
-            visible_count,
+            preview.windows.len(),
             aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
         );
         let panel_key = self.render_dock_preview_panel(
@@ -117,6 +117,7 @@ impl SmithayDrmOutput {
             surface_rgb,
             border_rgb,
             surface_opacity,
+            dock.text_rgb,
             &open_windows_label,
         )?;
         let retained_keys = self.render_dock_preview_cards(
