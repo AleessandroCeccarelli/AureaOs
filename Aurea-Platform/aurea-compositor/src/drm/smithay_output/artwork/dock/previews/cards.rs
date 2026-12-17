@@ -15,6 +15,7 @@ impl SmithayDrmOutput {
         elements: &mut Vec<AureaGlesRenderElement>,
         preview: &aurea_desktop_api::desktop::DockPreviewSnapshot,
         dock: aurea_desktop_api::desktop::DockPresentation,
+        visible_ids: &[u64],
         snapshots: &[(u64, u64, crate::render::shm_buffer::ShmBufferSnapshot)],
         visible_count: usize,
         columns: usize,
@@ -30,9 +31,7 @@ impl SmithayDrmOutput {
         const PADDING: f32 = 12.0;
         const HEADER: f32 = 34.0;
         let mut retained_keys = Vec::new();
-        for (index, (window_id, revision, thumbnail)) in
-            snapshots.iter().take(visible_count).enumerate()
-        {
+        for (index, window_id) in visible_ids.iter().take(visible_count).enumerate() {
             let Some(metadata) = preview
                 .windows
                 .iter()
@@ -40,6 +39,12 @@ impl SmithayDrmOutput {
             else {
                 continue;
             };
+            // Keep card geometry stable for DMA-BUF-only clients. Their
+            // window remains selectable even when no SHM thumbnail exists.
+            let thumbnail = snapshots
+                .iter()
+                .find(|(snapshot_id, _, _)| snapshot_id == window_id)
+                .map(|(_, revision, image)| (*revision, image));
             let column = index % columns;
             let row = index / columns;
             let card_x = panel_x + PADDING + column as f32 * (card_width + GAP);
@@ -47,7 +52,7 @@ impl SmithayDrmOutput {
             let mut identity = std::collections::hash_map::DefaultHasher::new();
             window_id.hash(&mut identity);
             metadata.title.hash(&mut identity);
-            revision.hash(&mut identity);
+            thumbnail.map(|(revision, _)| revision).hash(&mut identity);
             let key = DesktopIconTextureKey {
                 asset_id: "system:dock-preview-window",
                 revision: identity.finish() ^ theme_revision,
@@ -126,29 +131,31 @@ impl SmithayDrmOutput {
             ) {
                 elements.insert(0, element.into());
             }
-            let thumb_key = DesktopIconTextureKey {
-                asset_id: "system:dock-preview-window",
-                revision: identity.finish() ^ revision.rotate_left(17) ^ theme_revision,
-                pixel_size: thumbnail.width().max(thumbnail.height()),
-            };
-            self.desktop_artwork_cache
-                .prepare(renderer, thumb_key, thumbnail.clone())
-                .map_err(|error| format!("Dock preview thumbnail upload failed: {error}"))?;
-            retained_keys.push(thumb_key);
-            if let Some(element) = self.desktop_artwork_cache.render_element(
-                &thumb_key,
-                (
-                    f64::from((card_x + 8.0) * scale as f32),
-                    f64::from((card_y + 34.0) * scale as f32),
-                ),
-                (
-                    (f64::from(card_width - 16.0) * scale).round() as i32,
-                    (100.0 * scale).round() as i32,
-                ),
-                scale,
-                smithay::backend::renderer::element::Kind::Unspecified,
-            ) {
-                elements.insert(0, element.into());
+            if let Some((revision, thumbnail)) = thumbnail {
+                let thumb_key = DesktopIconTextureKey {
+                    asset_id: "system:dock-preview-window",
+                    revision: identity.finish() ^ revision.rotate_left(17) ^ theme_revision,
+                    pixel_size: thumbnail.width().max(thumbnail.height()),
+                };
+                self.desktop_artwork_cache
+                    .prepare(renderer, thumb_key, thumbnail.clone())
+                    .map_err(|error| format!("Dock preview thumbnail upload failed: {error}"))?;
+                retained_keys.push(thumb_key);
+                if let Some(element) = self.desktop_artwork_cache.render_element(
+                    &thumb_key,
+                    (
+                        f64::from((card_x + 8.0) * scale as f32),
+                        f64::from((card_y + 34.0) * scale as f32),
+                    ),
+                    (
+                        (f64::from(card_width - 16.0) * scale).round() as i32,
+                        (100.0 * scale).round() as i32,
+                    ),
+                    scale,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, element.into());
+                }
             }
         }
         Ok(retained_keys)
