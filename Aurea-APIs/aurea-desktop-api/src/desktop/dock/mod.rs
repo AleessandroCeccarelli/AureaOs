@@ -117,6 +117,30 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
+    /// Canonical resting rectangle of the Launcher content panel.
+    ///
+    /// Renderer and pointer routing must use this geometry rather than
+    /// maintaining independent copies of the output-relative placement rules.
+    pub fn launcher_panel_rect(self, output_size: (f32, f32)) -> Option<DockPresentationRect> {
+        let (logical_width, logical_height) = output_size;
+        if !logical_width.is_finite()
+            || !logical_height.is_finite()
+            || logical_width <= 0.0
+            || logical_height <= 0.0
+        {
+            return None;
+        }
+        let width = (logical_width * 0.50).min(1280.0);
+        let height = (logical_height * 0.65).min(720.0);
+        let x = (self.launcher_mark.x + self.launcher_mark.width * 0.68)
+            .min((logical_width - 32.0).max(0.0));
+        let y = (self.launcher_mark.y + 12.0 - height).max(16.0);
+        let width = width.min((logical_width - x - 16.0).max(0.0));
+        let height = height.min((self.launcher_mark.y + 12.0 - y).max(0.0));
+        let rect = DockPresentationRect { x, y, width, height };
+        rect.is_valid().then_some(rect)
+    }
+
     /// Output-local hit geometry for one visible Launcher application tile.
     ///
     /// Coordinates share the 256×192 content-snapshot coordinate space used by
