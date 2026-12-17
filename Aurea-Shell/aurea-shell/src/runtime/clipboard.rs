@@ -72,10 +72,25 @@ impl ShellRuntime {
         application_id: &aurea_desktop_api::application::ApplicationId,
         grant_id: aurea_desktop_api::application::PermissionGrantId,
     ) -> Result<(), aurea_desktop_api::application::PermissionBrokerError> {
-        self.clipboard_permission_administration
+        use aurea_desktop_api::application::ApplicationCapability as Capability;
+
+        let administration = self.clipboard_permission_administration
             .as_ref()
-            .ok_or(aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?
-            .revoke_application_grant(application_id, grant_id)
+            .ok_or(aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?;
+        let record = administration.list_all_grants()?
+            .into_iter()
+            .find(|record| &record.application_id == application_id && record.id == grant_id)
+            .ok_or(aurea_desktop_api::application::PermissionBrokerError::GrantNotFound)?;
+        if !matches!(
+            record.capability,
+            Capability::ClipboardRead
+                | Capability::ClipboardWrite
+                | Capability::ClipboardHistoryRead
+                | Capability::ClipboardHistoryClear
+        ) {
+            return Err(aurea_desktop_api::application::PermissionBrokerError::PermissionDenied);
+        }
+        administration.revoke_application_grant(application_id, grant_id)
     }
 
     /// Attaches the durable preferences archive and restores only user choices.
