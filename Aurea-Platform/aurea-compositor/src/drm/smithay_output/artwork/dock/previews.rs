@@ -44,8 +44,10 @@ impl SmithayDrmOutput {
             .iter()
             .map(|window| window.window_id)
             .collect::<Vec<_>>();
+        let visible_ids = scene.dock_preview_window_ids(&window_ids);
         let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
-        if snapshots.is_empty() {
+        let visible_count = visible_ids.len().min(8);
+        if visible_count == 0 {
             self.desktop_artwork_cache
                 .retain_asset_keys("system:dock-preview-window", &[]);
             self.desktop_artwork_cache
@@ -71,7 +73,6 @@ impl SmithayDrmOutput {
         if card_width < 120.0 {
             return Ok(());
         }
-        let visible_count = snapshots.len().min(8);
         let columns = (((available_width + GAP) / (card_width + GAP)).floor() as usize)
             .max(1)
             .min(visible_count);
@@ -117,6 +118,7 @@ impl SmithayDrmOutput {
             elements,
             preview,
             dock,
+            &visible_ids,
             &snapshots,
             visible_count,
             columns,
