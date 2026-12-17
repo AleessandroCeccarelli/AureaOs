@@ -558,9 +558,55 @@ fn parse_effective_id(value: &str) -> Option<u32> {
 fn write_response(stream: &mut UnixStream, status: u8, payload: &[u8]) -> io::Result<()> {
     let length = u32::try_from(payload.len())
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Clipboard response too large"))?;
-    stream.write_all(&[status])?;
-    stream.write_all(&length.to_be_bytes())?;
-    stream.write_all(payload)
+    // Share one absolute deadline across status, length and payload. A peer
+    // must not keep a connection worker alive by slowly draining each write.
+    let deadline = std::time::Instant::now() + SOCKET_WRITE_TIMEOUT;
+    write_all_before(stream, &[status], deadline)?;
+    write_all_before(stream, &length.to_be_bytes(), deadline)?;
+    write_all_before(stream, payload, deadline)
+}
+
+/// Writes one complete response section before its shared absolute deadline.
+fn write_all_before(
+    stream: &mut UnixStream,
+    buffer: &[u8],
+    deadline: std::time::Instant,
+) -> io::Result<()> {
+    let mut offset = 0;
+    while offset < buffer.len() {
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "Clipboard IPC response deadline elapsed",
+            ));
+        }
+        stream.set_write_timeout(Some(remaining))?;
+        match stream.write(&buffer[offset..]) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::WriteZero,
+                    "Clipboard IPC response write made no progress",
+                ));
+            }
+            Ok(written) => offset += written,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error)
+                if error.kind() == io::ErrorKind::WouldBlock
+                    || error.kind() == io::ErrorKind::TimedOut =>
+            {
+                if std::time::Instant::now() >= deadline {
+                    return Err(io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "Clipboard IPC response deadline elapsed",
+                    ));
+                }
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    stream.set_write_timeout(Some(SOCKET_WRITE_TIMEOUT))?;
+    Ok(())
 }
 
 struct HandlerConnectionGuard {
