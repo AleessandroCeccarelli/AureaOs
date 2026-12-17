@@ -335,7 +335,7 @@ impl SmithayDrmOutput {
             let shadow_key = DesktopIconTextureKey {
                 asset_id: "system:dock-quick-settings-shadow",
                 revision: panel_key.revision ^ 0x5155_4943_4b53_4554,
-                pixel_size: 312,
+                pixel_size: 352,
             };
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(shadow_key)
@@ -356,9 +356,9 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .prepare(renderer, shadow_key, shadow_snapshot.clone())
                 .map_err(|error| format!("Quick Settings shadow upload failed: {error}"))?;
-            let padding = (28.0 * scale).round();
+            let padding = (48.0 * scale).round();
             let shadow_size = (
-                render_size.0.saturating_add((56.0 * scale).round() as i32),
+                render_size.0.saturating_add((96.0 * scale).round() as i32),
                 render_size.1.saturating_add((56.0 * scale).round() as i32),
             );
             if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
