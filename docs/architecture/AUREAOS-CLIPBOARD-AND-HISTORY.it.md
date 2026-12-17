@@ -42,7 +42,7 @@ Il crate `aurea-clipboard` e l'intera directory sorgente sono stati eliminati da
 
 Stato effettivo dei componenti applicativi:
 - i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
-- Human Interfaces espone `TextClipboardBackend` come contratto host-side. Il `TextEditor` usa questo contratto per Copia/Taglia/Inc olla e menu, ma nel repository non risulta ancora un'implementazione di produzione collegata a un'applicazione: l'unica implementazione trovata è un adapter di test;
+- Human Interfaces espone `TextClipboardBackend` come contratto host-side. Il `TextEditor` usa questo contratto per Copia/Taglia/Incolla e menu, ma nel repository non risulta ancora un'implementazione di produzione collegata a un'applicazione: l'unica implementazione trovata è un adapter di test;
 - Aurea Terminal implementa un client Wayland autonomo per il testo, ma non usa `TextEditor` e non costituisce ancora l'adapter di produzione per i controlli Human Interfaces;
 - la presentazione della cronologia è stata rimossa dal Dock, dai pannelli del Compositor, dai controlli Impostazioni e dal canale di interazione.
 
