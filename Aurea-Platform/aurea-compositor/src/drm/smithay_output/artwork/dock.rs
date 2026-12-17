@@ -75,9 +75,6 @@ impl SmithayDrmOutput {
             logical_output,
             scale,
             &running_app_ids,
-            surface_rgb,
-            border_rgb,
-            surface_opacity,
         )?;
         Ok(())
     }
