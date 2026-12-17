@@ -129,6 +129,7 @@ impl SmithayDrmOutput {
             surface_rgb,
             border_rgb,
             surface_opacity,
+            motion.opacity,
             dock.text_rgb,
             &open_windows_label,
         )?;
