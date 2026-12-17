@@ -399,8 +399,6 @@ dependencies = [
 name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
-
- "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-terminal-app",
  "aurea-terminal-core",
@@ -413,6 +411,16 @@ dependencies = [
  "skrifa",
  "smithay-client-toolkit",
  "swash",
+ "aurea-wayland-text-clipboard",
+]
+
+[[package]]
+name = "aurea-wayland-text-clipboard"
+version = "0.1.0"
+dependencies = [
+ "aurea-human-interfaces",
+ "libc",
+ "smithay-client-toolkit",
 ]
 
 [[package]]
