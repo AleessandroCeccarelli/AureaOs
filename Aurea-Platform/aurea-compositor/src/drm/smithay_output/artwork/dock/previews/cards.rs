@@ -23,6 +23,7 @@ impl SmithayDrmOutput {
         panel_x: f32,
         panel_y: f32,
         motion_scale: f32,
+        motion_opacity: f32,
         scale: f64,
         scheme: ColorScheme,
         theme_revision: u64,
@@ -134,7 +135,7 @@ impl SmithayDrmOutput {
                 .prepare(renderer, key, card_snapshot.clone())
                 .map_err(|error| format!("Dock preview card upload failed: {error}"))?;
             retained_keys.push(key);
-            if let Some(element) = self.desktop_artwork_cache.render_element(
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                 &key,
                 (
                     f64::from(card_x * scale as f32),
@@ -145,6 +146,7 @@ impl SmithayDrmOutput {
                     (142.0 * f64::from(motion_scale) * scale).round() as i32,
                 ),
                 scale,
+                motion_opacity.clamp(0.0, 1.0),
                 smithay::backend::renderer::element::Kind::Unspecified,
             ) {
                 elements.insert(0, element.into());
@@ -159,7 +161,7 @@ impl SmithayDrmOutput {
                     .prepare(renderer, thumb_key, thumbnail.clone())
                     .map_err(|error| format!("Dock preview thumbnail upload failed: {error}"))?;
                 retained_keys.push(thumb_key);
-                if let Some(element) = self.desktop_artwork_cache.render_element(
+                if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &thumb_key,
                     (
                         f64::from((card_x + 8.0 * motion_scale) * scale as f32),
@@ -170,6 +172,7 @@ impl SmithayDrmOutput {
                         (100.0 * f64::from(motion_scale) * scale).round() as i32,
                     ),
                     scale,
+                    motion_opacity.clamp(0.0, 1.0),
                     smithay::backend::renderer::element::Kind::Unspecified,
                 ) {
                     elements.insert(0, element.into());
