@@ -42,11 +42,17 @@
   --aurea-button-primary-pressed: #005a9e;
   --aurea-button-primary-text: #ffffff;
 
-  --aurea-dock-bg: rgba(243, 243, 243, 0.78);
-  --aurea-dock-bg-strong: rgba(249, 249, 249, 0.94);
-  --aurea-dock-border: rgba(255, 255, 255, 0.72);
+  --aurea-dock-bg: rgba(243, 243, 243, 0.96);
+  --aurea-dock-bg-strong: #f9f9f9;
+  --aurea-dock-border: rgba(255, 255, 255, 0.88);
   --aurea-dock-text-primary: var(--aurea-text-primary);
   --aurea-dock-text-secondary: var(--aurea-text-secondary);
+  --aurea-dock-backdrop: none;
+  --aurea-dock-highlight: rgba(255, 255, 255, 0.08);
+  --aurea-dock-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  --aurea-dock-backdrop: none;
+  --aurea-dock-highlight: rgba(255, 255, 255, 0.68);
+  --aurea-dock-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 
   --aurea-panel-bg: rgba(249, 249, 249, 0.88);
   --aurea-panel-border: rgba(0, 0, 0, 0.08);
@@ -155,9 +161,9 @@
   --aurea-button-primary-pressed: #36b9f4;
   --aurea-button-primary-text: #00344d;
 
-  --aurea-dock-bg: rgba(32, 32, 32, 0.78);
-  --aurea-dock-bg-strong: rgba(43, 43, 43, 0.94);
-  --aurea-dock-border: rgba(255, 255, 255, 0.10);
+  --aurea-dock-bg: rgba(32, 32, 32, 0.96);
+  --aurea-dock-bg-strong: #2b2b2b;
+  --aurea-dock-border: rgba(255, 255, 255, 0.14);
   --aurea-dock-text-primary: var(--aurea-text-primary);
   --aurea-dock-text-secondary: var(--aurea-text-secondary);
 
@@ -194,6 +200,7 @@
     --aurea-surface-panel: var(--aurea-surface-window);
     --aurea-dock-bg: var(--aurea-surface-window);
     --aurea-dock-bg-strong: var(--aurea-surface-elevated);
+    --aurea-dock-backdrop: none;
     --aurea-panel-bg: var(--aurea-surface-window);
     --aurea-snap-bar-bg: var(--aurea-surface-elevated);
     --aurea-snap-bar-border: var(--aurea-border-strong);
