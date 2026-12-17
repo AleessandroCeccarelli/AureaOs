@@ -30,7 +30,7 @@ Il flusso è:
 
 Smithay possiede lo stato del protocollo data-device. Il `SelectionHandler` di AureaOS lo collega al provider condiviso:
 
-1. Le selezioni native delle applicazioni e il loro ciclo di vita appartengono esclusivamente a Smithay; `new_selection` non le duplica in `ClipboardService`.
+1. Le selezioni native delle applicazioni e il loro ciclo di vita appartengono esclusivamente a Smithay; `new_selection` non le duplica in `ClipboardService`. Quando una selezione nativa sostituisce un'offerta provider precedente, il callback ritira quell'offerta con `ClipboardProvider::clear()` senza toccare la selezione nativa appena installata.
 2. Il normale incolla tra applicazioni viene inoltrato direttamente da Smithay tramite `SelectionSource::send` al client Wayland richiedente.
 3. Le notifiche del provider vengono consumate nell'event loop soltanto per offerte originate dal provider AureaOS in-process.
 4. Queste offerte vengono pubblicate in Smithay con il relativo ID di generazione e servite tramite il percorso di lettura limitato del provider.
