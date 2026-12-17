@@ -93,31 +93,7 @@ impl ShellRuntime {
                     eprintln!("AureaOS: Bluetooth Settings action failed: {error}");
                 }
             }
-            DesktopInteraction::ClipboardHistorySettingsAction(action) => {
-                use aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction as Action;
-                let result = match action {
-                    Action::SetEnabled(enabled) => {
-                        self.set_clipboard_history_enabled(enabled)
-                    }
-                    Action::SetMaximumEntries(maximum_entries) => {
-                        self.set_clipboard_history_maximum_entries(maximum_entries)
-                    }
-                    Action::SetRetentionSeconds(seconds) => {
-                        let retention = match seconds {
-                            86_400 => Some(crate::desktop::ClipboardHistoryRetention::OneDay),
-                            604_800 => Some(crate::desktop::ClipboardHistoryRetention::SevenDays),
-                            2_592_000 => Some(crate::desktop::ClipboardHistoryRetention::ThirtyDays),
-                            _ => None,
-                        };
-                        retention
-                            .ok_or(aurea_desktop_api::clipboard::ClipboardError::InvalidOffer)
-                            .and_then(|retention| self.set_clipboard_history_retention(retention))
-                    }
-                };
-                if let Err(error) = result {
-                    eprintln!("AureaOS: Clipboard Settings action failed: {error:?}");
-                }
-            }
+            DesktopInteraction::ClipboardHistorySettingsAction(_) => {}
             DesktopInteraction::SetLocale { ref language_tag } => {
                 let result = self.apply_locale_tag(language_tag);
                 if let Err(error) = &result {
@@ -144,10 +120,7 @@ impl ShellRuntime {
                 self.desktop.toggle_launcher();
             }
             DesktopInteraction::LaunchTerminal => {
-                // Use the installed first-party executable directly. Never route
-                // application activation through a shell command string. The
-                // Terminal SDK resolves the fixed per-session Clipboard endpoint
-                // beneath XDG_RUNTIME_DIR; the Shell must not inject socket paths.
+                // Use the installed first-party executable directly.
                 match std::process::Command::new("/usr/bin/aurea-terminal").spawn()
                 {
                     Ok(mut child) => {
@@ -172,59 +145,10 @@ impl ShellRuntime {
                     self.desktop.panels.show(DesktopPanel::EmojiPicker);
                 }
             }
-            DesktopInteraction::OpenClipboardHistory => {
-                // One badge click toggles the panel. A second click closes it.
-                if self.desktop.panels.active() == Some(DesktopPanel::ClipboardHistory) {
-                    self.desktop.panels.close();
-                } else {
-                    // Do not open an empty history surface or expose a stale badge.
-                    let has_entries = self
-                        .clipboard_service
-                        .as_ref()
-                        .and_then(|service| {
-                            service
-                                .history(aurea_desktop_api::clipboard::ClipboardHistoryQuery {
-                                    before: None,
-                                    limit: 1,
-                                })
-                                .ok()
-                        })
-                        .is_some_and(|entries| !entries.is_empty());
-                    if has_entries {
-                        self.desktop.launcher.close();
-                        self.desktop.panels.show(DesktopPanel::ClipboardHistory);
-                    } else {
-                        self.desktop.panels.close();
-                    }
-                }
-            }
-            DesktopInteraction::RestoreClipboardHistory { entry_id, mime_type } => {
-                let entry = aurea_desktop_api::clipboard::ClipboardHistoryEntryId::from_service(entry_id);
-                let result = aurea_desktop_api::clipboard::ClipboardMimeType::new(mime_type)
-                    .and_then(|mime| self.restore_clipboard_history(entry, &mime));
-                match result {
-                    Ok(_) => self.desktop.panels.close(),
-                    Err(error) => {
-                        eprintln!("AureaOS: clipboard history item could not be restored: {error:?}");
-                    }
-                }
-            }
-            DesktopInteraction::ConfirmClearClipboardHistory => {
-                self.desktop.panels.confirm_clipboard_history_clear();
-            }
-            DesktopInteraction::ClearClipboardHistory => {
-                if self.desktop.panels.active()
-                    == Some(DesktopPanel::ClipboardHistoryClearConfirmation)
-                {
-                    if let Err(error) = self.clear_clipboard_history() {
-                        eprintln!("AureaOS: clipboard history could not be cleared: {error:?}");
-                    } else {
-                        self.desktop.panels.close();
-                        self.last_clipboard_history_badge_refresh = None;
-                        self.refresh_clipboard_history_dock_badge();
-                    }
-                }
-            }
+            DesktopInteraction::OpenClipboardHistory
+            | DesktopInteraction::RestoreClipboardHistory { .. }
+            | DesktopInteraction::ConfirmClearClipboardHistory
+            | DesktopInteraction::ClearClipboardHistory => {}
             DesktopInteraction::CommitInputText {
                 ref selection,
                 target,
