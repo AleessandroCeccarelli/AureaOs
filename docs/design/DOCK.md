@@ -211,3 +211,10 @@ This removes the renderer's previous Terminal-only artwork special case at the i
 ### Implementation update — 17 December 2026 — Running-state feedback
 
 Running application icons now receive a restrained indicator directly beneath the artwork, outside the icon asset itself. The currently focused application uses a wider Fluent-blue mark; other running applications use a smaller neutral mark. No permanent tile or application-name label is introduced. This is a renderer-side visual state derived from the immutable Dock window snapshot; pointer activation and preview ownership remain separate compositor responsibilities.
+
+
+### Implementation update — 17 December 2026 — Running-app center scrolling
+
+The shared Dock presentation controller now owns one persistent horizontal offset for the running-application center viewport. The compositor routes pointer-axis input to that viewport only while the Dock is visible and the pointer is inside the center well; a vertical wheel is translated to horizontal movement there. The five pinned favorites and the fixed right-side controls remain stationary, and scroll input elsewhere continues through the normal Wayland pointer path. Running icon artwork, preview anchors and click hit targets consume the same offset. The extent is calculated from the actual running-app count and the fixed center reservations (292 px left, 336 px right), and the offset is clamped to the available content.
+
+Focused API tests cover the scroll extent, bounded offset, invalid values and reset. CI and compilation are still pending; physical wheel/touchpad behavior and multi-output validation have not yet been verified on hardware.
