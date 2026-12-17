@@ -74,7 +74,7 @@ impl DockPreviewController {
             (!preview.app_id.trim().is_empty() && !preview.windows.is_empty()).then_some(preview)
         });
         let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.snapshot == preview && (preview.is_some() == (state.to > 0.0)) {
+        if (preview.as_ref() == state.snapshot.as_ref() && state.to > 0.0)\n            || (preview.is_none() && state.to == 0.0) {
             return false;
         }
         let now = std::time::Instant::now();
