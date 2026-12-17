@@ -380,7 +380,7 @@ impl ShellRuntime {
         let exit = resolve_motion(MotionRole::Exit, ColorScheme::Light, false)
             .expect("canonical AureaOS exit motion must resolve");
         let _ = dock_presentation.set_motion_policy(entrance, exit);
-        Self {
+        let mut runtime = Self {
             lifecycle: ShellLifecycle::new(),
             session: DesktopSession::new(),
             desktop,
@@ -427,7 +427,9 @@ impl ShellRuntime {
             permission_consent_presentation: None,
             pending_permission_consents: VecDeque::new(),
             emoji_recents_controller: None,
-        }
+        };
+        runtime.publish_dock_style();
+        runtime
     }
 }
 
