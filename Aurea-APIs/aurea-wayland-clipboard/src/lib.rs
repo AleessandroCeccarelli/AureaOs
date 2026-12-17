@@ -187,11 +187,10 @@ impl WaylandClipboardClient {
         &mut self,
         qh: &QueueHandle<D>,
         connection: &Connection,
-        serial: Option<u32>,
+        serial: &mut Option<u32>,
     ) where
         D: Dispatch<WlDataSource, DataSourceData> + DataSourceHandler + 'static,
     {
-        let mut serial = serial;
         loop {
             match self.command_rx.try_recv() {
                 Ok(Command::Publish { text, cancellation, result }) => {
