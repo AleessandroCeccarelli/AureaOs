@@ -18,7 +18,9 @@ pub use applications::{DesktopApplication, DesktopApplicationsController, Deskto
 pub use favorites::{
     DOCK_FAVORITE_SLOT_COUNT, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
 };
-pub use previews::{\n    DockPreviewController, DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow,\n};
+pub use previews::{
+    DockPreviewController, DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow,
+};
 pub use quick_settings::{
     DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
 };
