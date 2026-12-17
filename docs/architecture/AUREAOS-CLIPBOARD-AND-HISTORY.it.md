@@ -23,6 +23,53 @@ Le impostazioni Shell per attivazione, retention e limite degli elementi sono or
 - **Le applicazioni** pubblicano offerte MIME e leggono i contenuti autorizzati. Non devono creare servizi Clipboard paralleli a livello di sistema.
 - **L'adattatore di storage della cronologia** conserva payload e metadati idonei. È separato dal provider della selezione attiva.
 
+## Regola fondamentale: Clipboard è di AureaOS
+
+**Clipboard appartiene ad AureaOS. Nessuna applicazione, nemmeno un'applicazione nativa sviluppata per AureaOS, ne è proprietaria.** Le applicazioni sono esclusivamente sorgenti e destinazioni dei contenuti. Non esiste un Clipboard del Terminale, un Clipboard del browser o un Clipboard privato per ogni app: esiste una sola autorità Clipboard per la sessione desktop.
+
+La Shell crea una sola istanza di `ClipboardService` per la sessione e condivide la stessa istanza con il proprio runtime e con il Compositor. Il Compositor non crea una seconda copia autorevole dello stato: adatta i protocolli delle applicazioni al servizio centrale. Le API descrivono il contratto con cui le app chiedono di pubblicare o leggere un contenuto; non trasferiscono alle app la proprietà del servizio.
+
+Il modello obbligatorio è:
+
+`APP A — copia testo/immagine → AUREAOS CLIPBOARD → APP B — incolla testo/immagine`
+
+Non è consentito un trasferimento privato APP A → APP B che aggiri Clipboard. Non è consentito conservare un provider alternativo nell'applicazione, scambiarsi direttamente i payload tra processi o usare file temporanei come secondo canale di copia/incolla.
+
+### Flusso di copia
+
+1. L'utente seleziona un testo o un'immagine nell'applicazione A e sceglie Copia (o Taglia).
+2. L'applicazione mantiene la responsabilità della selezione e prepara una o più rappresentazioni dichiarate tramite MIME. Per il testo si usa il formato UTF-8 compatibile, ad esempio `text/plain;charset=utf-8`; per le immagini si dichiara il formato realmente disponibile, ad esempio `image/png`. Non si deve dichiarare un formato che l'app non è in grado di fornire.
+3. L'applicazione pubblica l'offerta al Clipboard centrale attraverso il percorso di piattaforma previsto. Le app Wayland usano `wl_data_device`; le app AureaOS possono usare il contratto `ApplicationClipboard` tramite il contesto applicativo condiviso quando serve l'accesso tipizzato o alle funzioni di sistema.
+4. Clipboard verifica l'identità del client, i permessi di scrittura, i MIME dichiarati, i limiti e il ciclo di vita della sorgente. Registra una nuova offerta corrente con un identificatore di generazione e conserva il riferimento alla sorgente di lettura autorizzata.
+5. La copia diventa la selezione corrente del sistema. La cronologia, se abilitata e se la classificazione lo consente, viene alimentata separatamente e in modo asincrono.
+6. Per Taglia, l'applicazione elimina la selezione originale solo dopo che la pubblicazione della copia è riuscita. Clipboard non modifica mai il documento o il contenuto interno dell'applicazione.
+
+### Flusso di incolla
+
+1. L'utente porta il focus nell'applicazione B e sceglie Incolla.
+2. B chiede al Clipboard centrale la selezione corrente e i formati disponibili; non contatta A e non cerca il contenuto in una cache privata.
+3. B sceglie il formato MIME compatibile con il controllo di destinazione. Per esempio, un campo di testo richiede una rappresentazione testuale UTF-8; un editor di immagini può richiedere `image/png` o un altro formato immagine effettivamente offerto.
+4. Clipboard verifica l'autorizzazione di lettura del destinatario, la validità dell'offerta e del formato richiesto, quindi apre uno stream limitato dalla policy.
+5. Il contenuto viene trasferito a blocchi con limiti, backpressure, timeout e cancellazione. Il trasferimento non deve bloccare il thread grafico.
+6. B decodifica e inserisce il contenuto nel proprio modello/documento. Clipboard non modifica il documento di destinazione.
+
+Se non esiste un formato comune, l'offerta è scaduta, il proprietario si è disconnesso o il permesso è negato/revocato, l'incolla fallisce in modo esplicito e sicuro. La sostituzione o cancellazione dell'offerta invalida la generazione precedente e impedisce di leggere una sorgente non più valida.
+
+### Un solo proprietario, più adattatori di trasporto
+
+- **Applicazioni native Wayland e applicazioni Flatpak Wayland:** usano il protocollo standard `wl_data_device`. Il Compositor associa il client mittente e quello destinatario a identità Clipboard di sessione e instrada entrambi attraverso lo stesso `ClipboardService`. Il normale copia/incolla non richiede un socket AureaOS privato né un portale dedicato.
+- **Applicazioni AureaOS che usano API tipizzate:** possono usare `ApplicationContext::clipboard()` e `ApplicationClipboard`. Il trasporto IPC autenticato è un adattatore verso lo stesso provider centrale, non un secondo servizio. È utile anche per operazioni specifiche AureaOS come l'accesso autorizzato alla cronologia.
+- **Shell e Compositor:** usano interfacce interne fidate per gestire sessione, selezione, permessi, eventi e integrazione Wayland. Nessuno dei due deve duplicare la proprietà del dato corrente.
+- **Applicazioni X11/XWayland:** non sono automaticamente incluse dal solo supporto Wayland; la compatibilità va dichiarata e verificata separatamente.
+
+### Cosa Clipboard possiede e cosa non possiede
+
+Clipboard possiede la selezione corrente di sistema, gli identificatori delle offerte, i metadati MIME, la registrazione dei client, le autorizzazioni, il coordinamento degli stream, i limiti, la cancellazione e la policy della cronologia. Può mantenere un riferimento alla sorgente e leggerla su richiesta: il provider live non deve necessariamente materializzare o duplicare in RAM l'intero payload.
+
+Clipboard **non** possiede la selezione grafica interna dell'app, il documento sorgente, il documento di destinazione, il focus o il rendering. Questi restano responsabilità delle applicazioni e dei controlli Human Interfaces. Non decide autonomamente quando eliminare il testo dopo Taglia e non simula scorciatoie da tastiera.
+
+La cronologia è una funzione separata e facoltativa: non è il Clipboard live, non è necessaria per Copia/Incolla e non deve diventare una dipendenza del trasferimento. È disattivata per impostazione predefinita; contenuti `Sensitive` ed `Ephemeral` non vengono conservati. La disponibilità o il guasto dello storage della cronologia non deve interrompere il normale copia/incolla.
+
 Il flusso dei dati è:
 
 `Applicazione / client Wayland → adattatore Compositor → Clipboard Service → policy cronologia → adattatore storage`
