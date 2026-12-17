@@ -16,7 +16,8 @@ use aurea_human_interfaces::controls::text::{TextClipboardBackend, TextEditor};
 use aurea_wayland_text_clipboard::WaylandTextClipboard;
 
 let clipboard = Arc::new(WaylandTextClipboard::<AppState>::bind(&globals, &qh)?);
-let editor = TextEditor::new(Arc::clone(&clipboard) as Arc<dyn TextClipboardBackend>);
+let backend: Arc<dyn TextClipboardBackend> = clipboard.clone();
+let editor = TextEditor::new(backend);
 ```
 
 The host forwards these protocol lifecycle events to the same adapter:
