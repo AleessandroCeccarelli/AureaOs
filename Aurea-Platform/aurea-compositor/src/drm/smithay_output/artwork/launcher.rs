@@ -59,10 +59,12 @@ impl SmithayDrmOutput {
         let Some(dock) = scene.dock() else {
             return Ok(());
         };
-        // Launcher and Dock share the exact same shell-owned material.
-        let surface_rgb = dock.surface_rgb;
-        let border_rgb = dock.border_rgb;
-        let surface_opacity = dock.surface_opacity;
+        // Launcher, previews and Quick Settings share one token-resolved Acrylic recipe.
+        let (surface, border) =
+            floating_panel_material(scene.context_menu_theme(), scene.reduced_transparency());
+        let surface_rgb = [surface[0], surface[1], surface[2]];
+        let border_rgb = [border[0], border[1], border[2]];
+        let surface_opacity = f32::from(surface[3]) / 255.0;
         let scale = target.effective_scale();
         let logical_width = target.width() as f32 / scale as f32;
         let logical_height = target.height() as f32 / scale as f32;
