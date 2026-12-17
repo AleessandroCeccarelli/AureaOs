@@ -70,16 +70,13 @@ impl SmithayDrmOutput {
         // The Launcher is left-anchored to the Aurea mark on the full-width
         // floating Dock. It is never centered on the display: the panel starts
         // at the mark and extends only to the right, floating above the Dock.
-        let panel_width = (logical_width * 0.50).min(1280.0);
-        let panel_height = (logical_height * 0.65).min(720.0);
-        let panel_x = (dock.launcher_mark.x + dock.launcher_mark.width * 0.68)
-            .min((logical_width - 32.0).max(0.0));
-        let panel_y = (dock.launcher_mark.y + 12.0 - panel_height).max(16.0);
-        let panel_width = panel_width.min((logical_width - panel_x - 16.0).max(0.0));
-        let panel_height = panel_height.min((dock.launcher_mark.y + 12.0 - panel_y).max(0.0));
-        if panel_width < 1.0 || panel_height < 1.0 {
+        let Some(panel_rect) = dock.launcher_panel_rect((logical_width, logical_height)) else {
             return Ok(());
-        }
+        };
+        let panel_x = panel_rect.x;
+        let panel_y = panel_rect.y;
+        let panel_width = panel_rect.width;
+        let panel_height = panel_rect.height;
 
         // The panel scales gently from the Aurea mark; the bottom edge stays
         // visually attached to the Dock throughout the transition.
