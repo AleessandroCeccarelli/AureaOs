@@ -164,6 +164,52 @@ impl DockPresentation {
         })
     }
 
+    /// Pointer target for a favorite icon, larger than its visible artwork.
+    ///
+    /// The enlarged target makes drag-and-drop replacement forgiving without
+    /// changing the visual spacing or the normal single-click launch geometry.
+    /// Its center follows the animated icon rectangle so hit testing remains
+    /// aligned while neighboring favorites make room for a drop.
+    pub fn quick_launch_icon_hit_rect_for_drop(
+        self,
+        index: usize,
+        count: usize,
+        target_slot: Option<usize>,
+        progress: f32,
+    ) -> Option<DockPresentationRect> {
+        const HIT_SIZE: f32 = 40.0;
+        let icon = self.quick_launch_icon_rect_for_drop(
+            index,
+            count,
+            target_slot,
+            progress,
+        )?;
+        let well = self.quick_launch_well_rect();
+        let hit = DockPresentationRect {
+            x: icon.x + (icon.width - HIT_SIZE) / 2.0,
+            y: icon.y + (icon.height - HIT_SIZE) / 2.0,
+            width: HIT_SIZE,
+            height: HIT_SIZE,
+        };
+
+        // Keep the enlarged target inside the favorite well. This prevents a
+        // drag near the Launcher mark or the Dock's running-app zone from
+        // replacing a favorite unintentionally.
+        let left = well.x;
+        let right = well.x + well.width;
+        let top = self.surface.y;
+        let bottom = self.surface.y + self.surface.height;
+        let x = hit.x.max(left);
+        let y = hit.y.max(top);
+        let clipped = DockPresentationRect {
+            x,
+            y,
+            width: (hit.x + hit.width).min(right) - x,
+            height: (hit.y + hit.height).min(bottom) - y,
+        };
+        clipped.is_valid().then_some(clipped)
+    }
+
     /// Favorite icon geometry sampled during a drop-over replacement animation.
     ///
     /// The target slot gently widens while neighboring icons spread apart to
@@ -219,8 +265,13 @@ impl DockPresentation {
         }
 
         (0..count.min(5)).find(|index| {
-            self.quick_launch_icon_rect_for_drop(*index, count, target_slot, progress)
-                .is_some_and(|rect| rect.contains(point))
+            self.quick_launch_icon_hit_rect_for_drop(
+                *index,
+                count,
+                target_slot,
+                progress,
+            )
+            .is_some_and(|rect| rect.contains(point))
         })
     }
 
