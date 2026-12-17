@@ -20,7 +20,7 @@ The data path is:
 
 - Native Wayland and Flatpak Wayland clients use the standard `wl_data_device` protocol.
 - MIME types are validated and negotiated against the source offer.
-- Payloads are streamed in bounded chunks (64 KiB), with a 256 MiB transfer ceiling and a 30-second idle timeout.
+- Payloads served by ClipboardService (including compositor-published provider-owned offers and AureaOS application API reads) are streamed in bounded chunks (64 KiB), with a 256 MiB transfer ceiling and a 30-second idle timeout. Native application-to-application Wayland selections remain on Smithay's direct data-device path and are not relayed through these provider limits.
 - Transfer workers must not block the Wayland event loop.
 - Replacing an offer, revoking access, cancelling a read or disconnecting a source must terminate affected transfers and release source ownership.
 - Clipboard selection and drag-and-drop remain separate protocol concerns.
