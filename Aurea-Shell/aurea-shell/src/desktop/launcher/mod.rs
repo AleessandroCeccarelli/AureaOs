@@ -5,9 +5,11 @@
 
 //! Launcher interaction state, independent from search providers and rendering.
 
+mod application_drag;
 mod query;
 mod selection;
 
+pub use application_drag::LauncherApplicationDrag;
 pub use query::LauncherQuery;
 pub use selection::LauncherSelection;
 
@@ -49,7 +51,7 @@ impl LauncherState {
         self.query.set(query);
         self.selection.clear();
     }
-    
+
     /// Appends printable text and invalidates results for the previous query.
     pub fn insert_query_text(&mut self, text: &str) {
         self.query.insert(text);
@@ -67,7 +69,6 @@ impl LauncherState {
         self.query.delete_previous_word();
         self.selection.clear();
     }
-
 
     /// Publishes stable result identifiers supplied by an external search provider.
     ///
