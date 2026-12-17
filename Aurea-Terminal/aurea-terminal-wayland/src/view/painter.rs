@@ -9,7 +9,8 @@ use crate::overlay::{Overlay, paint_overlay};
 use aurea_terminal_runtime::TerminalSessionId;
 use aurea_terminal_screen::{SearchMatch, TerminalRenderSnapshot, TerminalSelection};
 
-use super::geometry::points_to_pixels;
+use super::geometry::{CONTENT_PAD_X, CONTENT_PAD_Y, content_area, points_to_pixels};
+use super::scrollbar::paint_scrollbar;
 use crate::chrome::{
     CHROME_FONT_PX, CHROME_HEIGHT, IconCache, MenuLayout, TabLayout, TabSpec, paint_chrome,
 };
@@ -114,14 +115,15 @@ impl Painter {
     ) -> Result<Vec<u8>, FramePipelineError> {
         self.pipeline.set_selection(selection);
         let strip_height = self.strip_height().min(height.saturating_sub(1));
+        let (grid_width, grid_height) = content_area(width, height, strip_height);
         let metrics = RenderMetrics {
-            width,
-            height: height - strip_height,
+            width: grid_width.max(1),
+            height: grid_height.max(1),
             cell_width: self.metrics.cell_width,
             cell_height: self.metrics.cell_height,
             baseline: self.metrics.baseline,
         };
-        let (_, _, bytes) = self.pipeline.render_shm_shaped(
+        let (_, _, grid) = self.pipeline.render_shm_shaped(
             snapshot,
             viewport,
             metrics,
@@ -141,7 +143,48 @@ impl Painter {
             self.ui_font.as_mut(),
             &mut self.icons,
         );
-        frame.extend_from_slice(&bytes);
+        let background = palette.terminal_background;
+        let pixel = [background.blue, background.green, background.red, 255];
+        let pad_x = (CONTENT_PAD_X * 4) as usize;
+        let row_bytes = (metrics.width * 4) as usize;
+        let side = |frame: &mut Vec<u8>| {
+            for _ in 0..CONTENT_PAD_X {
+                frame.extend_from_slice(&pixel);
+            }
+        };
+        let blank_rows = |frame: &mut Vec<u8>, rows: u32| {
+            for _ in 0..rows * width {
+                frame.extend_from_slice(&pixel);
+            }
+        };
+        blank_rows(&mut frame, CONTENT_PAD_Y);
+        for row in grid.chunks(row_bytes) {
+            side(&mut frame);
+            frame.extend_from_slice(row);
+            side(&mut frame);
+        }
+        // Whatever the grid does not cover (rounding) is background too.
+        let expected = (width * height * 4) as usize;
+        let filler = expected.saturating_sub(frame.len()) / 4;
+        for _ in 0..filler {
+            frame.extend_from_slice(&pixel);
+        }
+        frame.truncate(expected);
+        let _ = pad_x;
+        paint_scrollbar(
+            &mut frame,
+            width,
+            (
+                strip_height + CONTENT_PAD_Y,
+                height.saturating_sub(CONTENT_PAD_Y),
+            ),
+            (
+                viewport.first_row,
+                viewport.visible_rows,
+                snapshot.total_rows(),
+            ),
+            palette.text_secondary,
+        );
         Ok(frame)
     }
 }

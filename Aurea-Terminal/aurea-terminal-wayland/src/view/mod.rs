@@ -16,6 +16,7 @@ mod keys;
 mod overlay_input;
 mod painter;
 mod pointer;
+mod scrollbar;
 mod tabs;
 
 use aurea_terminal_app::AureaTerminalApplication;
@@ -28,7 +29,7 @@ use crate::font_backend::FontBackendError;
 use crate::input::{ClickTracker, WheelAccumulator};
 use crate::overlay::Overlay;
 use drag::SelectionDrag;
-use geometry::geometry_for;
+use geometry::{content_area, geometry_for};
 use painter::Painter;
 
 pub use geometry::points_to_pixels;
@@ -86,12 +87,9 @@ impl TerminalView {
     pub fn new(width: u32, height: u32) -> Result<Self, ViewError> {
         let initial = aurea_terminal_runtime::TerminalPreferences::default();
         let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
-        let geometry = geometry_for(
-            width,
-            height.saturating_sub(painter.strip_height()),
-            painter.metrics(),
-        )
-        .map_err(ViewError::Geometry)?;
+        let (grid_width, grid_height) = content_area(width, height, painter.strip_height());
+        let geometry = geometry_for(grid_width, grid_height, painter.metrics())
+            .map_err(ViewError::Geometry)?;
         let size: TerminalSize = geometry.terminal_size();
         let mut app = AureaTerminalApplication::new(size);
         app.start().map_err(ViewError::Application)?;
@@ -141,11 +139,9 @@ impl TerminalView {
     }
 
     fn apply_geometry(&mut self) {
-        match geometry_for(
-            self.width,
-            self.height.saturating_sub(self.painter.strip_height()),
-            self.painter.metrics(),
-        ) {
+        let (grid_width, grid_height) =
+            content_area(self.width, self.height, self.painter.strip_height());
+        match geometry_for(grid_width, grid_height, self.painter.metrics()) {
             Ok(geometry) => {
                 let size = geometry.terminal_size();
                 self.columns = size.columns();

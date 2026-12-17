@@ -9,6 +9,7 @@ use aurea_terminal_runtime::{TerminalMouseAction, TerminalMouseButton, TerminalM
 use aurea_terminal_screen::SelectionPoint;
 
 use super::TerminalView;
+use super::geometry::{CONTENT_PAD_X, CONTENT_PAD_Y};
 use crate::input::{GridPoint, cell_at};
 
 /// Linux evdev button codes delivered by wl_pointer.
@@ -29,8 +30,8 @@ impl TerminalView {
     fn visible_cell(&self, x: f64, y: f64) -> GridPoint {
         let metrics = self.painter.metrics();
         cell_at(
-            x,
-            y - f64::from(self.painter.strip_height()),
+            x - f64::from(CONTENT_PAD_X),
+            y - f64::from(self.painter.strip_height() + CONTENT_PAD_Y),
             metrics.cell_width,
             metrics.cell_height,
             self.columns,

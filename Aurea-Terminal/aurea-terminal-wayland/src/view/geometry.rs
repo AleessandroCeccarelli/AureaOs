@@ -21,6 +21,18 @@ pub fn geometry_for(
     TerminalGeometry::from_pixels(pixels, cells)
 }
 
+/// Breathing room between the window edge and the terminal grid.
+pub const CONTENT_PAD_X: u32 = 14;
+pub const CONTENT_PAD_Y: u32 = 8;
+
+/// Pixels left for the terminal grid below `strip` pixels of chrome.
+pub fn content_area(width: u32, height: u32, strip: u32) -> (u32, u32) {
+    (
+        width.saturating_sub(2 * CONTENT_PAD_X),
+        height.saturating_sub(strip + 2 * CONTENT_PAD_Y),
+    )
+}
+
 /// CSS-style points to device pixels at 96 dpi.
 pub fn points_to_pixels(points: f32) -> f32 {
     points * 96.0 / 72.0
