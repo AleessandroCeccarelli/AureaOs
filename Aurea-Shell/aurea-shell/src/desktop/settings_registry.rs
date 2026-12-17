@@ -111,6 +111,7 @@ impl SettingsModuleRegistry {
                     Category::WindowManagement,
                     Availability::InProgress,
                 ),
+                module("dock", Category::WindowManagement, Availability::InProgress),
                 module(
                     "privacy-security",
                     Category::PrivacySecurity,
