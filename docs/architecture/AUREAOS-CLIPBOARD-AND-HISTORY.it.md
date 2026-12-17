@@ -20,7 +20,7 @@ Il flusso è:
 
 - I client Wayland nativi e Flatpak Wayland usano il protocollo standard `wl_data_device`.
 - I MIME vengono validati e negoziati rispetto all'offerta della sorgente.
-- I payload sono trasferiti a blocchi limitati (64 KiB), con limite complessivo di 256 MiB e timeout di inattività di 30 secondi.
+- I payload serviti da ClipboardService (incluse le offerte pubblicate dal Compositor e le letture tramite API AureaOS) sono trasferiti a blocchi limitati (64 KiB), con limite complessivo di 256 MiB e timeout di inattività di 30 secondi. Le selezioni Wayland native tra applicazioni restano sul percorso data-device diretto di Smithay e non passano attraverso questi limiti del provider.
 - I worker di trasferimento non devono bloccare l'event loop Wayland.
 - Sostituzione dell'offerta, revoca dei permessi, cancellazione di una lettura o disconnessione della sorgente devono terminare i trasferimenti interessati e rilasciare la sorgente.
 - Clipboard e drag-and-drop restano responsabilità distinte del protocollo.
