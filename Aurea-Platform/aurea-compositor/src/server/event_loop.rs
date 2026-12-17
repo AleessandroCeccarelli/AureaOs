@@ -478,7 +478,7 @@ impl WaylandServer {
 
                 super::text_insertion::process_requests(&mut self.state);
                 #[cfg(feature = "drm")]
-                self.state.compositor.poll_clipboard_history_updates();
+                self.state.compositor.poll_clipboard_selection_events();
                 self.state.compositor.poll_animated_media();
 
                 #[cfg(feature = "drm")]
