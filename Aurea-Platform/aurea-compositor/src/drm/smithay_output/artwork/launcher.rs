@@ -83,7 +83,9 @@ impl SmithayDrmOutput {
         ) else {
             return Ok(());
         };
-        let scale_factor = 0.94 + 0.06 * progress;
+        let panel_motion = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(progress)
+            .ok_or_else(|| "Launcher panel motion progress is invalid".to_owned())?;
+        let scale_factor = panel_motion.scale;
         let animated_x = animated_panel.x;
         let animated_y = animated_panel.y;
         let animated_width = animated_panel.width;
