@@ -197,19 +197,5 @@ impl<'a> RenderScene<'a> {
         self.context_menu_theme
     }
 
-    /// Attaches the Shell-published, payload-free Clipboard History snapshot.
-    pub fn with_clipboard_history(
-        mut self,
-        snapshot: aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentation,
-    ) -> Self {
-        self.clipboard_history = snapshot;
-        self
-    }
 
-    /// Returns Clipboard History metadata captured for this render frame.
-    pub fn clipboard_history(
-        &self,
-    ) -> &aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentation {
-        &self.clipboard_history
-    }
 }
