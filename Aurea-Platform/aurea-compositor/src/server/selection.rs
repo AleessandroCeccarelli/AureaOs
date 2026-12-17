@@ -454,63 +454,24 @@ impl SelectionHandler for AureaCompositor {
 
     fn receive_selection(
         &mut self,
-        client_id: ClientId,
-        ty: SelectionTarget,
+        _client_id: ClientId,
+        _ty: SelectionTarget,
         mime_type: String,
         fd: OwnedFd,
         source: smithay::wayland::selection::SelectionSource,
     ) {
-        if ty != SelectionTarget::Clipboard {
-            source.send(mime_type, fd);
-            return;
-        }
-        if !source.is_alive() {
-            return;
-        }
-
-        let Some(owner_wayland_id) = source.client_id() else {
-            return;
-        };
-        let Some(owner) = self.clipboard_client_id(owner_wayland_id) else {
-            return;
-        };
-        let Some(reader) = self.clipboard_client_id(client_id) else {
-            return;
-        };
-        let Some(provider) = self.clipboard_provider() else {
-            return;
-        };
-
-        // Resolve ownership and metadata atomically: a stale Wayland source
-        // must never be paired with a newer application's clipboard offer.
-        let Ok(Some(offer)) = provider.owned_offer(owner) else {
-            return;
-        };
-        let Ok(mime_type) = ClipboardMimeType::new(mime_type) else {
-            return;
-        };
-        let Ok(stream) = provider.read_for(reader, offer.id(), &mime_type) else {
-            return;
-        };
-
-        // The target's fd is never written on the Wayland event loop. Use
-        // nonblocking writes so revocation remains responsive when the client
-        // stops reading from its pipe or socket.
-        relay_clipboard_stream(stream, fd, "aurea-clipboard-relay");
+        // Native Wayland-to-Wayland transfers belong to Smithay's standard
+        // data-device path. The clipboard provider observes the source for
+        // history and first-party API access, but must not proxy ordinary
+        // paste operations or become a prerequisite for them.
+        source.send(mime_type, fd);
     }
 
-    fn allow_selection_receive(&mut self, client_id: ClientId, ty: SelectionTarget) -> bool {
-        if ty != SelectionTarget::Clipboard {
-            return true;
-        }
-
-        let Some(provider) = self.clipboard_provider() else {
-            return false;
-        };
-        let Some(clipboard_client) = self.clipboard_client_id(client_id) else {
-            return false;
-        };
-        provider.client_can_read(clipboard_client)
+    fn allow_selection_receive(&mut self, _client_id: ClientId, _ty: SelectionTarget) -> bool {
+        // Standard Wayland clipboard reads are mediated by the compositor's
+        // focused-seat data-device policy. Provider authorization is reserved
+        // for first-party API reads and compositor-owned API selections.
+        true
     }
 }
 
