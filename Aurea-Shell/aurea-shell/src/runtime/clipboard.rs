@@ -7,6 +7,22 @@
 
 use super::*;
 
+
+/// One trusted application permission row for the Clipboard settings surface.
+///
+/// The stable application ID is intentionally used as the display identifier
+/// until the installation catalog exposes a verified localized display name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClipboardApplicationGrant {
+    pub application_id: aurea_desktop_api::application::ApplicationId,
+    pub grant_id: aurea_desktop_api::application::PermissionGrantId,
+    pub capability: aurea_desktop_api::application::ApplicationCapability,
+    pub scope: aurea_desktop_api::application::PermissionScope,
+    pub created_unix_seconds: u64,
+    pub expires_unix_seconds: Option<u64>,
+    pub revoked_unix_seconds: Option<u64>,
+}
+
 impl ShellRuntime {
     /// Attaches the broker's trusted cross-application administration surface.
     /// This handle is retained only by Shell and is never placed in app contexts.
@@ -17,14 +33,37 @@ impl ShellRuntime {
         self.clipboard_permission_administration = Some(administration);
     }
 
-    /// Lists grant records across installed applications for trusted Settings UI.
+    /// Lists Clipboard-specific grants across installed applications for trusted Settings UI.
+    ///
+    /// The stable application ID is shown as the identifier; this layer never
+    /// substitutes a desktop-file name or process basename for verified metadata.
     pub fn clipboard_application_grants(
         &self,
-    ) -> Result<Vec<aurea_desktop_api::application::PermissionGrantRecord>, aurea_desktop_api::application::PermissionBrokerError> {
-        self.clipboard_permission_administration
+    ) -> Result<Vec<ClipboardApplicationGrant>, aurea_desktop_api::application::PermissionBrokerError> {
+        use aurea_desktop_api::application::ApplicationCapability as Capability;
+
+        let records = self.clipboard_permission_administration
             .as_ref()
             .ok_or(aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?
-            .list_all_grants()
+            .list_all_grants()?;
+        Ok(records.into_iter()
+            .filter(|record| matches!(
+                record.capability,
+                Capability::ClipboardRead
+                    | Capability::ClipboardWrite
+                    | Capability::ClipboardHistoryRead
+                    | Capability::ClipboardHistoryClear
+            ))
+            .map(|record| ClipboardApplicationGrant {
+                application_id: record.application_id,
+                grant_id: record.id,
+                capability: record.capability,
+                scope: record.scope,
+                created_unix_seconds: record.created_unix_seconds,
+                expires_unix_seconds: record.expires_unix_seconds,
+                revoked_unix_seconds: record.revoked_unix_seconds,
+            })
+            .collect())
     }
 
     /// Revokes one grant only within the explicitly named installed application.
