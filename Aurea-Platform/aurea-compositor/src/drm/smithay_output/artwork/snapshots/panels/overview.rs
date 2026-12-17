@@ -68,6 +68,7 @@ pub(crate) fn overview_panel_snapshot(
         DesktopPanelKind::Overview
         | DesktopPanelKind::AppExpose
         | DesktopPanelKind::EmojiPicker
+        | DesktopPanelKind::DockQuickSettings
         | DesktopPanelKind::ContextMenu => MaterialRole::FloatingAcrylic,
     };
     let background = material_rgba(theme, material);
@@ -417,6 +418,59 @@ pub(crate) fn overview_panel_snapshot(
                 7.0,
                 foreground,
             )?;
+        }
+        DesktopPanelKind::DockQuickSettings => {
+            let foreground = primary_text;
+            let secondary = secondary_text;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                "Controlli rapidi",
+                24,
+                34,
+                12.0,
+                foreground,
+            )?;
+            // Modular visual slots: each row is independently replaceable.
+            // Values are intentionally omitted until service providers publish
+            // real state; the artwork must never imply fabricated hardware data.
+            for (index, label) in [
+                "Luminosità",
+                "Night Shift",
+                "Volume",
+                "Rete",
+                "Bluetooth",
+                "Modalità aereo",
+                "In riproduzione",
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let top = 43 + index * 15;
+                if top + 12 > HEIGHT - 8 {
+                    break;
+                }
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    20,
+                    top,
+                    236,
+                    top + 12,
+                    4,
+                    elevated_surface,
+                );
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    label,
+                    28,
+                    top + 9,
+                    7.0,
+                    secondary,
+                )?;
+            }
         }
         DesktopPanelKind::EmojiPicker => {
             let foreground = primary_text;
