@@ -90,7 +90,14 @@ pub(crate) fn overview_panel_snapshot(
         let (outer_radius, inner_radius) = if panel == DesktopPanelKind::SnapLayouts {
             (18, 15)
         } else {
-            (14, 11)
+            // The texture is displayed at roughly 368 logical pixels wide.
+            // Convert the canonical 12 px panel radius to texture coordinates.
+            let logical_radius = aurea_human_interfaces::resolve_radius(
+                aurea_human_interfaces::RadiusRole::Panel,
+            )
+            .expect("canonical floating-panel radius token must resolve");
+            let texture_radius = (logical_radius * WIDTH as f32 / 368.0).round() as usize;
+            (texture_radius + 2, texture_radius)
         };
         fill_rounded_panel_rect(
             &mut pixels,
