@@ -440,6 +440,7 @@ impl WaylandServer {
                 let animation_active = self.state.compositor.cursor_animation_active()
                     || self.state.compositor.dock_animation_active()
                     || self.state.compositor.launcher_animation_active()
+                    || self.state.compositor.dock_preview_animation_active()
                     || self.state.compositor.workspace_osd_active()
                     || self.state.compositor.snap_assist_focus_animation_active()
                     || self.state.compositor.window_drag_animation_active()
