@@ -140,6 +140,7 @@ impl DesktopState {
 
         Some(DockPresentation {
             visible,
+            quick_launch_count: self.dock.quick_launch().entries().len(),
             mode,
             surface: DockPresentationRect {
                 x: surface.x,
