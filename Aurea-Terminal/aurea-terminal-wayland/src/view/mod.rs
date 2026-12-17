@@ -296,6 +296,12 @@ impl TerminalView {
     }
 
     pub fn set_focus(&mut self, focused: bool) {
+        if !focused {
+            // A transfer belongs to the focused terminal view. Do not let a
+            // late worker result survive a window focus transition.
+            self.paste = None;
+            self.cancel_wayland_paste_request();
+        }
         if let Err(error) = self.app.send_focus(focused) {
             self.status = Some(format!("{error}"));
         }
