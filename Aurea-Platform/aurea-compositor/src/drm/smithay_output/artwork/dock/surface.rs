@@ -155,6 +155,84 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
+        // Five permanent favorite sockets sit inside a visibly recessed
+        // Fluent-style well. Empty sockets remain empty until real apps are
+        // installed and pinned; no placeholder glyphs are manufactured.
+        let well = dock.quick_launch_well_rect();
+        let well_width = 256_u32;
+        let well_height = (f64::from(well.height) * scale).round().clamp(1.0, 256.0) as u32;
+        let well_key = DesktopIconTextureKey {
+            asset_id: "system:aurea-dock-favorite-well",
+            revision: dock_surface_revision(
+                surface_rgb,
+                border_rgb,
+                surface_opacity,
+                well.width,
+                well.height,
+                well_width,
+                well_height,
+            ),
+            pixel_size: well_width.max(well_height),
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(well_key)
+        {
+            let mut pixels = vec![0_u8; (well_width * well_height * 4) as usize];
+            let radius = well_height as f32 / 2.0;
+            for y in 0..well_height {
+                for x in 0..well_width {
+                    let px = x as f32;
+                    let py = y as f32;
+                    let nearest_x = px.clamp(radius, well_width as f32 - radius);
+                    let dx = px - nearest_x;
+                    let dy = py - radius;
+                    if dx * dx + dy * dy > radius * radius {
+                        continue;
+                    }
+                    let edge = y == 0 || y + 1 == well_height
+                        || (x < well_height / 2 && dx * dx + dy * dy > (radius - 1.5).powi(2))
+                        || (x + well_height / 2 >= well_width
+                            && dx * dx + dy * dy > (radius - 1.5).powi(2));
+                    let inset = if scheme == ColorScheme::Light { 26_u8 } else { 22_u8 };
+                    let shade = if edge { 0_u8 } else { inset };
+                    let offset = ((y * well_width + x) * 4) as usize;
+                    for channel in 0..3 {
+                        pixels[offset + channel] = surface_rgb[channel].saturating_sub(shade);
+                    }
+                    pixels[offset + 3] = if edge { 170 } else { 205 };
+                }
+            }
+            entry.insert(Some(
+                crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+                    well_width, well_height, pixels,
+                )
+                .map_err(|error| format!("Dock favorite well snapshot is invalid: {error}"))?,
+            ));
+        }
+        let well_snapshot = self.desktop_artwork_snapshots
+            .get(&well_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Dock favorite well snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, well_key, well_snapshot.clone())
+            .map_err(|error| format!("Dock favorite well upload failed: {error}"))?;
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+            &well_key,
+            (
+                f64::from(well.x) * scale,
+                (f64::from(well.y) + offset_y) * scale,
+            ),
+            (
+                (f64::from(well.width) * scale).round() as i32,
+                (f64::from(well.height) * scale).round() as i32,
+            ),
+            scale,
+            motion_alpha,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+
         let mark = aurea_launcher_mark_asset(scale);
         if let Some(snapshot) = self
             .desktop_artwork_snapshots
