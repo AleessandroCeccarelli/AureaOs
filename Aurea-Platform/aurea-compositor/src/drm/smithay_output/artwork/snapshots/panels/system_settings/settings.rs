@@ -712,7 +712,8 @@ pub(crate) fn system_settings_snapshot(
             }
         }
     }
-    if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices\n        && section != aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity {
+    if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
+        && section != aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity {
         fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
         fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
         fill_rounded_panel_rect(&mut pixels, 354, 126, 660, 129, 2, border);
