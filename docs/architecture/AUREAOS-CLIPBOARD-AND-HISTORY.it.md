@@ -38,6 +38,28 @@ Smithay possiede lo stato del protocollo data-device. Il `SelectionHandler` di A
 
 Il Compositor non modifica i documenti delle applicazioni e non simula input da tastiera. La selezione resta di proprietà dell'applicazione sorgente; il trasferimento appartiene al percorso Clipboard.
 
+## Adapter Wayland condiviso lato applicazione
+
+L'implementazione riutilizzabile lato client si trova in `Aurea-APIs/aurea-wayland-clipboard`. Non è un secondo provider Clipboard né un servizio di sessione:
+
+- `aurea-desktop-api` definisce il contratto asincrono e indipendente dalla tecnologia `TextClipboardBackend`.
+- Human Interfaces fornisce `TextEditor` e `TextClipboardActions`, che consumano il contratto senza dipendere da SCTK o dai proxy Wayland.
+- Ogni host applicativo Wayland che usa questo adapter deve possedere una sola istanza `WaylandClipboardClient` nel proprio event loop e può passare il relativo handle `WaylandClipboardBackend` ai controlli testuali condivisi.
+- L'host deve collegare il data-device al seat, inoltrare le callback di selezione e sorgente, drenare le richieste e fornire un seriale ottenuto da un evento di input reale.
+- La pubblicazione è confermata dopo l'installazione della sorgente e il flush della richiesta Wayland; il protocollo non fornisce una conferma separata che un destinatario abbia letto i dati.
+- Copy, Cut e Paste dei controlli condivisi sono asincroni e cancellabili. Cut modifica il buffer soltanto dopo la conferma di pubblicazione e se il controllo e la selezione originali sono ancora validi.
+
+**Matrice d'integrazione verificata sul sorgente:**
+
+| Componente | Stato |
+|---|---|
+| `aurea-wayland-clipboard` | Adapter Rust condiviso implementato; limiti di coda, payload e sorgenti conservate documentati. |
+| Host Wayland del Terminale | Primo host integrato: inoltra le callback SCTK e le richieste della vista all'adapter condiviso. |
+| Human Interfaces `TextEditor` | Contratto e dispatch asincrono implementati; non risulta ancora collegato a un'applicazione grafica reale. |
+| Altri host Wayland first-party | Nessun secondo host indipendente individuato nel repository durante questa ricognizione; non va creato un host fittizio né dichiarata un'integrazione inesistente. |
+
+Il modulo Clipboard dell'host Terminale resta un adattatore verso il backend condiviso, non un trasporto o provider speciale. Il suo percorso di selezione del terminale non dimostra da solo che i controlli `TextEditor` di Human Interfaces siano già cablati nelle applicazioni. Quando verrà introdotto un altro host Wayland first-party reale, dovrà riutilizzare lo stesso adapter o un'implementazione standard equivalente, senza socket, provider o registri di selezione paralleli.
+
 ## Stato dell'autorizzazione e lavoro restante
 
 Le selezioni native delle applicazioni non vengono registrate nel provider AureaOS. Un client Wayland viene associato a un ID del provider soltanto quando richiede un'offerta AureaOS originata dal Compositor. Questa capability di sessione non dimostra l'identità dell'applicazione installata e non autorizza né blocca il normale incolla Wayland. Attribuzione attendibile e policy per-app restano prerequisiti per eventuali API Clipboard protette non-Wayland; non devono essere inserite nel percorso standard data-device.
