@@ -90,7 +90,7 @@ impl ShellRuntime {
         ) {
             return Err(aurea_desktop_api::application::PermissionBrokerError::PermissionDenied);
         }
-        administration.revoke_application_grant(application_id, grant_id)
+        administration.revoke_application_grant(application_id, grant_id, record.capability)
     }
 
     /// Attaches the durable preferences archive and restores only user choices.
