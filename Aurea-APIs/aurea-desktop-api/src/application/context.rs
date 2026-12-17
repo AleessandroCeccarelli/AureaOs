@@ -3,35 +3,67 @@
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Session-scoped application context.
+//! Session-injected services exposed to every AureaOS application.
 //!
-//! Platform integrations such as Clipboard remain owned by the application
-//! host and use their native protocols; this context does not inject transport
-//! clients or private service capabilities into applications.
+//! The application launcher constructs this context from trusted session
+//! services. Applications receive capabilities, never service socket paths,
+//! process identities or permission-broker internals.
+
+use std::sync::Arc;
+
+use crate::clipboard::ApplicationClipboard;
 
 /// Services made available to one running application instance.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ApplicationServices;
+#[derive(Clone, Default)]
+pub struct ApplicationServices {
+    clipboard: Option<Arc<dyn ApplicationClipboard>>,
+}
 
 impl ApplicationServices {
-    /// Creates the platform-neutral application service set.
-    pub const fn new() -> Self {
-        Self
+    /// Creates the service set for an application.
+    ///
+    /// The launcher supplies only capabilities permitted by the installed
+    /// application manifest and current session policy.
+    pub fn new(clipboard: Option<Arc<dyn ApplicationClipboard>>) -> Self {
+        Self { clipboard }
+    }
+
+    /// Creates an application service set with the shared system Clipboard.
+    pub fn with_clipboard(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
+        Self::new(Some(clipboard))
+    }
+
+    /// Returns the shared system Clipboard capability when it was supplied
+    /// to this application by the trusted launcher.
+    pub fn clipboard(&self) -> Option<Arc<dyn ApplicationClipboard>> {
+        self.clipboard.as_ref().map(Arc::clone)
     }
 }
 
 /// Stable per-instance application context.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+///
+/// New platform services belong here rather than in application-specific
+/// launch arguments or duplicated client implementations.
+#[derive(Clone, Default)]
 pub struct ApplicationContext {
     services: ApplicationServices,
 }
 
 impl ApplicationContext {
-    pub const fn new(services: ApplicationServices) -> Self {
+    pub fn new(services: ApplicationServices) -> Self {
         Self { services }
     }
 
-    pub const fn services(&self) -> &ApplicationServices {
+    /// Creates a context for an application with the shared Clipboard capability.
+    pub fn with_clipboard(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
+        Self::new(ApplicationServices::with_clipboard(clipboard))
+    }
+
+    pub fn services(&self) -> &ApplicationServices {
         &self.services
+    }
+
+    pub fn clipboard(&self) -> Option<Arc<dyn ApplicationClipboard>> {
+        self.services.clipboard()
     }
 }
