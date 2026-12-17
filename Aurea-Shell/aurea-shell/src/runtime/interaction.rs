@@ -143,6 +143,21 @@ impl ShellRuntime {
                     }
                 }
             }
+            DesktopInteraction::ReplaceDockFavorite {
+                slot,
+                desktop_entry_id,
+            } => {
+                if let Some(application) =
+                    crate::desktop::QuickLaunchApp::installed(desktop_entry_id)
+                {
+                    if self.desktop.dock.quick_launch_mut().replace_slot(slot, application) {
+                        self.publish_dock_style();
+                        if let Err(error) = self.persist_dock_preferences() {
+                            eprintln!("AureaOS: unable to save replaced Dock favorite: {error}");
+                        }
+                    }
+                }
+            }
             DesktopInteraction::ToggleEmojiPicker => {
                 if self.desktop.panels.active() == Some(DesktopPanel::EmojiPicker) {
                     self.desktop.panels.close();
