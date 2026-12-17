@@ -699,7 +699,9 @@ impl AureaCompositor {
                 if quick_launch_hit {
                     if self
                         .desktop_interactions
-                        .send(DesktopInteraction::LaunchTerminal)
+                        .send(DesktopInteraction::LaunchApplication {
+                            desktop_id: "aurea-terminal.desktop".to_owned(),
+                        })
                         .is_err()
                     {
                         tracing::debug!("Shell application-launch receiver is no longer available");
