@@ -101,9 +101,9 @@ impl SmithayDrmOutput {
         )
         .expect("canonical floating-panel radius token must resolve");
         let radius_x = (f64::from(logical_radius) * f64::from(texture_width)
-            / (f64::from(panel_width) * scale)) as f32;
+            / f64::from(panel_width)) as f32;
         let radius_y = (f64::from(logical_radius) * f64::from(texture_height)
-            / (f64::from(panel_height) * scale)) as f32;
+            / f64::from(panel_height)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
             revision: dock_surface_revision(
