@@ -174,7 +174,8 @@ impl SmithayDrmOutput {
             .retain_asset_keys("system:dock-preview-panel", &[panel_key]);
         self.desktop_artwork_snapshots.retain(|key, _| {
             (key.asset_id != "system:dock-preview-window"
-                && key.asset_id != "system:dock-preview-panel")
+                && key.asset_id != "system:dock-preview-panel"
+                && key.asset_id != "system:dock-preview-panel-shadow")
                 || retained_keys.contains(key)
                 || key == &panel_key
                 || key == &shadow_key
