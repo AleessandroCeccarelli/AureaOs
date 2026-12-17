@@ -118,13 +118,15 @@ impl ShellRuntime {
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
-            DesktopInteraction::LaunchApplication { ref desktop_id } => {
-                if desktop_id.is_empty()
-                    || desktop_id.contains('/')
-                    || !desktop_id.ends_with(".desktop")
-                {
-                    eprintln!("AureaOS: rejected invalid desktop application ID");
-                } else {
+            DesktopInteraction::LaunchQuickLaunchEntry { index } => {
+                let desktop_id = self
+                    .desktop
+                    .dock
+                    .quick_launch()
+                    .entries()
+                    .get(index)
+                    .map(|entry| entry.desktop_entry_id());
+                if let Some(desktop_id) = desktop_id {
                     match std::process::Command::new("gtk-launch").arg(desktop_id).spawn() {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
