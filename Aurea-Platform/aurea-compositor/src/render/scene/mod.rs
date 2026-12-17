@@ -78,7 +78,6 @@ pub struct RenderScene<'a> {
     pub(super) emoji_picker_query: String,
     pub(super) emoji_picker_category: String,
     pub(super) emoji_picker_recents: Vec<String>,
-    pub(super) clipboard_history: aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentation,
     pub(super) emoji_picker_selected_index: usize,
     pub(super) emoji_picker_selected_variant_index: usize,
     pub(super) emoji_picker_input_availability: InputMethodAvailability,
