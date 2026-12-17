@@ -29,10 +29,7 @@ impl SmithayDrmOutput {
         }
 
         for theme in [DesktopTheme::Light, DesktopTheme::Dark] {
-            for scale in [1.0, 1.5, 2.0, 3.0] {
-                let Some(descriptor) = application_icon_asset("org.aureaos.Terminal", theme, scale) else {\n                    continue;\n                };
-                self.preload_asset_snapshot(&root, &descriptor);
-            }
+            self.preload_aaib_application_icons(&root, theme);
             let relief = colosseum_launcher_relief_asset(theme);
             self.preload_asset_snapshot(&root, &relief);
             for state in [
@@ -133,6 +130,31 @@ impl SmithayDrmOutput {
                     let descriptor =
                         fluent_symbol_asset(symbol, SymbolVariant::Regular, theme, scale);
                     self.preload_asset_snapshot(&root, &descriptor);
+                }
+            }
+        }
+    }
+
+    fn preload_aaib_application_icons(
+        &mut self,
+        root: &std::path::Path,
+        theme: DesktopTheme,
+    ) {
+        let applications_root = root.join("icons/applications");
+        let Ok(entries) = std::fs::read_dir(applications_root) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if !path.is_dir() {
+                continue;
+            }
+            let Some(desktop_id) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            for scale in [1.0, 1.5, 2.0, 3.0] {
+                if let Some(descriptor) = application_icon_asset(&desktop_id, theme, scale) {
+                    self.preload_asset_snapshot(root, &descriptor);
                 }
             }
         }
