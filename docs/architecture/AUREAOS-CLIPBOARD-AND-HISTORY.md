@@ -39,6 +39,19 @@ Smithay owns the Wayland data-device protocol state. AureaOS's `SelectionHandler
 
 The compositor does not edit application documents or simulate keyboard input. Selection remains owned by the source application; transfer is owned by the Clipboard path.
 
+## Shared application-side Wayland adapter
+
+The reusable client-side implementation lives in `Aurea-APIs/aurea-wayland-clipboard`. It is not another Clipboard authority or session service:
+
+- `aurea-desktop-api` defines the technology-independent `TextClipboardBackend` contract and completion types.
+- Human Interfaces consumes that contract without depending on SCTK, Wayland proxies or the application event loop.
+- Each Wayland application host owns one `WaylandClipboardClient` inside its own event-loop state and may pass the thread-safe `WaylandClipboardBackend` handle to shared text controls.
+- The host binds `DataDeviceManagerState`, attaches the data device to its seat, forwards selection and data-source callbacks, drains queued operations and supplies a genuine input serial.
+- Outgoing source data is served only for the advertised text MIME types, using bounded worker transfers. Incoming selection data is received through the current `SelectionOffer` and applied by the originating text control.
+- The publication completion result means that the host installed the source and flushed the Wayland request. The protocol does not provide a separate compositor acknowledgement that a destination has accepted or read the offer.
+
+This is a reusable platform building block. It is not yet integrated into a general first-party application host; the existing Terminal host remains independent and has not been rewritten or used as a special-case owner.
+
 ## Authorization status and remaining work
 
 The current Wayland bridge may lazily register clients so the provider can observe native selections and track offer ownership. That registration maps a Wayland `ClientId` to an opaque provider ID; **it is not, by itself, proof of installed-application identity**. This mapping and its default grants do not authorize or block ordinary native Wayland paste, which is forwarded directly by Smithay. Trusted installed-application attribution and per-application policy remain required only for AureaOS-specific protected Clipboard APIs; they must not be inserted into the standard data-device path.
