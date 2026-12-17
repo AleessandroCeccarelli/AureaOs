@@ -89,6 +89,14 @@ impl WaylandClipboard {
         self.client.selection_changed(device);
     }
 
+    /// Stops an in-flight paste when the focused terminal control loses focus.
+    pub fn cancel_pending_paste(&mut self) {
+        if let Some(cancel) = self.pending_paste_cancel.take() {
+            cancel.store(true, std::sync::atomic::Ordering::Release);
+        }
+        self.pending_paste = None;
+    }
+
     /// Enqueues a native Wayland publication. Completion is polled on tick.
     pub fn publish_selection(&mut self, text: String) -> Result<(), String> {
         if let Some(cancel) = self.pending_publish_cancel.take() {
