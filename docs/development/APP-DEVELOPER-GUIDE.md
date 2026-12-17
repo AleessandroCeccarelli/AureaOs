@@ -55,33 +55,15 @@ A manifest declaration does not grant access. Runtime authorization must bind th
 
 Sensitive permissions must be granted through AureaOS-owned UI and remain inspectable and revocable in system settings.
 
-Clipboard is owned by AureaOS. Every application, including every first-party native application, is only a source or destination of data; no application may own a private system-wide Clipboard provider or transfer clipboard payloads directly to another application.
+Clipboard is the system-wide Wayland selection managed by Smithay in the AureaOS Compositor. Every application is a source or destination; no application owns a private system-wide Clipboard provider.
 
-The canonical user-visible flow is:
+For ordinary Copy/Paste, native Wayland and Flatpak Wayland applications use the standard `wl_data_device` protocol directly. The source publishes MIME types it can actually provide; the destination requests a compatible representation. The Compositor/Smithay owns the current selection and routes the transfer. Applications do not link an AureaOS Clipboard library, connect to a private Clipboard socket, request a Clipboard portal, or use an AureaOS-specific permission broker for basic Copy/Paste.
 
-`App A — Copy text/image → AureaOS Clipboard Service → App B — Paste text/image`
+The Terminal follows this same rule: it publishes and receives selections through its Wayland data-device client. It has no special Clipboard IPC bootstrap. First-party applications must use their toolkit's standard Wayland clipboard integration; shared Human Interfaces controls may provide consistent Edit commands and shortcuts but must not introduce another transport or selection owner.
 
-For ordinary application-to-application copy/paste, every native Wayland application and every Flatpak Wayland application uses the standard `wl_data_device` protocol. The Compositor maps the source and destination Wayland clients to session-scoped Clipboard identities and routes offers and reads through the one authoritative `ClipboardService`. An ordinary Wayland app does not need to link `aurea-clipboard`, know a private socket path, register with an AureaOS-only catalog or use a clipboard portal. This standard path is the universal interoperability boundary for supported Wayland apps.
+Use real MIME representations (for example `text/plain;charset=utf-8` or `image/png`) and do not advertise formats that cannot be produced. Keep transfers bounded and asynchronous; handle source cancellation, client disconnection and selection replacement without blocking the graphical event loop. Cut deletes the source selection only after publishing succeeds. Paste inserts data into the destination application's focused control; the Compositor never edits application documents or simulates keystrokes.
 
-First-party AureaOS applications must use the shared Human Interfaces text controls and the platform's Clipboard path; they must not implement their own selection service or bypass the Compositor/provider. The typed `ApplicationClipboard` contract and `ApplicationContext::clipboard()` are available for AureaOS-specific operations and application-service integration. The authenticated Unix IPC adapter wraps the same central service; it is not another Clipboard owner and is not required for basic Wayland copy/paste. The current SDK helper `aurea_clipboard::ipc::session_application_context()` builds a context by resolving the fixed Clipboard socket beneath the OS-provided `XDG_RUNTIME_DIR`; application code does not choose or construct the socket path. Terminal is currently wired to this helper; a universal launcher that supplies typed contexts to every future first-party process is still a separate integration task.
-
-Copy publishes one MIME-typed offer to AureaOS Clipboard. Text controls should offer UTF-8 text (for example `text/plain;charset=utf-8`); image controls should offer the actual supported image representation they can stream (for example `image/png`). Do not claim a MIME type that the application cannot produce. Clipboard owns the current offer identity, source/destination authorization, MIME negotiation, stream lifecycle, bounded transfer and cancellation. The source application remains responsible for its own selection and document. For Cut, delete the selected source content only after publishing the Clipboard offer succeeds.
-
-Paste asks the same service for a compatible representation. The destination must not contact the source application directly or read an app-private cache. It must collect the returned stream away from the graphical event loop, enforce the API limits and insert the result into its own focused control. If no compatible MIME representation exists or authorization fails, Paste must fail visibly without bypassing the service. Replacing/clearing an offer or disconnecting its source invalidates stale reads.
-
-Capabilities remain independent and least-privilege:
-- `ClipboardWrite`: publish a selection.
-- `ClipboardRead`: read the current selection.
-- `ClipboardHistoryRead`: list and read retained history.
-- `ClipboardHistoryClear`: clear retained history.
-
-Declaring a capability does not grant it. Current-selection access does not imply history access. The service rechecks authorization for each protected operation and revocation cancels active transfers. The user-facing copy/paste workflow must continue to work when history is disabled or unavailable.
-
-For typed AureaOS integration, use the standard context rather than constructing a transport client:
-```rust
-let context = aurea_clipboard::ipc::session_application_context()?;
-let clipboard = context.clipboard();
-```
+Clipboard History, durable history storage, app-specific clipboard capabilities, private IPC, custom transfer registries and Clipboard-specific consent prompts are not part of the core system Clipboard contract. They are excluded from the current implementation scope and must not be reintroduced as dependencies of ordinary copy/paste. XWayland interoperability must use the standard X11/Wayland compatibility path.
 
 The same `TextEditor::execute_async(MenuCommand)` dispatcher is used by the Edit menu, text context menu and keyboard shortcut adapter. For a focused native text control, pass key presses to `TextEditor::handle_key_shortcut_async(key, modifiers)` using `MenuShortcutModifiers`; only do so while that text control owns keyboard focus and after compositor-reserved global shortcuts have their normal priority. The compositor must not globally intercept text-editing shortcuts. Non-paste commands are applied immediately; Paste returns a cancellable `TextEditorCommandResult::PendingPaste`. The application retains that pending operation and calls `poll_paste(&mut pending)` from its UI loop until it returns `Applied`, `StaleTarget` or `Completed`, or an error. Dropping the pending operation cancels the transfer. The application must also call `editor.on_focus_lost()` as soon as the control loses keyboard focus, and `editor.on_detach()` before its view is detached or reused; do not rely only on a later poll to reject the result. This keeps collection off the UI thread and applies completed text only on the UI thread while the original editor still owns focus and its state has not changed.
 
