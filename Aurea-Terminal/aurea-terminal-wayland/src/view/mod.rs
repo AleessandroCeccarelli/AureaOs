@@ -17,8 +17,7 @@ mod painter;
 mod pointer;
 mod tabs;
 
-use aurea_desktop_api::application::ApplicationContext;
-use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload, TerminalPasteWorker};
+use aurea_terminal_app::AureaTerminalApplication;
 use aurea_terminal_core::{KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::TerminalSessionId;
 
@@ -60,8 +59,6 @@ impl std::fmt::Display for ViewError {
 
 impl std::error::Error for ViewError {}
 
-type PasteReceiver = TerminalPasteWorker;
-
 pub struct TerminalView {
     app: AureaTerminalApplication,
     painter: Painter,
@@ -72,7 +69,6 @@ pub struct TerminalView {
     drag: SelectionDrag,
     clicks: ClickTracker,
     wheel: WheelAccumulator,
-    paste: Option<PasteReceiver>,
     modifiers: KeyModifiers,
     pointer: (f64, f64),
     dirty: bool,
@@ -85,18 +81,6 @@ pub struct TerminalView {
 impl TerminalView {
     /// Start the first shell sized to a `width` x `height` pixel surface.
     pub fn new(width: u32, height: u32) -> Result<Self, ViewError> {
-        Self::new_with_context(width, height, &ApplicationContext::default())
-    }
-
-    /// Start Terminal with the capabilities granted by the trusted application launcher.
-    ///
-    /// The view stores only the application-facing capability; it never creates
-    /// a Clipboard provider, IPC listener or independent clipboard state.
-    pub fn new_with_context(
-        width: u32,
-        height: u32,
-        context: &ApplicationContext,
-    ) -> Result<Self, ViewError> {
         let initial = aurea_terminal_runtime::TerminalPreferences::default();
         let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
         let geometry = geometry_for(
@@ -106,7 +90,7 @@ impl TerminalView {
         )
         .map_err(ViewError::Geometry)?;
         let size: TerminalSize = geometry.terminal_size();
-        let mut app = AureaTerminalApplication::from_application(size, context);
+        let mut app = AureaTerminalApplication::new(size);
         app.start().map_err(ViewError::Application)?;
         Ok(Self {
             app,
@@ -118,7 +102,6 @@ impl TerminalView {
             drag: SelectionDrag::default(),
             clicks: ClickTracker::default(),
             wheel: WheelAccumulator::default(),
-            paste: None,
             modifiers: KeyModifiers::default(),
             pointer: (0.0, 0.0),
             dirty: true,
@@ -194,19 +177,8 @@ impl TerminalView {
         }
         for id in exited {
             let _ = self.app.close_tab(id);
-            if self
-                .paste
-                .as_ref()
-                .is_some_and(|paste| paste.target() == id)
-            {
-                // A paste belongs to the tab that requested it. Closing that
-                // tab cancels the stream rather than keeping a worker alive or
-                // allowing a later tab to inherit the pending operation.
-                self.paste = None;
-            }
             self.dirty = true;
         }
-        self.poll_paste();
         if self.app.tab_snapshots().is_empty() {
             HostRequest::Close
         } else {
@@ -316,8 +288,7 @@ impl TerminalView {
         let Some(target) = self.wayland_paste_target.take() else {
             return;
         };
-        let payload = TerminalPastePayload { target, text };
-        match self.app.deliver_paste(payload) {
+        match self.app.paste_text(target, &text) {
             Ok(true) => self.status = None,
             Ok(false) => self.status = Some("paste: target terminal tab no longer exists".into()),
             Err(error) => self.status = Some(format!("paste: {error:?}")),
@@ -332,9 +303,6 @@ impl TerminalView {
 
     pub fn set_focus(&mut self, focused: bool) {
         if !focused {
-            // A transfer belongs to the focused terminal view. Do not let a
-            // late worker result survive a window focus transition.
-            self.paste = None;
             self.cancel_wayland_paste_request();
         }
         if let Err(error) = self.app.send_focus(focused) {
