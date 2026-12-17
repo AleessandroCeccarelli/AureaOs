@@ -38,8 +38,8 @@ pub enum DesktopInteraction {
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
     ToggleLauncher,
-    /// Requests launching an application identified by its desktop entry.
-    LaunchApplication { desktop_id: String },
+    /// Requests launching a user-pinned Quick Launch entry by its stable index.
+    LaunchQuickLaunchEntry { index: usize },
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
     /// Inserts text selected from a native Shell input panel into the focused text input.
