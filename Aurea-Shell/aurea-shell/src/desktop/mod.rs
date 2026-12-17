@@ -6,7 +6,6 @@
 //! Platform-independent desktop state shared by native shell surfaces.
 
 mod bluetooth;
-mod clipboard_settings;
 mod dock;
 mod launcher;
 mod night_light;
@@ -17,7 +16,6 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use clipboard_settings::{ClipboardHistoryRetention, ClipboardHistorySettings};
 pub use bluetooth::{
     BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState,
     BluetoothPairingPromptKind, BluetoothPairingPromptState,
@@ -160,7 +158,6 @@ impl DesktopState {
             border_rgb: appearance.border_rgb,
             text_rgb: appearance.text_rgb,
             corner_radius: appearance.corner_radius,
-            clipboard_history_count: self.dock.clipboard_history().available_entries(),
         })
     }
 
