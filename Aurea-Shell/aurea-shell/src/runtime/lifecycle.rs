@@ -49,7 +49,6 @@ impl ShellRuntime {
         self.permission_consent_presentation = Some(interactions.permission_consent_controller());
         self.locale_preference = interactions.locale_preference_controller();
         self.active_locale = interactions.active_locale_controller();
-        self.clipboard_history_controller = Some(interactions.clipboard_history_controller());
         self.active_locale
             .set(self.desktop.settings.locale().language_tag());
         let secret_input = interactions.secret_input_controller();
@@ -121,7 +120,6 @@ impl ShellRuntime {
             );
             self.sync_dock_windows();
             self.publish_dock_system_status();
-            self.refresh_clipboard_history_dock_badge();
             self.poll_text_insertion_results();
         }
 
