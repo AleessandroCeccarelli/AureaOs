@@ -143,6 +143,6 @@ impl SmithayDrmOutput {
                 }
             }
         }
-Ok(running_app_ids)
+        Ok(running_app_ids)
     }
 }

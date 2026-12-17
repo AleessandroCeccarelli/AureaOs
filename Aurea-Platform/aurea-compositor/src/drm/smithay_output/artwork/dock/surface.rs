@@ -22,7 +22,7 @@ impl SmithayDrmOutput {
         surface_opacity: f32,
         scheme: ColorScheme,
     ) -> Result<(), String> {
-let shadow_style = resolve_shadow(ElevationRole::Soft, scheme)
+        let shadow_style = resolve_shadow(ElevationRole::Soft, scheme)
     .expect("canonical Dock shadow token must resolve");
         let render_width = (f64::from(dock.surface.width) * scale)
             .round()
@@ -183,6 +183,6 @@ let shadow_style = resolve_shadow(ElevationRole::Soft, scheme)
                 elements.insert(0, element.into());
             }
         }
-Ok(())
+        Ok(())
     }
 }

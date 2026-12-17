@@ -111,6 +111,6 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
         }
-Ok(())
+        Ok(())
     }
 }
