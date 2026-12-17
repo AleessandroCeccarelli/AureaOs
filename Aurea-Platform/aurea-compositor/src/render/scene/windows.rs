@@ -29,6 +29,23 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Returns visible Dock window identities in the exact order used by preview rendering.
+    ///
+    /// This performs geometry/identity filtering only; pointer hit-testing must
+    /// never copy client buffers or build thumbnails.
+    pub fn dock_preview_window_ids(&self, requested: &[u64]) -> Vec<u64> {
+        self.toplevels
+            .iter()
+            .filter(|toplevel| requested.contains(&toplevel.dock_window_id))
+            .map(|toplevel| toplevel.dock_window_id)
+            .collect()
+    }
+
+    /// Returns the window isolated by the current render-only Dock Peek.
+    pub fn dock_peek_window_id(&self) -> Option<u64> {
+        self.dock_peek_window_id
+    }
+
     /// Captures the compositor-owned Dock window snapshot for this frame.
     pub fn with_dock_windows(
         mut self,
