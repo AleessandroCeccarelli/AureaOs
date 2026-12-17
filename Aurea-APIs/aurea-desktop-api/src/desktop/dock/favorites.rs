@@ -94,6 +94,7 @@ pub struct DockFavoriteDrag {
     desktop_entry_id: String,
     origin: (f64, f64),
     target_slot: Option<usize>,
+    target_changed_at: Option<std::time::Instant>,
     started: bool,
 }
 
@@ -111,6 +112,7 @@ impl DockFavoriteDrag {
             desktop_entry_id,
             origin,
             target_slot: None,
+            target_changed_at: None,
             started: false,
         })
     }
@@ -132,11 +134,15 @@ impl DockFavoriteDrag {
         if dx * dx + dy * dy >= DRAG_THRESHOLD * DRAG_THRESHOLD {
             self.started = true;
         }
-        self.target_slot = if self.started {
+        let next_target = if self.started {
             target_slot.filter(|slot| *slot < DOCK_FAVORITE_SLOT_COUNT)
         } else {
             None
         };
+        if self.target_slot != next_target {
+            self.target_slot = next_target;
+            self.target_changed_at = next_target.map(|_| std::time::Instant::now());
+        }
         self.started
     }
 
@@ -146,8 +152,20 @@ impl DockFavoriteDrag {
     }
 
     /// Smooth target emphasis from 0.0 to 1.0 for the shared Dock geometry.
+    ///
+    /// The 150 ms ease-out is intentionally short: it makes room for the
+    /// incoming icon without making Dock replacement feel sluggish.
     pub fn target_progress(&self) -> f32 {
-        if self.target_slot().is_some() { 1.0 } else { 0.0 }
+        const DURATION: f32 = 0.150;
+        let Some(started_at) = self.target_changed_at else {
+            return 0.0;
+        };
+        if self.target_slot().is_none() {
+            return 0.0;
+        }
+        let elapsed = started_at.elapsed().as_secs_f32();
+        let linear = (elapsed / DURATION).clamp(0.0, 1.0);
+        1.0 - (1.0 - linear) * (1.0 - linear)
     }
 
     /// Returns the application identity only for a valid release over a slot.
