@@ -16,11 +16,15 @@ use std::sync::mpsc::{self, Receiver};
 /// Trusted in-process provider contract shared by Shell and compositor.
 ///
 /// This is a trusted in-process capability, not an application-facing IPC
-/// endpoint. The compositor maps authenticated Wayland client identities to
-/// provider-issued IDs, and this provider enforces independent read/write
-/// grants. A future Shell permission surface may change those grants; it must
-/// never expose this capability directly to untrusted processes. An offer ID
-/// is a freshness token, not an authorization credential.
+/// endpoint. The compositor maps Wayland protocol clients to provider-issued
+/// IDs. That mapping alone is not application authentication: the compositor
+/// must bind a kernel-authenticated peer to a trusted session/application
+/// principal and apply the corresponding grants before treating a client as
+/// authorized. The current provider's default registration grants are a
+/// compatibility behavior, not proof of caller identity. A future Shell
+/// permission surface may change those grants; it must never expose this
+/// capability directly to untrusted processes. An offer ID is a freshness
+/// token, not an authorization credential.
 pub trait ClipboardProvider: Send + Sync {
     /// Subscribes to coalesced selection changes. The default implementation
     /// returns a closed receiver for providers that do not publish events.
