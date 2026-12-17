@@ -412,6 +412,7 @@ impl ShellRuntime {
             dock_presentation,
             application_menus: None,
             dock_system_status: None,
+            dock_favorites: None,
             network_monitor: None,
             bluetooth_monitor: None,
             bluetooth_inventory_monitor: None,
