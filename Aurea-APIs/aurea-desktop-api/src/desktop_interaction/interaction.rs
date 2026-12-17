@@ -40,6 +40,11 @@ pub enum DesktopInteraction {
     ToggleLauncher,
     /// Requests launching a user-pinned Quick Launch entry by its stable index.
     LaunchQuickLaunchEntry { index: usize },
+    /// Replaces one existing Dock favorite after dropping an installed app onto it.
+    ReplaceDockFavorite {
+        slot: usize,
+        desktop_entry_id: String,
+    },
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
     /// Inserts text selected from a native Shell input panel into the focused text input.
