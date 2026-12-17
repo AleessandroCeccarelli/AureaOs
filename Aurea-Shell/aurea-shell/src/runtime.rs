@@ -23,6 +23,7 @@ use std::{
 };
 
 use crate::input_method::InputMethodClient;
+use crate::dock_preferences_store::{DockPreferences, DockPreferencesStore};
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::text_services::{
@@ -364,7 +365,12 @@ impl ShellRuntime {
         dock_presentation: DockPresentationController,
         tiling_settings: TilingSettingsController,
     ) -> Self {
-        let desktop = DesktopState::default();
+        let mut desktop = DesktopState::default();
+        if let Ok(preferences) = DockPreferencesStore::new().and_then(|store| store.load()) {
+            desktop.dock.set_mode(preferences.mode);
+            desktop.dock.set_display_scope(preferences.display_scope);
+            desktop.dock.set_window_previews_enabled(preferences.window_previews_enabled);
+        }
         let _ = dock_presentation.set_style(DockPresentationStyle {
             quick_launch_count: desktop.dock.quick_launch().entries().len(),
             ..DockPresentationStyle::default()
