@@ -115,14 +115,19 @@ impl DockPresentation {
     ///
     /// A compact continuous inset tray sized for five overlaid favorite icons.
     pub fn quick_launch_well_rect(self) -> DockPresentationRect {
-        const LEFT_INSET: f32 = 108.0;
-        const WIDTH: f32 = 178.0;
-        const HEIGHT: f32 = 36.0;
+        const REFERENCE_OUTPUT_WIDTH: f32 = 1920.0;
+        const REFERENCE_LEFT_INSET: f32 = 108.0;
+        const REFERENCE_WIDTH: f32 = 178.0;
+        const REFERENCE_HEIGHT: f32 = 36.0;
+        let scale = (self.surface.width / REFERENCE_OUTPUT_WIDTH).clamp(0.65, 2.0);
+        let width = (REFERENCE_WIDTH * scale).min((self.surface.width - 24.0).max(0.0));
+        let height = (REFERENCE_HEIGHT * scale).min(self.surface.height);
+        let x = (REFERENCE_LEFT_INSET * scale).min((self.surface.width - width).max(0.0));
         DockPresentationRect {
-            x: LEFT_INSET,
-            y: self.surface.y + (self.surface.height - HEIGHT) / 2.0,
-            width: WIDTH,
-            height: HEIGHT,
+            x,
+            y: self.surface.y + (self.surface.height - height) / 2.0,
+            width,
+            height,
         }
     }
 
@@ -131,20 +136,25 @@ impl DockPresentation {
     /// Five icon hit targets are laid out over the continuous favorite tray.
     /// Application identity and launch behavior remain outside this API.
     pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
+        const REFERENCE_OUTPUT_WIDTH: f32 = 1920.0;
         const FIRST_INSET: f32 = 10.0;
-        const ICON_SIZE: f32 = 24.0;
-        const ICON_GAP: f32 = 8.0;
+        const REFERENCE_ICON_SIZE: f32 = 24.0;
+        const REFERENCE_ICON_GAP: f32 = 8.0;
         const SLOT_CAPACITY: usize = 5;
         if count == 0 || index >= count || index >= SLOT_CAPACITY {
             return None;
         }
+        let scale = (self.surface.width / REFERENCE_OUTPUT_WIDTH).clamp(0.65, 2.0);
+        let inset = FIRST_INSET * scale;
+        let icon_size = REFERENCE_ICON_SIZE * scale;
+        let icon_gap = REFERENCE_ICON_GAP * scale;
         let well = self.quick_launch_well_rect();
-        let x = well.x + FIRST_INSET + index as f32 * (ICON_SIZE + ICON_GAP);
-        (x + ICON_SIZE <= well.x + well.width - FIRST_INSET).then_some(DockPresentationRect {
+        let x = well.x + inset + index as f32 * (icon_size + icon_gap);
+        (x + icon_size <= well.x + well.width - inset).then_some(DockPresentationRect {
             x,
-            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
-            width: ICON_SIZE,
-            height: ICON_SIZE,
+            y: self.surface.y + (self.surface.height - icon_size) / 2.0,
+            width: icon_size,
+            height: icon_size,
         })
     }
 
