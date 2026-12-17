@@ -16,6 +16,7 @@ mod provider;
 mod transfer;
 mod types;
 mod text;
+mod text_backend;
 
 pub use errors::ClipboardError;
 pub use limits::{
@@ -31,3 +32,5 @@ pub use text::{
     ApplicationClipboardTextExt, ClipboardTextSource, CLIPBOARD_TEXT_MIME_TYPES,
     collect_text_paste, collect_text_paste_cancellable, collect_text_paste_with_timeout, collect_text_paste_with_limits,
 };
+
+pub use text_backend::{TextClipboardBackend, TextClipboardError, TextPasteReceiver, TextPublishReceiver};
