@@ -12,6 +12,7 @@ fn resolves_every_canonical_elevation_shadow_in_both_color_schemes() {
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
         for role in [
             ElevationRole::Soft,
+            ElevationRole::Dock,
             ElevationRole::Strong,
             ElevationRole::SnapBar,
             ElevationRole::Notification,
@@ -44,10 +45,10 @@ fn parses_rgba_shadow_without_losing_the_function_name() {
 }
 
 #[test]
-fn resolves_the_soft_shadow_used_by_the_dock() {
+fn resolves_the_dedicated_dock_shadow() {
     for scheme in [ColorScheme::Light, ColorScheme::Dark] {
         assert!(
-            resolve_shadow(ElevationRole::Soft, scheme).is_some(),
+            resolve_shadow(ElevationRole::Dock, scheme).is_some(),
             "Dock elevation must resolve for {scheme:?}"
         );
     }
