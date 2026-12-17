@@ -143,6 +143,47 @@ impl ShellRuntime {
         self.publish_dock_style()
     }
 
+    /// Selects the outputs that receive an independent Dock surface.
+    pub fn set_dock_display_scope(
+        &mut self,
+        scope: crate::desktop::DockDisplayScope,
+    ) -> bool {
+        if self.desktop.dock.display_scope() == scope {
+            return false;
+        }
+        self.desktop.dock.set_display_scope(scope);
+        true
+    }
+
+    /// Enables or disables grouped window previews in the Dock.
+    pub fn set_dock_window_previews_enabled(&mut self, enabled: bool) -> bool {
+        if self.desktop.dock.window_previews_enabled() == enabled {
+            return false;
+        }
+        self.desktop.dock.set_window_previews_enabled(enabled);
+        if !enabled {
+            if let Some(controller) = self.dock_previews.as_ref() {
+                let _ = controller.publish(None);
+            }
+        }
+        true
+    }
+
+    /// Returns the effective Dock visibility mode.
+    pub fn dock_mode(&self) -> DockMode {
+        self.desktop.dock.mode()
+    }
+
+    /// Returns the effective Dock display scope.
+    pub fn dock_display_scope(&self) -> crate::desktop::DockDisplayScope {
+        self.desktop.dock.display_scope()
+    }
+
+    /// Returns whether grouped Dock window previews are enabled.
+    pub fn dock_window_previews_enabled(&self) -> bool {
+        self.desktop.dock.window_previews_enabled()
+    }
+
     /// Changes the Dock visibility mode and republishes its presentation policy.
     pub fn set_dock_mode(&mut self, mode: DockMode) -> bool {
         self.desktop.dock.set_mode(mode);
