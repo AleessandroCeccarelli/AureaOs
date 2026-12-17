@@ -192,3 +192,10 @@ The Quick Settings layout contract now supports a clamped vertical scroll offset
 The Volume, Network and Bluetooth glyphs now share one canonical hit rectangle. A primary click anywhere in that container sends a dedicated ToggleDockQuickSettings interaction; the digital clock remains a separate Date & Time destination. The interaction channel tracks the new transient panel identity, and Shell runtime state publishes it to the compositor scene. The GLES panel snapshot has an initial Aurea semantic-material scaffold with independently identifiable rows for brightness, Night Shift, volume, network, Bluetooth, airplane mode and media playback. It intentionally displays no fabricated values while service-backed presentation data is not connected.
 
 This closes the shared-container input and panel-state path plus a first visual scaffold. The panel rows are not yet service controls: brightness, Night Shift, audio, network, Bluetooth, airplane mode and media actions still need provider-backed state, individual hit targets and action dispatch. The first raster scaffold also still uses the shared panel snapshot dimensions; content-sized rendering, scroll gesture routing and clipped module hit-testing remain follow-up integration.
+
+
+### Implementation update — shared Quick Settings floating-panel motion
+
+Quick Settings now uses the same Shell-owned Dock presentation motion policy as the Launcher. The compositor samples the shared entrance/exit timing and easing, preserves the current progress when a transition is reversed, and retains the panel artwork after dismissal until the closing transition reaches zero. Its renderer applies the shared bottom-anchored scale, vertical offset and opacity transform. The render scheduler keeps requesting frames while this transition is active. The panel remains a compact Dock popover and does not dim the desktop.
+
+Focused API tests cover entrance, dismissal, mid-transition reversal and repeated open/close stress. These changes establish transition parity; they do not claim that the Quick Settings rows are already wired to hardware services or that physical-device rendering has been verified.
