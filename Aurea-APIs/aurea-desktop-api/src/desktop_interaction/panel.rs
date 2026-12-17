@@ -17,4 +17,5 @@ pub enum DesktopPanelKind {
     /// Trusted system surface for an application's capability request.
     ApplicationPermissionConsent,
     EmojiPicker,
+    DockQuickSettings,
 }
