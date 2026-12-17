@@ -67,7 +67,6 @@ pub(crate) fn system_settings_snapshot(
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
-    clipboard_history: &aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentation,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 960;
@@ -140,84 +139,6 @@ pub(crate) fn system_settings_snapshot(
     }
 
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
-
-    if section == aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity {
-        let italian = locale.language_tag().starts_with("it");
-        let title = if italian { "Appunti" } else { "Clipboard" };
-        let status = if clipboard_history.history_enabled {
-            if italian { "Attiva" } else { "On" }
-        } else if italian {
-            "Disattivata"
-        } else {
-            "Off"
-        };
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 326, 112, 13.0, primary)?;
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "Cronologia degli appunti" } else { "Clipboard history" },
-            326, 150, 11.0, primary,
-        )?;
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "Conserva gli elementi copiati in questa sessione" } else { "Keep copied items available in this session" },
-            326, 174, 8.0, secondary,
-        )?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, status, 790, 150, 9.0, secondary)?;
-        draw_bluetooth_toggle(
-            &mut pixels, 864, 132, clipboard_history.history_enabled, accent, border, elevated,
-        );
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "La cronologia non viene salvata dopo la disconnessione." } else { "History is not saved after you sign out." },
-            326, 202, 8.0, secondary,
-        )?;
-
-        fill_rounded_panel_rect(&mut pixels, 324, 226, 916, 354, 10, border);
-        fill_rounded_panel_rect(&mut pixels, 326, 228, 914, 352, 9, elevated);
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "Numero massimo di elementi" } else { "Maximum number of items" },
-            344, 258, 10.0, primary,
-        )?;
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            &format!("{}", clipboard_history.maximum_entries),
-            690, 258, 11.0, primary,
-        )?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "−", 800, 258, 14.0, accent_rgb)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "+", 872, 258, 14.0, accent_rgb)?;
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "Da 1 a 500 elementi" } else { "From 1 to 500 items" },
-            344, 282, 8.0, secondary,
-        )?;
-
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "Conservazione" } else { "Keep history for" },
-            344, 320, 10.0, primary,
-        )?;
-        let retention = match clipboard_history.retention_seconds {
-            86_400 => "1 day",
-            2_592_000 => "30 days",
-            _ => "7 days",
-        };
-        let retention = if italian {
-            match clipboard_history.retention_seconds {
-                86_400 => "1 giorno",
-                2_592_000 => "30 giorni",
-                _ => "7 giorni",
-            }
-        } else { retention };
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, retention, 690, 320, 9.0, primary)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "‹", 800, 320, 14.0, accent_rgb)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "›", 872, 320, 14.0, accent_rgb)?;
-        draw_ui_text(
-            &mut pixels, WIDTH, HEIGHT,
-            if italian { "La cronologia viene eliminata quando la disattivi." } else { "History is cleared when you turn it off." },
-            344, 338, 7.0, secondary,
-        )?;
-    }
 
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
         use aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind as Pairing;
