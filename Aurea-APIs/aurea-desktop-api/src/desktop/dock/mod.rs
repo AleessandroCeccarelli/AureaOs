@@ -10,6 +10,7 @@ use crate::appearance::MotionStyle;
 mod applications;
 mod favorites;
 mod previews;
+mod quick_settings;
 mod system_status;
 mod windows;
 
@@ -18,6 +19,9 @@ pub use favorites::{
     DOCK_FAVORITE_SLOT_COUNT, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
 };
 pub use previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
+pub use quick_settings::{
+    DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
+};
 pub use system_status::{
     DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
     DockNetworkState, DockServiceKind, DockServiceSnapshot, DockSystemStatusController,
