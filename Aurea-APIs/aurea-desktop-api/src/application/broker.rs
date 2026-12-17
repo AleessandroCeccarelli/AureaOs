@@ -234,7 +234,15 @@ impl PermissionBrokerAdministration for PermissionBrokerService {
         &self,
         application_id: &super::ApplicationId,
         grant_id: PermissionGrantId,
+        expected_capability: ApplicationCapability,
     ) -> Result<(), PermissionBrokerError> {
+        let record = self.repository
+            .find_for_application(application_id, grant_id)
+            .map_err(map_repository_error)?
+            .ok_or(PermissionBrokerError::GrantNotFound)?;
+        if record.capability != expected_capability || record.revoked_unix_seconds.is_some() {
+            return Err(PermissionBrokerError::PermissionDenied);
+        }
         let now = self.clock.now_unix_seconds()?;
         if self.repository.revoke(application_id, grant_id, now)
             .map_err(map_repository_error)?
