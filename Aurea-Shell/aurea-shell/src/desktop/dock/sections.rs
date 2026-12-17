@@ -28,3 +28,16 @@ pub enum QuickLaunchApp {
     Browser,
     Mail,
 }
+
+impl QuickLaunchApp {
+    /// Desktop entry used by the Shell launch service for this pinned app.
+    pub const fn desktop_entry_id(self) -> &'static str {
+        match self {
+            Self::Terminal => "aurea-terminal.desktop",
+            Self::Store => "aurea-store.desktop",
+            Self::FileManager => "org.gnome.Nautilus.desktop",
+            Self::Browser => "org.mozilla.firefox.desktop",
+            Self::Mail => "org.gnome.Evolution.desktop",
+        }
+    }
+}
