@@ -14,7 +14,7 @@ Reusable Rust client adapter for the standard Wayland `wl_data_device` Clipboard
 
 ## Host integration
 
-1. Bind `DataDeviceManagerState` using the host's `QueueHandle`, then construct `WaylandClipboardClient::new(manager)` (or use `bind` if the host dispatch state satisfies SCTK's manager/source dispatch requirements).
+1. Bind `DataDeviceManagerState` using the host's own SCTK dispatch state and `QueueHandle`, then construct `(client, backend) = WaylandClipboardClient::new(manager)`. The crate deliberately does not own application dispatch.
 2. On seat capability creation, call `attach_seat(qh, seat)`.
 3. In the host's `DataDeviceHandler::selection`, call `selection_changed(device)`.
 4. On each event-loop tick, call `dispatch_commands(qh, connection, last_valid_input_serial)`. Supply the most recent valid serial captured from a real input event; do not fabricate one.
