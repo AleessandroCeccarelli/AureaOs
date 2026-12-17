@@ -684,7 +684,7 @@ impl AureaCompositor {
                                 let icon = presentation.running_application_icon_rect(
                                     index,
                                     running_target.len(),
-                                    0.0,
+                                    self.dock_presentation.running_apps_scroll_offset(),
                                 )?;
                                 let local_pointer = (
                                     (location.x - origin.x as f64) as f32,
