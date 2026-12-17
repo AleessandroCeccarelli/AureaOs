@@ -87,6 +87,30 @@ impl ClipboardMimeType {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// Whether this representation is one of AureaOS's supported UTF-8 text
+    /// formats. MIME media types and charset values are case-insensitive;
+    /// arbitrary text subtypes and non-UTF-8 charsets are not accepted.
+    pub fn is_supported_utf8_text(&self) -> bool {
+        let mut segments = self.0.split(';');
+        let media_type = segments.next().unwrap_or_default().trim();
+        if media_type.eq_ignore_ascii_case("UTF8_STRING")
+            || media_type.eq_ignore_ascii_case("TEXT")
+        {
+            return segments.next().is_none();
+        }
+        if !media_type.eq_ignore_ascii_case("text/plain") {
+            return false;
+        }
+
+        segments.all(|parameter| {
+            let Some((name, value)) = parameter.split_once('=') else {
+                return false;
+            };
+            name.trim().eq_ignore_ascii_case("charset")
+                && value.trim().trim_matches('"').eq_ignore_ascii_case("utf-8")
+        })
+    }
 }
 
 /// Opaque identity assigned by the trusted clipboard broker to one Wayland client.
@@ -307,4 +331,49 @@ pub(super) fn validate_mime_types(mime_types: &[ClipboardMimeType]) -> Result<()
         }
     }
     Ok(())
+}
+
+
+#[cfg(test)]
+mod mime_text_tests {
+    use super::*;
+
+    #[test]
+    fn supported_utf8_text_mime_matching_is_case_insensitive() {
+        for value in [
+            "text/plain",
+            "TEXT/PLAIN",
+            "text/plain;charset=utf-8",
+            "Text/Plain;Charset=UTF-8",
+            "text/plain;charset=\"utf-8\"",
+            "UTF8_STRING",
+            "utf8_string",
+            "TEXT",
+        ] {
+            assert!(
+                ClipboardMimeType::new(value)
+                    .unwrap()
+                    .is_supported_utf8_text(),
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn unsupported_text_subtypes_and_non_utf8_charsets_are_rejected() {
+        for value in [
+            "text/html",
+            "text/markdown",
+            "text/plain;charset=utf-16",
+            "text/plain;format=flowed",
+            "image/png",
+        ] {
+            assert!(
+                !ClipboardMimeType::new(value)
+                    .unwrap()
+                    .is_supported_utf8_text(),
+                "{value}"
+            );
+        }
+    }
 }
