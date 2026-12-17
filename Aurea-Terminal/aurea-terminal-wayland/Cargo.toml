@@ -17,6 +17,7 @@ aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 aurea-terminal-runtime = { path = "../aurea-terminal-runtime" }
 aurea-terminal-app = { path = "../aurea-terminal-app" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
+aurea-wayland-text-clipboard = { path = "../../Aurea-Platform/aurea-wayland-text-clipboard" }
 smithay-client-toolkit = "=0.20.0"
 libc = "0.2"
 harfrust = "=0.16.2"
