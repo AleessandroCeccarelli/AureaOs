@@ -270,7 +270,6 @@ name = "aurea-human-interfaces"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
- "aurea-wayland-clipboard",
  "toml",
 ]
 
@@ -436,6 +435,7 @@ dependencies = [
 name = "aurea-wayland-clipboard"
 version = "0.1.0"
 dependencies = [
+ "aurea-desktop-api",
  "libc",
  "smithay-client-toolkit",
 ]
