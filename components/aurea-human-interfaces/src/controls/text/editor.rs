@@ -247,6 +247,13 @@ impl TextEditor {
         command: MenuCommand,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
         self.cancel_pending_pastes();
+        // Paste must use execute_async/request_paste_async so its transfer
+        // remains tied to this editor's lifetime, focus and buffer generation.
+        // Returning a detached receiver here would make it impossible to
+        // cancel or reject a late result when the editor changes.
+        if command == MenuCommand::Paste {
+            return Ok(TextClipboardCommandResult::Unsupported);
+        }
         self.clipboard.execute(
             command,
             &mut self.buffer,
