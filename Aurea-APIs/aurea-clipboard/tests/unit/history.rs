@@ -542,7 +542,7 @@ fn authenticated_client_copy_survives_history_snapshot_panic() {
     );
 }
 
-struct MutableSelectionSource(Arc<Mutex<Vec<u8>>>);
+struct MutableSelectionSource(Arc<std::sync::Mutex<Vec<u8>>>);
 
 impl ClipboardWriteSource for MutableSelectionSource {
     fn stream(
@@ -571,7 +571,7 @@ fn trusted_write_history_uses_the_snapshot_taken_before_selection_replacement() 
     });
     service.configure_history(enabled_history_policy(), store).unwrap();
 
-    let live_bytes = Arc::new(Mutex::new(b"original selection".to_vec()));
+    let live_bytes = Arc::new(std::sync::Mutex::new(b"original selection".to_vec()));
     service
         .write(offer(), Arc::new(MutableSelectionSource(Arc::clone(&live_bytes))))
         .expect("live selection publication succeeds");
