@@ -194,7 +194,14 @@ impl AureaCompositor {
         }
 
         for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
-            let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+            let Some(bounds) = self
+                .output_manager
+                .logical_bounds(output.id())
+                .ok()
+                .flatten()
+            else {
+                continue;
+            };
             let origin = bounds.origin();
             let size = bounds.size();
             let local = (
@@ -212,7 +219,9 @@ impl AureaCompositor {
             if !motion.visible {
                 return None;
             }
-            let dock = style.presentation((size.width as f32, size.height as f32), true)?;
+            let Some(dock) = style.presentation((size.width as f32, size.height as f32), true) else {
+                continue;
+            };
             let available_width = size.width as f32 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
             let card_width = PREVIEW_CARD_WIDTH.min(available_width);
             if card_width < 120.0 {
@@ -243,7 +252,7 @@ impl AureaCompositor {
                 .clamp(PREVIEW_EDGE, (size.width as f32 - PREVIEW_EDGE - panel_width).max(PREVIEW_EDGE));
             let panel_y = dock.surface.y - PREVIEW_PANEL_GAP - panel_height;
             if panel_y < PREVIEW_EDGE || panel_y + panel_height > size.height as f32 {
-                return None;
+                continue;
             }
 
             for (index, (window_id, _, _)) in snapshots.iter().take(visible_count).enumerate() {
