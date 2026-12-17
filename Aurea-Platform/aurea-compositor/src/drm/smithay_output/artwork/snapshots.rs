@@ -7,8 +7,7 @@
 
 use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 use aurea_human_interfaces::{
-    ElevationRole, MaterialRole, RadiusRole, resolve_color, resolve_material, resolve_radius,
-    resolve_shadow,
+    ElevationRole, MaterialRole, resolve_color, resolve_material, resolve_shadow,
 };
 
 use super::*;
