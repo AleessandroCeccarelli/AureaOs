@@ -75,6 +75,10 @@
   --aurea-glass-border: rgba(255, 255, 255, 0.76);
   --aurea-glass-highlight: rgba(255, 255, 255, 0.78);
   --aurea-glass-backdrop: blur(24px) saturate(135%);
+  --aurea-smoke-fill: rgba(0, 0, 0, 0.42);
+  --aurea-smoke-border: rgba(0, 0, 0, 0.0);
+  --aurea-smoke-highlight: transparent;
+  --aurea-smoke-backdrop: none;
 
   --aurea-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.10);
   --aurea-shadow-strong: 0 18px 40px rgba(0, 0, 0, 0.16);
@@ -166,6 +170,9 @@
   --aurea-dock-border: rgba(255, 255, 255, 0.14);
   --aurea-dock-text-primary: var(--aurea-text-primary);
   --aurea-dock-text-secondary: var(--aurea-text-secondary);
+  --aurea-dock-backdrop: none;
+  --aurea-dock-highlight: rgba(255, 255, 255, 0.08);
+  --aurea-dock-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
 
   --aurea-panel-bg: rgba(43, 43, 43, 0.90);
   --aurea-panel-border: rgba(255, 255, 255, 0.10);
@@ -188,6 +195,10 @@
   --aurea-glass-border: rgba(255, 255, 255, 0.12);
   --aurea-glass-highlight: rgba(255, 255, 255, 0.08);
   --aurea-glass-backdrop: blur(24px) saturate(125%);
+  --aurea-smoke-fill: rgba(0, 0, 0, 0.52);
+  --aurea-smoke-border: rgba(0, 0, 0, 0.0);
+  --aurea-smoke-highlight: transparent;
+  --aurea-smoke-backdrop: none;
 
   --aurea-shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);
   --aurea-shadow-strong: 0 18px 42px rgba(0, 0, 0, 0.44);
