@@ -145,6 +145,10 @@ impl ApplicationClipboard for UnixClipboardApplication {
         for mime_type in mime_types {
             let (source_sender, source_stream) = clipboard_read_stream();
             let worker_source = Arc::clone(&source);
+            // Keep a cancellation handle outside the worker so timeout,
+            // transport failure or an abandoned receiver can stop the
+            // application source before we join its producer thread.
+            let cancel_source = Arc::clone(&source);
             let worker_mime = mime_type.clone();
             let worker_sender = source_sender.clone();
             let worker = match thread::Builder::new()
@@ -193,7 +197,14 @@ impl ApplicationClipboard for UnixClipboardApplication {
                 }
             };
             drop(source_stream);
+            if transfer_result.is_err() {
+                // Dropping the bounded receiver signals cancellation to
+                // cooperative senders; the source hook also releases any
+                // external producer resources before the worker is joined.
+                cancel_source.cancel();
+            }
             if worker.join().is_err() {
+                cancel_source.cancel();
                 let _ = client.cancel_write(transfer_id);
                 return Err(ClipboardError::TransportFailure);
             }
