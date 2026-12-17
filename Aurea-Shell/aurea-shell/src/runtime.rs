@@ -359,8 +359,9 @@ impl ShellRuntime {
         dock_presentation: DockPresentationController,
         tiling_settings: TilingSettingsController,
     ) -> Self {
+        let desktop = DesktopState::default();
         let _ = dock_presentation.set_style(DockPresentationStyle {
-            quick_launch_count: DesktopState::default().dock.quick_launch().entries().len(),
+            quick_launch_count: desktop.dock.quick_launch().entries().len(),
             ..DockPresentationStyle::default()
         });
         let entrance = resolve_motion(MotionRole::Entrance, ColorScheme::Light, false)
@@ -371,7 +372,7 @@ impl ShellRuntime {
         Self {
             lifecycle: ShellLifecycle::new(),
             session: DesktopSession::new(),
-            desktop: DesktopState::default(),
+            desktop,
             display_color,
             touchpad_settings,
             pointer_settings,
