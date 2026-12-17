@@ -224,5 +224,6 @@ pub trait PermissionBrokerAdministration: Send + Sync {
         &self,
         application_id: &ApplicationId,
         grant_id: PermissionGrantId,
+        expected_capability: ApplicationCapability,
     ) -> Result<(), PermissionBrokerError>;
 }
