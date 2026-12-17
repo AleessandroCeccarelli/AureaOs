@@ -258,6 +258,8 @@ fn parse_cubic_bezier(value: &str) -> Option<[f32; 4]> {
 pub enum ElevationRole {
     /// Subtle lift for ordinary floating windows and cards.
     Soft,
+    /// Floating Dock elevation with a broad, restrained ambient shadow.
+    Dock,
     /// Strong lift for dialogs, menus and foreground overlays.
     Strong,
     /// Snap-layout surface elevation.
@@ -280,6 +282,7 @@ pub struct ShadowStyle {
 pub fn resolve_shadow(role: ElevationRole, scheme: ColorScheme) -> Option<ShadowStyle> {
     let token = match role {
         ElevationRole::Soft => "--aurea-shadow-soft",
+        ElevationRole::Dock => "--aurea-shadow-dock",
         ElevationRole::Strong => "--aurea-shadow-strong",
         ElevationRole::SnapBar => "--aurea-snap-bar-shadow",
         ElevationRole::Notification => "--aurea-notification-shadow",
@@ -382,7 +385,7 @@ pub fn resolve_material(role: MaterialRole, scheme: ColorScheme) -> Option<Mater
                 "--aurea-dock-border",
                 "--aurea-dock-highlight",
                 "--aurea-dock-backdrop",
-                Some(ElevationRole::Soft),
+                Some(ElevationRole::Dock),
                 Some(RadiusRole::Dock),
                 "--aurea-surface-window",
             ),
