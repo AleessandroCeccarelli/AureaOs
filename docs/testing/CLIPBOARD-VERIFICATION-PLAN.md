@@ -72,6 +72,13 @@ A passing unit test is necessary but not sufficient. Protocol interoperability, 
 - Do not decode image/GIF data on the compositor thread.
 - Until a format is explicitly admitted by the history policy, it may still be supported for live copy/paste while remaining excluded from history.
 
+## Bounded transfer deadlines
+
+- A complete IPC request frame (header plus payload) must respect one shared absolute deadline; drip-fed bytes must not extend it.
+- A complete IPC response (status, length and payload) must respect one shared absolute deadline; slow readers must not extend it with partial progress.
+- Each compositor-to-client Wayland pipe chunk (up to 64 KiB) must respect one absolute deadline across all partial writes; periodic one-byte consumption must not reset the deadline.
+- Cancellation must still interrupt an active chunk, and the next chunk must receive a fresh bounded deadline.
+
 ## Current implementation boundary (must remain explicit)
 
 The history capture allowlist currently includes plain UTF-8 text variants and `image/png`; it does **not** include `image/gif`. GIF can be transported as a live MIME offer, but the history engine must not retain it until a deliberate policy and resource-limit review approves it. Current PNG capture preserves the offered bytes; it does not yet claim full PNG structural/decoder validation.
