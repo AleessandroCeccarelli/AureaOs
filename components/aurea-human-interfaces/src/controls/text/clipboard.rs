@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use aurea_desktop_api::clipboard::{
     ApplicationClipboard, ApplicationClipboardTextExt, ClipboardContentClassification,
-    ClipboardError, ClipboardReadStream, CLIPBOARD_TEXT_MIME_TYPES,
+    ClipboardError, ClipboardReadStream,
 };
 
 use super::TextBuffer;
