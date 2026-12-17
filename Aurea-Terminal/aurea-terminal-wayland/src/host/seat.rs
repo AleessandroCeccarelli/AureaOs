@@ -18,9 +18,9 @@ impl SeatHandler for TerminalWindow {
         &mut self.seat_state
     }
 
-    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
+    fn new_seat(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat) {
         if let Some(clipboard) = self.clipboard.as_mut() {
-            clipboard.attach_seat(&seat);
+            clipboard.attach_seat(qh, &seat);
         }
     }
 
