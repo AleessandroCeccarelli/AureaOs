@@ -169,6 +169,21 @@ impl WaylandClipboardClient {
         self.source = None;
         self.source_payloads.clear();
         self.has_text.store(false, Ordering::Release);
+
+        // Requests queued for the old seat must never survive a disconnect:
+        // after a new seat is attached they could otherwise publish stale
+        // text using a serial belonging to an unrelated, later input event.
+        loop {
+            match self.command_rx.try_recv() {
+                Ok(Command::Publish { result, .. }) => {
+                    let _ = result.send(Err(TextClipboardError::Unavailable));
+                }
+                Ok(Command::Paste { result, .. }) => {
+                    let _ = result.send(Err(TextClipboardError::Unavailable));
+                }
+                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+            }
+        }
     }
 
     /// Call from the host's DataDeviceHandler::selection callback.
