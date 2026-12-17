@@ -613,6 +613,16 @@ impl AureaCompositor {
                     return;
                 }
 
+                // A preview card is a first-class Dock target: one primary
+                // click activates that exact window and dismisses the preview.
+                if let Some(window_id) = self.dock_preview_window_at(location) {
+                    let _ = self.activate_dock_window(window_id);
+                    self.dock_previews.publish(None);
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.request_all_output_frames();
+                    return;
+                }
+
                 // Running application entries live in the center zone and
                 // activate an existing compositor-owned window. They are
                 // deliberately separate from the pinned Quick Launch action.
