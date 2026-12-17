@@ -83,8 +83,10 @@ impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 impl AureaCompositor {
     /// Schedules output frames when the focused application's menu model changes.
     ///
-    /// The compositor consumes only the immutable semantic snapshot. Menu
-    /// ownership and command execution remain with the focused application.
+    /// This currently observes only the snapshot revision. It does not yet
+    /// resolve ApplicationMenuBarPresentation, add menu geometry to RenderScene,
+    /// or route pointer/keyboard activation. Those stages must be connected
+    /// before the shared application menu bar is considered visible or usable.
     pub fn poll_application_menu_updates(&mut self) -> bool {
         let snapshot = self.application_menus.snapshot();
         if snapshot.revision == self.application_menu_revision {
