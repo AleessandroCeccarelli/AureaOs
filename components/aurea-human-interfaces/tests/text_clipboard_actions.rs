@@ -5,44 +5,28 @@
 
 use std::sync::{Arc, Mutex, atomic::AtomicBool, mpsc};
 
+use aurea_desktop_api::menus::MenuCommand;
 use aurea_human_interfaces::controls::text::{
-    TextBuffer, TextClipboardActions, TextClipboardBackend, TextClipboardError,
+    TextClipboardBackend, TextClipboardError, TextEditor, TextEditorCommandResult,
+    TextPastePollResult,
 };
 
 #[derive(Default)]
-struct TestState {
-    writes: Vec<String>,
-    fail_next_write: bool,
-}
-
-#[derive(Default)]
 struct TestWaylandAdapter {
-    state: Mutex<TestState>,
-}
-
-impl TestWaylandAdapter {
-    fn writes(&self) -> Vec<String> {
-        self.state.lock().unwrap().writes.clone()
-    }
-
-    fn fail_next_write(&self) {
-        self.state.lock().unwrap().fail_next_write = true;
-    }
+    publish: Mutex<Option<mpsc::Sender<Result<(), TextClipboardError>>>>,
 }
 
 impl TextClipboardBackend for TestWaylandAdapter {
-    fn has_text(&self) -> bool {
-        false
-    }
+    fn has_text(&self) -> bool { false }
 
-    fn write_text(&self, text: &str) -> Result<(), TextClipboardError> {
-        let mut state = self.state.lock().unwrap();
-        if state.fail_next_write {
-            state.fail_next_write = false;
-            return Err(TextClipboardError::Unavailable);
-        }
-        state.writes.push(text.to_owned());
-        Ok(())
+    fn request_text_publish(
+        &self,
+        _text: String,
+        _cancellation: Arc<AtomicBool>,
+    ) -> Result<mpsc::Receiver<Result<(), TextClipboardError>>, TextClipboardError> {
+        let (sender, receiver) = mpsc::channel();
+        *self.publish.lock().unwrap() = Some(sender);
+        Ok(receiver)
     }
 
     fn request_text_paste(
@@ -53,55 +37,71 @@ impl TextClipboardBackend for TestWaylandAdapter {
     }
 }
 
-fn selected_buffer() -> TextBuffer {
-    let mut buffer = TextBuffer::with_text("AureaOS");
-    buffer.begin_selection(0);
-    buffer.update_selection(6);
-    buffer.end_selection();
-    buffer
+fn selected_editor(adapter: &Arc<TestWaylandAdapter>) -> TextEditor {
+    let mut editor = TextEditor::with_text("AureaOS", adapter.clone());
+    editor.buffer_mut().begin_selection(0);
+    editor.buffer_mut().update_selection(6);
+    editor.buffer_mut().end_selection();
+    editor
 }
 
 #[test]
-fn copy_publishes_selected_text_and_preserves_selection() {
-    let clipboard = Arc::new(TestWaylandAdapter::default());
-    let actions = TextClipboardActions::new(clipboard.clone());
-    let buffer = selected_buffer();
+fn cut_waits_for_positive_wayland_publication_acknowledgement() {
+    let adapter = Arc::new(TestWaylandAdapter::default());
+    let mut editor = selected_editor(&adapter);
+    let mut pending = match editor.execute_async(MenuCommand::Cut).unwrap() {
+        TextEditorCommandResult::PendingPublish(pending) => pending,
+        _ => panic!("Cut must be asynchronous"),
+    };
 
-    assert_eq!(actions.copy(&buffer), Ok(true));
-    assert_eq!(buffer.selected_text(), Some("AureaO"));
-    assert_eq!(clipboard.writes(), vec!["AureaO"]);
+    assert_eq!(editor.buffer().text(), "AureaOS");
+    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
+    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::Applied));
+    assert_eq!(editor.buffer().text(), "S");
 }
 
 #[test]
-fn copy_without_selection_does_not_publish_an_offer() {
-    let clipboard = Arc::new(TestWaylandAdapter::default());
-    let actions = TextClipboardActions::new(clipboard.clone());
-    let buffer = TextBuffer::with_text("AureaOS");
+fn failed_wayland_publication_preserves_cut_selection_and_text() {
+    let adapter = Arc::new(TestWaylandAdapter::default());
+    let mut editor = selected_editor(&adapter);
+    let mut pending = match editor.execute_async(MenuCommand::Cut).unwrap() {
+        TextEditorCommandResult::PendingPublish(pending) => pending,
+        _ => panic!("Cut must be asynchronous"),
+    };
 
-    assert_eq!(actions.copy(&buffer), Ok(false));
-    assert!(clipboard.writes().is_empty());
+    adapter.publish.lock().unwrap().take().unwrap()
+        .send(Err(TextClipboardError::TransferFailed)).unwrap();
+    assert_eq!(editor.poll_publish(&mut pending), Err(TextClipboardError::TransferFailed));
+    assert_eq!(editor.buffer().text(), "AureaOS");
+    assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
 }
 
 #[test]
-fn cut_removes_only_the_selection_after_successful_publication() {
-    let clipboard = Arc::new(TestWaylandAdapter::default());
-    let actions = TextClipboardActions::new(clipboard.clone());
-    let mut buffer = selected_buffer();
+fn stale_editor_state_never_applies_a_late_cut() {
+    let adapter = Arc::new(TestWaylandAdapter::default());
+    let mut editor = selected_editor(&adapter);
+    let mut pending = match editor.execute_async(MenuCommand::Cut).unwrap() {
+        TextEditorCommandResult::PendingPublish(pending) => pending,
+        _ => panic!("Cut must be asynchronous"),
+    };
 
-    assert_eq!(actions.cut(&mut buffer), Ok(true));
-    assert_eq!(buffer.text(), "S");
-    assert_eq!(clipboard.writes(), vec!["AureaO"]);
+    editor.set_text("Nuovo testo");
+    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
+    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::StaleTarget));
+    assert_eq!(editor.buffer().text(), "Nuovo testo");
 }
 
 #[test]
-fn cut_preserves_text_when_wayland_publication_fails() {
-    let clipboard = Arc::new(TestWaylandAdapter::default());
-    clipboard.fail_next_write();
-    let actions = TextClipboardActions::new(clipboard.clone());
-    let mut buffer = selected_buffer();
+fn copy_does_not_mutate_buffer_after_publication() {
+    let adapter = Arc::new(TestWaylandAdapter::default());
+    let mut editor = selected_editor(&adapter);
+    let mut pending = match editor.execute_async(MenuCommand::Copy).unwrap() {
+        TextEditorCommandResult::PendingPublish(pending) => pending,
+        _ => panic!("Copy must be asynchronous"),
+    };
 
-    assert_eq!(actions.cut(&mut buffer), Err(TextClipboardError::Unavailable));
-    assert_eq!(buffer.text(), "AureaOS");
-    assert_eq!(buffer.selected_text(), Some("AureaO"));
-    assert!(clipboard.writes().is_empty());
+    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
+    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::Applied));
+    assert_eq!(editor.buffer().text(), "AureaOS");
+    assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
 }
