@@ -147,7 +147,7 @@ fn parse_entry(id: &str, contents: &str) -> Option<ParsedApplication> {
         if !in_main { continue; }
         let Some((key, value)) = line.split_once('=') else { continue };
         let key = key.trim();
-        if key.is_empty() || key.contains('[') { continue; }
+        if key.is_empty() { continue; }
         parsed.values.entry(key.to_owned()).or_insert_with(|| unescape_value(value));
     }
 
