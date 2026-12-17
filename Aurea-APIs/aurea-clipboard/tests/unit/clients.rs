@@ -213,3 +213,34 @@ fn revoking_write_permission_clears_the_owned_source() {
     assert!(service.snapshot().offer.is_none());
     assert_eq!(cancellations.load(Ordering::Acquire), 1);
 }
+
+#[test]
+fn disconnecting_a_reader_cancels_only_its_active_transfer() {
+    let service = ClipboardService::new();
+    let writer = service.register_client().unwrap();
+    let disconnected_reader = service.register_client().unwrap();
+    let remaining_reader = service.register_client().unwrap();
+    let id = service
+        .write_for(writer, offer(), Arc::new(CancellationAwareSource))
+        .unwrap();
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+
+    let disconnected_stream = service.read_for(disconnected_reader, id, &mime).unwrap();
+    let remaining_stream = service.read_for(remaining_reader, id, &mime).unwrap();
+
+    service.unregister_client(disconnected_reader);
+
+    assert_eq!(
+        disconnected_stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Failed(ClipboardError::PermissionDenied)
+    );
+    assert!(service.client_can_read(remaining_reader));
+    assert_eq!(service.snapshot().offer.unwrap().id(), id);
+
+    // The remaining reader's transfer is independent of the disconnected peer.
+    assert!(matches!(
+        remaining_stream.recv_timeout(Duration::from_millis(50)),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+    ));
+}
+
