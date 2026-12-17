@@ -169,3 +169,10 @@ Optional Clipboard History and any protected application IPC API are separate fu
 ## Test execution and reporting
 
 Run focused tests on Fedora only after the implementation block is ready and the user authorizes verification. Record the exact toolchain, commit, commands, results and skipped tests. Do not treat GitHub CI status as a substitute for Fedora verification. Never claim tests passed unless they were actually executed.
+
+
+### G. Provider offer publication
+- Publish an offer written through `ApplicationClipboard`/`write_for` when the provider snapshot has `owner = Some(ClipboardClientId)`; it must not be mistaken for a native Wayland selection, because native selections are no longer mirrored into the provider.
+- Confirm that the published compositor-owned offer is readable only through `send_selection` using the exact requesting Wayland `ClientId`, the current offer generation and the requested MIME type.
+- Replace and clear an application-facade offer; verify that stale compositor user data cannot expose a newer payload and that clearing never withdraws a native client-owned selection.
+- Keep this API-path verification separate from ordinary native client-to-client `wl_data_device` tests. The Shell IPC listener is not currently started, so source-level bridge correction is not evidence of an active production IPC path.
