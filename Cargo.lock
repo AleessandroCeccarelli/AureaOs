@@ -408,7 +408,6 @@ dependencies = [
 name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
- "aurea-wayland-clipboard",
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-terminal-app",
@@ -416,6 +415,7 @@ dependencies = [
  "aurea-terminal-runtime",
  "aurea-terminal-screen",
  "aurea-terminal-vt",
+ "aurea-wayland-clipboard",
  "harfrust",
  "libc",
  "resvg",
