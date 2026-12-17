@@ -35,9 +35,6 @@ impl SmithayDrmOutput {
         logical_output: (f32, f32),
         scale: f64,
         running_app_ids: &[String],
-        surface_rgb: [u8; 3],
-        border_rgb: [u8; 3],
-        surface_opacity: f32,
     ) -> Result<(), String> {
         // Do not let previews inherit Dock-specific tint/opacity. All floating
         // panels use the same theme-aware Acrylic recipe and opaque fallback.
