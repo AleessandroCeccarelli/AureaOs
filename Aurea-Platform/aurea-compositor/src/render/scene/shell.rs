@@ -8,6 +8,22 @@
 use super::*;
 
 impl<'a> RenderScene<'a> {
+    /// Attaches the focused application's resolved menu-bar presentation.
+    pub fn with_application_menu_bar(
+        mut self,
+        presentation: Option<aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation>,
+    ) -> Self {
+        self.application_menu_bar = presentation;
+        self
+    }
+
+    /// Returns the immutable application menu bar captured for this frame.
+    pub fn application_menu_bar(
+        &self,
+    ) -> Option<&aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation> {
+        self.application_menu_bar.as_ref()
+    }
+
     /// Attaches the latest Shell-published System Area status snapshot.
     pub fn with_dock_system_status(
         mut self,
