@@ -146,7 +146,7 @@ impl SmithayDrmOutput {
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-shadow",
             revision: key.revision ^ 0x4c41_554e_4348_4552,
-            pixel_size: texture_width.max(texture_height) + 56,
+            pixel_size: texture_width.max(texture_height) + 96,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(shadow_key)
@@ -168,14 +168,14 @@ impl SmithayDrmOutput {
             .prepare(renderer, shadow_key, shadow.clone())
             .map_err(|error| format!("Launcher shadow upload failed: {error}"))?;
 
-        let shadow_padding = (28.0 * scale).round();
+        let shadow_padding = (48.0 * scale).round();
         let shadow_location = (
             f64::from(animated_x * scale as f32) - shadow_padding,
             f64::from(animated_y * scale as f32) - shadow_padding,
         );
         let shadow_size = (
-            (f64::from(animated_width + 56.0) * scale).round() as i32,
-            (f64::from(animated_height + 56.0) * scale).round() as i32,
+            (f64::from(animated_width + 96.0) * scale).round() as i32,
+            (f64::from(animated_height + 96.0) * scale).round() as i32,
         );
         if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &shadow_key,
