@@ -32,9 +32,20 @@ use smithay_client_toolkit::{
         data_source::CopyPasteSource,
     },
     reexports::client::{
-        QueueHandle,
+        Dispatch, QueueHandle,
         globals::GlobalList,
-        protocol::{wl_data_source::WlDataSource, wl_seat::WlSeat},
+        protocol::{
+            wl_data_device::WlDataDevice,
+            wl_data_device_manager::WlDataDeviceManager,
+            wl_data_source::WlDataSource,
+            wl_seat::WlSeat,
+        },
+    },
+};
+use smithay_client_toolkit::globals::GlobalData;
+use smithay_client_toolkit::data_device_manager::{
+    data_device::DataDeviceData,
+    data_source::DataSourceData,
     },
 };
 
@@ -66,7 +77,10 @@ impl<State: 'static> WaylandTextClipboard<State> {
     pub fn bind(
         globals: &GlobalList,
         queue: &QueueHandle<State>,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    ) -> Result<Self, Box<dyn std::error::Error>>
+    where
+        State: Dispatch<WlDataDeviceManager, GlobalData, State> + 'static,
+    {
         Ok(Self {
             manager: DataDeviceManagerState::bind(globals, queue)?,
             queue: queue.clone(),
@@ -79,7 +93,10 @@ impl<State: 'static> WaylandTextClipboard<State> {
     }
 
     /// Attach to the application's active Wayland seat.
-    pub fn attach_seat(&self, seat: &WlSeat) {
+    pub fn attach_seat(&self, seat: &WlSeat)
+    where
+        State: Dispatch<WlDataDevice, DataDeviceData> + 'static,
+    {
         let mut device = self.device.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if device.is_none() {
             *device = Some(self.manager.get_data_device(&self.queue, seat));
@@ -135,7 +152,10 @@ impl<State: 'static> WaylandTextClipboard<State> {
     }
 }
 
-impl<State: 'static> TextClipboardBackend for WaylandTextClipboard<State> {
+impl<State: 'static> TextClipboardBackend for WaylandTextClipboard<State>
+where
+    State: Dispatch<WlDataSource, DataSourceData> + 'static,
+{
     fn has_text(&self) -> bool {
         self.selection
             .lock()
