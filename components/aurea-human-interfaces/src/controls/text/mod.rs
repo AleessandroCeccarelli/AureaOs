@@ -13,7 +13,10 @@ mod editor;
 mod selection;
 
 pub use buffer::TextBuffer;
-pub use clipboard::{TextClipboardActions, TextClipboardCommandResult, TextClipboardError};
+pub use clipboard::{
+    TextClipboardActions, TextClipboardBackend, TextClipboardCommandResult, TextClipboardError,
+    TextPasteReceiver,
+};
 pub use editor::{
     PendingTextPaste, TextEditor, TextEditorCommandResult, TextPastePollResult,
 };
