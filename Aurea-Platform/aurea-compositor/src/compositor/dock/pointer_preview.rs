@@ -74,14 +74,35 @@ impl AureaCompositor {
                     running_app_ids.push(window.app_id.clone());
                 }
             }
-            if let Some(terminal_index) = running_app_ids
+            if let Some((app_index, app_id)) = running_app_ids
                 .iter()
-                .position(|app_id| app_id.to_ascii_lowercase().contains("terminal"))
-                && let Some(icon) =
-                    dock.running_application_icon_rect(terminal_index, running_app_ids.len(), 0.0)
-                && icon.contains((local.0, local.1 - motion.offset_y))
+                .enumerate()
+                .find(|(index, _)| {
+                    dock.running_application_icon_rect(*index, running_app_ids.len(), 0.0)
+                        .is_some_and(|icon| icon.contains((local.0, local.1 - motion.offset_y)))
+                })
             {
-                next = self.running_terminal_preview_snapshot();
+                let mut windows = running_windows
+                    .iter()
+                    .filter(|window| window.app_id == *app_id)
+                    .collect::<Vec<_>>();
+                windows.sort_by_key(|window| window.window_id);
+                if !windows.is_empty() {
+                    next = Some(DockPreviewSnapshot {
+                        app_id: app_id.clone(),
+                        windows: windows
+                            .into_iter()
+                            .map(|window| DockPreviewWindow {
+                                window_id: window.window_id,
+                                title: window.title.clone(),
+                                workspace: window.workspace,
+                                focused: window.focused,
+                                minimized: window.minimized,
+                            })
+                            .collect(),
+                    });
+                }
+                let _ = app_index;
                 break;
             }
 
@@ -150,29 +171,4 @@ impl AureaCompositor {
         self.dock_previews.publish(next)
     }
 
-    fn running_terminal_preview_snapshot(&self) -> Option<DockPreviewSnapshot> {
-        let mut matching = self
-            .dock_windows
-            .snapshot()
-            .into_iter()
-            .filter(|window| window.app_id.to_ascii_lowercase().contains("terminal"))
-            .collect::<Vec<_>>();
-        matching.sort_by_key(|window| window.window_id);
-        if matching.is_empty() {
-            return None;
-        }
-        Some(DockPreviewSnapshot {
-            app_id: matching[0].app_id.clone(),
-            windows: matching
-                .into_iter()
-                .map(|window| DockPreviewWindow {
-                    window_id: window.window_id,
-                    title: window.title,
-                    workspace: window.workspace,
-                    focused: window.focused,
-                    minimized: window.minimized,
-                })
-                .collect(),
-        })
-    }
 }
