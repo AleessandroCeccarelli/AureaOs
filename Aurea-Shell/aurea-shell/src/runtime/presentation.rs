@@ -151,6 +151,7 @@ impl ShellRuntime {
             return false;
         }
         self.publish_dock_style();
+        self.publish_dock_favorites();
         let _ = self.persist_dock_preferences();
         true
     }
