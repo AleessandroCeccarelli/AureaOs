@@ -83,6 +83,82 @@ impl DockFavoritesController {
     }
 }
 
+/// Pointer-owned state for one application-to-favorite drag operation.
+///
+/// The controller deliberately contains no Shell or Wayland handles. It
+/// records only a validated desktop-entry identity and the current Dock slot,
+/// allowing the compositor to sample animation geometry without mutating
+/// persisted favorites before release.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DockFavoriteDrag {
+    desktop_entry_id: String,
+    origin: (f64, f64),
+    target_slot: Option<usize>,
+    started: bool,
+}
+
+impl DockFavoriteDrag {
+    /// Starts a pending drag from an installed application identity.
+    pub fn begin(desktop_entry_id: impl Into<String>, origin: (f64, f64)) -> Option<Self> {
+        let desktop_entry_id = desktop_entry_id.into();
+        if !DockFavoritesController::valid_desktop_entry_id(&desktop_entry_id)
+            || !origin.0.is_finite()
+            || !origin.1.is_finite()
+        {
+            return None;
+        }
+        Some(Self {
+            desktop_entry_id,
+            origin,
+            target_slot: None,
+            started: false,
+        })
+    }
+
+    /// Updates the drag target after the pointer crosses the platform drag
+    /// threshold. A pending press remains an ordinary click below the threshold.
+    pub fn update(
+        &mut self,
+        location: (f64, f64),
+        target_slot: Option<usize>,
+    ) -> bool {
+        if !location.0.is_finite() || !location.1.is_finite() {
+            self.target_slot = None;
+            return false;
+        }
+        const DRAG_THRESHOLD: f64 = 6.0;
+        let dx = location.0 - self.origin.0;
+        let dy = location.1 - self.origin.1;
+        if dx * dx + dy * dy >= DRAG_THRESHOLD * DRAG_THRESHOLD {
+            self.started = true;
+        }
+        self.target_slot = if self.started {
+            target_slot.filter(|slot| *slot < DOCK_FAVORITE_SLOT_COUNT)
+        } else {
+            None
+        };
+        self.started
+    }
+
+    /// Current favorite slot under the pointer, if a real drag is active.
+    pub fn target_slot(&self) -> Option<usize> {
+        self.started.then_some(self.target_slot).flatten()
+    }
+
+    /// Smooth target emphasis from 0.0 to 1.0 for the shared Dock geometry.
+    pub fn target_progress(&self) -> f32 {
+        if self.target_slot().is_some() { 1.0 } else { 0.0 }
+    }
+
+    /// Returns the application identity only for a valid release over a slot.
+    pub fn finish(self) -> Option<(usize, String)> {
+        self.target_slot.map(|slot| (slot, self.desktop_entry_id))
+    }
+
+    /// Cancels the pending press or active drag without changing favorites.
+    pub fn cancel(self) {}
+}
+
 #[cfg(test)]
 #[path = "../../../tests/unit/desktop/dock_favorites_tests.rs"]
 mod tests;
