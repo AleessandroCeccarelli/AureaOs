@@ -115,7 +115,7 @@ Clipboard must not be described as fully production-ready until:
 - protocol and cross-application integration tests pass with at least two independent clients;
 - compositor-thread non-blocking behaviour and cancellation/resource cleanup are verified;
 - the shared `aurea-wayland-clipboard` client adapter is covered for bounded queue admission, MIME validation, valid-serial publication, source replacement, cancellation, transfer timeout and worker saturation;
-- at least one production application host integrates the shared adapter through its SCTK 0.20 event callbacks, without adding an application-specific Clipboard owner;
+- at least one first-party Wayland application host is source-integrated with the shared adapter through SCTK 0.20 event callbacks, without adding an application-specific Clipboard owner (the Terminal host is the first integration; runtime verification remains outstanding);
 - persistent storage recovery and failure injection are tested against the approved durable backend;
 - MIME/image validation and resource-exhaustion limits are implemented for every retained binary format;
 - the context-menu Copy/Cut/Paste actions are connected to the focused target and tested end-to-end;
