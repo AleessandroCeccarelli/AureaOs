@@ -28,6 +28,7 @@ pub use dock::{
     DockMotionPresentation, DockNetworkState, DockPresentation, DockPresentationController,
     DockPresentationMode, DockPresentationRect, DockPresentationStyle, DockPreviewController,
     DockPreviewSnapshot, DockPreviewWindow, DockServiceKind, DockServiceSnapshot,
+    DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
     DockSystemControl, DockSystemStatusController, DockSystemStatusSnapshot, DockWindowId,
     DockWindowSnapshot, DockWindowsController, LauncherPresentation,
 };
