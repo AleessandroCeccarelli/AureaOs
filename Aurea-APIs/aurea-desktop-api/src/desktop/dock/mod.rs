@@ -575,6 +575,24 @@ impl DockPresentation {
         (rect.x >= viewport.x && rect.x + rect.width <= viewport.x + viewport.width).then_some(rect)
     }
 
+    /// Maximum horizontal offset for the running-app center viewport.
+    pub fn running_application_max_scroll(self, count: usize) -> Option<f32> {
+        const LEFT_RESERVED: f32 = 292.0;
+        const RIGHT_RESERVED: f32 = 336.0;
+        const ICON_SIZE: f32 = 40.0;
+        const ICON_GAP: f32 = 16.0;
+        if count == 0 || !self.surface.is_valid() {
+            return Some(0.0);
+        }
+        let center_width = self.surface.width - LEFT_RESERVED - RIGHT_RESERVED;
+        if !center_width.is_finite() || center_width <= 0.0 {
+            return None;
+        }
+        let content_width =
+            count as f32 * ICON_SIZE + count.saturating_sub(1) as f32 * ICON_GAP;
+        content_width.is_finite().then_some((content_width - center_width).max(0.0))
+    }
+
     /// Validates geometry and material values before they reach a renderer.
     pub fn is_valid(self, output_size: (f32, f32)) -> bool {
         let (width, height) = output_size;
