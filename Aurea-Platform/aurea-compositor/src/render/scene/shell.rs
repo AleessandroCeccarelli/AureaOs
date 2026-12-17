@@ -140,6 +140,20 @@ impl<'a> RenderScene<'a> {
         self.launcher.visible
     }
 
+    /// Attaches the sampled Dock Quick Settings transition for this frame.
+    pub fn with_dock_quick_settings_presentation(
+        mut self,
+        presentation: LauncherPresentation,
+    ) -> Self {
+        self.dock_quick_settings = presentation;
+        self
+    }
+
+    /// Returns Quick Settings visibility, including its closing interval.
+    pub fn dock_quick_settings_presentation(&self) -> LauncherPresentation {
+        self.dock_quick_settings
+    }
+
     /// Adds the compositor-owned desktop context-menu geometry for this frame.
     pub fn with_context_menu(
         mut self,
