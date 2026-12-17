@@ -98,6 +98,8 @@ impl DockSystemControl {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DockPresentation {
     pub visible: bool,
+    /// Number of Shell-resolved pinned applications currently displayed.
+    pub quick_launch_count: usize,
     pub mode: DockPresentationMode,
     pub surface: DockPresentationRect,
     pub launcher_mark: DockPresentationRect,
@@ -132,7 +134,7 @@ impl DockPresentation {
         const FIRST_INSET: f32 = 10.0;
         const ICON_SIZE: f32 = 24.0;
         const ICON_GAP: f32 = 8.0;
-        const SLOT_CAPACITY: usize = 5;
+        const SLOT_CAPACITY: usize = 4;
         if count == 0 || index >= count || index >= SLOT_CAPACITY {
             return None;
         }
