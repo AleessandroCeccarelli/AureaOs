@@ -11,6 +11,7 @@
 
 mod commands;
 mod drag;
+mod dropdown_input;
 mod geometry;
 mod keys;
 mod overlay_input;
@@ -25,6 +26,7 @@ use aurea_terminal_runtime::TerminalSessionId;
 
 use crate::RenderViewport;
 use crate::chrome::TabSpec;
+use crate::dropdown::DropdownState;
 use crate::font_backend::FontBackendError;
 use crate::input::{ClickTracker, WheelAccumulator};
 use crate::overlay::Overlay;
@@ -80,6 +82,8 @@ pub struct TerminalView {
     wayland_paste_requested: bool,
     wayland_copy_payload: Option<String>,
     overlay: Overlay,
+    dropdown: Option<DropdownState>,
+    pending_request: HostRequest,
 }
 
 impl TerminalView {
@@ -111,6 +115,8 @@ impl TerminalView {
             wayland_paste_requested: false,
             wayland_copy_payload: None,
             overlay: Overlay::None,
+            dropdown: None,
+            pending_request: HostRequest::None,
         })
     }
 
@@ -179,7 +185,9 @@ impl TerminalView {
             let _ = self.app.close_tab(id);
             self.dirty = true;
         }
-        if self.app.tab_snapshots().is_empty() {
+        if self.pending_request != HostRequest::None {
+            std::mem::replace(&mut self.pending_request, HostRequest::None)
+        } else if self.app.tab_snapshots().is_empty() {
             HostRequest::Close
         } else {
             HostRequest::None
@@ -208,6 +216,17 @@ impl TerminalView {
             Ok(mut bytes) => {
                 self.painter
                     .paint_overlay(&mut bytes, (self.width, self.height), &self.overlay);
+                if let (Some((layout, entries)), Some(state)) =
+                    (self.dropdown_layout(), self.dropdown)
+                {
+                    self.painter.paint_dropdown(
+                        &mut bytes,
+                        self.width,
+                        &layout,
+                        &entries,
+                        state.hovered,
+                    );
+                }
                 Some(bytes)
             }
             Err(error) => {

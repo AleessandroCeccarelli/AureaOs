@@ -5,6 +5,7 @@
 
 //! Snapshot to ARGB pixels, owning the font backend.
 
+use crate::dropdown::{DropdownEntry, DropdownLayout, paint_dropdown};
 use crate::overlay::{Overlay, paint_overlay};
 use aurea_terminal_runtime::TerminalSessionId;
 use aurea_terminal_screen::{SearchMatch, TerminalRenderSnapshot, TerminalSelection};
@@ -60,6 +61,36 @@ impl Painter {
             .shaper_mut()
             .set_size_px(points_to_pixels(points))?;
         Ok(self.metrics)
+    }
+
+    /// Geometry of a dropdown anchored at `anchor`, measured with the UI font.
+    pub fn dropdown_layout(&self, entries: &[DropdownEntry], anchor: (u32, u32)) -> DropdownLayout {
+        match &self.ui_font {
+            Some(font) => DropdownLayout::compute(entries, anchor, |text| font.measure(text)),
+            None => DropdownLayout::compute(entries, anchor, |text| text.len() as f32 * 8.0),
+        }
+    }
+
+    /// Draw an open dropdown over a finished frame.
+    pub fn paint_dropdown(
+        &mut self,
+        bytes: &mut [u8],
+        width: u32,
+        layout: &DropdownLayout,
+        entries: &[DropdownEntry],
+        hovered: Option<usize>,
+    ) {
+        if let Some(font) = self.ui_font.as_mut() {
+            paint_dropdown(
+                bytes,
+                width,
+                self.pipeline.palette(),
+                layout,
+                entries,
+                hovered,
+                font,
+            );
+        }
     }
 
     /// Highlight search matches in the next frames.

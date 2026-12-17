@@ -7,11 +7,12 @@
 //!
 //! The title bar and its three window controls stay compositor-owned. Every
 //! file has one job: `menu_layout` / `tab_layout` (pixel geometry and hit
-//! testing), `canvas` (pixel primitives), `flatten` (translucent tokens to
+//! testing), `canvas` (pixel primitives), `card` (floating surface), `flatten` (translucent tokens to
 //! opaque), `icon_source` / `icon_raster` / `icon_paint` (Fluent symbols and
 //! the Terminal icon from SVG) and `chrome_paint` (draws the whole chrome).
 
 mod canvas;
+mod card;
 mod chrome_paint;
 mod flatten;
 mod icon_paint;
@@ -21,6 +22,7 @@ mod menu_layout;
 mod tab_layout;
 
 pub use canvas::Canvas;
+pub use card::{CARD_RADIUS, paint_card};
 pub use chrome_paint::paint_chrome;
 pub use flatten::flatten;
 pub use icon_paint::draw_icon;

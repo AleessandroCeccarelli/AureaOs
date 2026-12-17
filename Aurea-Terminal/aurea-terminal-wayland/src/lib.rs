@@ -52,6 +52,8 @@ pub use render_plan::{RenderCell, RenderRow, RenderViewport, TerminalRenderPlan}
 /// Bounded CPU renderer and font-backend contract for terminal surfaces.
 pub mod chrome;
 
+pub mod dropdown;
+
 pub mod overlay;
 
 pub mod match_overlay;

@@ -142,3 +142,51 @@ fn find_bar_highlights_output_and_paints_overlay() {
     assert!(!view.overlay_open());
     assert!(view.search_highlights().0.is_empty());
 }
+
+const BTN_LEFT: u32 = 0x110;
+
+fn click(view: &mut TerminalView, x: f64, y: f64) {
+    view.pointer_moved(x, y);
+    view.pointer_button(0, BTN_LEFT, true);
+    view.pointer_button(0, BTN_LEFT, false);
+}
+
+#[test]
+fn file_menu_opens_and_new_tab_item_creates_a_tab() {
+    let Some(mut view) = view() else { return };
+    let (file_left, file_right) = {
+        let item = view.painter.menu_layout().items[0];
+        (item.1, item.2)
+    };
+    let menu_x = f64::from((file_left + file_right) / 2.0);
+    click(&mut view, menu_x, 20.0);
+    assert!(
+        view.dropdown.is_some(),
+        "clicking File did not open the menu"
+    );
+
+    let (layout, _) = view.dropdown_layout().expect("layout");
+    let new_tab_y = f64::from(layout.rows[0].0 + 8);
+    click(&mut view, f64::from(layout.x + 30), new_tab_y);
+    assert!(view.dropdown.is_none());
+    assert_eq!(
+        view.app.tab_snapshots().len(),
+        2,
+        "New tab item did nothing"
+    );
+}
+
+#[test]
+fn clicking_outside_or_pressing_a_key_closes_the_menu_without_side_effects() {
+    let Some(mut view) = view() else { return };
+    let item = view.painter.menu_layout().items[2];
+    click(&mut view, f64::from((item.1 + item.2) / 2.0), 20.0);
+    assert!(view.dropdown.is_some());
+    click(&mut view, 600.0, 400.0);
+    assert!(view.dropdown.is_none());
+
+    click(&mut view, f64::from((item.1 + item.2) / 2.0), 20.0);
+    view.key_pressed(Keysym::Escape, None);
+    assert!(view.dropdown.is_none());
+    assert_eq!(view.app.tab_snapshots().len(), 1);
+}

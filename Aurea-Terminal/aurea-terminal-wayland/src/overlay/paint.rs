@@ -7,10 +7,11 @@
 
 use super::{FindState, Overlay, PaletteState};
 use crate::TerminalPalette;
-use crate::chrome::{CHROME_HEIGHT, Canvas, ChromeIcon, IconCache, draw_icon, flatten};
+use crate::chrome::{
+    CARD_RADIUS, CHROME_HEIGHT, Canvas, ChromeIcon, IconCache, draw_icon, flatten, paint_card,
+};
 use crate::font_backend::UiFont;
 
-const CARD_RADIUS: u32 = 12;
 const INPUT_HEIGHT: u32 = 52;
 const ROW_HEIGHT: u32 = 38;
 const MAX_ROWS: usize = 8;
@@ -50,30 +51,7 @@ pub fn paint_overlay(
 }
 
 fn card(ctx: &mut Ctx<'_>, rect: (u32, u32, u32, u32)) {
-    let (x, y, w, h) = rect;
-    // Soft shadow: a few translucent rounded rectangles growing outward.
-    let shadow = crate::Color::rgb(0, 0, 0);
-    for spread in (1..=8u32).rev() {
-        ctx.canvas.fill_rounded(
-            (
-                x.saturating_sub(spread),
-                y.saturating_sub(spread / 2),
-                w + 2 * spread,
-                h + 2 * spread,
-            ),
-            CARD_RADIUS + spread,
-            shadow,
-            5,
-        );
-    }
-    let border = flatten(ctx.palette.border, ctx.palette.tab_active);
-    ctx.canvas.fill_rounded(rect, CARD_RADIUS, border, 255);
-    ctx.canvas.fill_rounded(
-        (x + 1, y + 1, w - 2, h - 2),
-        CARD_RADIUS - 1,
-        ctx.palette.tab_active,
-        255,
-    );
+    paint_card(&mut ctx.canvas, rect, CARD_RADIUS, ctx.palette);
 }
 
 fn text_baseline(ctx: &Ctx<'_>, top: u32, height: u32) -> i32 {

@@ -72,6 +72,10 @@ impl TerminalView {
 
     pub fn pointer_moved(&mut self, x: f64, y: f64) {
         self.pointer = (x, y);
+        if self.dropdown.is_some() {
+            self.dropdown_hover(x, y);
+            return;
+        }
         let cell = self.visible_cell(x, y);
         if self.application_owns_pointer() {
             let button = if self.drag.is_active() {
@@ -108,6 +112,12 @@ impl TerminalView {
             return;
         };
         let (x, y) = self.pointer;
+        if self.dropdown.is_some() {
+            if pressed && button == TerminalMouseButton::Left && !self.dropdown_click(x, y) {
+                self.pointer_button(time_ms, code, pressed);
+            }
+            return;
+        }
         if y < f64::from(self.painter.strip_height()) {
             if pressed && button == TerminalMouseButton::Left {
                 self.click_chrome(x, y);

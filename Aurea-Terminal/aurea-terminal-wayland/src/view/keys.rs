@@ -5,7 +5,7 @@
 
 //! Keyboard events: shortcuts first, then the PTY.
 
-use aurea_terminal_core::KeyModifiers;
+use aurea_terminal_core::{KeyCode, KeyModifiers};
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
 use super::overlay_input::{is_palette_chord, overlay_key};
@@ -23,6 +23,18 @@ impl TerminalView {
     pub fn key_pressed(&mut self, keysym: Keysym, utf8: Option<&str>) -> HostRequest {
         let modifiers = self.modifiers;
         let input = translate_key(keysym, utf8, modifiers);
+        if self.dropdown.is_some() {
+            self.close_dropdown();
+            if matches!(
+                &input,
+                KeyInput::Key {
+                    code: KeyCode::Escape,
+                    ..
+                }
+            ) {
+                return HostRequest::None;
+            }
+        }
         if self.overlay_open() {
             let key = match &input {
                 KeyInput::Text(text) => Some(OverlayKey::Text(text.clone())),

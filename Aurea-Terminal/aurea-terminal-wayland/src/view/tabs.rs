@@ -14,7 +14,11 @@ impl TerminalView {
         let result = if y < f64::from(CHROME_ROW_PX) {
             match self.painter.menu_layout().hit(x) {
                 MenuHit::NewTab => self.app.new_tab().map(|_| ()).map_err(|e| format!("{e}")),
-                MenuHit::Group(_) | MenuHit::Nothing => Ok(()),
+                MenuHit::Group(group) => {
+                    self.toggle_dropdown(group);
+                    Ok(())
+                }
+                MenuHit::Nothing => Ok(()),
             }
         } else {
             let layout = self.painter.tab_layout(&self.tab_specs(), self.width);
