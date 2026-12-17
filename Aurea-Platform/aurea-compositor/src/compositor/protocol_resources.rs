@@ -27,6 +27,19 @@ impl AureaCompositor {
         &mut self,
         client_id: ClientId,
     ) -> Option<aurea_desktop_api::clipboard::ClipboardClientId> {
+        // The Shell input-method client is inserted through a private
+        // socketpair. Peer credentials on that transport identify the
+        // socketpair creator, not an independently launched application.
+        // It is a trusted compositor-internal client, never a Clipboard app.
+        if self
+            .trusted_input_method_client
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            == Some(&client_id)
+        {
+            return None;
+        }
         if let Some(id) = self.clipboard_clients.get(&client_id) {
             return Some(*id);
         }
