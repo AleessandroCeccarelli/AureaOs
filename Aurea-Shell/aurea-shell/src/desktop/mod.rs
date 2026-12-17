@@ -5,7 +5,7 @@
 
 //! Platform-independent desktop state shared by native shell surfaces.
 
-mod bluetooth;
+mod application_catalog;\nmod bluetooth;
 mod dock;
 mod launcher;
 mod night_light;
@@ -16,7 +16,7 @@ mod trash;
 mod trash_artwork;
 mod workspace;
 
-pub use bluetooth::{
+pub use application_catalog::{ApplicationCatalog, InstalledApplication};\npub use bluetooth::{
     BluetoothAdapterState, BluetoothDeviceState, BluetoothInventoryState,
     BluetoothPairingPromptKind, BluetoothPairingPromptState,
 };
