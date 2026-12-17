@@ -34,7 +34,13 @@ Un'eventuale implementazione futura dovrà definire esplicitamente attivazione, 
 
 Il Terminal è stato migrato al percorso Wayland standard e non avvia più il bootstrap IPC privato. È stato rimosso dal controller Terminal anche il worker applicativo di paste basato sulla vecchia API.
 
-La migrazione complessiva del repository non è ancora dichiarata completa. Restano da rimuovere i collegamenti legacy nella Shell e nel Compositor, i contratti API duplicati, i componenti del servizio IPC e le relative dipendenze/documentazioni obsolete. Ogni rimozione deve preservare il data-device standard di Smithay.
+## Stato della migrazione
+
+Aurea Terminal è stato scollegato dal bootstrap IPC privato e usa il data-device Wayland standard. La Shell non crea più `ClipboardService`, non configura uno store History, non avvia il socket Clipboard autenticato, non collega l'amministrazione dei permessi Clipboard e non passa un provider al Compositor. Sono stati rimossi i moduli Shell dedicati a IPC/sicurezza Clipboard e alle preferenze della cronologia.
+
+Il Compositor non rispecchia più le selezioni native in un provider AureaOS, non registra identificatori Clipboard paralleli per i client e non inoltra i payload tramite un broker di trasferimento privato. `receive_selection` inoltra direttamente MIME e descrittore alla `SelectionSource::send` di Smithay: lo stato data-device è l'unico percorso della selezione live.
+
+Restano contratti legacy in `aurea-desktop-api::clipboard`, la dipendenza `ApplicationClipboard` del TextEditor Human Interfaces, tipi dormienti di presentazione/impostazioni della cronologia e il crate workspace autonomo `aurea-clipboard`. Questi elementi vanno rimossi o riprogettati prima di dichiarare completata la migrazione. Non rimuovere l'infrastruttura generica dei permessi applicativi usata dagli altri servizi.
 
 ## Criteri di completamento
 
