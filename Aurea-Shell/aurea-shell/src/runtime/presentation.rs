@@ -89,24 +89,6 @@ impl ShellRuntime {
         let _ = self.dock_presentation.set_motion_policy(entrance, exit);
     }
 
-    /// Pins an installed application by its desktop-entry ID.
-    ///
-    /// The caller must obtain the ID from the installed-application catalog;
-    /// this method validates its identifier form and enforces the five-item cap.
-    pub fn pin_dock_application(&mut self, desktop_entry_id: &str) -> bool {
-        let Some(application) =
-            crate::desktop::QuickLaunchApp::installed(desktop_entry_id.to_owned())
-        else {
-            return false;
-        };
-        if !self.desktop.dock.quick_launch_mut().pin(application) {
-            return false;
-        }
-        self.publish_dock_style();
-        let _ = self.persist_dock_preferences();
-        true
-    }
-
     /// Replaces the favorite under a completed application drag-and-drop operation.
     ///
     /// The drop target is mandatory: the Shell never appends a sixth favorite.
