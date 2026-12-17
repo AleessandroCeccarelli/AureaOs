@@ -10,7 +10,6 @@
 //! by compositor-side services.
 
 mod appearance;
-mod clipboard_history;
 mod launcher_mark;
 mod layout;
 mod manager;
