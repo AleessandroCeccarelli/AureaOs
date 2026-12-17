@@ -123,6 +123,34 @@ pub(super) fn dock_surface_snapshot(
         .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
 }
 
+/// Resolves the canonical Acrylic fill and border, including the opaque
+/// accessibility fallback. Floating shell surfaces must share this recipe.
+pub(super) fn floating_panel_material(
+    theme: DesktopTheme,
+    reduced_transparency: bool,
+) -> ([u8; 4], [u8; 4]) {
+    let scheme = match theme {
+        DesktopTheme::Light => ColorScheme::Light,
+        DesktopTheme::Dark => ColorScheme::Dark,
+    };
+    let material = resolve_material(MaterialRole::FloatingAcrylic, scheme)
+        .expect("canonical floating Acrylic material must resolve");
+    let fill = if reduced_transparency {
+        material.opaque_fallback.or(material.fill)
+    } else {
+        material.fill
+    }
+    .expect("canonical floating Acrylic fill must resolve");
+    let mut border = material.border.unwrap_or(fill);
+    if reduced_transparency {
+        border.alpha = 255;
+    }
+    (
+        [fill.red, fill.green, fill.blue, fill.alpha],
+        [border.red, border.green, border.blue, border.alpha],
+    )
+}
+
 /// Rasterizes the canonical floating-panel shadow with a soft Gaussian falloff.
 /// The same semantic elevation and radius tokens are used by Launcher, Dock previews
 /// and Dock Quick Settings; the transparent padding prevents clipping at panel edges.
