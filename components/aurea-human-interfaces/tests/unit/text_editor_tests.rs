@@ -3,60 +3,34 @@
 // AureaOS — Human Interfaces
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::sync::Arc;
+use std::sync::{Arc, atomic::AtomicBool, mpsc};
 
-use crate::controls::text::{TextClipboardCommandResult, TextEditor};
-use aurea_desktop_api::clipboard::{
-    ApplicationClipboard, ClipboardError, ClipboardHistoryEntry, ClipboardHistoryEntryId,
-    ClipboardHistoryQuery, ClipboardMimeType, ClipboardOffer, ClipboardOfferId,
-    ClipboardReadStream, ClipboardWriteOffer,
+use crate::controls::text::{
+    TextClipboardBackend, TextClipboardCommandResult, TextClipboardError, TextEditor,
 };
 use aurea_desktop_api::menus::{MenuCommand, MenuShortcutModifiers};
 
-struct UnavailableClipboard;
+struct UnavailableWaylandAdapter;
 
-impl ApplicationClipboard for UnavailableClipboard {
-    fn write(
+impl TextClipboardBackend for UnavailableWaylandAdapter {
+    fn has_text(&self) -> bool {
+        false
+    }
+
+    fn write_text(&self, _text: &str) -> Result<(), TextClipboardError> {
+        Err(TextClipboardError::Unavailable)
+    }
+
+    fn request_text_paste(
         &self,
-        _offer: ClipboardWriteOffer,
-        _source: Arc<dyn aurea_desktop_api::clipboard::ClipboardWriteSource>,
-    ) -> Result<ClipboardOfferId, ClipboardError> {
-        Err(ClipboardError::ProviderUnavailable)
-    }
-
-    fn current(&self) -> Result<Option<ClipboardOffer>, ClipboardError> {
-        Ok(None)
-    }
-
-    fn read_current(
-        &self,
-        _mime_type: &ClipboardMimeType,
-    ) -> Result<ClipboardReadStream, ClipboardError> {
-        Err(ClipboardError::ProviderUnavailable)
-    }
-
-    fn history(
-        &self,
-        _query: ClipboardHistoryQuery,
-    ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        Ok(Vec::new())
-    }
-
-    fn read_history(
-        &self,
-        _entry: ClipboardHistoryEntryId,
-        _mime_type: &ClipboardMimeType,
-    ) -> Result<ClipboardReadStream, ClipboardError> {
-        Err(ClipboardError::ProviderUnavailable)
-    }
-
-    fn clear_history(&self) -> Result<(), ClipboardError> {
-        Ok(())
+        _cancellation: Arc<AtomicBool>,
+    ) -> Result<mpsc::Receiver<Result<String, TextClipboardError>>, TextClipboardError> {
+        Err(TextClipboardError::Unavailable)
     }
 }
 
 fn editor(text: &str) -> TextEditor {
-    TextEditor::with_text(text, Arc::new(UnavailableClipboard))
+    TextEditor::with_text(text, Arc::new(UnavailableWaylandAdapter))
 }
 
 #[test]
@@ -83,7 +57,7 @@ fn copy_without_selection_does_not_contact_clipboard() {
 }
 
 #[test]
-fn paste_replaces_the_selection_after_worker_data_is_applied() {
+fn paste_replaces_the_selection_after_host_data_is_applied() {
     let mut editor = editor("AureaOS");
     editor.buffer_mut().begin_selection(0);
     editor.buffer_mut().update_selection(6);
@@ -94,51 +68,23 @@ fn paste_replaces_the_selection_after_worker_data_is_applied() {
 }
 
 #[test]
-fn unavailable_current_clipboard_is_reported_without_mutating_editor() {
+fn unavailable_wayland_adapter_is_reported_without_mutating_editor() {
     let editor = editor("AureaOS");
-    assert!(matches!(
-        editor.request_paste(),
-        Err(crate::controls::text::TextClipboardError::Clipboard(
-            ClipboardError::ProviderUnavailable
-        ))
-    ));
-    assert_eq!(editor.buffer().text(), "AureaOS");
-}
-
-#[test]
-fn text_editor_is_created_from_the_shared_application_context() {
-    let context = aurea_desktop_api::application::ApplicationContext::new(
-        aurea_desktop_api::application::ApplicationServices::new(Some(Arc::new(
-            UnavailableClipboard,
-        ))),
+    assert_eq!(
+        editor.request_paste(Arc::new(AtomicBool::new(false))),
+        Err(TextClipboardError::Unavailable)
     );
-    let mut editor = TextEditor::from_application(&context)
-        .expect("launcher supplied the shared Clipboard capability");
-
-    editor.buffer_mut().insert_text("AureaOS");
     assert_eq!(editor.buffer().text(), "AureaOS");
-    assert_eq!(editor.copy(), Ok(false));
 }
 
 #[test]
-fn text_editor_is_not_constructed_when_clipboard_capability_is_absent() {
-    let context = aurea_desktop_api::application::ApplicationContext::default();
-    assert!(TextEditor::from_application(&context).is_none());
-}
-
-#[test]
-fn failed_clipboard_write_keeps_cut_selection_and_text_unchanged() {
+fn failed_wayland_write_keeps_cut_selection_and_text_unchanged() {
     let mut editor = editor("AureaOS");
     editor.buffer_mut().begin_selection(0);
     editor.buffer_mut().update_selection(5);
     editor.buffer_mut().end_selection();
 
-    assert!(matches!(
-        editor.cut(),
-        Err(crate::controls::text::TextClipboardError::Clipboard(
-            ClipboardError::ProviderUnavailable
-        ))
-    ));
+    assert_eq!(editor.cut(), Err(TextClipboardError::Unavailable));
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("Aurea"));
 }
@@ -158,7 +104,6 @@ fn keyboard_shortcuts_use_the_same_text_editor_command_dispatcher() {
     assert!(matches!(editor.execute_shortcut_async("Ctrl+Shift+V"), Ok(None)));
     assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
 }
-
 
 #[test]
 fn focused_text_control_routes_physical_ctrl_a_to_select_all() {
