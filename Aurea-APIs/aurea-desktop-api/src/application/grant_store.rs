@@ -23,7 +23,22 @@ pub trait GrantRepository: Send + Sync {
         application_id: &ApplicationId,
     ) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError>;
 
+    /// Returns every grant for trusted system administration only.
+    /// Implementations must validate every record and enforce the global scan bound.
+    fn list_all(&self) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError>;
+
     /// Finds one grant only if it belongs to the supplied application.
+    fn list_all(&self) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
+        let records = self.lock()?;
+        let mut result: Vec<_> = records.values().cloned().collect();
+        result.sort_by(|left, right| {
+            left.application_id.as_str().cmp(right.application_id.as_str())
+                .then_with(|| left.created_unix_seconds.cmp(&right.created_unix_seconds))
+                .then_with(|| left.id.as_u128().cmp(&right.id.as_u128()))
+        });
+        Ok(result)
+    }
+
     fn find_for_application(
         &self,
         application_id: &ApplicationId,
