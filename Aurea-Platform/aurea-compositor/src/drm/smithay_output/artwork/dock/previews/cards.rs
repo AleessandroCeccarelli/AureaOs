@@ -14,7 +14,9 @@ impl SmithayDrmOutput {
         renderer: &mut GlesRenderer,
         elements: &mut Vec<AureaGlesRenderElement>,
         preview: &aurea_desktop_api::desktop::DockPreviewSnapshot,
-        dock: aurea_desktop_api::desktop::DockPresentation,
+        surface_rgba: [u8; 4],
+        border_rgba: [u8; 4],
+        text_rgb: [u8; 3],
         visible_ids: &[u64],
         snapshots: &[(u64, u64, crate::render::shm_buffer::ShmBufferSnapshot)],
         visible_count: usize,
@@ -55,9 +57,9 @@ impl SmithayDrmOutput {
             window_id.hash(&mut identity);
             metadata.title.hash(&mut identity);
             metadata.focused.hash(&mut identity);
-            dock.surface_rgb.hash(&mut identity);
-            dock.border_rgb.hash(&mut identity);
-            dock.text_rgb.hash(&mut identity);
+            surface_rgba.hash(&mut identity);
+            border_rgba.hash(&mut identity);
+            text_rgb.hash(&mut identity);
             thumbnail.map(|(revision, _)| revision).hash(&mut identity);
             let key = DesktopIconTextureKey {
                 asset_id: "system:dock-preview-window",
@@ -70,9 +72,8 @@ impl SmithayDrmOutput {
                 let mut pixels = vec![0_u8; 256 * 142 * 4];
                 // Preview cards inherit the exact Dock surface palette
                 // selected by the Shell; do not introduce a second gray scale.
-                let fill = dock.surface_rgb;
                 for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
-                    pixel.copy_from_slice(&[fill[0], fill[1], fill[2], 245]);
+                    pixel.copy_from_slice(&surface_rgba);
                 }
                 // A restrained outline identifies the focused member of a
                 // multi-window group without changing the shared Dock palette.
@@ -88,10 +89,10 @@ impl SmithayDrmOutput {
                         {
                             let offset = (y * 256 + x) * 4;
                             pixels[offset..offset + 4].copy_from_slice(&[
-                                dock.border_rgb[0],
-                                dock.border_rgb[1],
-                                dock.border_rgb[2],
-                                if metadata.focused { 255 } else { 190 },
+                                border_rgba[0],
+                                border_rgba[1],
+                                border_rgba[2],
+                                if metadata.focused { border_rgba[3].max(220) } else { border_rgba[3] },
                             ]);
                         }
                     }
@@ -117,7 +118,7 @@ impl SmithayDrmOutput {
                     10,
                     22,
                     12.0,
-                    dock.text_rgb,
+                    text_rgb,
                 )?;
                 entry.insert(Some(
                     crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(256, 142, pixels)
