@@ -98,7 +98,7 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache
             .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| format!("Dock preview panel upload failed: {error}"))?;
-        if let Some(element) = self.desktop_artwork_cache.render_element(
+        if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &panel_key,
             (
                 f64::from(panel_x * scale as f32),
@@ -109,6 +109,7 @@ impl SmithayDrmOutput {
                 (f64::from(panel_height) * scale).round() as i32,
             ),
             scale,
+            1.0_f32,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, element.into());
