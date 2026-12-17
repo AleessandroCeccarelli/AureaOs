@@ -54,7 +54,6 @@ pub struct TerminalWindow {
     pub exit: bool,
     pub(super) clipboard: Option<super::clipboard::WaylandClipboard>,
     clipboard_bind_error: Option<String>,
-    pub(super) last_input_serial: Option<u32>,
 }
 
 impl TerminalWindow {
@@ -107,7 +106,6 @@ impl TerminalWindow {
             exit: false,
             clipboard,
             clipboard_bind_error,
-            last_input_serial: None,
         })
     }
 
@@ -119,17 +117,11 @@ impl TerminalWindow {
         let paste_requested = self.view.take_wayland_paste_request();
 
         if let Some(clipboard) = self.clipboard.as_mut() {
-            if let Some(text) = copy_payload {
-                if let Some(serial) = self.last_input_serial {
-                    if let Err(error) = clipboard.publish_selection(&self.qh, serial, text) {
-                        self.view
-                            .set_external_clipboard_error(format!("copy: {error}"));
-                    }
-                } else {
-                    self.view.set_external_clipboard_error(
-                        "copy: no valid Wayland input serial is available".into(),
-                    );
-                }
+            if let Some(text) = copy_payload
+                && let Err(error) = clipboard.publish_selection(text)
+            {
+                self.view
+                    .set_external_clipboard_error(format!("copy: {error}"));
             }
             if paste_requested && let Err(error) = clipboard.request_paste() {
                 self.view.cancel_wayland_paste_request();
