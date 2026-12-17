@@ -202,15 +202,6 @@ name = "aurea-capture"
 version = "0.1.0"
 
 [[package]]
-name = "aurea-clipboard"
-version = "0.1.0"
-dependencies = [
- "aurea-desktop-api",
- "aurea-storage",
- "nix",
-]
-
-[[package]]
 name = "aurea-color"
 version = "0.1.0"
 dependencies = [
