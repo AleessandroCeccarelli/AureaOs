@@ -11,13 +11,11 @@
 
 use std::sync::{Arc, Mutex, Weak};
 
-use aurea_desktop_api::{
-    clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream},
-    menus::{MenuCommand, MenuCommandInvocation, MenuContext, MenuShortcutModifiers},
-};
+use aurea_desktop_api::menus::{MenuCommand, MenuCommandInvocation, MenuContext, MenuShortcutModifiers};
 
 use super::{
-    TextBuffer, TextClipboardActions, TextClipboardCommandResult, TextClipboardError,
+    TextBuffer, TextClipboardActions, TextClipboardBackend, TextClipboardCommandResult,
+    TextClipboardError, TextPasteReceiver,
 };
 
 /// State returned while completing an asynchronous text paste.
@@ -32,7 +30,7 @@ pub enum TextPastePollResult {
 
 /// One asynchronous Clipboard paste tied to the editor state that requested it.
 pub struct PendingTextPaste {
-    receiver: Option<std::sync::mpsc::Receiver<Result<String, ClipboardError>>>,
+    receiver: Option<TextPasteReceiver>,
     editor_identity: std::sync::Weak<()>,
     original_buffer: TextBuffer,
     cancellation: Arc<std::sync::atomic::AtomicBool>,
@@ -71,7 +69,7 @@ pub enum TextEditorCommandResult {
     PendingPaste(PendingTextPaste),
 }
 
-/// Shared text editor state and Clipboard capability for native applications.
+/// Shared text editor state with a host-provided Wayland Clipboard adapter.
 pub struct TextEditor {
     identity: Arc<()>,
     operation_generation: Arc<std::sync::atomic::AtomicU64>,
@@ -101,16 +99,8 @@ fn cancel_registered_pastes(
 }
 
 impl TextEditor {
-    /// Creates the standard text editor from the application's session context.
-    /// Returns None when the launcher did not grant Clipboard capability.
-    pub fn from_application(
-        context: &aurea_desktop_api::application::ApplicationContext,
-    ) -> Option<Self> {
-        context.clipboard().map(Self::new)
-    }
-
-    /// Creates an editor bound to the session's shared Clipboard capability.
-    pub fn new(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
+    /// Creates a text editor with the platform adapter supplied by its host.
+    pub fn new(clipboard: Arc<dyn TextClipboardBackend>) -> Self {
         Self {
             identity: Arc::new(()),
             operation_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
@@ -120,10 +110,10 @@ impl TextEditor {
         }
     }
 
-    /// Creates an editor with initial text and the shared Clipboard capability.
+    /// Creates an editor with initial text and the host's Wayland adapter.
     pub fn with_text(
         text: impl Into<String>,
-        clipboard: Arc<dyn ApplicationClipboard>,
+        clipboard: Arc<dyn TextClipboardBackend>,
     ) -> Self {
         Self {
             identity: Arc::new(()),
@@ -257,7 +247,11 @@ impl TextEditor {
         command: MenuCommand,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
         self.cancel_pending_pastes();
-        self.clipboard.execute(command, &mut self.buffer)
+        self.clipboard.execute(
+            command,
+            &mut self.buffer,
+            Arc::new(std::sync::atomic::AtomicBool::new(false)),
+        )
     }
 
     /// Dispatches a standard Edit command without ever collecting paste on
@@ -308,22 +302,21 @@ impl TextEditor {
         self.execute_async(command).map(Some)
     }
 
-    /// Starts paste asynchronously. The application must collect this stream
-    /// on a worker and call apply_paste on its UI thread afterwards.
-    pub fn request_paste(&self) -> Result<ClipboardReadStream, TextClipboardError> {
-        self.clipboard.request_paste()
+    /// Requests text through the host's standard Wayland data-device adapter.
+    pub fn request_paste(
+        &self,
+        cancellation: Arc<std::sync::atomic::AtomicBool>,
+    ) -> Result<TextPasteReceiver, TextClipboardError> {
+        self.clipboard.request_paste(cancellation)
     }
 
-    /// Starts a complete paste operation without blocking the UI thread.
+    /// Starts a cancellable paste tied to this editor's current state.
     ///
-    /// The pending operation captures the editor state at invocation. If the
-    /// user edits this control before the clipboard transfer completes, the
-    /// result is discarded instead of being inserted at an unrelated cursor.
+    /// The platform adapter performs the Wayland transfer asynchronously and
+    /// returns text through a receiver; the editor never owns a private service.
     pub fn request_paste_async(&self) -> Result<PendingTextPaste, TextClipboardError> {
-        let stream = self.request_paste()?;
-        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
         let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let worker_cancellation = Arc::clone(&cancellation);
+        let receiver = self.request_paste(Arc::clone(&cancellation))?;
         let generation = {
             let mut pending = self
                 .pending_cancellations
@@ -337,19 +330,6 @@ impl TextEditor {
             pending.push(Arc::downgrade(&cancellation));
             generation
         };
-        std::thread::Builder::new()
-            .name("aurea-clipboard-paste".to_owned())
-            .spawn(move || {
-                let result = aurea_desktop_api::clipboard::collect_text_paste_cancellable(
-                    stream,
-                    std::time::Duration::from_secs(30),
-                    std::time::Duration::from_millis(40),
-                    aurea_desktop_api::clipboard::MAX_CLIPBOARD_TRANSFER_BYTES as usize,
-                    worker_cancellation,
-                );
-                let _ = sender.send(result);
-            })
-            .map_err(|_| ClipboardError::TransportFailure)?;
         Ok(PendingTextPaste {
             receiver: Some(receiver),
             editor_identity: Arc::downgrade(&self.identity),
@@ -367,7 +347,7 @@ impl TextEditor {
     pub fn poll_paste(
         &mut self,
         pending: &mut PendingTextPaste,
-    ) -> Result<TextPastePollResult, ClipboardError> {
+    ) -> Result<TextPastePollResult, TextClipboardError> {
         let result = match pending.receiver.as_ref() {
             Some(receiver) => receiver.try_recv(),
             None => return Ok(TextPastePollResult::Completed),
@@ -396,7 +376,7 @@ impl TextEditor {
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 pending.receiver.take();
-                Err(ClipboardError::TransferClosed)
+                Err(TextClipboardError::TransferFailed)
             }
         }
     }
@@ -412,8 +392,8 @@ impl TextEditor {
     /// Failed, cancelled or invalid UTF-8 transfers leave the editor unchanged.
     pub fn apply_paste_result(
         &mut self,
-        result: Result<String, ClipboardError>,
-    ) -> Result<(), ClipboardError> {
+        result: Result<String, TextClipboardError>,
+    ) -> Result<(), TextClipboardError> {
         let text = result?;
         self.cancel_pending_pastes();
         TextClipboardActions::apply_paste(&mut self.buffer, &text);
@@ -431,13 +411,6 @@ impl TextEditor {
         self.clipboard.cut(&mut self.buffer)
     }
 
-    /// Returns the underlying system error, if the action failed in transport.
-    pub fn clipboard_error(error: TextClipboardError) -> Option<ClipboardError> {
-        match error {
-            TextClipboardError::Clipboard(error) => Some(error),
-            TextClipboardError::NoSelection => None,
-        }
-    }
 }
 
 #[cfg(test)]
