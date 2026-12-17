@@ -8,7 +8,6 @@ This directory contains shared, reusable Rust contracts and service cores consum
 
 - **`aurea-desktop-api`** — technology-independent contracts shared between desktop components and first-party applications. It contains no privileged Aurea Intelligence host identity or broker authentication implementation.
 - **`aurea-capture`** — capture-session contracts and coordination core.
-- **`aurea-clipboard`** — shared in-process clipboard provider.
 - **`aurea-color`** — ICC profile inspection and color-management services.
 - **`aurea-font-services`** — renderer-independent font catalog and fallback services.
 - **`aurea-power-manager`** — modular, policy-driven power-management service core.
