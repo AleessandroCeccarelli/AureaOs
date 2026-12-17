@@ -165,3 +165,22 @@ fn hidden_dock_does_not_claim_pointer_space() {
 }
 
 
+
+
+#[test]
+fn running_application_scroll_extent_uses_only_the_center_viewport() {
+    let dock = presentation();
+    assert_eq!(dock.running_application_max_scroll(5), Some(0.0));
+    assert_eq!(dock.running_application_max_scroll(40), Some(932.0));
+    assert_eq!(dock.running_application_max_scroll(0), Some(0.0));
+
+    let compact = DockPresentationRect {
+        x: 0.0,
+        y: 0.0,
+        width: 800.0,
+        height: 68.0,
+    };
+    let mut narrow = dock;
+    narrow.surface = compact;
+    assert_eq!(narrow.running_application_max_scroll(40), None);
+}
