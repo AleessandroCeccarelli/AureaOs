@@ -41,8 +41,8 @@ Il Compositor non copia più le selezioni native in un provider AureaOS, non reg
 Il crate `aurea-clipboard` è stato escluso dal workspace Cargo; la sua directory sorgente è ancora presente e deve essere eliminata nella pulizia finale.
 
 Restano da rimuovere o riprogettare:
-- i contratti custom `aurea-desktop-api::clipboard` e la capability `ApplicationClipboard` in `ApplicationContext`;
-- la dipendenza del controllo testo Human Interfaces da `ApplicationClipboard`, sostituendola con un adattatore Wayland fornito dall'host oppure eliminando il trasporto dal controllo condiviso;
+- i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
+- Human Interfaces non dipende più da `ApplicationClipboard`: espone soltanto `TextClipboardBackend`, un adattatore ristretto che l'host applicativo deve implementare usando il data-device Wayland, senza possedere lo stato della selezione;
 - i tipi e i residui UI della cronologia Clipboard, che non fanno parte di questa migrazione;
 - la directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` e i riferimenti documentali residui.
 
