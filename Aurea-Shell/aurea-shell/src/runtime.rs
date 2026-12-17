@@ -114,6 +114,7 @@ pub struct ShellRuntime {
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
+    clipboard_permission_administration: Option<Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>>,
     clipboard_history_settings: crate::desktop::ClipboardHistorySettings,
     clipboard_preferences_store: Option<ClipboardPreferencesStore>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
