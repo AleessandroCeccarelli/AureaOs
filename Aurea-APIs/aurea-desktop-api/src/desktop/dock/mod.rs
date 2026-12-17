@@ -944,6 +944,7 @@ pub struct DockPresentationController {
     dock: std::sync::Arc<std::sync::Mutex<DockTransition>>,
     motion: std::sync::Arc<std::sync::RwLock<MotionPolicy>>,
     reduced_transparency: std::sync::Arc<std::sync::RwLock<bool>>,
+    running_apps_scroll_offset: std::sync::Arc<std::sync::Mutex<f32>>,
 }
 
 impl DockPresentationController {
@@ -1116,6 +1117,36 @@ impl DockPresentationController {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .sample(now)
+    }
+
+    /// Advances the running-application viewport without moving either fixed Dock zone.
+    /// The geometry layer clamps this value against the current content extent.
+    pub fn scroll_running_apps_by(&self, delta: f32, maximum: f32) -> Option<f32> {
+        if !delta.is_finite() || !maximum.is_finite() || maximum < 0.0 {
+            return None;
+        }
+        let mut offset = self
+            .running_apps_scroll_offset
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *offset = (*offset + delta).clamp(0.0, maximum);
+        Some(*offset)
+    }
+
+    /// Returns the shared center-zone offset used by artwork, hit testing and previews.
+    pub fn running_apps_scroll_offset(&self) -> f32 {
+        *self
+            .running_apps_scroll_offset
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Resets the center viewport when the running-app content changes or the session ends.
+    pub fn reset_running_apps_scroll(&self) {
+        *self
+            .running_apps_scroll_offset
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = 0.0;
     }
 
     /// Returns whether the Launcher is currently visible or transitioning.
