@@ -143,6 +143,35 @@ impl ShellRuntime {
                     }
                 }
             }
+            DesktopInteraction::LaunchInstalledApplication { desktop_entry_id } => {
+                // Accept only a desktop-entry identity currently present in the
+                // Shell's discovered catalog; compositor messages are not trusted
+                // as an arbitrary command or executable path.
+                let installed = self.desktop.launcher.applications().iter().any(
+                    |application| application.desktop_entry_id() == desktop_entry_id
+                );
+                if installed {
+                    match std::process::Command::new("gtk-launch")
+                        .arg(&desktop_entry_id)
+                        .spawn()
+                    {
+                        Ok(mut child) => {
+                            let _ = std::thread::Builder::new()
+                                .name("aurea-application-launch-reaper".to_owned())
+                                .spawn(move || {
+                                    if let Err(error) = child.wait() {
+                                        eprintln!("AureaOS: unable to reap application launcher: {error}");
+                                    }
+                                });
+                        }
+                        Err(error) => {
+                            eprintln!("AureaOS: unable to launch {desktop_entry_id}: {error}");
+                        }
+                    }
+                } else {
+                    eprintln!("AureaOS: refused launch for an application absent from the installed catalog");
+                }
+            }
             DesktopInteraction::ReplaceDockFavorite {
                 slot,
                 desktop_entry_id,
