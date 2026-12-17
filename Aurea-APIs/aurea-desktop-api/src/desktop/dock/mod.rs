@@ -938,6 +938,7 @@ fn sample_cubic_bezier(progress: f32, curve: [f32; 4]) -> f32 {
 pub struct DockPresentationController {
     style: std::sync::Arc<std::sync::RwLock<DockPresentationStyle>>,
     launcher: std::sync::Arc<std::sync::Mutex<LauncherTransition>>,
+    quick_settings: std::sync::Arc<std::sync::Mutex<LauncherTransition>>,
     dock: std::sync::Arc<std::sync::Mutex<DockTransition>>,
     motion: std::sync::Arc<std::sync::RwLock<MotionPolicy>>,
     reduced_transparency: std::sync::Arc<std::sync::RwLock<bool>>,
@@ -1011,6 +1012,14 @@ impl DockPresentationController {
             launcher.from = launcher.to;
             launcher.started = now;
             launcher.duration = std::time::Duration::ZERO;
+
+            let mut quick_settings = self
+                .quick_settings
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            quick_settings.from = quick_settings.to;
+            quick_settings.started = now;
+            quick_settings.duration = std::time::Duration::ZERO;
         }
         true
     }
@@ -1077,6 +1086,31 @@ impl DockPresentationController {
     /// Returns a monotonic animation snapshot for the compositor render loop.
     pub fn launcher_presentation(&self, now: std::time::Instant) -> LauncherPresentation {
         self.launcher
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .sample(now)
+    }
+
+    /// Changes Quick Settings visibility using the same resolved motion policy as the Dock and Launcher.
+    /// Reversals begin at the currently sampled progress, so a rapid second click never jumps.
+    pub fn set_quick_settings_open(&self, open: bool) {
+        self.set_quick_settings_open_at(open, std::time::Instant::now());
+    }
+
+    fn set_quick_settings_open_at(&self, open: bool, now: std::time::Instant) {
+        let motion = *self
+            .motion
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.quick_settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_open(open, now, motion.entrance, motion.exit);
+    }
+
+    /// Returns the sampled Quick Settings transition for one compositor frame.
+    pub fn quick_settings_presentation(&self, now: std::time::Instant) -> LauncherPresentation {
+        self.quick_settings
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .sample(now)
