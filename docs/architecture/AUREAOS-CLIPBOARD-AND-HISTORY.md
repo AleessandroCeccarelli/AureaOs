@@ -8,9 +8,9 @@ The AureaOS-owned session Clipboard provider is composed once by Shell and the s
 
 ## Ownership
 
-- **AureaOS Clipboard Service** is the single authority for the current selection, client permissions, transfer lifecycle and history policy.
+- **AureaOS Clipboard Service** is the single authority for AureaOS typed clipboard operations, client permissions, transfer lifecycle and history policy. Smithay owns the live native Wayland selection protocol state.
 - **Aurea Shell** owns the session-scoped service lifecycle and trusted settings surface.
-- **Aurea Compositor** adapts native Wayland selections and authenticates native clients; it does not own history storage or duplicate clipboard state.
+- **Aurea Compositor** delegates ordinary native Wayland selection and receive operations to Smithay, observes selections for optional history/API access, and publishes API-owned offers back into the standard data-device path; it does not own history storage.
 - **Aurea Desktop API** defines technology-independent contracts shared by first-party and third-party applications.
 - **Applications** publish MIME-typed offers and consume authorized reads. They must not create private system-wide clipboard services.
 - **History storage adapter** persists eligible copied payloads and metadata. It is separate from the live selection provider.
