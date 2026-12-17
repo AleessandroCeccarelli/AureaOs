@@ -491,6 +491,13 @@ impl AureaCompositor {
                 }
 
                 if state == KeyState::Pressed
+                    && compositor.handle_application_menu_key(key.modified_sym().raw())
+                {
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
+                if state == KeyState::Pressed
                     && compositor.consumed_shortcut_keys.contains(&keycode)
                 {
                     // Ignore key-repeat events for a shortcut already consumed.
@@ -574,6 +581,61 @@ impl AureaCompositor {
                 tracing::warn!(%error, "Unable to persist Num Lock preference");
             }
         }
+    }
+
+    /// Handles the focused application's shared menu-bar keyboard navigation.
+    ///
+    /// Alt enters the menu bar; arrows move between categories and commands,
+    /// Enter/Space activate an enabled command, and Escape closes the dropdown.
+    fn handle_application_menu_key(&mut self, keysym: u32) -> bool {
+        use aurea_human_interfaces::{
+            application_menu::ApplicationMenuBarPresentation,
+            application_menu_interaction::ApplicationMenuKey,
+            localization::Locale,
+        };
+
+        let snapshot = self.application_menus.snapshot();
+        let Some(request) = snapshot.request else {
+            self.application_menu_state.blur();
+            return false;
+        };
+        let locale_tag = self.desktop_interactions.active_locale_controller().snapshot();
+        let presentation = ApplicationMenuBarPresentation::new(
+            request.menu_bar(),
+            Locale::from_language_tag(&locale_tag),
+        );
+        let menus = &presentation.menus;
+
+        // Alt is the conventional Windows menu-bar access key.
+        if matches!(keysym, 0xffe9 | 0xffea) {
+            let index = self.application_menu_state.focused_menu().unwrap_or(0);
+            let opened = self.application_menu_state.open(index, menus);
+            if opened {
+                self.request_all_output_frames();
+            }
+            return opened;
+        }
+
+        if !self.application_menu_state.is_open() {
+            return false;
+        }
+        let key = match keysym {
+            0xff1b => ApplicationMenuKey::Escape,
+            0xff0d | 0xff8d => ApplicationMenuKey::Enter,
+            0x20 => ApplicationMenuKey::Space,
+            0xff51 => ApplicationMenuKey::ArrowLeft,
+            0xff52 => ApplicationMenuKey::ArrowUp,
+            0xff53 => ApplicationMenuKey::ArrowRight,
+            0xff54 => ApplicationMenuKey::ArrowDown,
+            _ => return false,
+        };
+        if let Some(command) = self.application_menu_state.handle_key(key, menus) {
+            if !self.application_menus.dispatch(command) {
+                tracing::debug!(?command, "Application menu command was no longer available");
+            }
+        }
+        self.request_all_output_frames();
+        true
     }
 
     /// Focuses a mapped surface only when no client currently owns keyboard focus.
