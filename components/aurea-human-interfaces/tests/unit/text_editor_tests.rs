@@ -70,10 +70,10 @@ fn paste_replaces_the_selection_after_host_data_is_applied() {
 #[test]
 fn unavailable_wayland_adapter_is_reported_without_mutating_editor() {
     let editor = editor("AureaOS");
-    assert_eq!(
+    assert!(matches!(
         editor.request_paste(Arc::new(AtomicBool::new(false))),
         Err(TextClipboardError::Unavailable)
-    );
+    ));
     assert_eq!(editor.buffer().text(), "AureaOS");
 }
 
