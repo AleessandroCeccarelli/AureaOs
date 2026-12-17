@@ -25,6 +25,10 @@ When a new source replaces an existing source, the adapter retains the previous 
 
 The host still owns its own SCTK event dispatch and must delegate the data-device protocol handlers using the SCTK 0.20 API. The helper deliberately does not implement application-specific drag-and-drop callbacks.
 
+## Selection availability
+
+The backend's `has_text()` value is an advisory snapshot for menu enablement. A current offer that exists but does not advertise a supported text MIME type makes Paste unavailable, even if a previously published local source is still waiting for its `cancelled` callback. The local-source fallback is used only when the compositor exposes no current offer to the source client.
+
 ## Transfer behavior
 
 - Text MIME negotiation: UTF-8 plain text, plain text, and `UTF8_STRING`.
