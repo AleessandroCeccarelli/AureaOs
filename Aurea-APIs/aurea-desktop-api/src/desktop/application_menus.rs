@@ -71,14 +71,18 @@ impl ApplicationMenuBarController {
         let Some(request) = state.snapshot.request.as_ref() else {
             return false;
         };
-        let available = request.menu_bar().menus().iter()
+        let application = request.application().clone();
+        let available = request
+            .menu_bar()
+            .menus()
+            .iter()
             .flat_map(|menu| menu.items())
             .any(|item| item.command == command && item.is_enabled());
         if !available || state.pending.len() >= MAX_PENDING_APPLICATION_MENU_INVOCATIONS {
             return false;
         }
         state.pending.push_back(ApplicationMenuBarInvocation::new(
-            request.application().clone(),
+            application,
             command,
         ));
         true
