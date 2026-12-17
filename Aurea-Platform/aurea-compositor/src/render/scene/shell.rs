@@ -38,6 +38,20 @@ impl<'a> RenderScene<'a> {
         &self.dock_system_status
     }
 
+    /// Attaches the latest Shell-published installed application catalog.
+    pub fn with_applications(
+        mut self,
+        applications: aurea_desktop_api::desktop::DesktopApplicationsSnapshot,
+    ) -> Self {
+        self.applications = applications;
+        self
+    }
+
+    /// Returns the immutable application catalog captured for this frame.
+    pub fn applications(&self) -> &aurea_desktop_api::desktop::DesktopApplicationsSnapshot {
+        &self.applications
+    }
+
     /// Attaches the current Shell-published favorite identities.
     pub fn with_dock_favorites(
         mut self,
