@@ -60,11 +60,19 @@ impl TextClipboardActions {
     /// If authorization or transport setup fails, the user's selected text
     /// remains in the editor; there is no destructive partial cut.
     pub fn cut(&self, buffer: &mut TextBuffer) -> Result<bool, TextClipboardError> {
-        let Some(text) = buffer.copy_selection() else {
+        let original_buffer = buffer.clone();
+        let Some(text) = original_buffer.copy_selection() else {
             return Ok(false);
         };
         self.clipboard
             .write_text(&text, ClipboardContentClassification::Sensitive)?;
+
+        // Publishing the payload may cross an application/provider boundary.
+        // Never delete a selection that changed after the cut was requested.
+        if *buffer != original_buffer {
+            return Ok(false);
+        }
+
         let _ = buffer.cut_selection();
         Ok(true)
     }
