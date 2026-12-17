@@ -28,7 +28,10 @@ impl SmithayDrmOutput {
         );
         // Snap Layouts is a lightweight placement aid, not a modal overview:
         // keep the live desktop fully visible and do not dim application windows.
-        if panel != DesktopPanelKind::SnapLayouts {
+        if !matches!(
+            panel,
+            DesktopPanelKind::SnapLayouts | DesktopPanelKind::DockQuickSettings
+        ) {
             let dim_key = DesktopIconTextureKey {
                 asset_id: "system:overview-dimmer",
                 revision: 1,
