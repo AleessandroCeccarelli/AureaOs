@@ -15,7 +15,7 @@ use aurea_desktop_api::menus::{MenuCommand, MenuCommandInvocation, MenuContext, 
 
 use super::{
     TextBuffer, TextClipboardActions, TextClipboardBackend, TextClipboardCommandResult,
-    TextClipboardError, TextPasteReceiver,
+    TextClipboardError, TextPasteReceiver, TextPublishReceiver,
 };
 
 /// State returned while completing an asynchronous text paste.
@@ -60,12 +60,32 @@ impl Drop for PendingTextPaste {
     }
 }
 
+/// One asynchronous Clipboard publication tied to the editor state that requested it.
+pub struct PendingTextPublish {
+    receiver: Option<TextPublishReceiver>,
+    editor_identity: Weak<()>,
+    original_buffer: TextBuffer,
+    cancellation: Arc<std::sync::atomic::AtomicBool>,
+    operation_generation: Arc<std::sync::atomic::AtomicU64>,
+    generation: u64,
+    cut: bool,
+}
+
+impl PendingTextPublish {
+    pub fn cancel(&mut self) {
+        self.cancellation.store(true, std::sync::atomic::Ordering::Release);
+        self.receiver.take();
+    }
+}
+
+impl Drop for PendingTextPublish {
+    fn drop(&mut self) { self.cancel(); }
+}
+
 /// Result of dispatching a shared Edit command through the native editor.
-///
-/// Paste is asynchronous by construction: callers poll the pending operation
-/// on their UI loop. Other commands are applied immediately.
 pub enum TextEditorCommandResult {
     Immediate(TextClipboardCommandResult),
+    PendingPublish(PendingTextPublish),
     PendingPaste(PendingTextPaste),
 }
 
@@ -247,18 +267,12 @@ impl TextEditor {
         command: MenuCommand,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
         self.cancel_pending_pastes();
-        // Paste must use execute_async/request_paste_async so its transfer
-        // remains tied to this editor's lifetime, focus and buffer generation.
-        // Returning a detached receiver here would make it impossible to
-        // cancel or reject a late result when the editor changes.
-        if command == MenuCommand::Paste {
+        // Copy, Cut and Paste must use execute_async so completion remains
+        // tied to this editor's lifetime, focus and buffer generation.
+        if matches!(command, MenuCommand::Copy | MenuCommand::Cut | MenuCommand::Paste) {
             return Ok(TextClipboardCommandResult::Unsupported);
         }
-        self.clipboard.execute(
-            command,
-            &mut self.buffer,
-            Arc::new(std::sync::atomic::AtomicBool::new(false)),
-        )
+        Ok(self.clipboard.execute(command, &mut self.buffer))
     }
 
     /// Dispatches a standard Edit command without ever collecting paste on
@@ -268,14 +282,15 @@ impl TextEditor {
         &mut self,
         command: MenuCommand,
     ) -> Result<TextEditorCommandResult, TextClipboardError> {
-        if command == MenuCommand::Paste {
-            return self
-                .request_paste_async()
-                .map(TextEditorCommandResult::PendingPaste);
+        match command {
+            MenuCommand::Copy => self.request_publish_async(false)
+                .map(TextEditorCommandResult::PendingPublish),
+            MenuCommand::Cut => self.request_publish_async(true)
+                .map(TextEditorCommandResult::PendingPublish),
+            MenuCommand::Paste => self.request_paste_async()
+                .map(TextEditorCommandResult::PendingPaste),
+            _ => self.execute(command).map(TextEditorCommandResult::Immediate),
         }
-
-        self.execute(command)
-            .map(TextEditorCommandResult::Immediate)
     }
 
     /// Resolves a canonical shared shortcut label and dispatches it through
@@ -407,15 +422,61 @@ impl TextEditor {
         Ok(())
     }
 
-    /// Copies selected text without changing the selection.
-    pub fn copy(&self) -> Result<bool, TextClipboardError> {
-        self.clipboard.copy(&self.buffer)
+    /// Starts Copy or Cut and waits for the host's explicit publication acknowledgement.
+    pub fn request_publish_async(&self, cut: bool) -> Result<PendingTextPublish, TextClipboardError> {
+        let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let receiver = self.clipboard.request_publish(&self.buffer, Arc::clone(&cancellation))?
+            .ok_or(TextClipboardError::Unavailable)?;
+        let generation = {
+            let mut pending = self.pending_cancellations.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let generation = self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel)
+                .wrapping_add(1);
+            cancel_registered_pastes(&mut pending);
+            pending.push(Arc::downgrade(&cancellation));
+            generation
+        };
+        Ok(PendingTextPublish {
+            receiver: Some(receiver),
+            editor_identity: Arc::downgrade(&self.identity),
+            original_buffer: self.buffer.clone(),
+            cancellation,
+            operation_generation: Arc::clone(&self.operation_generation),
+            generation,
+            cut,
+        })
     }
 
-    /// Cuts only after the system Clipboard accepts the selected text.
-    pub fn cut(&mut self) -> Result<bool, TextClipboardError> {
-        self.cancel_pending_pastes();
-        self.clipboard.cut(&mut self.buffer)
+    /// Completes Copy/Cut on the UI thread. Cut mutates the buffer only after
+    /// a positive publish acknowledgement and only while the original target
+    /// and selection are still current.
+    pub fn poll_publish(&mut self, pending: &mut PendingTextPublish)
+        -> Result<TextPastePollResult, TextClipboardError>
+    {
+        let result = match pending.receiver.as_ref() {
+            Some(receiver) => receiver.try_recv(),
+            None => return Ok(TextPastePollResult::Completed),
+        };
+        match result {
+            Err(std::sync::mpsc::TryRecvError::Empty) => Ok(TextPastePollResult::Pending),
+            Ok(Ok(())) => {
+                pending.receiver.take();
+                if !Weak::ptr_eq(&pending.editor_identity, &Arc::downgrade(&self.identity))
+                    || self.buffer != pending.original_buffer
+                    || pending.operation_generation.load(std::sync::atomic::Ordering::Acquire) != pending.generation
+                    || pending.cancellation.load(std::sync::atomic::Ordering::Acquire)
+                {
+                    return Ok(TextPastePollResult::StaleTarget);
+                }
+                if pending.cut { let _ = self.buffer.cut_selection(); }
+                Ok(TextPastePollResult::Applied)
+            }
+            Ok(Err(error)) => { pending.receiver.take(); Err(error) }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                pending.receiver.take();
+                Err(TextClipboardError::TransferFailed)
+            }
+        }
     }
 
 }
