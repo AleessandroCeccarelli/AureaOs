@@ -157,15 +157,6 @@ impl SmithayDrmOutput {
         } else {
             0
         };
-        let clipboard_history_revision = if panel == DesktopPanelKind::ClipboardHistory
-            || (panel == DesktopPanelKind::SystemSettings
-                && scene.settings_section()
-                    == aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity)
-        {
-            scene.clipboard_history().revision.rotate_left(13)
-        } else {
-            0
-        };
         let panel_revision = base_panel_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ secret_input_revision.rotate_left(23)
@@ -176,7 +167,7 @@ impl SmithayDrmOutput {
             ^ category_revision
             ^ selection_revision
             ^ (input_availability_revision << 48)
-            ^ clipboard_history_revision;
+;
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -188,10 +179,6 @@ impl SmithayDrmOutput {
                     "system:application-permission-consent-panel"
                 }
                 DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
-                DesktopPanelKind::ClipboardHistory => "system:clipboard-history-panel",
-                DesktopPanelKind::ClipboardHistoryClearConfirmation => {
-                    "system:clipboard-history-clear-panel"
-                }
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
@@ -214,7 +201,6 @@ impl SmithayDrmOutput {
                 emoji_query: scene.emoji_picker_query(),
                 emoji_category: scene.emoji_picker_category(),
                 emoji_recents: scene.emoji_picker_recents(),
-                clipboard_history: scene.clipboard_history(),
                 emoji_selected_index: scene.emoji_picker_selected_index(),
                 emoji_selected_variant_index: scene.emoji_picker_selected_variant_index(),
                 input_availability,
@@ -253,8 +239,6 @@ impl SmithayDrmOutput {
             let (width_ratio, height_ratio, max_width) = match panel {
                 DesktopPanelKind::SystemSettings => (88_i32, 82_i32, 1280_i32),
                 DesktopPanelKind::EmojiPicker => (58_i32, 54_i32, 720_i32),
-                DesktopPanelKind::ClipboardHistory => (42_i32, 58_i32, 560_i32),
-                DesktopPanelKind::ClipboardHistoryClearConfirmation => (42_i32, 36_i32, 560_i32),
                 _ => (75_i32, 62_i32, 960_i32),
             };
             let width = output_size
