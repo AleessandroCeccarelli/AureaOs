@@ -57,7 +57,6 @@ impl SmithayDrmOutput {
         self.prepare_launcher_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_dock_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
-        self.prepare_application_menu_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
         self.prepare_snap_assist_artwork(renderer, scene, target, output_origin, &mut elements)?;
         self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
