@@ -262,6 +262,23 @@ impl DesktopInteractionSender {
                     self.context_menu_open
                         .store(false, std::sync::atomic::Ordering::Release);
                 }
+                DesktopInteraction::ToggleDockQuickSettings => {
+                    let mut panel = self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    *panel = if *panel == Some(DesktopPanelKind::DockQuickSettings) {
+                        None
+                    } else {
+                        Some(DesktopPanelKind::DockQuickSettings)
+                    };
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
                 DesktopInteraction::ToggleEmojiPicker => {
                     let mut panel = self
                         .active_panel
