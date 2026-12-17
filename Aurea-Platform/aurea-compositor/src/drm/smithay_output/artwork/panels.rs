@@ -166,8 +166,7 @@ impl SmithayDrmOutput {
             ^ recents_revision
             ^ category_revision
             ^ selection_revision
-            ^ (input_availability_revision << 48)
-;
+            ^ (input_availability_revision << 48);
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
