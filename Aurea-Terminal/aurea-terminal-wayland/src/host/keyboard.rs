@@ -54,6 +54,9 @@ impl KeyboardHandler for TerminalWindow {
     ) {
         if self.window.wl_surface() == surface {
             self.view.set_focus(false);
+            if let Some(clipboard) = self.clipboard.as_mut() {
+                clipboard.cancel_pending_paste();
+            }
         }
     }
 
