@@ -39,10 +39,14 @@ impl SmithayDrmOutput {
         // Render one stable card for every visible requested window. SHM
         // thumbnails are optional: DMA-BUF-only clients keep their real title
         // card and hit target until a safe thumbnail import path is available.
-        let Some(preview) = scene.dock_previews() else {
+        let Some(preview_presentation) = scene.dock_previews() else {
             self.clear_dock_preview_artwork();
             return Ok(());
         };
+        let preview = &preview_presentation.snapshot;
+        let motion = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+            preview_presentation.progress,
+        ).ok_or_else(|| "Dock preview transition progress is invalid".to_owned())?;
         let window_ids = preview
             .windows
             .iter()
@@ -107,14 +111,20 @@ impl SmithayDrmOutput {
             visible_count,
             aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
         );
+        let panel_motion = motion.apply_bottom_anchored(
+            aurea_desktop_api::desktop::DockPresentationRect {
+                x: panel_x, y: panel_y, width: panel_width, height: panel_height,
+            },
+            anchor_x,
+        );
         let panel_key = self.render_dock_preview_panel(
             renderer,
             elements,
             scheme,
-            panel_x,
-            panel_y,
-            panel_width,
-            panel_height,
+            panel_motion.x,
+            panel_motion.y,
+            panel_motion.width,
+            panel_motion.height,
             scale,
             surface_rgb,
             border_rgb,
@@ -132,8 +142,8 @@ impl SmithayDrmOutput {
             visible_count,
             columns,
             card_width,
-            panel_x,
-            panel_y,
+            panel_motion.x,
+            panel_motion.y,
             scale,
             scheme,
             theme_revision,
