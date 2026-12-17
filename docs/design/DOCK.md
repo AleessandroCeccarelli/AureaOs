@@ -199,3 +199,10 @@ This closes the shared-container input and panel-state path plus a first visual 
 Quick Settings now uses the same Shell-owned Dock presentation motion policy as the Launcher. The compositor samples the shared entrance/exit timing and easing, preserves the current progress when a transition is reversed, and retains the panel artwork after dismissal until the closing transition reaches zero. Its renderer applies the shared bottom-anchored scale, vertical offset and opacity transform. The render scheduler keeps requesting frames while this transition is active. The panel remains a compact Dock popover and does not dim the desktop.
 
 Focused API tests cover entrance, dismissal, mid-transition reversal and repeated open/close stress. These changes establish transition parity; they do not claim that the Quick Settings rows are already wired to hardware services or that physical-device rendering has been verified.
+
+
+### Implementation update — 17 December 2026 — Running application artwork
+
+The compositor Dock artwork path now resolves running Wayland application IDs through the same AAIB icon catalog used by pinned Quick Launch entries. Each visible running application uses the canonical 40 px center-zone geometry and the Dock's current opacity/vertical presentation offset. The pinned entry remains a separate launch target; the running entry remains tied to live toplevel presence. Missing or invalid application artwork is still omitted rather than replaced with a fabricated icon.
+
+This removes the renderer's previous Terminal-only artwork special case at the icon-resolution boundary. It does not yet claim universal application artwork coverage: each installed application still needs a valid AAIB asset, and running-window scroll interaction and final hardware validation remain outstanding.
