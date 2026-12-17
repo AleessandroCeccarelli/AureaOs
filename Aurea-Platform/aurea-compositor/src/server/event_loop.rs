@@ -64,6 +64,7 @@ impl WaylandServer {
         let parts = super::builder::build(
             socket_name,
             None,
+            None,
             display_color,
             DockPresentationController::new(),
             aurea_desktop_api::desktop::DockWindowsController::default(),
@@ -74,7 +75,6 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
-            None,
             None,
             None,
         );
@@ -125,7 +125,6 @@ impl WaylandServer {
             pointer_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
-            None,
             None,
             None,
         )
