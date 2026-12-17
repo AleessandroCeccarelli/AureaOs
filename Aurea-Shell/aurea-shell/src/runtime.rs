@@ -23,7 +23,7 @@ use std::{
 };
 
 use crate::input_method::InputMethodClient;
-use crate::dock_preferences_store::{DockPreferences, DockPreferencesStore};
+use crate::dock_preferences_store::DockPreferencesStore;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::text_services::{
