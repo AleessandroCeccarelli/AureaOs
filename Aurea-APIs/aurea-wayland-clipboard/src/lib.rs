@@ -29,11 +29,11 @@ use smithay_client_toolkit::{
         DataDeviceManagerState, ReadPipe, WritePipe,
         data_device::{DataDevice, DataDeviceData},
         data_offer::SelectionOffer,
-        data_source::CopyPasteSource,
+        data_source::{CopyPasteSource, DataSourceData},
     },
     reexports::client::{
-        Connection, QueueHandle,
-        globals::GlobalList,
+        Connection, Dispatch, QueueHandle,
+        globals::{GlobalData, GlobalList},
         protocol::{
             wl_data_device::WlDataDevice,
             wl_data_source::WlDataSource,
@@ -147,7 +147,9 @@ impl WaylandClipboardClient {
         qh: &QueueHandle<D>,
     ) -> Result<(Self, WaylandClipboardBackend), Box<dyn std::error::Error>>
     where
-        D: 'static,
+        D: Dispatch<smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::WlDataDeviceManager, GlobalData>
+            + Dispatch<WlDataSource, DataSourceData>
+            + 'static,
     {
         let manager = DataDeviceManagerState::bind(globals, qh)?;
         let (command_tx, command_rx) = mpsc::channel();
@@ -169,7 +171,11 @@ impl WaylandClipboardClient {
     }
 
     /// Attaches the protocol data device to the application's active seat.
-    pub fn attach_seat<D>(&mut self, qh: &QueueHandle<D>, seat: &WlSeat) {
+    pub fn attach_seat<D>(&mut self, qh: &QueueHandle<D>, seat: &WlSeat)
+    where
+        D: Dispatch<smithay_client_toolkit::reexports::client::protocol::wl_data_device::WlDataDevice, DataDeviceData>
+            + 'static,
+    {
         if self.device.is_none() {
             self.device = Some(self.manager.get_data_device(qh, seat));
         }
@@ -206,7 +212,7 @@ impl WaylandClipboardClient {
         connection: &Connection,
         serial: Option<u32>,
     ) where
-        D: 'static,
+        D: Dispatch<WlDataSource, DataSourceData> + 'static,
     {
         loop {
             match self.command_rx.try_recv() {
@@ -249,7 +255,7 @@ impl WaylandClipboardClient {
         connection: &Connection,
     ) -> Result<(), TextClipboardError>
     where
-        D: 'static,
+        D: Dispatch<WlDataSource, DataSourceData> + 'static,
     {
         let device = self.device.as_ref().ok_or(TextClipboardError::Unavailable)?;
         let bytes = text.into_bytes();
