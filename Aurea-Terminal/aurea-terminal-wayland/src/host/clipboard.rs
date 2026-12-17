@@ -277,8 +277,8 @@ impl DataOfferHandler for TerminalWindow {
     }
 }
 
-// Outgoing copies normally use AureaOS ApplicationClipboard. The Wayland
-// data source below is the interoperability fallback for standalone launches.
+// Terminal is an ordinary Wayland client: its data source is the sole
+// outgoing-copy path, both inside AureaOS and when launched independently.
 impl DataSourceHandler for TerminalWindow {
     fn accept_mime(
         &mut self,
