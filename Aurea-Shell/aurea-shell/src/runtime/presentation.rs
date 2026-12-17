@@ -89,6 +89,60 @@ impl ShellRuntime {
         let _ = self.dock_presentation.set_motion_policy(entrance, exit);
     }
 
+    /// Pins an installed application by its desktop-entry ID.
+    ///
+    /// The caller must obtain the ID from the installed-application catalog;
+    /// this method validates its identifier form and enforces the five-item cap.
+    pub fn pin_dock_application(&mut self, desktop_entry_id: &str) -> bool {
+        let Some(application) =
+            crate::desktop::QuickLaunchApp::installed(desktop_entry_id.to_owned())
+        else {
+            return false;
+        };
+        if !self.desktop.dock.quick_launch_mut().pin(application) {
+            return false;
+        }
+        self.publish_dock_style()
+    }
+
+    /// Removes an installed application from favorites without closing its windows.
+    pub fn unpin_dock_application(&mut self, desktop_entry_id: &str) -> bool {
+        let Some(application) =
+            crate::desktop::QuickLaunchApp::installed(desktop_entry_id.to_owned())
+        else {
+            return false;
+        };
+        if !self
+            .desktop
+            .dock
+            .quick_launch()
+            .entries()
+            .contains(&application)
+        {
+            return false;
+        }
+        self.desktop.dock.quick_launch_mut().unpin(application);
+        self.publish_dock_style()
+    }
+
+    /// Reorders a favorite after a pointer drag/drop operation.
+    pub fn move_dock_favorite(&mut self, from: usize, to: usize) -> bool {
+        let Some(application) = self
+            .desktop
+            .dock
+            .quick_launch()
+            .entries()
+            .get(from)
+            .cloned()
+        else {
+            return false;
+        };
+        if !self.desktop.dock.quick_launch_mut().move_entry(application, to) {
+            return false;
+        }
+        self.publish_dock_style()
+    }
+
     /// Changes the Dock visibility mode and republishes its presentation policy.
     pub fn set_dock_mode(&mut self, mode: DockMode) -> bool {
         self.desktop.dock.set_mode(mode);
