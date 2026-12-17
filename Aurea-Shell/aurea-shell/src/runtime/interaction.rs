@@ -118,21 +118,26 @@ impl ShellRuntime {
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
-            DesktopInteraction::LaunchTerminal => {
-                // Use the installed first-party executable directly.
-                match std::process::Command::new("/usr/bin/aurea-terminal").spawn()
+            DesktopInteraction::LaunchApplication { ref desktop_id } => {
+                if desktop_id.is_empty()
+                    || desktop_id.contains('/')
+                    || !desktop_id.ends_with(".desktop")
                 {
-                    Ok(mut child) => {
-                        let _ = std::thread::Builder::new()
-                            .name("aurea-terminal-child-reaper".to_owned())
-                            .spawn(move || {
-                                if let Err(error) = child.wait() {
-                                    eprintln!("AureaOS: unable to reap Aurea Terminal: {error}");
-                                }
-                            });
-                    }
-                    Err(error) => {
-                        eprintln!("AureaOS: unable to launch Aurea Terminal: {error}");
+                    eprintln!("AureaOS: rejected invalid desktop application ID");
+                } else {
+                    match std::process::Command::new("gtk-launch").arg(desktop_id).spawn() {
+                        Ok(mut child) => {
+                            let _ = std::thread::Builder::new()
+                                .name("aurea-application-launch-reaper".to_owned())
+                                .spawn(move || {
+                                    if let Err(error) = child.wait() {
+                                        eprintln!("AureaOS: unable to reap application launcher: {error}");
+                                    }
+                                });
+                        }
+                        Err(error) => {
+                            eprintln!("AureaOS: unable to launch {desktop_id}: {error}");
+                        }
                     }
                 }
             }
