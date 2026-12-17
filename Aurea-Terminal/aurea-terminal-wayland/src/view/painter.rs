@@ -9,15 +9,17 @@ use aurea_terminal_runtime::TerminalSessionId;
 use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
 
 use super::geometry::points_to_pixels;
-use crate::chrome::{TAB_STRIP_ROWS, TabLayout, TabSpec, tab_strip_plan};
+use crate::chrome::{
+    CHROME_HEIGHT, CHROME_ROW_PX, MenuLayout, TabLayout, TabSpec, chrome_plan, decorate_chrome,
+};
 use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError};
 use crate::{
     FramePipelineError, RenderMetrics, RenderViewport, ShmPixelFormat, TerminalAppearance,
     TerminalFramePipeline, TextDirection,
 };
 
-/// Until the desktop appearance service is connected the terminal is dark.
-const FALLBACK_SYSTEM_IS_DARK: bool = true;
+/// Until the desktop appearance service is connected the chrome is light.
+const FALLBACK_SYSTEM_IS_DARK: bool = false;
 
 pub struct Painter {
     pipeline: TerminalFramePipeline<FontBackend>,
@@ -54,9 +56,9 @@ impl Painter {
         Ok(self.metrics)
     }
 
-    /// Height in pixels of the tab strip above the terminal grid.
+    /// Height in pixels of the menu and tab rows above the terminal grid.
     pub fn strip_height(&self) -> u32 {
-        u32::from(TAB_STRIP_ROWS) * u32::from(self.metrics.cell_height)
+        CHROME_HEIGHT
     }
 
     /// Placement of the tabs for a surface of `width` pixels.
@@ -94,19 +96,26 @@ impl Painter {
             ShmPixelFormat::Argb8888,
             TextDirection::LeftToRight,
         )?;
-        let strip_metrics = RenderMetrics {
+        let layout = self.tab_layout(tabs, width);
+        let cell_width = u32::from(self.metrics.cell_width);
+        let columns = (width / cell_width) as usize;
+        let palette = self.pipeline.palette();
+        let plan = chrome_plan(&MenuLayout::compute(), &layout, columns, palette);
+        // Chrome rows are taller than terminal rows: center the text vertically.
+        let inset = (CHROME_ROW_PX as u16).saturating_sub(self.metrics.cell_height) / 2;
+        let chrome_metrics = RenderMetrics {
             height: strip_height.max(1),
+            cell_height: CHROME_ROW_PX as u16,
+            baseline: self.metrics.baseline + inset,
             ..metrics
         };
-        let layout = self.tab_layout(tabs, width);
-        let columns = (width / u32::from(self.metrics.cell_width)) as usize;
-        let plan = tab_strip_plan(&layout, columns, self.pipeline.palette());
         let mut frame = self.pipeline.render_plan_shm_shaped(
             &plan,
-            strip_metrics,
+            chrome_metrics,
             ShmPixelFormat::Argb8888,
             TextDirection::LeftToRight,
         )?;
+        decorate_chrome(&mut frame, width, cell_width, &layout, palette);
         frame.extend_from_slice(&bytes);
         Ok(frame)
     }

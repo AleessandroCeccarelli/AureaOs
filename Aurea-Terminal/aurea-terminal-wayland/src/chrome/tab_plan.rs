@@ -3,14 +3,19 @@
 // AureaOS — Aurea Terminal window chrome
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Tab strip as a themed render plan, drawn by the normal text pipeline.
+//! Tab row as themed render cells, drawn by the normal text pipeline.
 
 use aurea_terminal_screen::{CellWidth, UnderlineStyle};
 
-use super::{TAB_STRIP_ROWS, TabLayout};
-use crate::{Color, RenderCell, RenderRow, TerminalPalette, TerminalRenderPlan};
+use super::TabLayout;
+use crate::{Color, RenderCell, TerminalPalette};
 
-fn cell(column: usize, text: &str, foreground: Color, background: Color) -> RenderCell {
+pub(super) fn plain_cell(
+    column: usize,
+    text: &str,
+    foreground: Color,
+    background: Color,
+) -> RenderCell {
     RenderCell {
         column,
         text: text.to_owned(),
@@ -37,68 +42,38 @@ fn truncate(title: &str, max: usize) -> String {
     short
 }
 
-/// Build the strip: a padding row on top and one row of tabs under it.
-pub fn tab_strip_plan<I>(
+pub(super) fn tab_row<I>(
     layout: &TabLayout<I>,
     columns: usize,
     palette: TerminalPalette,
-) -> TerminalRenderPlan {
+) -> Vec<RenderCell> {
     let strip = palette.tab_strip;
-    let mut label_row: Vec<RenderCell> = (0..columns)
-        .map(|column| cell(column, " ", palette.text_secondary, strip))
+    let mut cells: Vec<RenderCell> = (0..columns)
+        .map(|column| plain_cell(column, " ", palette.text_secondary, strip))
         .collect();
-    let mut top_row: Vec<RenderCell> = (0..columns)
-        .map(|column| cell(column, " ", palette.text_secondary, strip))
-        .collect();
-
     for slot in &layout.slots {
         let (foreground, background) = if slot.active {
             (palette.text_primary, palette.tab_active)
         } else {
-            (palette.text_secondary, palette.tab_inactive)
+            (palette.text_secondary, strip)
         };
         let end = slot.end.min(columns);
-        for column in slot.start..end {
-            label_row[column] = cell(column, " ", foreground, background);
-            if slot.active {
-                top_row[column] = cell(column, " ", foreground, background);
-            }
+        for (column, cell) in cells.iter_mut().enumerate().take(end).skip(slot.start) {
+            *cell = plain_cell(column, " ", foreground, background);
         }
         let title = truncate(&slot.title, slot.end - slot.start - 4);
         for (offset, ch) in title.chars().enumerate() {
             let column = slot.start + 1 + offset;
             if column < end {
-                label_row[column] = cell(column, &ch.to_string(), foreground, background);
+                cells[column] = plain_cell(column, &ch.to_string(), foreground, background);
             }
         }
         let close = slot.close_column();
         if close < columns {
-            label_row[close] = cell(close, "×", palette.text_secondary, background);
+            cells[close] = plain_cell(close, "×", palette.text_secondary, background);
         }
     }
-    let plus = layout.new_tab_start + 1;
-    if plus < columns {
-        label_row[plus] = cell(plus, "+", palette.text_primary, strip);
-    }
-
-    let rows = [top_row, label_row]
-        .into_iter()
-        .enumerate()
-        .map(|(index, cells)| RenderRow {
-            absolute_row: index,
-            is_history: false,
-            cells,
-        })
-        .collect::<Vec<_>>();
-    debug_assert_eq!(rows.len(), usize::from(TAB_STRIP_ROWS));
-    TerminalRenderPlan {
-        columns,
-        first_row: 0,
-        rows,
-        cursor: None,
-        background: strip,
-        foreground: palette.text_primary,
-    }
+    cells
 }
 
 #[cfg(test)]

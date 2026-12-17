@@ -28,7 +28,7 @@ mod tests;
 pub use crate::power::{PowerAction, PowerRequestState};
 pub use clipboard_history::{
     ClipboardHistoryController, ClipboardHistoryPresentation,
-    ClipboardHistoryPresentationEntry, ClipboardHistorySettingsAction, CLIPBOARD_HISTORY_PAGE_SIZE, MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES,
+    ClipboardHistoryPresentationEntry, ClipboardHistorySettingsAction, MAX_CLIPBOARD_HISTORY_PRESENTATION_ENTRIES,
 };
 pub use bluetooth::{
     BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,

@@ -13,9 +13,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .ok_or("XDG_RUNTIME_DIR is required for the AureaOS session")?;
-    let socket_path = runtime_directory
-        .join("aureaos")
-        .join("clipboard.sock");
+    let socket_path = runtime_directory.join("aureaos").join("clipboard.sock");
     let clipboard = Arc::new(aurea_clipboard::ipc::UnixClipboardApplication::new(
         socket_path,
     ));

@@ -7,7 +7,6 @@
 
 const MAX_TAB_COLUMNS: usize = 24;
 const MIN_TAB_COLUMNS: usize = 8;
-const NEW_TAB_COLUMNS: usize = 3;
 
 /// What the layout needs to know about one tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,21 +37,19 @@ impl<I> TabSlot<I> {
 pub enum TabHit<I> {
     Activate(I),
     Close(I),
-    NewTab,
     Nothing,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TabLayout<I> {
     pub slots: Vec<TabSlot<I>>,
-    pub new_tab_start: usize,
 }
 
 impl<I: Copy> TabLayout<I> {
     /// Share `columns` between tabs; tabs shrink before the strip overflows.
     pub fn compute(tabs: &[TabSpec<I>], columns: usize) -> Self {
         let count = tabs.len().max(1);
-        let available = columns.saturating_sub(NEW_TAB_COLUMNS + 1);
+        let available = columns.saturating_sub(2);
         let width = (available / count).clamp(MIN_TAB_COLUMNS, MAX_TAB_COLUMNS);
         let mut start = 1;
         let slots = tabs
@@ -69,10 +66,7 @@ impl<I: Copy> TabLayout<I> {
                 slot
             })
             .collect();
-        Self {
-            slots,
-            new_tab_start: start,
-        }
+        Self { slots }
     }
 
     pub fn hit(&self, column: usize) -> TabHit<I> {
@@ -85,11 +79,7 @@ impl<I: Copy> TabLayout<I> {
                 };
             }
         }
-        if column >= self.new_tab_start && column < self.new_tab_start + NEW_TAB_COLUMNS {
-            TabHit::NewTab
-        } else {
-            TabHit::Nothing
-        }
+        TabHit::Nothing
     }
 }
 

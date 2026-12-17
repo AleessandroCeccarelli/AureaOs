@@ -194,7 +194,11 @@ impl TerminalView {
         }
         for id in exited {
             let _ = self.app.close_tab(id);
-            if self.paste.as_ref().is_some_and(|paste| paste.target() == id) {
+            if self
+                .paste
+                .as_ref()
+                .is_some_and(|paste| paste.target() == id)
+            {
                 // A paste belongs to the tab that requested it. Closing that
                 // tab cancels the stream rather than keeping a worker alive or
                 // allowing a later tab to inherit the pending operation.

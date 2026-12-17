@@ -109,7 +109,7 @@ impl TerminalView {
         let (x, y) = self.pointer;
         if y < f64::from(self.painter.strip_height()) {
             if pressed && button == TerminalMouseButton::Left {
-                self.click_tab_strip(x);
+                self.click_chrome(x, y);
             }
             return;
         }
