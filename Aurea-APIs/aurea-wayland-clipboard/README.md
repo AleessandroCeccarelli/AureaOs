@@ -9,7 +9,7 @@ Reusable Rust client adapter for the standard Wayland `wl_data_device` Clipboard
 - Smithay/Wayland owns and routes the current selection.
 - Each application owns one `WaylandClipboardClient` inside its Wayland event-loop state.
 - Applications may clone `WaylandClipboardBackend` and pass it to shared Human Interfaces text controls.
-- The backend handle implements the technology-independent `aurea_desktop_api::clipboard::TextClipboardBackend` contract and only enqueues bounded-size text requests. All Wayland proxies and protocol operations remain on the host event-loop thread.
+- The backend handle implements the technology-independent `aurea_desktop_api::clipboard::TextClipboardBackend` contract and only enqueues bounded-size text requests in a queue capped at four operations. All Wayland proxies and protocol operations remain on the host event-loop thread.
 - This crate does not create a service, socket, second selection registry, history store, or permission system.
 
 ## Host integration
