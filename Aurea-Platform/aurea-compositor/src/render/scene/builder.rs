@@ -37,6 +37,11 @@ impl<'a> RenderScene<'a> {
                 visible: false,
                 active: false,
             },
+            dock_quick_settings: LauncherPresentation {
+                progress: 0.0,
+                visible: false,
+                active: false,
+            },
             context_menu: None,
             application_menu_bar: None,
             active_panel: None,
