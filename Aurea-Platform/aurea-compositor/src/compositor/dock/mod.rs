@@ -5,4 +5,5 @@
 
 //! Dock-specific compositor input and preview integration.
 
+mod manager;
 mod pointer_preview;
