@@ -27,11 +27,7 @@ pub enum DockSection {
 pub enum QuickLaunchApp {
     /// Preinstalled first-party terminal, available from the initial Dock.
     Terminal,
-    Store,
-    FileManager,
-    Browser,
-    Mail,
-    /// Any other installed application selected by the user.
+    /// Any installed application selected by the user from the Shell catalog.
     Installed(String),
 }
 
@@ -54,10 +50,6 @@ impl QuickLaunchApp {
     pub fn desktop_entry_id(&self) -> &str {
         match self {
             Self::Terminal => "aurea-terminal.desktop",
-            Self::Store => "aurea-store.desktop",
-            Self::FileManager => "org.gnome.Nautilus.desktop",
-            Self::Browser => "org.mozilla.firefox.desktop",
-            Self::Mail => "org.gnome.Evolution.desktop",
             Self::Installed(id) => id,
         }
     }
