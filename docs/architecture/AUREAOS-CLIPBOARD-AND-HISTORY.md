@@ -40,15 +40,18 @@ The following are not part of the Windows/macOS-style basic Clipboard contract a
 
 Do not reintroduce any of these as a workaround for missing standard Wayland behavior. If a future product requirement justifies an optional feature, it must be proposed separately and must not duplicate or replace the live selection.
 
-## Migration status
+## Migration and deletion order
 
-The Terminal has been detached from the private IPC bootstrap and now uses the standard Wayland data-device path. The Shell no longer creates `ClipboardService`, configures a history store, starts the authenticated Clipboard socket, attaches Clipboard permission administration, or passes a provider to the Compositor. The Shell-only IPC/security and history-preference runtime modules have been removed.
+The repository still contains the previous custom service and history implementation. This decision describes the target architecture; it does not claim that the old implementation has already been removed.
 
-The Compositor no longer mirrors native selections into an AureaOS provider, registers parallel Clipboard client IDs, or relays receive payloads through a private transfer broker. `receive_selection` forwards the MIME request and file descriptor directly to Smithay's `SelectionSource::send`; the data-device state is the sole live-selection path.
+1. Make Aurea Terminal use the standard Wayland data-device protocol for Copy/Paste, with no aurea_clipboard startup context.
+2. Ensure the shared AureaOS text controls use a Wayland-backed application interface or their existing Wayland surface integration; remove their dependency on the private ApplicationClipboard contract.
+3. Keep Smithay's native selection source, offer negotiation, send/receive and client-disconnect lifecycle as the sole live data path.
+4. Remove Shell startup of the Clipboard Unix socket, authenticated IPC server, Clipboard-specific permission broker/consent wiring and socket bootstrap.
+5. Remove the duplicate ClipboardService provider, client/offer registry, transfer broker and history engine/store/UI/settings code once no production caller depends on them.
+6. Remove obsolete Clipboard-only API contracts, dependencies, tests and documentation references. Do not remove generic application permission infrastructure used by other system services.
+7. Update developer documentation to teach only the standard Wayland path.
 
-The custom `aurea-desktop-api::clipboard` module and `ApplicationContext` Clipboard capability have been removed. Human Interfaces exposes the narrow `TextClipboardBackend` contract and shared `TextEditor` semantics; it does not own selection state or transport. A reusable `aurea-wayland-text-clipboard` platform crate now implements that contract over SCTK's standard Wayland data-device client. It keeps protocol objects on the owning event loop, uses real input serials for publication, negotiates standard text MIME types, bounds text transfers to 16 MiB, applies a 30-second read timeout and caps concurrent source workers. Aurea Terminal is the first host linked to this adapter: its data-device/data-source callbacks are forwarded to the shared adapter, keyboard and pointer serials are recorded, and pending paste is cancelled on focus loss or host shutdown. Other applications can share the same adapter instance with `TextEditor` and forward their own SCTK callbacks; each host still owns its Wayland event loop. The Clipboard History presentation path has also been removed: the Dock no longer reserves or renders a history badge, and compositor pointer handling, panel artwork, Shell panel state, Settings controls and history-specific interaction projections are gone. The `aurea-clipboard` crate and its source directory are absent from the current `main` workspace. Do not remove generic application permission infrastructure used by other system services.
-
-No tests, builds, formatting, CI, ISO or hardware verification have been run. These are source-level changes only; cross-client runtime interoperability remains unverified.
 ## Completion criteria
 
 - Two independent native Wayland applications can copy and paste text in both directions.
