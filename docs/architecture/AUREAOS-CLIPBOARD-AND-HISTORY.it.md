@@ -42,12 +42,13 @@ Il crate `aurea-clipboard` e l'intera directory sorgente sono stati eliminati da
 
 Stato effettivo dei componenti applicativi:
 - i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
-- Human Interfaces espone `TextClipboardBackend` come contratto host-side. Il `TextEditor` usa questo contratto per Copia/Taglia/Incolla e menu, ma nel repository non risulta ancora un'implementazione di produzione collegata a un'applicazione: l'unica implementazione trovata è un adapter di test;
-- Aurea Terminal implementa un client Wayland autonomo per il testo, ma non usa `TextEditor` e non costituisce ancora l'adapter di produzione per i controlli Human Interfaces;
+- Human Interfaces espone `TextClipboardBackend` e `TextEditor` per i controlli di testo condivisi;
+- è stato aggiunto `Aurea-Platform/aurea-wayland-text-clipboard`, un adapter riutilizzabile che implementa `TextClipboardBackend` sopra il protocollo standard SCTK data-device. Gestisce seriali di input reali, selezioni MIME testuali, letture cancellabili, limite di 16 MiB, timeout e un massimo di otto worker di pubblicazione concorrenti;
+- Aurea Terminal è il primo host collegato al nuovo adapter: inoltra i callback data-device/data-source, pubblica la selezione con seriali da tastiera o puntatore e annulla i paste pendenti alla perdita del focus o alla chiusura;
+- l'adapter è event-loop-affine: gli oggetti Wayland restano sul thread proprietario e soltanto le pipe vengono trasferite ai worker. Non è un daemon, un socket privato o un secondo proprietario della selezione;
 - la presentazione della cronologia è stata rimossa dal Dock, dai pannelli del Compositor, dai controlli Impostazioni e dal canale di interazione.
 
-
-Aurea Terminal implementa già un host Wayland che usa `wl_data_device` per pubblicare e ricevere selezioni testuali. Gli altri host applicativi che espongono controlli di modifica devono collegare il proprio backend testuale al medesimo data-device standard; non devono introdurre un SDK o un trasporto Clipboard privato. Non reintrodurre IPC o un secondo proprietario della selezione.
+Il Terminale usa ora l'implementazione concreta condivisa per il proprio percorso Copia/Incolla. Le altre applicazioni che incorporano `TextEditor` possono passare un `Arc<WaylandTextClipboard<StatoApplicazione>>` come `TextClipboardBackend` e inoltrare allo stesso oggetto i callback SCTK della propria sessione. L'integrazione dei singoli controlli applicativi e la verifica tra processi indipendenti restano da completare. Non reintrodurre IPC o un secondo proprietario della selezione.
 
 Non sono stati eseguiti test, build, formattazione, CI, ISO o verifiche hardware. Le modifiche sono a livello sorgente; l'interoperabilità runtime tra client indipendenti resta da verificare.
 
