@@ -223,15 +223,6 @@ impl ApplicationClipboard for UnixClipboardApplication {
     }
 }
 
-fn is_fatal_transport_error(error: &ClipboardIpcClientError) -> bool {
-    matches!(
-        error,
-        ClipboardIpcClientError::Io(_)
-            | ClipboardIpcClientError::InvalidResponse
-            | ClipboardIpcClientError::TransferTooLarge
-    )
-}
-
 fn map_client_error(error: ClipboardIpcClientError) -> ClipboardError {
     match error {
         ClipboardIpcClientError::Rejected => ClipboardError::PermissionDenied,
