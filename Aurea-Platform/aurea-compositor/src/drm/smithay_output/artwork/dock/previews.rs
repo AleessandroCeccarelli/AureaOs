@@ -99,12 +99,6 @@ impl SmithayDrmOutput {
             ColorScheme::Light => 1_u64 << 60,
             ColorScheme::Dark => 0,
         };
-        let panel_width =
-            PADDING * 2.0 + columns as f32 * card_width + columns.saturating_sub(1) as f32 * GAP;
-        let panel_height = PADDING * 2.0
-            + HEADER
-            + rows as f32 * CARD_HEIGHT
-            + rows.saturating_sub(1) as f32 * GAP;
         let panel_key = self.render_dock_preview_panel(
             renderer,
             elements,
@@ -118,12 +112,11 @@ impl SmithayDrmOutput {
             border_rgb,
             surface_opacity,
         )?;
-        let visible_count = snapshots.len().min(8);
         let retained_keys = self.render_dock_preview_cards(
             renderer,
-            scene,
             elements,
             preview,
+            dock,
             &snapshots,
             visible_count,
             columns,
