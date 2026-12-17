@@ -286,7 +286,6 @@ pub(crate) struct CompositorSessionServices {
 }
 
 impl AureaCompositor {
-impl AureaCompositor {
     pub(crate) fn new(
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
