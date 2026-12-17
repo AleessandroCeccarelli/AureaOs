@@ -10,8 +10,9 @@
 
 use std::sync::{Arc, atomic::AtomicBool};
 
-pub use aurea_wayland_clipboard::{TextClipboardBackend, TextClipboardError};
-pub use aurea_wayland_clipboard::{TextPasteReceiver, TextPublishReceiver};
+pub use aurea_desktop_api::clipboard::{
+    TextClipboardBackend, TextClipboardError, TextPasteReceiver, TextPublishReceiver,
+};
 
 use super::TextBuffer;
 
