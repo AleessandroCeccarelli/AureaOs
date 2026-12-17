@@ -245,7 +245,13 @@ impl WaylandClipboardClient {
         self.source_payloads.clear();
         self.source_payloads.insert(source.inner().clone(), payload);
         self.source = Some(source);
-        connection.flush().map_err(|_| TextClipboardError::TransferFailed)?;
+        if connection.flush().is_err() {
+            self.source_payloads.clear();
+            self.source = None;
+            self.has_text.store(false, Ordering::Release);
+            return Err(TextClipboardError::TransferFailed);
+        }
+        self.has_text.store(true, Ordering::Release);
         Ok(())
     }
 
@@ -303,6 +309,7 @@ impl WaylandClipboardClient {
         self.source_payloads.remove(source);
         if self.source.as_ref().is_some_and(|active| active.inner() == source) {
             self.source = None;
+            self.has_text.store(false, Ordering::Release);
         }
     }
 
