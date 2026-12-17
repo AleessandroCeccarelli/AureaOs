@@ -39,6 +39,14 @@ impl SmithayDrmOutput {
         border_rgb: [u8; 3],
         surface_opacity: f32,
     ) -> Result<(), String> {
+        // Do not let previews inherit Dock-specific tint/opacity. All floating
+        // panels use the same theme-aware Acrylic recipe and opaque fallback.
+        let (surface, border) =
+            floating_panel_material(scene.context_menu_theme(), scene.reduced_transparency());
+        let surface_rgb = [surface[0], surface[1], surface[2]];
+        let border_rgb = [border[0], border[1], border[2]];
+        let surface_opacity = f32::from(surface[3]) / 255.0;
+
         // Render one stable card for every visible requested window. SHM
         // thumbnails are optional: DMA-BUF-only clients keep their real title
         // card and hit target until a safe thumbnail import path is available.
