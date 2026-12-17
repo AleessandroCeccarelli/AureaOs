@@ -530,6 +530,20 @@ install -m 0644 "$AAIB_BUILD_ROOT/org.aureaos.Terminal/light.svg" \
     "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/light.svg"
 install -m 0644 "$AAIB_BUILD_ROOT/org.aureaos.Terminal/dark.svg" \
     "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/dark.svg"
+# Generate every AAIB runtime density outside the compositor frame loop.
+python3 "$SOURCE/tools/assets/rasterize_aurea_icon_bundles.py" \
+    --png-to-rgba "$SOURCE/tools/assets/png_to_rgba.py" \
+    "$AAIB_BUILD_ROOT/org.aureaos.Terminal"
+install -d -m 0755 "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/generated"
+for theme in light dark; do
+    for size in 64 96 128 192; do
+        asset="$AAIB_BUILD_ROOT/org.aureaos.Terminal/generated/$theme-$size.rgba"
+        expected_bytes=$((size * size * 4))
+        [[ -s "$asset" ]] || fail "Aurea Terminal AAIB raster is missing: $theme/$size"
+        [[ "$(stat -c '%s' "$asset")" == "$expected_bytes" ]] || fail "Aurea Terminal AAIB raster has an invalid RGBA8 length: $theme/$size"
+        install -m 0644 "$asset" "$AAIB_BUNDLE_ROOT/org.aureaos.Terminal/generated/"
+    done
+done
 rm -rf -- "$AAIB_BUILD_ROOT"
 trap - EXIT
 
