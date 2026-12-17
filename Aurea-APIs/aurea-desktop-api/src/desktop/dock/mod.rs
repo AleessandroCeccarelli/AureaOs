@@ -111,9 +111,9 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
-    /// Recessed, five-slot favorite well integrated into the Dock surface.
+    /// Recessed, four-slot favorite well integrated into the Dock surface.
     ///
-    /// A compact continuous inset tray sized for five overlaid favorite icons.
+    /// A compact continuous inset tray sized for four overlaid favorite icons.
     pub fn quick_launch_well_rect(self) -> DockPresentationRect {
         const LEFT_INSET: f32 = 108.0;
         const WIDTH: f32 = 178.0;
@@ -213,7 +213,7 @@ impl DockPresentation {
         count: usize,
         scroll_offset: f32,
     ) -> Option<DockPresentationRect> {
-        // Reserve the complete five-slot favorite well plus its optical gap.
+        // Reserve the complete four-slot favorite well plus its optical gap.
         const LEFT_RESERVED: f32 = 292.0;
         const RIGHT_RESERVED: f32 = 336.0;
         const ICON_SIZE: f32 = 40.0;
