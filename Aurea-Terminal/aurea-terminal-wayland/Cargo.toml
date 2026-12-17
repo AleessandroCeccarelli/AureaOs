@@ -17,7 +17,6 @@ aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 aurea-terminal-runtime = { path = "../aurea-terminal-runtime" }
 aurea-terminal-app = { path = "../aurea-terminal-app" }
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
-aurea-clipboard = { path = "../../Aurea-APIs/aurea-clipboard" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 smithay-client-toolkit = "=0.20.0"
 libc = "0.2"
