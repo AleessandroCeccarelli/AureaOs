@@ -56,6 +56,7 @@ pub(super) fn build(
     dock_windows: aurea_desktop_api::desktop::DockWindowsController,
     dock_previews: aurea_desktop_api::desktop::DockPreviewController,
     dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
+    dock_favorites: aurea_desktop_api::desktop::DockFavoritesController,
     desktop_interactions: DesktopInteractionSender,
     touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
@@ -75,6 +76,7 @@ pub(super) fn build(
         dock_windows,
         dock_previews,
         dock_system_status,
+        dock_favorites,
         CompositorSessionServices { tiling_settings },
         clipboard,
     );
