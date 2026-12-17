@@ -359,7 +359,10 @@ impl ShellRuntime {
         dock_presentation: DockPresentationController,
         tiling_settings: TilingSettingsController,
     ) -> Self {
-        let _ = dock_presentation.set_style(DockPresentationStyle::default());
+        let _ = dock_presentation.set_style(DockPresentationStyle {
+            quick_launch_count: DesktopState::default().dock.quick_launch().entries().len(),
+            ..DockPresentationStyle::default()
+        });
         let entrance = resolve_motion(MotionRole::Entrance, ColorScheme::Light, false)
             .expect("canonical AureaOS entrance motion must resolve");
         let exit = resolve_motion(MotionRole::Exit, ColorScheme::Light, false)
