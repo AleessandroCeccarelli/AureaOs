@@ -15,6 +15,34 @@ impl AureaCompositor {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(client_id);
     }
 
+
+    /// Returns the shared session clipboard provider, when supplied by the Shell.
+    pub(crate) fn clipboard_provider(
+        &self,
+    ) -> Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>> {
+        self.clipboard_provider.as_ref().map(Arc::clone)
+    }
+
+    /// Maps a Wayland client identity to a provider-issued clipboard capability.
+    pub(crate) fn clipboard_client_id(
+        &mut self,
+        client_id: ClientId,
+    ) -> Option<aurea_desktop_api::clipboard::ClipboardClientId> {
+        if let Some(id) = self.clipboard_clients.get(&client_id) {
+            return Some(*id);
+        }
+        let provider = self.clipboard_provider.as_ref()?;
+        let id = provider.register_client().ok()?;
+        self.clipboard_clients.insert(client_id, id);
+        Some(id)
+    }
+
+    /// Explicitly revokes a disconnected Wayland client's clipboard capability.
+    pub(crate) fn unregister_clipboard_client(&mut self, client: ClientId) {
+        if let Some(id) = self.clipboard_clients.remove(&client)
+            && let Some(provider) = self.clipboard_provider.as_ref()
+        {
+            provider.unregister_client(id);
     /// Returns Smithay's Wayland data-device protocol state.
     pub(crate) fn wayland_data_device_state(
         &self,
