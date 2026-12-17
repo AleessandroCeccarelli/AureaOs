@@ -38,6 +38,20 @@ impl<'a> RenderScene<'a> {
         &self.dock_system_status
     }
 
+    /// Attaches the current Shell-published favorite identities.
+    pub fn with_dock_favorites(
+        mut self,
+        favorites: aurea_desktop_api::desktop::DockFavoritesSnapshot,
+    ) -> Self {
+        self.dock_favorites = favorites;
+        self
+    }
+
+    /// Returns the immutable five-slot favorites captured for this frame.
+    pub fn dock_favorites(&self) -> &aurea_desktop_api::desktop::DockFavoritesSnapshot {
+        &self.dock_favorites
+    }
+
     /// Attaches the current Shell-owned grouped Dock preview request.
     pub fn with_dock_previews(
         mut self,
