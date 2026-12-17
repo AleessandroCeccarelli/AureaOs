@@ -21,6 +21,7 @@ pub mod application_menu_requests;
 #[path = "backdrop.rs"]
 pub mod backdrop;
 pub mod calendar;
+pub mod clipboard;
 pub mod credential_interaction;
 pub mod credentials;
 pub mod desktop;
