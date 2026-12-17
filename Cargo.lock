@@ -202,6 +202,15 @@ name = "aurea-capture"
 version = "0.1.0"
 
 [[package]]
+name = "aurea-clipboard"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "aurea-storage",
+ "nix",
+]
+
+[[package]]
 name = "aurea-color"
 version = "0.1.0"
 dependencies = [
@@ -308,7 +317,7 @@ dependencies = [
 name = "aurea-shell"
 version = "0.1.0"
 dependencies = [
-
+ "aurea-clipboard",
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-power-manager",
@@ -399,28 +408,20 @@ dependencies = [
 name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
+ "aurea-clipboard",
+ "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-terminal-app",
  "aurea-terminal-core",
  "aurea-terminal-runtime",
  "aurea-terminal-screen",
  "aurea-terminal-vt",
- "aurea-wayland-text-clipboard",
  "harfrust",
  "libc",
  "resvg",
  "skrifa",
  "smithay-client-toolkit",
  "swash",
-]
-
-[[package]]
-name = "aurea-wayland-text-clipboard"
-version = "0.1.0"
-dependencies = [
- "aurea-human-interfaces",
- "libc",
- "smithay-client-toolkit",
 ]
 
 [[package]]
