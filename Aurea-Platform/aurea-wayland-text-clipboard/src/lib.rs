@@ -14,7 +14,7 @@ use std::{
     os::fd::AsRawFd,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering},
         mpsc::{self, Receiver},
     },
     thread,
@@ -51,6 +51,7 @@ const TEXT_MIME_TYPES: [&str; 3] = [
 ];
 const MAX_TEXT_BYTES: usize = 16 * 1024 * 1024;
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_ACTIVE_WRITES: usize = 8;
 
 /// Standard Wayland data-device client for a focused text control.
 ///
@@ -65,6 +66,7 @@ pub struct WaylandTextClipboard<State: 'static> {
     source: Mutex<Option<CopyPasteSource>>,
     payloads: Mutex<HashMap<WlDataSource, Arc<Vec<u8>>>>,
     serial: AtomicU32,
+    active_writes: Arc<AtomicUsize>,
 }
 
 impl<State: 'static> WaylandTextClipboard<State> {
@@ -84,6 +86,7 @@ impl<State: 'static> WaylandTextClipboard<State> {
             source: Mutex::new(None),
             payloads: Mutex::new(HashMap::new()),
             serial: AtomicU32::new(0),
+            active_writes: Arc::new(AtomicUsize::new(0)),
         })
     }
 
@@ -126,12 +129,25 @@ impl<State: 'static> WaylandTextClipboard<State> {
             .cloned();
         let Some(payload) = payload else { return };
 
-        let _ = thread::Builder::new()
+        let active = Arc::clone(&self.active_writes);
+        let previous = active.fetch_add(1, Ordering::AcqRel);
+        if previous >= MAX_ACTIVE_WRITES {
+            active.fetch_sub(1, Ordering::AcqRel);
+            return;
+        }
+
+        let worker_active = Arc::clone(&active);
+        if thread::Builder::new()
             .name("aurea-wayland-text-clipboard-write".into())
             .spawn(move || {
                 let _ = fd.write_all(payload.as_slice());
                 let _ = fd.flush();
-            });
+                worker_active.fetch_sub(1, Ordering::AcqRel);
+            })
+            .is_err()
+        {
+            active.fetch_sub(1, Ordering::AcqRel);
+        }
     }
 
     /// Forward a host DataSourceHandler cancelled callback.
