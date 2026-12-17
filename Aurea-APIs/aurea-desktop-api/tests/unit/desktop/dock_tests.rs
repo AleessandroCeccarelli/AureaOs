@@ -132,7 +132,7 @@ fn running_application_icons_are_larger_and_stay_inside_the_center_zone() {
     assert_eq!(icon.width, 40.0);
     assert!(icon.x >= 208.0);
     assert!(icon.x + icon.width <= dock.surface.width - 260.0);
-    assert!(icon.x > dock.terminal_icon_rect().x);
+    assert!(icon.x > dock.quick_launch_icon_rect(0, 1).unwrap().x);
 }
 
 #[test]
@@ -142,7 +142,7 @@ fn running_application_overflow_scrolls_without_moving_fixed_zones() {
     let after_scroll = dock.running_application_icon_rect(4, 40, 200.0).unwrap();
     assert_eq!(first.width, after_scroll.width);
     assert!(after_scroll.x < first.x);
-    assert_eq!(dock.terminal_icon_rect().x, 112.0);
+    assert_eq!(dock.quick_launch_icon_rect(0, 1).unwrap().x, 112.0);
     assert_eq!(dock.launcher_mark.x, 18.0);
 }
 
