@@ -81,7 +81,7 @@ impl SmithayDrmOutput {
             let Some(icon_rect) = dock.running_application_icon_rect(
                 index,
                 running_app_ids.len(),
-                0.0,
+                self.dock_presentation.running_apps_scroll_offset(),
             ) else {
                 continue;
             };
