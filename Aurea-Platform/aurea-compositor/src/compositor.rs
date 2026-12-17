@@ -316,9 +316,12 @@ impl AureaCompositor {
             return;
         };
         let snapshot = provider.snapshot();
-        if snapshot.owner.is_some() {
-            return;
-        }
+        // Native Wayland selections are never mirrored into ClipboardService.
+        // Therefore both provider-owned offers (owner == None) and offers
+        // published through the authenticated ApplicationClipboard facade
+        // (owner == Some) must be exposed as compositor-owned data-device
+        // selections. The owner ID remains provider-internal; Wayland reads
+        // are authorized against the exact receiving client in send_selection.
         let Some(offer) = snapshot.offer else {
             // A provider clear may follow a failed observation of a newer
             // native Wayland selection. Never clear that native selection:
