@@ -155,9 +155,8 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
-        // Five permanent favorite sockets sit inside a visibly recessed
-        // Fluent-style well. Empty sockets remain empty until real apps are
-        // installed and pinned; no placeholder glyphs are manufactured.
+        // A compact continuous inset tray sits behind the favorite icons.
+        // The Shell draws only installed, actually pinned applications above it.
         let well = dock.quick_launch_well_rect();
         let well_width = 256_u32;
         let well_height = (f64::from(well.height) * scale).round().clamp(1.0, 256.0) as u32;
