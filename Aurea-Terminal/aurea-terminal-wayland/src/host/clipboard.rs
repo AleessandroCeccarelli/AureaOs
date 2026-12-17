@@ -44,6 +44,12 @@ pub(super) struct WaylandClipboard {
     paste_cancellation: Option<Arc<AtomicBool>>,
 }
 
+impl Drop for WaylandClipboard {
+    fn drop(&mut self) {
+        self.cancel_paste();
+    }
+}
+
 impl WaylandClipboard {
     pub fn bind(
         globals: &smithay_client_toolkit::reexports::client::globals::GlobalList,
