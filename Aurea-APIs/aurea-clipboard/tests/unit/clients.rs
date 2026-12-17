@@ -299,3 +299,41 @@ fn read_revocation_discards_queued_chunks_before_reporting_terminal_failure() {
     ));
 }
 
+#[test]
+fn disconnecting_an_offer_owner_discards_queued_chunks_and_preserves_other_clients() {
+    let service = ClipboardService::new();
+    let writer = service.register_client().unwrap();
+    let reader = service.register_client().unwrap();
+    let unrelated = service.register_client().unwrap();
+    let (chunk_sent, chunk_ready) = std::sync::mpsc::channel();
+    let id = service
+        .write_for(
+            writer,
+            offer(),
+            Arc::new(ChunkBeforeCancellationSource { chunk_sent }),
+        )
+        .unwrap();
+    let mime = ClipboardMimeType::new("text/plain;charset=utf-8").unwrap();
+    let stream = service.read_for(reader, id, &mime).unwrap();
+
+    chunk_ready.recv_timeout(Duration::from_secs(1)).unwrap();
+    service.unregister_client(writer);
+
+    assert_eq!(
+        stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        ClipboardTransferEvent::Failed(ClipboardError::OfferChanged)
+    );
+    assert!(service.snapshot().offer.is_none());
+    assert!(service.client_can_read(reader));
+    assert!(service.client_can_read(unrelated));
+    assert_eq!(
+        service.client_permissions(unrelated),
+        Ok((ClipboardPermission::Granted, ClipboardPermission::Granted))
+    );
+    assert!(matches!(
+        stream.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+            | Err(std::sync::mpsc::TryRecvError::Disconnected)
+    ));
+}
+
