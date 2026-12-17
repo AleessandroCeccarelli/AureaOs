@@ -160,9 +160,20 @@ impl AureaCompositor {
                             width: panel_width,
                             height: panel_height,
                         };
+                        // Keep the preview alive while the pointer travels
+                        // between its card panel and the owning Dock icon.
+                        // Without this bridge, the panel closes in the small
+                        // visual gap before the pointer can reach either area.
+                        let bridge = DockPresentationRect {
+                            x: (anchor_x - PREVIEW_CARD_WIDTH * 0.5)
+                                .clamp(PREVIEW_EDGE, output_size.0 - PREVIEW_EDGE),
+                            y: panel_y + panel_height,
+                            width: PREVIEW_CARD_WIDTH.min(output_size.0 - PREVIEW_EDGE * 2.0),
+                            height: (dock.surface.y - panel_y - panel_height).max(0.0),
+                        };
                         if panel_y >= PREVIEW_EDGE
                             && panel_y + panel_height <= output_size.1
-                            && panel.contains(local)
+                            && (panel.contains(local) || bridge.contains(local))
                         {
                             next = Some(active.clone());
                         }
