@@ -50,7 +50,7 @@ The reusable client-side implementation lives in `Aurea-APIs/aurea-wayland-clipb
 - Outgoing source data is served only for the advertised text MIME types, using bounded worker transfers. Incoming selection data is received through the current `SelectionOffer` and applied by the originating text control.
 - The publication completion result means that the host installed the source and flushed the Wayland request. The protocol does not provide a separate compositor acknowledgement that a destination has accepted or read the offer.
 
-This is a reusable platform building block. It is not yet integrated into a general first-party application host; the existing Terminal host remains independent and has not been rewritten or used as a special-case owner.
+The Terminal's Wayland host now consumes this shared adapter as an ordinary Wayland client. Its local Clipboard module is limited to forwarding SCTK callbacks, dispatching queued requests and adapting the existing view's copy/paste requests; MIME transfer, worker limits, source replacement and serial consumption remain in the shared crate. This is the first host integration, not a Terminal-specific transport or Clipboard authority. Other first-party Wayland hosts must use the same adapter or an equivalent standard Wayland client implementation.
 
 ## Authorization status and remaining work
 
