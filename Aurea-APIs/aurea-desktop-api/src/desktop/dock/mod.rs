@@ -109,19 +109,26 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
-    /// Canonical hit target for the first pinned application, Aurea Terminal.
+    /// Canonical output-local geometry for a pinned Quick Launch application.
     ///
-    /// The shell renderer and compositor input path both consume this geometry;
-    /// neither side may maintain a separate pixel offset for the same control.
-    pub fn terminal_icon_rect(self) -> DockPresentationRect {
+    /// Entries are laid out from left to right after the Launcher mark. The
+    /// caller supplies the stable entry index and total count; application
+    /// identity and launch behavior remain outside the presentation API.
+    pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
         const LEFT_INSET: f32 = 112.0;
         const ICON_SIZE: f32 = 26.0;
-        DockPresentationRect {
-            x: LEFT_INSET,
+        const ICON_GAP: f32 = 14.0;
+        if count == 0 || index >= count {
+            return None;
+        }
+        let x = LEFT_INSET + index as f32 * (ICON_SIZE + ICON_GAP);
+        let right_limit = self.surface.x + self.surface.width - 336.0;
+        (x + ICON_SIZE <= right_limit).then_some(DockPresentationRect {
+            x,
             y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
             width: ICON_SIZE,
             height: ICON_SIZE,
-        }
+        })
     }
 
     /// Canonical glyph geometry for the Dock's Quaero entry point.
