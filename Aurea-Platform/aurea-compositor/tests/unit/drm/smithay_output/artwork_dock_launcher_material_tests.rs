@@ -85,3 +85,21 @@ fn shared_floating_panel_shadow_is_soft_premultiplied_and_padded() {
     }
     assert_ne!(light.pixels(), dark.pixels());
 }
+
+
+#[test]
+fn floating_panels_share_acrylic_and_honor_opaque_fallback() {
+    let (light, light_border) =
+        super::floating_panel_material(crate::desktop::DesktopTheme::Light, false);
+    let (dark, dark_border) =
+        super::floating_panel_material(crate::desktop::DesktopTheme::Dark, false);
+    let (opaque, opaque_border) =
+        super::floating_panel_material(crate::desktop::DesktopTheme::Light, true);
+
+    assert!(light[3] < 255);
+    assert!(dark[3] < 255);
+    assert_eq!(opaque[3], 255);
+    assert_eq!(opaque_border[3], 255);
+    assert_ne!(light, dark);
+    assert_ne!(light_border, dark_border);
+}
