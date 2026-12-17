@@ -11,13 +11,13 @@ A passing unit test is necessary but not sufficient. Protocol interoperability, 
 ## Data lifecycle and trust boundaries
 
 1. **Acquire:** an application or Wayland client advertises MIME representations and provides their bytes through a bounded stream.
-2. **Authenticate and authorize:** the service resolves the caller identity and checks the relevant capability. Read, write, history-read and history-clear are separate permissions.
+2. **Protocol mediation:** ordinary application copy/paste is mediated by Smithay's standard Wayland `wl_data_device` protocol. AureaOS-specific protected APIs, if enabled in a future separately scoped feature, require their own authenticated identity and PermissionBroker path.
 3. **Validate:** reject malformed MIME identifiers, unsupported representations, invalid source leases, oversized chunks, empty/invalid streams and stale offer identifiers. Never silently truncate.
 4. **Publish:** the live offer becomes the single authoritative selection. History capture is an independent best-effort operation and must not block or break copy/paste.
 5. **Classify:** only explicitly trusted `General` content may be considered for history. `Sensitive`, `Ephemeral`, unknown and unclassified native Wayland offers fail closed.
 6. **Capture and retain:** a bounded worker reads an immutable source snapshot, applies MIME and byte policies, and submits an atomic history record.
-7. **Read and paste:** the recipient requests a specific MIME representation. The service rechecks authorization, streams bounded chunks and reports a terminal success or failure.
-8. **Replace, revoke, clear or exit:** stale streams are cancelled; old source leases are released; clear invalidates in-flight history captures; session-only data is discarded at session end.
+7. **Read and paste:** the destination requests a specific MIME representation through Wayland. For an application-owned selection, Smithay forwards the request directly to the live source with `SelectionSource::send`; AureaOS must not relay or gate this standard transfer through its provider.
+8. **Replace, clear or exit:** Smithay replaces or clears the live Wayland selection; source and destination disconnects close their protocol transfers. Any optional history capture is independent and must never affect live copy/paste.
 
 ## Required test suites
 
@@ -38,7 +38,7 @@ A passing unit test is necessary but not sufficient. Protocol interoperability, 
 - Concurrent readers receive the same immutable offer generation.
 - A replacement affects new reads and cancels old-generation reads without corrupting the new offer.
 - Recipient disconnect and cancellation terminate the transfer and release resources.
-- Integration test: copy in application A, paste in application B; repeat in the reverse direction and across supported first-party/third-party clients.
+- Integration test: copy in Wayland application A, paste in B; repeat in the reverse direction and across independent first-party/third-party clients. Confirm the transfer uses the native data-device path, not a provider relay.
 
 ### C. Classification and sensitive data
 - Default offer classification is Sensitive unless a trusted producer explicitly marks it General.
@@ -48,13 +48,13 @@ A passing unit test is necessary but not sufficient. Protocol interoperability, 
 - Binary formats must never create text previews. Text previews are UTF-8 validated, bounded and sanitized.
 - AI, diagnostics, telemetry and crash reporting must not receive clipboard contents implicitly.
 
-### D. Authorization and isolation
-- Unauthenticated caller, wrong UID/session, forged identity and missing capability are denied.
-- ClipboardRead does not imply ClipboardHistoryRead or ClipboardHistoryClear.
-- Permission revocation during a transfer cancels that caller's stream promptly.
-- One application's revocation/disconnect does not revoke or expose another application's state.
-- Applications cannot enumerate another application's private history or access storage paths/database handles.
-- IPC framing, peer credentials, message length, concurrent connection and resource limits require dedicated protocol tests before IPC is declared production-ready.
+### D. Wayland client isolation and lifecycle
+- Requests are associated with the exact requesting Wayland `ClientId`; never infer the requester from keyboard focus.
+- A disconnected owner or destination closes its native transfer and releases the associated protocol resources.
+- One client's disconnect must not corrupt another client's active selection or subsequent paste.
+- Stale compositor-owned offer IDs, if an internal system offer is published, must fail closed rather than resolve to a replacement payload.
+- Do not apply AureaOS-specific per-application grants to ordinary `wl_data_device` copy/paste.
+- Any future protected non-Wayland Clipboard API requires a separately reviewed authenticated transport and production PermissionBroker; it is not part of this verification gate.
 
 ### E. Loss, failure and recovery
 - History queue saturation drops only the history candidate; live copy/paste remains usable.
@@ -78,21 +78,21 @@ The history capture allowlist currently includes plain UTF-8 text variants and `
 
 The existing test module already covers client lifecycle, permission changes, cancellation, stale offers, bounded streaming, source failure/panic, stable history snapshots, sensitive-content exclusion and persistence-mode mismatch. Additional tests in this change cover byte-for-byte live PNG/GIF paste and the current history boundary (PNG eligible, GIF excluded, Sensitive PNG excluded).
 
-## Classic copy/paste is the primary service path
+## Classic Wayland copy/paste is the primary system path
 
 The Dock history panel is an optional utility surface. It is not part of the ordinary copy/paste transaction and must never be required to use the clipboard.
 
 The live selection path has priority:
-- `Ctrl+C` publishes the focused application's current selection immediately.
+- `Ctrl+C` asks the focused control/application to publish its current selection through the standard Wayland data-device source.
 - `Ctrl+X` performs the focused application's cut operation when that control supports editing.
 - `Ctrl+V` requests the current live selection and negotiates the MIME type with the focused destination.
 - Context-menu Copy, Cut and Paste must dispatch to the same focused application/control semantics as their keyboard equivalents.
 - Copy in one Wayland client and paste in another must work without opening the history panel or enabling history.
 - Replacing the live selection must make the new offer available to subsequent paste requests. A read already bound to the previous generation must either finish under its valid lease or fail explicitly; it must never return bytes from a different offer.
-- If history is disabled, full, slow, unavailable, or its snapshot/store worker fails or panics, the live offer must still publish and remain readable.
+- If optional history is disabled, full, slow, unavailable, or its snapshot/store worker fails or panics, the live Wayland offer must still publish and remain readable.
 - Clearing history must not clear the current live selection.
 
-The Aurea Terminal runtime now advertises `text/plain;charset=utf-8`, `text/plain` and the legacy `UTF8_STRING` atom for copied UTF-8 text. Its paste negotiation checks the same ordered set and still validates the received bytes as UTF-8; legacy `STRING` is intentionally not advertised or decoded as UTF-8 because its character encoding is not guaranteed to be UTF-8.
+Every application, including Aurea Terminal, is an ordinary Wayland data-device client. No Terminal-specific Clipboard provider, IPC bootstrap or transfer adapter belongs in this system path.
 
 ### Fedora manual verification sequence
 
@@ -131,30 +131,39 @@ Additional coverage now verifies: history snapshot panic and history-store inser
 These tests exercise API contracts and menu models. They do not prove that the rendered menu is connected to the live service. Runtime application-menu integration still requires authenticated IPC and dispatch back to the application that owns the focused control. The compositor must not inspect or infer private client content.
 
 
-## Compositor-owned application selection bridge
+## Current native Wayland selection path
 
-The compositor now subscribes to the Clipboard provider's coalesced selection
-notifications and polls them on the Calloop thread. Provider snapshots expose
-the active offer owner: native Wayland-owned selections are left to Smithay,
-while provider/application-owned offers are published with
-`set_data_device_selection`. The Smithay selection user data carries the
-opaque offer ID. When a Wayland client requests that compositor-owned offer,
-`send_selection` resolves the recipient from the seat's current keyboard
-focus, maps it to the registered Clipboard client, and calls the normal
-per-client `read_for` path before relaying bounded chunks on a worker thread.
+The compositor observes native Wayland selections for optional system bookkeeping, but it does not become the transport for ordinary application-to-application paste. In `receive_selection`, a live source is forwarded directly through Smithay's `SelectionSource::send`. The normal `wl_data_device` path does not depend on Clipboard provider grants, a custom Unix socket, ApplicationClipboard, keyboard-focus inference or an AureaOS relay worker.
 
-This is source-level integration only; it has not been compiled or exercised
-on Fedora. The verification sequence above must prove both directions:
-application API to third-party Wayland paste, and native Wayland copy to
-application API reads. Also verify focus changes, permission revocation,
-selection replacement, and clear while a transfer is active. The IPC transport
-for out-of-process Aurea applications remains a separate integration task.
+Provider-originated internal offers are a separate compositor-owned selection path. Their `ClipboardOfferId` is carried as Smithay selection user data; `send_selection` uses the exact requesting `ClientId` supplied by the pinned Smithay fork and performs a bounded provider read. This path must not be confused with ordinary application-owned selections.
 
+The provider's lazy Wayland-client registration is currently an internal capability mapping, not proof of installed application identity. It must not be described as production per-app authentication. The Linux RPM installed-application catalog and trusted process-to-package attribution are not complete; do not start an IPC listener or grant protected API access using UID alone, executable paths, or client-declared identities. The authenticated IPC/API path is explicitly outside the ordinary Wayland Clipboard release gate.
 
-### Lifecycle checks for the compositor-owned selection bridge
+## Fedora manual verification sequence
 
-The Smithay fork pinned by AureaOS passes the exact requesting `ClientId` into `SelectionHandler::send_selection`. The compositor maps that identity to the provider-issued Clipboard client capability and authorizes the read with `read_for`; it does not infer the recipient from mutable keyboard focus. Keyboard focus still determines which client is offered the current selection through the standard `wl_data_device` path, but the receive request itself is authorized against its actual caller. Any future data-control transport must preserve the same explicit requesting-client identity.
+1. Copy text in Wayland application A and paste into independent application B using only `Ctrl+C` and `Ctrl+V`.
+2. Repeat in the reverse direction and with a third-party Wayland application.
+3. Repeat with multi-MIME content and confirm that the destination receives its preferred advertised representation.
+4. Repeat with supported image MIME types and verify byte integrity.
+5. Keep a paste active while the source replaces its selection; confirm the old transfer closes or completes consistently and the next paste receives only the new offer.
+6. Disconnect the source during a transfer, then disconnect the destination during a transfer; verify clean recovery and successful subsequent copy/paste.
+7. Verify empty selection, unsupported MIME, source that never writes, and session shutdown.
+8. Confirm optional history can be disabled or unavailable without changing native copy/paste behaviour.
 
-Client disconnect handling removes the Wayland `ClientId` mapping and calls `ClipboardProvider::unregister_client`, which revokes the capability, cancels that client's transfers and clears an offer owned by that client. Provider selection notifications then cause the compositor to refresh the authoritative snapshot. Offer IDs are carried as Smithay selection user data, so a delayed request cannot silently read bytes from a replacement offer: `read_for` rejects a stale ID.
+Record the exact applications/toolkits and MIME types used. A test with two AureaOS-owned components alone is not sufficient evidence of third-party interoperability.
 
-On Fedora, explicitly verify these cases with two independent Wayland clients: (1) focus moves between clients while an application-owned selection is active; (2) owner replaces or clears the offer; (3) recipient loses ClipboardRead permission during a transfer; (4) owner disconnects while a recipient is reading; (5) recipient disconnects during a transfer; (6) an offer changes between selection advertisement and the receive request. A rejected/stale transfer must close cleanly, and the next paste must see only the current offer. These are verification requirements, not claims that runtime testing has already passed.
+## Release gates
+
+Clipboard must not be described as fully production-ready until:
+- focused unit/adversarial tests for native selection lifecycle pass on Fedora;
+- protocol and cross-application integration tests pass with at least two independent Wayland clients;
+- compositor-thread non-blocking behaviour and cancellation/resource cleanup are verified;
+- replacement, clear and both endpoint disconnect cases recover correctly;
+- shared keyboard/context-menu Copy/Cut/Paste commands are connected to the focused control and tested end-to-end;
+- the shipped implementation and documentation agree that standard copy/paste uses native Wayland data-device transport.
+
+Optional Clipboard History and any protected application IPC API are separate future scopes and must not block or be represented as prerequisites for ordinary copy/paste.
+
+## Test execution and reporting
+
+Run focused tests on Fedora only after the implementation block is ready and the user authorizes verification. Record the exact toolchain, commit, commands, results and skipped tests. Do not treat GitHub CI status as a substitute for Fedora verification. Never claim tests passed unless they were actually executed.
