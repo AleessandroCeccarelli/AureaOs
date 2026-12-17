@@ -144,7 +144,7 @@ impl SmithayDrmOutput {
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:dock-preview-panel-shadow",
             revision: panel_key.revision ^ 0x5052_4556_4945_5753,
-            pixel_size: panel_key.pixel_size + 56,
+            pixel_size: panel_key.pixel_size + 96,
         };
         self.desktop_artwork_cache
             .retain_asset_keys("system:dock-preview-panel-shadow", &[shadow_key]);
