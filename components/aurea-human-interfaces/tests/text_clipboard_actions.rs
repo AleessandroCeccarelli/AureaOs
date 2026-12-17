@@ -3,79 +3,53 @@
 // AureaOS — Human Interfaces
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, atomic::AtomicBool, mpsc};
 
-use aurea_desktop_api::clipboard::{
-    ApplicationClipboard, ClipboardContentClassification, ClipboardError,
-    ClipboardHistoryEntry, ClipboardHistoryEntryId, ClipboardHistoryQuery, ClipboardMimeType,
-    ClipboardOffer, ClipboardOfferId, ClipboardReadStream, ClipboardWriteOffer,
-    ClipboardWriteSource,
+use aurea_human_interfaces::controls::text::{
+    TextBuffer, TextClipboardActions, TextClipboardBackend, TextClipboardError,
 };
-use aurea_human_interfaces::controls::text::{TextBuffer, TextClipboardActions, TextClipboardError};
 
 #[derive(Default)]
-struct ClipboardState {
-    published: Vec<ClipboardContentClassification>,
-    next_error: Option<ClipboardError>,
+struct TestState {
+    writes: Vec<String>,
+    fail_next_write: bool,
 }
 
 #[derive(Default)]
-struct TestClipboard {
-    state: Mutex<ClipboardState>,
+struct TestWaylandAdapter {
+    state: Mutex<TestState>,
 }
 
-impl TestClipboard {
-    fn classifications(&self) -> Vec<ClipboardContentClassification> {
-        self.state.lock().unwrap().published.clone()
+impl TestWaylandAdapter {
+    fn writes(&self) -> Vec<String> {
+        self.state.lock().unwrap().writes.clone()
     }
 
-    fn fail_next_write(&self, error: ClipboardError) {
-        self.state.lock().unwrap().next_error = Some(error);
+    fn fail_next_write(&self) {
+        self.state.lock().unwrap().fail_next_write = true;
     }
 }
 
-impl ApplicationClipboard for TestClipboard {
-    fn write(
-        &self,
-        offer: ClipboardWriteOffer,
-        _source: Arc<dyn ClipboardWriteSource>,
-    ) -> Result<ClipboardOfferId, ClipboardError> {
+impl TextClipboardBackend for TestWaylandAdapter {
+    fn has_text(&self) -> bool {
+        false
+    }
+
+    fn write_text(&self, text: &str) -> Result<(), TextClipboardError> {
         let mut state = self.state.lock().unwrap();
-        if let Some(error) = state.next_error.take() {
-            return Err(error);
+        if state.fail_next_write {
+            state.fail_next_write = false;
+            return Err(TextClipboardError::Unavailable);
         }
-        state.published.push(offer.classification());
-        Ok(ClipboardOfferId::from_provider(1))
-    }
-
-    fn current(&self) -> Result<Option<ClipboardOffer>, ClipboardError> {
-        Ok(None)
-    }
-
-    fn read_current(
-        &self,
-        _mime_type: &ClipboardMimeType,
-    ) -> Result<ClipboardReadStream, ClipboardError> {
-        Err(ClipboardError::ProviderUnavailable)
-    }
-
-    fn history(
-        &self,
-        _query: ClipboardHistoryQuery,
-    ) -> Result<Vec<ClipboardHistoryEntry>, ClipboardError> {
-        Ok(Vec::new())
-    }
-
-    fn read_history(
-        &self,
-        _entry: ClipboardHistoryEntryId,
-        _mime_type: &ClipboardMimeType,
-    ) -> Result<ClipboardReadStream, ClipboardError> {
-        Err(ClipboardError::ProviderUnavailable)
-    }
-
-    fn clear_history(&self) -> Result<(), ClipboardError> {
+        state.writes.push(text.to_owned());
         Ok(())
+    }
+
+    fn request_text_paste(
+        &self,
+        _cancellation: Arc<AtomicBool>,
+    ) -> Result<mpsc::Receiver<Result<String, TextClipboardError>>, TextClipboardError> {
+        Err(TextClipboardError::Unavailable)
     }
 }
 
@@ -88,55 +62,46 @@ fn selected_buffer() -> TextBuffer {
 }
 
 #[test]
-fn copy_publishes_selected_text_as_sensitive_and_preserves_selection() {
-    let clipboard = Arc::new(TestClipboard::default());
+fn copy_publishes_selected_text_and_preserves_selection() {
+    let clipboard = Arc::new(TestWaylandAdapter::default());
     let actions = TextClipboardActions::new(clipboard.clone());
     let buffer = selected_buffer();
 
     assert_eq!(actions.copy(&buffer), Ok(true));
     assert_eq!(buffer.selected_text(), Some("AureaO"));
-    assert_eq!(
-        clipboard.classifications(),
-        vec![ClipboardContentClassification::Sensitive]
-    );
+    assert_eq!(clipboard.writes(), vec!["AureaO"]);
 }
 
 #[test]
 fn copy_without_selection_does_not_publish_an_offer() {
-    let clipboard = Arc::new(TestClipboard::default());
+    let clipboard = Arc::new(TestWaylandAdapter::default());
     let actions = TextClipboardActions::new(clipboard.clone());
     let buffer = TextBuffer::with_text("AureaOS");
 
     assert_eq!(actions.copy(&buffer), Ok(false));
-    assert!(clipboard.classifications().is_empty());
+    assert!(clipboard.writes().is_empty());
 }
 
 #[test]
 fn cut_removes_only_the_selection_after_successful_publication() {
-    let clipboard = Arc::new(TestClipboard::default());
+    let clipboard = Arc::new(TestWaylandAdapter::default());
     let actions = TextClipboardActions::new(clipboard.clone());
     let mut buffer = selected_buffer();
 
     assert_eq!(actions.cut(&mut buffer), Ok(true));
     assert_eq!(buffer.text(), "S");
-    assert_eq!(
-        clipboard.classifications(),
-        vec![ClipboardContentClassification::Sensitive]
-    );
+    assert_eq!(clipboard.writes(), vec!["AureaO"]);
 }
 
 #[test]
-fn cut_preserves_text_when_clipboard_publication_fails() {
-    let clipboard = Arc::new(TestClipboard::default());
-    clipboard.fail_next_write(ClipboardError::PermissionDenied);
+fn cut_preserves_text_when_wayland_publication_fails() {
+    let clipboard = Arc::new(TestWaylandAdapter::default());
+    clipboard.fail_next_write();
     let actions = TextClipboardActions::new(clipboard.clone());
     let mut buffer = selected_buffer();
 
-    assert_eq!(
-        actions.cut(&mut buffer),
-        Err(TextClipboardError::Clipboard(ClipboardError::PermissionDenied))
-    );
+    assert_eq!(actions.cut(&mut buffer), Err(TextClipboardError::Unavailable));
     assert_eq!(buffer.text(), "AureaOS");
     assert_eq!(buffer.selected_text(), Some("AureaO"));
-    assert!(clipboard.classifications().is_empty());
+    assert!(clipboard.writes().is_empty());
 }
