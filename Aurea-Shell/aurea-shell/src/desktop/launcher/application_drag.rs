@@ -35,6 +35,28 @@ impl LauncherApplicationDrag {
         &self.desktop_entry_id
     }
 
+    /// Converts a completed drop onto an existing favorite into the
+    /// Shell interaction that commits the replacement.
+    ///
+    /// The drag is consumed in either case. Invalid slot indices and cancelled
+    /// drops produce no interaction, so preferences are never changed while
+    /// the pointer is merely moving across the Dock.
+    pub fn drop_on_favorite(
+        self,
+        slot: usize,
+    ) -> Option<aurea_desktop_api::desktop_interaction::DesktopInteraction> {
+        if slot >= aurea_desktop_api::desktop::DOCK_FAVORITE_SLOT_COUNT {
+            return None;
+        }
+
+        Some(
+            aurea_desktop_api::desktop_interaction::DesktopInteraction::ReplaceDockFavorite {
+                slot,
+                desktop_entry_id: self.desktop_entry_id,
+            },
+        )
+    }
+
     /// Consumes the source identity when the pointer operation is cancelled.
     pub fn cancel(self) {}
 }
