@@ -275,9 +275,9 @@ impl TextEditor {
         Ok(self.clipboard.execute(command, &mut self.buffer))
     }
 
-    /// Dispatches a standard Edit command without ever collecting paste on
-    /// the UI thread. All non-paste commands retain the shared synchronous
-    /// editing semantics; Paste returns a cancellable pending operation.
+    /// Dispatches a standard Edit command without blocking the UI thread.
+    /// Copy, Cut and Paste return cancellable pending operations; other
+    /// editing commands retain their synchronous semantics.
     pub fn execute_async(
         &mut self,
         command: MenuCommand,
