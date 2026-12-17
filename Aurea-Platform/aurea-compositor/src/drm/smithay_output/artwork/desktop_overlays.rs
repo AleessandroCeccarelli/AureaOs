@@ -51,7 +51,10 @@ impl SmithayDrmOutput {
         use std::hash::{Hash, Hasher};
         width.hash(&mut hasher);
         height.hash(&mut hasher);
-        match theme {\n            DesktopTheme::Light => 0_u8,\n            DesktopTheme::Dark => 1_u8,\n        }\n        .hash(&mut hasher);
+        match theme {
+            DesktopTheme::Light => 0_u8,
+            DesktopTheme::Dark => 1_u8,
+        }\n        .hash(&mut hasher);
         for menu in &menu_bar.menus {
             menu.label.hash(&mut hasher);
         }
