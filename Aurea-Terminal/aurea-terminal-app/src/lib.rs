@@ -5,8 +5,8 @@
 
 //! Presentation-independent application controller for one Aurea Terminal
 //! window. Owns tab orchestration, shared preferences, shortcuts, selection,
-//! viewport state. System capabilities are consumed through the ordinary application context. A Wayland presentation
-//! adapter can consume its snapshots and effects without owning PTYs.
+//! viewport state. Platform integrations remain in the presentation adapter;
+//! this controller owns no system Clipboard capability or transport.
 
 mod active_session;
 
