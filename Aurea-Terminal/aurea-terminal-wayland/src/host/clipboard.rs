@@ -91,6 +91,10 @@ impl WaylandClipboard {
 
     /// Enqueues a native Wayland publication. Completion is polled on tick.
     pub fn publish_selection(&mut self, text: String) -> Result<(), String> {
+        if let Some(cancel) = self.pending_publish_cancel.take() {
+            cancel.store(true, std::sync::atomic::Ordering::Release);
+        }
+        self.pending_publish = None;
         let cancellation = Arc::new(AtomicBool::new(false));
         let receiver = self.backend
             .request_text_publish(text, Arc::clone(&cancellation))
