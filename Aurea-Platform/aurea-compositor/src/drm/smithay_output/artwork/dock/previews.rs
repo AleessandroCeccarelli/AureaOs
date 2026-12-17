@@ -16,9 +16,12 @@ impl SmithayDrmOutput {
             .retain_asset_keys("system:dock-preview-window", &[]);
         self.desktop_artwork_cache
             .retain_asset_keys("system:dock-preview-panel", &[]);
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:dock-preview-panel-shadow", &[]);
         self.desktop_artwork_snapshots.retain(|key, _| {
             key.asset_id != "system:dock-preview-window"
                 && key.asset_id != "system:dock-preview-panel"
+                && key.asset_id != "system:dock-preview-panel-shadow"
         });
     }
 
@@ -133,6 +136,13 @@ impl SmithayDrmOutput {
             dock.text_rgb,
             &open_windows_label,
         )?;
+        let shadow_key = DesktopIconTextureKey {
+            asset_id: "system:dock-preview-panel-shadow",
+            revision: panel_key.revision ^ 0x5052_4556_4945_5753,
+            pixel_size: panel_key.pixel_size + 56,
+        };
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:dock-preview-panel-shadow", &[shadow_key]);
         let retained_keys = self.render_dock_preview_cards(
             renderer,
             elements,
@@ -160,6 +170,7 @@ impl SmithayDrmOutput {
                 && key.asset_id != "system:dock-preview-panel")
                 || retained_keys.contains(key)
                 || key == &panel_key
+                || key == &shadow_key
         });
         Ok(())
     }
