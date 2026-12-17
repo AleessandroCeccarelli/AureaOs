@@ -21,6 +21,16 @@ impl<'a> RenderScene<'a> {
         }
         self.toplevels
             .retain(|window| window.dock_window_id == window_id);
+        // Peek is a stable visual inspection, not a continuation of an
+        // in-flight workspace or window animation. Keep the selected surface
+        // at its settled geometry and suppress the old focus decoration.
+        if let Some(window) = self.toplevels.first_mut() {
+            window.transition = None;
+        }
+        self.keyboard_focus = None;
+        self.workspace_transition = None;
+        self.workspace_osd = None;
+        self.drag_preview = None;
         let surface_id = stable_surface_id(self.toplevels[0].surface.wl_surface());
         self.window_chrome
             .retain(|chrome| chrome.surface_id == surface_id);
