@@ -66,8 +66,10 @@ pub trait ClipboardProvider: Send + Sync {
 
     /// Publishes a provider offer associated with one registered Wayland peer.
     ///
-    /// This is used to mirror native selection ownership for system bookkeeping;
-    /// it does not authenticate the installed application behind the peer.
+    /// This associates a provider-created offer with a registered protocol peer.
+    /// It does not mirror native Wayland selections or authenticate the installed
+    /// application behind the peer. Native application selections remain owned
+    /// exclusively by Smithay and never enter this provider.
     fn write_for(
         &self,
         client: ClipboardClientId,
