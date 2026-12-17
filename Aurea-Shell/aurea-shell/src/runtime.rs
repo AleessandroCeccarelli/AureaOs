@@ -78,6 +78,7 @@ pub struct ShellRuntime {
     dock_presentation: DockPresentationController,
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
     dock_system_status: Option<aurea_desktop_api::desktop::DockSystemStatusController>,
+    dock_favorites: Option<aurea_desktop_api::desktop::DockFavoritesController>,
     network_monitor: Option<aurea_system_status::NetworkManagerMonitor>,
     bluetooth_monitor: Option<aurea_system_status::BluetoothServiceMonitor>,
     bluetooth_inventory_monitor: Option<aurea_system_status::BluetoothInventoryMonitor>,
@@ -140,6 +141,22 @@ impl ShellRuntime {
         self.application_menus
             .as_ref()
             .is_some_and(|controller| controller.publish(request))
+    }
+
+    /// Attaches the shared Shell-to-compositor Dock favorites channel.
+    pub fn attach_dock_favorites_controller(
+        &mut self,
+        controller: aurea_desktop_api::desktop::DockFavoritesController,
+    ) {
+        self.dock_favorites = Some(controller);
+        self.publish_dock_favorites();
+    }
+
+    /// Publishes stable favorite identities in their current five-slot order.
+    pub fn publish_dock_favorites(&self) -> bool {
+        self.dock_favorites.as_ref().is_some_and(|controller| {
+            controller.publish(self.desktop.dock.quick_launch().desktop_entry_ids())
+        })
     }
 
     /// Attaches the shared Shell-to-compositor System Area status channel.
