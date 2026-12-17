@@ -122,6 +122,11 @@ pub struct ShellRuntime {
 }
 
 impl ShellRuntime {
+    /// Publishes the discovered Freedesktop applications into Launcher state.
+    pub fn set_application_catalog(&mut self, catalog: crate::desktop::ApplicationCatalog) {
+        self.desktop.launcher.set_applications(catalog.applications().to_vec());
+    }
+
     /// Attaches the Shell-to-compositor application menu snapshot channel.
     pub fn attach_application_menu_controller(
         &mut self,
