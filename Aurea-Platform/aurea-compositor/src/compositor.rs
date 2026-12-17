@@ -126,6 +126,7 @@ pub struct AureaCompositor {
     dock_windows: DockWindowsController,
     dock_previews: aurea_desktop_api::desktop::DockPreviewController,
     dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
+    dock_favorites: aurea_desktop_api::desktop::DockFavoritesController,
     compositor_state: CompositorState,
     display_handle: DisplayHandle,
     shm_state: ShmState,
@@ -359,6 +360,7 @@ impl AureaCompositor {
         dock_windows: DockWindowsController,
         dock_previews: aurea_desktop_api::desktop::DockPreviewController,
         dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
+        dock_favorites: aurea_desktop_api::desktop::DockFavoritesController,
         services: CompositorSessionServices,
         clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
@@ -415,6 +417,7 @@ impl AureaCompositor {
             dock_windows,
             dock_previews,
             dock_system_status,
+            dock_favorites,
             compositor_state,
             display_handle: display.clone(),
             shm_state,
