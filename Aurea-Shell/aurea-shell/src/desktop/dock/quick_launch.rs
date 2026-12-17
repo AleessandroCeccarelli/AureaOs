@@ -53,7 +53,25 @@ impl QuickLaunch {
             .collect()
     }
 
+    /// Replaces the application occupying a specific favorite slot.
+    ///
+    /// New favorites enter the Dock only through an explicit drop onto an
+    /// existing slot; this preserves the five-slot layout and user intent.
+    pub fn replace_slot(&mut self, index: usize, app: QuickLaunchApp) -> bool {
+        if index >= self.entries.len() || self.entries.get(index) == Some(&app) {
+            return false;
+        }
+        if self.entries.iter().enumerate().any(|(slot, entry)| slot != index && entry == &app) {
+            return false;
+        }
+        self.entries[index] = app;
+        true
+    }
+
     /// Pins an entry once, appending it to the end of the launch area.
+    ///
+    /// Kept for restoring/importing an ordered favorites list. Interactive
+    /// additions must use replace_slot so a user explicitly chooses what to replace.
     pub fn pin(&mut self, app: QuickLaunchApp) -> bool {
         if self.entries.contains(&app) || self.entries.len() >= MAX_QUICK_LAUNCH_ENTRIES {
             return false;
