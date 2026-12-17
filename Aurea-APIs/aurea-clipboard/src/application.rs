@@ -161,7 +161,7 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
             // Cancellation must reach both ends: the bounded stream and the
             // application source. Then join the producer before this adapter
             // returns so a revoked/abandoned write cannot leak a worker.
-            let _ = producer_sender.cancel(result.unwrap_err());
+            let _ = producer_sender.cancel(ClipboardError::TransferClosed);
             self.source.cancel();
         }
         if producer.join().is_err() {
