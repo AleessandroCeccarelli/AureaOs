@@ -166,6 +166,23 @@ impl DockPresentation {
         rect.is_valid().then_some(rect)
     }
 
+    /// Animated output-local hit geometry for one visible Launcher tile.
+    ///
+    /// The panel transform matches the artwork animation: its left edge stays
+    /// fixed while it grows from the Dock-attached lower edge. This convenience
+    /// method keeps callers from accidentally hit-testing resting coordinates
+    /// against an animated panel.
+    pub fn launcher_application_tile_rect_at_progress(
+        self,
+        output_size: (f32, f32),
+        progress: f32,
+        index: usize,
+        application_count: usize,
+    ) -> Option<DockPresentationRect> {
+        let panel = self.launcher_panel_rect_at_progress(output_size, progress)?;
+        Self::launcher_application_tile_rect(panel, index, application_count)
+    }
+
     /// Output-local hit geometry for one visible Launcher application tile.
     ///
     /// Coordinates share the 256×192 content-snapshot coordinate space used by
