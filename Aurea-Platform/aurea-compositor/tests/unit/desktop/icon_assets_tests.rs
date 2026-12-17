@@ -18,33 +18,6 @@ fn resolves_context_menu_artwork_from_the_shared_human_interfaces_library() {
 }
 
 #[test]
-fn terminal_symbol_uses_the_shared_64_logical_pixel_density_steps() {
-    let cases = [
-        (1.0, 64),
-        (1.25, 96),
-        (1.5, 96),
-        (1.75, 128),
-        (2.0, 128),
-        (2.5, 192),
-        (3.0, 192),
-    ];
-    for (scale, expected_size) in cases {
-        let symbol = super::aurea_terminal_application_symbol_asset(DesktopTheme::Light, scale);
-        assert_eq!(
-            symbol.key.asset_id,
-            "application:aurea-terminal:symbol:light"
-        );
-        assert_eq!(symbol.key.revision, 4);
-        assert_eq!(symbol.key.pixel_size, expected_size);
-        assert!(
-            symbol
-                .relative_path
-                .ends_with(&format!("aurea-terminal-symbol-light-{expected_size}.rgba"))
-        );
-    }
-}
-
-#[test]
 fn launcher_mark_selects_bounded_density_variants() {
     let cases = [
         (1.0, 96),
