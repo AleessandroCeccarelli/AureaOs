@@ -33,24 +33,44 @@ pub struct DockQuickSettingsModuleSpec {
 /// Content-driven panel geometry for one frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DockQuickSettingsLayout {
+    /// Visible panel viewport. Width is never changed to fit its contents.
     pub bounds: DockPresentationRect,
+    /// Full height required by the registered modules before viewport capping.
     pub content_height: f32,
+    /// Current clamped offset into the vertical content, in logical pixels.
+    pub scroll_offset: f32,
+    /// Largest valid vertical content offset.
+    pub max_scroll_offset: f32,
+    /// True only while content is taller than the available viewport.
     pub requires_vertical_scroll: bool,
+    /// Visible, viewport-clipped module rectangles in display order.
+    /// Fully scrolled-out modules are omitted so they cannot receive input.
     pub modules: Vec<(DockQuickSettingsModule, DockPresentationRect)>,
 }
 
 impl DockQuickSettingsLayout {
-    /// Lays out the registered modules at a caller-selected fixed width.
-    ///
-    /// Height grows with the modules actually registered. Only when the
-    /// content exceeds the available output height is the viewport capped
-    /// and vertical scrolling requested. Removing a module immediately
-    /// releases its height; no empty placeholder is retained.
+    /// Lays out registered modules without scrolling.
     pub fn calculate(
         origin: (f32, f32),
         width: f32,
         available_height: f32,
         specs: &[DockQuickSettingsModuleSpec],
+    ) -> Option<Self> {
+        Self::calculate_with_scroll(origin, width, available_height, specs, 0.0)
+    }
+
+    /// Lays out modules at a fixed width and applies a clamped vertical offset.
+    ///
+    /// Height grows or shrinks with registered content. When content exceeds
+    /// available output height, the viewport is capped and vertical scrolling
+    /// becomes available. Module rectangles are clipped to that viewport,
+    /// keeping hit testing and rendering inside the panel.
+    pub fn calculate_with_scroll(
+        origin: (f32, f32),
+        width: f32,
+        available_height: f32,
+        specs: &[DockQuickSettingsModuleSpec],
+        requested_scroll_offset: f32,
     ) -> Option<Self> {
         const HORIZONTAL_PADDING: f32 = 16.0;
         const TOP_PADDING: f32 = 16.0;
@@ -62,11 +82,14 @@ impl DockQuickSettingsLayout {
             || !origin.1.is_finite()
             || !width.is_finite()
             || !available_height.is_finite()
+            || !requested_scroll_offset.is_finite()
             || width <= HORIZONTAL_PADDING * 2.0
             || available_height <= TOP_PADDING + BOTTOM_PADDING
-            || specs.iter().any(|spec| {
+            || specs.is_empty()
+            || specs.iter().enumerate().any(|(index, spec)| {
                 !spec.preferred_height.is_finite()
                     || spec.preferred_height < MIN_MODULE_HEIGHT
+                    || specs[..index].iter().any(|previous| previous.module == spec.module)
             })
         {
             return None;
@@ -77,29 +100,54 @@ impl DockQuickSettingsLayout {
         let modules_height = specs.iter().map(|spec| spec.preferred_height).sum::<f32>();
         let content_height = TOP_PADDING + modules_height + gaps + BOTTOM_PADDING;
         let viewport_height = content_height.min(available_height);
-        let mut y = origin.1 + TOP_PADDING;
+        let max_scroll_offset = (content_height - viewport_height).max(0.0);
+        let scroll_offset = requested_scroll_offset.clamp(0.0, max_scroll_offset);
+        let viewport = DockPresentationRect {
+            x: origin.0,
+            y: origin.1,
+            width,
+            height: viewport_height,
+        };
+
+        let mut content_y = origin.1 + TOP_PADDING - scroll_offset;
         let mut modules = Vec::with_capacity(specs.len());
         for spec in specs {
-            let rect = DockPresentationRect {
+            let content_rect = DockPresentationRect {
                 x: origin.0 + HORIZONTAL_PADDING,
-                y,
+                y: content_y,
                 width: inner_width,
                 height: spec.preferred_height,
             };
-            modules.push((spec.module, rect));
-            y += spec.preferred_height + MODULE_GAP;
+            let visible = Self::intersection(content_rect, viewport);
+            if let Some(rect) = visible {
+                modules.push((spec.module, rect));
+            }
+            content_y += spec.preferred_height + MODULE_GAP;
         }
 
         Some(Self {
-            bounds: DockPresentationRect {
-                x: origin.0,
-                y: origin.1,
-                width,
-                height: viewport_height,
-            },
+            bounds: viewport,
             content_height,
-            requires_vertical_scroll: content_height > available_height,
+            scroll_offset,
+            max_scroll_offset,
+            requires_vertical_scroll: max_scroll_offset > 0.0,
             modules,
+        })
+    }
+
+    fn intersection(
+        rect: DockPresentationRect,
+        clip: DockPresentationRect,
+    ) -> Option<DockPresentationRect> {
+        let left = rect.x.max(clip.x);
+        let top = rect.y.max(clip.y);
+        let right = (rect.x + rect.width).min(clip.x + clip.width);
+        let bottom = (rect.y + rect.height).min(clip.y + clip.height);
+        (right > left && bottom > top).then_some(DockPresentationRect {
+            x: left,
+            y: top,
+            width: right - left,
+            height: bottom - top,
         })
     }
 }
