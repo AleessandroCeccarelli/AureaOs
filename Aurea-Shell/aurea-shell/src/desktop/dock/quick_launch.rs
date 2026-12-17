@@ -32,12 +32,12 @@ impl QuickLaunch {
 
     /// Removes a pinned entry without affecting running application windows.
     pub fn unpin(&mut self, app: QuickLaunchApp) {
-        self.entries.retain(|entry| *entry != app);
+        self.entries.retain(|entry| entry != &app);
     }
 
     /// Moves an existing entry to a new bounded position.
     pub fn move_entry(&mut self, app: QuickLaunchApp, index: usize) -> bool {
-        let Some(old_index) = self.entries.iter().position(|entry| *entry == app) else {
+        let Some(old_index) = self.entries.iter().position(|entry| entry == &app) else {
             return false;
         };
         let entry = self.entries.remove(old_index);
