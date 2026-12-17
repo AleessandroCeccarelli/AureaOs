@@ -212,7 +212,8 @@ impl DockPresentation {
         count: usize,
         scroll_offset: f32,
     ) -> Option<DockPresentationRect> {
-        const LEFT_RESERVED: f32 = 208.0;
+        // Reserve the complete five-slot favorite well plus its optical gap.
+        const LEFT_RESERVED: f32 = 350.0;
         const RIGHT_RESERVED: f32 = 336.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
