@@ -15,7 +15,7 @@ The window must feel like an integral AureaOS application and follow the active 
 
 ## 1.1 One settings application, many independent service modules
 
-Network, Bluetooth, audio, display, power and future hardware capabilities are **sections inside this one System Settings surface**, never standalone settings applications. The Dock's Volume, Network and Bluetooth indicators are navigation shortcuts into the corresponding Settings category; they do not open separate popovers or service windows.
+Network, Bluetooth, audio, display, power and future hardware capabilities are **sections inside this one System Settings surface**, never standalone settings applications. The Dock's shared System Controls container opens a compact, modular Quick Settings panel for common immediate actions (brightness, Night Shift, volume, network, Bluetooth and airplane mode), plus an optional media-session module. The panel and System Settings use the same service-owned providers and state contracts; Quick Settings is a focused control surface, not a second service implementation. Advanced configuration and device management remain in this System Settings surface.
 
 Each service module owns its own provider, typed state, actions, persistence and focused page implementation. The Settings shell owns only navigation, search, shared page layout, status/error presentation and module registration. A service must not add D-Bus calls or hardware logic to the Settings renderer. The compositor must never own service configuration.
 
