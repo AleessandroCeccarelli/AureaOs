@@ -68,7 +68,7 @@ The same `TextEditor::execute_async(MenuCommand)` dispatcher is used by the Edit
 
 Applications using another toolkit must adapt that toolkit's focused text control to the same `ApplicationClipboard` capability and shared `MenuCommand` semantics; they must not create a second Clipboard implementation.
 
-To support history, implement `ClipboardWriteSource::history_snapshot` with a cheap immutable snapshot that remains readable after the live selection is replaced. Sources that cannot provide this lease are not captured. The public API contracts, bounded history capture engine and generic Aurea Storage archive adapter are implemented. The concrete persistent backend is still gated, and application IPC plus the Shell history UI are not yet available. See [Clipboard and History Architecture](../architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
+To support history, implement `ClipboardWriteSource::history_snapshot` with a cheap immutable snapshot that remains readable after the live selection is replaced. Sources that cannot provide this lease are not captured. The public API contracts, authenticated Unix application IPC, Shell-owned permission broker composition, bounded history capture engine and generic Aurea Storage archive adapter are implemented. The production Shell starts the authenticated IPC listener, and the first-party Terminal currently receives its session socket endpoint from the Shell launcher. This launcher injection is not yet a universal app-launcher facility: every additional out-of-process AureaOS application must be wired through the same trusted launcher contract before it can claim Clipboard integration. The persistent content backend remains gated; the current session configures history disabled by default and uses an explicitly volatile store. See [Clipboard and History Architecture](../architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
 
 ## 5. Design and interaction
 
@@ -95,6 +95,6 @@ The third-party AI integration is documented in [Aurea Intelligence — Third-Pa
 
 ## 8. Current limitations
 
-This guide describes the intended integration contract, not a finished developer platform. There is currently no public IPC transport, installer-consumed manifest format, runtime permission broker, external SDK distribution or third-party application certification process.
+This guide describes the intended integration contract, not a finished developer platform. Internal authenticated Unix IPC and the Shell runtime permission broker are now present for the first-party Clipboard path. The installer-consumed manifest format, universal application launcher/capability injection, external SDK distribution and third-party application certification process remain incomplete.
 
 See [AureaOS Application API Architecture](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) for the authoritative platform boundary and implementation status.
