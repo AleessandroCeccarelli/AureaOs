@@ -45,7 +45,7 @@ impl SmithayDrmOutput {
             let Some(icon_rect) = dock.quick_launch_icon_rect(index, favorite_count) else {
                 continue;
             };
-            let descriptor = aurea_terminal_application_asset(scene.context_menu_theme(), scale);
+            let Some(descriptor) = application_icon_asset(\n                "org.aureaos.Terminal",\n                scene.context_menu_theme(),\n                scale,\n            ) else {\n                continue;\n            };
             let Some(snapshot) = self
                 .desktop_artwork_snapshots
                 .get(&descriptor.key)
