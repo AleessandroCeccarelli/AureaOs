@@ -23,7 +23,6 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub emoji_query: &'a str,
     pub emoji_category: &'a str,
     pub emoji_recents: &'a [String],
-    pub clipboard_history: &'a aurea_desktop_api::desktop_interaction::ClipboardHistoryPresentation,
     pub emoji_selected_index: usize,
     pub emoji_selected_variant_index: usize,
     pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
@@ -47,14 +46,13 @@ pub(crate) fn overview_panel_snapshot(
         emoji_query,
         emoji_category,
         emoji_recents,
-        clipboard_history,
         emoji_selected_index,
         emoji_selected_variant_index,
         input_availability,
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, clipboard_history, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, secret_input, locale);
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
@@ -70,8 +68,6 @@ pub(crate) fn overview_panel_snapshot(
         DesktopPanelKind::Overview
         | DesktopPanelKind::AppExpose
         | DesktopPanelKind::EmojiPicker
-        | DesktopPanelKind::ClipboardHistory
-        | DesktopPanelKind::ClipboardHistoryClearConfirmation
         | DesktopPanelKind::ContextMenu => MaterialRole::FloatingAcrylic,
     };
     let background = material_rgba(theme, material);
@@ -683,244 +679,6 @@ pub(crate) fn overview_panel_snapshot(
                     )?;
                 }
             }
-        }
-        DesktopPanelKind::ClipboardHistory => {
-            // Dedicated close affordance in the panel header; it mirrors the
-            // Dock badge toggle without requiring the pointer to leave the panel.
-            fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 223, 37, 10.0, primary_text)?;
-            fill_rounded_panel_rect(&mut pixels, 174, 22, 210, 42, 5, elevated_surface);
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Pulisci",
-                    "de" => "Leeren",
-                    "fr" => "Effacer",
-                    "es" => "Borrar",
-                    _ => "Clear",
-                },
-                181,
-                35,
-                5.5,
-                secondary_text,
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Cronologia appunti",
-                    "de" => "Zwischenablage",
-                    "fr" => "Historique du presse-papiers",
-                    "es" => "Historial del portapapeles",
-                    _ => "Clipboard history",
-                },
-                24,
-                38,
-                11.0,
-                primary_text,
-            )?;
-            fill_panel_rect(&mut pixels, 24, 48, 232, 49, subtle_border);
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Elementi recenti",
-                    "de" => "Zuletzt verwendet",
-                    "fr" => "Éléments récents",
-                    "es" => "Elementos recientes",
-                    _ => "Recent items",
-                },
-                24,
-                68,
-                7.0,
-                secondary_text,
-            )?;
-            if clipboard_history.entries.is_empty() {
-                draw_ui_text(
-                    &mut pixels,
-                    WIDTH,
-                    HEIGHT,
-                    match locale.language_tag().split('-').next().unwrap_or("en") {
-                        "it" => "Nessun elemento",
-                        "de" => "Keine Einträge",
-                        "fr" => "Aucun élément",
-                        "es" => "Sin elementos",
-                        _ => "No items yet",
-                    },
-                    32,
-                    96,
-                    8.0,
-                    secondary_text,
-                )?;
-            } else {
-                for (index, entry) in clipboard_history.entries.iter().skip(clipboard_history.scroll_offset).take(aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS).enumerate() {
-                    let top = 74 + index * 9;
-                    let bottom = top + 8;
-                    fill_rounded_panel_rect(
-                        &mut pixels,
-                        24,
-                        top,
-                        232,
-                        bottom,
-                        2,
-                        if index % 2 == 0 { elevated_surface } else { panel_surface },
-                    );
-                    let language = locale.language_tag().split('-').next().unwrap_or("en");
-                    let preview = if entry.contains_file_list() {
-                        match language {
-                            "it" => "File",
-                            "de" => "Dateien",
-                            "fr" => "Fichiers",
-                            "es" => "Archivos",
-                            _ => "Files",
-                        }
-                    } else {
-                        entry.text_preview.as_deref().unwrap_or_else(|| {
-                            let image = entry.mime_types.iter().any(|mime| mime.starts_with("image/"));
-                            let text = entry.mime_types.iter().any(|mime| mime.starts_with("text/"));
-                            match (image, text, language) {
-                                (true, _, "it") => "Immagine",
-                                (true, _, "de") => "Bild",
-                                (true, _, "fr") => "Image",
-                                (true, _, "es") => "Imagen",
-                                (_, true, "it") => "Testo",
-                                (_, true, "de") => "Text",
-                                (_, true, "fr") => "Texte",
-                                (_, true, "es") => "Texto",
-                                (_, _, "it") => "Contenuto",
-                                (_, _, "de") => "Inhalt",
-                                (_, _, "fr") => "Contenu",
-                                (_, _, "es") => "Contenido",
-                                (true, _, _) => "Image",
-                                (_, true, _) => "Text",
-                                _ => "Content",
-                            }
-                        })
-                    };
-                    draw_ui_text(
-                        &mut pixels,
-                        WIDTH,
-                        HEIGHT,
-                        preview,
-                        30,
-                        (top + 6) as i32,
-                        5.5,
-                        primary_text,
-                    )?;
-                }
-                // A compact scrollbar communicates both the retained history
-                // depth and the current viewport without adding page controls.
-                if clipboard_history.entries.len()
-                    > aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS
-                {
-                    let track_top = 74_usize;
-                    let track_height = 72_usize;
-                    let total = clipboard_history.entries.len();
-                    let visible = aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS;
-                    let thumb_height = (track_height * visible / total).clamp(8, track_height);
-                    let maximum_offset = total.saturating_sub(visible);
-                    let thumb_travel = track_height.saturating_sub(thumb_height);
-                    let thumb_top = track_top
-                        + if maximum_offset == 0 {
-                            0
-                        } else {
-                            thumb_travel * clipboard_history.scroll_offset.min(maximum_offset)
-                                / maximum_offset
-                        };
-                    fill_rounded_panel_rect(
-                        &mut pixels,
-                        240,
-                        track_top,
-                        244,
-                        track_top + track_height,
-                        2,
-                        subtle_border,
-                    );
-                    fill_rounded_panel_rect(
-                        &mut pixels,
-                        240,
-                        thumb_top,
-                        244,
-                        thumb_top + thumb_height,
-                        2,
-                        accent,
-                    );
-                }
-            }
-        }
-        DesktopPanelKind::ClipboardHistoryClearConfirmation => {
-            fill_rounded_panel_rect(&mut pixels, 216, 22, 238, 42, 5, elevated_surface);
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 223, 37, 10.0, primary_text)?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Eliminare la cronologia?",
-                    "de" => "Verlauf löschen?",
-                    "fr" => "Effacer l’historique ?",
-                    "es" => "¿Borrar el historial?",
-                    _ => "Clear clipboard history?",
-                },
-                24,
-                62,
-                10.0,
-                primary_text,
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Questa azione non può essere annullata",
-                    "de" => "Diese Aktion kann nicht rückgängig gemacht werden",
-                    "fr" => "Cette action est irréversible",
-                    "es" => "Esta acción no se puede deshacer",
-                    _ => "This action cannot be undone",
-                },
-                24,
-                82,
-                6.0,
-                secondary_text,
-            )?;
-            fill_rounded_panel_rect(&mut pixels, 24, 112, 124, 138, 5, accent);
-            fill_rounded_panel_rect(&mut pixels, 132, 112, 232, 138, 5, elevated_surface);
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Elimina",
-                    "de" => "Löschen",
-                    "fr" => "Effacer",
-                    "es" => "Borrar",
-                    _ => "Clear",
-                },
-                55,
-                129,
-                7.0,
-                accent_text,
-            )?;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                match locale.language_tag().split('-').next().unwrap_or("en") {
-                    "it" => "Annulla",
-                    "de" => "Abbrechen",
-                    "fr" => "Annuler",
-                    "es" => "Cancelar",
-                    _ => "Cancel",
-                },
-                160,
-                129,
-                7.0,
-                primary_text,
-            )?;
         }
         DesktopPanelKind::PowerConfirmation => {
             use aurea_desktop_api::power::{PowerAction, PowerRequestState};
