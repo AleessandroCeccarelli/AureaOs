@@ -117,8 +117,8 @@ impl AureaCompositor {
                     .map(|window| window.window_id)
                     .collect::<Vec<_>>();
                 let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
-                let snapshots = scene.dock_window_preview_snapshots(&ids, 256, 160);
-                let count = snapshots.len().min(MAX_PREVIEW_WINDOWS);
+                let visible_ids = scene.dock_preview_window_ids(&ids);
+                let count = visible_ids.len().min(MAX_PREVIEW_WINDOWS);
                 if count > 0 {
                     let available_width =
                         output_size.0 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
@@ -191,8 +191,8 @@ impl AureaCompositor {
             .iter()
             .map(|window| window.window_id)
             .collect::<Vec<_>>();
-        let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
-        let visible_count = snapshots.len().min(MAX_PREVIEW_WINDOWS);
+        let visible_ids = scene.dock_preview_window_ids(&window_ids);
+        let visible_count = visible_ids.len().min(MAX_PREVIEW_WINDOWS);
         if visible_count == 0 {
             return None;
         }
@@ -259,7 +259,7 @@ impl AureaCompositor {
                 continue;
             }
 
-            for (index, (window_id, _, _)) in snapshots.iter().take(visible_count).enumerate() {
+            for (index, window_id) in visible_ids.iter().take(visible_count).enumerate() {
                 let column = index % columns;
                 let row = index / columns;
                 let card = DockPresentationRect {
