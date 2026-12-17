@@ -6,6 +6,7 @@
 //! Clipboard session service split by policy and lifecycle responsibility.
 
 mod events;
+mod history;
 mod offers;
 mod permissions;
 mod provider;
