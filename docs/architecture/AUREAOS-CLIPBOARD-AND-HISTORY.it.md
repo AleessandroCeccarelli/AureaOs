@@ -30,27 +30,11 @@ La cronologia in stile Win+V non fa parte del contratto Clipboard di base. È un
 
 Un'eventuale implementazione futura dovrà definire esplicitamente attivazione, conservazione, esclusione dei contenuti sensibili/temporanei, cancellazione e integrazione con il Compositor. Fino a tale decisione, cronologia, persistenza e relativa UI sono fuori scope.
 
-## Stato della migrazione
+## Migrazione
 
-Il Terminale è stato scollegato dal bootstrap IPC privato e usa il data-device Wayland standard.
+Il Terminal è stato migrato al percorso Wayland standard e non avvia più il bootstrap IPC privato. È stato rimosso dal controller Terminal anche il worker applicativo di paste basato sulla vecchia API.
 
-La Shell non crea più `ClipboardService`, non configura uno store di cronologia, non avvia il socket IPC autenticato, non collega l'amministrazione dei permessi Clipboard e non passa un provider al Compositor. Sono stati rimossi i moduli Shell dedicati alla sicurezza IPC e alle preferenze della cronologia.
-
-Il Compositor non copia più le selezioni native in un provider AureaOS, non registra identificatori paralleli per i client Clipboard e non inoltra i trasferimenti di incolla a un broker privato. `receive_selection` inoltra la richiesta MIME e il descrittore direttamente a `SelectionSource::send` di Smithay: il data-device standard è l'unico percorso della selezione live.
-
-Il crate `aurea-clipboard` e l'intera directory sorgente sono stati eliminati da `main`; il trasporto IPC proprietario e il provider duplicato non fanno più parte del repository.
-
-Stato effettivo dei componenti applicativi:
-- i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
-- Human Interfaces espone `TextClipboardBackend` e `TextEditor` per i controlli di testo condivisi;
-- è stato aggiunto `Aurea-Platform/aurea-wayland-text-clipboard`, un adapter riutilizzabile che implementa `TextClipboardBackend` sopra il protocollo standard SCTK data-device. Gestisce seriali di input reali, selezioni MIME testuali, letture cancellabili, limite di 16 MiB, timeout e un massimo di otto worker di pubblicazione concorrenti;
-- Aurea Terminal è il primo host collegato al nuovo adapter: inoltra i callback data-device/data-source, pubblica la selezione con seriali da tastiera o puntatore e annulla i paste pendenti alla perdita del focus o alla chiusura;
-- l'adapter è event-loop-affine: gli oggetti Wayland restano sul thread proprietario e soltanto le pipe vengono trasferite ai worker. Non è un daemon, un socket privato o un secondo proprietario della selezione;
-- la presentazione della cronologia è stata rimossa dal Dock, dai pannelli del Compositor, dai controlli Impostazioni e dal canale di interazione.
-
-Il Terminale usa ora l'implementazione concreta condivisa per il proprio percorso Copia/Incolla. Le altre applicazioni che incorporano `TextEditor` possono passare un `Arc<WaylandTextClipboard<StatoApplicazione>>` come `TextClipboardBackend` e inoltrare allo stesso oggetto i callback SCTK della propria sessione. L'integrazione dei singoli controlli applicativi e la verifica tra processi indipendenti restano da completare. Non reintrodurre IPC o un secondo proprietario della selezione.
-
-Non sono stati eseguiti test, build, formattazione, CI, ISO o verifiche hardware. Le modifiche sono a livello sorgente; l'interoperabilità runtime tra client indipendenti resta da verificare.
+La migrazione complessiva del repository non è ancora dichiarata completa. Restano da rimuovere i collegamenti legacy nella Shell e nel Compositor, i contratti API duplicati, i componenti del servizio IPC e le relative dipendenze/documentazioni obsolete. Ogni rimozione deve preservare il data-device standard di Smithay.
 
 ## Criteri di completamento
 
