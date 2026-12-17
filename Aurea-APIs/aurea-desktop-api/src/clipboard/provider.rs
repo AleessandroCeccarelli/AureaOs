@@ -17,14 +17,18 @@ use std::sync::mpsc::{self, Receiver};
 ///
 /// This is a trusted in-process capability, not an application-facing IPC
 /// endpoint. The compositor maps Wayland protocol clients to provider-issued
-/// IDs. That mapping alone is not application authentication: the compositor
-/// must bind a kernel-authenticated peer to a trusted session/application
-/// principal and apply the corresponding grants before treating a client as
-/// authorized. The current provider's default registration grants are a
-/// compatibility behavior, not proof of caller identity. A future Shell
-/// permission surface may change those grants; it must never expose this
-/// capability directly to untrusted processes. An offer ID is a freshness
-/// token, not an authorization credential.
+/// IDs so provider-owned offers can be delivered to the exact requesting
+/// protocol client and transfers can be cancelled on disconnect.
+///
+/// These session-level Wayland grants are not installed-application identity
+/// and must not be presented as per-application PermissionBroker decisions.
+/// Ordinary application-owned `wl_data_device` transfers remain on Smithay's
+/// native source-to-destination path and do not pass through these grants.
+/// The separate AureaOS `ApplicationClipboard` IPC surface must authenticate
+/// its caller and apply the PermissionBroker independently before it is
+/// exposed to applications. Never expose this trusted provider directly to
+/// untrusted processes. An offer ID is a freshness token, not an authorization
+/// credential.
 pub trait ClipboardProvider: Send + Sync {
     /// Subscribes to coalesced selection changes. The default implementation
     /// returns a closed receiver for providers that do not publish events.
@@ -33,7 +37,11 @@ pub trait ClipboardProvider: Send + Sync {
         receiver
     }
 
-    /// Registers a Wayland client with the session's default clipboard grants.
+    /// Registers a Wayland protocol peer for provider-owned offer delivery.
+    ///
+    /// The resulting session-level read/write grants implement the normal
+    /// shared Wayland clipboard semantics for compositor-owned offers. They
+    /// are not application identity or per-app PermissionBroker grants.
     fn register_client(&self) -> Result<ClipboardClientId, ClipboardError>;
 
     /// Revokes all grants and ownership associated with a disconnected client.
@@ -56,7 +64,10 @@ pub trait ClipboardProvider: Send + Sync {
     /// Returns whether this client may receive the current clipboard selection.
     fn client_can_read(&self, client: ClipboardClientId) -> bool;
 
-    /// Publishes an offer owned by one authenticated client.
+    /// Publishes a provider offer associated with one registered Wayland peer.
+    ///
+    /// This is used to mirror native selection ownership for system bookkeeping;
+    /// it does not authenticate the installed application behind the peer.
     fn write_for(
         &self,
         client: ClipboardClientId,
@@ -73,7 +84,8 @@ pub trait ClipboardProvider: Send + Sync {
         mime_type: &ClipboardMimeType,
     ) -> Result<ClipboardReadStream, ClipboardError>;
 
-    /// Starts an asynchronous read on behalf of one authenticated Wayland client.
+    /// Starts an asynchronous read of a provider-owned offer for one registered
+    /// Wayland protocol peer. This is separate from native app-to-app paste.
     fn read_for(
         &self,
         client: ClipboardClientId,
