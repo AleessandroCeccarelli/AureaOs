@@ -41,6 +41,14 @@ pub enum ApplicationCapability {
     AiRemoteProcessing,
     /// Allow this app to publish typed actions for Aurea Intelligence discovery.
     AiActionProvider,
+    /// Read the current shared clipboard selection.
+    ClipboardRead,
+    /// Publish content to the shared system clipboard.
+    ClipboardWrite,
+    /// Read retained clipboard history entries and representations.
+    ClipboardHistoryRead,
+    /// Clear retained clipboard history without changing the live selection.
+    ClipboardHistoryClear,
 }
 
 /// Lifetime requested for a user-approved permission grant.
