@@ -219,13 +219,10 @@ pub struct AureaCompositor {
     /// Keyboard navigation state for the focused application's shared menu bar.
     application_menu_state: aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState,
     permission_consent_revision: u64,
-    clipboard_history_revision: u64,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
     desktop_click_tracker: DesktopClickTracker,
     /// Pointer buttons consumed by compositor-owned desktop panels.
     desktop_panel_consumed_buttons: HashSet<(aurea_desktop_api::input::InputDeviceId, u32)>,
-    /// Physical pointer currently dragging the Clipboard History scrollbar thumb.
-    clipboard_scrollbar_drag: Option<aurea_desktop_api::input::InputDeviceId>,
     /// Independent shake-detection history for each physical pointer device.
     pointer_shake: PointerShakeManager,
     cursor_locate_animation: CursorLocateAnimation,
@@ -299,7 +296,6 @@ impl AureaCompositor {
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
             .revision();
-        let clipboard_history_revision = desktop_interactions.clipboard_history().revision;
         let application_menus = desktop_interactions.application_menu_controller();
         let application_menu_revision = application_menus.snapshot().revision;
         let compositor_state = CompositorState::new::<Self>(display);
@@ -421,10 +417,8 @@ impl AureaCompositor {
             application_menu_revision,
             application_menu_state: aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState::default(),
             permission_consent_revision,
-            clipboard_history_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
             desktop_panel_consumed_buttons: HashSet::new(),
-            clipboard_scrollbar_drag: None,
             pointer_shake: PointerShakeManager::default(),
             cursor_locate_animation: CursorLocateAnimation::default(),
             cursor_trail: CursorTrail::default(),
