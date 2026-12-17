@@ -1,0 +1,324 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Desktop API
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Bounded, cancellable streaming primitives for clipboard payloads.
+
+use super::{
+    CLIPBOARD_TRANSFER_QUEUE_CHUNKS, ClipboardError, MAX_CLIPBOARD_CHUNK_BYTES,
+    MAX_CLIPBOARD_TRANSFER_BYTES,
+};
+use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, AtomicU64, Ordering},
+};
+use std::time::Duration;
+
+/// One bounded event in an incremental clipboard transfer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClipboardTransferEvent {
+    Chunk(Vec<u8>),
+    Finished,
+    Failed(ClipboardError),
+}
+
+/// Consumer side of a bounded clipboard read stream.
+pub struct ClipboardReadStream {
+    receiver: Receiver<ClipboardTransferEvent>,
+    cancelled: Arc<AtomicBool>,
+    cancellation_error: Arc<Mutex<Option<ClipboardError>>>,
+    cancellation_reported: AtomicBool,
+    finished: AtomicBool,
+}
+
+impl ClipboardReadStream {
+    /// Returns whether the provider or consumer has cancelled this transfer.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+
+    fn take_cancellation(&self) -> Option<ClipboardTransferEvent> {
+        if !self.cancelled.load(Ordering::Acquire)
+            || self.cancellation_reported.swap(true, Ordering::AcqRel)
+        {
+            return None;
+        }
+
+        // Cancellation takes precedence over queued payload chunks. Discard
+        // pending data so callers cannot continue consuming after revocation.
+        while self.receiver.try_recv().is_ok() {}
+        let error = self
+            .cancellation_error
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take()
+            .unwrap_or(ClipboardError::TransferClosed);
+        Some(ClipboardTransferEvent::Failed(error))
+    }
+
+    /// Polls without blocking the caller's event loop.
+    pub fn try_recv(&self) -> Result<ClipboardTransferEvent, TryRecvError> {
+        if let Some(event) = self.take_cancellation() {
+            return Ok(event);
+        }
+        match self.receiver.try_recv() {
+            Ok(event) => {
+                if matches!(
+                    &event,
+                    ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)
+                ) {
+                    self.finished.store(true, Ordering::Release);
+                }
+                Ok(self.take_cancellation().unwrap_or(event))
+            }
+            Err(error) => match self.take_cancellation() {
+                Some(event) => Ok(event),
+                None => Err(error),
+            },
+        }
+    }
+
+    /// Waits on a worker thread, never on a graphical event loop.
+    pub fn recv_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<ClipboardTransferEvent, mpsc::RecvTimeoutError> {
+        if let Some(event) = self.take_cancellation() {
+            return Ok(event);
+        }
+        match self.receiver.recv_timeout(timeout) {
+            Ok(event) => {
+                if matches!(
+                    &event,
+                    ClipboardTransferEvent::Finished | ClipboardTransferEvent::Failed(_)
+                ) {
+                    self.finished.store(true, Ordering::Release);
+                }
+                Ok(self.take_cancellation().unwrap_or(event))
+            }
+            Err(error) => match self.take_cancellation() {
+                Some(event) => Ok(event),
+                None => Err(error),
+            },
+        }
+    }
+}
+
+/// Provider-side sender for an incremental clipboard read stream.
+pub struct ClipboardTransferSender {
+    sender: SyncSender<ClipboardTransferEvent>,
+    terminal: Arc<AtomicBool>,
+    completed: Arc<AtomicBool>,
+    cancelled: Arc<AtomicBool>,
+    cancellation_error: Arc<Mutex<Option<ClipboardError>>>,
+    transferred_bytes: Arc<AtomicU64>,
+    send_gate: Arc<Mutex<()>>,
+}
+
+impl Clone for ClipboardTransferSender {
+    fn clone(&self) -> Self {
+        Self {
+            sender: self.sender.clone(),
+            terminal: Arc::clone(&self.terminal),
+            completed: Arc::clone(&self.completed),
+            cancelled: Arc::clone(&self.cancelled),
+            cancellation_error: Arc::clone(&self.cancellation_error),
+            transferred_bytes: Arc::clone(&self.transferred_bytes),
+            send_gate: Arc::clone(&self.send_gate),
+        }
+    }
+}
+
+impl Drop for ClipboardReadStream {
+    fn drop(&mut self) {
+        if !self.finished.load(Ordering::Acquire) && !self.cancelled.swap(true, Ordering::AcqRel) {
+            *self
+                .cancellation_error
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Some(ClipboardError::TransferClosed);
+        }
+    }
+}
+
+impl ClipboardTransferSender {
+    /// Sends one bounded chunk, applying backpressure to the transfer worker.
+    /// This may block and must never be called from a graphical event loop.
+    pub fn send_chunk(&self, bytes: Vec<u8>) -> Result<(), ClipboardError> {
+        if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+            return Err(ClipboardError::ChunkTooLarge);
+        }
+        let bytes_len = bytes.len();
+        let mut event = ClipboardTransferEvent::Chunk(bytes);
+        loop {
+            let result = {
+                let _gate = self
+                    .send_gate
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                let next_total = self
+                    .transferred_bytes
+                    .load(Ordering::Acquire)
+                    .checked_add(bytes_len as u64)
+                    .filter(|total| *total <= MAX_CLIPBOARD_TRANSFER_BYTES)
+                    .ok_or(ClipboardError::TransferTooLarge)?;
+                match self.sender.try_send(event) {
+                    Ok(()) => {
+                        self.transferred_bytes.store(next_total, Ordering::Release);
+                        Ok(())
+                    }
+                    Err(error) => Err(error),
+                }
+            };
+
+            match result {
+                Ok(()) => return Ok(()),
+                Err(TrySendError::Disconnected(_)) => {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                Err(TrySendError::Full(returned)) => {
+                    event = returned;
+                    // Retain bounded backpressure while remaining responsive
+                    // to cancellation and receiver shutdown.
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
+        }
+    }
+
+    /// Attempts to send one bounded chunk without blocking.
+    pub fn try_send_chunk(&self, bytes: Vec<u8>) -> Result<(), ClipboardError> {
+        if bytes.is_empty() || bytes.len() > MAX_CLIPBOARD_CHUNK_BYTES {
+            return Err(ClipboardError::ChunkTooLarge);
+        }
+        let _gate = self
+            .send_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if self.terminal.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
+            return Err(ClipboardError::TransferClosed);
+        }
+        let next_total = self
+            .transferred_bytes
+            .load(Ordering::Acquire)
+            .checked_add(bytes.len() as u64)
+            .filter(|total| *total <= MAX_CLIPBOARD_TRANSFER_BYTES)
+            .ok_or(ClipboardError::TransferTooLarge)?;
+        self.sender
+            .try_send(ClipboardTransferEvent::Chunk(bytes))
+            .map(|()| self.transferred_bytes.store(next_total, Ordering::Release))
+            .map_err(map_send_error)
+    }
+
+    /// Cancels an in-flight transfer and prevents any further payload chunks.
+    ///
+    /// Cancellation is non-blocking. If the bounded queue is full, the read
+    /// stream observes the shared cancellation state before returning more data.
+    pub fn cancel(&self, error: ClipboardError) -> Result<(), ClipboardError> {
+        let _gate = self
+            .send_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if self.completed.load(Ordering::Acquire) || self.cancelled.load(Ordering::Acquire) {
+            return Err(ClipboardError::TransferClosed);
+        }
+        self.terminal.store(true, Ordering::Release);
+        *self
+            .cancellation_error
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error);
+        self.cancelled.store(true, Ordering::Release);
+        match self.sender.try_send(ClipboardTransferEvent::Failed(error)) {
+            Ok(()) | Err(TrySendError::Full(_)) => Ok(()),
+            Err(TrySendError::Disconnected(_)) => Err(ClipboardError::TransferClosed),
+        }
+    }
+
+    /// Returns whether the consumer or provider has cancelled this transfer.
+    pub fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Acquire)
+    }
+
+    pub fn finish(&self) -> Result<(), ClipboardError> {
+        self.send_terminal(ClipboardTransferEvent::Finished)
+    }
+
+    pub fn fail(&self, error: ClipboardError) -> Result<(), ClipboardError> {
+        self.send_terminal(ClipboardTransferEvent::Failed(error))
+    }
+
+    fn send_terminal(&self, mut event: ClipboardTransferEvent) -> Result<(), ClipboardError> {
+        self.terminal
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| ClipboardError::TransferClosed)?;
+
+        loop {
+            let result = {
+                let _gate = self
+                    .send_gate
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if self.cancelled.load(Ordering::Acquire) {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                self.sender.try_send(event)
+            };
+
+            match result {
+                Ok(()) => {
+                    self.completed.store(true, Ordering::Release);
+                    return Ok(());
+                }
+                Err(TrySendError::Disconnected(_)) => {
+                    return Err(ClipboardError::TransferClosed);
+                }
+                Err(TrySendError::Full(returned)) => {
+                    event = returned;
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
+        }
+    }
+}
+
+fn map_send_error<T>(error: TrySendError<T>) -> ClipboardError {
+    match error {
+        TrySendError::Full(_) => ClipboardError::TransportFailure,
+        TrySendError::Disconnected(_) => ClipboardError::TransferClosed,
+    }
+}
+
+/// Creates a bounded stream for one MIME representation.
+pub fn clipboard_read_stream() -> (ClipboardTransferSender, ClipboardReadStream) {
+    let (sender, receiver) = mpsc::sync_channel(CLIPBOARD_TRANSFER_QUEUE_CHUNKS);
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let cancellation_error = Arc::new(Mutex::new(None));
+    let transferred_bytes = Arc::new(AtomicU64::new(0));
+    (
+        ClipboardTransferSender {
+            sender,
+            terminal: Arc::new(AtomicBool::new(false)),
+            completed: Arc::new(AtomicBool::new(false)),
+            cancelled: Arc::clone(&cancelled),
+            cancellation_error: Arc::clone(&cancellation_error),
+            transferred_bytes: Arc::clone(&transferred_bytes),
+            send_gate: Arc::new(Mutex::new(())),
+        },
+        ClipboardReadStream {
+            receiver,
+            cancelled,
+            cancellation_error,
+            cancellation_reported: AtomicBool::new(false),
+            finished: AtomicBool::new(false),
+        },
+    )
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/clipboard/transfer_tests.rs"]
+mod tests;
