@@ -105,6 +105,9 @@ impl TextClipboardBackend for WaylandClipboardBackend {
         text: String,
         cancellation: Arc<AtomicBool>,
     ) -> Result<TextPublishReceiver, TextClipboardError> {
+        if text.len() > MAX_TRANSFER_BYTES {
+            return Err(TextClipboardError::TransferFailed);
+        }
         let (sender, receiver) = mpsc::channel();
         self.commands.try_send(Command::Publish {
             text,
