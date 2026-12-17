@@ -73,7 +73,7 @@ impl AureaCompositor {
                 };
                 if running_count > 0 {
                     let style = self.dock_presentation.style();
-                    let over_center = self
+                    let dock_at_pointer = self
                         .output_manager
                         .registry()
                         .iter()
@@ -86,51 +86,36 @@ impl AureaCompositor {
                                 .flatten()?;
                             let origin = bounds.origin();
                             let size = bounds.size();
+                            let local_x = (pointer_location.x - origin.x as f64) as f32;
+                            let local_y = (pointer_location.y - origin.y as f64) as f32
+                                - dock_motion.offset_y;
+                            if local_x < 0.0
+                                || local_x >= size.width as f32
+                                || local_y < 0.0
+                                || local_y >= size.height as f32
+                            {
+                                return None;
+                            }
                             let dock = style.presentation(
                                 (size.width as f32, size.height as f32),
                                 true,
                             )?;
-                            let center_left = 292.0_f32;
                             let center_right = size.width as f32 - 336.0;
-                            let local_x = (pointer_location.x - origin.x as f64) as f32;
-                            let local_y = (pointer_location.y - origin.y as f64) as f32
-                                - dock_motion.offset_y;
-                            Some(
-                                local_x >= center_left
-                                    && local_x < center_right
-                                    && local_y >= dock.surface.y
-                                    && local_y < dock.surface.y + dock.surface.height,
-                            )
-                        })
-                        .unwrap_or(false);
-                    if over_center {
-                        if let Some(dock) = self
-                            .output_manager
-                            .registry()
-                            .iter()
-                            .filter(|output| output.is_enabled())
-                            .find_map(|output| {
-                                let bounds = self
-                                    .output_manager
-                                    .logical_bounds(output.id())
-                                    .ok()
-                                    .flatten()?;
-                                let size = bounds.size();
-                                style.presentation(
-                                    (size.width as f32, size.height as f32),
-                                    true,
-                                )
-                            })
-                        {
-                            if let Some(maximum) = dock.running_application_max_scroll(running_count) {
-                                if maximum > 0.0 {
-                                    let _ = self.dock_presentation.scroll_running_apps_by(
-                                        delta as f32,
-                                        maximum,
-                                    );
-                                    self.request_all_output_frames();
-                                    return;
-                                }
+                            let in_center = local_x >= 292.0
+                                && local_x < center_right
+                                && local_y >= dock.surface.y
+                                && local_y < dock.surface.y + dock.surface.height;
+                            Some((dock, in_center))
+                        });
+                    if let Some((dock, true)) = dock_at_pointer {
+                        if let Some(maximum) = dock.running_application_max_scroll(running_count) {
+                            if maximum > 0.0 {
+                                let _ = self.dock_presentation.scroll_running_apps_by(
+                                    delta as f32,
+                                    maximum,
+                                );
+                                self.request_all_output_frames();
+                                return;
                             }
                         }
                     }
