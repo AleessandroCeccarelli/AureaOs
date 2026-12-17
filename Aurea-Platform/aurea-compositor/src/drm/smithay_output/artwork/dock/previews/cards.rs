@@ -52,6 +52,10 @@ impl SmithayDrmOutput {
             let mut identity = std::collections::hash_map::DefaultHasher::new();
             window_id.hash(&mut identity);
             metadata.title.hash(&mut identity);
+            metadata.focused.hash(&mut identity);
+            dock.surface_rgb.hash(&mut identity);
+            dock.border_rgb.hash(&mut identity);
+            dock.text_rgb.hash(&mut identity);
             thumbnail.map(|(revision, _)| revision).hash(&mut identity);
             let key = DesktopIconTextureKey {
                 asset_id: "system:dock-preview-window",
