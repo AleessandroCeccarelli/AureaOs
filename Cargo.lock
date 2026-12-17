@@ -405,13 +405,13 @@ dependencies = [
  "aurea-terminal-runtime",
  "aurea-terminal-screen",
  "aurea-terminal-vt",
+ "aurea-wayland-text-clipboard",
  "harfrust",
  "libc",
  "resvg",
  "skrifa",
  "smithay-client-toolkit",
  "swash",
- "aurea-wayland-text-clipboard",
 ]
 
 [[package]]
