@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "aurea-wayland-text-clipboard"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Reusable standard Wayland data-device adapter for AureaOS text controls"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
+smithay-client-toolkit = "=0.20.0"
+libc = "0.2"
