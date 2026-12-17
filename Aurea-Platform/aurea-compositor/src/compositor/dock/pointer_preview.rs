@@ -79,7 +79,11 @@ impl AureaCompositor {
                 .iter()
                 .enumerate()
                 .find(|(index, _)| {
-                    dock.running_application_icon_rect(*index, running_app_ids.len(), 0.0)
+                    dock.running_application_icon_rect(
+                        *index,
+                        running_app_ids.len(),
+                        self.dock_presentation.running_apps_scroll_offset(),
+                    )
                         .is_some_and(|icon| icon.contains((local.0, local.1 - motion.offset_y)))
                 })
             {
@@ -145,7 +149,7 @@ impl AureaCompositor {
                                 dock.running_application_icon_rect(
                                     index,
                                     running_app_ids.len(),
-                                    0.0,
+                                    self.dock_presentation.running_apps_scroll_offset(),
                                 )
                             })
                             .map(|rect| rect.x + rect.width / 2.0)
@@ -266,7 +270,11 @@ impl AureaCompositor {
                 }
             }
             let anchor_x = running_app_ids.iter().position(|id| id == &preview.app_id)
-                .and_then(|index| dock.running_application_icon_rect(index, running_app_ids.len(), 0.0))
+                .and_then(|index| dock.running_application_icon_rect(
+                    index,
+                    running_app_ids.len(),
+                    self.dock_presentation.running_apps_scroll_offset(),
+                ))
                 .map(|rect| rect.x + rect.width / 2.0)
                 .unwrap_or(size.width as f32 / 2.0);
             let panel_x = (anchor_x - panel_width / 2.0)
