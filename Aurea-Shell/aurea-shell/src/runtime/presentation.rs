@@ -77,7 +77,7 @@ impl ShellRuntime {
         motion_changed || transparency_changed
     }
 
-    fn publish_motion_policy(&self) {
+    pub(super) fn publish_motion_policy(&self) {
         let scheme = match self.desktop.theme {
             DesktopTheme::Light => ColorScheme::Light,
             DesktopTheme::Dark => ColorScheme::Dark,
@@ -258,7 +258,7 @@ impl ShellRuntime {
         self.publish_dock_style()
     }
 
-    fn publish_dock_style(&self) -> bool {
+    pub(super) fn publish_dock_style(&self) -> bool {
         let appearance = self.desktop.dock_appearance();
         let mode = match self.desktop.dock.mode() {
             DockMode::Intelligent => DockPresentationMode::Intelligent,
