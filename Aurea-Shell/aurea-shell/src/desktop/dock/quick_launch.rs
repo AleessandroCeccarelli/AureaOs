@@ -50,11 +50,10 @@ impl QuickLaunch {
 impl Default for QuickLaunch {
     fn default() -> Self {
         Self {
-            // Aurea Terminal is part of the base AureaOS image and is the
-            // only application guaranteed to be installed in the initial Dock.
-            // Other first-party entries remain opt-in until their applications
-            // are shipped and have a real launch service.
-            entries: vec![QuickLaunchApp::Terminal],
+            // No application is assumed to exist before AureaOS ships its
+            // application catalog and the corresponding launchable packages.
+            // Favorites are populated only through an explicit user pin action.
+            entries: Vec::new(),
         }
     }
 }
