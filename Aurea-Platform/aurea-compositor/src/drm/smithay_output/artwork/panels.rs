@@ -181,6 +181,7 @@ impl SmithayDrmOutput {
                     "system:application-permission-consent-panel"
                 }
                 DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
+                DesktopPanelKind::DockQuickSettings => "system:dock-quick-settings-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
@@ -235,6 +236,30 @@ impl SmithayDrmOutput {
                 (
                     (f64::from(rect.width) * scale).round().max(1.0) as i32,
                     (f64::from(rect.height) * scale).round().max(1.0) as i32,
+                ),
+            )
+        } else if panel == DesktopPanelKind::DockQuickSettings {
+            // Quick Settings is a Dock-owned popover: compact, bottom-anchored,
+            // and positioned directly above the floating Dock rather than
+            // appearing as a centered application-sized panel.
+            let logical_width = f64::from(output_size.0) / target.effective_scale();
+            let logical_height = f64::from(output_size.1) / target.effective_scale();
+            let width = (logical_width * 0.34).clamp(320.0, 420.0);
+            let height = width * (160.0 / 256.0);
+            let dock_surface = scene.dock().map(|dock| dock.surface);
+            let anchor_x = dock_surface
+                .map(|surface| surface.x + surface.width / 2.0)
+                .unwrap_or((logical_width / 2.0) as f32) as f64;
+            let x = (anchor_x - width / 2.0).clamp(16.0, (logical_width - width - 16.0).max(16.0));
+            let dock_top = dock_surface
+                .map(|surface| f64::from(surface.y))
+                .unwrap_or(logical_height - 96.0);
+            let y = (dock_top - height - 14.0).max(16.0);
+            (
+                ((x * target.effective_scale()).round(), (y * target.effective_scale()).round()),
+                (
+                    (width * target.effective_scale()).round().max(1.0) as i32,
+                    (height * target.effective_scale()).round().max(1.0) as i32,
                 ),
             )
         } else {
