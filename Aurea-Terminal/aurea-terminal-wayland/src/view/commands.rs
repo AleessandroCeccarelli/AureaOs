@@ -52,34 +52,11 @@ impl TerminalView {
 
     /// Request paste through the standard Wayland data-device.
     pub(super) fn start_paste(&mut self) {
-        if self.paste.is_some() {
-            self.status = Some("paste: a clipboard transfer is already in progress".into());
-            self.dirty = true;
-            return;
-        }
         if !self.request_wayland_paste() {
             self.status = Some(
                 "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
             );
             self.dirty = true;
-        }
-    }
-
-    pub(super) fn poll_paste(&mut self) {
-        let Some(receiver) = &self.paste else { return };
-        match receiver.try_recv() {
-            Ok(Ok(payload)) => {
-                self.paste = None;
-                if let Err(error) = self.app.deliver_paste(payload) {
-                    self.status = Some(format!("paste: {error:?}"));
-                }
-            }
-            Ok(Err(error)) => {
-                self.paste = None;
-                self.status = Some(format!("paste: {error:?}"));
-            }
-            Err(std::sync::mpsc::TryRecvError::Empty) => {}
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => self.paste = None,
         }
     }
 }
