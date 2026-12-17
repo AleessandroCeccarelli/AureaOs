@@ -62,3 +62,25 @@ pub(crate) fn application_icon_asset(
         ),
     })
 }
+
+/// Resolves the currently staged first-party Terminal RGBA export.
+pub(crate) fn aurea_terminal_application_asset(
+    theme: DesktopTheme,
+    output_scale: f64,
+) -> DesktopIconAssetDescriptor {
+    let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
+    let theme_name = match theme {
+        DesktopTheme::Light => "light",
+        DesktopTheme::Dark => "dark",
+    };
+    DesktopIconAssetDescriptor {
+        key: DesktopIconTextureKey {
+            asset_id: "application:aurea-terminal",
+            revision: 1,
+            pixel_size,
+        },
+        relative_path: format!(
+            "icons/generated/applications/aurea-terminal-symbol-{theme_name}-{pixel_size}.rgba"
+        ),
+    }
+}
