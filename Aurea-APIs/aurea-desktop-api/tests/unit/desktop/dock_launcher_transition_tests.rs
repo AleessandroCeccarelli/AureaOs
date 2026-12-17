@@ -151,3 +151,19 @@ fn quick_settings_transition_stress_keeps_progress_bounded() {
         assert!(frame.visible || frame.progress == 0.0);
     }
 }
+
+
+#[test]
+fn running_application_scroll_is_shared_finite_and_clamped() {
+    let controller = DockPresentationController::new();
+    assert_eq!(controller.running_apps_scroll_offset(), 0.0);
+    assert_eq!(controller.scroll_running_apps_by(120.0, 400.0), Some(120.0));
+    assert_eq!(controller.running_apps_scroll_offset(), 120.0);
+    assert_eq!(controller.scroll_running_apps_by(10_000.0, 400.0), Some(400.0));
+    assert_eq!(controller.scroll_running_apps_by(-10_000.0, 400.0), Some(0.0));
+    assert_eq!(controller.scroll_running_apps_by(f32::NAN, 400.0), None);
+    assert_eq!(controller.scroll_running_apps_by(1.0, f32::INFINITY), None);
+    controller.scroll_running_apps_by(250.0, 400.0);
+    controller.reset_running_apps_scroll();
+    assert_eq!(controller.running_apps_scroll_offset(), 0.0);
+}
