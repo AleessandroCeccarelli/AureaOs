@@ -94,29 +94,9 @@ pub struct DockPresentation {
     pub border_rgb: [u8; 3],
     pub text_rgb: [u8; 3],
     pub corner_radius: f32,
-    /// Number of retained clipboard entries; zero means no Dock affordance.
-    pub clipboard_history_count: u16,
 }
 
 impl DockPresentation {
-    /// Badge geometry in the free slot immediately left of the unified
-    /// Volume/Network/Bluetooth control target. It never overlaps that target.
-    pub fn clipboard_history_badge_rect(self) -> Option<DockPresentationRect> {
-        if !self.visible || self.clipboard_history_count == 0 {
-            return None;
-        }
-        let volume_hit = self.system_control_hit_rect(DockSystemControl::Volume);
-        let width = 22.0;
-        let height = 18.0;
-        let gap = 6.0;
-        Some(DockPresentationRect {
-            x: volume_hit.x - gap - width,
-            y: self.surface.y + (self.surface.height - height) / 2.0,
-            width,
-            height,
-        })
-    }
-
     /// Canonical hit target for the first pinned application, Aurea Terminal.
     ///
     /// The shell renderer and compositor input path both consume this geometry;
@@ -134,8 +114,7 @@ impl DockPresentation {
 
     /// Canonical glyph geometry for the Dock's Quaero entry point.
     ///
-    /// Quaero is placed before the Clipboard affordance and the essential
-    /// System Area controls. It remains in the fixed right zone.
+    /// Quaero remains in the fixed right zone before the System Area controls.
     pub fn quaero_icon_rect(self) -> DockPresentationRect {
         const ICON_SIZE: f32 = 26.0;
         const RIGHT_INSET: f32 = 336.0;
@@ -199,8 +178,7 @@ impl DockPresentation {
         scroll_offset: f32,
     ) -> Option<DockPresentationRect> {
         const LEFT_RESERVED: f32 = 208.0;
-        // Reserve the Clipboard badge slot before the fixed System Area.
-        const RIGHT_RESERVED: f32 = 370.0;
+        const RIGHT_RESERVED: f32 = 336.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
 
@@ -346,7 +324,6 @@ impl DockPresentationStyle {
             border_rgb: self.border_rgb,
             text_rgb: self.text_rgb,
             corner_radius: self.corner_radius.min(self.surface_height.min(width) / 2.0),
-            clipboard_history_count: 0,
         };
 
         surface.is_valid(output_size).then_some(surface)
