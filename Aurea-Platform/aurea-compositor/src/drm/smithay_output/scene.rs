@@ -123,6 +123,10 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
+        // The focused application's menu bar is compositor chrome above all
+        // window decorations and panels, but remains below the native cursor.
+        self.prepare_application_menu_artwork(renderer, scene, target, &mut elements)?;
+
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
         // and decodes the selected Light/Dark Xcursor theme off the render thread.
