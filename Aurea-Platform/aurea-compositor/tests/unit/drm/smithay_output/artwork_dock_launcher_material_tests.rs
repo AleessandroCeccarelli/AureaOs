@@ -39,20 +39,20 @@ fn shell_snapshot_carries_light_and_dark_material_without_renderer_overrides() {
 }
 
 #[test]
-fn launcher_shadow_uses_the_same_corner_radius_as_its_panel() {
-    // The shadow is offset, not expanded: its corner curvature must match
-    // the Launcher plate and therefore the Dock's configured radius.
-    let dock_corner_radius = 12.0_f32;
+fn launcher_shadow_uses_the_canonical_floating_panel_radius() {
+    let logical_radius = aurea_human_interfaces::resolve_radius(
+        aurea_human_interfaces::RadiusRole::Panel,
+    )
+    .expect("canonical floating-panel radius must resolve");
     let texture_width = 256.0_f32;
     let texture_height = 192.0_f32;
     let panel_width = 1040.0_f32;
     let panel_height = 720.0_f32;
-    let radius_x = dock_corner_radius * texture_width / panel_width;
-    let radius_y = dock_corner_radius * texture_height / panel_height;
+    let radius_x = logical_radius * texture_width / panel_width;
+    let radius_y = logical_radius * texture_height / panel_height;
 
-    assert_eq!(radius_x, dock_corner_radius * texture_width / panel_width);
-    assert_eq!(radius_y, dock_corner_radius * texture_height / panel_height);
-}
+    assert!((radius_x - 12.0 * texture_width / panel_width).abs() < f32::EPSILON);
+    assert!((radius_y - 12.0 * texture_height / panel_height).abs() < f32::EPSILON);
 
 
 #[test]
