@@ -7,7 +7,8 @@
 
 use std::sync::Arc;
 
-use super::windows::DockWindowId;
+use crate::appearance::MotionStyle;
+use super::{sample_cubic_bezier, windows::DockWindowId};
 
 /// Renderer-independent metadata for one window in a Dock preview group.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,6 +43,9 @@ struct DockPreviewState {
     to: f32,
     started: std::time::Instant,
     duration: std::time::Duration,
+    easing: [f32; 4],
+    entrance: MotionStyle,
+    exit: MotionStyle,
 }
 
 impl Default for DockPreviewState {
@@ -52,6 +56,9 @@ impl Default for DockPreviewState {
             to: 0.0,
             started: std::time::Instant::now(),
             duration: std::time::Duration::ZERO,
+            easing: [0.2, 0.0, 0.0, 1.0],
+            entrance: MotionStyle { duration_ms: 180, easing: [0.1, 0.9, 0.2, 1.0] },
+            exit: MotionStyle { duration_ms: 150, easing: [0.7, 0.0, 1.0, 0.5] },
         }
     }
 }
@@ -85,12 +92,14 @@ impl DockPreviewController {
             state.from = current;
             state.to = 1.0;
             state.started = now;
-            state.duration = std::time::Duration::from_millis(180);
+            state.duration = std::time::Duration::from_millis(u64::from(state.entrance.duration_ms));
+            state.easing = state.entrance.easing;
         } else if state.snapshot.is_some() {
             state.from = current;
             state.to = 0.0;
             state.started = now;
-            state.duration = std::time::Duration::from_millis(150);
+            state.duration = std::time::Duration::from_millis(u64::from(state.exit.duration_ms));
+            state.easing = state.exit.easing;
         }
         true
     }
@@ -101,9 +110,31 @@ impl DockPreviewController {
         }
         let t = (now.saturating_duration_since(state.started).as_secs_f32()
             / state.duration.as_secs_f32()).clamp(0.0, 1.0);
-        // Smooth, monotonic ease-out/in without overshoot.
-        let eased = t * t * (3.0 - 2.0 * t);
+        let eased = sample_cubic_bezier(t, state.easing);
         (state.from + (state.to - state.from) * eased).clamp(0.0, 1.0)
+    }
+
+    /// Applies the canonical Human Interfaces entrance and exit motion.
+    /// Existing transitions settle immediately when reduced motion is enabled.
+    pub fn set_motion_policy(&self, entrance: MotionStyle, exit: MotionStyle) -> bool {
+        if !entrance.easing.iter().chain(exit.easing.iter()).all(|value| value.is_finite())
+            || entrance.easing[0] < 0.0 || entrance.easing[0] > 1.0
+            || entrance.easing[2] < 0.0 || entrance.easing[2] > 1.0
+            || exit.easing[0] < 0.0 || exit.easing[0] > 1.0
+            || exit.easing[2] < 0.0 || exit.easing[2] > 1.0
+        {
+            return false;
+        }
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.entrance = entrance;
+        state.exit = exit;
+        if entrance.duration_ms == 0 && exit.duration_ms == 0 {
+            let now = std::time::Instant::now();
+            state.from = state.to;
+            state.started = now;
+            state.duration = std::time::Duration::ZERO;
+        }
+        true
     }
 
     /// Returns the retained preview and its sampled animation state.
