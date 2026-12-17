@@ -25,6 +25,29 @@ The required user-visible sequence is:
 
 `APP A — Copy text/image → AUREAOS CLIPBOARD → APP B — Paste text/image`
 
+```mermaid
+sequenceDiagram
+    participant A as App A (source)
+    participant W as Compositor / Wayland adapter
+    participant C as AureaOS Clipboard Service
+    participant B as App B (destination)
+
+    A->>W: Copy: MIME offer + read source
+    W->>C: Register client and publish offer
+    C->>C: Validate identity, grants, MIME and limits
+    C-->>W: Confirm current offer and generation
+    Note over C: One authoritative selection per session
+    B->>W: Paste: request available formats
+    W->>C: Read request for compatible MIME
+    C->>C: Authorize destination and validate generation
+    C-->>B: Bounded stream of requested representation
+    B->>B: Decode and insert into its document
+```
+
+The typed IPC adapter for first-party AureaOS applications reaches this same central service; it does not introduce a second owner or direct App A-to-App B transfer.
+
+
+
 ### Copy: source application to the system
 
 1. The user selects text or an image in App A and chooses Copy or Cut.
