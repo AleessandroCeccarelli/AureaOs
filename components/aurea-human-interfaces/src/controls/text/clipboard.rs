@@ -35,7 +35,8 @@ impl TextClipboardActions {
     }
 
     /// Request publication of the selected text. Success is reported only
-    /// after the host confirms completion of the native Wayland offer.
+    /// after the host installs the source and flushes the Wayland request.
+    /// Wayland does not provide a separate compositor ownership acknowledgement.
     pub fn request_publish(
         &self,
         buffer: &TextBuffer,
