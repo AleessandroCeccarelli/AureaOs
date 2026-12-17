@@ -115,8 +115,8 @@ impl DockPresentation {
     /// is installed. Empty sockets are intentional capacity, not fake apps.
     pub fn quick_launch_well_rect(self) -> DockPresentationRect {
         const LEFT_INSET: f32 = 108.0;
-        const WIDTH: f32 = 222.0;
-        const HEIGHT: f32 = 48.0;
+        const WIDTH: f32 = 178.0;
+        const HEIGHT: f32 = 36.0;
         DockPresentationRect {
             x: LEFT_INSET,
             y: self.surface.y + (self.surface.height - HEIGHT) / 2.0,
@@ -130,9 +130,9 @@ impl DockPresentation {
     /// Five stable sockets are laid out inside the recessed favorite well.
     /// Application identity and launch behavior remain outside this API.
     pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
-        const FIRST_INSET: f32 = 12.0;
-        const ICON_SIZE: f32 = 26.0;
-        const ICON_GAP: f32 = 14.0;
+        const FIRST_INSET: f32 = 10.0;
+        const ICON_SIZE: f32 = 24.0;
+        const ICON_GAP: f32 = 8.0;
         const SLOT_CAPACITY: usize = 5;
         if count == 0 || index >= count || index >= SLOT_CAPACITY {
             return None;
@@ -213,7 +213,7 @@ impl DockPresentation {
         scroll_offset: f32,
     ) -> Option<DockPresentationRect> {
         // Reserve the complete five-slot favorite well plus its optical gap.
-        const LEFT_RESERVED: f32 = 350.0;
+        const LEFT_RESERVED: f32 = 292.0;
         const RIGHT_RESERVED: f32 = 336.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
