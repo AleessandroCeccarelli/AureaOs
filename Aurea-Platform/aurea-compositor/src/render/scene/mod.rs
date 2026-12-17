@@ -51,7 +51,7 @@ use smithay::{
     },
 };
 
-use aurea_human_interfaces::localization::{Locale, SettingsText};
+use aurea_human_interfaces::{application_menu::ApplicationMenuBarPresentation, localization::{Locale, SettingsText}};
 
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
 
@@ -68,6 +68,8 @@ pub struct RenderScene<'a> {
     pub(super) dock_motion: DockMotionPresentation,
     pub(super) launcher: LauncherPresentation,
     pub(super) context_menu: Option<DesktopContextMenuLayout>,
+    /// Focused application's immutable, localized menu-bar presentation for this frame.
+    pub(super) application_menu_bar: Option<ApplicationMenuBarPresentation>,
     pub(super) active_panel: Option<DesktopPanelKind>,
     pub(super) settings_section: SettingsSection,
     pub(super) bluetooth_settings: BluetoothSettingsPresentation,
