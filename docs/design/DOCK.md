@@ -206,3 +206,8 @@ Focused API tests cover entrance, dismissal, mid-transition reversal and repeate
 The compositor Dock artwork path now resolves running Wayland application IDs through the same AAIB icon catalog used by pinned Quick Launch entries. Each visible running application uses the canonical 40 px center-zone geometry and the Dock's current opacity/vertical presentation offset. The pinned entry remains a separate launch target; the running entry remains tied to live toplevel presence. Missing or invalid application artwork is still omitted rather than replaced with a fabricated icon.
 
 This removes the renderer's previous Terminal-only artwork special case at the icon-resolution boundary. It does not yet claim universal application artwork coverage: each installed application still needs a valid AAIB asset, and running-window scroll interaction and final hardware validation remain outstanding.
+
+
+### Implementation update — 17 December 2026 — Running-state feedback
+
+Running application icons now receive a restrained indicator directly beneath the artwork, outside the icon asset itself. The currently focused application uses a wider Fluent-blue mark; other running applications use a smaller neutral mark. No permanent tile or application-name label is introduced. This is a renderer-side visual state derived from the immutable Dock window snapshot; pointer activation and preview ownership remain separate compositor responsibilities.
