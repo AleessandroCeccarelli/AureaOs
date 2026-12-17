@@ -8,7 +8,7 @@
 use smithay_client_toolkit::reexports::{
     calloop::LoopHandle,
     client::{
-        QueueHandle,
+        Connection, QueueHandle,
         globals::GlobalList,
         protocol::{wl_keyboard, wl_pointer},
     },
@@ -112,7 +112,10 @@ impl TerminalWindow {
     }
 
     /// Periodic work: drain the PTY and draw if something changed.
-    pub fn tick(&mut self) {
+    pub fn tick(&mut self, connection: &Connection) {
+        if let Some(clipboard) = self.clipboard.as_mut() {
+            clipboard.dispatch_commands(&self.qh, connection, &mut self.last_input_serial);
+        }
         let request = self.view.poll();
         let copy_payload = self.view.take_wayland_copy_payload();
         let had_copy_payload = copy_payload.is_some();
@@ -120,15 +123,9 @@ impl TerminalWindow {
 
         if let Some(clipboard) = self.clipboard.as_mut() {
             if let Some(text) = copy_payload {
-                if let Some(serial) = self.last_input_serial {
-                    if let Err(error) = clipboard.publish_selection(&self.qh, serial, text) {
-                        self.view
-                            .set_external_clipboard_error(format!("copy: {error}"));
-                    }
-                } else {
-                    self.view.set_external_clipboard_error(
-                        "copy: no valid Wayland input serial is available".into(),
-                    );
+                if let Err(error) = clipboard.publish_selection(text) {
+                    self.view
+                        .set_external_clipboard_error(format!("copy: {error}"));
                 }
             }
             if paste_requested && let Err(error) = clipboard.request_paste() {
