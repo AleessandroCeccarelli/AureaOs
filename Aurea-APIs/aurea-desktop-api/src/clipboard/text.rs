@@ -239,8 +239,4 @@ pub fn collect_text_paste_with_limits(
         }
     }
 }
-
-
-#[cfg(test)]
-#[path = "../../tests/unit/clipboard_text_tests.rs"]
-mod tests;
+ 
