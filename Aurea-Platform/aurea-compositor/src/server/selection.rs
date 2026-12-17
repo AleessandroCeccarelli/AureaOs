@@ -183,14 +183,28 @@ impl ClipboardWriteSource for WaylandClipboardSource {
             .send(mime_type.as_str().to_owned(), writer.into());
 
         let mut buffer = vec![0_u8; MAX_CLIPBOARD_CHUNK_BYTES];
+        let mut transferred = 0_u64;
+        let mut last_progress = Instant::now();
         loop {
             if sink.is_cancelled() {
                 return Err(ClipboardError::TransferClosed);
             }
+            if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+                return Err(ClipboardError::TransportFailure);
+            }
 
             match reader.read(&mut buffer) {
                 Ok(0) => return Ok(()),
-                Ok(read) => sink.send_chunk(buffer[..read].to_vec())?,
+                Ok(read) => {
+                    transferred = transferred
+                        .checked_add(read as u64)
+                        .ok_or(ClipboardError::TransferTooLarge)?;
+                    if transferred > MAX_CLIPBOARD_TRANSFER_BYTES {
+                        return Err(ClipboardError::TransferTooLarge);
+                    }
+                    sink.send_chunk(buffer[..read].to_vec())?;
+                    last_progress = Instant::now();
+                }
                 Err(error)
                     if matches!(
                         error.kind(),
