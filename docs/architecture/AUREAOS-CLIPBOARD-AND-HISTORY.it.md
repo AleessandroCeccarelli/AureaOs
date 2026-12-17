@@ -75,3 +75,8 @@ Ogni applicazione è un normale client Clipboard. Human Interfaces può uniforma
 ## Stato delle verifiche
 
 Provider, proprietà Shell e bridge del Compositor sono integrati a livello sorgente. In questa sessione non sono stati eseguiti build, test, CI, ISO o verifiche runtime tra applicazioni. L'integrazione sorgente non equivale al completamento runtime.
+
+
+## Pubblicazione delle offerte applicative nel data-device
+
+Le selezioni native dei client Wayland non vengono copiate nel provider AureaOS: Smithay ne mantiene proprietà e trasferimento diretto. Di conseguenza, uno snapshot del provider con `owner = Some(ClipboardClientId)` non identifica una selezione nativa già gestita da Smithay: identifica un'offerta scritta tramite `write_for`, come quella della facade `AuthorizedApplicationClipboard`. Il Compositor deve pubblicare anche questa offerta come selezione compositor-owned nel data-device. Il destinatario viene autorizzato sulla richiesta Wayland effettiva tramite il suo `ClientId` e `read_for`; l'ID del proprietario dell'offerta non sostituisce l'identità del destinatario. Il listener IPC autenticato resta non avviato dalla Shell, quindi questo chiarimento corregge il bridge sorgente ma non certifica un percorso IPC attivo.
