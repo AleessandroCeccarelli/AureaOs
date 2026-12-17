@@ -148,9 +148,11 @@ The provider's lazy Wayland-client registration is currently an internal capabil
 3. Repeat with multi-MIME content and confirm that the destination receives its preferred advertised representation.
 4. Repeat with supported image MIME types and verify byte integrity.
 5. Keep a paste active while the source replaces its selection; confirm the old transfer closes or completes consistently and the next paste receives only the new offer.
-6. Disconnect the source during a transfer, then disconnect the destination during a transfer; verify clean recovery and successful subsequent copy/paste.
-7. Verify empty selection, unsupported MIME, source that never writes, and session shutdown.
-8. Confirm optional history can be disabled or unavailable without changing native copy/paste behaviour.
+6. Publish a compositor/provider offer, then replace it with a native client-owned Wayland selection; verify `new_selection` retires the old provider offer, the coalesced provider event does not clear the native selection, and a later stale provider notification cannot republish the retired offer. Then publish a genuinely newer provider offer and confirm that it may become the current compositor-owned selection.
+7. Clear a native client selection and verify that no retired provider offer reappears. Repeat with a provider offer replaced by an empty native selection.
+8. Disconnect the source during a transfer, then disconnect the destination during a transfer; verify clean recovery and successful subsequent copy/paste.
+9. Verify empty selection, unsupported MIME, source that never writes, and session shutdown.
+10. Confirm optional history can be disabled or unavailable without changing native copy/paste behaviour.
 
 Record the exact applications/toolkits and MIME types used. A test with two AureaOS-owned components alone is not sufficient evidence of third-party interoperability.
 
