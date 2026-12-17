@@ -143,9 +143,9 @@ impl AureaCompositor {
 
     /// Returns whether the Dock transition still needs animation frames.
     pub fn dock_animation_active(&self) -> bool {
-        self.dock_presentation
-            .dock_presentation(std::time::Instant::now())
-            .active
+        let now = std::time::Instant::now();
+        self.dock_presentation.dock_presentation(now).active
+            || self.dock_presentation.quick_settings_presentation(now).active
     }
 
     /// Polls the asynchronous wallpaper decoder and schedules a frame when its
@@ -517,13 +517,18 @@ impl AureaCompositor {
                 }
                 aurea_desktop_api::desktop::DockPresentationMode::AutoHide => {}
             }
+            let quick_settings_open = self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::DockQuickSettings);
+            self.dock_presentation.set_quick_settings_open(quick_settings_open);
+            let quick_settings_motion = self.dock_presentation.quick_settings_presentation(now);
             let dock_motion = self.dock_presentation.dock_presentation(now);
             let dock = dock_style.presentation(output_size, dock_motion.visible);
             let scene = self
                 .render_scene()
                 .with_dock(dock)
                 .with_dock_motion(dock_motion)
-                .with_launcher_presentation(self.dock_presentation.launcher_presentation(now));
+                .with_launcher_presentation(self.dock_presentation.launcher_presentation(now))
+                .with_dock_quick_settings_presentation(quick_settings_motion);
             backend.render_frame(&target, &scene)
         };
         self.complete_output_frame(token)
