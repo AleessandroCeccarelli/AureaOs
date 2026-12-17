@@ -541,3 +541,49 @@ fn authenticated_client_copy_survives_history_snapshot_panic() {
         ClipboardTransferEvent::Finished
     );
 }
+
+struct MutableSelectionSource(Arc<Mutex<Vec<u8>>>);
+
+impl ClipboardWriteSource for MutableSelectionSource {
+    fn stream(
+        &self,
+        _mime_type: &ClipboardMimeType,
+        sink: ClipboardTransferSender,
+    ) -> Result<(), ClipboardError> {
+        let snapshot = self.0.lock().unwrap().clone();
+        sink.send_chunk(snapshot)
+    }
+
+    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
+        let snapshot = self.0.lock().unwrap().clone();
+        Some(Arc::new(BytesSource(snapshot)))
+    }
+}
+
+#[test]
+fn trusted_write_history_uses_the_snapshot_taken_before_selection_replacement() {
+    let service = ClipboardService::new();
+    service.set_permissions(ClipboardPermission::Granted, ClipboardPermission::Granted);
+    let (inserted, receiver) = mpsc::channel();
+    let store = Arc::new(RecordingHistoryStore {
+        inserted,
+        next_id: AtomicU64::new(1),
+    });
+    service.configure_history(enabled_history_policy(), store).unwrap();
+
+    let live_bytes = Arc::new(Mutex::new(b"original selection".to_vec()));
+    service
+        .write(offer(), Arc::new(MutableSelectionSource(Arc::clone(&live_bytes))))
+        .expect("live selection publication succeeds");
+
+    // Replacing the live source must not mutate the history lease already
+    // captured synchronously by the provider.
+    *live_bytes.lock().unwrap() = b"replacement selection".to_vec();
+
+    let entry = receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(
+        entry.representations[0].payload,
+        b"original selection",
+        "history must retain the immutable snapshot, not reread the live source"
+    );
+}
