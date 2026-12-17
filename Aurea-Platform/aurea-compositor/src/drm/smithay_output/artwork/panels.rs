@@ -166,7 +166,12 @@ impl SmithayDrmOutput {
         } else {
             0
         };
+        let theme_revision = match scene.context_menu_theme() {
+            DesktopTheme::Light => 1_u64 << 60,
+            DesktopTheme::Dark => 0,
+        } ^ ((scene.reduced_transparency() as u64) << 59);
         let panel_revision = base_panel_revision
+            ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ secret_input_revision.rotate_left(23)
             ^ snap_selection_revision
@@ -201,6 +206,7 @@ impl SmithayDrmOutput {
                 power_confirmation,
                 permission_consent,
                 theme: scene.context_menu_theme(),
+                reduced_transparency: scene.reduced_transparency(),
                 window_management: window_management_preferences,
                 active_workspace,
                 settings_section: scene.settings_section(),
