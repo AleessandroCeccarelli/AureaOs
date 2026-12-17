@@ -71,6 +71,7 @@ pub struct RenderScene<'a> {
     pub(super) dock_windows: Vec<DockWindowSnapshot>,
     pub(super) dock_motion: DockMotionPresentation,
     pub(super) launcher: LauncherPresentation,
+    pub(super) dock_quick_settings: LauncherPresentation,
     pub(super) context_menu: Option<DesktopContextMenuLayout>,
     /// Focused application's immutable, localized menu-bar presentation for this frame.
     pub(super) application_menu_bar: Option<ApplicationMenuBarPresentation>,
