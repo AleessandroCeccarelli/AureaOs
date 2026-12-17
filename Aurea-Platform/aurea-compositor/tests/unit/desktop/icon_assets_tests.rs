@@ -318,3 +318,37 @@ fn application_menu_category_uses_the_shared_fluent_catalog_and_density() {
     assert_eq!(asset.key.pixel_size, 36);
     assert!(asset.relative_path.ends_with("-dark-36.rgba"));
 }
+
+
+#[test]
+fn terminal_application_icon_resolves_theme_and_approved_density() {
+    let cases = [
+        (
+            DesktopTheme::Light,
+            1.0,
+            "aurea-terminal-symbol-light-64.rgba",
+        ),
+        (
+            DesktopTheme::Light,
+            1.5,
+            "aurea-terminal-symbol-light-96.rgba",
+        ),
+        (
+            DesktopTheme::Dark,
+            2.0,
+            "aurea-terminal-symbol-dark-128.rgba",
+        ),
+        (
+            DesktopTheme::Dark,
+            3.0,
+            "aurea-terminal-symbol-dark-192.rgba",
+        ),
+    ];
+
+    for (theme, scale, filename) in cases {
+        let asset = super::aurea_terminal_application_asset(theme, scale);
+        assert_eq!(asset.key.asset_id, "application:aurea-terminal");
+        assert_eq!(asset.key.pixel_size, DesktopIconRasterSize::for_scale(scale).pixels());
+        assert!(asset.relative_path.ends_with(filename));
+    }
+}
