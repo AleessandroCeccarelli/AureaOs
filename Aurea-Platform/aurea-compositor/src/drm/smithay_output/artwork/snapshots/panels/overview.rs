@@ -14,6 +14,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub permission_consent:
         Option<&'a aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
     pub theme: DesktopTheme,
+    pub reduced_transparency: bool,
     pub window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     pub active_workspace: usize,
     pub settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
@@ -37,6 +38,7 @@ pub(crate) fn overview_panel_snapshot(
         power_confirmation,
         permission_consent,
         theme,
+        reduced_transparency,
         window_management,
         active_workspace,
         settings_section,
@@ -71,10 +73,20 @@ pub(crate) fn overview_panel_snapshot(
         | DesktopPanelKind::DockQuickSettings
         | DesktopPanelKind::ContextMenu => MaterialRole::FloatingAcrylic,
     };
-    let background = material_rgba(theme, material);
+    let (floating_fill, floating_border) = floating_panel_material(theme, reduced_transparency);
+    let background = if panel == DesktopPanelKind::DockQuickSettings {
+        floating_fill
+    } else {
+        material_rgba(theme, material)
+    };
     let primary_text = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let secondary_text = semantic_rgb(theme, SemanticColorRole::SecondaryText);
     let subtle_border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
+    let panel_border = if panel == DesktopPanelKind::DockQuickSettings {
+        floating_border
+    } else {
+        subtle_border
+    };
     let panel_surface = semantic_rgba(theme, SemanticColorRole::PanelSurface);
     let elevated_surface = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryButtonFill);
@@ -106,7 +118,7 @@ pub(crate) fn overview_panel_snapshot(
             248,
             152,
             outer_radius,
-            subtle_border,
+            panel_border,
         );
         fill_rounded_panel_rect(
             &mut pixels,
