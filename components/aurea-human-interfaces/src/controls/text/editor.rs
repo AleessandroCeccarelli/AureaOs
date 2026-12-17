@@ -104,12 +104,12 @@ impl Drop for TextEditor {
             .pending_cancellations
             .get_mut()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        cancel_registered_pastes(pending);
+        cancel_registered_clipboard_operations(pending);
         self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 }
 
-fn cancel_registered_pastes(
+fn cancel_registered_clipboard_operations(
     pending: &mut Vec<Weak<std::sync::atomic::AtomicBool>>,
 ) {
     for cancellation in pending.iter().filter_map(Weak::upgrade) {
@@ -149,34 +149,34 @@ impl TextEditor {
     }
 
     pub fn buffer_mut(&mut self) -> &mut TextBuffer {
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
         &mut self.buffer
     }
 
     pub fn set_text(&mut self, text: impl Into<String>) {
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
         self.buffer.set_text(text);
     }
 
-    /// Cancels every pending paste owned by this editor.
+    /// Cancels every pending Clipboard operation owned by this editor.
     ///
     /// Call when the control loses focus or is detached from its view. Closing
     /// the editor performs the same cancellation automatically.
-    pub fn cancel_pending_pastes(&self) {
+    pub fn cancel_pending_clipboard_operations(&self) {
         let mut pending = self
             .pending_cancellations
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        cancel_registered_pastes(&mut pending);
+        cancel_registered_clipboard_operations(&mut pending);
         self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 
     /// Notifies the editor that its text control has lost keyboard focus.
     ///
-    /// The pending Clipboard read is cancelled immediately so a late result
+    /// Pending Clipboard reads and publications are cancelled immediately so a late result
     /// cannot be inserted after focus moves to another control or application.
     pub fn on_focus_lost(&self) {
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
     }
 
     /// Notifies the editor that its view is being detached or replaced.
@@ -184,7 +184,7 @@ impl TextEditor {
     /// Call before reusing the view for another text control. Dropping the
     /// editor also cancels all outstanding transfers.
     pub fn on_detach(&self) {
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
     }
 
     /// Builds the shared Edit/context-menu availability from this control
@@ -266,7 +266,7 @@ impl TextEditor {
         &mut self,
         command: MenuCommand,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
         // Copy, Cut and Paste must use execute_async so completion remains
         // tied to this editor's lifetime, focus and buffer generation.
         if matches!(command, MenuCommand::Copy | MenuCommand::Cut | MenuCommand::Paste) {
@@ -350,7 +350,7 @@ impl TextEditor {
                 1,
                 std::sync::atomic::Ordering::AcqRel,
             ).wrapping_add(1);
-            cancel_registered_pastes(&mut pending);
+            cancel_registered_clipboard_operations(&mut pending);
             pending.push(Arc::downgrade(&cancellation));
             generation
         };
@@ -407,7 +407,7 @@ impl TextEditor {
 
     /// Applies completed paste data to the current selection or cursor.
     pub fn apply_paste(&mut self, text: &str) {
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
         TextClipboardActions::apply_paste(&mut self.buffer, text);
     }
 
@@ -419,7 +419,7 @@ impl TextEditor {
         result: Result<String, TextClipboardError>,
     ) -> Result<(), TextClipboardError> {
         let text = result?;
-        self.cancel_pending_pastes();
+        self.cancel_pending_clipboard_operations();
         TextClipboardActions::apply_paste(&mut self.buffer, &text);
         Ok(())
     }
@@ -434,7 +434,7 @@ impl TextEditor {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let generation = self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel)
                 .wrapping_add(1);
-            cancel_registered_pastes(&mut pending);
+            cancel_registered_clipboard_operations(&mut pending);
             pending.push(Arc::downgrade(&cancellation));
             generation
         };
@@ -485,7 +485,7 @@ impl TextEditor {
 
 #[cfg(test)]
 mod lifecycle_tests {
-    use super::cancel_registered_pastes;
+    use super::cancel_registered_clipboard_operations;
     use std::sync::{
         Arc, Weak,
         atomic::{AtomicBool, Ordering},
@@ -498,7 +498,7 @@ mod lifecycle_tests {
         let mut pending: Vec<Weak<AtomicBool>> =
             vec![Arc::downgrade(&first), Arc::downgrade(&second)];
 
-        cancel_registered_pastes(&mut pending);
+        cancel_registered_clipboard_operations(&mut pending);
 
         assert!(first.load(Ordering::Acquire));
         assert!(second.load(Ordering::Acquire));
@@ -515,7 +515,7 @@ mod lifecycle_tests {
         ];
         drop(expired);
 
-        cancel_registered_pastes(&mut pending);
+        cancel_registered_clipboard_operations(&mut pending);
 
         assert!(live.load(Ordering::Acquire));
         assert!(pending.is_empty());
