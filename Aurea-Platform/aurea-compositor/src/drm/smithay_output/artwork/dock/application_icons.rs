@@ -119,6 +119,65 @@ impl SmithayDrmOutput {
             ) {
                 elements.insert(0, element.into());
             }
+
+            // A minimal underline communicates running state without adding
+            // a permanent tile. The focused application receives the wider
+            // accent mark; idle running applications use a quiet neutral mark.
+            let focused = scene
+                .dock_windows()
+                .iter()
+                .any(|window| window.app_id == *app_id && window.focused);
+            let indicator_width = if focused { 14_u32 } else { 5_u32 };
+            let indicator_height = 3_u32;
+            let indicator_revision = app_id.bytes().fold(
+                if focused { 0x464f_4355_5345_4401_u64 } else { 0x5255_4e4e_494e_4701_u64 },
+                |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3),
+            );
+            let indicator_key = DesktopIconTextureKey {
+                asset_id: "system:dock-running-indicator",
+                revision: indicator_revision,
+                pixel_size: indicator_width.max(indicator_height),
+            };
+            if !self.desktop_artwork_snapshots.contains_key(&indicator_key) {
+                let color = if focused { [0, 120, 212] } else { [128, 128, 128] };
+                let mut pixels = vec![0_u8; (indicator_width * indicator_height * 4) as usize];
+                for pixel in pixels.chunks_exact_mut(4) {
+                    pixel[..3].copy_from_slice(&color);
+                    pixel[3] = 230;
+                }
+                let snapshot = crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+                    indicator_width,
+                    indicator_height,
+                    pixels,
+                )
+                .map_err(|error| format!("Dock running indicator snapshot is invalid: {error}"))?;
+                self.desktop_artwork_snapshots.insert(indicator_key, Some(snapshot));
+            }
+            if let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&indicator_key)
+                .and_then(Option::as_ref)
+                .cloned()
+            {
+                self.desktop_artwork_cache
+                    .prepare(renderer, indicator_key, snapshot)
+                    .map_err(|error| format!("Dock running indicator upload failed: {error}"))?;
+                let indicator_x = (icon_x + (f64::from(icon_size) - f64::from(indicator_width) * scale) / 2.0);
+                let indicator_y = icon_y + f64::from(icon_size) + 2.0 * scale;
+                if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                    &indicator_key,
+                    (indicator_x, indicator_y),
+                    (
+                        (f64::from(indicator_width) * scale).round() as i32,
+                        (f64::from(indicator_height) * scale).round() as i32,
+                    ),
+                    scale,
+                    motion_alpha,
+                    smithay::backend::renderer::element::Kind::Unspecified,
+                ) {
+                    elements.insert(0, element.into());
+                }
+            }
         }
 
         Ok(running_app_ids)
