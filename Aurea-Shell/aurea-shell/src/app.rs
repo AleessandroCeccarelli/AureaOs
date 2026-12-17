@@ -245,10 +245,11 @@ fn run_with_shutdown_handler(
     );
     // The listener must be live before the desktop reports ready, otherwise
     // first-party applications could start without their shared Clipboard API.
-    let _clipboard_security = start_clipboard_security_runtime(
+    let clipboard_security = start_clipboard_security_runtime(
         std::sync::Arc::clone(&clipboard_service),
         std::sync::Arc::new(permission_consent_adapter),
     )?;
+    runtime.attach_clipboard_permission_administration(clipboard_security.permission_administration());
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     match aurea_system_status::NetworkManagerMonitor::start() {
