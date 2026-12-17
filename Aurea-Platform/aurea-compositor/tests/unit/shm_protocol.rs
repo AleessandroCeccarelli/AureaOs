@@ -22,7 +22,6 @@ fn compositor_initializes_wayland_shared_memory_state() {
         aurea_desktop_api::desktop::DockSystemStatusController::default(),
         crate::CompositorSessionServices {
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
-            clipboard_provider: None,
         },
     );
 
@@ -45,7 +44,6 @@ fn render_scene_captures_the_shared_desktop_selection() {
         aurea_desktop_api::desktop::DockSystemStatusController::default(),
         crate::CompositorSessionServices {
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
-            clipboard_provider: None,
         },
     );
 
