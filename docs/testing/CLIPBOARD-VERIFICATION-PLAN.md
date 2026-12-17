@@ -135,7 +135,7 @@ These tests exercise API contracts and menu models. They do not prove that the r
 
 ## Current native Wayland selection path
 
-The compositor observes native Wayland selections for optional system bookkeeping, but it does not become the transport for ordinary application-to-application paste. In `receive_selection`, a live source is forwarded directly through Smithay's `SelectionSource::send`. The normal `wl_data_device` path does not depend on Clipboard provider grants, a custom Unix socket, ApplicationClipboard, keyboard-focus inference or an AureaOS relay worker.
+The compositor does not observe or mirror native Wayland selections into `ClipboardService`. Smithay alone owns their selection state and lifetime. In `receive_selection`, a live source is forwarded directly through Smithay's `SelectionSource::send`. The normal `wl_data_device` path does not depend on provider grants, a custom Unix socket, `ApplicationClipboard`, keyboard-focus inference or an AureaOS relay worker. Provider registration is reserved for a recipient reading a compositor-originated AureaOS offer.
 
 Provider-originated internal offers are a separate compositor-owned selection path. Their `ClipboardOfferId` is carried as Smithay selection user data; `send_selection` uses the exact requesting `ClientId` supplied by the pinned Smithay fork and performs a bounded provider read. This path must not be confused with ordinary application-owned selections.
 
