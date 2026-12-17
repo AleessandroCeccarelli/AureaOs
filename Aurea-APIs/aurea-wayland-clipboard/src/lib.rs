@@ -50,32 +50,9 @@ const TEXT_MIME_TYPES: [&str; 3] = [
 const MAX_TRANSFER_BYTES: usize = 16 * 1024 * 1024;
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Typed failure shared with Human Interfaces text controls.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextClipboardError {
-    Unavailable,
-    TransferFailed,
-}
-
-/// Result channel returned after a Wayland selection publication request.
-pub type TextPublishReceiver = Receiver<Result<(), TextClipboardError>>;
-/// Result channel returned after receiving a Wayland text offer.
-pub type TextPasteReceiver = Receiver<Result<String, TextClipboardError>>;
-
-/// Host adapter contract consumed by shared text controls.
-pub trait TextClipboardBackend: Send + Sync {
-    fn has_text(&self) -> bool;
-    fn request_text_publish(
-        &self,
-        text: String,
-        cancellation: Arc<AtomicBool>,
-    ) -> Result<TextPublishReceiver, TextClipboardError>;
-    fn request_text_paste(
-        &self,
-        cancellation: Arc<AtomicBool>,
-    ) -> Result<TextPasteReceiver, TextClipboardError>;
-}
-
+pub use aurea_desktop_api::clipboard::{
+    TextClipboardBackend, TextClipboardError, TextPasteReceiver, TextPublishReceiver,
+};
 enum Command {
     Publish {
         text: String,
