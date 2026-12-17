@@ -17,8 +17,4 @@ pub enum DesktopPanelKind {
     /// Trusted system surface for an application's capability request.
     ApplicationPermissionConsent,
     EmojiPicker,
-    /// Dock-anchored clipboard history panel.
-    ClipboardHistory,
-    /// Explicit confirmation before clearing clipboard history.
-    ClipboardHistoryClearConfirmation,
 }
