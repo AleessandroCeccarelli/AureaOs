@@ -185,3 +185,10 @@ The shared Desktop API now provides a content-driven Quick Settings layout contr
 ### Implementation update — content clipping and vertical scrolling geometry
 
 The Quick Settings layout contract now supports a clamped vertical scroll offset. It reports the full content height, the maximum valid offset and whether scrolling is needed. Returned module rectangles are clipped to the panel viewport, and fully scrolled-out modules are omitted so they cannot receive pointer input. Empty registrations, duplicate module identities, non-finite dimensions and undersized module heights are rejected. Rendering, scroll gesture routing and real service actions remain separate integration work.
+
+
+### Implementation update — Dock Quick Settings panel entry point and first artwork scaffold
+
+The Volume, Network and Bluetooth glyphs now share one canonical hit rectangle. A primary click anywhere in that container sends a dedicated ToggleDockQuickSettings interaction; the digital clock remains a separate Date & Time destination. The interaction channel tracks the new transient panel identity, and Shell runtime state publishes it to the compositor scene. The GLES panel snapshot has an initial Aurea semantic-material scaffold with independently identifiable rows for brightness, Night Shift, volume, network, Bluetooth, airplane mode and media playback. It intentionally displays no fabricated values while service-backed presentation data is not connected.
+
+This closes the shared-container input and panel-state path plus a first visual scaffold. The panel rows are not yet service controls: brightness, Night Shift, audio, network, Bluetooth, airplane mode and media actions still need provider-backed state, individual hit targets and action dispatch. The first raster scaffold also still uses the shared panel snapshot dimensions; content-sized rendering, scroll gesture routing and clipped module hit-testing remain follow-up integration.
