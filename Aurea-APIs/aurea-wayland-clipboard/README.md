@@ -17,9 +17,11 @@ Reusable Rust client adapter for the standard Wayland `wl_data_device` Clipboard
 1. Bind `DataDeviceManagerState` using the host's own SCTK dispatch state and `QueueHandle`, then construct `(client, backend) = WaylandClipboardClient::new(manager)`. The crate deliberately does not own application dispatch.
 2. On seat capability creation, call `attach_seat(qh, seat)`.
 3. In the host's `DataDeviceHandler::selection`, call `selection_changed(device)`.
-4. On each event-loop tick, call `dispatch_commands(qh, connection, last_valid_input_serial)`. Supply the most recent valid serial captured from a real input event; do not fabricate one.
+4. On each event-loop tick, call `dispatch_commands(qh, connection, &mut last_valid_input_serial)`. The adapter consumes the serial from the host's `Option` exactly once; supply only a serial captured from a real input event and do not fabricate or reuse it.
 5. Forward `DataSourceHandler::send_request` to `send_request(source, &mime_type, pipe)`, and `cancelled` to `source_cancelled(source)`. Unsupported MIME requests are rejected by closing the pipe without sending data.
 6. On seat removal or host shutdown, call `detach_seat()`.
+
+When a new source replaces an existing source, the adapter retains the previous source payload until SCTK reports its `cancelled` callback. This allows an already-started transfer to finish. A failed flush restores the previous active source.
 
 The host still owns its own SCTK event dispatch and must delegate the data-device protocol handlers using the SCTK 0.20 API. The helper deliberately does not implement application-specific drag-and-drop callbacks.
 
