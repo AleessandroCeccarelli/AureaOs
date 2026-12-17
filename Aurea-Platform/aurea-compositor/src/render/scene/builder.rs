@@ -23,6 +23,7 @@ impl<'a> RenderScene<'a> {
             dock_previews: None,
             dock_system_status: aurea_desktop_api::desktop::DockSystemStatusSnapshot::default(),
             dock_favorites: aurea_desktop_api::desktop::DockFavoritesSnapshot::default(),
+            applications: aurea_desktop_api::desktop::DesktopApplicationsSnapshot::default(),
             dock_windows: Vec::new(),
             dock_motion: DockMotionPresentation {
                 progress: 1.0,
