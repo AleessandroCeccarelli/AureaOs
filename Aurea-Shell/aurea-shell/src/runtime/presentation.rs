@@ -102,7 +102,9 @@ impl ShellRuntime {
         if !self.desktop.dock.quick_launch_mut().pin(application) {
             return false;
         }
-        self.publish_dock_style()
+        self.publish_dock_style();
+        let _ = self.persist_dock_preferences();
+        true
     }
 
     /// Removes an installed application from favorites without closing its windows.
@@ -122,7 +124,9 @@ impl ShellRuntime {
             return false;
         }
         self.desktop.dock.quick_launch_mut().unpin(application);
-        self.publish_dock_style()
+        self.publish_dock_style();
+        let _ = self.persist_dock_preferences();
+        true
     }
 
     /// Reorders a favorite after a pointer drag/drop operation.
@@ -140,7 +144,9 @@ impl ShellRuntime {
         if !self.desktop.dock.quick_launch_mut().move_entry(application, to) {
             return false;
         }
-        self.publish_dock_style()
+        self.publish_dock_style();
+        let _ = self.persist_dock_preferences();
+        true
     }
 
     /// Persists the current Dock preferences after a Settings change.
@@ -150,6 +156,7 @@ impl ShellRuntime {
             mode: self.desktop.dock.mode(),
             display_scope: self.desktop.dock.display_scope(),
             window_previews_enabled: self.desktop.dock.window_previews_enabled(),
+            favorite_desktop_entry_ids: self.desktop.dock.quick_launch().desktop_entry_ids(),
         })
     }
 
