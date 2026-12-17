@@ -360,22 +360,16 @@ impl AureaCompositor {
                                 .presentation((size.width as f32, size.height as f32), true)?;
                             let logical_width = size.width as f32;
                             let logical_height = size.height as f32;
-                            let panel_width = (logical_width * 0.50).min(1280.0);
-                            let panel_height = (logical_height * 0.65).min(720.0);
-                            let panel_x = (presentation.launcher_mark.x
-                                + presentation.launcher_mark.width * 0.68)
-                                .min((logical_width - 32.0).max(0.0));
-                            let panel_y =
-                                (presentation.launcher_mark.y + 12.0 - panel_height).max(16.0);
-                            let panel_width =
-                                panel_width.min((logical_width - panel_x - 16.0).max(0.0));
-                            let panel_height = panel_height
-                                .min((presentation.launcher_mark.y + 12.0 - panel_y).max(0.0));
+                            let panel = presentation.launcher_panel_rect((
+                                logical_width,
+                                logical_height,
+                            ))?;
                             let scale_factor =
                                 0.94 + 0.06 * launcher_presentation.progress.clamp(0.0, 1.0);
-                            let animated_width = panel_width * scale_factor;
-                            let animated_height = panel_height * scale_factor;
-                            let animated_y = panel_y + panel_height - animated_height;
+                            let animated_width = panel.width * scale_factor;
+                            let animated_height = panel.height * scale_factor;
+                            let panel_x = panel.x;
+                            let animated_y = panel.y + panel.height - animated_height;
                             let button_size = 84.0_f32 * scale_factor;
                             let button_gap = 10.0_f32 * scale_factor;
                             let button_padding = 24.0_f32 * scale_factor;
