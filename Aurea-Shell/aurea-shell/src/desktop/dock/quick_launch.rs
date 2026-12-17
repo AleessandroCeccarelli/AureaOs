@@ -14,7 +14,7 @@ pub struct QuickLaunch {
 }
 
 /// The recessed Dock favorite well has five user-configurable slots.
-pub const MAX_QUICK_LAUNCH_ENTRIES: usize = 4;
+pub const MAX_QUICK_LAUNCH_ENTRIES: usize = 5;
 
 impl QuickLaunch {
     pub fn entries(&self) -> &[QuickLaunchApp] {
