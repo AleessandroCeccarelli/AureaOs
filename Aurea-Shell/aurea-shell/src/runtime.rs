@@ -6,6 +6,7 @@
 // Shell runtime composition root. Domain behavior lives in focused submodules.
 
 mod bluetooth;
+mod clipboard;
 mod consent;
 mod interaction;
 mod lifecycle;
@@ -23,6 +24,7 @@ use std::{
 
 use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
+use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
     TextInsertionRequest, TextInsertionResponse,
@@ -107,6 +109,7 @@ pub struct ShellRuntime {
     text_insertion_controller: Option<TextInsertionController>,
     pending_text_insertions: VecDeque<(String, Instant, TextInsertionResponse)>,
     text_services: TextServices,
+    clipboard_service: Option<Arc<ClipboardService>>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -403,6 +406,7 @@ impl ShellRuntime {
             text_insertion_controller: None,
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
+            clipboard_service: None,
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
