@@ -352,8 +352,11 @@ fn serve_connection(
     })?;
 
     loop {
+        // Bound the complete frame, not each individual read. SO_RCVTIMEO alone
+        // is an inactivity timeout and permits a peer to drip bytes forever.
+        let frame_deadline = std::time::Instant::now() + SOCKET_READ_TIMEOUT;
         let mut header = [0_u8; CLIPBOARD_HEADER_BYTES];
-        match stream.read_exact(&mut header) {
+        match read_exact_before(&mut stream, &mut header, frame_deadline) {
             Ok(()) => {}
             Err(error)
                 if error.kind() == io::ErrorKind::UnexpectedEof
@@ -375,7 +378,7 @@ fn serve_connection(
         };
 
         let mut payload = vec![0_u8; decoded.payload_len];
-        stream.read_exact(&mut payload)?;
+        read_exact_before(&mut stream, &mut payload, frame_deadline)?;
         let request = match decode_request(decoded.operation, &payload) {
             Ok(request) => request,
             Err(_) => {
@@ -410,6 +413,49 @@ fn serve_connection(
             }
         }
     }
+}
+
+/// Reads one complete IPC frame section before its shared absolute deadline.
+fn read_exact_before(
+    stream: &mut UnixStream,
+    buffer: &mut [u8],
+    deadline: std::time::Instant,
+) -> io::Result<()> {
+    let mut offset = 0;
+    while offset < buffer.len() {
+        let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+        if remaining.is_zero() {
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "Clipboard IPC frame deadline elapsed",
+            ));
+        }
+        stream.set_read_timeout(Some(remaining))?;
+        match stream.read(&mut buffer[offset..]) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "Clipboard IPC frame ended before its declared length",
+                ));
+            }
+            Ok(read) => offset += read,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error)
+                if error.kind() == io::ErrorKind::WouldBlock
+                    || error.kind() == io::ErrorKind::TimedOut =>
+            {
+                if std::time::Instant::now() >= deadline {
+                    return Err(io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "Clipboard IPC frame deadline elapsed",
+                    ));
+                }
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
+    Ok(())
 }
 
 fn peer_credentials(stream: &UnixStream) -> io::Result<UnixPeerCredentials> {
