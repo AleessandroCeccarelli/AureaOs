@@ -164,36 +164,36 @@ The following families are the intended common platform surface. This list defin
 
 ### Clipboard contract
 
-The public Rust contract lives in `aurea-desktop-api::clipboard`. It defines MIME-typed offers, opaque offer generations, explicit read/write permission states, typed failures, bounded incremental read streams and cooperative cancellation. Payload bytes are never included in clipboard snapshots or diagnostic metadata.
-
-The in-process `aurea-clipboard` provider owns the authoritative offer used by first-party typed application operations, plus source leases, per-client grants and transfer tracking. Native Wayland-to-Wayland copy/paste remains on Smithay's standard `wl_data_device` selection path: `receive_selection` forwards the requested MIME type and file descriptor directly to the live `SelectionSource`. The provider observes native selections for history and first-party API access, but is not inserted as a mandatory relay into ordinary native paste. Offers created through the AureaOS application API are published as Smithay data-device selections; their destination reads are checked by the provider and relayed off the event loop. Client disconnect removes the compositor mapping and unregisters its provider handle.
-
-The provider/API transfer path uses bounded chunks, cancellation, MIME validation and explicit stale-offer failures. These additional controls protect AureaOS-owned API operations and history materialization; they must not replace or obstruct the established Wayland data-device transport used by ordinary applications.
+Basic Copy/Paste is the standard Wayland data-device capability, not a private AureaOS application service. Smithay in the Compositor owns the live selection and routes MIME-typed transfers between Wayland clients. There is no separate `ClipboardService`, custom `ApplicationClipboard` API, Clipboard IPC socket, mirrored selection registry or Clipboard-specific permission broker in the active design.
 
 #### Universal application availability
 
-Basic copy/paste is a Wayland desktop capability, not an Aurea Terminal feature and not an Aurea-only IPC feature.
+- **Every native Wayland application** publishes and receives selections through `wl_data_device`. It does not link an AureaOS Clipboard SDK, discover a private socket or register with a private application catalog.
+- **Flatpak Wayland applications** use the same standard protocol when the sandbox grants access to the session Wayland socket. Basic Copy/Paste does not require a private portal or a second Clipboard implementation.
+- **First-party AureaOS applications** follow exactly the same application-facing protocol. Each application owns its document selection and editing semantics; the Compositor only routes the selected MIME representation. Cut deletes source text only after the application has successfully published the selection.
+- **Human Interfaces** may provide shared text-selection, Edit-menu, context-menu and shortcut semantics. Its `TextClipboardBackend` is only a narrow host adapter contract; it owns neither the selection nor a transport. The application host implements it with its own standard Wayland data-device client.
+- **Aurea Terminal** is an ordinary Wayland client. Its host binds `wl_data_device_manager`, attaches the device to the Wayland seat, publishes selected text as a `wl_data_source` and receives external selections through `wl_data_offer`. Reads and writes use bounded worker transfers rather than blocking the event loop. The retired desktop Clipboard API is not a dependency.
+- **X11/XWayland-only applications** are outside the current Wayland-only compatibility target. Do not promise XWayland support through a private Clipboard workaround.
 
-- **Every native Wayland application** uses the standard `wl_data_device` selection flow. The compositor maps the owning and receiving Wayland clients to provider-issued Clipboard client handles, and the one `ClipboardService` mediates offers, MIME representations, transfer limits, cancellation and per-client policy. Applications do not need to link to `aurea-clipboard`, know the Unix socket path or register with a private AureaOS catalog to exchange ordinary clipboard data.
-- **Flatpak applications** use the same Wayland path when their sandbox grants access to the session Wayland socket. The ordinary clipboard selection protocol is not replaced by a private Flatpak API, and a portal is not a prerequisite for basic copy/paste. XDG portals remain the boundary for portal-defined, user-mediated capabilities; they must not be invented as a second clipboard implementation.
-- **First-party AureaOS applications** use the same Wayland path for ordinary copy, cut and paste. Their text controls must implement the familiar editing semantics: left-button drag selects text, Ctrl+C/Ctrl+X/Ctrl+V operate on the focused editable control, and the control's context menu exposes Copy/Cut/Paste with correct enabled states. Cut is an application editing operation (publish the selected representation, then delete the selected text only after a successful copy); the compositor must never delete application content.
-- **The shared Aurea application API** is for transport-neutral typed access and AureaOS-specific capabilities that ordinary Wayland selection does not provide, such as permission-scoped history listing/restoration. It must wrap the same authoritative service and never become a parallel clipboard owner. Its authenticated Unix IPC is optional for basic interoperability and must not be a gate for standard Wayland clients.
-- **X11/XWayland-only applications** are not part of the initial compatibility target. Supporting legacy MIME atoms does not add XWayland support. Compatibility must be stated honestly rather than promising every RPM or Flathub package will run.
+The application path is therefore: source application → standard Wayland data-device selection → Smithay compositor → destination application's standard Wayland data-device. The Compositor never edits either application's document.
 
-The normal application path is therefore: application toolkit/text control → `wl_data_device` → Smithay selection adapter → `ClipboardService` → receiving application's `wl_data_device`. The system history panel and trusted system controls may use the in-process provider contract. A future Aurea application SDK may wrap the public contract and service-specific operations, but it must not be required for ordinary third-party copy/paste.
+#### Scope boundary
 
-#### Required application integration
+Clipboard History, persistent capture, private IPC, custom application capabilities, parallel offer registries and dedicated permission prompts for ordinary Copy/Paste are not part of the current Clipboard block. They must not be reintroduced as prerequisites for live selection exchange. A future history feature, if approved, must be specified separately without becoming a second owner of the current selection.
 
-The remaining work is not to write a Clipboard implementation for every app. It is to complete and validate the shared desktop path and the reusable first-party text-control contract:
+The custom `aurea-desktop-api::clipboard` module and `ApplicationContext` Clipboard capability have been removed. The `aurea-clipboard` crate and source directory are absent from the current `main` workspace. Shell no longer creates a Clipboard provider or starts a Clipboard IPC listener. The Compositor's native selection receive path delegates directly to Smithay's `SelectionSource::send`. The Terminal no longer depends on the retired desktop Clipboard API.
 
-1. Verify that every connected Wayland client is registered once, receives a provider client handle, and is unregistered on disconnect; review the default-grant policy and ensure permission changes revoke active reads/writes.
-2. Keep the standard `wl_data_device` route as the universal basic path. Do not require RPM identity attribution, the Clipboard IPC socket or a portal for this path.
-3. Define reusable Human Interfaces text-entry/editable controls that own selection, focus, keyboard shortcuts and context-menu command dispatch while using the shared Wayland selection protocol for payload transfer.
-4. Keep Clipboard history and other privileged AureaOS-only operations behind the trusted Shell/provider permission boundary.
-5. Exercise application-to-application transfers between native Aurea apps, ordinary Wayland desktop apps and Flatpak Wayland apps, including text and binary MIME representations, empty selections, large payloads, cancellation and application exit.
-6. Treat X11/XWayland compatibility as unsupported unless a separate architecture decision explicitly changes the product target.
+#### Completion criteria
 
-**Current integration boundary:** Shell creates one session `ClipboardService`, shares that same instance with ShellRuntime and Compositor, and starts the authenticated per-session IPC listener with the permission broker and trusted session/application resolvers. The Shell consent UI and Clipboard history preferences/panel are connected in source; their complete behavior still requires build and live-session verification. Standard Wayland `wl_data_device` is the application-facing transport for ordinary copy/paste for supported native and Flatpak Wayland clients. The separately versioned AureaOS Clipboard IPC adapter exposes typed application-service operations such as permission-scoped history and wraps the same `ApplicationClipboard` facade and `ClipboardService`; it must never create a second clipboard owner or storage path. Durable content history remains gated and disabled by default; live selection payloads are not stored by the in-process provider.
+1. Two independent Wayland applications exchange text in both directions.
+2. Native and Flatpak Wayland applications interoperate through the same protocol.
+3. Supported image MIME types are negotiated and transferred by applications that implement them.
+4. Replacing a selection, closing the source and cancelling a destination read do not hang the Compositor or leave stale offers.
+5. Aurea Terminal uses the same standard path as every other application.
+6. No Clipboard-specific IPC socket, custom live-selection API, duplicate provider or dedicated basic-copy permission UI remains.
+
+Source-level integration is not runtime verification. Build, CI, independent-client transfer checks and hardware validation remain release gates; they are intentionally not being run during the current implementation pass.
+
 
 ### Text and emoji contract
 
