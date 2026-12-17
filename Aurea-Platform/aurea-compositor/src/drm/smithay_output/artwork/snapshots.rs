@@ -160,7 +160,7 @@ pub(super) fn floating_panel_shadow_snapshot(
     radius_y: f32,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
-    const PADDING: usize = 28;
+    const PADDING: usize = 48;
     let width = usize::try_from(width).map_err(|_| "Floating panel width is not representable")?;
     let height = usize::try_from(height).map_err(|_| "Floating panel height is not representable")?;
     if width == 0 || height == 0 || width > 4096 || height > 4096 {
