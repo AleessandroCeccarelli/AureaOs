@@ -3,13 +3,11 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Standard Wayland data-device selection handling.
+//! Standard Wayland data-device selection integration.
 //!
-//! Smithay owns the live selection and routes native client transfers. AureaOS
-//! does not mirror selections into a private provider or relay ordinary paste
-//! operations through an application-specific service.
-
-use std::os::fd::OwnedFd;
+//! Smithay owns the live selection and routes MIME transfers between clients.
+//! AureaOS does not mirror selections into a second provider or private IPC
+//! service. Native Wayland and Flatpak Wayland applications use this same path.
 
 use smithay::{
     delegate_data_device,
@@ -34,8 +32,7 @@ impl SelectionHandler for AureaCompositor {
         _source: Option<smithay::wayland::selection::SelectionSource>,
         _seat: Seat<Self>,
     ) {
-        // Client-owned selections are managed by Smithay's standard data-device.
-        // AureaOS intentionally has no parallel selection provider or history mirror.
+        // Smithay's data-device state is the sole owner of the current selection.
     }
 
     fn send_selection(
@@ -43,11 +40,11 @@ impl SelectionHandler for AureaCompositor {
         _ty: SelectionTarget,
         _client_id: ClientId,
         _mime_type: String,
-        _fd: OwnedFd,
+        _fd: std::os::fd::OwnedFd,
         _seat: Seat<Self>,
         _offer_id: &Self::SelectionUserData,
     ) {
-        // No compositor-owned Clipboard sources are published by AureaOS.
+        // No AureaOS-owned secondary selection source exists.
     }
 
     fn receive_selection(
@@ -55,10 +52,10 @@ impl SelectionHandler for AureaCompositor {
         _client_id: ClientId,
         _ty: SelectionTarget,
         mime_type: String,
-        fd: OwnedFd,
+        fd: std::os::fd::OwnedFd,
         source: smithay::wayland::selection::SelectionSource,
     ) {
-        // Preserve the standard client-to-client Wayland transfer path.
+        // Delegate the transfer directly to the owning Wayland source.
         source.send(mime_type, fd);
     }
 
