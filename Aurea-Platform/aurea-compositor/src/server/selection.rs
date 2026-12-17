@@ -101,14 +101,22 @@ impl SelectionHandler for AureaCompositor {
 
     fn new_selection(
         &mut self,
-        _ty: SelectionTarget,
+        ty: SelectionTarget,
         _source: Option<smithay::wayland::selection::SelectionSource>,
         _seat: Seat<Self>,
     ) {
-        // Smithay owns native Wayland selections and their lifetime. The
-        // system provider is reserved for compositor-originated API offers;
-        // mirroring ordinary client selections here would create a second
-        // selection registry and an unnecessary transfer path.
+        if ty == SelectionTarget::Clipboard
+            && let Some(provider) = self.clipboard_provider()
+        {
+            // A native client selection has just replaced the current
+            // data-device selection in Smithay. Retire any older
+            // compositor-originated provider offer as well, otherwise a
+            // later provider notification could republish stale clipboard
+            // contents over the newer native selection.
+            let _ = provider.clear();
+        }
+        // Do not mirror the native source into ClipboardService. Smithay
+        // remains the sole owner and transfer path for native selections.
     }
 
     fn send_selection(
