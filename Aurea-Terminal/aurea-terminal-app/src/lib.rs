@@ -11,18 +11,6 @@
 mod active_session;
 
 use std::collections::HashMap;
-use std::sync::{Arc, mpsc};
-use std::time::Duration;
-use std::thread;
-
-use aurea_desktop_api::{
-    application::ApplicationContext,
-    clipboard::{
-        collect_text_paste_cancellable, ApplicationClipboard, ApplicationClipboardTextExt,
-        ClipboardContentClassification, ClipboardError, ClipboardReadStream,
-        MAX_CLIPBOARD_TRANSFER_BYTES,
-    },
-};
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::{
     RecordOutcome, TerminalCommand, TerminalCommandDispatchError,
@@ -70,94 +58,12 @@ pub struct TerminalTabPresentationState {
     pub viewport: TerminalViewport,
 }
 
-/// A paste request is pinned to the tab that was active when the user invoked it.
-pub struct TerminalPasteRequest {
-    target: TerminalSessionId,
-    stream: ClipboardReadStream,
-}
-
-/// Clipboard text collected off the UI thread, still targeted at its originating tab.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TerminalPastePayload {
-    pub target: TerminalSessionId,
-    pub text: String,
-}
-
-/// Cancellable worker handle for one Terminal paste operation.
-pub struct TerminalPasteWorker {
-    target: TerminalSessionId,
-    receiver: mpsc::Receiver<Result<TerminalPastePayload, ClipboardError>>,
-    cancellation: Arc<std::sync::atomic::AtomicBool>,
-}
-
-impl TerminalPasteWorker {
-    /// Returns the tab that owns this paste operation.
-    pub fn target(&self) -> TerminalSessionId {
-        self.target
-    }
-
-    /// Polls the completed result without blocking the Terminal event loop.
-    pub fn try_recv(
-        &self,
-    ) -> Result<Result<TerminalPastePayload, ClipboardError>, mpsc::TryRecvError> {
-        self.receiver.try_recv()
-    }
-
-    /// Requests cancellation of the underlying Clipboard stream.
-    pub fn cancel(&self) {
-        self.cancellation
-            .store(true, std::sync::atomic::Ordering::Release);
-    }
-}
-
-impl Drop for TerminalPasteWorker {
-    fn drop(&mut self) {
-        self.cancel();
-    }
-}
-
-impl TerminalPasteRequest {
-    /// Collect clipboard chunks on a dedicated worker and return a cancellable
-    /// handle that the UI can poll without blocking its event loop.
-    ///
-    /// Dropping the handle or explicitly cancelling it interrupts collection
-    /// within one poll interval instead of leaving a worker alive until timeout.
-    pub fn collect_on_worker(self) -> std::io::Result<TerminalPasteWorker> {
-        let target = self.target;
-        let (sender, receiver) = mpsc::sync_channel(1);
-        let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let worker_cancellation = Arc::clone(&cancellation);
-        thread::Builder::new()
-            .name("aurea-terminal-clipboard-paste".into())
-            .spawn(move || {
-                let result = collect_text_paste_cancellable(
-                    self.stream,
-                    Duration::from_secs(30),
-                    Duration::from_millis(40),
-                    MAX_CLIPBOARD_TRANSFER_BYTES as usize,
-                    worker_cancellation,
-                )
-                .map(|text| TerminalPastePayload {
-                    target,
-                    text,
-                });
-                let _ = sender.send(result);
-            })?;
-        Ok(TerminalPasteWorker {
-            target,
-            receiver,
-            cancellation,
-        })
-    }
-}
-
 /// One application controller corresponds to one native terminal window.
 pub struct AureaTerminalApplication {
     sessions: TerminalSessionManager,
     preferences: TerminalPreferences,
     shortcuts: TerminalShortcutMap,
     presentation: HashMap<TerminalSessionId, TerminalTabPresentationState>,
-    clipboard: Option<Arc<dyn ApplicationClipboard>>,
     size: TerminalSize,
 }
 
@@ -169,18 +75,8 @@ impl AureaTerminalApplication {
             preferences: TerminalPreferences::default(),
             shortcuts: TerminalShortcutMap::default(),
             presentation: HashMap::new(),
-            clipboard: None,
             size,
         }
-    }
-
-    /// Create Terminal with the capabilities granted to this application by AureaOS.
-    /// Terminal receives the same application-facing API as every other native app;
-    /// it never constructs or owns the system Clipboard service.
-    pub fn from_application(size: TerminalSize, context: &ApplicationContext) -> Self {
-        let mut application = Self::new(size);
-        application.clipboard = context.clipboard();
-        application
     }
 
     /// Start the first configured login-shell tab.
@@ -228,15 +124,6 @@ impl AureaTerminalApplication {
             return Ok(None);
         };
         self.dispatch(command).map(Some)
-    }
-
-    /// Whether the trusted launcher injected the shared system Clipboard capability.
-    ///
-    /// This distinguishes a standalone Wayland launch from a running AureaOS
-    /// application whose Clipboard service is unavailable. The latter must
-    /// never silently bypass the permission broker through wl_data_device.
-    pub fn has_clipboard_capability(&self) -> bool {
-        self.clipboard.is_some()
     }
 
     pub fn shortcuts(&self) -> &TerminalShortcutMap {
@@ -394,57 +281,16 @@ impl AureaTerminalApplication {
         (!text.is_empty()).then_some(text)
     }
 
-    /// Copy the active selection through the ordinary application Clipboard capability.
-    pub fn copy_selection(&self, include_scrollback: bool) -> Result<bool, ClipboardError> {
-        let Some(id) = self.sessions.active_id() else {
-            return Ok(false);
-        };
-        let Some(selection) = self.selection(id) else {
-            return Ok(false);
-        };
-        let Some(clipboard) = &self.clipboard else {
-            return Err(ClipboardError::ProviderUnavailable);
-        };
-        let runtime = self
-            .sessions
-            .active()
-            .ok_or(ClipboardError::ProviderUnavailable)?;
-        let text = if include_scrollback {
-            selection.selected_history_text(runtime.screen())
-        } else {
-            selection.selected_text(runtime.screen())
-        };
-        if text.is_empty() {
-            return Ok(false);
-        }
-        clipboard.write_text(&text, ClipboardContentClassification::Sensitive)?;
-        Ok(true)
-    }
-
-    /// Begin paste without blocking. Collect this stream on a worker.
-    pub fn request_paste(&self) -> Result<TerminalPasteRequest, ClipboardError> {
-        let target = self
-            .sessions
-            .active_id()
-            .ok_or(ClipboardError::ProviderUnavailable)?;
-        let stream = self
-            .clipboard
-            .as_ref()
-            .ok_or(ClipboardError::ProviderUnavailable)?
-            .request_text_paste()?;
-        Ok(TerminalPasteRequest { target, stream })
-    }
-
-    /// Deliver worker-collected text to the tab that originally requested it.
-    /// If that tab has since closed, no other tab receives the clipboard data.
-    pub fn deliver_paste(
+    /// Deliver text received through the standard Wayland data-device to its originating tab.
+    pub fn paste_text(
         &self,
-        payload: TerminalPastePayload,
+        target: TerminalSessionId,
+        text: &str,
     ) -> Result<bool, TerminalRuntimeError> {
-        let Some(runtime) = self.sessions.get(payload.target) else {
+        let Some(runtime) = self.sessions.get(target) else {
             return Ok(false);
         };
-        runtime.paste(&payload.text)?;
+        runtime.paste(text)?;
         Ok(true)
     }
 
