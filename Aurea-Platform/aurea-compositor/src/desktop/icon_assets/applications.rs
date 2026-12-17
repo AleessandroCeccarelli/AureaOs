@@ -29,24 +29,36 @@ pub(crate) fn aurea_launcher_mark_asset(output_scale: f64) -> DesktopIconAssetDe
     }
 }
 
-/// Resolves the canonical first-party Aurea Terminal symbol for the active theme.
-pub(crate) fn aurea_terminal_application_asset(
+/// Resolves an AAIB application symbol for the active theme and output density.
+///
+/// `desktop_id` is the canonical reverse-DNS identity without the `.desktop`
+/// suffix. The generated runtime path mirrors the installed AAIB bundle layout.
+pub(crate) fn application_icon_asset(
+    desktop_id: &str,
     theme: DesktopTheme,
     output_scale: f64,
-) -> DesktopIconAssetDescriptor {
+) -> Option<DesktopIconAssetDescriptor> {
+    if desktop_id.is_empty()
+        || desktop_id.len() > 255
+        || !desktop_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+    {
+        return None;
+    }
     let pixel_size = DesktopIconRasterSize::for_scale(output_scale).pixels();
     let theme_name = match theme {
         DesktopTheme::Light => "light",
         DesktopTheme::Dark => "dark",
     };
-    DesktopIconAssetDescriptor {
+    Some(DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
-            asset_id: "application:aurea-terminal",
+            asset_id: "application:aaib",
             revision: 1,
             pixel_size,
         },
         relative_path: format!(
-            "icons/generated/applications/aurea-terminal-symbol-{theme_name}-{pixel_size}.rgba"
+            "icons/applications/{desktop_id}/generated/{theme_name}-{pixel_size}.rgba"
         ),
-    }
+    })
 }
