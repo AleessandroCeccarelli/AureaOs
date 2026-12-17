@@ -12,7 +12,7 @@
 use std::sync::Arc;
 
 use super::{
-    AuthenticatedApplication, CapabilityPolicy, CapabilityRequest, GrantRepository,
+    ApplicationCapability, AuthenticatedApplication, CapabilityPolicy, CapabilityRequest, GrantRepository,
     GrantRepositoryError, PermissionBroker, PermissionBrokerError, PermissionDecision,
     PermissionGrantId, PermissionGrantRecord, PermissionScope, PolicyEvaluationError,
     PolicyOutcome, PermissionBrokerAdministration,
