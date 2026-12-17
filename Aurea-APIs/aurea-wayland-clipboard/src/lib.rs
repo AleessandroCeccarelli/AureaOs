@@ -1,0 +1,365 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Shared Wayland Clipboard client adapter
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Reusable client-side adapter for the standard Wayland data-device protocol.
+//!
+//! The backend handle is Send + Sync and may be passed to UI controls. The
+//! protocol state remains on the application's Wayland event-loop thread.
+//! Hosts call `dispatch_commands`, forward data-device selection changes to
+//! `selection_changed`, and forward data-source send/cancel callbacks to the
+//! matching methods below. This crate never creates a second Clipboard owner.
+
+use std::{
+    collections::HashMap,
+    io::{Read, Write},
+    os::fd::AsRawFd,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, Receiver, Sender, TryRecvError},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use smithay_client_toolkit::{
+    data_device_manager::{
+        DataDeviceManagerState, ReadPipe, WritePipe,
+        data_device::{DataDevice, DataDeviceData},
+        data_offer::SelectionOffer,
+        data_source::CopyPasteSource,
+    },
+    reexports::client::{
+        Connection, QueueHandle,
+        globals::GlobalList,
+        protocol::{
+            wl_data_device::WlDataDevice,
+            wl_data_source::WlDataSource,
+            wl_seat::WlSeat,
+        },
+    },
+};
+
+const TEXT_MIME_TYPES: [&str; 3] = [
+    "text/plain;charset=utf-8",
+    "text/plain",
+    "UTF8_STRING",
+];
+const MAX_TRANSFER_BYTES: usize = 16 * 1024 * 1024;
+const TRANSFER_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Typed failure shared with Human Interfaces text controls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextClipboardError {
+    Unavailable,
+    TransferFailed,
+}
+
+/// Result channel returned after a Wayland selection publication request.
+pub type TextPublishReceiver = Receiver<Result<(), TextClipboardError>>;
+/// Result channel returned after receiving a Wayland text offer.
+pub type TextPasteReceiver = Receiver<Result<String, TextClipboardError>>;
+
+/// Host adapter contract consumed by shared text controls.
+pub trait TextClipboardBackend: Send + Sync {
+    fn has_text(&self) -> bool;
+    fn request_text_publish(
+        &self,
+        text: String,
+        cancellation: Arc<AtomicBool>,
+    ) -> Result<TextPublishReceiver, TextClipboardError>;
+    fn request_text_paste(
+        &self,
+        cancellation: Arc<AtomicBool>,
+    ) -> Result<TextPasteReceiver, TextClipboardError>;
+}
+
+enum Command {
+    Publish {
+        text: String,
+        cancellation: Arc<AtomicBool>,
+        result: Sender<Result<(), TextClipboardError>>,
+    },
+    Paste {
+        cancellation: Arc<AtomicBool>,
+        result: Sender<Result<String, TextClipboardError>>,
+    },
+}
+
+/// Thread-safe request handle. It contains no Wayland proxy and performs no
+/// protocol operation outside the owning application's event loop.
+#[derive(Clone)]
+pub struct WaylandClipboardBackend {
+    commands: Sender<Command>,
+    has_text: Arc<AtomicBool>,
+}
+
+impl TextClipboardBackend for WaylandClipboardBackend {
+    fn has_text(&self) -> bool {
+        self.has_text.load(Ordering::Acquire)
+    }
+
+    fn request_text_publish(
+        &self,
+        text: String,
+        cancellation: Arc<AtomicBool>,
+    ) -> Result<TextPublishReceiver, TextClipboardError> {
+        let (sender, receiver) = mpsc::channel();
+        self.commands.send(Command::Publish {
+            text,
+            cancellation,
+            result: sender,
+        }).map_err(|_| TextClipboardError::Unavailable)?;
+        Ok(receiver)
+    }
+
+    fn request_text_paste(
+        &self,
+        cancellation: Arc<AtomicBool>,
+    ) -> Result<TextPasteReceiver, TextClipboardError> {
+        let (sender, receiver) = mpsc::channel();
+        self.commands.send(Command::Paste {
+            cancellation,
+            result: sender,
+        }).map_err(|_| TextClipboardError::Unavailable)?;
+        Ok(receiver)
+    }
+}
+
+/// Non-Send protocol state. Keep this value inside the application's Wayland
+/// event-loop state and never move it to a worker thread.
+pub struct WaylandClipboardClient {
+    manager: DataDeviceManagerState,
+    device: Option<DataDevice>,
+    selection: Option<SelectionOffer>,
+    source: Option<CopyPasteSource>,
+    source_payloads: HashMap<WlDataSource, Arc<Vec<u8>>>,
+    command_rx: Receiver<Command>,
+    command_tx: Sender<Command>,
+    has_text: Arc<AtomicBool>,
+}
+
+impl WaylandClipboardClient {
+    /// Binds the standard data-device manager and returns the UI-facing handle.
+    pub fn bind<D>(
+        globals: &GlobalList,
+        qh: &QueueHandle<D>,
+    ) -> Result<(Self, WaylandClipboardBackend), Box<dyn std::error::Error>>
+    where
+        D: 'static,
+    {
+        let manager = DataDeviceManagerState::bind(globals, qh)?;
+        let (command_tx, command_rx) = mpsc::channel();
+        let has_text = Arc::new(AtomicBool::new(false));
+        let backend = WaylandClipboardBackend {
+            commands: command_tx.clone(),
+            has_text: Arc::clone(&has_text),
+        };
+        Ok((Self {
+            manager,
+            device: None,
+            selection: None,
+            source: None,
+            source_payloads: HashMap::new(),
+            command_rx,
+            command_tx,
+            has_text,
+        }, backend))
+    }
+
+    /// Attaches the protocol data device to the application's active seat.
+    pub fn attach_seat<D>(&mut self, qh: &QueueHandle<D>, seat: &WlSeat) {
+        if self.device.is_none() {
+            self.device = Some(self.manager.get_data_device(qh, seat));
+        }
+    }
+
+    /// Drops seat-bound protocol objects and invalidates the visible offer.
+    pub fn detach_seat(&mut self) {
+        self.device = None;
+        self.selection = None;
+        self.source = None;
+        self.source_payloads.clear();
+        self.has_text.store(false, Ordering::Release);
+    }
+
+    /// Call from the host's DataDeviceHandler::selection callback.
+    pub fn selection_changed(&mut self, device: &WlDataDevice) {
+        self.selection = device
+            .data::<DataDeviceData>()
+            .and_then(|data| data.selection_offer());
+        let available = self.selection.as_ref().is_some_and(|offer| {
+            offer.with_mime_types(|types| {
+                types.iter().any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
+            })
+        });
+        self.has_text.store(available, Ordering::Release);
+    }
+
+    /// Drain requests on the Wayland event-loop thread. A successful Publish
+    /// result means the data source was installed and the request flushed to
+    /// the compositor; Wayland does not provide a separate ownership ACK.
+    pub fn dispatch_commands<D>(
+        &mut self,
+        qh: &QueueHandle<D>,
+        connection: &Connection,
+        serial: Option<u32>,
+    ) where
+        D: 'static,
+    {
+        loop {
+            match self.command_rx.try_recv() {
+                Ok(Command::Publish { text, cancellation, result }) => {
+                    if cancellation.load(Ordering::Acquire) {
+                        let _ = result.send(Err(TextClipboardError::Unavailable));
+                        continue;
+                    }
+                    let Some(serial) = serial else {
+                        let _ = result.send(Err(TextClipboardError::Unavailable));
+                        continue;
+                    };
+                    if let Err(error) = self.publish(qh, serial, text, connection) {
+                        let _ = result.send(Err(error));
+                    } else {
+                        let _ = result.send(Ok(()));
+                    }
+                }
+                Ok(Command::Paste { cancellation, result }) => {
+                    if cancellation.load(Ordering::Acquire) {
+                        let _ = result.send(Err(TextClipboardError::Unavailable));
+                        continue;
+                    }
+                    if let Err(error) = self.start_paste(cancellation, result) {
+                        // start_paste owns and reports the result sender only
+                        // after it has accepted the request.
+                        let _ = error;
+                    }
+                }
+                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+            }
+        }
+    }
+
+    fn publish<D>(
+        &mut self,
+        qh: &QueueHandle<D>,
+        serial: u32,
+        text: String,
+        connection: &Connection,
+    ) -> Result<(), TextClipboardError>
+    where
+        D: 'static,
+    {
+        let device = self.device.as_ref().ok_or(TextClipboardError::Unavailable)?;
+        let bytes = text.into_bytes();
+        if bytes.len() > MAX_TRANSFER_BYTES {
+            return Err(TextClipboardError::TransferFailed);
+        }
+        let source = self.manager.create_copy_paste_source(qh, TEXT_MIME_TYPES);
+        let payload = Arc::new(bytes);
+        source.set_selection(device, serial);
+        self.source_payloads.clear();
+        self.source_payloads.insert(source.inner().clone(), payload);
+        self.source = Some(source);
+        connection.flush().map_err(|_| TextClipboardError::TransferFailed)?;
+        Ok(())
+    }
+
+    fn start_paste(
+        &mut self,
+        cancellation: Arc<AtomicBool>,
+        result: Sender<Result<String, TextClipboardError>>,
+    ) -> Result<(), TextClipboardError> {
+        let offer = self.selection.clone().ok_or(TextClipboardError::Unavailable)?;
+        let mime = offer.with_mime_types(|types| {
+            TEXT_MIME_TYPES.iter()
+                .find(|candidate| types.iter().any(|value| value == **candidate))
+                .map(|value| (*value).to_string())
+        }).ok_or(TextClipboardError::Unavailable)?;
+        let pipe = offer.receive(mime).map_err(|_| TextClipboardError::TransferFailed)?;
+        thread::Builder::new()
+            .name("aurea-wayland-clipboard-read".into())
+            .spawn(move || {
+                let outcome = read_bounded_text(pipe, &cancellation);
+                let _ = result.send(outcome);
+            })
+            .map_err(|_| TextClipboardError::TransferFailed)?;
+        Ok(())
+    }
+
+    /// Call from DataSourceHandler::send_request for the supplied source.
+    /// The payload is streamed on a bounded worker, never on the event loop.
+    pub fn send_request(&self, source: &WlDataSource, mut pipe: WritePipe) {
+        let Some(payload) = self.source_payloads.get(source).cloned() else {
+            return;
+        };
+        let _ = thread::Builder::new()
+            .name("aurea-wayland-clipboard-write".into())
+            .spawn(move || {
+                let _ = pipe.write_all(payload.as_slice());
+                let _ = pipe.flush();
+            });
+    }
+
+    /// Call from DataSourceHandler::cancelled.
+    pub fn source_cancelled(&mut self, source: &WlDataSource) {
+        self.source_payloads.remove(source);
+        if self.source.as_ref().is_some_and(|active| active.inner() == source) {
+            self.source = None;
+        }
+    }
+
+    /// A clone of the backend request sender can be used by host glue that
+    /// needs to forward shutdown or service-unavailable state.
+    pub fn is_available(&self) -> bool {
+        !self.command_tx.is_closed()
+    }
+}
+
+fn read_bounded_text(
+    mut pipe: ReadPipe,
+    cancellation: &AtomicBool,
+) -> Result<String, TextClipboardError> {
+    let deadline = Instant::now() + TRANSFER_TIMEOUT;
+    let mut bytes = Vec::new();
+    let mut chunk = [0_u8; 8192];
+
+    loop {
+        if cancellation.load(Ordering::Acquire) {
+            return Err(TextClipboardError::Unavailable);
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(TextClipboardError::TransferFailed);
+        }
+        let mut descriptor = libc::pollfd {
+            fd: pipe.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let timeout_ms = remaining.as_millis().clamp(1, 100) as i32;
+        let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
+        if ready == 0 {
+            continue;
+        }
+        if ready < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return Err(TextClipboardError::TransferFailed);
+        }
+        let count = pipe.read(&mut chunk).map_err(|_| TextClipboardError::TransferFailed)?;
+        if count == 0 {
+            break;
+        }
+        if bytes.len().saturating_add(count) > MAX_TRANSFER_BYTES {
+            return Err(TextClipboardError::TransferFailed);
+        }
+        bytes.extend_from_slice(&chunk[..count]);
+    }
+
+    String::from_utf8(bytes).map_err(|_| TextClipboardError::TransferFailed)
+}
