@@ -556,9 +556,10 @@ impl AureaCompositor {
                     }
                 }
 
-                // Fixed System Area targets navigate into the single
-                // System Settings window. They never open service mini-panels.
-                let settings_section = self
+                // The three status glyphs form one interactive System Controls
+                // container. A click anywhere inside it toggles the shared
+                // Quick Settings panel; the clock remains a separate Settings link.
+                let quick_settings_hit = self
                     .output_manager
                     .registry()
                     .iter()
@@ -567,11 +568,7 @@ impl AureaCompositor {
                         if !dock_motion.visible {
                             return None;
                         }
-                        let bounds = self
-                            .output_manager
-                            .logical_bounds(output.id())
-                            .ok()
-                            .flatten()?;
+                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let presentation =
@@ -580,27 +577,50 @@ impl AureaCompositor {
                             (location.x - origin.x as f64) as f32,
                             (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                         );
-                        [
-                            aurea_desktop_api::desktop::DockSystemControl::Volume,
-                            aurea_desktop_api::desktop::DockSystemControl::Network,
-                            aurea_desktop_api::desktop::DockSystemControl::Bluetooth,
-                            aurea_desktop_api::desktop::DockSystemControl::Clock,
-                        ]
-                        .into_iter()
-                        .find(|control| {
-                            presentation
-                                .system_control_hit_rect(*control)
-                                .contains(local_pointer)
-                        })
-                        .map(|control| control.settings_section())
+                        presentation
+                            .system_controls_container_rect()
+                            .contains(local_pointer)
+                            .then_some(())
                     });
-                if let Some(section) = settings_section {
-                    if self
-                        .desktop_interactions
-                        .open_settings_section(section)
-                        .is_err()
-                    {
-                        tracing::debug!("Shell System Settings receiver is no longer available");
+                if quick_settings_hit.is_some() {
+                    let _ = self.desktop_interactions.send(
+                        DesktopInteraction::ToggleDockQuickSettings,
+                    );
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    self.request_all_output_frames();
+                    return;
+                }
+
+                // The digital clock remains an independent entry into Date & Time.
+                let clock_hit = self
+                    .output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .find_map(|output| {
+                        if !dock_motion.visible {
+                            return None;
+                        }
+                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let origin = bounds.origin();
+                        let size = bounds.size();
+                        let presentation =
+                            style.presentation((size.width as f32, size.height as f32), true)?;
+                        let local_pointer = (
+                            (location.x - origin.x as f64) as f32,
+                            (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
+                        );
+                        presentation
+                            .system_control_hit_rect(
+                                aurea_desktop_api::desktop::DockSystemControl::Clock,
+                            )
+                            .contains(local_pointer)
+                    });
+                if clock_hit.is_some() {
+                    if self.desktop_interactions.open_settings_section(
+                        aurea_desktop_api::desktop_interaction::SettingsSection::General,
+                    ).is_err() {
+                        tracing::debug!("Shell Date & Time receiver is no longer available");
                     }
                     self.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
