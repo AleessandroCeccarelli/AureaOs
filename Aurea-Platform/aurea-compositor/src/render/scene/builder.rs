@@ -21,6 +21,7 @@ impl<'a> RenderScene<'a> {
             desktop_items: DesktopItemsSnapshot::default(),
             dock: None,
             dock_previews: None,
+            dock_peek_window_id: None,
             dock_system_status: aurea_desktop_api::desktop::DockSystemStatusSnapshot::default(),
             dock_favorites: aurea_desktop_api::desktop::DockFavoritesSnapshot::default(),
             applications: aurea_desktop_api::desktop::DesktopApplicationsSnapshot::default(),
