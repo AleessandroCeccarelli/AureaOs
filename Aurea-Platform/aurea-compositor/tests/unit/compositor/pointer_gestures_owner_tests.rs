@@ -101,6 +101,7 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
         crate::CompositorSessionServices {
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
         },
+        None,
     );
     let device = InputDeviceId(42);
 
@@ -138,6 +139,7 @@ fn cancelled_three_finger_swipe_does_not_reach_shell() {
         crate::CompositorSessionServices {
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
         },
+        None,
     );
     let device = InputDeviceId(43);
 
