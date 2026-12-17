@@ -8,13 +8,13 @@ AureaOS owns one session-wide Clipboard provider. It is not implemented inside a
 
 - **ClipboardService** is the single in-process authority for the active offer, MIME metadata, client grants and transfer lifecycle.
 - **Shell** creates the provider once per desktop session and owns its lifetime.
-- **Compositor** is the Wayland protocol adapter. It mirrors native client selections into the provider and publishes provider-owned offers through Smithay's standard data-device state.
+- **Compositor** leaves native client selections and their lifetime entirely to Smithay. It publishes only compositor-originated provider offers through Smithay's standard data-device state.
 - **Desktop API** defines the shared application-facing contracts. It does not own the active selection.
 - **Applications** are clients. They publish and request data using the same system path; no application may create a second Clipboard provider.
 
 The data path is:
 
-`Application → Wayland wl_data_device → Compositor adapter ↔ ClipboardService → destination application`
+`Application A → Smithay wl_data_device → Application B` (ordinary copy/paste); compositor-originated AureaOS offers use the separate bounded provider read path.
 
 ## Protocol and transfer rules
 
@@ -30,12 +30,11 @@ The data path is:
 
 Smithay owns the Wayland data-device protocol state. AureaOS's `SelectionHandler` adapts that state to the shared provider:
 
-1. A native Wayland selection is validated and registered as a provider-owned source.
-2. Provider selection-change notifications are consumed on the compositor event loop.
-3. Provider-owned offers are published into Smithay with their generation-aware offer ID.
-4. Native application-to-application paste is forwarded directly through Smithay's `SelectionSource::send` to the requesting Wayland client. The compositor does not relay ordinary `wl_data_device` payloads through the provider.
-5. The provider remains responsible for AureaOS-owned offers and their bounded transfer workers. Its client grants do not gate ordinary native Wayland paste.
-6. Client disconnect revokes any provider-side observation/ownership registration.
+1. Native application selections are owned and tracked only by Smithay; `new_selection` does not mirror them into `ClipboardService`.
+2. Native application-to-application paste is forwarded directly through Smithay's `SelectionSource::send` to the requesting Wayland client.
+3. Provider selection-change notifications are consumed on the compositor event loop only for offers created by the trusted in-process AureaOS provider.
+4. Those provider-owned offers are published into Smithay with their generation-aware offer ID and served through the bounded provider read path.
+5. Provider client grants apply only to compositor-originated AureaOS offers. They do not gate or relay ordinary native Wayland paste.
 
 The compositor does not edit application documents or simulate keyboard input. Selection remains owned by the source application; transfer is owned by the Clipboard path.
 
@@ -54,7 +53,7 @@ The Terminal's Wayland host now consumes this shared adapter as an ordinary Wayl
 
 ## Authorization status and remaining work
 
-The current Wayland bridge may lazily register clients so the provider can observe native selections and track offer ownership. That registration maps a Wayland `ClientId` to an opaque provider ID; **it is not, by itself, proof of installed-application identity**. This mapping and its default grants do not authorize or block ordinary native Wayland paste, which is forwarded directly by Smithay. Trusted installed-application attribution and per-application policy remain required only for AureaOS-specific protected Clipboard APIs; they must not be inserted into the standard data-device path.
+Native application selections are not registered in the AureaOS provider. A Wayland client is mapped to a provider-issued ID only when it requests a compositor-originated AureaOS offer. That session-level capability is not proof of installed-application identity and does not authorize or block ordinary native Wayland paste. Trusted installed-application attribution and per-application policy remain prerequisites for any future protected non-Wayland Clipboard API; they must not be inserted into the standard data-device path.
 
 The `ApplicationClipboard` API and authenticated IPC components are present in the source tree, but the IPC listener is not yet started by Shell. They must not be described as production-ready until the session startup, authenticated peer resolution and permission-broker wiring are complete.
 
