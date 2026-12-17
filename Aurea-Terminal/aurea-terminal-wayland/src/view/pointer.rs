@@ -29,9 +29,10 @@ fn mouse_button(code: u32) -> Option<TerminalMouseButton> {
 impl TerminalView {
     fn visible_cell(&self, x: f64, y: f64) -> GridPoint {
         let metrics = self.painter.metrics();
+        let k = f64::from(self.scale);
         cell_at(
-            x - f64::from(CONTENT_PAD_X),
-            y - f64::from(self.painter.strip_height() + CONTENT_PAD_Y),
+            (x - f64::from(CONTENT_PAD_X)) * k,
+            (y - f64::from(self.painter.strip_height() + CONTENT_PAD_Y)) * k,
             metrics.cell_width,
             metrics.cell_height,
             self.columns,
@@ -192,8 +193,10 @@ impl TerminalView {
         let rows = if value120 != 0 {
             self.wheel.push_notches(value120)
         } else {
-            self.wheel
-                .push_pixels(pixels, self.painter.metrics().cell_height)
+            self.wheel.push_pixels(
+                pixels * f64::from(self.scale),
+                self.painter.metrics().cell_height,
+            )
         };
         self.scroll_rows(rows);
     }

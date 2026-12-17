@@ -27,22 +27,30 @@ fn rgb(color: crate::Color) -> (u8, u8, u8) {
     (color.red, color.green, color.blue)
 }
 
-/// Paint the whole chrome into `bytes` (ARGB8888, `width` x `CHROME_HEIGHT`).
+/// Paint the whole chrome into `bytes` (ARGB8888, `(device width, scale)` x `CHROME_HEIGHT * scale`).
+/// Layouts, `font` and all geometry are in logical pixels.
 /// `font` is optional: without a UI font only shapes and icons are drawn.
 pub fn paint_chrome<I>(
     bytes: &mut [u8],
-    width: u32,
+    (width, scale): (u32, u32),
     palette: TerminalPalette,
     menu: &MenuLayout,
     tabs: &TabLayout<I>,
     mut font: Option<&mut UiFont>,
     icons: &mut IconCache,
 ) {
-    let mut canvas = Canvas { bytes, width };
+    let mut canvas = Canvas::new(bytes, width, scale);
     let separator = flatten(palette.control_hover, palette.toolbar);
-    canvas.fill(0, 0, width, CHROME_ROW_PX, palette.toolbar);
-    canvas.fill(0, CHROME_ROW_PX, width, CHROME_ROW_PX, palette.tab_strip);
-    canvas.fill(0, CHROME_ROW_PX - 1, width, 1, separator);
+    let logical_width = width.div_ceil(scale.max(1));
+    canvas.fill(0, 0, logical_width, CHROME_ROW_PX, palette.toolbar);
+    canvas.fill(
+        0,
+        CHROME_ROW_PX,
+        logical_width,
+        CHROME_ROW_PX,
+        palette.tab_strip,
+    );
+    canvas.fill(0, CHROME_ROW_PX - 1, logical_width, 1, separator);
 
     let baseline = |row: u32, font: &UiFont| {
         (row * CHROME_ROW_PX) as i32

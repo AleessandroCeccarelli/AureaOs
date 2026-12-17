@@ -35,7 +35,7 @@ impl TerminalWindow {
     }
 
     fn draw(&mut self) {
-        let (width, height) = (self.width, self.height);
+        let (width, height) = self.view.pixel_size();
         let Some(pixels) = self.view.paint() else {
             return;
         };
@@ -53,6 +53,7 @@ impl TerminalWindow {
         canvas[..length].copy_from_slice(&pixels[..length]);
 
         let surface = self.window.wl_surface();
+        surface.set_buffer_scale(self.view.scale() as i32);
         surface.damage_buffer(0, 0, width as i32, height as i32);
         // SCTK 0.20 uses the surface itself as frame-callback user data.
         surface.frame(&self.qh, surface.clone());
@@ -71,8 +72,11 @@ impl CompositorHandler for TerminalWindow {
         _: &Connection,
         _: &QueueHandle<Self>,
         _: &wl_surface::WlSurface,
-        _: i32,
+        new_factor: i32,
     ) {
+        self.view.set_scale(new_factor.max(1) as u32);
+        self.frame_pending = false;
+        self.redraw_if_needed();
     }
 
     fn transform_changed(

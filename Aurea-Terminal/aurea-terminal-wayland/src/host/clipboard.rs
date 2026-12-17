@@ -9,15 +9,9 @@
 //! forwards the host's SCTK callbacks and legacy view requests to the shared
 //! aurea-wayland-clipboard client.
 
-use std::sync::{
-    Arc,
-    atomic::AtomicBool,
-    mpsc::TryRecvError,
-};
+use std::sync::{Arc, atomic::AtomicBool, mpsc::TryRecvError};
 
-use aurea_desktop_api::clipboard::{
-    TextClipboardBackend, TextPasteReceiver, TextPublishReceiver,
-};
+use aurea_desktop_api::clipboard::{TextClipboardBackend, TextPasteReceiver, TextPublishReceiver};
 use aurea_wayland_clipboard::{WaylandClipboardBackend, WaylandClipboardClient};
 use smithay_client_toolkit::{
     data_device_manager::{
@@ -29,11 +23,7 @@ use smithay_client_toolkit::{
     delegate_data_device,
     reexports::client::{
         Connection, QueueHandle,
-        protocol::{
-            wl_data_device::WlDataDevice,
-            wl_data_source::WlDataSource,
-            wl_seat::WlSeat,
-        },
+        protocol::{wl_data_device::WlDataDevice, wl_data_source::WlDataSource, wl_seat::WlSeat},
     },
 };
 
@@ -65,11 +55,7 @@ impl WaylandClipboard {
         })
     }
 
-    pub fn attach_seat(
-        &mut self,
-        qh: &QueueHandle<TerminalWindow>,
-        seat: &WlSeat,
-    ) {
+    pub fn attach_seat(&mut self, qh: &QueueHandle<TerminalWindow>, seat: &WlSeat) {
         self.client.attach_seat(qh, seat);
     }
 
@@ -104,7 +90,8 @@ impl WaylandClipboard {
         }
         self.pending_publish = None;
         let cancellation = Arc::new(AtomicBool::new(false));
-        let receiver = self.backend
+        let receiver = self
+            .backend
             .request_text_publish(text, Arc::clone(&cancellation))
             .map_err(|error| format!("{error:?}"))?;
         self.pending_publish = Some(receiver);
@@ -118,7 +105,8 @@ impl WaylandClipboard {
             return Err("a clipboard paste is already in progress".into());
         }
         let cancellation = Arc::new(AtomicBool::new(false));
-        let receiver = self.backend
+        let receiver = self
+            .backend
             .request_text_paste(Arc::clone(&cancellation))
             .map_err(|error| format!("{error:?}"))?;
         self.pending_paste = Some(receiver);
@@ -136,12 +124,15 @@ impl WaylandClipboard {
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
-        let publish_result = self.pending_publish.as_ref().map(|receiver| receiver.try_recv());
+        let publish_result = self
+            .pending_publish
+            .as_ref()
+            .map(|receiver| receiver.try_recv());
         match publish_result {
             Some(Ok(Ok(()))) => {
                 self.pending_publish = None;
                 self.pending_publish_cancel = None;
-            },
+            }
             Some(Ok(Err(error))) => {
                 self.pending_publish = None;
                 self.pending_publish_cancel = None;
@@ -157,7 +148,10 @@ impl WaylandClipboard {
             Some(Err(TryRecvError::Empty)) | None => {}
         }
 
-        let paste_result = self.pending_paste.as_ref().map(|receiver| receiver.try_recv());
+        let paste_result = self
+            .pending_paste
+            .as_ref()
+            .map(|receiver| receiver.try_recv());
         match paste_result {
             Some(Ok(Ok(text))) => {
                 self.pending_paste = None;
@@ -192,7 +186,8 @@ impl DataDeviceHandler for TerminalWindow {
         _: f64,
         _: f64,
         _: &smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface,
-    ) {}
+    ) {
+    }
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice) {}
     fn motion(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &WlDataDevice, _: f64, _: f64) {}
     fn selection(&mut self, _: &Connection, _: &QueueHandle<Self>, device: &WlDataDevice) {
@@ -210,14 +205,16 @@ impl DataOfferHandler for TerminalWindow {
         _: &QueueHandle<Self>,
         _: &mut DragOffer,
         _: smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::DndAction,
-    ) {}
+    ) {
+    }
     fn selected_action(
         &mut self,
         _: &Connection,
         _: &QueueHandle<Self>,
         _: &mut DragOffer,
         _: smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::DndAction,
-    ) {}
+    ) {
+    }
 }
 
 impl DataSourceHandler for TerminalWindow {
@@ -227,7 +224,8 @@ impl DataSourceHandler for TerminalWindow {
         _: &QueueHandle<Self>,
         _: &WlDataSource,
         _: Option<String>,
-    ) {}
+    ) {
+    }
     fn send_request(
         &mut self,
         _: &Connection,
@@ -253,7 +251,8 @@ impl DataSourceHandler for TerminalWindow {
         _: &QueueHandle<Self>,
         _: &WlDataSource,
         _: smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::DndAction,
-    ) {}
+    ) {
+    }
 }
 
 delegate_data_device!(TerminalWindow);

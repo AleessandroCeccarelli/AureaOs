@@ -21,7 +21,7 @@ fn rows_use_theme_colors_and_active_tab_has_accent_underline() {
     let mut bytes = vec![0u8; (width * CHROME_HEIGHT * 4) as usize];
     paint_chrome(
         &mut bytes,
-        width,
+        (width, 1),
         palette,
         &menu,
         &layout,
@@ -45,5 +45,30 @@ fn rows_use_theme_colors_and_active_tab_has_accent_underline() {
     assert_eq!(
         pixel(&bytes, width, x, CHROME_ROW_PX + 8),
         rgb(palette.tab_active)
+    );
+}
+
+#[test]
+fn chrome_at_scale_two_fills_double_height() {
+    let palette = TerminalPalette::light();
+    let width = 600u32;
+    let menu = MenuLayout::compute(|label| label.len() as f32 * 8.0);
+    let tabs: [TabSpec<u64>; 0] = [];
+    let layout = TabLayout::compute(&tabs, (width / 2) as f32);
+    let mut bytes = vec![0u8; (width * CHROME_HEIGHT * 2 * 4) as usize];
+    paint_chrome(
+        &mut bytes,
+        (width, 2),
+        palette,
+        &menu,
+        &layout,
+        None,
+        &mut IconCache::default(),
+    );
+    let rgb = |c: crate::Color| [c.red, c.green, c.blue];
+    assert_eq!(pixel(&bytes, width, width - 5, 5), rgb(palette.toolbar));
+    assert_eq!(
+        pixel(&bytes, width, width - 5, CHROME_ROW_PX * 2 + 10),
+        rgb(palette.tab_strip)
     );
 }

@@ -29,6 +29,9 @@ pub struct Painter {
     metrics: CellMetrics,
     icons: IconCache,
     ui_font: Option<UiFont>,
+    /// Integer output scale; logical pixels times `scale` are device pixels.
+    scale: u32,
+    font_points: f32,
 }
 
 impl Painter {
@@ -47,7 +50,17 @@ impl Painter {
             metrics,
             icons: IconCache::default(),
             ui_font: UiFont::new(CHROME_FONT_PX).ok(),
+            scale: 1,
+            font_points,
         })
+    }
+
+    /// Switch to a new integer output scale; returns the new cell metrics.
+    pub fn set_scale(&mut self, scale: u32) -> Result<CellMetrics, FontBackendError> {
+        self.scale = scale.max(1);
+        self.icons = IconCache::default();
+        self.ui_font = UiFont::with_scale(CHROME_FONT_PX, self.scale).ok();
+        self.set_font_points(self.font_points)
     }
 
     pub fn metrics(&self) -> CellMetrics {
@@ -56,10 +69,11 @@ impl Painter {
 
     /// Apply a new font size; returns the new cell metrics.
     pub fn set_font_points(&mut self, points: f32) -> Result<CellMetrics, FontBackendError> {
+        self.font_points = points;
         self.metrics = self
             .pipeline
             .shaper_mut()
-            .set_size_px(points_to_pixels(points))?;
+            .set_size_px(points_to_pixels(points) * self.scale as f32)?;
         Ok(self.metrics)
     }
 
@@ -83,7 +97,7 @@ impl Painter {
         if let Some(font) = self.ui_font.as_mut() {
             paint_dropdown(
                 bytes,
-                width,
+                (width, self.scale),
                 self.pipeline.palette(),
                 layout,
                 entries,
@@ -100,6 +114,7 @@ impl Painter {
     }
 
     /// Whether the dark palette is active.
+    #[cfg(test)]
     pub fn is_dark(&self) -> bool {
         self.pipeline.is_system_dark()
     }
@@ -120,6 +135,7 @@ impl Painter {
             paint_overlay(
                 bytes,
                 size,
+                self.scale,
                 self.pipeline.palette(),
                 overlay,
                 font,
@@ -128,12 +144,17 @@ impl Painter {
         }
     }
 
-    /// Height in pixels of the menu and tab rows above the terminal grid.
+    /// Height in logical pixels of the menu and tab rows above the grid.
     pub fn strip_height(&self) -> u32 {
         CHROME_HEIGHT
     }
 
-    /// Placement of the tabs for a surface of `width` pixels.
+    /// The same height in device pixels.
+    pub fn strip_height_px(&self) -> u32 {
+        CHROME_HEIGHT * self.scale
+    }
+
+    /// Placement of the tabs for a surface of `width` logical pixels.
     pub fn tab_layout(
         &self,
         tabs: &[TabSpec<TerminalSessionId>],
@@ -150,7 +171,7 @@ impl Painter {
         }
     }
 
-    /// Render one frame as little-endian ARGB8888 bytes of `width` x `height`.
+    /// Render one frame as little-endian ARGB8888 bytes of device `width` x `height`.
     pub fn paint(
         &mut self,
         snapshot: &TerminalRenderSnapshot,
@@ -161,8 +182,10 @@ impl Painter {
         height: u32,
     ) -> Result<Vec<u8>, FramePipelineError> {
         self.pipeline.set_selection(selection);
-        let strip_height = self.strip_height().min(height.saturating_sub(1));
-        let (grid_width, grid_height) = content_area(width, height, strip_height);
+        let k = self.scale;
+        let strip_height = self.strip_height_px().min(height.saturating_sub(1));
+        let (grid_width, grid_height) = content_area(width, height, strip_height, k);
+        let (pad_x, pad_y) = (CONTENT_PAD_X * k, CONTENT_PAD_Y * k);
         let metrics = RenderMetrics {
             width: grid_width.max(1),
             height: grid_height.max(1),
@@ -178,12 +201,12 @@ impl Painter {
             TextDirection::LeftToRight,
         )?;
         let palette = self.pipeline.palette();
-        let layout = self.tab_layout(tabs, width);
+        let layout = self.tab_layout(tabs, width / k);
         let menu = self.menu_layout();
         let mut frame = vec![0u8; (width * strip_height * 4) as usize];
         paint_chrome(
             &mut frame,
-            width,
+            (width, k),
             palette,
             &menu,
             &layout,
@@ -192,10 +215,9 @@ impl Painter {
         );
         let background = palette.terminal_background;
         let pixel = [background.blue, background.green, background.red, 255];
-        let pad_x = (CONTENT_PAD_X * 4) as usize;
         let row_bytes = (metrics.width * 4) as usize;
         let side = |frame: &mut Vec<u8>| {
-            for _ in 0..CONTENT_PAD_X {
+            for _ in 0..pad_x {
                 frame.extend_from_slice(&pixel);
             }
         };
@@ -204,7 +226,7 @@ impl Painter {
                 frame.extend_from_slice(&pixel);
             }
         };
-        blank_rows(&mut frame, CONTENT_PAD_Y);
+        blank_rows(&mut frame, pad_y);
         for row in grid.chunks(row_bytes) {
             side(&mut frame);
             frame.extend_from_slice(row);
@@ -217,14 +239,11 @@ impl Painter {
             frame.extend_from_slice(&pixel);
         }
         frame.truncate(expected);
-        let _ = pad_x;
         paint_scrollbar(
             &mut frame,
             width,
-            (
-                strip_height + CONTENT_PAD_Y,
-                height.saturating_sub(CONTENT_PAD_Y),
-            ),
+            k,
+            ((strip_height + pad_y) / k, height.saturating_sub(pad_y) / k),
             (
                 viewport.first_row,
                 viewport.visible_rows,

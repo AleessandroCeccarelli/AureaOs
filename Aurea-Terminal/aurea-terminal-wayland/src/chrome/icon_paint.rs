@@ -10,7 +10,8 @@ use super::icon_raster::IconCache;
 use super::icon_source::ChromeIcon;
 use crate::Color;
 
-/// Draw `icon` with its top-left corner at (`x`, `y`).
+/// Draw `icon` of `size` logical pixels with its top-left corner at (`x`, `y`)
+/// (logical), rasterized at the canvas scale.
 pub fn draw_icon(
     canvas: &mut Canvas<'_>,
     cache: &mut IconCache,
@@ -19,6 +20,8 @@ pub fn draw_icon(
     (x, y): (u32, u32),
     tint: Color,
 ) {
+    let k = canvas.scale;
+    let (x, y, size) = (x * k, y * k, size * k);
     let Some(raster) = cache.get(icon, size) else {
         return;
     };

@@ -31,10 +31,11 @@ pub fn thumb_rect(
     Some((top + offset as u32, thumb as u32))
 }
 
-/// Draw the thumb over a finished frame.
+/// Draw the thumb over a finished frame (`track` in logical pixels).
 pub fn paint_scrollbar(
     bytes: &mut [u8],
     width: u32,
+    scale: u32,
     track: (u32, u32),
     rows: (usize, usize, usize),
     color: Color,
@@ -42,8 +43,8 @@ pub fn paint_scrollbar(
     let Some((y, height)) = thumb_rect(track, rows) else {
         return;
     };
-    let mut canvas = Canvas { bytes, width };
-    let x = width.saturating_sub(THUMB_WIDTH + EDGE_GAP);
+    let mut canvas = Canvas::new(bytes, width, scale);
+    let x = (width / scale.max(1)).saturating_sub(THUMB_WIDTH + EDGE_GAP);
     canvas.fill_rounded((x, y, THUMB_WIDTH, height), THUMB_WIDTH / 2, color, 110);
 }
 

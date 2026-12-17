@@ -63,13 +63,10 @@ impl TerminalView {
         }
         let metrics = self.painter.metrics();
         let (cell_w, cell_h) = (
-            f32::from(metrics.cell_width),
-            f32::from(metrics.cell_height),
+            f32::from(metrics.cell_width) / self.scale as f32,
+            f32::from(metrics.cell_height) / self.scale as f32,
         );
-        let mut canvas = Canvas {
-            bytes,
-            width: self.width,
-        };
+        let mut canvas = Canvas::new(bytes, self.width * self.scale, self.scale);
         let top = (self.painter.strip_height() + CONTENT_PAD_Y) as f32;
         let y = top + (cursor.1 as f32 + 0.5) * cell_h;
         let columns = usize::from(self.columns);

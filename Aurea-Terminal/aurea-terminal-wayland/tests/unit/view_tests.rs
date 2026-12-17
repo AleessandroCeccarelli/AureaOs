@@ -209,3 +209,17 @@ fn password_prompt_draws_one_dot_per_typed_character() {
     view.key_pressed(Keysym::Return, None);
     assert_eq!(view.password_dots, 0);
 }
+
+#[test]
+fn scale_two_paints_a_double_size_frame_with_a_comparable_grid() {
+    let Some(mut view) = view() else { return };
+    let before = (view.columns, view.rows);
+    view.set_scale(2);
+    assert_eq!(view.size(), (900, 540));
+    assert_eq!(view.pixel_size(), (1800, 1080));
+    let (columns, rows) = (i32::from(view.columns), i32::from(view.rows));
+    assert!((columns - i32::from(before.0)).abs() <= 8);
+    assert!((rows - i32::from(before.1)).abs() <= 4);
+    let frame = view.paint().expect("frame");
+    assert_eq!(frame.len(), 1800 * 1080 * 4);
+}

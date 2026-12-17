@@ -20,14 +20,14 @@ fn rgb(color: crate::Color) -> (u8, u8, u8) {
 
 pub fn paint_dropdown(
     bytes: &mut [u8],
-    width: u32,
+    (width, scale): (u32, u32),
     palette: TerminalPalette,
     layout: &DropdownLayout,
     entries: &[DropdownEntry],
     hovered: Option<usize>,
     font: &mut UiFont,
 ) {
-    let mut canvas = Canvas { bytes, width };
+    let mut canvas = Canvas::new(bytes, width, scale);
     paint_card(
         &mut canvas,
         (layout.x, layout.y, layout.width, layout.height),

@@ -69,8 +69,10 @@ impl std::error::Error for ViewError {}
 pub struct TerminalView {
     app: AureaTerminalApplication,
     painter: Painter,
+    /// Surface size in logical pixels; frames are `scale` times larger.
     width: u32,
     height: u32,
+    scale: u32,
     columns: u16,
     rows: u16,
     drag: SelectionDrag,
@@ -95,7 +97,7 @@ impl TerminalView {
     pub fn new(width: u32, height: u32) -> Result<Self, ViewError> {
         let initial = aurea_terminal_runtime::TerminalPreferences::default();
         let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
-        let (grid_width, grid_height) = content_area(width, height, painter.strip_height());
+        let (grid_width, grid_height) = content_area(width, height, painter.strip_height_px(), 1);
         let geometry = geometry_for(grid_width, grid_height, painter.metrics())
             .map_err(ViewError::Geometry)?;
         let size: TerminalSize = geometry.terminal_size();
@@ -106,6 +108,7 @@ impl TerminalView {
             painter,
             width,
             height,
+            scale: 1,
             columns: size.columns(),
             rows: size.rows(),
             drag: SelectionDrag::default(),
@@ -140,6 +143,28 @@ impl TerminalView {
         (self.width, self.height)
     }
 
+    /// Integer output scale of the surface (HiDPI); re-measures fonts and the grid.
+    pub fn set_scale(&mut self, scale: u32) {
+        let scale = scale.max(1);
+        if scale == self.scale {
+            return;
+        }
+        self.scale = scale;
+        if let Err(error) = self.painter.set_scale(scale) {
+            self.status = Some(format!("font: {error}"));
+        }
+        self.apply_geometry();
+    }
+
+    pub fn scale(&self) -> u32 {
+        self.scale
+    }
+
+    /// Frame size in device pixels.
+    pub fn pixel_size(&self) -> (u32, u32) {
+        (self.width * self.scale, self.height * self.scale)
+    }
+
     /// Track a new surface size and resize the PTY to the matching grid.
     pub fn resize(&mut self, width: u32, height: u32) {
         if (width, height) == (self.width, self.height) {
@@ -151,8 +176,12 @@ impl TerminalView {
     }
 
     fn apply_geometry(&mut self) {
-        let (grid_width, grid_height) =
-            content_area(self.width, self.height, self.painter.strip_height());
+        let (grid_width, grid_height) = content_area(
+            self.width * self.scale,
+            self.height * self.scale,
+            self.painter.strip_height_px(),
+            self.scale,
+        );
         match geometry_for(grid_width, grid_height, self.painter.metrics()) {
             Ok(geometry) => {
                 let size = geometry.terminal_size();
@@ -216,13 +245,13 @@ impl TerminalView {
             viewport,
             selection,
             &self.tab_specs(),
-            self.width,
-            self.height,
+            self.width * self.scale,
+            self.height * self.scale,
         );
         match result {
             Ok(mut bytes) => {
                 self.painter
-                    .paint_overlay(&mut bytes, (self.width, self.height), &self.overlay);
+                    .paint_overlay(&mut bytes, self.pixel_size(), &self.overlay);
                 let cursor = snapshot.cursor();
                 if let Some(row) = snapshot
                     .cursor_history_row()
@@ -236,7 +265,7 @@ impl TerminalView {
                 {
                     self.painter.paint_dropdown(
                         &mut bytes,
-                        self.width,
+                        self.width * self.scale,
                         &layout,
                         &entries,
                         state.hovered,

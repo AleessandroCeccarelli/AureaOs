@@ -55,24 +55,38 @@ pub struct UiFont {
     rasterizer: Rasterizer,
     cache: GlyphCache,
     size_px: f32,
+    /// Integer output scale: public metrics stay logical, glyphs are device size.
+    output_scale: f32,
     ascent: f32,
     line_height: f32,
 }
 
 impl UiFont {
     pub fn new(size_px: f32) -> Result<Self, FontBackendError> {
-        let candidates = discovery::discover(&discovery::default_font_directories());
-        let candidate = choose_ui_candidate(&candidates).ok_or(FontBackendError::NoUiFont)?;
-        Self::from_face(Face::load(&candidate.path, candidate.index)?, size_px)
+        Self::with_scale(size_px, 1)
     }
 
-    fn from_face(face: Face, size_px: f32) -> Result<Self, FontBackendError> {
-        let size_px = validate_size(size_px)?;
+    /// `size_px` is logical; glyphs are rasterized at `size_px * scale`.
+    pub fn with_scale(size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
+        let candidates = discovery::discover(&discovery::default_font_directories());
+        let candidate = choose_ui_candidate(&candidates).ok_or(FontBackendError::NoUiFont)?;
+        Self::from_face(
+            Face::load(&candidate.path, candidate.index)?,
+            size_px,
+            scale,
+        )
+    }
+
+    fn from_face(face: Face, size_px: f32, scale: u32) -> Result<Self, FontBackendError> {
+        let output_scale = scale.max(1) as f32;
+        let size_px = validate_size(size_px * output_scale)?;
         let font = face.skrifa().ok_or(FontBackendError::InvalidFont)?;
         let metrics = font.metrics(Size::new(size_px), LocationRef::default());
         Ok(Self {
-            ascent: metrics.ascent.max(0.0),
-            line_height: metrics.ascent - metrics.descent + metrics.leading.max(0.0),
+            ascent: metrics.ascent.max(0.0) / output_scale,
+            line_height: (metrics.ascent - metrics.descent + metrics.leading.max(0.0))
+                / output_scale,
+            output_scale,
             face,
             rasterizer: Rasterizer::default(),
             cache: GlyphCache::default(),
@@ -93,7 +107,7 @@ impl UiFont {
         self.size_px / f32::from(shaping::units_per_em(&self.face)).max(1.0)
     }
 
-    /// Width in pixels of `text` on one line.
+    /// Width in logical pixels of `text` on one line.
     pub fn measure(&self, text: &str) -> f32 {
         shaping::shape(&self.face, text, TextDirection::LeftToRight).map_or(0.0, |glyphs| {
             glyphs
@@ -101,6 +115,7 @@ impl UiFont {
                 .map(|glyph| glyph.x_advance as f32)
                 .sum::<f32>()
                 * self.scale()
+                / self.output_scale
         })
     }
 
@@ -133,7 +148,9 @@ impl UiFont {
             return;
         };
         let scale = self.scale();
-        let mut pen = x;
+        let k = self.output_scale;
+        let baseline_y = (baseline_y as f32 * k).round() as i32;
+        let mut pen = x * k;
         for glyph in glyphs {
             let key = GlyphKey {
                 face: 0,

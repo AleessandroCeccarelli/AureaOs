@@ -25,11 +25,12 @@ pub fn geometry_for(
 pub const CONTENT_PAD_X: u32 = 14;
 pub const CONTENT_PAD_Y: u32 = 8;
 
-/// Pixels left for the terminal grid below `strip` pixels of chrome.
-pub fn content_area(width: u32, height: u32, strip: u32) -> (u32, u32) {
+/// Device pixels left for the terminal grid below `strip` device pixels of
+/// chrome; the padding constants are logical and multiplied by `scale`.
+pub fn content_area(width: u32, height: u32, strip: u32, scale: u32) -> (u32, u32) {
     (
-        width.saturating_sub(2 * CONTENT_PAD_X),
-        height.saturating_sub(strip + 2 * CONTENT_PAD_Y),
+        width.saturating_sub(2 * CONTENT_PAD_X * scale),
+        height.saturating_sub(strip + 2 * CONTENT_PAD_Y * scale),
     )
 }
 

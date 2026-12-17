@@ -7,9 +7,23 @@
 
 use crate::Color;
 
+/// Drawing surface. Shapes are positioned in logical pixels; the canvas
+/// multiplies by the integer output `scale`, so callers never see device pixels.
 pub struct Canvas<'a> {
     pub bytes: &'a mut [u8],
+    /// Surface width in device pixels.
     pub width: u32,
+    pub scale: u32,
+}
+
+impl<'a> Canvas<'a> {
+    pub fn new(bytes: &'a mut [u8], width: u32, scale: u32) -> Self {
+        Self {
+            bytes,
+            width,
+            scale: scale.max(1),
+        }
+    }
 }
 
 impl Canvas<'_> {
@@ -29,7 +43,14 @@ impl Canvas<'_> {
         }
     }
 
+    /// Fill a rectangle given in logical pixels.
     pub fn fill(&mut self, x: u32, y: u32, w: u32, h: u32, color: Color) {
+        let k = self.scale;
+        self.fill_px(x * k, y * k, w * k, h * k, color);
+    }
+
+    /// Fill a rectangle given in device pixels.
+    pub fn fill_px(&mut self, x: u32, y: u32, w: u32, h: u32, color: Color) {
         for row in y..y + h {
             for column in x..(x + w).min(self.width) {
                 self.blend(column, row, color, 255);
@@ -37,13 +58,14 @@ impl Canvas<'_> {
         }
     }
 
-    /// Rectangle whose top corners are rounded with `radius`.
-    pub fn fill_top_rounded(
-        &mut self,
-        (x, y, w, h): (u32, u32, u32, u32),
-        radius: u32,
-        color: Color,
-    ) {
+    /// Rectangle whose top corners are rounded with `radius` (logical pixels).
+    pub fn fill_top_rounded(&mut self, rect: (u32, u32, u32, u32), radius: u32, color: Color) {
+        let k = self.scale;
+        let (x, y, w, h) = rect;
+        self.top_rounded_px((x * k, y * k, w * k, h * k), radius * k, color);
+    }
+
+    fn top_rounded_px(&mut self, (x, y, w, h): (u32, u32, u32, u32), radius: u32, color: Color) {
         for row in 0..h {
             let mut inset = 0.0f32;
             if row < radius {
@@ -66,8 +88,20 @@ impl Canvas<'_> {
         }
     }
 
-    /// Rectangle with all corners rounded, blended with `alpha` 0..=255.
+    /// Rectangle with all corners rounded, blended with `alpha` 0..=255 (logical pixels).
     pub fn fill_rounded(
+        &mut self,
+        rect: (u32, u32, u32, u32),
+        radius: u32,
+        color: Color,
+        alpha: u32,
+    ) {
+        let k = self.scale;
+        let (x, y, w, h) = rect;
+        self.rounded_px((x * k, y * k, w * k, h * k), radius * k, color, alpha);
+    }
+
+    fn rounded_px(
         &mut self,
         (x, y, w, h): (u32, u32, u32, u32),
         radius: u32,
@@ -87,8 +121,18 @@ impl Canvas<'_> {
         }
     }
 
-    /// Anti-aliased disc (`thickness` 0.0) or ring.
-    pub fn circle(&mut self, (cx, cy): (f32, f32), radius: f32, thickness: f32, color: Color) {
+    /// Anti-aliased disc (`thickness` 0.0) or ring (logical pixels).
+    pub fn circle(&mut self, center: (f32, f32), radius: f32, thickness: f32, color: Color) {
+        let k = self.scale as f32;
+        self.circle_px(
+            (center.0 * k, center.1 * k),
+            radius * k,
+            thickness * k,
+            color,
+        );
+    }
+
+    fn circle_px(&mut self, (cx, cy): (f32, f32), radius: f32, thickness: f32, color: Color) {
         let (x0, y0) = (
             (cx - radius - 1.0).max(0.0) as u32,
             (cy - radius - 1.0).max(0.0) as u32,

@@ -28,21 +28,25 @@ fn rgb(color: crate::Color) -> (u8, u8, u8) {
     (color.red, color.green, color.blue)
 }
 
-/// Draw `overlay` over a finished frame of `width` x `height` pixels.
+/// Draw `overlay` over a finished frame of device `width` x `height` pixels;
+/// the card geometry is in logical pixels (`scale` device pixels each).
 pub fn paint_overlay(
     bytes: &mut [u8],
     (width, height): (u32, u32),
+    scale: u32,
     palette: TerminalPalette,
     overlay: &Overlay,
     font: &mut UiFont,
     icons: &mut IconCache,
 ) {
     let mut ctx = Ctx {
-        canvas: Canvas { bytes, width },
+        canvas: Canvas::new(bytes, width, scale),
         font,
         icons,
         palette,
     };
+    let k = scale.max(1);
+    let (width, height) = (width / k, height / k);
     match overlay {
         Overlay::None => {}
         Overlay::Palette(state) => palette_card(&mut ctx, state, (width, height)),
