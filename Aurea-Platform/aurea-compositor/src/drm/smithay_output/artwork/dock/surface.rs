@@ -202,6 +202,37 @@ impl SmithayDrmOutput {
                     pixels[offset + 3] = if edge { 170 } else { 205 };
                 }
             }
+            // Five shallow circular sockets make the available positions
+            // immediately legible without drawing fake application icons.
+            for center_x in [29.0_f32, 75.0, 121.0, 167.0, 213.0] {
+                let center_y = well_height as f32 / 2.0;
+                for y in 0..well_height {
+                    for x in 0..well_width {
+                        let distance = ((x as f32 - center_x).powi(2)
+                            + (y as f32 - center_y).powi(2)).sqrt();
+                        if distance > 15.0 {
+                            continue;
+                        }
+                        let offset = ((y * well_width + x) * 4) as usize;
+                        let rim = distance >= 12.8;
+                        let lift = if rim {
+                            if scheme == ColorScheme::Light { 12_u8 } else { 18_u8 }
+                        } else if scheme == ColorScheme::Light {
+                            34_u8
+                        } else {
+                            10_u8
+                        };
+                        for channel in 0..3 {
+                            pixels[offset + channel] = if rim {
+                                surface_rgb[channel].saturating_sub(lift)
+                            } else {
+                                surface_rgb[channel].saturating_sub(lift)
+                            };
+                        }
+                        pixels[offset + 3] = if rim { 220 } else { 170 };
+                    }
+                }
+            }
             entry.insert(Some(
                 crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
                     well_width, well_height, pixels,
