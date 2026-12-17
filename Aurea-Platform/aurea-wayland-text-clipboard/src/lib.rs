@@ -66,6 +66,7 @@ pub struct WaylandTextClipboard<State: 'static> {
     source: Mutex<Option<CopyPasteSource>>,
     payloads: Mutex<HashMap<WlDataSource, Arc<Vec<u8>>>>,
     serial: AtomicU32,
+    has_serial: AtomicBool,
     active_writes: Arc<AtomicUsize>,
 }
 
@@ -86,6 +87,7 @@ impl<State: 'static> WaylandTextClipboard<State> {
             source: Mutex::new(None),
             payloads: Mutex::new(HashMap::new()),
             serial: AtomicU32::new(0),
+            has_serial: AtomicBool::new(false),
             active_writes: Arc::new(AtomicUsize::new(0)),
         })
     }
@@ -104,6 +106,7 @@ impl<State: 'static> WaylandTextClipboard<State> {
     /// Clear seat-bound state when the seat disappears.
     pub fn detach_seat(&self) {
         self.serial.store(0, Ordering::Release);
+        self.has_serial.store(false, Ordering::Release);
         *self.device.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         *self.selection.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         *self.source.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
@@ -113,6 +116,12 @@ impl<State: 'static> WaylandTextClipboard<State> {
     /// Record a serial received from a genuine keyboard or pointer press.
     pub fn set_input_serial(&self, serial: u32) {
         self.serial.store(serial, Ordering::Release);
+        self.has_serial.store(true, Ordering::Release);
+    }
+
+    /// Invalidate the cached serial when the client loses keyboard focus.
+    pub fn clear_input_serial(&self) {
+        self.has_serial.store(false, Ordering::Release);
     }
 
     /// Forward the current offer from the host DataDeviceHandler selection callback.
@@ -183,8 +192,8 @@ where
 
     fn write_text(&self, text: &str) -> Result<(), TextClipboardError> {
         let serial = self.serial.load(Ordering::Acquire);
-        if serial == 0 || text.len() > MAX_TEXT_BYTES {
-            return Err(if serial == 0 {
+        if !self.has_serial.load(Ordering::Acquire) || text.len() > MAX_TEXT_BYTES {
+            return Err(if !self.has_serial.load(Ordering::Acquire) {
                 TextClipboardError::Unavailable
             } else {
                 TextClipboardError::TransferFailed
