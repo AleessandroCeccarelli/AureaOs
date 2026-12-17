@@ -404,83 +404,22 @@ impl SelectionHandler for AureaCompositor {
             source.send(mime_type, fd);
             return;
         }
-        if !source.is_alive() {
-            return;
+        // Ordinary application-to-application paste is the standard
+        // Wayland data-device operation. Keep it on Smithay's native source:
+        // no provider relay, per-app AureaOS grant, focus lookup or second
+        // transfer worker may sit between the requesting client and owner.
+        // AureaOS observes selections separately in new_selection; it does
+        // not become the transport for native wl_data_device reads.
+        if source.is_alive() {
+            source.send(mime_type, fd);
         }
-
-        let Some(owner_wayland_id) = source.client_id() else {
-            return;
-        };
-        let Some(owner) = self.clipboard_client_id(owner_wayland_id) else {
-            return;
-        };
-        let Some(reader) = self.clipboard_client_id(client_id) else {
-            return;
-        };
-        let Some(provider) = self.clipboard_provider() else {
-            return;
-        };
-
-        // Resolve ownership and metadata atomically: a stale Wayland source
-        // must never be paired with a newer application's clipboard offer.
-        let Ok(Some(offer)) = provider.owned_offer(owner) else {
-            return;
-        };
-        let Ok(mime_type) = ClipboardMimeType::new(mime_type) else {
-            return;
-        };
-        let Ok(stream) = provider.read_for(reader, offer.id(), &mime_type) else {
-            return;
-        };
-
-        // The target's fd is never written on the Wayland event loop. Use
-        // nonblocking writes so revocation remains responsive when the client
-        // stops reading from its pipe or socket.
-        let mut writer = File::from(fd);
-        let raw_fd = writer.as_raw_fd();
-        let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
-        {
-            return;
-        }
-
-        let _ = thread::Builder::new()
-            .name("aurea-clipboard-relay".to_owned())
-            .spawn(move || {
-                let mut transferred = 0_u64;
-                loop {
-                    match stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
-                        Ok(ClipboardTransferEvent::Chunk(bytes)) => {
-                            transferred = transferred.saturating_add(bytes.len() as u64);
-                            if transferred > MAX_CLIPBOARD_TRANSFER_BYTES {
-                                return;
-                            }
-
-                            if write_clipboard_chunk(&mut writer, &stream, &bytes).is_err() {
-                                return;
-                            }
-                        }
-                        Ok(ClipboardTransferEvent::Finished) => return,
-                        Ok(ClipboardTransferEvent::Failed(_)) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => return,
-                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
-                    }
-                }
-            });
     }
 
-    fn allow_selection_receive(&mut self, client_id: ClientId, ty: SelectionTarget) -> bool {
-        if ty != SelectionTarget::Clipboard {
-            return true;
-        }
-
-        let Some(provider) = self.clipboard_provider() else {
-            return false;
-        };
-        let Some(clipboard_client) = self.clipboard_client_id(client_id) else {
-            return false;
-        };
-        provider.client_can_read(clipboard_client)
+    fn allow_selection_receive(&mut self, _client_id: ClientId, _ty: SelectionTarget) -> bool {
+        // Wayland itself mediates the source/recipient transfer. AureaOS
+        // Clipboard permissions apply only to AureaOS-specific service APIs,
+        // never to ordinary wl_data_device interoperability.
+        true
     }
 }
 
