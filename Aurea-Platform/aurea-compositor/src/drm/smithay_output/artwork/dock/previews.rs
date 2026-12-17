@@ -96,7 +96,11 @@ impl SmithayDrmOutput {
         let anchor_x = running_app_ids
             .iter()
             .position(|app_id| app_id == &preview.app_id)
-            .and_then(|index| dock.running_application_icon_rect(index, running_app_ids.len(), 0.0))
+            .and_then(|index| dock.running_application_icon_rect(
+                index,
+                running_app_ids.len(),
+                self.dock_presentation.running_apps_scroll_offset(),
+            ))
             .map(|rect| rect.x + rect.width / 2.0)
             .unwrap_or(output_width / 2.0);
         let panel_x = (anchor_x - panel_width / 2.0)
