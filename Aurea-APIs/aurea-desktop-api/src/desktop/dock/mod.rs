@@ -14,7 +14,9 @@ mod system_status;
 mod windows;
 
 pub use applications::{DesktopApplication, DesktopApplicationsController, DesktopApplicationsSnapshot};
-pub use favorites::{DOCK_FAVORITE_SLOT_COUNT, DockFavoritesController, DockFavoritesSnapshot};
+pub use favorites::{
+    DOCK_FAVORITE_SLOT_COUNT, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
+};
 pub use previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
 pub use system_status::{
     DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
