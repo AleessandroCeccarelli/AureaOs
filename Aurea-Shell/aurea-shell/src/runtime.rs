@@ -370,6 +370,10 @@ impl ShellRuntime {
             desktop.dock.set_mode(preferences.mode);
             desktop.dock.set_display_scope(preferences.display_scope);
             desktop.dock.set_window_previews_enabled(preferences.window_previews_enabled);
+            desktop
+                .dock
+                .quick_launch_mut()
+                .replace_from_desktop_entry_ids(preferences.favorite_desktop_entry_ids);
         }
         let _ = dock_presentation.set_style(DockPresentationStyle {
             quick_launch_count: desktop.dock.quick_launch().entries().len(),
