@@ -13,8 +13,8 @@ pub struct QuickLaunch {
     entries: Vec<QuickLaunchApp>,
 }
 
-/// The favorite container has four slots; only installed, launchable apps may be pinned.
-pub const MAX_QUICK_LAUNCH_ENTRIES: usize = 4;
+/// The recessed Dock favorite well has five user-configurable slots.
+pub const MAX_QUICK_LAUNCH_ENTRIES: usize = 5;
 
 impl QuickLaunch {
     pub fn entries(&self) -> &[QuickLaunchApp] {
