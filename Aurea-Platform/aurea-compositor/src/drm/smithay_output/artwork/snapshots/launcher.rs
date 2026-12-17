@@ -58,24 +58,51 @@ pub(crate) fn launcher_content_snapshot(
     )?;
     fill_panel_rect(&mut pixels, 20, 116, 236, 117, border);
 
-    // Show a compact, alphabetically ordered slice of the real XDG catalog.
-    // The full inventory remains available to the interactive Launcher layer.
+    // Present real installed applications as a restrained two-column grid.
+    // This raster is presentation only: pointer selection and drag ownership
+    // remain in the interactive Launcher/compositor input path.
     let tile_width = 106_i32;
-    let tile_gap = 10_i32;
+    let tile_height = 16_i32;
+    let tile_gap_x = 10_i32;
+    let tile_gap_y = 2_i32;
     let first_x = 20_i32;
     let first_y = 132_i32;
     for (index, application) in applications.entries.iter().take(6).enumerate() {
         let column = (index % 2) as i32;
         let row = (index / 2) as i32;
-        let x = first_x + column * (tile_width + tile_gap);
-        let y = first_y + row * 18;
+        let x = first_x + column * (tile_width + tile_gap_x);
+        let y = first_y + row * (tile_height + tile_gap_y);
+
+        // A quiet outline and inset surface make each application read as
+        // an individual destination without adding a logo plate or badge.
+        fill_panel_rect(
+            &mut pixels,
+            x,
+            y,
+            x + tile_width,
+            y + tile_height,
+            border,
+        );
+        fill_panel_rect(
+            &mut pixels,
+            x + 1,
+            y + 1,
+            x + tile_width - 1,
+            y + tile_height - 1,
+            field,
+        );
+
+        let mut label = application.name.chars().take(22).collect::<String>();
+        if application.name.chars().count() > 22 {
+            label.push('…');
+        }
         draw_ui_text(
             &mut pixels,
             WIDTH,
             HEIGHT,
-            &application.name,
-            x,
-            y,
+            &label,
+            x + 5,
+            y + 10,
             7.0,
             foreground,
         )?;
