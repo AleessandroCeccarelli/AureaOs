@@ -44,7 +44,10 @@ use super::{
 };
 
 const MAX_CONNECTIONS: usize = 32;
-const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(10);
+// A staged application source may legitimately wait for the full Clipboard
+// idle window before producing its next chunk. Keep the socket deadline slightly
+// longer so the protocol timeout, rather than a shorter transport timeout, wins.
+const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(35);
 const SOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
