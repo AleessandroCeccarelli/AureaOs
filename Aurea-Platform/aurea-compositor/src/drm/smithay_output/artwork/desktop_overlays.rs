@@ -44,8 +44,8 @@ impl SmithayDrmOutput {
 
         let theme = scene.context_menu_theme();
         let (surface, foreground) = match theme {
-            DesktopTheme::Light => ([248_u8, 248, 248, 250], [32_u8, 32, 32]),
-            DesktopTheme::Dark => ([32_u8, 32, 32, 250], [245_u8, 245, 245]),
+            DesktopTheme::Light => ([243_u8, 243, 243, 250], [32_u8, 32, 32]),
+            DesktopTheme::Dark => ([31_u8, 31, 31, 250], [245_u8, 245, 245]),
         };
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         use std::hash::{Hash, Hasher};
