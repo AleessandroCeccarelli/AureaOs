@@ -69,14 +69,14 @@ impl<'a> RenderScene<'a> {
     /// Attaches the current Shell-owned grouped Dock preview request.
     pub fn with_dock_previews(
         mut self,
-        previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
+        previews: Option<aurea_desktop_api::desktop::DockPreviewPresentation>,
     ) -> Self {
         self.dock_previews = previews;
         self
     }
 
     /// Returns the grouped Dock preview requested by the Shell, if any.
-    pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewSnapshot> {
+    pub fn dock_previews(&self) -> Option<&aurea_desktop_api::desktop::DockPreviewPresentation> {
         self.dock_previews.as_ref()
     }
 
