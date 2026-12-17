@@ -54,7 +54,8 @@ impl SmithayDrmOutput {
         match theme {
             DesktopTheme::Light => 0_u8,
             DesktopTheme::Dark => 1_u8,
-        }\n        .hash(&mut hasher);
+        }
+        .hash(&mut hasher);
         for menu in &menu_bar.menus {
             menu.label.hash(&mut hasher);
         }
