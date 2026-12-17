@@ -282,7 +282,22 @@ impl ClipboardProvider for ClipboardService {
         if history_classification
             == aurea_desktop_api::clipboard::ClipboardContentClassification::General
         {
-            self.enqueue_history_capture(history_source, history_mime_types, history_classification);
+            // History must own an independent immutable lease. The live source
+            // may be cancelled as soon as another selection replaces it.
+            // Snapshot failure is best-effort and must not undo the live write.
+            let history_source = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                history_source.history_snapshot()
+            }))
+            .unwrap_or(None);
+            if let Some(history_source) = history_source {
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    self.enqueue_history_capture(
+                        history_source,
+                        history_mime_types,
+                        history_classification,
+                    );
+                }));
+            }
         }
         Ok(id)
     }
