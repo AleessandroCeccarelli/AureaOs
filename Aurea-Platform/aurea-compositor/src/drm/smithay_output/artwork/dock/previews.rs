@@ -11,6 +11,17 @@ mod cards;
 mod panel;
 
 impl SmithayDrmOutput {
+    fn clear_dock_preview_artwork(&mut self) {
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:dock-preview-window", &[]);
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:dock-preview-panel", &[]);
+        self.desktop_artwork_snapshots.retain(|key, _| {
+            key.asset_id != "system:dock-preview-window"
+                && key.asset_id != "system:dock-preview-panel"
+        });
+    }
+
     pub(super) fn prepare_dock_previews(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -29,14 +40,7 @@ impl SmithayDrmOutput {
         // thumbnails are optional: DMA-BUF-only clients keep their real title
         // card and hit target until a safe thumbnail import path is available.
         let Some(preview) = scene.dock_previews() else {
-            self.desktop_artwork_cache
-                .retain_asset_keys("system:dock-preview-window", &[]);
-            self.desktop_artwork_cache
-                .retain_asset_keys("system:dock-preview-panel", &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| {
-                key.asset_id != "system:dock-preview-window"
-                    && key.asset_id != "system:dock-preview-panel"
-            });
+            self.clear_dock_preview_artwork();
             return Ok(());
         };
         let window_ids = preview
@@ -48,14 +52,7 @@ impl SmithayDrmOutput {
         let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
         let visible_count = visible_ids.len().min(8);
         if visible_count == 0 {
-            self.desktop_artwork_cache
-                .retain_asset_keys("system:dock-preview-window", &[]);
-            self.desktop_artwork_cache
-                .retain_asset_keys("system:dock-preview-panel", &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| {
-                key.asset_id != "system:dock-preview-window"
-                    && key.asset_id != "system:dock-preview-panel"
-            });
+            self.clear_dock_preview_artwork();
             return Ok(());
         }
 
@@ -71,6 +68,7 @@ impl SmithayDrmOutput {
         let available_width = output_width - EDGE * 2.0 - PADDING * 2.0;
         let card_width = CARD_WIDTH.min(available_width);
         if card_width < 120.0 {
+            self.clear_dock_preview_artwork();
             return Ok(());
         }
         let columns = (((available_width + GAP) / (card_width + GAP)).floor() as usize)
@@ -93,6 +91,7 @@ impl SmithayDrmOutput {
             .clamp(EDGE, (output_width - EDGE - panel_width).max(EDGE));
         let panel_y = dock.surface.y - PANEL_GAP - panel_height;
         if panel_y < EDGE || panel_y + panel_height > output_height {
+            self.clear_dock_preview_artwork();
             return Ok(());
         }
 
