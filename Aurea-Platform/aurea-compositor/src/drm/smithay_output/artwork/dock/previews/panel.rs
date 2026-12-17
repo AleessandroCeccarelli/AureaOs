@@ -21,6 +21,7 @@ impl SmithayDrmOutput {
         surface_rgb: [u8; 3],
         border_rgb: [u8; 3],
         surface_opacity: f32,
+        text_rgb: [u8; 3],
         header_label: &str,
     ) -> Result<DesktopIconTextureKey, String> {
         let theme_revision = match scheme {
@@ -68,7 +69,7 @@ impl SmithayDrmOutput {
                 14,
                 25,
                 12.0,
-                [255, 255, 255],
+                text_rgb,
             )?;
             snapshot = ShmBufferSnapshot::from_rgba8(256, 192, pixels)
                 .map_err(|error| format!("Dock preview panel snapshot is invalid: {error}"))?;
