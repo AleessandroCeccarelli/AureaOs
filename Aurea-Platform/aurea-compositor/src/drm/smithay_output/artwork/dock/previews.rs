@@ -116,7 +116,7 @@ impl SmithayDrmOutput {
                 x: panel_x, y: panel_y, width: panel_width, height: panel_height,
             },
             anchor_x,
-        );
+        ).ok_or_else(|| "Dock preview panel transform is invalid".to_owned())?;
         let panel_key = self.render_dock_preview_panel(
             renderer,
             elements,
