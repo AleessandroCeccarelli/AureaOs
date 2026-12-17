@@ -40,17 +40,15 @@ The following are not part of the Windows/macOS-style basic Clipboard contract a
 
 Do not reintroduce any of these as a workaround for missing standard Wayland behavior. If a future product requirement justifies an optional feature, it must be proposed separately and must not duplicate or replace the live selection.
 
-## Migration and deletion order
-
 ## Migration status
 
 The Terminal has been detached from the private IPC bootstrap and now uses the standard Wayland data-device path. The Shell no longer creates `ClipboardService`, configures a history store, starts the authenticated Clipboard socket, attaches Clipboard permission administration, or passes a provider to the Compositor. The Shell-only IPC/security and history-preference runtime modules have been removed.
 
 The Compositor no longer mirrors native selections into an AureaOS provider, registers parallel Clipboard client IDs, or relays receive payloads through a private transfer broker. `receive_selection` forwards the MIME request and file descriptor directly to Smithay's `SelectionSource::send`; the data-device state is the sole live-selection path.
 
-Remaining legacy code is limited to the custom `aurea-desktop-api::clipboard` contracts and the Human Interfaces text editor's `ApplicationClipboard` dependency, plus dormant Clipboard History presentation/settings types and the standalone `aurea-clipboard` workspace crate. These must be removed or redesigned before the migration is complete. Do not remove generic application permission infrastructure used by other system services.
-7. Update developer documentation to teach only the standard Wayland path.
+Remaining legacy code is limited to the custom `aurea-desktop-api::clipboard` contracts and the Human Interfaces text editor's `ApplicationClipboard` dependency, plus dormant Clipboard History presentation/settings types and the parked `Aurea-APIs/aurea-clipboard` source tree (now excluded from the Cargo workspace). These must be removed or redesigned before the migration is complete. The shared text control may use a narrow platform adapter implemented by its Wayland host, but that adapter must never own a global selection or introduce IPC. Do not remove generic application permission infrastructure used by other system services.
 
+No tests, builds, formatting, CI, ISO or hardware verification have been run. These are source-level changes only; cross-client runtime interoperability remains unverified.
 ## Completion criteria
 
 - Two independent native Wayland applications can copy and paste text in both directions.
