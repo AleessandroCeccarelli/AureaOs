@@ -343,6 +343,7 @@ impl DockPresentationStyle {
         }
         let surface = DockPresentation {
             visible,
+            quick_launch_count: 0,
             mode: self.mode,
             surface: DockPresentationRect {
                 x: 0.0,
