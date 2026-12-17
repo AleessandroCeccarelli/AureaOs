@@ -90,11 +90,24 @@ impl SmithayDrmOutput {
                         }
                     }
                 }
+                // Keep window titles inside the card's visible title strip.
+                // Truncate on Unicode scalar boundaries and reserve one glyph
+                // for the ellipsis instead of letting long titles spill into
+                // adjacent cards.
+                let title = {
+                    let mut characters = metadata.title.chars();
+                    let prefix = characters.by_ref().take(27).collect::<String>();
+                    if characters.next().is_some() {
+                        format!("{prefix}…")
+                    } else {
+                        prefix
+                    }
+                };
                 crate::render::text::draw_ui_text(
                     &mut pixels,
                     256,
                     142,
-                    &metadata.title,
+                    &title,
                     10,
                     22,
                     12.0,
