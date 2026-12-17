@@ -22,61 +22,6 @@ impl AureaCompositor {
             && self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
         {
-            if button == BTN_LEFT
-                && self.desktop_interactions.settings_section()
-                    == aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity
-            {
-                let clipboard_control = self
-                    .output_manager
-                    .registry()
-                    .iter()
-                    .filter(|output| output.is_enabled())
-                    .find_map(|output| {
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
-                        let origin = bounds.origin();
-                        let size = bounds.size();
-                        let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                        let panel_height =
-                            (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
-                        let left = (size.width as f32 - panel_width) / 2.0;
-                        let top = (size.height as f32 - panel_height) / 2.0;
-                        let x = ((location.x - origin.x as f64) as f32 - left) / panel_width * 960.0;
-                        let y = ((location.y - origin.y as f64) as f32 - top) / panel_height * 600.0;
-                        if !(300.0..940.0).contains(&x) || !(100.0..360.0).contains(&y) {
-                            return None;
-                        }
-                        let snapshot = self.desktop_interactions.clipboard_history();
-                        if (840.0..920.0).contains(&x) && (118.0..158.0).contains(&y) {
-                            Some(aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction::SetEnabled(!snapshot.history_enabled))
-                        } else if (780.0..826.0).contains(&x) && (238.0..278.0).contains(&y) {
-                            Some(aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction::SetMaximumEntries(snapshot.maximum_entries.saturating_sub(25).max(1)))
-                        } else if (850.0..900.0).contains(&x) && (238.0..278.0).contains(&y) {
-                            Some(aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction::SetMaximumEntries(snapshot.maximum_entries.saturating_add(25).min(500)))
-                        } else if (780.0..826.0).contains(&x) && (300.0..340.0).contains(&y) {
-                            let seconds = match snapshot.retention_seconds {
-                                86_400 => 2_592_000,
-                                2_592_000 => 604_800,
-                                _ => 86_400,
-                            };
-                            Some(aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction::SetRetentionSeconds(seconds))
-                        } else if (850.0..900.0).contains(&x) && (300.0..340.0).contains(&y) {
-                            let seconds = match snapshot.retention_seconds {
-                                86_400 => 604_800,
-                                604_800 => 2_592_000,
-                                _ => 86_400,
-                            };
-                            Some(aurea_desktop_api::desktop_interaction::ClipboardHistorySettingsAction::SetRetentionSeconds(seconds))
-                        } else {
-                            None
-                        }
-                    });
-                if let Some(action) = clipboard_control {
-                    let _ = self.desktop_interactions.send(
-                        aurea_desktop_api::desktop_interaction::DesktopInteraction::ClipboardHistorySettingsAction(action)
-                    );
-                    self.request_all_output_frames();
-                }
-            }
             if button == BTN_LEFT {
                 let control = self
                     .output_manager
