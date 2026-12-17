@@ -29,7 +29,28 @@ impl LauncherState {
     /// Returns the whitespace-normalized, case-folded query used by providers.
     pub fn normalized_query(&self) -> String { self.query.normalized() }
 
-    pub fn selection(&self) -> &LauncherSelection { &self.selection }\n\n    /// Replaces the installed application snapshot shown by the Launcher.\n    pub fn set_applications(&mut self, applications: Vec<super::InstalledApplication>) {\n        self.applications = applications;\n        self.selection.clear();\n    }\n\n    /// Returns the installed applications in catalog display order.\n    pub fn applications(&self) -> &[super::InstalledApplication] { &self.applications }\n\n    /// Returns applications matching the current normalized Launcher query.\n    pub fn matching_applications(&self) -> Vec<&super::InstalledApplication> {\n        let query = self.normalized_query();\n        if query.is_empty() { return self.applications.iter().collect(); }\n        self.applications.iter().filter(|application| {\n            application.name().to_lowercase().contains(&query)\n                || application.desktop_entry_id().to_lowercase().contains(&query)\n                || application.keywords().iter().any(|keyword| keyword.to_lowercase().contains(&query))\n                || application.categories().iter().any(|category| category.to_lowercase().contains(&query))\n        }).collect()\n    }
+    pub fn selection(&self) -> &LauncherSelection { &self.selection }
+
+    /// Replaces the installed application snapshot shown by the Launcher.
+    pub fn set_applications(&mut self, applications: Vec<super::InstalledApplication>) {
+        self.applications = applications;
+        self.selection.clear();
+    }
+
+    /// Returns the installed applications in catalog display order.
+    pub fn applications(&self) -> &[super::InstalledApplication] { &self.applications }
+
+    /// Returns applications matching the current normalized Launcher query.
+    pub fn matching_applications(&self) -> Vec<&super::InstalledApplication> {
+        let query = self.normalized_query();
+        if query.is_empty() { return self.applications.iter().collect(); }
+        self.applications.iter().filter(|application| {
+            application.name().to_lowercase().contains(&query)
+                || application.desktop_entry_id().to_lowercase().contains(&query)
+                || application.keywords().iter().any(|keyword| keyword.to_lowercase().contains(&query))
+                || application.categories().iter().any(|category| category.to_lowercase().contains(&query))
+        }).collect()
+    }
 
     /// Opens the launcher without changing the current query or selection.
     pub fn open(&mut self) { self.open = true; }
