@@ -340,7 +340,6 @@ fn run_with_shutdown_handler(
             desktop_pointer_behavior: desktop_pointer_behavior_receiver,
             tiling_settings,
             text_insertion: text_insertion_receiver,
-            clipboard: clipboard_service,
         })?;
 
         // Transfer the private input-method capability before reporting readiness.
