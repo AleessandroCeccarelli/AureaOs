@@ -30,17 +30,25 @@ La cronologia in stile Win+V non fa parte del contratto Clipboard di base. È un
 
 Un'eventuale implementazione futura dovrà definire esplicitamente attivazione, conservazione, esclusione dei contenuti sensibili/temporanei, cancellazione e integrazione con il Compositor. Fino a tale decisione, cronologia, persistenza e relativa UI sono fuori scope.
 
-## Migrazione
-
-Il Terminal è stato migrato al percorso Wayland standard e non avvia più il bootstrap IPC privato. È stato rimosso dal controller Terminal anche il worker applicativo di paste basato sulla vecchia API.
-
 ## Stato della migrazione
 
-Aurea Terminal è stato scollegato dal bootstrap IPC privato e usa il data-device Wayland standard. La Shell non crea più `ClipboardService`, non configura uno store History, non avvia il socket Clipboard autenticato, non collega l'amministrazione dei permessi Clipboard e non passa un provider al Compositor. Sono stati rimossi i moduli Shell dedicati a IPC/sicurezza Clipboard e alle preferenze della cronologia.
+Il Terminale è stato scollegato dal bootstrap IPC privato e usa il data-device Wayland standard.
 
-Il Compositor non rispecchia più le selezioni native in un provider AureaOS, non registra identificatori Clipboard paralleli per i client e non inoltra i payload tramite un broker di trasferimento privato. `receive_selection` inoltra direttamente MIME e descrittore alla `SelectionSource::send` di Smithay: lo stato data-device è l'unico percorso della selezione live.
+La Shell non crea più `ClipboardService`, non configura uno store di cronologia, non avvia il socket IPC autenticato, non collega l'amministrazione dei permessi Clipboard e non passa un provider al Compositor. Sono stati rimossi i moduli Shell dedicati alla sicurezza IPC e alle preferenze della cronologia.
 
-Restano contratti legacy in `aurea-desktop-api::clipboard`, la dipendenza `ApplicationClipboard` del TextEditor Human Interfaces, tipi dormienti di presentazione/impostazioni della cronologia e il crate workspace autonomo `aurea-clipboard`. Questi elementi vanno rimossi o riprogettati prima di dichiarare completata la migrazione. Non rimuovere l'infrastruttura generica dei permessi applicativi usata dagli altri servizi.
+Il Compositor non copia più le selezioni native in un provider AureaOS, non registra identificatori paralleli per i client Clipboard e non inoltra i trasferimenti di incolla a un broker privato. `receive_selection` inoltra la richiesta MIME e il descrittore direttamente a `SelectionSource::send` di Smithay: il data-device standard è l'unico percorso della selezione live.
+
+Il crate `aurea-clipboard` è stato escluso dal workspace Cargo; la sua directory sorgente è ancora presente e deve essere eliminata nella pulizia finale.
+
+Restano da rimuovere o riprogettare:
+- i contratti custom `aurea-desktop-api::clipboard` e la capability `ApplicationClipboard` in `ApplicationContext`;
+- la dipendenza del controllo testo Human Interfaces da `ApplicationClipboard`, sostituendola con un adattatore Wayland fornito dall'host oppure eliminando il trasporto dal controllo condiviso;
+- i tipi e i residui UI della cronologia Clipboard, che non fanno parte di questa migrazione;
+- la directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` e i riferimenti documentali residui.
+
+Un eventuale adattatore del controllo testo deve limitarsi a collegarsi al data-device Wayland: non può possedere la selezione globale né introdurre IPC.
+
+Non sono stati eseguiti test, build, formattazione, CI, ISO o verifiche hardware. Le modifiche sono a livello sorgente; l'interoperabilità runtime tra client indipendenti resta da verificare.
 
 ## Criteri di completamento
 
