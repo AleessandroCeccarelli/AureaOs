@@ -7,6 +7,7 @@
 
 pub mod app;
 pub mod config;
+pub mod dock_preferences_store;
 pub mod desktop;
 pub mod dispatcher;
 pub mod error;
