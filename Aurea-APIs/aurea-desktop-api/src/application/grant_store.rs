@@ -28,17 +28,6 @@ pub trait GrantRepository: Send + Sync {
     fn list_all(&self) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError>;
 
     /// Finds one grant only if it belongs to the supplied application.
-    fn list_all(&self) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
-        let records = self.lock()?;
-        let mut result: Vec<_> = records.values().cloned().collect();
-        result.sort_by(|left, right| {
-            left.application_id.as_str().cmp(right.application_id.as_str())
-                .then_with(|| left.created_unix_seconds.cmp(&right.created_unix_seconds))
-                .then_with(|| left.id.as_u128().cmp(&right.id.as_u128()))
-        });
-        Ok(result)
-    }
-
     fn find_for_application(
         &self,
         application_id: &ApplicationId,
@@ -105,6 +94,17 @@ impl InMemoryGrantRepository {
 }
 
 impl GrantRepository for InMemoryGrantRepository {
+    fn list_all(&self) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
+        let records = self.lock()?;
+        let mut result: Vec<_> = records.values().cloned().collect();
+        result.sort_by(|left, right| {
+            left.application_id.as_str().cmp(right.application_id.as_str())
+                .then_with(|| left.created_unix_seconds.cmp(&right.created_unix_seconds))
+                .then_with(|| left.id.as_u128().cmp(&right.id.as_u128()))
+        });
+        Ok(result)
+    }
+
     fn list_for_application(
         &self,
         application_id: &ApplicationId,
