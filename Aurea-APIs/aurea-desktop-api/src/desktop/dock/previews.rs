@@ -5,7 +5,7 @@
 
 //! Shell-to-compositor contract for grouped Dock window previews.
 
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use super::windows::DockWindowId;
 
