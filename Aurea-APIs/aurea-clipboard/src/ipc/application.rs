@@ -26,16 +26,17 @@ use aurea_desktop_api::clipboard::{
 
 use super::client::{ClipboardIpcClient, ClipboardIpcClientError};
 
-/// Builds the standard application context from the endpoint injected by
-/// the trusted AureaOS session launcher.
+/// Builds the standard application context for the current AureaOS session.
 ///
-/// Applications must not discover the service socket themselves. The launcher
-/// supplies this value for the current session; peer identity and permissions
-/// are still derived and enforced by the server from the operating system.
+/// The session runtime directory is supplied by the operating system. The
+/// service endpoint is resolved inside this SDK at the fixed AureaOS runtime
+/// location; applications neither choose a socket path nor provide an identity.
+/// Peer identity and permissions are derived and enforced by the server.
 pub fn session_application_context() -> Result<ApplicationContext, ClipboardError> {
-    let socket_path = std::env::var_os("AUREAOS_CLIPBOARD_SOCKET")
+    let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .ok_or(ClipboardError::ProviderUnavailable)?;
+    let socket_path = runtime_directory.join("aureaos").join("clipboard.sock");
     let clipboard: Arc<dyn ApplicationClipboard> =
         Arc::new(UnixClipboardApplication::new(socket_path));
     Ok(ApplicationContext::with_clipboard(clipboard))
