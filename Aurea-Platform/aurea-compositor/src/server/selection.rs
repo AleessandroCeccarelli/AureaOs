@@ -5,9 +5,10 @@
 
 //! Wayland clipboard data-device protocol integration.
 //!
-//! The system clipboard service mirrors application-owned Wayland selections.
-//! Payload transfer remains incremental and runs on the clipboard provider's
-//! worker thread; drag-and-drop callbacks stay independent.
+//! Smithay owns ordinary application-to-application Wayland selections.
+//! AureaOS serves only compositor-originated provider offers through its
+//! bounded service API; native selections are never mirrored into a second
+//! registry or relayed through a second transport.
 
 use std::{
     fs::File,
