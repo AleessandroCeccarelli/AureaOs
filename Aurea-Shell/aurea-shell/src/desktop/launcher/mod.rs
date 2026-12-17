@@ -17,6 +17,7 @@ pub use selection::LauncherSelection;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct LauncherState {
     open: bool,
+    applications: Vec<super::InstalledApplication>,
     query: LauncherQuery,
     selection: LauncherSelection,
 }
