@@ -195,7 +195,8 @@ impl AureaCompositor {
         &self,
         location: Point<f64, Logical>,
     ) -> Option<u64> {
-        let preview = self.dock_previews.snapshot()?;
+        let preview_presentation = self.dock_previews.presentation(std::time::Instant::now())?;
+        let preview = &preview_presentation.snapshot;
         let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
         let window_ids = preview
             .windows
@@ -269,16 +270,35 @@ impl AureaCompositor {
             if panel_y < PREVIEW_EDGE || panel_y + panel_height > size.height as f32 {
                 continue;
             }
+            // Hit targets use the exact same animated panel transform as the
+            // renderer. A card cannot be clicked at its final resting position
+            // while it is visibly travelling toward or away from the Dock.
+            let transform = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+                preview_presentation.progress,
+            )?;
+            let panel_motion = transform.apply_bottom_anchored(
+                DockPresentationRect {
+                    x: panel_x,
+                    y: panel_y,
+                    width: panel_width,
+                    height: panel_height,
+                },
+                anchor_x,
+            )?;
 
             for (index, window_id) in visible_ids.iter().take(visible_count).enumerate() {
                 let column = index % columns;
                 let row = index / columns;
                 let card = DockPresentationRect {
-                    x: panel_x + PREVIEW_PADDING + column as f32 * (card_width + PREVIEW_GAP),
-                    y: panel_y + PREVIEW_PADDING + PREVIEW_HEADER
-                        + row as f32 * (PREVIEW_CARD_HEIGHT + PREVIEW_GAP),
-                    width: card_width,
-                    height: PREVIEW_CARD_HEIGHT,
+                    x: panel_motion.x
+                        + (PREVIEW_PADDING + column as f32 * (card_width + PREVIEW_GAP))
+                            * transform.scale,
+                    y: panel_motion.y
+                        + (PREVIEW_PADDING + PREVIEW_HEADER
+                            + row as f32 * (PREVIEW_CARD_HEIGHT + PREVIEW_GAP))
+                            * transform.scale,
+                    width: card_width * transform.scale,
+                    height: PREVIEW_CARD_HEIGHT * transform.scale,
                 };
                 if card.contains(local) {
                     return Some(*window_id);
