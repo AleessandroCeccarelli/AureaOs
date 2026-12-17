@@ -53,7 +53,7 @@ fn launcher_shadow_uses_the_canonical_floating_panel_radius() {
 
     assert!((radius_x - 12.0 * texture_width / panel_width).abs() < f32::EPSILON);
     assert!((radius_y - 12.0 * texture_height / panel_height).abs() < f32::EPSILON);
-
+}
 
 #[test]
 fn shared_floating_panel_shadow_is_soft_premultiplied_and_padded() {
