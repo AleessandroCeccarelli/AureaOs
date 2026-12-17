@@ -72,6 +72,55 @@ impl DockPresentationRect {
     }
 }
 
+/// Shared visual transform for every panel that floats above the Dock.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DockFloatingPanelTransform {
+    /// Uniform scale from 0.96 (entering) to 1.0 (settled).
+    pub scale: f32,
+    /// Vertical displacement in logical pixels; positive values move down.
+    pub offset_y: f32,
+    /// Opacity multiplier from 0.0 to 1.0.
+    pub opacity: f32,
+}
+
+impl DockFloatingPanelTransform {
+    /// Shared restrained panel transition sampled from normalized visibility.
+    ///
+    /// The same transform is used for Launcher, window previews and Quick
+    /// Settings. It has no overshoot and preserves the panel's Dock-facing edge.
+    pub fn from_progress(progress: f32) -> Option<Self> {
+        if !progress.is_finite() {
+            return None;
+        }
+        let progress = progress.clamp(0.0, 1.0);
+        Some(Self {
+            scale: 0.96 + 0.04 * progress,
+            offset_y: (1.0 - progress) * 8.0,
+            opacity: progress,
+        })
+    }
+
+    /// Applies the shared transform while keeping the panel's lower edge anchored.
+    pub fn apply_bottom_anchored(
+        self,
+        rect: DockPresentationRect,
+        anchor_x: f32,
+    ) -> Option<DockPresentationRect> {
+        if !rect.is_valid() || !anchor_x.is_finite() {
+            return None;
+        }
+        let width = rect.width * self.scale;
+        let height = rect.height * self.scale;
+        let transformed = DockPresentationRect {
+            x: anchor_x + (rect.x - anchor_x) * self.scale,
+            y: rect.y + rect.height - height + self.offset_y,
+            width,
+            height,
+        };
+        transformed.is_valid().then_some(transformed)
+    }
+}
+
 /// Fixed System Area controls. These are navigation targets into System Settings,
 /// not standalone popovers or service applications.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
