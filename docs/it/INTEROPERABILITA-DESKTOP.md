@@ -71,7 +71,41 @@ Il provider in-process `aurea-clipboard` possiede l'offerta attiva, il ciclo di 
 
 I trasferimenti usano blocchi massimi di 64 KiB, una coda limitata a otto blocchi, al massimo otto worker di lettura concorrenti, un limite complessivo di 256 MiB e un timeout di 30 secondi senza avanzamento. Il provider applica backpressure cancellabile e non conserva i byte del contenuto.
 
-**Integrazione di prodotto ancora aperta:** archiviazione e verifica dei permessi per client sono implementate; i client nativi ricevono i permessi predefiniti della sessione per mantenere la compatibilità. L'interfaccia Shell per consenso e impostazioni dei permessi non è ancora implementata. Per copia/incolla di base, il trasporto applicativo resta quello standard dei protocolli Wayland data-device e data-control: non serve un IPC Clipboard proprietario separato. Cronologia grafica e persistenza degli appunti sono attività distinte e non sono implementate.
+**Regola di proprietà:** Clipboard appartiene ad AureaOS. Esiste una sola istanza autorevole di `ClipboardService` per sessione desktop, creata dalla Shell e condivisa con ShellRuntime e Compositor. Ogni applicazione, comprese quelle native AureaOS, è soltanto una sorgente o una destinazione: nessuna app può creare un provider di sistema parallelo, mantenere una selezione globale privata o trasferire direttamente il payload a un'altra app.
+
+Il flusso obbligatorio è:
+
+`APP A — copia testo/immagine → AUREAOS CLIPBOARD → APP B — incolla testo/immagine`
+
+```mermaid
+sequenceDiagram
+    participant A as App A (sorgente)
+    participant W as Compositor / adattatore Wayland
+    participant C as AureaOS Clipboard
+    participant B as App B (destinazione)
+
+    A->>W: Copia: offerta MIME e sorgente
+    W->>C: Pubblica l'offerta nel servizio centrale
+    C->>C: Verifica identità, permessi, MIME e limiti
+    C-->>W: Conferma offerta e generazione corrente
+    B->>W: Incolla: richiesta dei formati
+    W->>C: Richiede una rappresentazione compatibile
+    C->>C: Autorizza il destinatario e verifica l'offerta
+    C-->>B: Stream limitato del contenuto
+    B->>B: Inserisce il contenuto nel proprio documento
+```
+
+**Trasporti e interoperabilità:**
+- Le applicazioni native Wayland e Flatpak Wayland usano il protocollo standard `wl_data_device` per il normale copia/incolla. Il Compositor instrada sorgente e destinatario verso la stessa istanza Clipboard.
+- Le applicazioni AureaOS possono usare anche `ApplicationClipboard` tramite `ApplicationContext::clipboard()` per operazioni tipizzate specifiche del sistema, ad esempio quelle relative alla cronologia. L'adattatore IPC autenticato raggiunge lo stesso servizio: non è un secondo Clipboard e non è necessario per il normale copia/incolla Wayland.
+- Aurea Terminal è attualmente l'applicazione AureaOS separata collegata al bootstrap IPC tipizzato. L'SDK risolve il socket fisso `$XDG_RUNTIME_DIR/aureaos/clipboard.sock`; l'app non sceglie il percorso né dichiara la propria identità. L'iniezione del contesto tipizzato nelle future applicazioni native resta da estendere.
+- La compatibilità X11/XWayland non è implicata dal percorso Wayland e deve essere valutata separatamente.
+
+La copia pubblica una o più rappresentazioni MIME realmente disponibili (per esempio testo UTF-8 o PNG). Clipboard convalida identità, permessi di scrittura, MIME, dimensioni e ciclo di vita dell'offerta. L'incolla richiede una rappresentazione compatibile; il servizio verifica i permessi di lettura e trasferisce il contenuto con stream limitati, backpressure, timeout e cancellazione. Il destinatario inserisce i dati nel proprio documento. Per Taglia, l'app sorgente elimina la selezione solo dopo la pubblicazione riuscita.
+
+La cronologia è indipendente dalla selezione live: disabilitarla o non avere uno storage durevole non deve interrompere Copia/Incolla. È disattivata per impostazione predefinita; contenuti sensibili o non classificati in modo attendibile non devono essere conservati. Il backend durevole dei contenuti resta soggetto al gate di approvazione previsto dall'architettura.
+
+Il codice della composizione Shell, del listener IPC autenticato e degli adattatori è presente, ma ciò non equivale a una verifica runtime. Restano obbligatori build `--locked`, CI e prove Fedora tra client indipendenti, comprese applicazioni native e Flatpak, per testo e immagini. Non dichiarare l'interoperabilità completata prima di tali verifiche.
 
 ## Familiarità tra sistemi operativi
 
