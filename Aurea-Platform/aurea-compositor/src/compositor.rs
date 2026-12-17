@@ -220,6 +220,8 @@ pub struct AureaCompositor {
     desktop_interactions: DesktopInteractionSender,
     application_menus: aurea_desktop_api::desktop::ApplicationMenuBarController,
     application_menu_revision: u64,
+    /// Keyboard navigation state for the focused application's shared menu bar.
+    application_menu_state: aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState,
     permission_consent_revision: u64,
     clipboard_history_revision: u64,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
@@ -492,6 +494,7 @@ impl AureaCompositor {
             desktop_interactions,
             application_menus,
             application_menu_revision,
+            application_menu_state: aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState::default(),
             permission_consent_revision,
             clipboard_history_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
