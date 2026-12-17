@@ -72,7 +72,7 @@ impl ApplicationMenuBarController {
             return false;
         };
         let available = request.menu_bar().menus().iter()
-            .flat_map(|menu| menu.items().iter())
+            .flat_map(|menu| menu.items())
             .any(|item| item.command == command && item.is_enabled());
         if !available || state.pending.len() >= MAX_PENDING_APPLICATION_MENU_INVOCATIONS {
             return false;
