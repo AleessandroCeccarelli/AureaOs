@@ -330,6 +330,7 @@ fn read_representation(
         .ok()?;
 
     let mut payload = Vec::new();
+    let mut completed = false;
     loop {
         match stream.recv_timeout(CAPTURE_IDLE_TIMEOUT) {
             Ok(ClipboardTransferEvent::Chunk(chunk)) => {
@@ -338,18 +339,31 @@ fn read_representation(
                     || (payload.len() as u64).saturating_add(chunk.len() as u64) > maximum_bytes
                 {
                     let _ = sender.cancel(ClipboardError::TransferTooLarge);
-                    return None;
+                    break;
                 }
                 payload.extend_from_slice(&chunk);
             }
-            Ok(ClipboardTransferEvent::Finished) => break,
-            Ok(ClipboardTransferEvent::Failed(_)) | Err(_) => {
+            Ok(ClipboardTransferEvent::Finished) => {
+                completed = true;
+                break;
+            }
+            Ok(ClipboardTransferEvent::Failed(_)) => {
                 let _ = sender.cancel(ClipboardError::TransferClosed);
-                return None;
+                break;
+            }
+            Err(_) => {
+                let _ = sender.cancel(ClipboardError::TransferClosed);
+                break;
             }
         }
     }
-    let _ = producer.join();
+
+    // Always join the source worker, including timeout, malformed-chunk and
+    // oversize exits. Cancellation wakes cooperative sources before the join;
+    // a history capture must never leave detached producer threads behind.
+    if producer.join().is_err() || !completed {
+        return None;
+    }
     Some(payload)
 }
 
