@@ -64,6 +64,7 @@ pub struct RenderScene<'a> {
     pub(super) dock: Option<DockPresentation>,
     pub(super) dock_previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
     pub(super) dock_system_status: DockSystemStatusSnapshot,
+    pub(super) dock_favorites: aurea_desktop_api::desktop::DockFavoritesSnapshot,
     pub(super) dock_windows: Vec<DockWindowSnapshot>,
     pub(super) dock_motion: DockMotionPresentation,
     pub(super) launcher: LauncherPresentation,
