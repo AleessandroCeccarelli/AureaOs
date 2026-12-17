@@ -242,11 +242,14 @@ impl WaylandClipboardClient {
         let source = self.manager.create_copy_paste_source(qh, TEXT_MIME_TYPES);
         let payload = Arc::new(bytes);
         source.set_selection(device, serial);
-        self.source_payloads.clear();
-        self.source_payloads.insert(source.inner().clone(), payload);
+        // Keep older sources alive until the compositor sends their
+        // cancelled callback. A client may still be completing a transfer
+        // from the previous selection while this new source is published.
+        let source_proxy = source.inner().clone();
+        self.source_payloads.insert(source_proxy.clone(), payload);
         self.source = Some(source);
         if connection.flush().is_err() {
-            self.source_payloads.clear();
+            self.source_payloads.remove(&source_proxy);
             self.source = None;
             self.has_text.store(false, Ordering::Release);
             return Err(TextClipboardError::TransferFailed);
