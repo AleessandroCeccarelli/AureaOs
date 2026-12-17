@@ -210,6 +210,7 @@ impl WaylandClipboardClient {
     ) where
         D: Dispatch<WlDataSource, DataSourceData> + 'static,
     {
+        let mut serial = serial;
         loop {
             match self.command_rx.try_recv() {
                 Ok(Command::Publish { text, cancellation, result }) => {
@@ -217,7 +218,7 @@ impl WaylandClipboardClient {
                         let _ = result.send(Err(TextClipboardError::Unavailable));
                         continue;
                     }
-                    let Some(serial) = serial else {
+                    let Some(serial) = serial.take() else {
                         let _ = result.send(Err(TextClipboardError::Unavailable));
                         continue;
                     };
@@ -303,8 +304,7 @@ impl WaylandClipboardClient {
         let _ = thread::Builder::new()
             .name("aurea-wayland-clipboard-write".into())
             .spawn(move || {
-                let _ = pipe.write_all(payload.as_slice());
-                let _ = pipe.flush();
+                let _ = write_bounded_payload(pipe, payload.as_slice());
                 active_workers.fetch_sub(1, Ordering::AcqRel);
             }).map_err(|_| self.active_workers.fetch_sub(1, Ordering::AcqRel));
     }
@@ -317,6 +317,37 @@ impl WaylandClipboardClient {
         }
     }
 
+}
+
+fn write_bounded_payload(mut pipe: WritePipe, payload: &[u8]) -> Result<(), TextClipboardError> {
+    let deadline = Instant::now() + TRANSFER_TIMEOUT;
+    let mut offset = 0;
+    while offset < payload.len() {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() { return Err(TextClipboardError::TransferFailed); }
+        let mut descriptor = libc::pollfd {
+            fd: pipe.as_raw_fd(),
+            events: libc::POLLOUT,
+            revents: 0,
+        };
+        let timeout_ms = remaining.as_millis().clamp(1, 100) as i32;
+        let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
+        if ready == 0 { continue; }
+        if ready < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.kind() == std::io::ErrorKind::Interrupted { continue; }
+            return Err(TextClipboardError::TransferFailed);
+        }
+        let end = (offset + 4096).min(payload.len());
+        match pipe.write(&payload[offset..end]) {
+            Ok(0) => return Err(TextClipboardError::TransferFailed),
+            Ok(written) => offset += written,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted
+                || error.kind() == std::io::ErrorKind::WouldBlock => continue,
+            Err(_) => return Err(TextClipboardError::TransferFailed),
+        }
+    }
+    pipe.flush().map_err(|_| TextClipboardError::TransferFailed)
 }
 
 fn reserve_worker(active: &std::sync::atomic::AtomicUsize) -> Result<(), TextClipboardError> {
