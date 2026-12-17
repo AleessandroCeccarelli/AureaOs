@@ -74,8 +74,73 @@ impl SmithayDrmOutput {
             }
         }
 
+        // Running applications use the same canonical AAIB artwork as pinned
+        // favorites, but occupy the independent center zone. Resolve the app ID
+        // once per frame and keep the running marker separate from the icon.
+        for (index, app_id) in running_app_ids.iter().enumerate() {
+            let Some(icon_rect) = dock.running_application_icon_rect(
+                index,
+                running_app_ids.len(),
+                0.0,
+            ) else {
+                continue;
+            };
+            let Some(aaib_id) = aaib_id_for_application_id(app_id) else {
+                continue;
+            };
+            let Some(descriptor) =
+                application_icon_asset(&aaib_id, scene.context_menu_theme(), scale)
+            else {
+                continue;
+            };
+            let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&descriptor.key)
+                .and_then(Option::as_ref)
+                .cloned()
+            else {
+                continue;
+            };
+
+            self.desktop_artwork_cache
+                .prepare(renderer, descriptor.key, snapshot)
+                .map_err(|error| format!("Dock running application icon upload failed: {error}"))?;
+
+            let icon_size = (f64::from(icon_rect.width) * scale).round() as i32;
+            let icon_x = f64::from(icon_rect.x) * scale;
+            let icon_y = (f64::from(icon_rect.y) + offset_y) * scale;
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                &descriptor.key,
+                (icon_x, icon_y),
+                (icon_size, icon_size),
+                scale,
+                motion_alpha,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+
         Ok(running_app_ids)
     }
+}
+
+/// Maps a running Wayland application ID to its AAIB bundle ID.
+fn aaib_id_for_application_id(application_id: &str) -> Option<String> {
+    let aaib_id = if application_id == "aurea-terminal" {
+        "org.aureaos.Terminal"
+    } else {
+        application_id
+    };
+    if aaib_id.is_empty()
+        || aaib_id.len() > 255
+        || !aaib_id.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
+        })
+    {
+        return None;
+    }
+    Some(aaib_id.to_owned())
 }
 
 /// Maps the installed Freedesktop desktop-entry identity to its AAIB bundle ID.
