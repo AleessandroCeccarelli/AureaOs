@@ -45,42 +45,6 @@ impl AureaCompositor {
             return;
         };
 
-        // The Clipboard panel owns vertical wheel/touchpad scrolling while the
-        // pointer is over its surface. Outside it, normal Wayland delivery is unchanged.
-        if self.desktop_interactions.active_panel()
-            == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
-            && let Some(delta) = finite_axis_value(vertical)
-            && delta != 0.0
-        {
-            let location = pointer.current_location();
-            let over_clipboard_panel = self
-                .output_manager
-                .registry()
-                .iter()
-                .filter(|output| output.is_enabled())
-                .any(|output| {
-                    let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() else {
-                        return false;
-                    };
-                    let origin = bounds.origin();
-                    let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.42).clamp(1.0, 560.0);
-                    let panel_height = (panel_width * 58.0 / 42.0)
-                        .min((size.height as f32 - 32.0).max(1.0));
-                    let left = (size.width as f32 - panel_width) / 2.0;
-                    let top = (size.height as f32 - panel_height) / 2.0;
-                    let x = (location.x - origin.x as f64) as f32;
-                    let y = (location.y - origin.y as f64) as f32;
-                    x >= left && x < left + panel_width && y >= top && y < top + panel_height
-                });
-            if over_clipboard_panel {
-                if self.desktop_interactions.scroll_clipboard_history_axis(delta) {
-                    self.request_all_output_frames();
-                }
-                return;
-            }
-        }
-
         let mut frame = AxisFrame::new(time)
             .source(source)
             .relative_direction(Axis::Horizontal, horizontal_direction)
