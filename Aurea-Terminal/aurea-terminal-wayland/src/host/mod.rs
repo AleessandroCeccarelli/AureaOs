@@ -45,10 +45,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let view = TerminalView::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)?;
     let mut app = TerminalWindow::new(&globals, &qh, event_loop.handle(), view)?;
 
+    let tick_connection = connection.clone();
     event_loop
         .handle()
-        .insert_source(Timer::from_duration(POLL_INTERVAL), |_, _, app| {
-            app.tick();
+        .insert_source(Timer::from_duration(POLL_INTERVAL), move |_, _, app| {
+            app.tick(&tick_connection);
             TimeoutAction::ToDuration(POLL_INTERVAL)
         })
         .map_err(|error| format!("timer: {error}"))?;
