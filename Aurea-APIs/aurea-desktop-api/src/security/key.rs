@@ -13,7 +13,6 @@
 #[repr(u8)]
 pub enum KeyPurpose {
     ApplicationData = 1,
-    ClipboardHistory = 2,
     CredentialVault = 3,
     ServiceIdentity = 4,
     SecurityAudit = 5,
