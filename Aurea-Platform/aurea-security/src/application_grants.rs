@@ -152,6 +152,30 @@ impl GrantRepository for StorageGrantRepository {
         Ok(grants)
     }
 
+    fn list_all(&self) -> Result<Vec<PermissionGrantRecord>, GrantRepositoryError> {
+        let _guard = self.transaction_lock.lock().map_err(|_| GrantRepositoryError::Unavailable)?;
+        let records = self.archive.scan_prefix(RECORD_PREFIX, GRANT_SCAN_LIMIT).map_err(map_storage_error)?;
+        if records.len() > MAX_GRANTS as usize {
+            return Err(GrantRepositoryError::Unavailable);
+        }
+        let mut grants = Vec::with_capacity(records.len());
+        for stored in records {
+            let raw: PermissionGrantRecord = serde_json::from_slice(stored.value.as_bytes())
+                .map_err(|_| GrantRepositoryError::CorruptRecord)?;
+            let decoded = Self::decode_record(stored.value.as_bytes(), &raw.application_id)?;
+            if Self::key(&decoded.application_id, decoded.id)?.as_bytes() != stored.key.as_bytes() {
+                return Err(GrantRepositoryError::CorruptRecord);
+            }
+            grants.push(decoded);
+        }
+        grants.sort_by(|left, right| {
+            left.application_id.as_str().cmp(right.application_id.as_str())
+                .then_with(|| left.created_unix_seconds.cmp(&right.created_unix_seconds))
+                .then_with(|| left.id.as_u128().cmp(&right.id.as_u128()))
+        });
+        Ok(grants)
+    }
+
     fn find_for_application(
         &self,
         application_id: &ApplicationId,
