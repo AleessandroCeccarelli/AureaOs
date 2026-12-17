@@ -478,4 +478,8 @@ and must not be reported as complete until rendered and physically validated.
 
 ### Shared floating-panel motion implementation
 
-The Desktop API now defines DockFloatingPanelTransform as the canonical normalized visual transform for Dock-attached floating panels. Launcher panel geometry and its GLES artwork consume this shared transform rather than maintaining independent scale constants. Preview miniatures and Quick Settings are required to consume the same sampled transition and remain above the Dock; their entrance/exit lifecycle wiring is still pending. Do not treat the shared transform declaration alone as proof that all surfaces already animate in lockstep.
+The Desktop API defines `DockFloatingPanelTransform` as the canonical normalized visual transform for Dock-attached floating panels. Launcher, grouped Dock previews and Dock Quick Settings consume the same 0.96→1.0 scale, bottom-anchored 8 logical-pixel settle, sampled opacity and shared Human Interfaces entrance/exit motion policy. Each surface remains above the Dock and retains its artwork until the closing transition completes; direction reversal starts from the sampled progress rather than jumping to an endpoint.
+
+The compositor artwork now resolves the shared floating-panel corner radius and strong-elevation shadow from Human Interfaces tokens. Launcher, preview panels and Quick Settings use the same padded Gaussian shadow rasterizer, with theme-aware light/dark shadow colors and premultiplied alpha. Quick Settings also uses the shared Acrylic material role and remains non-modal: it does not dim the desktop.
+
+Reduced-motion policy still governs transition timing through the shared presentation controller. The material fallback and blur path must continue to respect reduced-transparency settings and renderer capability. Automated build/CI and physical-device rendering remain verification steps; source integration alone is not proof of final visual quality.
