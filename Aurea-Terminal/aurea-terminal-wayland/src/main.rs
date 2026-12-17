@@ -3,17 +3,16 @@
 // AureaOS — Aurea Terminal native Wayland window
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native Aurea Terminal executable. The installed AureaOS application is
-//! always connected to the shared authenticated Clipboard service; a missing
-//! service is reported as unavailable and never triggers a Wayland bypass.
+//! Native Aurea Terminal executable. The trusted Shell launcher supplies the
+//! session Clipboard endpoint; the application never discovers service paths
+//! or creates a private transport policy of its own.
 
 use std::{error::Error, path::PathBuf, sync::Arc};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
+    let socket_path = std::env::var_os("AUREAOS_CLIPBOARD_SOCKET")
         .map(PathBuf::from)
-        .ok_or("XDG_RUNTIME_DIR is required for the AureaOS session")?;
-    let socket_path = runtime_directory.join("aureaos").join("clipboard.sock");
+        .ok_or("AureaOS Shell did not inject the session Clipboard capability")?;
     let clipboard = Arc::new(aurea_clipboard::ipc::UnixClipboardApplication::new(
         socket_path,
     ));
