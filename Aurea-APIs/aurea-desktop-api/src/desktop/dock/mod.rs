@@ -288,6 +288,8 @@ mod tests;
 /// Theme-aware Dock material and sizing preferences published by the shell.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DockPresentationStyle {
+    /// Number of installed, user-pinned applications in the favorite tray.
+    pub quick_launch_count: usize,
     pub mode: DockPresentationMode,
     pub surface_rgb: [u8; 3],
     pub surface_opacity: f32,
@@ -303,6 +305,7 @@ pub struct DockPresentationStyle {
 impl Default for DockPresentationStyle {
     fn default() -> Self {
         Self {
+            quick_launch_count: 0,
             mode: DockPresentationMode::Intelligent,
             surface_rgb: [243, 243, 243],
             surface_opacity: 0.78,
@@ -343,7 +346,7 @@ impl DockPresentationStyle {
         }
         let surface = DockPresentation {
             visible,
-            quick_launch_count: 0,
+            quick_launch_count: self.quick_launch_count.min(5),
             mode: self.mode,
             surface: DockPresentationRect {
                 x: 0.0,
