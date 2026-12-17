@@ -94,7 +94,9 @@ pub struct DockFavoriteDrag {
     desktop_entry_id: String,
     origin: (f64, f64),
     target_slot: Option<usize>,
-    target_changed_at: Option<std::time::Instant>,
+    target_animation_from: f32,
+    target_animation_to: f32,
+    target_animation_started: Option<std::time::Instant>,
     started: bool,
 }
 
@@ -112,7 +114,9 @@ impl DockFavoriteDrag {
             desktop_entry_id,
             origin,
             target_slot: None,
-            target_changed_at: None,
+            target_animation_from: 0.0,
+            target_animation_to: 0.0,
+            target_animation_started: None,
             started: false,
         })
     }
@@ -125,7 +129,7 @@ impl DockFavoriteDrag {
         target_slot: Option<usize>,
     ) -> bool {
         if !location.0.is_finite() || !location.1.is_finite() {
-            self.target_slot = None;
+            self.set_target(None);
             return false;
         }
         const DRAG_THRESHOLD: f64 = 6.0;
@@ -140,8 +144,7 @@ impl DockFavoriteDrag {
             None
         };
         if self.target_slot != next_target {
-            self.target_slot = next_target;
-            self.target_changed_at = next_target.map(|_| std::time::Instant::now());
+            self.set_target(next_target);
         }
         self.started
     }
@@ -151,21 +154,27 @@ impl DockFavoriteDrag {
         self.started.then_some(self.target_slot).flatten()
     }
 
-    /// Smooth target emphasis from 0.0 to 1.0 for the shared Dock geometry.
+    fn set_target(&mut self, target: Option<usize>) {
+        let current = self.target_progress();
+        self.target_slot = target;
+        self.target_animation_from = current;
+        self.target_animation_to = if target.is_some() { 1.0 } else { 0.0 };
+        self.target_animation_started = Some(std::time::Instant::now());
+    }
+
+    /// Smoothly expands and contracts the target slot for shared Dock geometry.
     ///
-    /// The 150 ms ease-out is intentionally short: it makes room for the
-    /// incoming icon without making Dock replacement feel sluggish.
+    /// Both arrival and departure use a short 150 ms ease-out. Re-targeting
+    /// starts from the currently sampled value, avoiding jumps between slots.
     pub fn target_progress(&self) -> f32 {
         const DURATION: f32 = 0.150;
-        let Some(started_at) = self.target_changed_at else {
-            return 0.0;
+        let Some(started_at) = self.target_animation_started else {
+            return self.target_animation_to;
         };
-        if self.target_slot().is_none() {
-            return 0.0;
-        }
-        let elapsed = started_at.elapsed().as_secs_f32();
-        let linear = (elapsed / DURATION).clamp(0.0, 1.0);
-        1.0 - (1.0 - linear) * (1.0 - linear)
+        let linear = (started_at.elapsed().as_secs_f32() / DURATION).clamp(0.0, 1.0);
+        let eased = 1.0 - (1.0 - linear) * (1.0 - linear);
+        self.target_animation_from
+            + (self.target_animation_to - self.target_animation_from) * eased
     }
 
     /// Returns the application identity only for a valid release over a slot.
