@@ -13,10 +13,6 @@ fn capability_label(
 ) -> &'static str {
     use aurea_desktop_api::application::ApplicationCapability as Capability;
     match (language, capability) {
-        ("it", Capability::ClipboardRead) => "Leggere gli appunti",
-        ("it", Capability::ClipboardWrite) => "Modificare gli appunti",
-        ("it", Capability::ClipboardHistoryRead) => "Leggere la cronologia appunti",
-        ("it", Capability::ClipboardHistoryClear) => "Cancellare la cronologia appunti",
         ("it", Capability::Camera) => "Accedere alla fotocamera",
         ("it", Capability::MicrophoneCapture) => "Usare il microfono",
         ("it", Capability::AudioCapture) => "Acquisire l'audio",
@@ -24,10 +20,6 @@ fn capability_label(
         ("it", Capability::Notifications) => "Inviare notifiche",
         ("it", Capability::FileRead) => "Leggere file",
         ("it", Capability::FileWrite) => "Modificare file",
-        (_, Capability::ClipboardRead) => "Read clipboard",
-        (_, Capability::ClipboardWrite) => "Write clipboard",
-        (_, Capability::ClipboardHistoryRead) => "Read clipboard history",
-        (_, Capability::ClipboardHistoryClear) => "Clear clipboard history",
         (_, Capability::Camera) => "Access camera",
         (_, Capability::MicrophoneCapture) => "Use microphone",
         (_, Capability::AudioCapture) => "Capture audio",
