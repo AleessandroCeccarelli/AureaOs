@@ -71,7 +71,7 @@ impl SmithayDrmOutput {
                 12.0,
                 text_rgb,
             )?;
-            snapshot = ShmBufferSnapshot::from_rgba8(256, 192, pixels)
+            snapshot = crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(256, 192, pixels)
                 .map_err(|error| format!("Dock preview panel snapshot is invalid: {error}"))?;
             entry.insert(Some(snapshot));
         }
