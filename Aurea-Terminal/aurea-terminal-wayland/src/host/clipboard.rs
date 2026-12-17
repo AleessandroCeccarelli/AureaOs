@@ -43,7 +43,9 @@ pub(super) struct WaylandClipboard {
     client: WaylandClipboardClient,
     backend: WaylandClipboardBackend,
     pending_publish: Option<TextPublishReceiver>,
+    pending_publish_cancel: Option<Arc<AtomicBool>>,
     pending_paste: Option<TextPasteReceiver>,
+    pending_paste_cancel: Option<Arc<AtomicBool>>,
 }
 
 impl WaylandClipboard {
@@ -57,7 +59,9 @@ impl WaylandClipboard {
             client,
             backend,
             pending_publish: None,
+            pending_publish_cancel: None,
             pending_paste: None,
+            pending_paste_cancel: None,
         })
     }
 
@@ -71,6 +75,12 @@ impl WaylandClipboard {
 
     pub fn detach_seat(&mut self) {
         self.client.detach_seat();
+        if let Some(cancel) = self.pending_publish_cancel.take() {
+            cancel.store(true, std::sync::atomic::Ordering::Release);
+        }
+        if let Some(cancel) = self.pending_paste_cancel.take() {
+            cancel.store(true, std::sync::atomic::Ordering::Release);
+        }
         self.pending_publish = None;
         self.pending_paste = None;
     }
@@ -83,9 +93,10 @@ impl WaylandClipboard {
     pub fn publish_selection(&mut self, text: String) -> Result<(), String> {
         let cancellation = Arc::new(AtomicBool::new(false));
         let receiver = self.backend
-            .request_text_publish(text, cancellation)
+            .request_text_publish(text, Arc::clone(&cancellation))
             .map_err(|error| format!("{error:?}"))?;
         self.pending_publish = Some(receiver);
+        self.pending_publish_cancel = Some(cancellation);
         Ok(())
     }
 
@@ -96,9 +107,10 @@ impl WaylandClipboard {
         }
         let cancellation = Arc::new(AtomicBool::new(false));
         let receiver = self.backend
-            .request_text_paste(cancellation)
+            .request_text_paste(Arc::clone(&cancellation))
             .map_err(|error| format!("{error:?}"))?;
         self.pending_paste = Some(receiver);
+        self.pending_paste_cancel = Some(cancellation);
         Ok(())
     }
 
@@ -114,13 +126,18 @@ impl WaylandClipboard {
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
         let publish_result = self.pending_publish.as_ref().map(|receiver| receiver.try_recv());
         match publish_result {
-            Some(Ok(Ok(()))) => self.pending_publish = None,
+            Some(Ok(Ok(()))) => {
+                self.pending_publish = None;
+                self.pending_publish_cancel = None;
+            },
             Some(Ok(Err(error))) => {
                 self.pending_publish = None;
+                self.pending_publish_cancel = None;
                 view.set_external_clipboard_error(format!("copy: {error:?}"));
             }
             Some(Err(TryRecvError::Disconnected)) => {
                 self.pending_publish = None;
+                self.pending_publish_cancel = None;
                 view.set_external_clipboard_error(
                     "copy: Clipboard host stopped before publication completed".into(),
                 );
@@ -132,15 +149,18 @@ impl WaylandClipboard {
         match paste_result {
             Some(Ok(Ok(text))) => {
                 self.pending_paste = None;
+                self.pending_paste_cancel = None;
                 view.paste_external_text(text);
             }
             Some(Ok(Err(error))) => {
                 self.pending_paste = None;
+                self.pending_paste_cancel = None;
                 view.cancel_wayland_paste_request();
                 view.set_external_clipboard_error(format!("paste: {error:?}"));
             }
             Some(Err(TryRecvError::Disconnected)) => {
                 self.pending_paste = None;
+                self.pending_paste_cancel = None;
                 view.cancel_wayland_paste_request();
                 view.set_external_clipboard_error(
                     "paste: Clipboard host stopped before transfer completed".into(),
