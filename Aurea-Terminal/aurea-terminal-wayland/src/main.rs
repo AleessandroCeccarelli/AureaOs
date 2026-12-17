@@ -4,18 +4,12 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Native Aurea Terminal executable. The trusted Shell launcher supplies the
-//! session Clipboard endpoint; the application never discovers service paths
-//! or creates a private transport policy of its own.
+//! session Clipboard endpoint; the shared Clipboard SDK builds the standard
+//! application context and owns the transport adapter.
 
-use std::{error::Error, path::PathBuf, sync::Arc};
+use std::error::Error;
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let socket_path = std::env::var_os("AUREAOS_CLIPBOARD_SOCKET")
-        .map(PathBuf::from)
-        .ok_or("AureaOS Shell did not inject the session Clipboard capability")?;
-    let clipboard = Arc::new(aurea_clipboard::ipc::UnixClipboardApplication::new(
-        socket_path,
-    ));
-    let context = aurea_desktop_api::application::ApplicationContext::with_clipboard(clipboard);
+    let context = aurea_clipboard::ipc::session_application_context()?;
     aurea_terminal_wayland::host::run_with_context(context)
 }
