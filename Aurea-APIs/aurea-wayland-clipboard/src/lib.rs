@@ -48,6 +48,10 @@ const TEXT_MIME_TYPES: [&str; 3] = [
     "UTF8_STRING",
 ];
 const MAX_TRANSFER_BYTES: usize = 16 * 1024 * 1024;
+/// Keep superseded data sources alive for in-flight transfers, but bound the
+/// total retained payload memory if cancellation callbacks are delayed.
+const MAX_RETAINED_SOURCES: usize = 4;
+const MAX_RETAINED_SOURCE_BYTES: usize = 32 * 1024 * 1024;
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub use aurea_desktop_api::clipboard::{
@@ -240,6 +244,19 @@ impl WaylandClipboardClient {
         let bytes = text.into_bytes();
         if bytes.len() > MAX_TRANSFER_BYTES {
             return Err(TextClipboardError::TransferFailed);
+        }
+        // Superseded sources stay alive until SCTK reports cancellation so
+        // active readers can finish. Bound both retained source count and
+        // aggregate payload bytes to prevent delayed callbacks from growing
+        // application memory without limit. Reject the new publication while
+        // preserving the current selection when the budget is exhausted.
+        let retained_bytes = self.source_payloads.values().fold(0_usize, |total, payload| {
+            total.saturating_add(payload.len())
+        });
+        if self.source_payloads.len() >= MAX_RETAINED_SOURCES
+            || retained_bytes.saturating_add(bytes.len()) > MAX_RETAINED_SOURCE_BYTES
+        {
+            return Err(TextClipboardError::Unavailable);
         }
         let source = self.manager.create_copy_paste_source(qh, TEXT_MIME_TYPES);
         let payload = Arc::new(bytes);
