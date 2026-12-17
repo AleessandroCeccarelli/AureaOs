@@ -213,3 +213,16 @@ impl From<CapabilityRequestError> for PermissionBrokerError {
         Self::InvalidRequest
     }
 }
+
+
+/// Privileged administration surface for trusted system settings only.
+/// Never expose this trait through an application IPC context.
+pub trait PermissionBrokerAdministration: Send + Sync {
+    fn list_all_grants(&self) -> Result<Vec<PermissionGrantRecord>, PermissionBrokerError>;
+
+    fn revoke_application_grant(
+        &self,
+        application_id: &ApplicationId,
+        grant_id: PermissionGrantId,
+    ) -> Result<(), PermissionBrokerError>;
+}
