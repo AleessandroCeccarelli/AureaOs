@@ -117,6 +117,43 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
+    /// Output-local hit geometry for one visible Launcher application tile.
+    ///
+    /// Coordinates share the 256×192 content-snapshot coordinate space used by
+    /// the Launcher artwork. Keeping this transform in the presentation API
+    /// lets pointer routing use exactly the same tile bounds as rendering.
+    pub fn launcher_application_tile_rect(
+        panel: DockPresentationRect,
+        index: usize,
+        application_count: usize,
+    ) -> Option<DockPresentationRect> {
+        const SNAPSHOT_WIDTH: f32 = 256.0;
+        const SNAPSHOT_HEIGHT: f32 = 192.0;
+        const TILE_WIDTH: f32 = 106.0;
+        const TILE_HEIGHT: f32 = 16.0;
+        const TILE_GAP_X: f32 = 10.0;
+        const TILE_GAP_Y: f32 = 2.0;
+        const FIRST_X: f32 = 20.0;
+        const FIRST_Y: f32 = 132.0;
+        const VISIBLE_TILES: usize = 6;
+
+        if !panel.is_valid() || index >= application_count.min(VISIBLE_TILES) {
+            return None;
+        }
+
+        let scale_x = panel.width / SNAPSHOT_WIDTH;
+        let scale_y = panel.height / SNAPSHOT_HEIGHT;
+        let column = (index % 2) as f32;
+        let row = (index / 2) as f32;
+        let rect = DockPresentationRect {
+            x: panel.x + (FIRST_X + column * (TILE_WIDTH + TILE_GAP_X)) * scale_x,
+            y: panel.y + (FIRST_Y + row * (TILE_HEIGHT + TILE_GAP_Y)) * scale_y,
+            width: TILE_WIDTH * scale_x,
+            height: TILE_HEIGHT * scale_y,
+        };
+        rect.is_valid().then_some(rect)
+    }
+
     /// Recessed, five-slot favorite well integrated into the Dock surface.
     ///
     /// A compact continuous inset tray sized for five overlaid favorite icons.
