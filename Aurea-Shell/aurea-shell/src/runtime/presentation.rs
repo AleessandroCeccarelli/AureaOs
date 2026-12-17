@@ -87,6 +87,9 @@ impl ShellRuntime {
         let exit = resolve_motion(MotionRole::Exit, scheme, self.reduced_motion)
             .expect("canonical AureaOS exit motion must resolve");
         let _ = self.dock_presentation.set_motion_policy(entrance, exit);
+        if let Some(previews) = self.dock_previews.as_ref() {
+            let _ = previews.set_motion_policy(entrance, exit);
+        }
     }
 
     /// Replaces the favorite under a completed application drag-and-drop operation.
