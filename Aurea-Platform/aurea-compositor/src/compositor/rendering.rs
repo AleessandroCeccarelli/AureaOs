@@ -208,6 +208,22 @@ impl AureaCompositor {
             .desktop_interactions
             .context_menu_position()
             .and_then(|anchor| self.context_menu_layout(anchor));
+        let active_locale_tag = self
+            .desktop_interactions
+            .active_locale_controller()
+            .snapshot();
+        let application_menu_bar = self
+            .application_menus
+            .snapshot()
+            .request
+            .map(|request| {
+                aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation::new(
+                    request.menu_bar(),
+                    aurea_human_interfaces::localization::Locale::from_language_tag(
+                        &active_locale_tag,
+                    ),
+                )
+            });
         RenderScene::from_window_manager(&self.window_manager)
             .with_keyboard_focus(focused_window.as_ref())
             .with_window_style({
@@ -368,6 +384,7 @@ impl AureaCompositor {
             )
             .with_power_confirmation(self.desktop_interactions.power_confirmation())
             .with_permission_consent(self.desktop_interactions.permission_consent())
+            .with_application_menu_bar(application_menu_bar)
             .with_context_menu(context_menu, self.desktop_manager.theme())
             .with_desktop({
                 let desktop = self.desktop_manager.snapshot();
