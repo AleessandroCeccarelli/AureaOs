@@ -2,6 +2,10 @@
 
 # Architettura Clipboard di AureaOS
 
+### Deadline assolute dei trasferimenti
+
+Il percorso IPC applica una deadline monotona assoluta di 35 secondi a ogni frame completo in ingresso (header e payload) e una deadline condivisa di 10 secondi a ogni risposta completa in uscita (status, lunghezza e payload). Nel percorso Wayland compositor-owned, ogni chunk scritto sul pipe del destinatario ha una deadline assoluta di 30 secondi condivisa tra tutte le scritture parziali. Il progresso parziale non rinnova queste scadenze; la cancellazione resta verificata durante la consegna. Questi limiti proteggono i worker da peer che inviano o consumano dati lentamente senza modificare il percorso nativo diretto Smithay tra due applicazioni Wayland.
+
 ## Proprietà
 
 AureaOS possiede un unico provider Clipboard per la sessione desktop. Non è una funzionalità implementata dentro un'applicazione e non appartiene al Terminale, a Human Interfaces o a un altro client.
