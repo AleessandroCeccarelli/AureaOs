@@ -101,8 +101,16 @@ impl AureaCompositor {
                                 (size.width as f32, size.height as f32),
                                 true,
                             )?;
-                            let center_right = size.width as f32 - 336.0;
-                            let in_center = local_x >= 292.0
+                            // Derive the scroll viewport from the same
+                            // canonical geometry used to draw the fixed zones.
+                            // The favorite well and system controls stay anchored;
+                            // only the space between them accepts Dock scrolling.
+                            let favorite_well = dock.quick_launch_well_rect();
+                            let system_controls = dock.system_controls_container_rect();
+                            let center_left = favorite_well.x + favorite_well.width + 6.0;
+                            let center_right = system_controls.x - 6.0;
+                            let in_center = center_left < center_right
+                                && local_x >= center_left
                                 && local_x < center_right
                                 && local_y >= dock.surface.y
                                 && local_y < dock.surface.y + dock.surface.height;
