@@ -35,17 +35,17 @@ impl SmithayDrmOutput {
                 continue;
             };
 
-            // This is the first approved first-party icon wired to the renderer.
-            // Other desktop entries remain invisible until their own Human
-            // Interfaces bundle has a validated descriptor and staged raster.
-            if desktop_entry_id != "aurea-terminal.desktop" {
-                continue;
-            }
-
             let Some(icon_rect) = dock.quick_launch_icon_rect(index, favorite_count) else {
                 continue;
             };
-            let Some(descriptor) = application_icon_asset(\n                "org.aureaos.Terminal",\n                scene.context_menu_theme(),\n                scale,\n            ) else {\n                continue;\n            };
+            let Some(aaib_id) = aaib_id_for_desktop_entry(desktop_entry_id) else {
+                continue;
+            };
+            let Some(descriptor) =
+                application_icon_asset(&aaib_id, scene.context_menu_theme(), scale)
+            else {
+                continue;
+            };
             let Some(snapshot) = self
                 .desktop_artwork_snapshots
                 .get(&descriptor.key)
@@ -76,4 +76,24 @@ impl SmithayDrmOutput {
 
         Ok(running_app_ids)
     }
+}
+
+/// Maps the installed Freedesktop desktop-entry identity to its AAIB bundle ID.
+/// The historical built-in Terminal desktop ID remains a supported alias.
+fn aaib_id_for_desktop_entry(desktop_entry_id: &str) -> Option<String> {
+    let id = desktop_entry_id.strip_suffix(".desktop")?;
+    let aaib_id = if id == "aurea-terminal" {
+        "org.aureaos.Terminal"
+    } else {
+        id
+    };
+    if aaib_id.is_empty()
+        || aaib_id.len() > 255
+        || !aaib_id.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
+        })
+    {
+        return None;
+    }
+    Some(aaib_id.to_owned())
 }
