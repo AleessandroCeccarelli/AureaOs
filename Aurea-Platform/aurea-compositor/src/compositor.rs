@@ -86,7 +86,7 @@ mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
 mod pointer_button;
-mod pointer_dock_preview;
+mod dock;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
