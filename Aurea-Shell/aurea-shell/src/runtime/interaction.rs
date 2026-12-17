@@ -93,7 +93,6 @@ impl ShellRuntime {
                     eprintln!("AureaOS: Bluetooth Settings action failed: {error}");
                 }
             }
-            DesktopInteraction::ClipboardHistorySettingsAction(_) => {}
             DesktopInteraction::SetLocale { ref language_tag } => {
                 let result = self.apply_locale_tag(language_tag);
                 if let Err(error) = &result {
@@ -145,10 +144,6 @@ impl ShellRuntime {
                     self.desktop.panels.show(DesktopPanel::EmojiPicker);
                 }
             }
-            DesktopInteraction::OpenClipboardHistory
-            | DesktopInteraction::RestoreClipboardHistory { .. }
-            | DesktopInteraction::ConfirmClearClipboardHistory
-            | DesktopInteraction::ClearClipboardHistory => {}
             DesktopInteraction::CommitInputText {
                 ref selection,
                 target,
