@@ -50,9 +50,9 @@ impl QuickLaunch {
 impl Default for QuickLaunch {
     fn default() -> Self {
         Self {
-            // Development convenience: keep only Aurea Terminal pinned.
-            // This temporary default will be replaced by the four selected
-            // first-party favorites when the application set is ready.
+            // Start with Aurea Terminal as the only pinned application.
+            // The five-slot capacity is independent of the current entry count;
+            // unused positions remain empty until the user pins more apps.
             entries: vec![QuickLaunchApp::Terminal],
         }
     }
