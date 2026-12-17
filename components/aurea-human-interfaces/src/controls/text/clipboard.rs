@@ -3,123 +3,102 @@
 // AureaOS — Human Interfaces
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Shared Clipboard actions for native AureaOS text controls.
+//! Shared editing semantics for text controls.
 //!
-//! The control owns editing semantics; the system Clipboard owns transport,
-//! permissions and history. Paste streams are returned to the caller so the
-//! application can collect them on a worker rather than blocking its UI loop.
+//! The host supplies the standard Wayland data-device adapter. This module
+//! owns text editing behavior only; it does not own Clipboard transport.
 
-use std::sync::Arc;
-
-use aurea_desktop_api::clipboard::{
-    ApplicationClipboard, ApplicationClipboardTextExt, ClipboardContentClassification,
-    ClipboardError, ClipboardReadStream,
-};
+use std::sync::{Arc, atomic::AtomicBool, mpsc};
 
 use super::TextBuffer;
+
+/// Result channel returned by the host's asynchronous Wayland paste operation.
+pub type TextPasteReceiver = mpsc::Receiver<Result<String, TextClipboardError>>;
+
+/// Narrow adapter implemented by the platform host using its native
+/// Wayland data-device integration.
+pub trait TextClipboardBackend: Send + Sync {
+    fn has_text(&self) -> bool;
+    fn write_text(&self, text: &str) -> Result<(), TextClipboardError>;
+    fn request_text_paste(
+        &self,
+        cancellation: Arc<AtomicBool>,
+    ) -> Result<TextPasteReceiver, TextClipboardError>;
+}
 
 /// Failure while applying a text-control Clipboard action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextClipboardError {
-    NoSelection,
-    Clipboard(ClipboardError),
-}
-
-impl From<ClipboardError> for TextClipboardError {
-    fn from(error: ClipboardError) -> Self {
-        Self::Clipboard(error)
-    }
-}
-
-/// Clipboard capability bound to one native text control.
-pub struct TextClipboardActions {
-    clipboard: Arc<dyn ApplicationClipboard>,
-}
-
-impl TextClipboardActions {
-    pub fn new(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
-        Self { clipboard }
-    }
-
-    /// Copy the selected text. The selection remains unchanged.
-    ///
-    /// Generic text controls cannot determine whether selected text contains
-    /// private data, so they classify it as Sensitive. A trusted application
-    /// may opt into General only when its own data model can establish that.
-    pub fn copy(&self, buffer: &TextBuffer) -> Result<bool, TextClipboardError> {
-        let Some(text) = buffer.copy_selection() else {
-            return Ok(false);
-        };
-        self.clipboard
-            .write_text(&text, ClipboardContentClassification::Sensitive)?;
-        Ok(true)
-    }
-
-    /// Cut only after the system Clipboard has accepted the copied payload.
-    ///
-    /// If authorization or transport setup fails, the user's selected text
-    /// remains in the editor; there is no destructive partial cut.
-    pub fn cut(&self, buffer: &mut TextBuffer) -> Result<bool, TextClipboardError> {
-        let original_buffer = buffer.clone();
-        let Some(text) = original_buffer.copy_selection() else {
-            return Ok(false);
-        };
-        self.clipboard
-            .write_text(&text, ClipboardContentClassification::Sensitive)?;
-
-        // Publishing the payload may cross an application/provider boundary.
-        // Never delete a selection that changed after the cut was requested.
-        if *buffer != original_buffer {
-            return Ok(false);
-        }
-
-        let _ = buffer.cut_selection();
-        Ok(true)
-    }
-
-    /// Whether the active system offer contains a supported UTF-8 text representation.
-    ///
-    /// This reads metadata only; payload bytes remain unavailable until Paste is
-    /// explicitly invoked and authorized by the Clipboard service.
-    pub fn can_paste_text(&self) -> bool {
-        let Ok(Some(offer)) = self.clipboard.current() else {
-            return false;
-        };
-
-        offer
-            .mime_types()
-            .iter()
-            .any(|mime| mime.is_supported_utf8_text())
-    }
-
-    /// Begin paste without blocking. Collect the returned stream on a worker,
-    /// then pass the resulting UTF-8 string to TextBuffer::paste_text.
-    pub fn request_paste(&self) -> Result<ClipboardReadStream, TextClipboardError> {
-        self.clipboard.request_text_paste().map_err(Into::into)
-    }
-
-    /// Replace the current selection with text already collected from a worker.
-    pub fn apply_paste(buffer: &mut TextBuffer, text: &str) {
-        buffer.paste_text(text);
-    }
+    Unavailable,
+    TransferFailed,
 }
 
 /// Result of dispatching a standard Edit menu or context-menu command.
 pub enum TextClipboardCommandResult {
     Applied,
     NoChange,
-    /// Paste was requested; collect this stream on a worker and apply it later.
-    Paste(ClipboardReadStream),
+    /// Paste was requested; receive the result on a worker and apply it later.
+    Paste(TextPasteReceiver),
     Unsupported,
 }
 
+/// Clipboard actions bound to one native text control.
+pub struct TextClipboardActions {
+    clipboard: Arc<dyn TextClipboardBackend>,
+}
+
 impl TextClipboardActions {
-    /// Execute shared text-editing commands for the currently focused control.
-    /// The compositor must never invoke these operations against application-owned text.
+    pub fn new(clipboard: Arc<dyn TextClipboardBackend>) -> Self {
+        Self { clipboard }
+    }
+
+    /// Copy the selected text without changing the selection.
+    pub fn copy(&self, buffer: &TextBuffer) -> Result<bool, TextClipboardError> {
+        let Some(text) = buffer.copy_selection() else {
+            return Ok(false);
+        };
+        self.clipboard.write_text(&text)?;
+        Ok(true)
+    }
+
+    /// Cut only after the host has successfully published the selected text.
+    pub fn cut(&self, buffer: &mut TextBuffer) -> Result<bool, TextClipboardError> {
+        let original = buffer.clone();
+        let Some(text) = original.copy_selection() else {
+            return Ok(false);
+        };
+        self.clipboard.write_text(&text)?;
+        if *buffer != original {
+            return Ok(false);
+        }
+        let _ = buffer.cut_selection();
+        Ok(true)
+    }
+
+    /// Whether the current native Wayland offer contains supported text.
+    pub fn can_paste_text(&self) -> bool {
+        self.clipboard.has_text()
+    }
+
+    /// Request paste asynchronously; cancellation is owned by the editor.
+    pub fn request_paste(
+        &self,
+        cancellation: Arc<AtomicBool>,
+    ) -> Result<TextPasteReceiver, TextClipboardError> {
+        self.clipboard.request_text_paste(cancellation)
+    }
+
+    /// Replace the current selection with text collected by the host.
+    pub fn apply_paste(buffer: &mut TextBuffer, text: &str) {
+        buffer.paste_text(text);
+    }
+
+    /// Execute a shared Edit command against the focused text control.
     pub fn execute(
         &self,
         command: aurea_desktop_api::menus::MenuCommand,
         buffer: &mut TextBuffer,
+        cancellation: Arc<AtomicBool>,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
         use aurea_desktop_api::menus::MenuCommand;
         match command {
@@ -143,10 +122,16 @@ impl TextClipboardActions {
             } else {
                 TextClipboardCommandResult::NoChange
             }),
-            MenuCommand::Paste => self.request_paste().map(TextClipboardCommandResult::Paste),
+            MenuCommand::Paste => self
+                .request_paste(cancellation)
+                .map(TextClipboardCommandResult::Paste),
             MenuCommand::SelectAll => {
-                buffer.select_all();
-                Ok(TextClipboardCommandResult::Applied)
+                if buffer.text().is_empty() {
+                    Ok(TextClipboardCommandResult::NoChange)
+                } else {
+                    buffer.select_all();
+                    Ok(TextClipboardCommandResult::Applied)
+                }
             }
             MenuCommand::DeleteSelection => Ok(if buffer.delete_selection() {
                 TextClipboardCommandResult::Applied
