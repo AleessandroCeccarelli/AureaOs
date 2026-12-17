@@ -17,7 +17,11 @@ impl TextClipboardBackend for UnavailableWaylandAdapter {
         false
     }
 
-    fn write_text(&self, _text: &str) -> Result<(), TextClipboardError> {
+    fn request_text_publish(
+        &self,
+        _text: String,
+        _cancellation: Arc<AtomicBool>,
+    ) -> Result<mpsc::Receiver<Result<(), TextClipboardError>>, TextClipboardError> {
         Err(TextClipboardError::Unavailable)
     }
 
@@ -51,9 +55,11 @@ fn shared_edit_commands_select_and_delete_the_focused_editor_text() {
 }
 
 #[test]
-fn copy_without_selection_does_not_contact_clipboard() {
-    let editor = editor("AureaOS");
-    assert_eq!(editor.copy(), Ok(false));
+fn copy_and_cut_cannot_use_the_synchronous_dispatch_path() {
+    let mut editor = editor("AureaOS");
+    assert!(matches!(editor.execute(MenuCommand::Copy), Ok(TextClipboardCommandResult::Unsupported)));
+    assert!(matches!(editor.execute(MenuCommand::Cut), Ok(TextClipboardCommandResult::Unsupported)));
+    assert_eq!(editor.buffer().text(), "AureaOS");
 }
 
 #[test]
@@ -78,13 +84,13 @@ fn unavailable_wayland_adapter_is_reported_without_mutating_editor() {
 }
 
 #[test]
-fn failed_wayland_write_keeps_cut_selection_and_text_unchanged() {
+fn failed_async_publish_keeps_cut_selection_and_text_unchanged() {
     let mut editor = editor("AureaOS");
     editor.buffer_mut().begin_selection(0);
     editor.buffer_mut().update_selection(5);
     editor.buffer_mut().end_selection();
 
-    assert_eq!(editor.cut(), Err(TextClipboardError::Unavailable));
+    assert_eq!(editor.request_publish_async(true).err(), Some(TextClipboardError::Unavailable));
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("Aurea"));
 }
