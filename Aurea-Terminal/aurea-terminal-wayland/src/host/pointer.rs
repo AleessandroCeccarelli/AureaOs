@@ -37,7 +37,9 @@ impl PointerHandler for TerminalWindow {
                     button,
                     serial,
                 } => {
-                    self.last_input_serial = Some(serial);
+                    if let Some(clipboard) = self.clipboard.as_ref() {
+                        clipboard.set_input_serial(serial);
+                    }
                     self.view.pointer_moved(x, y);
                     self.view.pointer_button(time, button, true);
                 }
