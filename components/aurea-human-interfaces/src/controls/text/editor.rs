@@ -249,21 +249,22 @@ impl TextEditor {
     /// result is discarded instead of being inserted at an unrelated cursor.
     pub fn request_paste_async(&self) -> Result<PendingTextPaste, TextClipboardError> {
         let stream = self.request_paste()?;
-        let generation = self.operation_generation.fetch_add(
-            1,
-            std::sync::atomic::Ordering::AcqRel,
-        ).wrapping_add(1);
         let (sender, receiver) = std::sync::mpsc::sync_channel(1);
         let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let worker_cancellation = Arc::clone(&cancellation);
-        {
+        let generation = {
             let mut pending = self
                 .pending_cancellations
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let generation = self.operation_generation.fetch_add(
+                1,
+                std::sync::atomic::Ordering::AcqRel,
+            ).wrapping_add(1);
             cancel_registered_pastes(&mut pending);
             pending.push(Arc::downgrade(&cancellation));
-        }
+            generation
+        };
         std::thread::Builder::new()
             .name("aurea-clipboard-paste".to_owned())
             .spawn(move || {
