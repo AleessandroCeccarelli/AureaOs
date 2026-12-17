@@ -27,14 +27,15 @@ use std::{
 use smithay_client_toolkit::{
     data_device_manager::{
         DataDeviceManagerState, ReadPipe, WritePipe,
-        data_device::{DataDevice, DataDeviceData},
-        data_offer::SelectionOffer,
-        data_source::{CopyPasteSource, DataSourceData},
+        data_device::{DataDevice, DataDeviceData, DataDeviceHandler},
+        data_offer::{DataOfferData, DataOfferHandler, SelectionOffer},
+        data_source::{CopyPasteSource, DataSourceData, DataSourceHandler},
     },
     reexports::client::{
-        Connection, Dispatch, QueueHandle,
+        Connection, Dispatch, Proxy, QueueHandle,
         protocol::{
             wl_data_device::WlDataDevice,
+            wl_data_offer::WlDataOffer,
             wl_data_source::WlDataSource,
             wl_seat::WlSeat,
         },
@@ -169,7 +170,10 @@ impl WaylandClipboardClient {
     /// Attaches the protocol data device to the application's active seat.
     pub fn attach_seat<D>(&mut self, qh: &QueueHandle<D>, seat: &WlSeat)
     where
-        D: Dispatch<smithay_client_toolkit::reexports::client::protocol::wl_data_device::WlDataDevice, DataDeviceData>
+        D: Dispatch<WlDataDevice, DataDeviceData>
+            + Dispatch<WlDataOffer, DataOfferData>
+            + DataDeviceHandler
+            + DataOfferHandler
             + 'static,
     {
         if self.device.is_none() {
@@ -208,7 +212,7 @@ impl WaylandClipboardClient {
         connection: &Connection,
         serial: Option<u32>,
     ) where
-        D: Dispatch<WlDataSource, DataSourceData> + 'static,
+        D: Dispatch<WlDataSource, DataSourceData> + DataSourceHandler + 'static,
     {
         let mut serial = serial;
         loop {
@@ -295,7 +299,15 @@ impl WaylandClipboardClient {
 
     /// Call from DataSourceHandler::send_request for the supplied source.
     /// The payload is streamed on a bounded worker, never on the event loop.
-    pub fn send_request(&self, source: &WlDataSource, mut pipe: WritePipe) {
+    pub fn send_request(
+        &self,
+        source: &WlDataSource,
+        mime_type: &str,
+        mut pipe: WritePipe,
+    ) {
+        if !TEXT_MIME_TYPES.contains(&mime_type) {
+            return;
+        }
         let Some(payload) = self.source_payloads.get(source).cloned() else {
             return;
         };
