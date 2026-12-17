@@ -21,6 +21,7 @@ impl SmithayDrmOutput {
         surface_rgb: [u8; 3],
         border_rgb: [u8; 3],
         surface_opacity: f32,
+        motion_opacity: f32,
         text_rgb: [u8; 3],
         header_label: &str,
     ) -> Result<DesktopIconTextureKey, String> {
@@ -109,7 +110,7 @@ impl SmithayDrmOutput {
                 (f64::from(panel_height) * scale).round() as i32,
             ),
             scale,
-            1.0_f32,
+            motion_opacity.clamp(0.0, 1.0),
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, element.into());
