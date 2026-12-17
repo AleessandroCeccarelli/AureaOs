@@ -15,7 +15,13 @@ impl SmithayDrmOutput {
         target: &RenderTarget,
         elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
-        let Some(panel) = scene.active_panel() else {
+        let quick_settings_motion = scene.dock_quick_settings_presentation();
+        let panel = match scene.active_panel() {
+            Some(panel) => Some(panel),
+            None if quick_settings_motion.visible => Some(DesktopPanelKind::DockQuickSettings),
+            None => None,
+        };
+        let Some(panel) = panel else {
             return Ok(());
         };
         if panel == DesktopPanelKind::ContextMenu {
@@ -288,11 +294,43 @@ impl SmithayDrmOutput {
         };
         let panel_width = panel_size.0;
         let panel_height = panel_size.1;
-        if let Some(panel_element) = self.desktop_artwork_cache.render_element(
+        let scale = target.effective_scale();
+        let (render_location, render_size, panel_opacity) =
+            if panel == DesktopPanelKind::DockQuickSettings {
+                let motion = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+                    quick_settings_motion.progress,
+                )
+                .ok_or_else(|| "Quick Settings transition progress is invalid".to_owned())?;
+                let logical_rect = aurea_desktop_api::desktop::DockPresentationRect {
+                    x: (location.0 / scale) as f32,
+                    y: (location.1 / scale) as f32,
+                    width: panel_width as f32 / scale as f32,
+                    height: panel_height as f32 / scale as f32,
+                };
+                let anchor_x = logical_rect.x + logical_rect.width / 2.0;
+                let transformed = motion
+                    .apply_bottom_anchored(logical_rect, anchor_x)
+                    .ok_or_else(|| "Quick Settings panel transform is invalid".to_owned())?;
+                (
+                    (
+                        (f64::from(transformed.x) * scale).round(),
+                        (f64::from(transformed.y) * scale).round(),
+                    ),
+                    (
+                        (f64::from(transformed.width) * scale).round().max(1.0) as i32,
+                        (f64::from(transformed.height) * scale).round().max(1.0) as i32,
+                    ),
+                    motion.opacity,
+                )
+            } else {
+                (location, panel_size, 1.0)
+            };
+        if let Some(panel_element) = self.desktop_artwork_cache.render_element_with_alpha(
             &panel_key,
-            location,
-            panel_size,
-            target.effective_scale(),
+            render_location,
+            render_size,
+            scale,
+            panel_opacity,
             smithay::backend::renderer::element::Kind::Unspecified,
         ) {
             elements.insert(0, panel_element.into());
