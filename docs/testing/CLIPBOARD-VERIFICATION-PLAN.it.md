@@ -37,6 +37,12 @@ I test unitari sono necessari ma non sufficienti: servono anche verifiche di int
 - Lettori concorrenti ricevono la stessa generazione immutabile dell'offerta.
 - La sostituzione influenza le nuove letture e annulla quelle della generazione precedente senza corrompere la nuova offerta.
 - Disconnessione e cancellazione del destinatario terminano il trasferimento e rilasciano le risorse.
+- Test end-to-end obbligatorio della sequenza proprietaria: **App A → unico AureaOS Clipboard Service → App B**. Verificare che App B non legga direttamente da App A e che entrambe le operazioni passino dallo stesso provider della sessione.
+- Round-trip testo: copiare testo UTF-8 da un'app nativa AureaOS, incollarlo in una seconda app nativa, quindi ripetere in direzione inversa.
+- Round-trip immagini: copiare un'immagine PNG da un'applicazione sorgente e incollarla in un editor/destinazione compatibile; verificare byte, MIME e dimensioni senza passare da file temporanei.
+- Interoperabilità incrociata: app AureaOS ↔ app Wayland indipendente ↔ app Flatpak Wayland, per testo e immagini nei formati effettivamente offerti.
+- Verificare che sostituire la selezione in App A renda disponibile la nuova offerta a tutte le app e che la chiusura del mittente, la revoca o la cancellazione non lascino sorgenti leggibili obsolete.
+- Per Taglia, verificare che App A elimini il testo selezionato solo dopo la pubblicazione riuscita nel servizio centrale.
 - Test d'integrazione: copia nell'app A e incolla nell'app B, poi percorso inverso e interoperabilità tra client proprietari e terze parti supportati.
 
 ### C. Classificazione e dati sensibili
