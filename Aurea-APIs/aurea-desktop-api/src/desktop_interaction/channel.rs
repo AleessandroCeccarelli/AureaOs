@@ -23,7 +23,6 @@ pub struct DesktopInteractionSender {
     active_locale: ActiveLocaleController,
     emoji_picker_search: EmojiPickerSearchController,
     emoji_picker_recents: EmojiPickerRecentsController,
-    clipboard_history: ClipboardHistoryController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
@@ -148,26 +147,6 @@ impl DesktopInteractionSender {
         self.emoji_picker_search.clone()
     }
 
-    /// Returns the current Shell-published Clipboard History metadata snapshot.
-    pub fn clipboard_history(&self) -> ClipboardHistoryPresentation {
-        self.clipboard_history.snapshot()
-    }
-
-    /// Scrolls the shared Clipboard History viewport without changing its contents.
-    pub fn scroll_clipboard_history(&self, rows: isize) -> bool {
-        self.clipboard_history.scroll_by(rows)
-    }
-
-    /// Applies a high-resolution vertical axis delta to the shared history viewport.
-    pub fn scroll_clipboard_history_axis(&self, delta: f64) -> bool {
-        self.clipboard_history.scroll_by_axis(delta)
-    }
-
-    /// Moves the Clipboard History viewport to an absolute row offset.
-    pub fn set_clipboard_history_scroll_offset(&self, offset: usize) -> bool {
-        self.clipboard_history.scroll_to_offset(offset)
-    }
-
     /// Returns the shared recent-emoji projection.
     pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
         self.emoji_picker_recents.clone()
@@ -187,36 +166,6 @@ impl DesktopInteractionSender {
             .context_menu_position
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
-    /// Changes whether session Clipboard History is enabled.
-    pub fn set_clipboard_history_enabled(
-        &self,
-        enabled: bool,
-    ) -> Result<(), SendError<DesktopInteraction>> {
-        self.send(DesktopInteraction::ClipboardHistorySettingsAction(
-            ClipboardHistorySettingsAction::SetEnabled(enabled),
-        ))
-    }
-
-    /// Changes the bounded number of Clipboard History entries to retain.
-    pub fn set_clipboard_history_maximum_entries(
-        &self,
-        maximum_entries: u16,
-    ) -> Result<(), SendError<DesktopInteraction>> {
-        self.send(DesktopInteraction::ClipboardHistorySettingsAction(
-            ClipboardHistorySettingsAction::SetMaximumEntries(maximum_entries),
-        ))
-    }
-
-    /// Changes Clipboard History retention to one supported session period.
-    pub fn set_clipboard_history_retention_seconds(
-        &self,
-        seconds: u64,
-    ) -> Result<(), SendError<DesktopInteraction>> {
-        self.send(DesktopInteraction::ClipboardHistorySettingsAction(
-            ClipboardHistorySettingsAction::SetRetentionSeconds(seconds),
-        ))
     }
 
     /// Sends one completed desktop interaction.
@@ -439,11 +388,6 @@ impl DesktopInteractionReceiver {
         self.power_confirmation.clone()
     }
 
-    /// Returns the Shell endpoint for publishing bounded Clipboard History metadata.
-    pub fn clipboard_history_controller(&self) -> ClipboardHistoryController {
-        self.clipboard_history.clone()
-    }
-
     /// Returns the shared recent-emoji projection for Shell publication.
     pub fn emoji_picker_recents_controller(&self) -> EmojiPickerRecentsController {
         self.emoji_picker_recents.clone()
@@ -490,7 +434,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
     let emoji_picker_recents = EmojiPickerRecentsController::default();
-    let clipboard_history = ClipboardHistoryController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
     let secret_input = crate::credential_interaction::SecretInputController::default();
@@ -509,7 +452,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             active_locale: active_locale.clone(),
             emoji_picker_search,
             emoji_picker_recents: emoji_picker_recents.clone(),
-            clipboard_history: clipboard_history.clone(),
             input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
             secret_input: secret_input.clone(),
@@ -525,7 +467,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             settings_section,
             active_panel: active_panel.clone(),
             emoji_picker_recents,
-            clipboard_history,
             input_method_availability,
             bluetooth_settings,
             secret_input,
