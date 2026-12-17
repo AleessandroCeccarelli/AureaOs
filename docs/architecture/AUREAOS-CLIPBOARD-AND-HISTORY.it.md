@@ -43,10 +43,10 @@ Il crate `aurea-clipboard` è stato escluso dal workspace Cargo; la sua director
 Restano da rimuovere o riprogettare:
 - i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
 - Human Interfaces non dipende più da `ApplicationClipboard`: espone soltanto `TextClipboardBackend`, un adattatore ristretto che l'host applicativo deve implementare usando il data-device Wayland, senza possedere lo stato della selezione;
-- i tipi e i residui UI della cronologia Clipboard, che non fanno parte di questa migrazione;
+- la presentazione della cronologia è stata rimossa dal Dock, dai pannelli del Compositor, dai controlli Impostazioni e dal canale di interazione; non rimane nel core come funzione attiva;
 - la directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` e i riferimenti documentali residui.
 
-Un eventuale adattatore del controllo testo deve limitarsi a collegarsi al data-device Wayland: non può possedere la selezione globale né introdurre IPC.
+Un adapter Wayland di produzione per `TextClipboardBackend` deve ancora essere fornito dagli host applicativi. La directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` deve essere cancellata. Non reintrodurre IPC o un secondo proprietario della selezione.
 
 Non sono stati eseguiti test, build, formattazione, CI, ISO o verifiche hardware. Le modifiche sono a livello sorgente; l'interoperabilità runtime tra client indipendenti resta da verificare.
 
