@@ -44,7 +44,7 @@ fn publish_none_clears_the_active_preview() {
 #[test]
 fn preview_uses_shared_motion_policy_and_reverses_without_jumping() {
     use std::time::{Duration, Instant};
-    use aurea_desktop_api::appearance::MotionStyle;
+    use crate::appearance::MotionStyle;
 
     let controller = DockPreviewController::default();
     let entrance = MotionStyle { duration_ms: 400, easing: [0.1, 0.9, 0.2, 1.0] };
@@ -66,7 +66,7 @@ fn preview_uses_shared_motion_policy_and_reverses_without_jumping() {
 
 #[test]
 fn reduced_motion_settles_preview_transitions_immediately() {
-    use aurea_desktop_api::appearance::MotionStyle;
+    use crate::appearance::MotionStyle;
     use std::time::Instant;
 
     let controller = DockPreviewController::default();
