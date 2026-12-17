@@ -316,7 +316,12 @@ impl WaylandClipboardClient {
         self.source_payloads.remove(source);
         if self.source.as_ref().is_some_and(|active| active.inner() == source) {
             self.source = None;
-            self.has_text.store(false, Ordering::Release);
+            let selection_has_text = self.selection.as_ref().is_some_and(|offer| {
+                offer.with_mime_types(|types| {
+                    types.iter().any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
+                })
+            });
+            self.has_text.store(selection_has_text, Ordering::Release);
         }
     }
 
