@@ -33,7 +33,6 @@ use smithay_client_toolkit::{
     },
     reexports::client::{
         Connection, Dispatch, QueueHandle,
-        globals::{GlobalData, GlobalList},
         protocol::{
             wl_data_device::WlDataDevice,
             wl_data_source::WlDataSource,
@@ -141,24 +140,17 @@ pub struct WaylandClipboardClient {
 }
 
 impl WaylandClipboardClient {
-    /// Binds the standard data-device manager and returns the UI-facing handle.
-    pub fn bind<D>(
-        globals: &GlobalList,
-        qh: &QueueHandle<D>,
-    ) -> Result<(Self, WaylandClipboardBackend), Box<dyn std::error::Error>>
-    where
-        D: Dispatch<smithay_client_toolkit::reexports::client::protocol::wl_data_device_manager::WlDataDeviceManager, GlobalData>
-            + Dispatch<WlDataSource, DataSourceData>
-            + 'static,
-    {
-        let manager = DataDeviceManagerState::bind(globals, qh)?;
+    /// Creates the adapter around the host's already-bound SCTK manager.
+    /// Binding remains in the host so its own dispatch state and event queue
+    /// stay under application control.
+    pub fn new(manager: DataDeviceManagerState) -> (Self, WaylandClipboardBackend) {
         let (command_tx, command_rx) = mpsc::channel();
         let has_text = Arc::new(AtomicBool::new(false));
         let backend = WaylandClipboardBackend {
-            commands: command_tx.clone(),
+            commands: command_tx,
             has_text: Arc::clone(&has_text),
         };
-        Ok((Self {
+        (Self {
             manager,
             device: None,
             selection: None,
@@ -166,7 +158,7 @@ impl WaylandClipboardClient {
             source_payloads: HashMap::new(),
             command_rx,
             has_text,
-        }, backend))
+        }, backend)
     }
 
     /// Attaches the protocol data device to the application's active seat.
