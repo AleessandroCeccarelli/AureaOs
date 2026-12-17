@@ -3,11 +3,11 @@
 // AureaOS — Human Interfaces
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Complete shared text editor control with the system Clipboard attached.
+//! Complete shared text editor control with platform-supplied Clipboard access.
 //!
-//! First-party applications should embed this control instead of rebuilding
-//! selection and Clipboard dispatch independently. The renderer owns visual
-//! presentation; this type owns editing state and standard Edit commands.
+//! First-party applications can embed this control for shared editing state
+//! and Edit command semantics. The host supplies a narrow adapter backed by
+//! the standard Wayland data-device; this type owns no Clipboard service.
 
 use std::sync::{Arc, Mutex, Weak};
 
@@ -168,7 +168,7 @@ impl TextEditor {
     }
 
     /// Builds the shared Edit/context-menu availability from this control
-    /// and the active system Clipboard offer.
+    /// and the active Wayland Clipboard offer.
     pub fn menu_context(&self) -> MenuContext {
         let has_selection = self.buffer.selection().is_some();
         let can_select_all = !self.buffer.text().is_empty();
@@ -208,7 +208,7 @@ impl TextEditor {
     }
 
     /// Builds the shared Windows 11-inspired text context menu from this
-    /// editor's current selection, undo state and system Clipboard offer.
+    /// editor's current selection, undo state and Wayland Clipboard availability.
     pub fn context_menu_model(&self) -> aurea_desktop_api::menus::ContextMenuModel {
         aurea_desktop_api::menus::ContextMenuModel::for_text(self.menu_context())
     }
