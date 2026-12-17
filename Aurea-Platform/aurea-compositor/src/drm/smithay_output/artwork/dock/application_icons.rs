@@ -3,24 +3,23 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Dock application identity projection.
+//! Dock application identity projection and approved first-party icon rendering.
 //!
-//! The Dock never substitutes a generic glyph for a missing application icon.
-//! Until the Shell publishes a resolved icon asset, this module exposes only
-//! real running application identities to the preview renderer.
+//! Missing application artwork is deliberately omitted. The Dock never invents
+//! a generic glyph or performs filesystem access from the frame loop.
 
 use super::*;
 
 impl SmithayDrmOutput {
     pub(super) fn prepare_dock_application_icons(
         &mut self,
-        _renderer: &mut GlesRenderer,
+        renderer: &mut GlesRenderer,
         scene: &RenderScene<'_>,
-        _elements: &mut Vec<AureaGlesRenderElement>,
-        _dock: aurea_desktop_api::desktop::DockPresentation,
-        _scale: f64,
-        _offset_y: f64,
-        _motion_alpha: f32,
+        elements: &mut Vec<AureaGlesRenderElement>,
+        dock: aurea_desktop_api::desktop::DockPresentation,
+        scale: f64,
+        offset_y: f64,
+        motion_alpha: f32,
     ) -> Result<Vec<String>, String> {
         let mut running_app_ids = Vec::<String>::new();
         for window in scene.dock_windows() {
@@ -28,6 +27,53 @@ impl SmithayDrmOutput {
                 running_app_ids.push(window.app_id.clone());
             }
         }
+
+        let favorites = scene.dock_favorites();
+        let favorite_count = favorites.len();
+        for (index, desktop_entry_id) in favorites.entries.iter().enumerate() {
+            let Some(desktop_entry_id) = desktop_entry_id.as_deref() else {
+                continue;
+            };
+
+            // This is the first approved first-party icon wired to the renderer.
+            // Other desktop entries remain invisible until their own Human
+            // Interfaces bundle has a validated descriptor and staged raster.
+            if desktop_entry_id != "aurea-terminal.desktop" {
+                continue;
+            }
+
+            let Some(icon_rect) = dock.quick_launch_icon_rect(index, favorite_count) else {
+                continue;
+            };
+            let descriptor = aurea_terminal_application_asset(scene.context_menu_theme(), scale);
+            let Some(snapshot) = self
+                .desktop_artwork_snapshots
+                .get(&descriptor.key)
+                .and_then(Option::as_ref)
+                .cloned()
+            else {
+                continue;
+            };
+
+            self.desktop_artwork_cache
+                .prepare(renderer, descriptor.key, snapshot)
+                .map_err(|error| format!("Dock application icon upload failed: {error}"))?;
+
+            let icon_size = (f64::from(icon_rect.width) * scale).round() as i32;
+            let icon_x = f64::from(icon_rect.x) * scale;
+            let icon_y = (f64::from(icon_rect.y) + offset_y) * scale;
+            if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
+                &descriptor.key,
+                (icon_x, icon_y),
+                (icon_size, icon_size),
+                scale,
+                motion_alpha,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, element.into());
+            }
+        }
+
         Ok(running_app_ids)
     }
 }
