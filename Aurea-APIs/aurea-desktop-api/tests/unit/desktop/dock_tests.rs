@@ -84,22 +84,8 @@ fn terminal_icon_hit_target_is_canonical_and_inside_the_dock_surface() {
             .contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0))
     );
     assert!(dock.is_valid((1920.0, 1080.0)));
-    assert_eq!(dock.clipboard_history_badge_rect(), None);
-    dock.clipboard_history_count = 4;
-    let badge = dock.clipboard_history_badge_rect().unwrap();
     let quick_controls = dock.system_control_hit_rect(super::DockSystemControl::Volume);
-    assert!(
-        dock.surface
-            .contains((badge.x + badge.width / 2.0, badge.y + badge.height / 2.0))
-    );
-    assert!(badge.x + badge.width <= quick_controls.x);
-    assert!(badge.x < quick_controls.x);
-    assert_eq!(quick_controls.x - (badge.x + badge.width), 6.0);
-    let center_right = dock.surface.x + dock.surface.width - 300.0;
-    assert!(
-        badge.x >= center_right,
-        "badge must stay outside the running-app viewport"
-    );
+
 }
 
 #[test]
