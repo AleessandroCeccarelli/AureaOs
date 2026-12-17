@@ -13,5 +13,4 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
-aurea-wayland-clipboard = { path = "../../Aurea-APIs/aurea-wayland-clipboard" }
 toml = "1.2"
