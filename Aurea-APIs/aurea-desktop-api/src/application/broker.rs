@@ -15,7 +15,7 @@ use super::{
     AuthenticatedApplication, CapabilityPolicy, CapabilityRequest, GrantRepository,
     GrantRepositoryError, PermissionBroker, PermissionBrokerError, PermissionDecision,
     PermissionGrantId, PermissionGrantRecord, PermissionScope, PolicyEvaluationError,
-    PolicyOutcome,
+    PolicyOutcome, PermissionBrokerAdministration,
 };
 
 /// Trusted source of wall-clock timestamps used for grant metadata.
@@ -221,5 +221,27 @@ fn map_repository_error(error: GrantRepositoryError) -> PermissionBrokerError {
         | GrantRepositoryError::CorruptRecord
         | GrantRepositoryError::TransactionFailed => PermissionBrokerError::StorageUnavailable,
         GrantRepositoryError::PermissionDenied => PermissionBrokerError::PermissionDenied,
+    }
+}
+
+
+impl PermissionBrokerAdministration for PermissionBrokerService {
+    fn list_all_grants(&self) -> Result<Vec<PermissionGrantRecord>, PermissionBrokerError> {
+        self.repository.list_all().map_err(map_repository_error)
+    }
+
+    fn revoke_application_grant(
+        &self,
+        application_id: &super::ApplicationId,
+        grant_id: PermissionGrantId,
+    ) -> Result<(), PermissionBrokerError> {
+        let now = self.clock.now_unix_seconds()?;
+        if self.repository.revoke(application_id, grant_id, now)
+            .map_err(map_repository_error)?
+        {
+            Ok(())
+        } else {
+            Err(PermissionBrokerError::GrantNotFound)
+        }
     }
 }
