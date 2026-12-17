@@ -111,8 +111,7 @@ pub struct DockPresentation {
 impl DockPresentation {
     /// Recessed, five-slot favorite well integrated into the Dock surface.
     ///
-    /// The five sockets remain visible even while only a subset of applications
-    /// is installed. Empty sockets are intentional capacity, not fake apps.
+    /// A compact continuous inset tray sized for five overlaid favorite icons.
     pub fn quick_launch_well_rect(self) -> DockPresentationRect {
         const LEFT_INSET: f32 = 108.0;
         const WIDTH: f32 = 178.0;
@@ -127,7 +126,7 @@ impl DockPresentation {
 
     /// Canonical output-local geometry for a pinned Quick Launch application.
     ///
-    /// Five stable sockets are laid out inside the recessed favorite well.
+    /// Five icon hit targets are laid out over the continuous favorite tray.
     /// Application identity and launch behavior remain outside this API.
     pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
         const FIRST_INSET: f32 = 10.0;
@@ -308,10 +307,10 @@ impl Default for DockPresentationStyle {
             border_rgb: [255, 255, 255],
             text_rgb: [26, 26, 26],
             corner_radius: 22.0,
-            surface_height: 68.0,
-            launcher_mark_size: 88.0,
-            launcher_mark_overhang: 10.0,
-            bottom_inset: 12.0,
+            surface_height: 52.0,
+            launcher_mark_size: 64.0,
+            launcher_mark_overhang: 6.0,
+            bottom_inset: 8.0,
         }
     }
 }
