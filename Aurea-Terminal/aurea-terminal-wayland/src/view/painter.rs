@@ -10,10 +10,9 @@ use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
 
 use super::geometry::points_to_pixels;
 use crate::chrome::{
-    CHROME_HEIGHT, CHROME_ROW_PX, IconCache, MenuLayout, TabLayout, TabSpec, chrome_plan,
-    decorate_chrome, paint_chrome_icons,
+    CHROME_FONT_PX, CHROME_HEIGHT, IconCache, MenuLayout, TabLayout, TabSpec, paint_chrome,
 };
-use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError};
+use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError, UiFont};
 use crate::{
     FramePipelineError, RenderMetrics, RenderViewport, ShmPixelFormat, TerminalAppearance,
     TerminalFramePipeline, TextDirection,
@@ -26,6 +25,7 @@ pub struct Painter {
     pipeline: TerminalFramePipeline<FontBackend>,
     metrics: CellMetrics,
     icons: IconCache,
+    ui_font: Option<UiFont>,
 }
 
 impl Painter {
@@ -43,6 +43,7 @@ impl Painter {
             ),
             metrics,
             icons: IconCache::default(),
+            ui_font: UiFont::new(CHROME_FONT_PX).ok(),
         })
     }
 
@@ -70,7 +71,15 @@ impl Painter {
         tabs: &[TabSpec<TerminalSessionId>],
         width: u32,
     ) -> TabLayout<TerminalSessionId> {
-        TabLayout::compute(tabs, (width / u32::from(self.metrics.cell_width)) as usize)
+        TabLayout::compute(tabs, width as f32)
+    }
+
+    /// Placement of the menu groups, measured with the UI font.
+    pub fn menu_layout(&self) -> MenuLayout {
+        match &self.ui_font {
+            Some(font) => MenuLayout::compute(|label| font.measure(label)),
+            None => MenuLayout::compute(|label| label.len() as f32 * 8.0),
+        }
     }
 
     /// Render one frame as little-endian ARGB8888 bytes of `width` x `height`.
@@ -99,34 +108,17 @@ impl Painter {
             ShmPixelFormat::Argb8888,
             TextDirection::LeftToRight,
         )?;
-        let layout = self.tab_layout(tabs, width);
-        let cell_width = u32::from(self.metrics.cell_width);
-        let columns = (width / cell_width) as usize;
         let palette = self.pipeline.palette();
-        let menu = MenuLayout::compute();
-        let plan = chrome_plan(&menu, &layout, columns, palette);
-        // Chrome rows are taller than terminal rows: center the text vertically.
-        let inset = (CHROME_ROW_PX as u16).saturating_sub(self.metrics.cell_height) / 2;
-        let chrome_metrics = RenderMetrics {
-            height: strip_height.max(1),
-            cell_height: CHROME_ROW_PX as u16,
-            baseline: self.metrics.baseline + inset,
-            ..metrics
-        };
-        let mut frame = self.pipeline.render_plan_shm_shaped(
-            &plan,
-            chrome_metrics,
-            ShmPixelFormat::Argb8888,
-            TextDirection::LeftToRight,
-        )?;
-        decorate_chrome(&mut frame, width, cell_width, &layout, palette);
-        paint_chrome_icons(
+        let layout = self.tab_layout(tabs, width);
+        let menu = self.menu_layout();
+        let mut frame = vec![0u8; (width * strip_height * 4) as usize];
+        paint_chrome(
             &mut frame,
             width,
-            cell_width,
+            palette,
             &menu,
             &layout,
-            palette,
+            self.ui_font.as_mut(),
             &mut self.icons,
         );
         frame.extend_from_slice(&bytes);

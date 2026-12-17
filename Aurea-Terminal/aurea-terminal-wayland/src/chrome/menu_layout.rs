@@ -3,11 +3,15 @@
 // AureaOS — Aurea Terminal window chrome
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Menu row placement in cell columns, independent from drawing.
+//! Menu row placement in pixels, independent from drawing.
 
 use crate::MenuGroup;
 
-const NEW_TAB_COLUMNS: usize = 3;
+const LEFT_MARGIN: f32 = 12.0;
+const ITEM_PADDING: f32 = 14.0;
+const SEPARATOR_GAP: f32 = 12.0;
+/// Radius of the round new tab button.
+pub const NEW_TAB_RADIUS: f32 = 16.0;
 
 /// Label shown for a menu group.
 pub fn group_label(group: MenuGroup) -> &'static str {
@@ -27,44 +31,43 @@ pub enum MenuHit {
     Nothing,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MenuLayout {
-    /// (group, first column, end column exclusive)
-    pub items: Vec<(MenuGroup, usize, usize)>,
-    pub new_tab_start: usize,
+    /// (group, left x, right x) in pixels.
+    pub items: Vec<(MenuGroup, f32, f32)>,
+    pub separator_x: f32,
+    pub new_tab_center_x: f32,
 }
 
 impl MenuLayout {
-    pub fn compute() -> Self {
-        let mut start = 1;
+    /// Lay the groups out with labels measured by `measure`.
+    pub fn compute(measure: impl Fn(&str) -> f32) -> Self {
+        let mut x = LEFT_MARGIN;
         let items = MenuGroup::ORDERED
             .iter()
             .map(|&group| {
-                let end = start + group_label(group).chars().count() + 2;
-                let item = (group, start, end);
-                start = end + 1;
+                let right = x + measure(group_label(group)) + 2.0 * ITEM_PADDING;
+                let item = (group, x, right);
+                x = right;
                 item
             })
             .collect();
+        let separator_x = x + SEPARATOR_GAP;
         Self {
             items,
-            new_tab_start: start + 1,
+            separator_x,
+            new_tab_center_x: separator_x + SEPARATOR_GAP + NEW_TAB_RADIUS,
         }
     }
 
-    pub fn hit(&self, column: usize) -> MenuHit {
-        if let Some(&(group, _, _)) = self
-            .items
+    pub fn hit(&self, x: f32) -> MenuHit {
+        if (x - self.new_tab_center_x).abs() <= NEW_TAB_RADIUS {
+            return MenuHit::NewTab;
+        }
+        self.items
             .iter()
-            .find(|&&(_, start, end)| column >= start && column < end)
-        {
-            return MenuHit::Group(group);
-        }
-        if column >= self.new_tab_start && column < self.new_tab_start + NEW_TAB_COLUMNS {
-            MenuHit::NewTab
-        } else {
-            MenuHit::Nothing
-        }
+            .find(|&&(_, left, right)| x >= left && x < right)
+            .map_or(MenuHit::Nothing, |&(group, _, _)| MenuHit::Group(group))
     }
 }
 

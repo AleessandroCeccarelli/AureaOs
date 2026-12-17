@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Aurea Terminal window chrome
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Pixel primitives on an ARGB8888 buffer (little endian: B, G, R, A).
+
+use crate::Color;
+
+pub struct Canvas<'a> {
+    pub bytes: &'a mut [u8],
+    pub width: u32,
+}
+
+impl Canvas<'_> {
+    /// Blend `color` over the opaque pixel with `coverage` 0..=255.
+    pub fn blend(&mut self, x: u32, y: u32, color: Color, coverage: u32) {
+        if x >= self.width || coverage == 0 {
+            return;
+        }
+        let offset = ((y * self.width + x) * 4) as usize;
+        if let Some(pixel) = self.bytes.get_mut(offset..offset + 4) {
+            for (channel, value) in [(0, color.blue), (1, color.green), (2, color.red)] {
+                pixel[channel] = ((u32::from(pixel[channel]) * (255 - coverage)
+                    + u32::from(value) * coverage)
+                    / 255) as u8;
+            }
+            pixel[3] = 255;
+        }
+    }
+
+    pub fn fill(&mut self, x: u32, y: u32, w: u32, h: u32, color: Color) {
+        for row in y..y + h {
+            for column in x..(x + w).min(self.width) {
+                self.blend(column, row, color, 255);
+            }
+        }
+    }
+
+    /// Rectangle whose top corners are rounded with `radius`.
+    pub fn fill_top_rounded(
+        &mut self,
+        (x, y, w, h): (u32, u32, u32, u32),
+        radius: u32,
+        color: Color,
+    ) {
+        for row in 0..h {
+            let mut inset = 0.0f32;
+            if row < radius {
+                let dy = radius as f32 - row as f32 - 0.5;
+                inset = radius as f32 - ((radius * radius) as f32 - dy * dy).max(0.0).sqrt();
+            }
+            let whole = inset.floor() as u32;
+            let edge = ((1.0 - inset.fract()) * 255.0) as u32;
+            let (left, right) = (x + whole, x + w - whole);
+            for column in left + 1..right.saturating_sub(1) {
+                self.blend(column, y + row, color, 255);
+            }
+            if inset > 0.0 {
+                self.blend(left, y + row, color, edge);
+                self.blend(right.saturating_sub(1), y + row, color, edge);
+            } else {
+                self.blend(left, y + row, color, 255);
+                self.blend(right.saturating_sub(1), y + row, color, 255);
+            }
+        }
+    }
+
+    /// Anti-aliased disc (`thickness` 0.0) or ring.
+    pub fn circle(&mut self, (cx, cy): (f32, f32), radius: f32, thickness: f32, color: Color) {
+        let (x0, y0) = (
+            (cx - radius - 1.0).max(0.0) as u32,
+            (cy - radius - 1.0).max(0.0) as u32,
+        );
+        let span = (radius * 2.0) as u32 + 3;
+        for y in y0..y0 + span {
+            for x in x0..x0 + span {
+                let distance =
+                    ((x as f32 + 0.5 - cx).powi(2) + (y as f32 + 0.5 - cy).powi(2)).sqrt();
+                let mut coverage = (radius + 0.5 - distance).clamp(0.0, 1.0);
+                if thickness > 0.0 {
+                    coverage =
+                        coverage.min((distance - (radius - thickness) + 0.5).clamp(0.0, 1.0));
+                }
+                self.blend(x, y, color, (coverage * 255.0) as u32);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "../../tests/unit/chrome_canvas_tests.rs"]
+mod tests;

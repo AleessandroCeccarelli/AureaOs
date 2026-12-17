@@ -13,6 +13,8 @@ pub enum FontBackendError {
     InvalidSize,
     /// No usable monospace font was found on this system.
     NoMonospaceFont,
+    /// No usable proportional UI font was found on this system.
+    NoUiFont,
     /// A font file could not be read.
     Unreadable,
     /// The font data is malformed or unsupported.
@@ -24,6 +26,7 @@ impl std::fmt::Display for FontBackendError {
         formatter.write_str(match self {
             Self::InvalidSize => "font size is outside the supported range",
             Self::NoMonospaceFont => "no monospace font is installed",
+            Self::NoUiFont => "no UI font is installed",
             Self::Unreadable => "font file could not be read",
             Self::InvalidFont => "font data is malformed or unsupported",
         })
@@ -37,6 +40,7 @@ impl From<FontBackendError> for TextShaperError {
         match error {
             FontBackendError::InvalidSize => Self::BackendUnavailable,
             FontBackendError::NoMonospaceFont
+            | FontBackendError::NoUiFont
             | FontBackendError::Unreadable
             | FontBackendError::InvalidFont => Self::FontUnavailable,
         }
