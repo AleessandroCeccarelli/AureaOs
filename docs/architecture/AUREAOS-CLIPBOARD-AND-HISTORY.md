@@ -42,14 +42,13 @@ Do not reintroduce any of these as a workaround for missing standard Wayland beh
 
 ## Migration and deletion order
 
-The repository still contains the previous custom service and history implementation. This decision describes the target architecture; it does not claim that the old implementation has already been removed.
+## Migration status
 
-1. Make Aurea Terminal use the standard Wayland data-device protocol for Copy/Paste, with no aurea_clipboard startup context.
-2. Ensure the shared AureaOS text controls use a Wayland-backed application interface or their existing Wayland surface integration; remove their dependency on the private ApplicationClipboard contract.
-3. Keep Smithay's native selection source, offer negotiation, send/receive and client-disconnect lifecycle as the sole live data path.
-4. Remove Shell startup of the Clipboard Unix socket, authenticated IPC server, Clipboard-specific permission broker/consent wiring and socket bootstrap.
-5. Remove the duplicate ClipboardService provider, client/offer registry, transfer broker and history engine/store/UI/settings code once no production caller depends on them.
-6. Remove obsolete Clipboard-only API contracts, dependencies, tests and documentation references. Do not remove generic application permission infrastructure used by other system services.
+The Terminal has been detached from the private IPC bootstrap and now uses the standard Wayland data-device path. The Shell no longer creates `ClipboardService`, configures a history store, starts the authenticated Clipboard socket, attaches Clipboard permission administration, or passes a provider to the Compositor. The Shell-only IPC/security and history-preference runtime modules have been removed.
+
+The Compositor no longer mirrors native selections into an AureaOS provider, registers parallel Clipboard client IDs, or relays receive payloads through a private transfer broker. `receive_selection` forwards the MIME request and file descriptor directly to Smithay's `SelectionSource::send`; the data-device state is the sole live-selection path.
+
+Remaining legacy code is limited to the custom `aurea-desktop-api::clipboard` contracts and the Human Interfaces text editor's `ApplicationClipboard` dependency, plus dormant Clipboard History presentation/settings types and the standalone `aurea-clipboard` workspace crate. These must be removed or redesigned before the migration is complete. Do not remove generic application permission infrastructure used by other system services.
 7. Update developer documentation to teach only the standard Wayland path.
 
 ## Completion criteria
