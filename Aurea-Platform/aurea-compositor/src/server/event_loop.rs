@@ -122,6 +122,7 @@ impl WaylandServer {
             aurea_desktop_api::desktop::DockWindowsController::default(),
             aurea_desktop_api::desktop::DockPreviewController::default(),
             aurea_desktop_api::desktop::DockSystemStatusController::default(),
+            aurea_desktop_api::desktop::DockFavoritesController::default(),
             interactions,
             touchpad_settings,
             pointer_settings,
