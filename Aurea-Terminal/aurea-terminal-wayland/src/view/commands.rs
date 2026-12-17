@@ -28,7 +28,6 @@ impl TerminalView {
                     HostRequest::None
                 }
                 TerminalFrontendCommand::ToggleFullscreen => HostRequest::ToggleFullscreen,
-                // The find bar is part of the window chrome stage.
                 TerminalFrontendCommand::Find => HostRequest::None,
             },
             TerminalCommandEffect::TabActivated(_)
@@ -45,47 +44,24 @@ impl TerminalView {
         }
     }
 
-    /// Copy the selection, including scrollback beyond the visible screen.
+    /// Publish the selected text through the standard Wayland data-device.
     pub fn copy_selection(&mut self) {
-        if !self.app.has_clipboard_capability() {
-            // Only an explicitly standalone launch may use Wayland directly.
-            // If AureaOS injected its system capability, even an unavailable
-            // provider must not be bypassed through a second transport.
-            self.copy_selection_for_wayland();
-            self.status = None;
-            return;
-        }
-        match self.app.copy_selection(true) {
-            Ok(_) => self.status = None,
-            Err(error) => self.status = Some(format!("copy: {error:?}")),
-        }
+        self.copy_selection_for_wayland();
+        self.status = None;
     }
 
+    /// Request paste through the standard Wayland data-device.
     pub(super) fn start_paste(&mut self) {
         if self.paste.is_some() {
             self.status = Some("paste: a clipboard transfer is already in progress".into());
             self.dirty = true;
             return;
         }
-        if !self.app.has_clipboard_capability() {
-            if !self.request_wayland_paste() {
-                self.status = Some(
-                    "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
-                );
-                self.dirty = true;
-            }
-            return;
-        }
-        let request = match self.app.request_paste() {
-            Ok(request) => request,
-            Err(error) => {
-                self.status = Some(format!("paste: {error:?}"));
-                return;
-            }
-        };
-        match request.collect_on_worker() {
-            Ok(receiver) => self.paste = Some(receiver),
-            Err(error) => self.status = Some(format!("paste: {error:?}")),
+        if !self.request_wayland_paste() {
+            self.status = Some(
+                "paste: a clipboard transfer is already in progress or no terminal tab is active".into(),
+            );
+            self.dirty = true;
         }
     }
 
