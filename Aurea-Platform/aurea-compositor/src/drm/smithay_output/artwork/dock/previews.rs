@@ -146,6 +146,7 @@ impl SmithayDrmOutput {
             panel_motion.x,
             panel_motion.y,
             motion.scale,
+            motion.opacity,
             scale,
             scheme,
             theme_revision,
