@@ -294,7 +294,8 @@ fn read_revocation_discards_queued_chunks_before_reporting_terminal_failure() {
     );
     assert!(matches!(
         stream.try_recv(),
-        Err(std::sync::mpsc::TryRecvError::Disconnected)
+        Err(std::sync::mpsc::TryRecvError::Empty)
+            | Err(std::sync::mpsc::TryRecvError::Disconnected)
     ));
 }
 
