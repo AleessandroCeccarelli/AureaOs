@@ -68,7 +68,7 @@ impl ApplicationMenuBarController {
     /// publication clears queued activations before they can reach another app.
     pub fn dispatch(&self, command: MenuCommand) -> bool {
         let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let Some(request) = state.snapshot.request.as_ref() else {
+        let Some(request) = state.snapshot.request.clone() else {
             return false;
         };
         let application = request.application().clone();
