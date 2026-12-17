@@ -16,7 +16,7 @@ use std::{
     io::{Read, Write},
     os::fd::AsRawFd,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, Sender, TryRecvError},
     },
@@ -165,7 +165,6 @@ impl WaylandClipboardClient {
             source: None,
             source_payloads: HashMap::new(),
             command_rx,
-            command_tx,
             has_text,
         }, backend))
     }
@@ -236,10 +235,9 @@ impl WaylandClipboardClient {
                         let _ = result.send(Err(TextClipboardError::Unavailable));
                         continue;
                     }
+                    let failure_sender = result.clone();
                     if let Err(error) = self.start_paste(cancellation, result) {
-                        // start_paste owns and reports the result sender only
-                        // after it has accepted the request.
-                        let _ = error;
+                        let _ = failure_sender.send(Err(error));
                     }
                 }
                 Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
