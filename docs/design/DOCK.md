@@ -73,9 +73,11 @@ The following controls remain individually visible and are never hidden inside a
 
 The clock retains a stable dedicated position at the right edge. Essential controls retain stable order and hit targets.
 
-Clicking Volume, Network, or Bluetooth opens the single native **System Settings** surface directly at the matching category (Sound, Network, or Bluetooth & Devices). The Dock never opens a separate Wi-Fi, Bluetooth or audio application, and it does not create independent service mini-apps or duplicate settings panels. The icon is a navigation shortcut, not an implicit radio toggle or destructive action.
+The Volume, Network and Bluetooth indicators are presented together inside one shared, clickable System Controls container. Clicking anywhere in that container opens one native Dock Quick Settings panel; the individual status glyphs are informative and do not independently open Settings or mutate hardware state. The panel hosts independently registered modules for brightness, Night Shift, volume, network, Bluetooth, airplane mode and media playback. Each module owns its own service adapter, typed state and actions; the panel shell owns only module registration, ordering, layout, shared presentation and interaction routing.
 
-All configuration and device management happen in System Settings: network discovery and selection, connection state and credentials; Bluetooth radio, pairing and connected devices; audio outputs, inputs, volume and mute. The selected category is retained when the Settings surface is closed and reopened. Other entry points (Launcher, context menu, keyboard shortcut) open the same Settings surface.
+The panel width remains stable while its height is content-driven: it grows or shrinks to fit the modules currently registered. Removing a module removes its space; adding one adds only its required space. If the combined content exceeds the available output height, the panel keeps its width, caps its visible viewport to the available space and enables vertical scrolling. Missing services must be shown as unavailable or the corresponding module omitted; never render a functional-looking control without a real provider. Ethernet replaces the Wi-Fi presentation while a wired link is active and reports the negotiated link speed when available. Media controls appear only while a media session is available, with artwork only when supplied by that session.
+
+The full System Settings surface remains the place for advanced configuration and device management. The Quick Settings panel exposes common, immediate actions without creating separate service applications or duplicating service ownership.
 
 System Settings follows the category-navigation usability of macOS, adapted to AureaOS Human Interfaces: a persistent sidebar, search, a focused content page, keyboard accessibility, rounded surfaces, restrained shadows, and appropriate translucency/blur. The visual system remains AureaOS rather than copying macOS artwork or colors.
 
@@ -173,3 +175,8 @@ This is the first end-to-end running-app entry, not a generic app catalog. Rende
 ### Implementation update — 15 December 2026 — Quaero Dock reservation
 
 The shared Dock presentation API now defines a dedicated Quaero glyph rectangle and a larger pointer hit target in the fixed right zone. Running-application layout reserves additional width so the center cannot scroll underneath the Quaero/Clipboard/System Area cluster. A focused API test verifies the ordering and non-overlap of Quaero, Clipboard and Volume hit targets. This establishes geometry only: the Quaero glyph rendering, click route, centered search surface, keyboard shortcut and shared live query/results pipeline remain to be integrated.
+
+
+### Implementation direction — modular Dock Quick Settings
+
+The shared Desktop API now provides a content-driven Quick Settings layout contract. The Shell can register an ordered set of typed modules with preferred logical heights; the compositor receives calculated module rectangles and panel bounds. Width is supplied by the Dock presentation policy and remains stable, while height follows registered content. Vertical scrolling is requested only when the content exceeds the output's available height. This is a layout contract, not yet a claim that the visual panel, service actions or input routing are complete.
