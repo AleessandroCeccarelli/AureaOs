@@ -99,12 +99,6 @@ impl ShellRuntime {
                     DesktopPanel::EmojiPicker => {
                         aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker
                     }
-                    DesktopPanel::ClipboardHistory => {
-                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory
-                    }
-                    DesktopPanel::ClipboardHistoryClearConfirmation => {
-                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistoryClearConfirmation
-                    }
                 })
             };
             interactions.set_active_panel(active_panel);
