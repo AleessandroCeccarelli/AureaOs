@@ -23,10 +23,22 @@ pub enum DockMode {
     AutoHide,
 }
 
-/// Owns the user's dock mode and keyboard reveal state.
+/// Selects which outputs receive an independent Dock surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DockDisplayScope {
+    /// Show the Dock only on the primary output.
+    #[default]
+    PrimaryDisplay,
+    /// Show one independent Dock on every connected output.
+    AllDisplays,
+}
+
+/// Owns the user's Dock preferences and keyboard reveal state.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DockManager {
     mode: DockMode,
+    display_scope: DockDisplayScope,
+    window_previews_enabled: bool,
     keyboard_revealed: bool,
     launcher_mark: LauncherMark,
     quick_launch: QuickLaunch,
@@ -125,6 +137,25 @@ impl DockManager {
 
     pub fn mode(&self) -> DockMode {
         self.mode
+    }
+
+    pub fn display_scope(&self) -> DockDisplayScope {
+        self.display_scope
+    }
+
+    pub fn set_display_scope(&mut self, scope: DockDisplayScope) {
+        self.display_scope = scope;
+    }
+
+    pub fn window_previews_enabled(&self) -> bool {
+        self.window_previews_enabled
+    }
+
+    pub fn set_window_previews_enabled(&mut self, enabled: bool) {
+        self.window_previews_enabled = enabled;
+        if !enabled {
+            self.preview_manager.clear();
+        }
     }
 
     pub fn set_mode(&mut self, mode: DockMode) {
