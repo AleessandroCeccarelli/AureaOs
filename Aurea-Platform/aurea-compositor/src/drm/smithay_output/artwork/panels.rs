@@ -325,6 +325,47 @@ impl SmithayDrmOutput {
             } else {
                 (location, panel_size, 1.0)
             };
+        if panel == DesktopPanelKind::DockQuickSettings {
+            let shadow_key = DesktopIconTextureKey {
+                asset_id: "system:dock-quick-settings-shadow",
+                revision: panel_key.revision ^ 0x5155_4943_4b53_4554,
+                pixel_size: 312,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(shadow_key)
+            {
+                entry.insert(Some(floating_panel_shadow_snapshot(
+                    256,
+                    160,
+                    8.0,
+                    8.0,
+                    scene.context_menu_theme(),
+                )?));
+            }
+            let shadow_snapshot = self
+                .desktop_artwork_snapshots
+                .get(&shadow_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Quick Settings shadow snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, shadow_key, shadow_snapshot.clone())
+                .map_err(|error| format!("Quick Settings shadow upload failed: {error}"))?;
+            let padding = (28.0 * scale).round();
+            let shadow_size = (
+                render_size.0.saturating_add((56.0 * scale).round() as i32),
+                render_size.1.saturating_add((56.0 * scale).round() as i32),
+            );
+            if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
+                &shadow_key,
+                (render_location.0 - padding, render_location.1 - padding),
+                shadow_size,
+                scale,
+                panel_opacity,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, shadow.into());
+            }
+        }
         if let Some(panel_element) = self.desktop_artwork_cache.render_element_with_alpha(
             &panel_key,
             render_location,
