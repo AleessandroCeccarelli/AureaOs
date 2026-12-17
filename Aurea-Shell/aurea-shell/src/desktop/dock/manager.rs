@@ -34,7 +34,7 @@ pub enum DockDisplayScope {
 }
 
 /// Owns the user's Dock preferences and keyboard reveal state.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DockManager {
     mode: DockMode,
     display_scope: DockDisplayScope,
@@ -154,7 +154,7 @@ impl DockManager {
     pub fn set_window_previews_enabled(&mut self, enabled: bool) {
         self.window_previews_enabled = enabled;
         if !enabled {
-            self.preview_manager.clear();
+            self.preview_manager.dismiss();
         }
     }
 
@@ -188,5 +188,24 @@ impl DockManager {
             pointer_at_screen_edge,
             pointer_over_dock,
         )
+    }
+}
+
+
+impl Default for DockManager {
+    fn default() -> Self {
+        Self {
+            mode: DockMode::default(),
+            display_scope: DockDisplayScope::default(),
+            window_previews_enabled: true,
+            keyboard_revealed: false,
+            launcher_mark: LauncherMark::default(),
+            quick_launch: QuickLaunch::default(),
+            running_apps: RunningApps::default(),
+            preview_manager: DockPreviewManager::default(),
+            system_status: SystemStatus::default(),
+            quick_settings: QuickSettings::default(),
+            service_overflow: ServiceOverflow::default(),
+        }
     }
 }
