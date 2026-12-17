@@ -46,13 +46,17 @@ fn write_clipboard_chunk(
 ) -> Result<(), ClipboardError> {
     let raw_fd = writer.as_raw_fd();
     let mut offset = 0;
-    let mut last_progress = Instant::now();
+    // Bound the complete chunk write, not each individual partial write.
+    // Otherwise a destination draining one byte periodically could retain
+    // this worker indefinitely while continually resetting an idle timeout.
+    let deadline = Instant::now() + CLIPBOARD_TRANSFER_IDLE_TIMEOUT;
 
     while offset < bytes.len() {
         if stream.is_cancelled() {
             return Err(ClipboardError::TransferClosed);
         }
-        if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
             return Err(ClipboardError::TransportFailure);
         }
 
@@ -61,7 +65,6 @@ fn write_clipboard_chunk(
             events: libc::POLLOUT,
             revents: 0,
         };
-        let remaining = CLIPBOARD_TRANSFER_IDLE_TIMEOUT.saturating_sub(last_progress.elapsed());
         let timeout_ms = remaining.as_millis().clamp(1, 50) as libc::c_int;
         let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
         if ready < 0 {
@@ -85,7 +88,6 @@ fn write_clipboard_chunk(
             Ok(0) => return Err(ClipboardError::TransportFailure),
             Ok(written) => {
                 offset += written;
-                last_progress = Instant::now();
             }
             Err(error) if error.kind() == ErrorKind::Interrupted => continue,
             Err(error) if error.kind() == ErrorKind::WouldBlock => continue,
