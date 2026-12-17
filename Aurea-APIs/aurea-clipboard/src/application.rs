@@ -107,7 +107,7 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
         let source = Arc::clone(&self.source);
         let mime_type = mime_type.clone();
         let worker_sender = producer_sender.clone();
-        thread::Builder::new()
+        let producer = thread::Builder::new()
             .name("aurea-clipboard-authorized-source".to_owned())
             .spawn(move || {
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -128,46 +128,46 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
             .map_err(|_| ClipboardError::TransportFailure)?;
 
         let mut last_progress = Instant::now();
-        loop {
+        let result = loop {
             if sink.is_cancelled() {
-                let _ = producer_sender.cancel(ClipboardError::TransferClosed);
-                return Err(ClipboardError::TransferClosed);
+                break Err(ClipboardError::TransferClosed);
             }
             match producer_stream.recv_timeout(Duration::from_millis(100)) {
                 Ok(ClipboardTransferEvent::Chunk(chunk)) => {
-                    if let Err(error) = self
-                        .authorizer
-                        .authorize(ApplicationCapability::ClipboardWrite)
+                    if let Err(error) =
+                        self.authorizer.authorize(ApplicationCapability::ClipboardWrite)
                     {
-                        // Revocation must stop the producer as well as deny
-                        // delivery of this chunk. Otherwise a source that keeps
-                        // producing can remain blocked on the abandoned relay.
-                        let _ = producer_sender.cancel(error);
-                        self.source.cancel();
-                        return Err(error);
+                        break Err(error);
                     }
                     if let Err(error) = sink.send_chunk(chunk) {
-                        let _ = producer_sender.cancel(ClipboardError::TransferClosed);
-                        self.source.cancel();
-                        return Err(error);
+                        break Err(error);
                     }
                     last_progress = Instant::now();
                 }
-                Ok(ClipboardTransferEvent::Finished) => return Ok(()),
-                Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
+                Ok(ClipboardTransferEvent::Finished) => break Ok(()),
+                Ok(ClipboardTransferEvent::Failed(error)) => break Err(error),
                 Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
                     if last_progress.elapsed() >= CLIPBOARD_TRANSFER_IDLE_TIMEOUT {
-                        let _ = producer_sender.cancel(ClipboardError::TransportFailure);
-                        self.source.cancel();
-                        return Err(ClipboardError::TransportFailure);
+                        break Err(ClipboardError::TransportFailure);
                     }
                 }
                 Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                    self.source.cancel();
-                    return Err(ClipboardError::TransferClosed);
+                    break Err(ClipboardError::TransferClosed);
                 }
             }
+        };
+
+        if result.is_err() {
+            // Cancellation must reach both ends: the bounded stream and the
+            // application source. Then join the producer before this adapter
+            // returns so a revoked/abandoned write cannot leak a worker.
+            let _ = producer_sender.cancel(result.unwrap_err());
+            self.source.cancel();
         }
+        if producer.join().is_err() {
+            return Err(ClipboardError::TransportFailure);
+        }
+        result
     }
 
     fn cancel(&self) {
