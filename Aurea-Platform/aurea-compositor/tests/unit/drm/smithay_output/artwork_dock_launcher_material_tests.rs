@@ -53,3 +53,35 @@ fn launcher_shadow_uses_the_same_corner_radius_as_its_panel() {
     assert_eq!(radius_x, dock_corner_radius * texture_width / panel_width);
     assert_eq!(radius_y, dock_corner_radius * texture_height / panel_height);
 }
+
+
+#[test]
+fn shared_floating_panel_shadow_is_soft_premultiplied_and_padded() {
+    let light = super::floating_panel_shadow_snapshot(
+        256,
+        160,
+        8.0,
+        8.0,
+        crate::desktop::DesktopTheme::Light,
+    )
+    .expect("Light floating-panel shadow must rasterize");
+    let dark = super::floating_panel_shadow_snapshot(
+        256,
+        160,
+        8.0,
+        8.0,
+        crate::desktop::DesktopTheme::Dark,
+    )
+    .expect("Dark floating-panel shadow must rasterize");
+
+    assert_eq!(light.pixels().len(), 312 * 216 * 4);
+    assert_eq!(dark.pixels().len(), 312 * 216 * 4);
+    for snapshot in [&light, &dark] {
+        assert!(snapshot.pixels().chunks_exact(4).any(|pixel| pixel[3] > 0));
+        assert!(snapshot
+            .pixels()
+            .chunks_exact(4)
+            .all(|pixel| pixel[0] <= pixel[3] && pixel[1] <= pixel[3] && pixel[2] <= pixel[3]));
+    }
+    assert_ne!(light.pixels(), dark.pixels());
+}
