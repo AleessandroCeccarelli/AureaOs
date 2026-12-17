@@ -62,7 +62,7 @@ pub struct RenderScene<'a> {
     pub(super) desktop: DesktopSnapshot,
     pub(super) desktop_items: DesktopItemsSnapshot,
     pub(super) dock: Option<DockPresentation>,
-    pub(super) dock_previews: Option<aurea_desktop_api::desktop::DockPreviewSnapshot>,
+    pub(super) dock_previews: Option<aurea_desktop_api::desktop::DockPreviewPresentation>,
     /// Window temporarily isolated by Dock Peek; this never changes WindowManager focus.
     pub(super) dock_peek_window_id: Option<u64>,
     pub(super) dock_system_status: DockSystemStatusSnapshot,
