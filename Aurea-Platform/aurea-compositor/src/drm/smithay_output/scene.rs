@@ -54,44 +54,46 @@ impl SmithayDrmOutput {
         elements.extend(shadow_elements.into_iter().map(Into::into));
 
         self.prepare_desktop_artwork(renderer, scene, target, transition_offset, &mut elements)?;
-        self.prepare_launcher_artwork(renderer, scene, target, &mut elements)?;
+        // Dock Peek isolates one window for inspection. Keep the Dock itself
+        // (including its preview cards), but suppress unrelated desktop
+        // surfaces so launchers, panels and transition chrome cannot cover it.
         self.prepare_dock_artwork(renderer, scene, target, &mut elements)?;
-        self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
-        self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
-        self.prepare_snap_assist_artwork(renderer, scene, target, output_origin, &mut elements)?;
-        self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
-        self.prepare_workspace_osd(renderer, scene, target, &mut elements)?;
+        if scene.dock_peek_window_id().is_none() {
+            self.prepare_launcher_artwork(renderer, scene, target, &mut elements)?;
+            self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
+            self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
+            self.prepare_snap_assist_artwork(renderer, scene, target, output_origin, &mut elements)?;
+            self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
+            self.prepare_workspace_osd(renderer, scene, target, &mut elements)?;
 
-        // Drag previews sit above application surfaces and desktop chrome but
-        // below the native cursor, using the same output scale as the scene.
-        let preview_elements = self
-            .drag_preview_cache
-            .render_elements(renderer, scene, output_origin, scale)
-            .map_err(|error| format!("AureaOS drag-preview composition failed: {error}"))?;
-        for element in preview_elements.into_iter().rev() {
-            elements.insert(0, element.into());
-        }
+            // Drag previews sit above application surfaces and desktop chrome
+            // but below the native cursor.
+            let preview_elements = self
+                .drag_preview_cache
+                .render_elements(renderer, scene, output_origin, scale)
+                .map_err(|error| format!("AureaOS drag-preview composition failed: {error}"))?;
+            for element in preview_elements.into_iter().rev() {
+                elements.insert(0, element.into());
+            }
 
-        // Localized captions are rendered after the card material so text stays
-        // crisp and legible above the miniature layout diagrams.
-        self.prepare_snap_bar_artwork(renderer, scene, target, output_origin, &mut elements)?;
+            self.prepare_snap_bar_artwork(renderer, scene, target, output_origin, &mut elements)?;
 
-        let snap_assist_elements = self
-            .drag_preview_cache
-            .render_snap_assist_elements(renderer, scene, output_origin, scale)
-            .map_err(|error| format!("AureaOS Snap Assist composition failed: {error}"))?;
-        for element in snap_assist_elements.into_iter().rev() {
-            elements.insert(0, element.into());
-        }
+            let snap_assist_elements = self
+                .drag_preview_cache
+                .render_snap_assist_elements(renderer, scene, output_origin, scale)
+                .map_err(|error| format!("AureaOS Snap Assist composition failed: {error}"))?;
+            for element in snap_assist_elements.into_iter().rev() {
+                elements.insert(0, element.into());
+            }
 
-        // Tab strips are compositor chrome: keep them above application
-        // buffers and drag previews, but below the native pointer image.
-        let tab_elements = self
-            .tab_strip_cache
-            .render_elements(renderer, scene, output_origin, scale)
-            .map_err(|error| format!("AureaOS tab-strip composition failed: {error}"))?;
-        for element in tab_elements.into_iter().rev() {
-            elements.insert(0, element.into());
+            // Tab strips belong to the normal multi-window presentation.
+            let tab_elements = self
+                .tab_strip_cache
+                .render_elements(renderer, scene, output_origin, scale)
+                .map_err(|error| format!("AureaOS tab-strip composition failed: {error}"))?;
+            for element in tab_elements.into_iter().rev() {
+                elements.insert(0, element.into());
+            }
         }
 
         // Shared window captions sit above client content and tab strips,
@@ -122,9 +124,10 @@ impl SmithayDrmOutput {
             elements.insert(0, element.into());
         }
 
-        // The focused application's menu bar is compositor chrome above all
-        // window decorations and panels, but remains below the native cursor.
-        self.prepare_application_menu_artwork(renderer, scene, target, &mut elements)?;
+        // A temporary Peek must not display the focused app's global menu bar.
+        if scene.dock_peek_window_id().is_none() {
+            self.prepare_application_menu_artwork(renderer, scene, target, &mut elements)?;
+        }
 
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
