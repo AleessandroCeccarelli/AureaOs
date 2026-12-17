@@ -77,16 +77,17 @@ impl SmithayDrmOutput {
         let panel_y = panel_rect.y;
         let panel_width = panel_rect.width;
         let panel_height = panel_rect.height;
-
-        // The panel scales gently from the Aurea mark; the bottom edge stays
-        // visually attached to the Dock throughout the transition.
+        let Some(animated_panel) = dock.launcher_panel_rect_at_progress(
+            (logical_width, logical_height),
+            progress,
+        ) else {
+            return Ok(());
+        };
         let scale_factor = 0.94 + 0.06 * progress;
-        let animated_width = panel_width * scale_factor;
-        let animated_height = panel_height * scale_factor;
-        // Keep the left edge fixed at the Aurea mark while the panel opens;
-        // the width grows to the right rather than expanding from the center.
-        let animated_x = panel_x;
-        let animated_y = panel_y + panel_height - animated_height;
+        let animated_x = animated_panel.x;
+        let animated_y = animated_panel.y;
+        let animated_width = animated_panel.width;
+        let animated_height = animated_panel.height;
 
         let texture_width = 256_u32;
         let texture_height = 192_u32;
