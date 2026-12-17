@@ -51,7 +51,8 @@ impl AureaCompositor {
         // horizontal movement only while the pointer is inside the center well.
         let pointer_location = pointer.current_location();
         let scroll_delta = finite_axis_value(horizontal)
-            .or_else(|| finite_axis_value(vertical))
+            .filter(|value| *value != 0.0)
+            .or_else(|| finite_axis_value(vertical).filter(|value| *value != 0.0))
             .or_else(|| {
                 axis_v120_value(horizontal_v120)
                     .or_else(|| axis_v120_value(vertical_v120))
@@ -65,7 +66,7 @@ impl AureaCompositor {
                 let running_count = {
                     let mut ids = std::collections::HashSet::new();
                     for window in self.dock_windows.snapshot() {
-                        if !window.minimized {
+                        if !window.app_id.is_empty() {
                             ids.insert(window.app_id);
                         }
                     }
