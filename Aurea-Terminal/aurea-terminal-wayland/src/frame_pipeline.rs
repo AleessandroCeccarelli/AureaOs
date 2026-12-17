@@ -59,6 +59,10 @@ impl<R> TerminalFramePipeline<R> {
         self.search = (matches, current);
     }
 
+    pub fn is_system_dark(&self) -> bool {
+        self.system_is_dark
+    }
+
     /// Palette resolved for the current appearance.
     pub fn palette(&self) -> TerminalPalette {
         self.appearance.palette(self.system_is_dark)

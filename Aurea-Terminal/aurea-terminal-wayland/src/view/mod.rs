@@ -9,6 +9,7 @@
 //! pixels. Files: `geometry` (surface to grid), `painter` (frame rendering),
 //! `drag` (selection state), `keys`, `pointer` and `commands` (behavior).
 
+mod appearance;
 mod commands;
 mod drag;
 mod dropdown_input;
@@ -86,6 +87,7 @@ pub struct TerminalView {
     dropdown: Option<DropdownState>,
     pending_request: HostRequest,
     password_dots: usize,
+    appearance: Option<appearance::AppearanceFeed>,
 }
 
 impl TerminalView {
@@ -120,6 +122,7 @@ impl TerminalView {
             dropdown: None,
             pending_request: HostRequest::None,
             password_dots: 0,
+            appearance: None,
         })
     }
 
@@ -169,6 +172,7 @@ impl TerminalView {
     /// Drain buffered PTY output and finished pastes. Returns `Close` when the
     /// last shell has exited.
     pub fn poll(&mut self) -> HostRequest {
+        self.poll_appearance();
         let mut exited = Vec::new();
         for (id, result) in self.app.poll(64) {
             match result {

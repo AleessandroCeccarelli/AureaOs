@@ -93,6 +93,17 @@ impl Painter {
         }
     }
 
+    /// Switch between the Light and Dark palettes.
+    pub fn set_system_dark(&mut self, dark: bool) {
+        self.pipeline
+            .set_shaped_appearance(TerminalAppearance::System, dark);
+    }
+
+    /// Whether the dark palette is active.
+    pub fn is_dark(&self) -> bool {
+        self.pipeline.is_system_dark()
+    }
+
     /// Theme palette for the current appearance.
     pub fn palette(&self) -> TerminalPalette {
         self.pipeline.palette()
