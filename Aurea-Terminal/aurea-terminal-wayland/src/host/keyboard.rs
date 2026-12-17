@@ -56,6 +56,7 @@ impl KeyboardHandler for TerminalWindow {
             self.view.set_focus(false);
             if let Some(clipboard) = self.clipboard.as_mut() {
                 clipboard.cancel_paste();
+                clipboard.clear_input_serial();
             }
         }
     }
