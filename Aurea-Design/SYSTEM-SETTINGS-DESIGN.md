@@ -104,7 +104,22 @@ Initial locale set: Italian; English (United States and United Kingdom); German;
 - Missing translations fall back to English and are detectable during development.
 - Do not mix Italian and English in the same interface except for proper names and technical identifiers.
 
-## 6.1 Current source foundation
+## 6.1 Dock preferences module
+
+Dock preferences belong inside the existing **System Settings → Window Management → Dock** page. They are not a separate settings application and do not belong in the compositor's configuration surface.
+
+The page owns the following user preferences:
+
+- **Displays:** show the Dock only on the primary display (default), or on all connected displays. In all-displays mode, each output receives its own full-width Dock presentation; never create one surface spanning the combined virtual desktop.
+- **Visibility:** Intelligent, Auto-hide, or Always visible. Intelligent hides the Dock while a fullscreen window is active; Auto-hide reveals it from the screen edge, pointer hover or keyboard reveal; Always visible keeps it present.
+- **Favorites:** manage up to five installed applications, reorder by drag and drop, remove favorites, and add applications from the installed application catalog. The running-app area remains separate and never pins applications automatically.
+- **Window previews:** enable or disable grouped previews for multiple windows belonging to the same running application.
+
+Display scope is a global preference, while output geometry, scaling and running-window projections are resolved independently for each output. Favorite ordering is shared across outputs. Running applications and previews are scoped to the output where their windows are presented.
+
+The Settings page must reflect the effective Shell state and persist user changes. Do not expose a control as ready until its setting can be loaded, changed, applied to the Dock runtime and restored in a later session. Until those connections exist, the registry reports the Dock module as In Progress.
+
+## 6.2 Current source foundation
 
 The Shell already has a stable category navigation model and the single System Settings panel. A modular registry now describes the initial pages and their readiness without moving service logic into the UI. The Desktop API exposes semantic section navigation, and the Dock's fixed Volume, Network, Bluetooth and Clock hit targets now use canonical geometry shared by drawing and pointer input. Activating those targets requests the corresponding category in the one Settings surface.
 
