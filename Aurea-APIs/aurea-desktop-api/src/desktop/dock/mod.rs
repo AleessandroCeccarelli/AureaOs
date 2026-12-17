@@ -7,10 +7,12 @@
 
 use crate::appearance::MotionStyle;
 
+mod favorites;
 mod previews;
 mod system_status;
 mod windows;
 
+pub use favorites::{DOCK_FAVORITE_SLOT_COUNT, DockFavoritesController, DockFavoritesSnapshot};
 pub use previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
 pub use system_status::{
     DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
