@@ -11,14 +11,14 @@ fn default_pins_only_the_preinstalled_aurea_terminal() {
 }
 
 #[test]
-fn favorites_are_unique_and_limited_to_four_slots() {
+fn favorites_are_unique_and_limited_to_five_slots() {
     let mut favorites = QuickLaunch::default();
     assert!(!favorites.pin(QuickLaunchApp::Terminal));
     assert!(favorites.pin(QuickLaunchApp::Store));
     assert!(!favorites.pin(QuickLaunchApp::Store));
     assert!(favorites.pin(QuickLaunchApp::FileManager));
     assert!(favorites.pin(QuickLaunchApp::Browser));
-    assert!(!favorites.pin(QuickLaunchApp::Mail));
+    assert!(favorites.pin(QuickLaunchApp::Mail));
     assert_eq!(favorites.entries().len(), MAX_QUICK_LAUNCH_ENTRIES);
 }
 
@@ -34,7 +34,7 @@ fn repeated_pin_unpin_and_reorder_never_exceed_capacity_or_duplicate_entries() {
     ];
 
     for step in 0..50_000_usize {
-        let app = candidates[step % candidates.len()];
+        let app = candidates[step % candidates.len()].clone();
         match step % 3 {
             0 => {
                 let _ = favorites.pin(app);
