@@ -57,10 +57,9 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_snapshots.entry(key)
             {
                 let mut pixels = vec![0_u8; 256 * 142 * 4];
-                let fill = match scheme {
-                    ColorScheme::Light => [250, 250, 250],
-                    ColorScheme::Dark => [45, 45, 45],
-                };
+                // Preview cards inherit the exact Dock surface palette
+                // selected by the Shell; do not introduce a second gray scale.
+                let fill = dock.surface_rgb;
                 for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
                     pixel.copy_from_slice(&[fill[0], fill[1], fill[2], 245]);
                 }
