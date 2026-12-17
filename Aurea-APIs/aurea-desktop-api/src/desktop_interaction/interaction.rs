@@ -49,6 +49,8 @@ pub enum DesktopInteraction {
     },
     /// Toggles the shared Shell emoji, GIF and sticker picker.
     ToggleEmojiPicker,
+    /// Toggles the Dock's shared Quick Settings panel.
+    ToggleDockQuickSettings,
     /// Inserts text selected from a native Shell input panel into the focused text input.
     CommitInputText {
         selection: crate::emoji::EmojiSelection,
