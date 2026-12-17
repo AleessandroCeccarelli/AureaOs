@@ -177,7 +177,10 @@ impl WaylandClipboardClient {
                 types.iter().any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
             })
         });
-        self.has_text.store(available, Ordering::Release);
+        // Some compositors do not send the source client a selection offer
+        // for its own published source. Keep local Paste availability true
+        // while our current source is still active.
+        self.has_text.store(available || self.source.is_some(), Ordering::Release);
     }
 
     /// Drain requests on the Wayland event-loop thread. A successful Publish
