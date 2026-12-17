@@ -146,7 +146,17 @@ impl ShellRuntime {
             DesktopInteraction::LaunchTerminal => {
                 // Use the installed first-party executable directly. Never route
                 // application activation through a shell command string.
-                match std::process::Command::new("/usr/bin/aurea-terminal").spawn() {
+                let clipboard_socket = std::env::var_os("XDG_RUNTIME_DIR")
+                    .map(std::path::PathBuf::from)
+                    .map(|runtime| runtime.join("aureaos").join("clipboard.sock"));
+                let Some(clipboard_socket) = clipboard_socket else {
+                    eprintln!("AureaOS: cannot launch Terminal without the session Clipboard endpoint");
+                    return;
+                };
+                match std::process::Command::new("/usr/bin/aurea-terminal")
+                    .env("AUREAOS_CLIPBOARD_SOCKET", clipboard_socket)
+                    .spawn()
+                {
                     Ok(mut child) => {
                         let _ = std::thread::Builder::new()
                             .name("aurea-terminal-child-reaper".to_owned())
