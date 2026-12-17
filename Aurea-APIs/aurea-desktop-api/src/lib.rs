@@ -123,7 +123,6 @@ pub struct CompositorCreateInfo {
     pub desktop_pointer_behavior: std::sync::mpsc::Receiver<input::DesktopPointerBehaviorCommand>,
     pub tiling_settings: tiling::TilingSettingsController,
     pub text_insertion: text_services::TextInsertionReceiver,
-    pub clipboard: std::sync::Arc<dyn clipboard::ClipboardProvider>,
 }
 
 /// Creates a compositor service.
