@@ -33,15 +33,15 @@ Smithay possiede lo stato del protocollo data-device. Il `SelectionHandler` di A
 1. Una selezione Wayland nativa viene validata e registrata come sorgente del provider.
 2. Le notifiche di modifica della selezione vengono consumate nell'event loop del Compositor.
 3. Le offerte del provider vengono pubblicate in Smithay con il relativo ID di generazione.
-4. Le letture sono autorizzate usando l'identità esatta del destinatario fornita dal fork Smithay; il focus tastiera non sostituisce il `ClientId` della richiesta.
-5. I payload delle sorgenti native vengono inoltrati tramite worker limitati.
-6. La disconnessione di un client revoca la sua registrazione nel provider.
+4. Il normale incolla tra applicazioni viene inoltrato direttamente da Smithay tramite `SelectionSource::send` al client Wayland richiedente. Il Compositor non trasferisce i payload del normale `wl_data_device` attraverso il provider.
+5. Il provider resta responsabile delle offerte create dalle API AureaOS e dei relativi worker di trasferimento limitati. I suoi grant non bloccano l'incolla nativo Wayland.
+6. La disconnessione di un client revoca l'eventuale registrazione di osservazione/proprietà nel provider.
 
 Il Compositor non modifica i documenti delle applicazioni e non simula input da tastiera. La selezione resta di proprietà dell'applicazione sorgente; il trasferimento appartiene al percorso Clipboard.
 
 ## Stato dell'autorizzazione e lavoro restante
 
-Il bridge Wayland registra attualmente i client con i permessi di sessione predefiniti del provider. Questa registrazione associa un `ClientId` Wayland a un ID opaco del provider, ma **non dimostra da sola l'identità dell'applicazione installata**. Restano da completare l'associazione delle credenziali native del client al catalogo delle applicazioni installate e l'applicazione della policy di permessi per singola applicazione.
+Il bridge Wayland può registrare i client per consentire al provider di osservare le selezioni native e tracciarne la proprietà. Questa registrazione associa un `ClientId` Wayland a un ID opaco del provider, ma **non dimostra da sola l'identità dell'applicazione installata**. La registrazione e i grant predefiniti non autorizzano né bloccano il normale incolla Wayland, che viene inoltrato direttamente da Smithay. L'attribuzione attendibile dell'applicazione e la policy per-app restano necessarie soltanto per le API Clipboard protette specifiche di AureaOS; non devono essere inserite nel percorso standard data-device.
 
 L'API `ApplicationClipboard` e i componenti IPC autenticati sono presenti nel codice, ma Shell non avvia ancora il listener IPC. Non vanno dichiarati pronti per la produzione finché non saranno completati l'avvio nella sessione, la risoluzione autenticata del peer e il collegamento al permission broker.
 
