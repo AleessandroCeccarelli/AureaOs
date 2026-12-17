@@ -8,6 +8,27 @@
 use super::*;
 
 impl<'a> RenderScene<'a> {
+    /// Temporarily isolates one Dock preview in the render snapshot.
+    ///
+    /// This is deliberately presentation-only: it does not raise, activate,
+    /// minimize, or otherwise mutate the corresponding managed window.
+    pub fn with_dock_peek(mut self, window_id: Option<u64>) -> Self {
+        let Some(window_id) = window_id else {
+            return self;
+        };
+        if !self.toplevels.iter().any(|window| window.dock_window_id == window_id) {
+            return self;
+        }
+        self.toplevels
+            .retain(|window| window.dock_window_id == window_id);
+        let surface_id = stable_surface_id(self.toplevels[0].surface.wl_surface());
+        self.window_chrome
+            .retain(|chrome| chrome.surface_id == surface_id);
+        self.tab_groups.clear();
+        self.dock_peek_window_id = Some(window_id);
+        self
+    }
+
     /// Captures the compositor-owned Dock window snapshot for this frame.
     pub fn with_dock_windows(
         mut self,
