@@ -108,6 +108,7 @@ impl ShellRuntime {
             DockMode::AutoHide => DockPresentationMode::AutoHide,
         };
         self.dock_presentation.set_style(DockPresentationStyle {
+            quick_launch_count: self.desktop.dock.quick_launch().entries().len(),
             mode,
             surface_rgb: appearance.surface_rgb,
             surface_opacity: appearance.surface_opacity,
