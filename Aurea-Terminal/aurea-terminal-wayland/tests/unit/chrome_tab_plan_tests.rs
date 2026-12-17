@@ -15,10 +15,9 @@ fn row(title: &str, active: bool) -> String {
 }
 
 #[test]
-fn row_shows_title_and_close_button() {
+fn row_shows_title() {
     let text = row("bash", true);
     assert!(text.contains("bash"));
-    assert!(text.contains('×'));
 }
 
 #[test]

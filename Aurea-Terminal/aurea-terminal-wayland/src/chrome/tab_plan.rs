@@ -3,7 +3,7 @@
 // AureaOS — Aurea Terminal window chrome
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Tab row as themed render cells, drawn by the normal text pipeline.
+//! Tab titles as themed render cells; icons and close buttons are painted on top.
 
 use aurea_terminal_screen::{CellWidth, UnderlineStyle};
 
@@ -61,16 +61,12 @@ pub(super) fn tab_row<I>(
         for (column, cell) in cells.iter_mut().enumerate().take(end).skip(slot.start) {
             *cell = plain_cell(column, " ", foreground, background);
         }
-        let title = truncate(&slot.title, slot.end - slot.start - 4);
+        let title = truncate(&slot.title, slot.end - slot.start - 7);
         for (offset, ch) in title.chars().enumerate() {
-            let column = slot.start + 1 + offset;
+            let column = slot.start + 4 + offset;
             if column < end {
                 cells[column] = plain_cell(column, &ch.to_string(), foreground, background);
             }
-        }
-        let close = slot.close_column();
-        if close < columns {
-            cells[close] = plain_cell(close, "×", palette.text_secondary, background);
         }
     }
     cells

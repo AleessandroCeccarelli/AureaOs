@@ -6,7 +6,7 @@
 //! Tab placement in cell columns, independent from drawing.
 
 const MAX_TAB_COLUMNS: usize = 24;
-const MIN_TAB_COLUMNS: usize = 8;
+const MIN_TAB_COLUMNS: usize = 12;
 
 /// What the layout needs to know about one tab.
 #[derive(Debug, Clone, PartialEq, Eq)]

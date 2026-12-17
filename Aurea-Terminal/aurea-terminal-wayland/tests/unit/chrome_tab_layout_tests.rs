@@ -32,5 +32,5 @@ fn hit_testing_separates_activate_and_close() {
 #[test]
 fn narrow_windows_keep_minimum_tab_width() {
     let layout = TabLayout::compute(&specs(5), 30);
-    assert!(layout.slots.iter().all(|slot| slot.end - slot.start >= 8));
+    assert!(layout.slots.iter().all(|slot| slot.end - slot.start >= 12));
 }

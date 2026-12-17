@@ -7,7 +7,7 @@
 //! the divider under the menu row, and for the active tab rounded top corners
 //! plus the accent underline.
 
-use super::{CHROME_ROW_PX, TabLayout};
+use super::{CHROME_ROW_PX, TabLayout, flatten};
 use crate::{Color, TerminalPalette};
 
 const TAB_RADIUS: u32 = 9;
@@ -57,7 +57,13 @@ pub fn decorate_chrome<I>(
     palette: TerminalPalette,
 ) {
     let mut canvas = Canvas { bytes, width };
-    canvas.fill(0, CHROME_ROW_PX - 1, width, 1, palette.control_hover);
+    canvas.fill(
+        0,
+        CHROME_ROW_PX - 1,
+        width,
+        1,
+        flatten(palette.control_hover, palette.toolbar),
+    );
     for slot in tabs.slots.iter().filter(|slot| slot.active) {
         let x = slot.start as u32 * cell_width;
         let w = (slot.end - slot.start) as u32 * cell_width;

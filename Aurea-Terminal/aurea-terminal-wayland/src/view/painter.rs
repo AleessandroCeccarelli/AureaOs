@@ -10,7 +10,8 @@ use aurea_terminal_screen::{TerminalRenderSnapshot, TerminalSelection};
 
 use super::geometry::points_to_pixels;
 use crate::chrome::{
-    CHROME_HEIGHT, CHROME_ROW_PX, MenuLayout, TabLayout, TabSpec, chrome_plan, decorate_chrome,
+    CHROME_HEIGHT, CHROME_ROW_PX, IconCache, MenuLayout, TabLayout, TabSpec, chrome_plan,
+    decorate_chrome, paint_chrome_icons,
 };
 use crate::font_backend::{CellMetrics, FontBackend, FontBackendConfig, FontBackendError};
 use crate::{
@@ -24,6 +25,7 @@ const FALLBACK_SYSTEM_IS_DARK: bool = false;
 pub struct Painter {
     pipeline: TerminalFramePipeline<FontBackend>,
     metrics: CellMetrics,
+    icons: IconCache,
 }
 
 impl Painter {
@@ -40,6 +42,7 @@ impl Painter {
                 FALLBACK_SYSTEM_IS_DARK,
             ),
             metrics,
+            icons: IconCache::default(),
         })
     }
 
@@ -100,7 +103,8 @@ impl Painter {
         let cell_width = u32::from(self.metrics.cell_width);
         let columns = (width / cell_width) as usize;
         let palette = self.pipeline.palette();
-        let plan = chrome_plan(&MenuLayout::compute(), &layout, columns, palette);
+        let menu = MenuLayout::compute();
+        let plan = chrome_plan(&menu, &layout, columns, palette);
         // Chrome rows are taller than terminal rows: center the text vertically.
         let inset = (CHROME_ROW_PX as u16).saturating_sub(self.metrics.cell_height) / 2;
         let chrome_metrics = RenderMetrics {
@@ -116,6 +120,15 @@ impl Painter {
             TextDirection::LeftToRight,
         )?;
         decorate_chrome(&mut frame, width, cell_width, &layout, palette);
+        paint_chrome_icons(
+            &mut frame,
+            width,
+            cell_width,
+            &menu,
+            &layout,
+            palette,
+            &mut self.icons,
+        );
         frame.extend_from_slice(&bytes);
         Ok(frame)
     }
