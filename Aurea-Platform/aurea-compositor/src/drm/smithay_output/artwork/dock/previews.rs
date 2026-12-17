@@ -144,6 +144,7 @@ impl SmithayDrmOutput {
             card_width,
             panel_motion.x,
             panel_motion.y,
+            motion.scale,
             scale,
             scheme,
             theme_revision,
