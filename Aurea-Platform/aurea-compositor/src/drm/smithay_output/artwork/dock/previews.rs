@@ -99,9 +99,12 @@ impl SmithayDrmOutput {
             ColorScheme::Light => 1_u64 << 60,
             ColorScheme::Dark => 0,
         };
+        // The panel renders at most eight cards. Its header must report
+        // the number actually represented in this panel, not the larger
+        // unbounded application group retained by the preview controller.
         let open_windows_label = format!(
             "{} · {}",
-            preview.windows.len(),
+            visible_count,
             aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
         );
         let panel_key = self.render_dock_preview_panel(
