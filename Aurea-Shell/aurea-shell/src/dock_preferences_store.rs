@@ -6,6 +6,7 @@
 //! Atomic persistence for user-configurable Dock behavior.
 
 use crate::desktop::{DockDisplayScope, DockMode};
+use std::collections::HashSet;
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
@@ -21,6 +22,7 @@ pub struct DockPreferences {
     pub mode: DockMode,
     pub display_scope: DockDisplayScope,
     pub window_previews_enabled: bool,
+    pub favorite_desktop_entry_ids: Vec<String>,
 }
 
 impl Default for DockPreferences {
@@ -29,6 +31,7 @@ impl Default for DockPreferences {
             mode: DockMode::Intelligent,
             display_scope: DockDisplayScope::PrimaryDisplay,
             window_previews_enabled: true,
+            favorite_desktop_entry_ids: vec!["aurea-terminal.desktop".to_owned()],
         }
     }
 }
@@ -80,12 +83,20 @@ impl DockPreferencesStore {
             options.mode(0o600);
         }
         let mut file = options.open(&temporary)?;
-        let content = format!(
+        let mut content = format!(
             "mode={}\ndisplay_scope={}\nwindow_previews={}\n",
             mode_name(preferences.mode),
             display_scope_name(preferences.display_scope),
             preferences.window_previews_enabled
         );
+        let mut seen = HashSet::new();
+        for id in preferences.favorite_desktop_entry_ids.iter().take(5) {
+            if valid_desktop_entry_id(id) && seen.insert(id) {
+                content.push_str("favorite=");
+                content.push_str(id);
+                content.push('\n');
+            }
+        }
         if let Err(error) = file.write_all(content.as_bytes()).and_then(|()| file.sync_all()) {
             let _ = fs::remove_file(&temporary);
             return Err(error);
@@ -104,6 +115,8 @@ fn parse(content: &str) -> Option<DockPreferences> {
     let mut mode_seen = false;
     let mut display_seen = false;
     let mut previews_seen = false;
+    let mut favorites = Vec::new();
+    let mut favorite_ids = HashSet::new();
     for line in content.lines().filter(|line| !line.is_empty()) {
         let (key, value) = line.split_once('=')?;
         match key {
@@ -132,10 +145,27 @@ fn parse(content: &str) -> Option<DockPreferences> {
                 };
                 previews_seen = true;
             }
+            "favorite" if favorites.len() < 5 && valid_desktop_entry_id(value) => {
+                if favorite_ids.insert(value.to_owned()) {
+                    favorites.push(value.to_owned());
+                }
+            }
             _ => return None,
         }
     }
+    if !favorites.is_empty() {
+        preferences.favorite_desktop_entry_ids = favorites;
+    }
     (mode_seen && display_seen && previews_seen).then_some(preferences)
+}
+
+fn valid_desktop_entry_id(id: &str) -> bool {
+    id.ends_with(".desktop")
+        && id.len() <= 255
+        && !id.is_empty()
+        && id.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
+        })
 }
 
 fn mode_name(mode: DockMode) -> &'static str {
