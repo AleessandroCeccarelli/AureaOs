@@ -287,6 +287,7 @@ impl ShellRuntime {
         controller: aurea_desktop_api::desktop::DockPreviewController,
     ) {
         self.dock_previews = Some(controller);
+        self.publish_motion_policy();
     }
 
     /// Publishes the currently hovered application preview to the compositor.
