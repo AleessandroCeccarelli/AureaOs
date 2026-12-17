@@ -24,7 +24,8 @@ impl AureaCompositor {
     /// pointer is over its panel. Pinned Quick Launch entries are deliberately
     /// excluded: they launch applications but never own previews or badges.
     pub(super) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
-        let active = self.dock_previews.snapshot();
+        let active_presentation = self.dock_previews.presentation(std::time::Instant::now());
+        let active = active_presentation.as_ref().map(|presentation| &presentation.snapshot);
         let mut next = None;
 
         for output in self
@@ -110,7 +111,7 @@ impl AureaCompositor {
                 break;
             }
 
-            if let Some(active) = active.as_ref() {
+            if let (Some(active), Some(active_presentation)) = (active, active_presentation.as_ref()) {
                 let ids = active
                     .windows
                     .iter()
@@ -160,16 +161,20 @@ impl AureaCompositor {
                             width: panel_width,
                             height: panel_height,
                         };
+                        let Ok(panel) = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+                            active_presentation.progress,
+                        ).and_then(|transform| transform.apply_bottom_anchored(panel, anchor_x)) else {
+                            continue;
+                        };
                         // Keep the preview alive while the pointer travels
-                        // between its card panel and the owning Dock icon.
-                        // Without this bridge, the panel closes in the small
-                        // visual gap before the pointer can reach either area.
+                        // between its animated panel and the owning Dock icon.
+                        // The bridge follows the panel's moving lower edge.
                         let bridge = DockPresentationRect {
                             x: (anchor_x - PREVIEW_CARD_WIDTH * 0.5)
                                 .clamp(PREVIEW_EDGE, output_size.0 - PREVIEW_EDGE),
-                            y: panel_y + panel_height,
+                            y: panel.y + panel.height,
                             width: PREVIEW_CARD_WIDTH.min(output_size.0 - PREVIEW_EDGE * 2.0),
-                            height: (dock.surface.y - panel_y - panel_height).max(0.0),
+                            height: (dock.surface.y - panel.y - panel.height).max(0.0),
                         };
                         if panel_y >= PREVIEW_EDGE
                             && panel_y + panel_height <= output_size.1
