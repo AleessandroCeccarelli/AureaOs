@@ -28,7 +28,7 @@ pub use manifest::{ApplicationId, ApplicationManifest, ManifestError};
 pub use permission::{
     AuthenticatedApplication, CapabilityRequest, CapabilityRequestError,
     MAX_PERMISSION_PURPOSE_BYTES, PermissionBroker, PermissionBrokerError, PermissionDecision,
-    PermissionGrantId, PermissionGrantRecord,
+    PermissionBrokerAdministration, PermissionGrantId, PermissionGrantRecord,
 };
 
 pub use policy::{CapabilityPolicy, CapabilityRule, PolicyEvaluationError, PolicyOutcome};
