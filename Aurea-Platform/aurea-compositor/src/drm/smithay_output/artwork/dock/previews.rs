@@ -100,6 +100,11 @@ impl SmithayDrmOutput {
             ColorScheme::Light => 1_u64 << 60,
             ColorScheme::Dark => 0,
         };
+        let open_windows_label = format!(
+            "{} · {}",
+            visible_count,
+            aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
+        );
         let panel_key = self.render_dock_preview_panel(
             renderer,
             elements,
@@ -112,6 +117,7 @@ impl SmithayDrmOutput {
             surface_rgb,
             border_rgb,
             surface_opacity,
+            &open_windows_label,
         )?;
         let retained_keys = self.render_dock_preview_cards(
             renderer,
