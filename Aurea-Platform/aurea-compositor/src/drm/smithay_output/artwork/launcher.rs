@@ -96,9 +96,13 @@ impl SmithayDrmOutput {
         // Snapshot geometry is independent from the per-frame animated
         // destination rectangle. Keeping the corner radii tied to the final
         // panel size makes the cache key stable for the whole transition.
-        let radius_x = (f64::from(dock.corner_radius) * f64::from(texture_width)
+        let logical_radius = aurea_human_interfaces::resolve_radius(
+            aurea_human_interfaces::RadiusRole::Panel,
+        )
+        .expect("canonical floating-panel radius token must resolve");
+        let radius_x = (f64::from(logical_radius) * f64::from(texture_width)
             / (f64::from(panel_width) * scale)) as f32;
-        let radius_y = (f64::from(dock.corner_radius) * f64::from(texture_height)
+        let radius_y = (f64::from(logical_radius) * f64::from(texture_height)
             / (f64::from(panel_height) * scale)) as f32;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-panel",
@@ -135,45 +139,22 @@ impl SmithayDrmOutput {
             .prepare(renderer, key, snapshot.clone())
             .map_err(|error| format!("Launcher panel upload failed: {error}"))?;
 
-        // A restrained offset shadow separates the large translucent surface
-        // from the wallpaper without introducing a second visual language.
-        let scheme = match scene.context_menu_theme() {
-            DesktopTheme::Light => ColorScheme::Light,
-            DesktopTheme::Dark => ColorScheme::Dark,
-        };
-        let shadow_style = resolve_shadow(ElevationRole::Strong, scheme)
-            .expect("canonical Launcher elevation token must resolve");
-        let shadow_rgb = [
-            shadow_style.color.red,
-            shadow_style.color.green,
-            shadow_style.color.blue,
-        ];
-        let shadow_opacity = f32::from(shadow_style.color.alpha) / 255.0;
-        let shadow_revision = dock_surface_revision(
-            shadow_rgb,
-            shadow_rgb,
-            shadow_opacity,
-            radius_x,
-            radius_y,
-            texture_width,
-            texture_height,
-        );
+        // Launcher, Quick Settings and Dock previews share the same semantic
+        // elevation recipe and Gaussian shadow rasterizer.
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-shadow",
-            revision: shadow_revision,
-            pixel_size: texture_width,
+            revision: key.revision ^ 0x4c41_554e_4348_4552,
+            pixel_size: texture_width.max(texture_height) + 56,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(shadow_key)
         {
-            entry.insert(Some(dock_surface_snapshot(
+            entry.insert(Some(floating_panel_shadow_snapshot(
                 texture_width,
                 texture_height,
-                shadow_rgb,
-                shadow_rgb,
-                shadow_opacity,
                 radius_x,
                 radius_y,
+                scene.context_menu_theme(),
             )?));
         }
         let shadow = self
@@ -185,13 +166,14 @@ impl SmithayDrmOutput {
             .prepare(renderer, shadow_key, shadow.clone())
             .map_err(|error| format!("Launcher shadow upload failed: {error}"))?;
 
+        let shadow_padding = (28.0 * scale).round();
         let shadow_location = (
-            f64::from((animated_x + shadow_style.offset_x as f32) * scale as f32),
-            f64::from((animated_y + shadow_style.offset_y as f32) * scale as f32),
+            f64::from(animated_x * scale as f32) - shadow_padding,
+            f64::from(animated_y * scale as f32) - shadow_padding,
         );
         let shadow_size = (
-            (f64::from(animated_width + 12.0) * scale).round() as i32,
-            (f64::from(animated_height + 12.0) * scale).round() as i32,
+            (f64::from(animated_width + 56.0) * scale).round() as i32,
+            (f64::from(animated_height + 56.0) * scale).round() as i32,
         );
         if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &shadow_key,
