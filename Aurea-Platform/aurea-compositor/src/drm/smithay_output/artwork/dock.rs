@@ -15,11 +15,7 @@ mod surface;
 mod system_area;
 
 impl SmithayDrmOutput {
-    /// Composes the neutral floating Dock plate above windows and below the pointer.
-    ///
-    /// The plate is rasterized into a small renderer-owned RGBA snapshot and
-    /// uploaded through the existing GLES artwork cache. Its geometry remains
-    /// output-local and is scaled using the active output's effective scale.
+    /// Coordinates the Dock artwork modules for one immutable render snapshot.
     pub(in crate::drm::smithay_output) fn prepare_dock_artwork(
         &mut self,
         renderer: &mut GlesRenderer,
