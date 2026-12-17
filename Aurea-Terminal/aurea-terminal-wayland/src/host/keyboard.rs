@@ -54,10 +54,6 @@ impl KeyboardHandler for TerminalWindow {
     ) {
         if self.window.wl_surface() == surface {
             self.view.set_focus(false);
-            if let Some(clipboard) = self.clipboard.as_mut() {
-                clipboard.cancel_paste();
-                clipboard.clear_input_serial();
-            }
         }
     }
 
@@ -69,9 +65,7 @@ impl KeyboardHandler for TerminalWindow {
         serial: u32,
         event: KeyEvent,
     ) {
-        if let Some(clipboard) = self.clipboard.as_ref() {
-            clipboard.set_input_serial(serial);
-        }
+        self.last_input_serial = Some(serial);
         self.handle_key(event);
     }
 
