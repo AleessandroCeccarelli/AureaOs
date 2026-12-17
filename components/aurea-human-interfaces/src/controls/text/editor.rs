@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use aurea_desktop_api::{
     clipboard::{ApplicationClipboard, ClipboardError, ClipboardReadStream},
-    menus::{MenuCommand, MenuContext, MenuShortcutModifiers},
+    menus::{MenuCommand, MenuCommandInvocation, MenuContext, MenuShortcutModifiers},
 };
 
 use super::{
@@ -221,6 +221,34 @@ impl TextEditor {
     /// editor's current selection, undo state and system Clipboard offer.
     pub fn context_menu_model(&self) -> aurea_desktop_api::menus::ContextMenuModel {
         aurea_desktop_api::menus::ContextMenuModel::for_text(self.menu_context())
+    }
+
+    /// Dispatches a menu-bar or context-menu invocation to this editor.
+    ///
+    /// The caller must invoke this method on the text control that currently
+    /// owns application focus. Capabilities are re-read immediately before
+    /// execution, so a stale menu row cannot apply an unavailable command.
+    /// Unsupported commands are returned as None for the owning application
+    /// to route to its non-text command handler.
+    pub fn dispatch_menu_invocation_async(
+        &mut self,
+        invocation: MenuCommandInvocation,
+    ) -> Result<Option<TextEditorCommandResult>, TextClipboardError> {
+        let context = self.menu_context();
+        let enabled = match invocation.command {
+            MenuCommand::Cut => context.can_cut,
+            MenuCommand::Copy => context.can_copy,
+            MenuCommand::Paste => context.can_paste,
+            MenuCommand::SelectAll => context.can_select_all,
+            MenuCommand::DeleteSelection => context.can_delete_selection,
+            MenuCommand::Undo => context.can_undo,
+            MenuCommand::Redo => context.can_redo,
+            _ => return Ok(None),
+        };
+        if !enabled {
+            return Ok(None);
+        }
+        self.execute_async(invocation.command).map(Some)
     }
 
     /// Executes the same semantic command used by Edit menus and context menus.
