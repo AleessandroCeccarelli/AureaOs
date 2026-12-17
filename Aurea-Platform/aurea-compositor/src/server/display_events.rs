@@ -24,6 +24,10 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
         return;
     }
 
+    for client_id in &disconnected_clients {
+        state.compositor.unregister_clipboard_client(*client_id);
+    }
+
     state.clients.retain(|client| {
         let client_id = client.id();
         !disconnected_clients.contains(&client_id)
