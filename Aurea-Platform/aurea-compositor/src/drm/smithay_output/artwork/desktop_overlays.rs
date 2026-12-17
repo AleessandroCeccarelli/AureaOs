@@ -80,7 +80,7 @@ impl SmithayDrmOutput {
         }
 
         let mut retained = vec![background_key];
-        let mut x = 14_i32;
+        let mut x = (14.0 * scale).round() as i32;
         let baseline = (26.0 * scale).round() as i32;
         let font_size = (14.0 * scale).clamp(10.0, 48.0) as f32;
         let horizontal_padding = (12.0 * scale).round() as i32;
@@ -90,8 +90,8 @@ impl SmithayDrmOutput {
                 .ceil().max(1.0) as usize;
             let texture_width = estimated_text_width.saturating_add((horizontal_padding * 2) as usize)
                 .clamp(1, 256);
-            let logical_width = (texture_width as f64 / scale).ceil() as i32;
-            if x.saturating_add(logical_width) > output_width {
+            let element_width = texture_width as i32;
+            if x.saturating_add(element_width) > output_width {
                 break;
             }
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -136,7 +136,7 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
             retained.push(key);
-            x = x.saturating_add(logical_width).saturating_add(gap);
+            x = x.saturating_add(element_width).saturating_add(gap);
         }
 
         self.desktop_artwork_cache.retain_asset_keys(ASSET, &retained);
