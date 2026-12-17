@@ -17,7 +17,7 @@ use std::{
 static NEXT_TEMPORARY_ID: AtomicU64 = AtomicU64::new(0);
 
 /// Persisted Dock preferences. Defaults match the initial AureaOS experience.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DockPreferences {
     pub mode: DockMode,
     pub display_scope: DockDisplayScope,
