@@ -10,7 +10,7 @@
 pub enum DockSection {
     /// Oversized AureaOS mark and launcher entry point.
     Launcher,
-    /// Store, File Manager, Browser and Mail.
+    /// User-selected application shortcuts.
     QuickLaunch,
     /// Running application windows and their previews.
     RunningApplications,
@@ -18,8 +18,12 @@ pub enum DockSection {
     SystemStatus,
 }
 
-/// Stable identifiers for the four initial quick-launch entries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// A pinned application identified by its installed desktop-entry ID.
+///
+/// First-party variants provide convenient defaults. `Installed` allows the
+/// Shell to pin any application discovered by the installed-app catalog without
+/// adding that application to this enum.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum QuickLaunchApp {
     /// Preinstalled first-party terminal, available from the initial Dock.
     Terminal,
@@ -27,17 +31,34 @@ pub enum QuickLaunchApp {
     FileManager,
     Browser,
     Mail,
+    /// Any other installed application selected by the user.
+    Installed(String),
 }
 
 impl QuickLaunchApp {
+    /// Creates a pin from a Freedesktop desktop-entry ID.
+    ///
+    /// IDs are identifiers, never paths. Reject separators, whitespace and
+    /// control characters so a catalog result cannot become a command path.
+    pub fn installed(desktop_entry_id: impl Into<String>) -> Option<Self> {
+        let id = desktop_entry_id.into();
+        let valid = id.ends_with(".desktop")
+            && id.len() <= 255
+            && id.bytes().all(|byte| {
+                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
+            });
+        valid.then_some(Self::Installed(id))
+    }
+
     /// Desktop entry used by the Shell launch service for this pinned app.
-    pub const fn desktop_entry_id(self) -> &'static str {
+    pub fn desktop_entry_id(&self) -> &str {
         match self {
             Self::Terminal => "aurea-terminal.desktop",
             Self::Store => "aurea-store.desktop",
             Self::FileManager => "org.gnome.Nautilus.desktop",
             Self::Browser => "org.mozilla.firefox.desktop",
             Self::Mail => "org.gnome.Evolution.desktop",
+            Self::Installed(id) => id,
         }
     }
 }
