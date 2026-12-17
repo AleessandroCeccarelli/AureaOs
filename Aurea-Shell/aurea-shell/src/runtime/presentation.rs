@@ -107,6 +107,28 @@ impl ShellRuntime {
         true
     }
 
+    /// Replaces the favorite under a completed application drag-and-drop operation.
+    ///
+    /// The drop target is mandatory: the Shell never appends a sixth favorite.
+    pub fn replace_dock_favorite(
+        &mut self,
+        slot: usize,
+        desktop_entry_id: &str,
+    ) -> Result<bool, String> {
+        let Some(application) =
+            crate::desktop::QuickLaunchApp::installed(desktop_entry_id.to_owned())
+        else {
+            return Ok(false);
+        };
+        if !self.desktop.dock.quick_launch_mut().replace_slot(slot, application) {
+            return Ok(false);
+        }
+        self.publish_dock_style();
+        self.persist_dock_preferences()
+            .map_err(|error| format!("unable to save replaced Dock favorite: {error}"))?;
+        Ok(true)
+    }
+
     /// Removes an installed application from favorites without closing its windows.
     pub fn unpin_dock_application(&mut self, desktop_entry_id: &str) -> bool {
         let Some(application) =
