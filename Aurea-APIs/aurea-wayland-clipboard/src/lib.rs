@@ -311,10 +311,14 @@ impl WaylandClipboardClient {
         }
     }
 
-    /// A clone of the backend request sender can be used by host glue that
-    /// needs to forward shutdown or service-unavailable state.
+    /// Returns whether the request channel is still connected to its backend.
+    /// The standard channel reports disconnection when the receiver is dropped.
     pub fn is_available(&self) -> bool {
-        !self.command_tx.is_closed()
+        let (probe_tx, _probe_rx) = mpsc::channel();
+        self.command_tx.send(Command::Paste {
+            cancellation: Arc::new(AtomicBool::new(true)),
+            result: probe_tx,
+        }).is_ok()
     }
 }
 
