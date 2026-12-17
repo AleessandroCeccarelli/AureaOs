@@ -100,3 +100,54 @@ fn launcher_open_close_stress_keeps_transition_state_valid() {
         assert!(frame.visible || frame.progress == 0.0);
     }
 }
+
+#[test]
+fn quick_settings_opens_and_closes_with_the_shared_panel_transition() {
+    let controller = DockPresentationController::new();
+    let start = Instant::now();
+
+    controller.set_quick_settings_open_at(true, start);
+    let opening = controller.quick_settings_presentation(start + Duration::from_millis(110));
+    assert!(opening.visible);
+    assert!(opening.active);
+    assert!(opening.progress > 0.0 && opening.progress < 1.0);
+
+    let closing_start = start + Duration::from_millis(110);
+    controller.set_quick_settings_open_at(false, closing_start);
+    let closing = controller.quick_settings_presentation(closing_start + Duration::from_millis(200));
+    assert!(!closing.active);
+    assert_eq!(closing.progress, 0.0);
+    assert!(!closing.visible);
+}
+
+#[test]
+fn reversing_quick_settings_transition_preserves_sampled_progress() {
+    let controller = DockPresentationController::new();
+    let start = Instant::now();
+    controller.set_quick_settings_open_at(true, start);
+
+    let before = controller
+        .quick_settings_presentation(start + Duration::from_millis(70))
+        .progress;
+    let reversal = start + Duration::from_millis(70);
+    controller.set_quick_settings_open_at(false, reversal);
+    let after = controller.quick_settings_presentation(reversal).progress;
+
+    assert!((after - before).abs() < 0.0001);
+    assert!(controller.quick_settings_presentation(reversal).active);
+}
+
+#[test]
+fn quick_settings_transition_stress_keeps_progress_bounded() {
+    let controller = DockPresentationController::new();
+    let start = Instant::now();
+
+    for step in 0..10_000_u64 {
+        let now = start + Duration::from_micros(step * 500);
+        controller.set_quick_settings_open_at(step % 2 == 0, now);
+        let frame = controller.quick_settings_presentation(now);
+        assert!(frame.progress.is_finite());
+        assert!((0.0..=1.0).contains(&frame.progress));
+        assert!(frame.visible || frame.progress == 0.0);
+    }
+}
