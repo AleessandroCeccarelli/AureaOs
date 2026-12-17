@@ -34,5 +34,5 @@ pub use server::{
 
 pub use handler::SystemClipboardIpcHandler;
 
-pub use application::UnixClipboardApplication;
+pub use application::{UnixClipboardApplication, session_application_context};
 pub use client::{ClipboardIpcClient, ClipboardIpcClientError};
