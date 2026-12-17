@@ -123,10 +123,10 @@ impl SelectionHandler for AureaCompositor {
         if ty != SelectionTarget::Clipboard {
             return;
         }
-        // This callback is specifically for an offer published by the
-        // compositor from ClipboardService (owner == None in the provider
-        // snapshot). Native application-owned offers are handled by
-        // receive_selection and stay on Smithay's direct Wayland path.
+        // This callback serves offers published by the compositor from
+        // ClipboardService, whether created through write() or write_for().
+        // Native application-owned offers never enter this provider; they are
+        // handled by receive_selection on Smithay's direct Wayland path.
         let Some(provider) = self.clipboard_provider() else {
             return;
         };
