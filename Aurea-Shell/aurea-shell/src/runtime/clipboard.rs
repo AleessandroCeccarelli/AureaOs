@@ -8,6 +8,37 @@
 use super::*;
 
 impl ShellRuntime {
+    /// Attaches the broker's trusted cross-application administration surface.
+    /// This handle is retained only by Shell and is never placed in app contexts.
+    pub(crate) fn attach_clipboard_permission_administration(
+        &mut self,
+        administration: Arc<dyn aurea_desktop_api::application::PermissionBrokerAdministration>,
+    ) {
+        self.clipboard_permission_administration = Some(administration);
+    }
+
+    /// Lists grant records across installed applications for trusted Settings UI.
+    pub fn clipboard_application_grants(
+        &self,
+    ) -> Result<Vec<aurea_desktop_api::application::PermissionGrantRecord>, aurea_desktop_api::application::PermissionBrokerError> {
+        self.clipboard_permission_administration
+            .as_ref()
+            .ok_or(aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?
+            .list_all_grants()
+    }
+
+    /// Revokes one grant only within the explicitly named installed application.
+    pub fn revoke_clipboard_application_grant(
+        &self,
+        application_id: &aurea_desktop_api::application::ApplicationId,
+        grant_id: aurea_desktop_api::application::PermissionGrantId,
+    ) -> Result<(), aurea_desktop_api::application::PermissionBrokerError> {
+        self.clipboard_permission_administration
+            .as_ref()
+            .ok_or(aurea_desktop_api::application::PermissionBrokerError::StorageUnavailable)?
+            .revoke_application_grant(application_id, grant_id)
+    }
+
     /// Attaches the durable preferences archive and restores only user choices.
     pub(crate) fn attach_clipboard_preferences_store(
         &mut self,
