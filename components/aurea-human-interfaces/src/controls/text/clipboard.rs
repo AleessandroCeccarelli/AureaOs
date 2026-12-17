@@ -29,7 +29,7 @@ pub type TextPasteReceiver = Receiver<Result<String, TextClipboardError>>;
 /// Implementations must use the platform's standard Clipboard transport
 /// (Wayland data-device on AureaOS), and must cancel the underlying request
 /// when the supplied cancellation flag becomes true or the receiver is dropped.
-pub trait TextClipboardBackend: Send + Sync {
+pub trait TextClipboardBackend {
     fn has_text(&self) -> bool;
     fn write_text(&self, text: &str) -> Result<(), TextClipboardError>;
     fn request_text_paste(
