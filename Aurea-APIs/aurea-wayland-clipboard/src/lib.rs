@@ -232,7 +232,7 @@ impl WaylandClipboardClient {
         connection: &Connection,
     ) -> Result<(), TextClipboardError>
     where
-        D: Dispatch<WlDataSource, DataSourceData> + 'static,
+        D: Dispatch<WlDataSource, DataSourceData> + DataSourceHandler + 'static,
     {
         let device = self.device.as_ref().ok_or(TextClipboardError::Unavailable)?;
         let bytes = text.into_bytes();
