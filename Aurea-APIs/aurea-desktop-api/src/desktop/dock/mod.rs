@@ -141,6 +141,31 @@ impl DockPresentation {
         rect.is_valid().then_some(rect)
     }
 
+    /// Animated output-local Launcher panel bounds shared by artwork and input.
+    ///
+    /// The left edge remains anchored to the Aurea mark while the panel grows
+    /// rightward and upward from its Dock-attached lower edge.
+    pub fn launcher_panel_rect_at_progress(
+        self,
+        output_size: (f32, f32),
+        progress: f32,
+    ) -> Option<DockPresentationRect> {
+        let panel = self.launcher_panel_rect(output_size)?;
+        if !progress.is_finite() {
+            return None;
+        }
+        let scale = 0.94 + 0.06 * progress.clamp(0.0, 1.0);
+        let width = panel.width * scale;
+        let height = panel.height * scale;
+        let rect = DockPresentationRect {
+            x: panel.x,
+            y: panel.y + panel.height - height,
+            width,
+            height,
+        };
+        rect.is_valid().then_some(rect)
+    }
+
     /// Output-local hit geometry for one visible Launcher application tile.
     ///
     /// Coordinates share the 256×192 content-snapshot coordinate space used by
