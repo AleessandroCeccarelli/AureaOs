@@ -36,8 +36,8 @@ pub struct DockMotion {
 
 impl DockMotion {
     /// Motion is deliberately short and low-amplitude, similar to native desktop UI.
-    pub const REVEAL_DURATION: Duration = Duration::from_millis(220);
-    pub const RETRACT_DURATION: Duration = Duration::from_millis(120);
+    pub const REVEAL_DURATION: Duration = Duration::from_millis(180);
+    pub const RETRACT_DURATION: Duration = Duration::from_millis(150);
     pub const TRAVEL_DISTANCE: f32 = 12.0;
 
     /// Creates a controller using the canonical default motion policy.
