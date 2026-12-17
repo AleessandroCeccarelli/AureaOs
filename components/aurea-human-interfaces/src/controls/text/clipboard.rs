@@ -27,8 +27,11 @@ pub type TextPasteReceiver = Receiver<Result<String, TextClipboardError>>;
 /// Narrow host adapter for a focused text control.
 ///
 /// Implementations must use the platform's standard Clipboard transport
-/// (Wayland data-device on AureaOS), and must cancel the underlying request
-/// when the supplied cancellation flag becomes true or the receiver is dropped.
+/// (Wayland data-device on AureaOS). The adapter may be event-loop-affine:
+/// Wayland protocol objects must remain on their owning dispatch thread.
+/// Paste workers must observe the supplied cancellation flag; the owner of a
+/// pending paste is responsible for setting it when the operation is dropped,
+/// the control loses focus, or its target buffer is replaced.
 pub trait TextClipboardBackend {
     fn has_text(&self) -> bool;
     fn write_text(&self, text: &str) -> Result<(), TextClipboardError>;
