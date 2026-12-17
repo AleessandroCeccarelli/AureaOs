@@ -36,6 +36,8 @@ pub struct PendingTextPaste {
     editor_identity: std::sync::Weak<()>,
     original_buffer: TextBuffer,
     cancellation: Arc<std::sync::atomic::AtomicBool>,
+    operation_generation: Arc<std::sync::atomic::AtomicU64>,
+    generation: u64,
 }
 
 impl PendingTextPaste {
@@ -72,6 +74,7 @@ pub enum TextEditorCommandResult {
 /// Shared text editor state and Clipboard capability for native applications.
 pub struct TextEditor {
     identity: Arc<()>,
+    operation_generation: Arc<std::sync::atomic::AtomicU64>,
     buffer: TextBuffer,
     clipboard: TextClipboardActions,
     pending_cancellations: Mutex<Vec<Weak<std::sync::atomic::AtomicBool>>>,
@@ -84,6 +87,7 @@ impl Drop for TextEditor {
             .get_mut()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         cancel_registered_pastes(pending);
+        self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 }
 
@@ -109,6 +113,7 @@ impl TextEditor {
     pub fn new(clipboard: Arc<dyn ApplicationClipboard>) -> Self {
         Self {
             identity: Arc::new(()),
+            operation_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             buffer: TextBuffer::new(),
             clipboard: TextClipboardActions::new(clipboard),
             pending_cancellations: Mutex::new(Vec::new()),
@@ -122,6 +127,7 @@ impl TextEditor {
     ) -> Self {
         Self {
             identity: Arc::new(()),
+            operation_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             buffer: TextBuffer::with_text(text),
             clipboard: TextClipboardActions::new(clipboard),
             pending_cancellations: Mutex::new(Vec::new()),
@@ -133,10 +139,12 @@ impl TextEditor {
     }
 
     pub fn buffer_mut(&mut self) -> &mut TextBuffer {
+        self.cancel_pending_pastes();
         &mut self.buffer
     }
 
     pub fn set_text(&mut self, text: impl Into<String>) {
+        self.cancel_pending_pastes();
         self.buffer.set_text(text);
     }
 
@@ -150,6 +158,7 @@ impl TextEditor {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         cancel_registered_pastes(&mut pending);
+        self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 
     /// Builds the shared Edit/context-menu availability from this control
@@ -175,6 +184,7 @@ impl TextEditor {
         &mut self,
         command: MenuCommand,
     ) -> Result<TextClipboardCommandResult, TextClipboardError> {
+        self.cancel_pending_pastes();
         self.clipboard.execute(command, &mut self.buffer)
     }
 
@@ -239,6 +249,10 @@ impl TextEditor {
     /// result is discarded instead of being inserted at an unrelated cursor.
     pub fn request_paste_async(&self) -> Result<PendingTextPaste, TextClipboardError> {
         let stream = self.request_paste()?;
+        let generation = self.operation_generation.fetch_add(
+            1,
+            std::sync::atomic::Ordering::AcqRel,
+        ).wrapping_add(1);
         let (sender, receiver) = std::sync::mpsc::sync_channel(1);
         let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let worker_cancellation = Arc::clone(&cancellation);
@@ -247,7 +261,7 @@ impl TextEditor {
                 .pending_cancellations
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            pending.retain(|entry| entry.strong_count() > 0);
+            cancel_registered_pastes(&mut pending);
             pending.push(Arc::downgrade(&cancellation));
         }
         std::thread::Builder::new()
@@ -268,6 +282,8 @@ impl TextEditor {
             editor_identity: Arc::downgrade(&self.identity),
             original_buffer: self.buffer.clone(),
             cancellation,
+            operation_generation: Arc::clone(&self.operation_generation),
+            generation,
         })
     }
 
@@ -291,7 +307,11 @@ impl TextEditor {
                 if !std::sync::Weak::ptr_eq(
                     &pending.editor_identity,
                     &Arc::downgrade(&self.identity),
-                ) || self.buffer != pending.original_buffer {
+                ) || self.buffer != pending.original_buffer
+                    || pending.operation_generation.load(std::sync::atomic::Ordering::Acquire)
+                        != pending.generation
+                    || pending.is_cancelled()
+                {
                     return Ok(TextPastePollResult::StaleTarget);
                 }
                 TextClipboardActions::apply_paste(&mut self.buffer, &text);
@@ -310,6 +330,7 @@ impl TextEditor {
 
     /// Applies completed paste data to the current selection or cursor.
     pub fn apply_paste(&mut self, text: &str) {
+        self.cancel_pending_pastes();
         TextClipboardActions::apply_paste(&mut self.buffer, text);
     }
 
@@ -321,6 +342,7 @@ impl TextEditor {
         result: Result<String, ClipboardError>,
     ) -> Result<(), ClipboardError> {
         let text = result?;
+        self.cancel_pending_pastes();
         TextClipboardActions::apply_paste(&mut self.buffer, &text);
         Ok(())
     }
@@ -332,6 +354,7 @@ impl TextEditor {
 
     /// Cuts only after the system Clipboard accepts the selected text.
     pub fn cut(&mut self) -> Result<bool, TextClipboardError> {
+        self.cancel_pending_pastes();
         self.clipboard.cut(&mut self.buffer)
     }
 
