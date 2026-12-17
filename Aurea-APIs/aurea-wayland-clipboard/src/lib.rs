@@ -18,7 +18,7 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, Sender, TryRecvError},
+        mpsc::{self, Receiver, Sender, SyncSender, TryRecvError},
     },
     thread,
     time::{Duration, Instant},
@@ -91,7 +91,7 @@ enum Command {
 /// protocol operation outside the owning application's event loop.
 #[derive(Clone)]
 pub struct WaylandClipboardBackend {
-    commands: Sender<Command>,
+    commands: SyncSender<Command>,
     has_text: Arc<AtomicBool>,
 }
 
@@ -106,7 +106,7 @@ impl TextClipboardBackend for WaylandClipboardBackend {
         cancellation: Arc<AtomicBool>,
     ) -> Result<TextPublishReceiver, TextClipboardError> {
         let (sender, receiver) = mpsc::channel();
-        self.commands.send(Command::Publish {
+        self.commands.try_send(Command::Publish {
             text,
             cancellation,
             result: sender,
@@ -119,7 +119,7 @@ impl TextClipboardBackend for WaylandClipboardBackend {
         cancellation: Arc<AtomicBool>,
     ) -> Result<TextPasteReceiver, TextClipboardError> {
         let (sender, receiver) = mpsc::channel();
-        self.commands.send(Command::Paste {
+        self.commands.try_send(Command::Paste {
             cancellation,
             result: sender,
         }).map_err(|_| TextClipboardError::Unavailable)?;
@@ -137,6 +137,7 @@ pub struct WaylandClipboardClient {
     source_payloads: HashMap<WlDataSource, Arc<Vec<u8>>>,
     command_rx: Receiver<Command>,
     has_text: Arc<AtomicBool>,
+    active_workers: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl WaylandClipboardClient {
@@ -144,7 +145,7 @@ impl WaylandClipboardClient {
     /// Binding remains in the host so its own dispatch state and event queue
     /// stay under application control.
     pub fn new(manager: DataDeviceManagerState) -> (Self, WaylandClipboardBackend) {
-        let (command_tx, command_rx) = mpsc::channel();
+        let (command_tx, command_rx) = mpsc::sync_channel(64);
         let has_text = Arc::new(AtomicBool::new(false));
         let backend = WaylandClipboardBackend {
             commands: command_tx,
@@ -158,6 +159,7 @@ impl WaylandClipboardClient {
             source_payloads: HashMap::new(),
             command_rx,
             has_text,
+            active_workers: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
         }, backend)
     }
 
@@ -274,13 +276,16 @@ impl WaylandClipboardClient {
                 .map(|value| (*value).to_string())
         }).ok_or(TextClipboardError::Unavailable)?;
         let pipe = offer.receive(mime).map_err(|_| TextClipboardError::TransferFailed)?;
+        reserve_worker(&self.active_workers)?;
+        let active_workers = Arc::clone(&self.active_workers);
         thread::Builder::new()
             .name("aurea-wayland-clipboard-read".into())
             .spawn(move || {
                 let outcome = read_bounded_text(pipe, &cancellation);
+                active_workers.fetch_sub(1, Ordering::AcqRel);
                 let _ = result.send(outcome);
             })
-            .map_err(|_| TextClipboardError::TransferFailed)?;
+            .map_err(|_| { self.active_workers.fetch_sub(1, Ordering::AcqRel); TextClipboardError::TransferFailed })?;
         Ok(())
     }
 
@@ -290,12 +295,15 @@ impl WaylandClipboardClient {
         let Some(payload) = self.source_payloads.get(source).cloned() else {
             return;
         };
+        if reserve_worker(&self.active_workers).is_err() { return; }
+        let active_workers = Arc::clone(&self.active_workers);
         let _ = thread::Builder::new()
             .name("aurea-wayland-clipboard-write".into())
             .spawn(move || {
                 let _ = pipe.write_all(payload.as_slice());
                 let _ = pipe.flush();
-            });
+                active_workers.fetch_sub(1, Ordering::AcqRel);
+            }).map_err(|_| self.active_workers.fetch_sub(1, Ordering::AcqRel));
     }
 
     /// Call from DataSourceHandler::cancelled.
@@ -306,6 +314,12 @@ impl WaylandClipboardClient {
         }
     }
 
+}
+
+fn reserve_worker(active: &std::sync::atomic::AtomicUsize) -> Result<(), TextClipboardError> {
+    active.fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+        (current < 4).then_some(current + 1)
+    }).map(|_| ()).map_err(|_| TextClipboardError::Unavailable)
 }
 
 fn read_bounded_text(
