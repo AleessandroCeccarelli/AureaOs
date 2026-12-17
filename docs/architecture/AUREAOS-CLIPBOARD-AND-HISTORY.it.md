@@ -38,7 +38,7 @@ La Shell non crea più `ClipboardService`, non configura uno store di cronologia
 
 Il Compositor non copia più le selezioni native in un provider AureaOS, non registra identificatori paralleli per i client Clipboard e non inoltra i trasferimenti di incolla a un broker privato. `receive_selection` inoltra la richiesta MIME e il descrittore direttamente a `SelectionSource::send` di Smithay: il data-device standard è l'unico percorso della selezione live.
 
-Il crate `aurea-clipboard` è stato escluso dal workspace Cargo; la sua directory sorgente è ancora presente e deve essere eliminata nella pulizia finale.
+Il crate `aurea-clipboard` e la relativa directory sorgente non sono presenti nel workspace `main`; il trasporto IPC proprietario e il provider duplicato sono quindi fuori dal codice attivo.
 
 Restano da rimuovere o riprogettare:
 - i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
@@ -46,7 +46,7 @@ Restano da rimuovere o riprogettare:
 - la presentazione della cronologia è stata rimossa dal Dock, dai pannelli del Compositor, dai controlli Impostazioni e dal canale di interazione; non rimane nel core come funzione attiva;
 - la directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` e i riferimenti documentali residui.
 
-Un adapter Wayland di produzione per `TextClipboardBackend` deve ancora essere fornito dagli host applicativi. La directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` deve essere cancellata. Non reintrodurre IPC o un secondo proprietario della selezione.
+Aurea Terminal implementa già un host Wayland che usa `wl_data_device` per pubblicare e ricevere selezioni testuali. Gli altri host applicativi che espongono controlli di modifica devono collegare il proprio backend testuale al medesimo data-device standard; non devono introdurre un SDK o un trasporto Clipboard privato. Non reintrodurre IPC o un secondo proprietario della selezione.
 
 Non sono stati eseguiti test, build, formattazione, CI, ISO o verifiche hardware. Le modifiche sono a livello sorgente; l'interoperabilità runtime tra client indipendenti resta da verificare.
 
