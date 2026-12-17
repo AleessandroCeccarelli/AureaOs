@@ -105,3 +105,19 @@ fn copy_does_not_mutate_buffer_after_publication() {
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
 }
+
+#[test]
+fn focus_loss_cancels_pending_cut_before_late_acknowledgement() {
+    let adapter = Arc::new(TestWaylandAdapter::default());
+    let mut editor = selected_editor(&adapter);
+    let mut pending = match editor.execute_async(MenuCommand::Cut).unwrap() {
+        TextEditorCommandResult::PendingPublish(pending) => pending,
+        _ => panic!("Cut must be asynchronous"),
+    };
+
+    editor.on_focus_lost();
+    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
+    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::StaleTarget));
+    assert_eq!(editor.buffer().text(), "AureaOS");
+    assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
+}
