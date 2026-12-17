@@ -8,6 +8,119 @@
 use super::*;
 
 impl SmithayDrmOutput {
+
+    /// Renders the focused application's shared menu bar as one output-local GLES texture.
+    ///
+    /// Text is rasterized by the compositor's existing Rustybuzz/Fontdue path;
+    /// the resulting RGBA snapshot is uploaded through the renderer-local artwork cache.
+    pub(in crate::drm::smithay_output) fn prepare_application_menu_artwork(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        scene: &RenderScene<'_>,
+        target: &RenderTarget,
+        elements: &mut Vec<AureaGlesRenderElement>,
+    ) -> Result<(), String> {
+        let Some(menu_bar) = scene.application_menu_bar() else {
+            self.desktop_artwork_cache
+                .retain_asset_keys("system:application-menu-bar", &[]);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != "system:application-menu-bar");
+            return Ok(());
+        };
+        if menu_bar.menus.is_empty() {
+            return Ok(());
+        }
+
+        let scale = target.effective_scale();
+        if !scale.is_finite() || scale <= 0.0 {
+            return Ok(());
+        }
+        let width = usize::try_from(target.width())
+            .map_err(|_| "Application menu output width is not representable")?;
+        let height = (40.0 * scale).round().clamp(1.0, 256.0) as usize;
+        if width == 0 || width > 8192 || height == 0 || width.checked_mul(height).is_none() {
+            return Err("Application menu texture dimensions are outside the supported range".to_owned());
+        }
+
+        let theme = scene.context_menu_theme();
+        let (surface, foreground) = match theme {
+            DesktopTheme::Light => ([248_u8, 248, 248, 250], [32_u8, 32, 32]),
+            DesktopTheme::Dark => ([32_u8, 32, 32, 250], [245_u8, 245, 245]),
+        };
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        use std::hash::{Hash, Hasher};
+        width.hash(&mut hasher);
+        height.hash(&mut hasher);
+        theme.hash(&mut hasher);
+        for menu in &menu_bar.menus {
+            menu.label.hash(&mut hasher);
+        }
+        let key = DesktopIconTextureKey {
+            asset_id: "system:application-menu-bar",
+            revision: hasher.finish(),
+            pixel_size: u32::try_from(width).unwrap_or(u32::MAX),
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(key)
+        {
+            let mut pixels = vec![0_u8; width * height * 4];
+            for pixel in pixels.chunks_exact_mut(4) {
+                pixel.copy_from_slice(&surface);
+            }
+            let mut x = (14.0 * scale).round() as i32;
+            let baseline = (26.0 * scale).round() as i32;
+            let font_size = (14.0 * scale).clamp(10.0, 48.0) as f32;
+            for menu in &menu_bar.menus {
+                let label = menu.label;
+                let estimated_width = (label.chars().count() as f32 * font_size * 0.62).ceil() as i32;
+                if x.saturating_add(estimated_width).saturating_add((24.0 * scale) as i32) > width as i32 {
+                    break;
+                }
+                draw_ui_text(
+                    &mut pixels,
+                    width,
+                    height,
+                    label,
+                    x,
+                    baseline,
+                    font_size,
+                    foreground,
+                )?;
+                x = x.saturating_add(estimated_width).saturating_add((24.0 * scale) as i32);
+            }
+            entry.insert(Some(
+                crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+                    width as u32,
+                    height as u32,
+                    pixels,
+                )
+                .map_err(|error| format!("Application menu bar snapshot is invalid: {error}"))?,
+            ));
+        }
+        let snapshot = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Application menu bar snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
+            .map_err(|error| format!("Application menu bar GLES upload failed: {error}"))?;
+        if let Some(element) = self.desktop_artwork_cache.render_element(
+            &key,
+            (0.0, 0.0),
+            (target.width() as i32, height as i32),
+            scale,
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, element.into());
+        }
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:application-menu-bar", &[key]);
+        self.desktop_artwork_snapshots
+            .retain(|cached, _| cached.asset_id != "system:application-menu-bar" || *cached == key);
+        Ok(())
+    }
+
     pub(in crate::drm::smithay_output) fn prepare_workspace_osd(
         &mut self,
         renderer: &mut GlesRenderer,
