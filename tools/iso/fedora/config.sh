@@ -361,8 +361,9 @@ cargo build \
     --bin aurea-desktop
 
 # Build the native Wayland Terminal host as a separately launchable application.
-# Its current first frame validates window creation/presentation; PTY rendering
-# and interactive terminal input are still under development.
+# It runs the user's shell with themed chrome (menu row, tabs, dropdown menus),
+# command palette, find bar and standard Wayland clipboard; see
+# Aurea-Terminal/README.md for what is still open.
 cargo build \
     --manifest-path "$SOURCE/Cargo.toml" \
     --release --locked \
