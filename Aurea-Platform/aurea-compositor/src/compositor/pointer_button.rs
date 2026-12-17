@@ -360,16 +360,16 @@ impl AureaCompositor {
                                 .presentation((size.width as f32, size.height as f32), true)?;
                             let logical_width = size.width as f32;
                             let logical_height = size.height as f32;
-                            let panel = presentation.launcher_panel_rect((
-                                logical_width,
-                                logical_height,
-                            ))?;
+                            let animated_panel = presentation.launcher_panel_rect_at_progress(
+                                (logical_width, logical_height),
+                                launcher_presentation.progress,
+                            )?;
                             let scale_factor =
                                 0.94 + 0.06 * launcher_presentation.progress.clamp(0.0, 1.0);
-                            let animated_width = panel.width * scale_factor;
-                            let animated_height = panel.height * scale_factor;
-                            let panel_x = panel.x;
-                            let animated_y = panel.y + panel.height - animated_height;
+                            let animated_width = animated_panel.width;
+                            let animated_height = animated_panel.height;
+                            let panel_x = animated_panel.x;
+                            let animated_y = animated_panel.y;
                             let button_size = 84.0_f32 * scale_factor;
                             let button_gap = 10.0_f32 * scale_factor;
                             let button_padding = 24.0_f32 * scale_factor;
