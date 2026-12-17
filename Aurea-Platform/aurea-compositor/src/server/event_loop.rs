@@ -64,7 +64,6 @@ impl WaylandServer {
         let parts = super::builder::build(
             socket_name,
             None,
-            None,
             display_color,
             DockPresentationController::new(),
             aurea_desktop_api::desktop::DockWindowsController::default(),
@@ -149,7 +148,6 @@ impl WaylandServer {
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
         text_insertion: TextInsertionReceiver,
-        clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
     ) -> io::Result<Self> {
         let mut drm_session = session::create_session()?;
         let drm_device = session::open_primary_device(&mut drm_session, seat)?;
@@ -169,7 +167,6 @@ impl WaylandServer {
             desktop_pointer_behavior,
             tiling_settings,
             Some(text_insertion),
-            Some(clipboard),
         )
     }
 
@@ -268,7 +265,6 @@ impl WaylandServer {
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
         text_insertion: Option<TextInsertionReceiver>,
-        clipboard: Option<std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> io::Result<Self> {
         let (event_loop, state) = super::builder::build(
             socket_name,
@@ -285,7 +281,6 @@ impl WaylandServer {
             desktop_pointer_behavior,
             tiling_settings,
             text_insertion,
-            clipboard,
         )?;
 
         Ok(Self { event_loop, state })
@@ -475,7 +470,6 @@ impl WaylandServer {
                 self.state.compositor.poll_application_menu_updates();
 
                 super::text_insertion::process_requests(&mut self.state);
-                self.state.compositor.poll_clipboard_selection_events();
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_clipboard_history_updates();
                 self.state.compositor.poll_animated_media();
