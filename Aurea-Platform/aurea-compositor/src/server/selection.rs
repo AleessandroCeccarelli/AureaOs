@@ -173,7 +173,7 @@ impl SelectionHandler for AureaCompositor {
 
     fn receive_selection(
         &mut self,
-        client_id: ClientId,
+        _client_id: ClientId,
         ty: SelectionTarget,
         mime_type: String,
         fd: OwnedFd,
@@ -187,8 +187,8 @@ impl SelectionHandler for AureaCompositor {
         // Wayland data-device operation. Keep it on Smithay's native source:
         // no provider relay, per-app AureaOS grant, focus lookup or second
         // transfer worker may sit between the requesting client and owner.
-        // AureaOS observes selections separately in new_selection; it does
-        // not become the transport for native wl_data_device reads.
+        // Native selections are not mirrored into ClipboardService. Smithay
+        // remains the sole owner and forwards this transfer directly.
         if source.is_alive() {
             source.send(mime_type, fd);
         }
