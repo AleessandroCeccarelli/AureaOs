@@ -171,4 +171,98 @@ impl AureaCompositor {
         self.dock_previews.publish(next)
     }
 
+
+    /// Returns the mapped window represented by a visible preview card.
+    ///
+    /// Card geometry mirrors the Dock preview renderer so the visual card and
+    /// its pointer target remain identical across output sizes.
+    pub(super) fn dock_preview_window_at(
+        &self,
+        location: Point<f64, Logical>,
+    ) -> Option<u64> {
+        let preview = self.dock_previews.snapshot()?;
+        let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+        let window_ids = preview
+            .windows
+            .iter()
+            .map(|window| window.window_id)
+            .collect::<Vec<_>>();
+        let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
+        let visible_count = snapshots.len().min(MAX_PREVIEW_WINDOWS);
+        if visible_count == 0 {
+            return None;
+        }
+
+        for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
+            let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+            let origin = bounds.origin();
+            let size = bounds.size();
+            let local = (
+                (location.x - origin.x as f64) as f32,
+                (location.y - origin.y as f64) as f32,
+            );
+            if local.0 < 0.0 || local.1 < 0.0
+                || local.0 >= size.width as f32 || local.1 >= size.height as f32
+            {
+                continue;
+            }
+
+            let style = self.dock_presentation.style();
+            let motion = self.dock_presentation.dock_presentation(std::time::Instant::now());
+            if !motion.visible {
+                return None;
+            }
+            let dock = style.presentation((size.width as f32, size.height as f32), true)?;
+            let available_width = size.width as f32 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
+            let card_width = PREVIEW_CARD_WIDTH.min(available_width);
+            if card_width < 120.0 {
+                return None;
+            }
+            let columns = (((available_width + PREVIEW_GAP) / (card_width + PREVIEW_GAP))
+                .floor() as usize).max(1).min(visible_count);
+            let rows = visible_count.div_ceil(columns);
+            let panel_width = PREVIEW_PADDING * 2.0
+                + columns as f32 * card_width
+                + columns.saturating_sub(1) as f32 * PREVIEW_GAP;
+            let panel_height = PREVIEW_PADDING * 2.0
+                + PREVIEW_HEADER
+                + rows as f32 * PREVIEW_CARD_HEIGHT
+                + rows.saturating_sub(1) as f32 * PREVIEW_GAP;
+            let running_windows = self.dock_windows.snapshot();
+            let mut running_app_ids = Vec::<String>::new();
+            for window in &running_windows {
+                if !window.app_id.is_empty() && !running_app_ids.contains(&window.app_id) {
+                    running_app_ids.push(window.app_id.clone());
+                }
+            }
+            let anchor_x = running_app_ids.iter().position(|id| id == &preview.app_id)
+                .and_then(|index| dock.running_application_icon_rect(index, running_app_ids.len(), 0.0))
+                .map(|rect| rect.x + rect.width / 2.0)
+                .unwrap_or(size.width as f32 / 2.0);
+            let panel_x = (anchor_x - panel_width / 2.0)
+                .clamp(PREVIEW_EDGE, (size.width as f32 - PREVIEW_EDGE - panel_width).max(PREVIEW_EDGE));
+            let panel_y = dock.surface.y - PREVIEW_PANEL_GAP - panel_height;
+            if panel_y < PREVIEW_EDGE || panel_y + panel_height > size.height as f32 {
+                return None;
+            }
+
+            for (index, (window_id, _, _)) in snapshots.iter().take(visible_count).enumerate() {
+                let column = index % columns;
+                let row = index / columns;
+                let card = DockPresentationRect {
+                    x: panel_x + PREVIEW_PADDING + column as f32 * (card_width + PREVIEW_GAP),
+                    y: panel_y + PREVIEW_PADDING + PREVIEW_HEADER
+                        + row as f32 * (PREVIEW_CARD_HEIGHT + PREVIEW_GAP),
+                    width: card_width,
+                    height: PREVIEW_CARD_HEIGHT,
+                };
+                if card.contains(local) {
+                    return Some(*window_id);
+                }
+            }
+            return None;
+        }
+        None
+    }
+
 }
