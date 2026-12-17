@@ -22,6 +22,7 @@ impl SmithayDrmOutput {
         card_width: f32,
         panel_x: f32,
         panel_y: f32,
+        motion_scale: f32,
         scale: f64,
         scheme: ColorScheme,
         theme_revision: u64,
@@ -47,8 +48,8 @@ impl SmithayDrmOutput {
                 .map(|(_, revision, image)| (*revision, image));
             let column = index % columns;
             let row = index / columns;
-            let card_x = panel_x + PADDING + column as f32 * (card_width + GAP);
-            let card_y = panel_y + PADDING + HEADER + row as f32 * (CARD_HEIGHT + GAP);
+            let card_x = panel_x + (PADDING + column as f32 * (card_width + GAP)) * motion_scale;
+            let card_y = panel_y + (PADDING + HEADER + row as f32 * (CARD_HEIGHT + GAP)) * motion_scale;
             let mut identity = std::collections::hash_map::DefaultHasher::new();
             window_id.hash(&mut identity);
             metadata.title.hash(&mut identity);
@@ -140,8 +141,8 @@ impl SmithayDrmOutput {
                     f64::from(card_y * scale as f32),
                 ),
                 (
-                    (f64::from(card_width) * scale).round() as i32,
-                    (142.0 * scale).round() as i32,
+                    (f64::from(card_width * motion_scale) * scale).round() as i32,
+                    (142.0 * f64::from(motion_scale) * scale).round() as i32,
                 ),
                 scale,
                 smithay::backend::renderer::element::Kind::Unspecified,
@@ -161,12 +162,12 @@ impl SmithayDrmOutput {
                 if let Some(element) = self.desktop_artwork_cache.render_element(
                     &thumb_key,
                     (
-                        f64::from((card_x + 8.0) * scale as f32),
-                        f64::from((card_y + 34.0) * scale as f32),
+                        f64::from((card_x + 8.0 * motion_scale) * scale as f32),
+                        f64::from((card_y + 34.0 * motion_scale) * scale as f32),
                     ),
                     (
-                        (f64::from(card_width - 16.0) * scale).round() as i32,
-                        (100.0 * scale).round() as i32,
+                        (f64::from((card_width - 16.0) * motion_scale) * scale).round() as i32,
+                        (100.0 * f64::from(motion_scale) * scale).round() as i32,
                     ),
                     scale,
                     smithay::backend::renderer::element::Kind::Unspecified,
