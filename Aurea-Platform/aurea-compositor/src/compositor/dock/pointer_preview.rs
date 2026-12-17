@@ -8,7 +8,7 @@
 use aurea_desktop_api::desktop::{DockPresentationRect, DockPreviewSnapshot, DockPreviewWindow};
 use smithay::utils::{Logical, Point};
 
-use super::AureaCompositor;
+use super::super::AureaCompositor;
 
 const PREVIEW_CARD_WIDTH: f32 = 208.0;
 const PREVIEW_CARD_HEIGHT: f32 = 142.0;
