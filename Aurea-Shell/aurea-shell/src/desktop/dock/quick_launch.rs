@@ -50,10 +50,10 @@ impl QuickLaunch {
 impl Default for QuickLaunch {
     fn default() -> Self {
         Self {
-            // No application is assumed to exist before AureaOS ships its
-            // application catalog and the corresponding launchable packages.
-            // Favorites are populated only through an explicit user pin action.
-            entries: Vec::new(),
+            // Development convenience: keep only Aurea Terminal pinned.
+            // This temporary default will be replaced by the four selected
+            // first-party favorites when the application set is ready.
+            entries: vec![QuickLaunchApp::Terminal],
         }
     }
 }
