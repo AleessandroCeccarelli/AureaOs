@@ -247,6 +247,11 @@ impl ShellRuntime {
 
     /// Publishes the currently hovered application preview to the compositor.
     pub fn set_dock_preview_hover(&mut self, app_id: Option<&str>) -> bool {
+        let app_id = if self.desktop.dock.window_previews_enabled() {
+            app_id
+        } else {
+            None
+        };
         let request = self.desktop.dock.hover_running_application(app_id);
         let Some(controller) = self.dock_previews.as_ref() else {
             return false;
