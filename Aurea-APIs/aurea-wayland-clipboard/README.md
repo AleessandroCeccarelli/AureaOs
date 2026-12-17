@@ -34,4 +34,4 @@ The host still owns its own SCTK event dispatch and must delegate the data-devic
 - Publication is acknowledged after the source is installed and the Wayland request is flushed. The Wayland data-device protocol has no separate compositor ownership acknowledgement; this result must not be described as proof that a destination has read the data.
 - Cut must delete the source selection only after this publication result succeeds and the originating editor is still current.
 
-This adapter is a platform building block. It is not production-integrated into every AureaOS application until each host wires the event callbacks above.
+The Aurea Terminal Wayland host is the first source-integrated consumer: its host module forwards SCTK callbacks and view requests to this adapter rather than maintaining a second transfer implementation. This does not make Terminal a Clipboard owner or grant it special behavior. Other Wayland application hosts must integrate the same shared adapter. Runtime verification remains outstanding.
