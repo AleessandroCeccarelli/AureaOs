@@ -247,11 +247,11 @@ impl WaylandClipboardClient {
         // from the previous selection while this new source is published.
         let source_proxy = source.inner().clone();
         self.source_payloads.insert(source_proxy.clone(), payload);
-        self.source = Some(source);
+        let previous_source = self.source.replace(source);
         if connection.flush().is_err() {
             self.source_payloads.remove(&source_proxy);
-            self.source = None;
-            self.has_text.store(false, Ordering::Release);
+            self.source = previous_source;
+            self.has_text.store(self.source.is_some(), Ordering::Release);
             return Err(TextClipboardError::TransferFailed);
         }
         self.has_text.store(true, Ordering::Release);
