@@ -324,6 +324,12 @@ impl AureaCompositor {
 
         if state == ButtonState::Pressed && button == BTN_LEFT {
             let location = pointer.current_location();
+            // Re-evaluate edge/hover reveal on the press itself. Pointer motion
+            // normally updates this state, but a click can arrive before the
+            // next motion sample (notably on touchpads and at the screen edge).
+            // Reveal first so the same physical click can activate the Dock
+            // target instead of being consumed by a stale hidden-state snapshot.
+            self.update_dock_reveal(location);
             let style = self.dock_presentation.style();
             // The Launcher mark remains interactive in AutoHide mode, but only
             // while the Dock's current transition says it is actually visible.
