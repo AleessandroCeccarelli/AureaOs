@@ -109,21 +109,37 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
+    /// Recessed, five-slot favorite well integrated into the Dock surface.
+    ///
+    /// The five sockets remain visible even while only a subset of applications
+    /// is installed. Empty sockets are intentional capacity, not fake apps.
+    pub fn quick_launch_well_rect(self) -> DockPresentationRect {
+        const LEFT_INSET: f32 = 108.0;
+        const WIDTH: f32 = 222.0;
+        const HEIGHT: f32 = 48.0;
+        DockPresentationRect {
+            x: LEFT_INSET,
+            y: self.surface.y + (self.surface.height - HEIGHT) / 2.0,
+            width: WIDTH,
+            height: HEIGHT,
+        }
+    }
+
     /// Canonical output-local geometry for a pinned Quick Launch application.
     ///
-    /// Entries are laid out from left to right after the Launcher mark. The
-    /// caller supplies the stable entry index and total count; application
-    /// identity and launch behavior remain outside the presentation API.
+    /// Five stable sockets are laid out inside the recessed favorite well.
+    /// Application identity and launch behavior remain outside this API.
     pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
-        const LEFT_INSET: f32 = 112.0;
+        const FIRST_INSET: f32 = 12.0;
         const ICON_SIZE: f32 = 26.0;
         const ICON_GAP: f32 = 14.0;
-        if count == 0 || index >= count {
+        const SLOT_CAPACITY: usize = 5;
+        if count == 0 || index >= count || index >= SLOT_CAPACITY {
             return None;
         }
-        let x = LEFT_INSET + index as f32 * (ICON_SIZE + ICON_GAP);
-        let right_limit = self.surface.x + self.surface.width - 336.0;
-        (x + ICON_SIZE <= right_limit).then_some(DockPresentationRect {
+        let well = self.quick_launch_well_rect();
+        let x = well.x + FIRST_INSET + index as f32 * (ICON_SIZE + ICON_GAP);
+        (x + ICON_SIZE <= well.x + well.width - FIRST_INSET).then_some(DockPresentationRect {
             x,
             y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
             width: ICON_SIZE,
