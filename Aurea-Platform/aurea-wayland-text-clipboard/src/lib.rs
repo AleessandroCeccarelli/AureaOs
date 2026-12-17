@@ -27,10 +27,11 @@ use aurea_human_interfaces::controls::text::{
 use smithay_client_toolkit::{
     data_device_manager::{
         DataDeviceManagerState, ReadPipe, WritePipe,
-        data_device::DataDevice,
+        data_device::{DataDevice, DataDeviceData},
         data_offer::SelectionOffer,
-        data_source::CopyPasteSource,
+        data_source::{CopyPasteSource, DataSourceData},
     },
+    globals::GlobalData,
     reexports::client::{
         Dispatch, QueueHandle,
         globals::GlobalList,
@@ -40,12 +41,6 @@ use smithay_client_toolkit::{
             wl_data_source::WlDataSource,
             wl_seat::WlSeat,
         },
-    },
-};
-use smithay_client_toolkit::globals::GlobalData;
-use smithay_client_toolkit::data_device_manager::{
-    data_device::DataDeviceData,
-    data_source::DataSourceData,
     },
 };
 
