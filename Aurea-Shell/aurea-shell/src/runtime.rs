@@ -417,6 +417,7 @@ impl ShellRuntime {
             pending_text_insertions: VecDeque::new(),
             text_services: TextServices::new(),
             clipboard_service: None,
+            clipboard_permission_administration: None,
             clipboard_history_settings: crate::desktop::ClipboardHistorySettings::default(),
             clipboard_preferences_store: None,
             permission_consent: None,
