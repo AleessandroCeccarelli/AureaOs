@@ -183,6 +183,32 @@ impl DockPresentation {
         Self::launcher_application_tile_rect(panel, index, application_count)
     }
 
+    /// Resolves an output-local pointer position to a visible Launcher tile.
+    ///
+    /// This is deliberately geometry-only: callers provide the same catalog
+    /// count captured by the render scene, then resolve the returned index to
+    /// that immutable catalog snapshot. Hidden catalog entries are never hit.
+    pub fn launcher_application_index_at_progress(
+        self,
+        output_size: (f32, f32),
+        progress: f32,
+        point: (f32, f32),
+        application_count: usize,
+    ) -> Option<usize> {
+        if !point.0.is_finite() || !point.1.is_finite() {
+            return None;
+        }
+        (0..application_count.min(6)).find(|index| {
+            self.launcher_application_tile_rect_at_progress(
+                output_size,
+                progress,
+                *index,
+                application_count,
+            )
+            .is_some_and(|rect| rect.contains(point))
+        })
+    }
+
     /// Output-local hit geometry for one visible Launcher application tile.
     ///
     /// Coordinates share the 256×192 content-snapshot coordinate space used by
