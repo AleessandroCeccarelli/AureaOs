@@ -710,8 +710,13 @@ impl AureaCompositor {
                         );
                         (0..presentation.quick_launch_count).find_map(|index| {
                             presentation
-                                .quick_launch_icon_rect(index, presentation.quick_launch_count)
-                                .filter(|icon| icon.contains(local_pointer))
+                                .quick_launch_icon_hit_rect_for_drop(
+                                    index,
+                                    presentation.quick_launch_count,
+                                    None,
+                                    0.0,
+                                )
+                                .filter(|hit| hit.contains(local_pointer))
                                 .map(|_| index)
                         })
                     });
