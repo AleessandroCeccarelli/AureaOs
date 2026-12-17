@@ -28,7 +28,8 @@ The host still owns its own SCTK event dispatch and must delegate the data-devic
 ## Transfer behavior
 
 - Text MIME negotiation: UTF-8 plain text, plain text, and `UTF8_STRING`.
-- Maximum text payload: 16 MiB.
+- Maximum text payload: 16 MiB per publication.
+- At most four live or superseded source payloads are retained, with a 32 MiB aggregate payload ceiling. Older sources remain available only until SCTK reports cancellation so in-flight reads can finish; a new publication is rejected without replacing the current selection when the retention budget is exhausted.
 - Receive timeout: 30 seconds.
 - Reads run on a worker and check cancellation at bounded polling intervals.
 - Publication is acknowledged after the source is installed and the Wayland request is flushed. The Wayland data-device protocol has no separate compositor ownership acknowledgement; this result must not be described as proof that a destination has read the data.
