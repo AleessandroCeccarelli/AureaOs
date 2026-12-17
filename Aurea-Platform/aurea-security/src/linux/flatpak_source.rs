@@ -173,7 +173,7 @@ impl TrustedFlatpakDeploymentSource for SystemFlatpakDeploymentSource {
                     deployments.push(TrustedFlatpakDeployment {
                         scope: FlatpakInstallationScope::System,
                         application_id: metadata.application_id.clone(),
-                        architecture,
+                        architecture: architecture.clone(),
                         branch: branch_name,
                         commit,
                         files_root: deployment_root.join("files"),
