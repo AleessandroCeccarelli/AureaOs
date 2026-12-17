@@ -25,9 +25,9 @@ impl SmithayDrmOutput {
         border_rgb: [u8; 3],
         surface_opacity: f32,
     ) -> Result<(), String> {
-        // Render grouped application previews above the Dock. Only the exact
-        // requested window IDs are captured; DMA-BUF-only windows are omitted
-        // by the bounded SHM snapshot path rather than replaced with fake art.
+        // Render one stable card for every visible requested window. SHM
+        // thumbnails are optional: DMA-BUF-only clients keep their real title
+        // card and hit target until a safe thumbnail import path is available.
         let Some(preview) = scene.dock_previews() else {
             self.desktop_artwork_cache
                 .retain_asset_keys("system:dock-preview-window", &[]);
