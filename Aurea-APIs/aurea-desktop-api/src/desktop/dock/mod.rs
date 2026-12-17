@@ -446,6 +446,23 @@ impl DockPresentation {
         }
     }
 
+    /// One shared clickable target enclosing Volume, Network and Bluetooth.
+    ///
+    /// The clock remains a separate target. This lets the three status glyphs
+    /// behave as one coherent System Controls container.
+    pub fn system_controls_container_rect(self) -> DockPresentationRect {
+        let volume = self.system_control_hit_rect(DockSystemControl::Volume);
+        let bluetooth = self.system_control_hit_rect(DockSystemControl::Bluetooth);
+        let left = volume.x.min(bluetooth.x);
+        let right = (volume.x + volume.width).max(bluetooth.x + bluetooth.width);
+        DockPresentationRect {
+            x: left,
+            y: volume.y,
+            width: right - left,
+            height: volume.height,
+        }
+    }
+
     /// Accessible pointer target surrounding a System Area glyph.
     ///
     /// The hit target is deliberately larger than the artwork and remains
