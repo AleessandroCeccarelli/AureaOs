@@ -35,6 +35,7 @@ impl<'a> RenderScene<'a> {
                 active: false,
             },
             context_menu: None,
+            application_menu_bar: None,
             active_panel: None,
             settings_section: SettingsSection::General,
             bluetooth_settings: BluetoothSettingsPresentation::default(),
