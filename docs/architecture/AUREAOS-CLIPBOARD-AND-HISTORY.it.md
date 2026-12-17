@@ -33,6 +33,29 @@ Il modello obbligatorio è:
 
 `APP A — copia testo/immagine → AUREAOS CLIPBOARD → APP B — incolla testo/immagine`
 
+```mermaid
+sequenceDiagram
+    participant A as App A (sorgente)
+    participant W as Compositor / adattatore Wayland
+    participant C as AureaOS Clipboard Service
+    participant B as App B (destinazione)
+
+    A->>W: Copia: offerta MIME + sorgente di lettura
+    W->>C: Registra client e pubblica offerta
+    C->>C: Verifica identità, permessi, MIME e limiti
+    C-->>W: Conferma offerta corrente e generazione
+    Note over C: Unica selezione autorevole della sessione
+    B->>W: Incolla: richiesta dei formati disponibili
+    W->>C: Richiesta di lettura per MIME compatibile
+    C->>C: Autorizza destinatario e valida generazione
+    C-->>B: Stream a blocchi della rappresentazione richiesta
+    B->>B: Decodifica e inserisce nel proprio documento
+```
+
+L'adattatore IPC tipizzato delle app AureaOS raggiunge lo stesso servizio centrale; non introduce un secondo percorso proprietario né un trasferimento diretto tra A e B.
+
+
+
 Non è consentito un trasferimento privato APP A → APP B che aggiri Clipboard. Non è consentito conservare un provider alternativo nell'applicazione, scambiarsi direttamente i payload tra processi o usare file temporanei come secondo canale di copia/incolla.
 
 ### Flusso di copia
