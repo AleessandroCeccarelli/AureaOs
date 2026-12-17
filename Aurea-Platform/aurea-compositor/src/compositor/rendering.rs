@@ -210,6 +210,7 @@ impl AureaCompositor {
                 )
             });
         RenderScene::from_window_manager(&self.window_manager)
+            .with_dock_peek(pointer_location.and_then(|location| self.dock_preview_window_at(location)))
             .with_keyboard_focus(focused_window.as_ref())
             .with_window_style({
                 use aurea_desktop_api::{
