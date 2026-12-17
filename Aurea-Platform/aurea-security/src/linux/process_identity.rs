@@ -18,7 +18,10 @@ use std::{
     path::PathBuf,
 };
 
-use aurea_desktop_api::security::SubjectIdentity;
+use aurea_desktop_api::{
+    application::UnixPeerCredentials,
+    security::SubjectIdentity,
+};
 
 use super::AuditNumericFields;
 
@@ -44,6 +47,37 @@ impl LinuxProcessIdentityResolver {
     /// invalidates the entire snapshot.
     pub fn resolve(&self, pid: u32) -> Result<SubjectIdentity, ProcessIdentityError> {
         self.resolve_snapshot(pid).map(|(identity, _, _)| identity)
+    }
+
+    /// Builds the trusted Unix-peer identity tuple from kernel-reported
+    /// Wayland socket credentials and a stable, pidfd-pinned procfs snapshot.
+    ///
+    /// The caller must obtain PID/UID/GID from Wayland's server-side
+    /// Client::get_credentials(), never from client protocol data. A mismatch
+    /// or process exit fails closed. This helper does not attribute an
+    /// installed application; the session and package resolvers must still do
+    /// that independently.
+    pub fn capture_wayland_peer(
+        &self,
+        process_id: u32,
+        user_id: u32,
+        group_id: u32,
+    ) -> Result<UnixPeerCredentials, ProcessIdentityError> {
+        let (identity, ids, process_handle) = self.resolve_snapshot(process_id)?;
+        if identity.uid() != user_id
+            || identity.gid() != group_id
+            || ids.effective_uid != user_id
+            || ids.effective_gid != group_id
+        {
+            return Err(ProcessIdentityError::AuditIdentityMismatch);
+        }
+        ensure_pidfd_alive(&process_handle)?;
+        Ok(UnixPeerCredentials {
+            process_id,
+            user_id,
+            group_id,
+            process_start_time: identity.process_start_time(),
+        })
     }
 
     /// Corroborates Audit-reported real/effective IDs against one stable
