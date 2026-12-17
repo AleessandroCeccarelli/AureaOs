@@ -70,33 +70,34 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_snapshots.entry(key)
             {
                 let mut pixels = vec![0_u8; 256 * 142 * 4];
-                // Preview cards inherit the exact Dock surface palette
-                // selected by the Shell; do not introduce a second gray scale.
-                for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
-                    pixel.copy_from_slice(&surface_rgba);
-                }
-                // A restrained outline identifies the focused member of a
-                // multi-window group without changing the shared Dock palette.
-                // The active card receives a slightly stronger keyline; all
-                // other cards retain a quiet one-pixel material edge.
+                // Preview cards are floating surfaces too: reuse the same
+                // canonical panel radius and Acrylic fill as their parent.
+                let radius = (aurea_human_interfaces::resolve_radius(
+                    aurea_human_interfaces::RadiusRole::Panel,
+                )
+                .expect("canonical floating-panel radius token must resolve")
+                    * 256.0
+                    / card_width.max(1.0))
+                .round() as usize;
                 let border_width = if metadata.focused { 2_usize } else { 1_usize };
-                for y in 0..142_usize {
-                    for x in 0..256_usize {
-                        if x < border_width
-                            || x >= 256 - border_width
-                            || y < border_width
-                            || y >= 142 - border_width
-                        {
-                            let offset = (y * 256 + x) * 4;
-                            pixels[offset..offset + 4].copy_from_slice(&[
-                                border_rgba[0],
-                                border_rgba[1],
-                                border_rgba[2],
-                                if metadata.focused { border_rgba[3].max(220) } else { border_rgba[3] },
-                            ]);
-                        }
-                    }
-                }
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    0,
+                    0,
+                    256,
+                    142,
+                    radius,
+                    border_rgba,
+                );
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    border_width,
+                    border_width,
+                    256 - border_width,
+                    142 - border_width,
+                    radius.saturating_sub(border_width),
+                    surface_rgba,
+                );
                 // Keep window titles inside the card's visible title strip.
                 // Truncate on Unicode scalar boundaries and reserve one glyph
                 // for the ellipsis instead of letting long titles spill into
