@@ -82,13 +82,13 @@ impl DockAppearance {
                 .radius_px
                 .or_else(|| resolve_radius(RadiusRole::Dock))
                 .expect("canonical Dock radius token must resolve"),
-            surface_height: 68.0,
-            launcher_mark_height: 88.0,
-            launcher_mark_overhang: 10.0,
-            bottom_inset: 12.0,
-            quick_launch_well_width: 208.0,
-            quick_launch_icon_size: 26.0,
-            running_application_icon_size: 40.0,
+            surface_height: 52.0,
+            launcher_mark_height: 64.0,
+            launcher_mark_overhang: 6.0,
+            bottom_inset: 8.0,
+            quick_launch_well_width: 178.0,
+            quick_launch_icon_size: 24.0,
+            running_application_icon_size: 36.0,
             status_icon_size: 20.0,
         }
     }
