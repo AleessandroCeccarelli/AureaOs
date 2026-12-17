@@ -24,7 +24,7 @@ pub use bluetooth::{
 };
 pub use dock::{
     AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout,
-    DockManager, DockMode, DockMotion, DockMotionFrame, DockPreviewManager, DockRect, DockSection,
+    DockDisplayScope, DockManager, DockMode, DockMotion, DockMotionFrame, DockPreviewManager, DockRect, DockSection,
     DockState, DockWindowId, EthernetLinkSpeed, LauncherMark, NetworkStatus, QuickLaunch,
     QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup, RunningApps,
     SystemService, SystemServiceGroups, SystemServiceKind, SystemStatus, WindowPreviewGroupRequest,
