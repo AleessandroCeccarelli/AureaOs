@@ -38,13 +38,13 @@ La Shell non crea più `ClipboardService`, non configura uno store di cronologia
 
 Il Compositor non copia più le selezioni native in un provider AureaOS, non registra identificatori paralleli per i client Clipboard e non inoltra i trasferimenti di incolla a un broker privato. `receive_selection` inoltra la richiesta MIME e il descrittore direttamente a `SelectionSource::send` di Smithay: il data-device standard è l'unico percorso della selezione live.
 
-Il crate `aurea-clipboard` e la relativa directory sorgente non sono presenti nel workspace `main`; il trasporto IPC proprietario e il provider duplicato sono quindi fuori dal codice attivo.
+Il crate `aurea-clipboard` e l'intera directory sorgente sono stati eliminati da `main`; il trasporto IPC proprietario e il provider duplicato non fanno più parte del repository.
 
 Restano da rimuovere o riprogettare:
 - i contratti custom `aurea-desktop-api::clipboard` e la capability Clipboard in `ApplicationContext` sono stati rimossi;
 - Human Interfaces non dipende più da `ApplicationClipboard`: espone soltanto `TextClipboardBackend`, un adattatore ristretto che l'host applicativo deve implementare usando il data-device Wayland, senza possedere lo stato della selezione;
 - la presentazione della cronologia è stata rimossa dal Dock, dai pannelli del Compositor, dai controlli Impostazioni e dal canale di interazione; non rimane nel core come funzione attiva;
-- la directory sorgente parcheggiata `Aurea-APIs/aurea-clipboard` e i riferimenti documentali residui.
+- i riferimenti documentali storici al vecchio servizio, da interpretare come cronologia delle decisioni superate e non come architettura attuale.
 
 Aurea Terminal implementa già un host Wayland che usa `wl_data_device` per pubblicare e ricevere selezioni testuali. Gli altri host applicativi che espongono controlli di modifica devono collegare il proprio backend testuale al medesimo data-device standard; non devono introdurre un SDK o un trasporto Clipboard privato. Non reintrodurre IPC o un secondo proprietario della selezione.
 
