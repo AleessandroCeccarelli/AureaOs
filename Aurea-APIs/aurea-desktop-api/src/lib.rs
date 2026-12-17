@@ -118,6 +118,7 @@ pub struct CompositorCreateInfo {
     pub dock_previews: desktop::DockPreviewController,
     pub dock_system_status: desktop::DockSystemStatusController,
     pub dock_favorites: desktop::DockFavoritesController,
+    pub applications: desktop::DesktopApplicationsController,
     pub interactions: DesktopInteractionSender,
     pub touchpad_settings: std::sync::mpsc::Receiver<input::TouchpadSettingsCommand>,
     pub pointer_settings: std::sync::mpsc::Receiver<input::PointerSettingsCommand>,
