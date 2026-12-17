@@ -27,7 +27,7 @@ mod window_previews;
 pub use appearance::DockAppearance;
 pub use launcher_mark::LauncherMark;
 pub use layout::{DockLayout, DockRect};
-pub use manager::{DockManager, DockMode};
+pub use manager::{DockDisplayScope, DockManager, DockMode};
 pub use motion::{DockMotion, DockMotionFrame};
 pub use preview_manager::DockPreviewManager;
 pub use quick_launch::QuickLaunch;
