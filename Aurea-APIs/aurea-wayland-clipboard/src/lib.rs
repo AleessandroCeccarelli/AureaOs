@@ -137,7 +137,6 @@ pub struct WaylandClipboardClient {
     source: Option<CopyPasteSource>,
     source_payloads: HashMap<WlDataSource, Arc<Vec<u8>>>,
     command_rx: Receiver<Command>,
-    command_tx: Sender<Command>,
     has_text: Arc<AtomicBool>,
 }
 
@@ -311,15 +310,6 @@ impl WaylandClipboardClient {
         }
     }
 
-    /// Returns whether the request channel is still connected to its backend.
-    /// The standard channel reports disconnection when the receiver is dropped.
-    pub fn is_available(&self) -> bool {
-        let (probe_tx, _probe_rx) = mpsc::channel();
-        self.command_tx.send(Command::Paste {
-            cancellation: Arc::new(AtomicBool::new(true)),
-            result: probe_tx,
-        }).is_ok()
-    }
 }
 
 fn read_bounded_text(
