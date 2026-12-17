@@ -30,7 +30,7 @@ impl SmithayDrmOutput {
 
         for theme in [DesktopTheme::Light, DesktopTheme::Dark] {
             for scale in [1.0, 1.5, 2.0, 3.0] {
-                let descriptor = aurea_terminal_application_asset(theme, scale);
+                let Some(descriptor) = application_icon_asset("org.aureaos.Terminal", theme, scale) else {\n                    continue;\n                };
                 self.preload_asset_snapshot(&root, &descriptor);
             }
             let relief = colosseum_launcher_relief_asset(theme);
