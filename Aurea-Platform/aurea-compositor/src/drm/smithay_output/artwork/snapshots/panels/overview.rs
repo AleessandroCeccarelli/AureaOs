@@ -80,11 +80,36 @@ pub(crate) fn overview_panel_snapshot(
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryButtonFill);
     let accent_text = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    if panel == DesktopPanelKind::SnapLayouts {
-        // Keep the pixels outside the floating card transparent so the
-        // desktop remains visible around its rounded Mica surface.
-        fill_rounded_panel_rect(&mut pixels, 8, 8, 248, 152, 18, subtle_border);
-        fill_rounded_panel_rect(&mut pixels, 11, 11, 245, 149, 15, background);
+    if matches!(
+        panel,
+        DesktopPanelKind::SnapLayouts | DesktopPanelKind::DockQuickSettings
+    ) {
+        // Both compact Dock popovers use a genuinely rounded floating surface.
+        // Quick Settings shares the same transparent outer edge and restrained
+        // semantic border rather than inheriting the rectangular modal scaffold.
+        let (outer_radius, inner_radius) = if panel == DesktopPanelKind::SnapLayouts {
+            (18, 15)
+        } else {
+            (14, 11)
+        };
+        fill_rounded_panel_rect(
+            &mut pixels,
+            8,
+            8,
+            248,
+            152,
+            outer_radius,
+            subtle_border,
+        );
+        fill_rounded_panel_rect(
+            &mut pixels,
+            11,
+            11,
+            245,
+            149,
+            inner_radius,
+            background,
+        );
     } else {
         let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
         debug_assert!(remainder.is_empty());
