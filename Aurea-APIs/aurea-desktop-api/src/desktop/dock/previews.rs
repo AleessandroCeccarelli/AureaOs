@@ -26,40 +26,106 @@ pub struct DockPreviewSnapshot {
     pub windows: Vec<DockPreviewWindow>,
 }
 
+/// Sampled visibility of a grouped Dock preview.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DockPreviewPresentation {
+    pub snapshot: DockPreviewSnapshot,
+    pub progress: f32,
+    pub visible: bool,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone)]
+struct DockPreviewState {
+    snapshot: Option<DockPreviewSnapshot>,
+    from: f32,
+    to: f32,
+    started: std::time::Instant,
+    duration: std::time::Duration,
+}
+
+impl Default for DockPreviewState {
+    fn default() -> Self {
+        Self {
+            snapshot: None,
+            from: 0.0,
+            to: 0.0,
+            started: std::time::Instant::now(),
+            duration: std::time::Duration::ZERO,
+        }
+    }
+}
+
 /// Thread-safe latest preview request shared by Shell and compositor.
+/// A dismissed preview remains retained until its shared visibility transition
+/// reaches zero, allowing the renderer to animate the complete panel out.
 #[derive(Debug, Clone, Default)]
 pub struct DockPreviewController {
-    snapshot: Arc<RwLock<Option<DockPreviewSnapshot>>>,
+    state: Arc<std::sync::Mutex<DockPreviewState>>,
 }
 
 impl DockPreviewController {
-    /// Publishes a new preview request, or None to dismiss the preview.
+    /// Publishes a preview request or begins its closing transition.
     /// Empty and duplicate window IDs are removed before publication.
     pub fn publish(&self, preview: Option<DockPreviewSnapshot>) -> bool {
         let preview = preview.and_then(|mut preview| {
             let mut ids = std::collections::HashSet::new();
-            preview
-                .windows
-                .retain(|window| ids.insert(window.window_id));
+            preview.windows.retain(|window| ids.insert(window.window_id));
             (!preview.app_id.trim().is_empty() && !preview.windows.is_empty()).then_some(preview)
         });
-        let mut current = self
-            .snapshot
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if *current == preview {
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if state.snapshot == preview && (preview.is_some() == (state.to > 0.0)) {
             return false;
         }
-        *current = preview;
+        let now = std::time::Instant::now();
+        let current = Self::sample_progress(&state, now);
+        if let Some(snapshot) = preview {
+            state.snapshot = Some(snapshot);
+            state.from = current;
+            state.to = 1.0;
+            state.started = now;
+            state.duration = std::time::Duration::from_millis(180);
+        } else if state.snapshot.is_some() {
+            state.from = current;
+            state.to = 0.0;
+            state.started = now;
+            state.duration = std::time::Duration::from_millis(150);
+        }
         true
     }
 
-    /// Returns an owned, consistent preview request for one render pass.
+    fn sample_progress(state: &DockPreviewState, now: std::time::Instant) -> f32 {
+        if state.duration.is_zero() {
+            return state.to;
+        }
+        let t = (now.saturating_duration_since(state.started).as_secs_f32()
+            / state.duration.as_secs_f32()).clamp(0.0, 1.0);
+        // Smooth, monotonic ease-out/in without overshoot.
+        let eased = t * t * (3.0 - 2.0 * t);
+        (state.from + (state.to - state.from) * eased).clamp(0.0, 1.0)
+    }
+
+    /// Returns the retained preview and its sampled animation state.
+    pub fn presentation(&self, now: std::time::Instant) -> Option<DockPreviewPresentation> {
+        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let progress = Self::sample_progress(&state, now);
+        let active = !state.duration.is_zero()
+            && now.saturating_duration_since(state.started) < state.duration;
+        if !active && state.to == 0.0 {
+            state.snapshot = None;
+        }
+        let snapshot = state.snapshot.clone()?;
+        Some(DockPreviewPresentation {
+            snapshot,
+            progress,
+            visible: progress > 0.001 || state.to > 0.0,
+            active,
+        })
+    }
+
+    /// Returns the currently retained preview, including its closing interval.
     pub fn snapshot(&self) -> Option<DockPreviewSnapshot> {
-        self.snapshot
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
+        self.presentation(std::time::Instant::now()).map(|value| value.snapshot)
     }
 }
 
