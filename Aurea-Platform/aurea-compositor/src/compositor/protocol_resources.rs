@@ -43,6 +43,9 @@ impl AureaCompositor {
             && let Some(provider) = self.clipboard_provider.as_ref()
         {
             provider.unregister_client(id);
+        }
+    }
+
     /// Returns Smithay's Wayland data-device protocol state.
     pub(crate) fn wayland_data_device_state(
         &self,
