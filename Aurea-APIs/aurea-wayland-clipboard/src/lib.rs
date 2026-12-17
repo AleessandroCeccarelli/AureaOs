@@ -126,7 +126,7 @@ impl WaylandClipboardClient {
     /// Binding remains in the host so its own dispatch state and event queue
     /// stay under application control.
     pub fn new(manager: DataDeviceManagerState) -> (Self, WaylandClipboardBackend) {
-        let (command_tx, command_rx) = mpsc::sync_channel(64);
+        let (command_tx, command_rx) = mpsc::sync_channel(4);
         let has_text = Arc::new(AtomicBool::new(false));
         let backend = WaylandClipboardBackend {
             commands: command_tx,
@@ -215,7 +215,7 @@ impl WaylandClipboardClient {
                         continue;
                     }
                     let failure_sender = result.clone();
-                    if let Err(error) = self.start_paste(cancellation, result) {
+                    if let Err(error) = self.start_paste(cancellation, result, connection) {
                         let _ = failure_sender.send(Err(error));
                     }
                 }
@@ -259,6 +259,7 @@ impl WaylandClipboardClient {
         &mut self,
         cancellation: Arc<AtomicBool>,
         result: Sender<Result<String, TextClipboardError>>,
+        connection: &Connection,
     ) -> Result<(), TextClipboardError> {
         let offer = self.selection.clone().ok_or(TextClipboardError::Unavailable)?;
         let mime = offer.with_mime_types(|types| {
@@ -267,6 +268,7 @@ impl WaylandClipboardClient {
                 .map(|value| (*value).to_string())
         }).ok_or(TextClipboardError::Unavailable)?;
         let pipe = offer.receive(mime).map_err(|_| TextClipboardError::TransferFailed)?;
+        connection.flush().map_err(|_| TextClipboardError::TransferFailed)?;
         reserve_worker(&self.active_workers)?;
         let active_workers = Arc::clone(&self.active_workers);
         thread::Builder::new()
