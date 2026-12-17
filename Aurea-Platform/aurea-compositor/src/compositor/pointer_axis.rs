@@ -27,8 +27,8 @@ fn axis_v120_value(value: Option<f64>) -> Option<i32> {
 }
 
 impl AureaCompositor {
-    /// Sends one grouped scroll frame while preserving source, direction and high-resolution wheel data.
-    /// Both vertical and horizontal wheel axes are forwarded without desktop-side reinterpretation.
+    /// Routes scrolling over the Dock center viewport, forwarding all other axes unchanged.
+    /// Fixed favorites, system controls and application surfaces retain native Wayland scrolling.
     #[allow(clippy::too_many_arguments)]
     pub fn handle_pointer_axis(
         &mut self,
