@@ -22,13 +22,13 @@ use aurea_wayland_clipboard::{WaylandClipboardBackend, WaylandClipboardClient};
 use smithay_client_toolkit::{
     data_device_manager::{
         DataDeviceManagerState, WritePipe,
-        data_device::{DataDeviceData, DataDeviceHandler},
-        data_offer::{DataOfferData, DataOfferHandler, DragOffer},
-        data_source::{DataSourceData, DataSourceHandler},
+        data_device::DataDeviceHandler,
+        data_offer::{DataOfferHandler, DragOffer},
+        data_source::DataSourceHandler,
     },
     delegate_data_device,
     reexports::client::{
-        Connection, Dispatch, QueueHandle,
+        Connection, QueueHandle,
         protocol::{
             wl_data_device::WlDataDevice,
             wl_data_source::WlDataSource,
