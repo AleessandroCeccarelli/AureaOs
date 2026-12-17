@@ -1,48 +1,56 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Architettura Clipboard e Cronologia di AureaOS
+# Architettura Clipboard di AureaOS
 
-## Decisione
+## Proprietà
 
-AureaOS adotta il modello di Clipboard di sistema comune a Windows e macOS: una sola selezione corrente per sessione desktop, esposta alle applicazioni tramite l'interfaccia standard della piattaforma. In AureaOS tale interfaccia è il protocollo Wayland data-device, implementato dal Compositor attraverso Smithay.
+AureaOS possiede un unico provider Clipboard per la sessione desktop. Non è una funzionalità implementata dentro un'applicazione e non appartiene al Terminale, a Human Interfaces o a un altro client.
 
-**Il Compositor Wayland è l'unico endpoint del Clipboard live.** Le applicazioni pubblicano selezioni MIME e richiedono rappresentazioni compatibili tramite il protocollo standard. Smithay mantiene lo stato della selezione corrente e instrada i trasferimenti. Le applicazioni non usano socket AureaOS privati, SDK Clipboard dedicati o provider paralleli.
+- **ClipboardService** è l'unica autorità in-process per l'offerta attiva, i metadati MIME, i permessi dei client e il ciclo di vita dei trasferimenti.
+- **Shell** crea il provider una sola volta per sessione e ne gestisce il ciclo di vita.
+- **Compositor** è l'adapter del protocollo Wayland: inoltra al provider le selezioni native dei client e pubblica in Smithay le offerte create dal provider.
+- **Desktop API** definisce i contratti condivisi per le applicazioni; non possiede la selezione attiva.
+- **Le applicazioni** sono client. Pubblicano e richiedono dati attraverso lo stesso percorso di sistema; nessuna applicazione può creare un secondo provider Clipboard.
 
-Il Terminale è un normale client Wayland e usa lo stesso percorso di tutte le altre applicazioni.
+Il flusso è:
 
-## Comportamento richiesto
+`Applicazione → Wayland wl_data_device → adapter Compositor ↔ ClipboardService → applicazione destinataria`
 
-- Una sola selezione corrente per sessione desktop, gestita dal data-device Wayland di Smithay.
-- Negoziazione MIME standard e trasferimenti limitati per i formati realmente supportati dalle applicazioni.
-- Cancellazione dei trasferimenti quando la sorgente scompare o la selezione viene sostituita.
-- Taglia elimina la selezione sorgente solo dopo la pubblicazione riuscita dell'offerta.
-- Applicazioni native Wayland e Flatpak Wayland interoperano senza portali, socket, librerie o injection AureaOS.
-- I controlli Human Interfaces possono uniformare i comandi Copia, Taglia e Incolla, ma non costituiscono un trasporto Clipboard alternativo.
-- XWayland è un requisito di compatibilità separato e deve usare il bridge standard X11/Wayland.
+## Protocollo e trasferimenti
 
-## Confini di proprietà
+- I client Wayland nativi e Flatpak Wayland usano il protocollo standard `wl_data_device`.
+- I MIME vengono validati e negoziati rispetto all'offerta della sorgente.
+- I payload sono trasferiti a blocchi limitati (64 KiB), con limite complessivo di 256 MiB e timeout di inattività di 30 secondi.
+- I worker di trasferimento non devono bloccare l'event loop Wayland.
+- Sostituzione dell'offerta, revoca dei permessi, cancellazione di una lettura o disconnessione della sorgente devono terminare i trasferimenti interessati e rilasciare la sorgente.
+- Clipboard e drag-and-drop restano responsabilità distinte del protocollo.
+- La compatibilità XWayland è un'integrazione separata e non deve introdurre una seconda autorità Clipboard.
 
-**Smithay/Compositor possiede lo stato del protocollo della selezione live e instrada i trasferimenti.** La Shell gestisce il ciclo di vita della sessione, non una seconda copia della selezione. Le applicazioni possiedono i propri documenti e le proprie selezioni locali; il Compositor non modifica i documenti.
+## Integrazione nel Compositor
 
-## Cronologia Clipboard: funzione separata e opzionale
+Smithay possiede lo stato del protocollo data-device. Il `SelectionHandler` di AureaOS lo collega al provider condiviso:
 
-La cronologia in stile Win+V non fa parte del contratto Clipboard di base. È una possibile funzione di prodotto separata, da progettare e approvare in futuro. Non deve essere una dipendenza del normale Copia/Incolla e non deve reintrodurre un secondo proprietario della selezione live o il vecchio protocollo IPC.
+1. Una selezione Wayland nativa viene validata e registrata come sorgente del provider.
+2. Le notifiche di modifica della selezione vengono consumate nell'event loop del Compositor.
+3. Le offerte del provider vengono pubblicate in Smithay con il relativo ID di generazione.
+4. Le letture sono autorizzate usando l'identità esatta del destinatario fornita dal fork Smithay; il focus tastiera non sostituisce il `ClientId` della richiesta.
+5. I payload delle sorgenti native vengono inoltrati tramite worker limitati.
+6. La disconnessione di un client revoca la sua registrazione nel provider.
 
-Un'eventuale implementazione futura dovrà definire esplicitamente attivazione, conservazione, esclusione dei contenuti sensibili/temporanei, cancellazione e integrazione con il Compositor. Fino a tale decisione, cronologia, persistenza e relativa UI sono fuori scope.
+Il Compositor non modifica i documenti delle applicazioni e non simula input da tastiera. La selezione resta di proprietà dell'applicazione sorgente; il trasferimento appartiene al percorso Clipboard.
 
-## Migrazione
+## Stato dell'autorizzazione e lavoro restante
 
-Il Terminal è stato migrato al percorso Wayland standard e non avvia più il bootstrap IPC privato. È stato rimosso dal controller Terminal anche il worker applicativo di paste basato sulla vecchia API.
+Il bridge Wayland registra attualmente i client con i permessi di sessione predefiniti del provider. Questa registrazione associa un `ClientId` Wayland a un ID opaco del provider, ma **non dimostra da sola l'identità dell'applicazione installata**. Restano da completare l'associazione delle credenziali native del client al catalogo delle applicazioni installate e l'applicazione della policy di permessi per singola applicazione.
 
-La migrazione complessiva del repository non è ancora dichiarata completa. Restano da rimuovere i collegamenti legacy nella Shell e nel Compositor, i contratti API duplicati, i componenti del servizio IPC e le relative dipendenze/documentazioni obsolete. Ogni rimozione deve preservare il data-device standard di Smithay.
+L'API `ApplicationClipboard` e i componenti IPC autenticati sono presenti nel codice, ma Shell non avvia ancora il listener IPC. Non vanno dichiarati pronti per la produzione finché non saranno completati l'avvio nella sessione, la risoluzione autenticata del peer e il collegamento al permission broker.
 
-## Criteri di completamento
+La Cronologia Clipboard non fa parte di questo lavoro. Resta disattivata e senza UI o configurazione di persistenza attiva.
 
-- Due applicazioni Wayland indipendenti copiano e incollano testo in entrambe le direzioni.
-- Il percorso funziona tra applicazioni native e Flatpak Wayland compatibili.
-- I MIME immagine supportati vengono negoziati e trasferiti correttamente.
-- Sostituzione della selezione, chiusura della sorgente e cancellazione del destinatario non bloccano il Compositor.
-- Il Terminal usa lo stesso percorso standard.
-- Nessun socket Clipboard AureaOS, bootstrap IPC, provider live duplicato o UI di consenso dedicata al normale Copia/Incolla resta nel core.
+## Comportamento delle applicazioni
 
-Le modifiche sorgente non equivalgono a verifica runtime. Build, CI e prove tra client indipendenti restano gate di rilascio; non sono state eseguite in questa fase.
+Ogni applicazione è un normale client Clipboard. Human Interfaces può uniformare semantica dei comandi Copia, Taglia e Incolla, selezione e disponibilità dei menu, ma non costituisce un secondo trasporto o proprietario. Il Terminale non riceve implementazioni o privilegi speciali: usa lo stesso percorso Wayland di tutte le altre applicazioni.
+
+## Stato delle verifiche
+
+Provider, proprietà Shell e bridge del Compositor sono integrati a livello sorgente. In questa sessione non sono stati eseguiti build, test, CI, ISO o verifiche runtime tra applicazioni. L'integrazione sorgente non equivale al completamento runtime.
