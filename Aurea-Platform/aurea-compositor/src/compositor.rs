@@ -11,7 +11,6 @@ use std::{
     time::Instant,
 };
 
-use aurea_desktop_api::clipboard::ClipboardSelectionEvent;
 use aurea_desktop_api::{
     desktop::{
         DesktopManager as DesktopItemsManager, DockPresentationController, DockWindowsController,
@@ -144,9 +143,6 @@ pub struct AureaCompositor {
     trusted_input_method_client: Arc<Mutex<Option<ClientId>>>,
     _input_method_manager_state: InputMethodManagerState,
     data_device_state: smithay::wayland::selection::data_device::DataDeviceState,
-    clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
-    clipboard_selection_events: Option<Receiver<ClipboardSelectionEvent>>,
-    clipboard_clients: HashMap<ClientId, aurea_desktop_api::clipboard::ClipboardClientId>,
     _text_input_manager_state: TextInputManagerState,
     _fractional_scale_manager_state:
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
@@ -287,73 +283,10 @@ impl SeatHandler for AureaCompositor {
 /// argument for every platform capability.
 pub(crate) struct CompositorSessionServices {
     pub tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
-    pub clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
 }
 
 impl AureaCompositor {
-    /// Creates the compositor protocol states and managers.
-    /// Publishes provider-owned application selections into Smithay's native
-    /// data-device selection. Native Wayland selections are already managed by
-    /// Smithay and are deliberately never echoed back through this bridge.
-    pub(crate) fn poll_clipboard_selection_events(&mut self) {
-        let Some(receiver) = self.clipboard_selection_events.take() else {
-            return;
-        };
-        let mut changed = false;
-        let mut disconnected = false;
-        loop {
-            match receiver.try_recv() {
-                Ok(_) => changed = true,
-                Err(std::sync::mpsc::TryRecvError::Empty) => break,
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    disconnected = true;
-                    break;
-                }
-            }
-        }
-        if !disconnected {
-            self.clipboard_selection_events = Some(receiver);
-        }
-        if !changed {
-            return;
-        }
-        let Some(provider) = self.clipboard_provider.as_ref() else {
-            return;
-        };
-        let snapshot = provider.snapshot();
-        if let Some(owner) = snapshot.owner {
-            // Provider client IDs are shared by native Wayland clients and
-            // authenticated ApplicationClipboard clients. Only the former
-            // already have a Smithay-owned selection source; an application
-            // API offer must be projected into the native data-device path.
-            let is_native_wayland_owner = self
-                .clipboard_clients
-                .values()
-                .any(|client| *client == owner);
-            if is_native_wayland_owner {
-                return;
-            }
-        }
-        let Some(offer) = snapshot.offer else {
-            smithay::wayland::selection::data_device::clear_data_device_selection(
-                &self.display_handle,
-                &self.seat,
-            );
-            return;
-        };
-        let mime_types = offer
-            .mime_types()
-            .iter()
-            .map(|mime_type| mime_type.as_str().to_owned())
-            .collect();
-        smithay::wayland::selection::data_device::set_data_device_selection::<Self>(
-            &self.display_handle,
-            &self.seat,
-            mime_types,
-            offer.id(),
-        );
-    }
-
+impl AureaCompositor {
     pub(crate) fn new(
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
@@ -364,16 +297,12 @@ impl AureaCompositor {
         services: CompositorSessionServices,
     ) -> Self {
         let tiling_settings = services.tiling_settings;
-        let clipboard_provider = services.clipboard_provider;
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
             .revision();
         let clipboard_history_revision = desktop_interactions.clipboard_history().revision;
         let application_menus = desktop_interactions.application_menu_controller();
         let application_menu_revision = application_menus.snapshot().revision;
-        let clipboard_selection_events = clipboard_provider
-            .as_ref()
-            .map(|provider| provider.subscribe_selection_events());
         let compositor_state = CompositorState::new::<Self>(display);
         // Advertise the mandatory Wayland SHM formats for native desktop and application surfaces.
         let shm_state = ShmState::new::<Self>(display, vec![Format::Argb8888, Format::Xrgb8888]);
@@ -435,9 +364,6 @@ impl AureaCompositor {
             trusted_input_method_client,
             _input_method_manager_state: input_method_manager_state,
             data_device_state,
-            clipboard_provider,
-            clipboard_selection_events,
-            clipboard_clients: HashMap::new(),
             _text_input_manager_state: text_input_manager_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
