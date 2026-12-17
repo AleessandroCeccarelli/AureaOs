@@ -161,6 +161,22 @@ impl TextEditor {
         self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 
+    /// Notifies the editor that its text control has lost keyboard focus.
+    ///
+    /// The pending Clipboard read is cancelled immediately so a late result
+    /// cannot be inserted after focus moves to another control or application.
+    pub fn on_focus_lost(&self) {
+        self.cancel_pending_pastes();
+    }
+
+    /// Notifies the editor that its view is being detached or replaced.
+    ///
+    /// Call before reusing the view for another text control. Dropping the
+    /// editor also cancels all outstanding transfers.
+    pub fn on_detach(&self) {
+        self.cancel_pending_pastes();
+    }
+
     /// Builds the shared Edit/context-menu availability from this control
     /// and the active system Clipboard offer.
     pub fn menu_context(&self) -> MenuContext {
