@@ -283,6 +283,8 @@ impl TextEditor {
         command: MenuCommand,
     ) -> Result<TextEditorCommandResult, TextClipboardError> {
         match command {
+            MenuCommand::Copy | MenuCommand::Cut if self.buffer.selection().is_none() =>
+                Ok(TextEditorCommandResult::Immediate(TextClipboardCommandResult::NoChange)),
             MenuCommand::Copy => self.request_publish_async(false)
                 .map(TextEditorCommandResult::PendingPublish),
             MenuCommand::Cut => self.request_publish_async(true)
