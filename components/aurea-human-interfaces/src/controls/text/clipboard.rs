@@ -78,9 +78,10 @@ impl TextClipboardActions {
             return false;
         };
 
-        offer.mime_types().iter().any(|mime| {
-            CLIPBOARD_TEXT_MIME_TYPES.contains(&mime.as_str())
-        })
+        offer
+            .mime_types()
+            .iter()
+            .any(|mime| mime.is_supported_utf8_text())
     }
 
     /// Begin paste without blocking. Collect the returned stream on a worker,
