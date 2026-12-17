@@ -199,6 +199,29 @@ impl DockPresentation {
         Some(rect)
     }
 
+    /// Returns the favorite slot currently under an output-local pointer.
+    ///
+    /// Hit testing uses the same interpolated rectangles as the drop animation,
+    /// so the visual expansion and the actual replacement target cannot diverge.
+    /// The caller supplies pointer coordinates with the Dock's vertical motion
+    /// already compensated.
+    pub fn quick_launch_drop_target(
+        self,
+        point: (f32, f32),
+        count: usize,
+        target_slot: Option<usize>,
+        progress: f32,
+    ) -> Option<usize> {
+        if !point.0.is_finite() || !point.1.is_finite() {
+            return None;
+        }
+
+        (0..count.min(5)).find(|index| {
+            self.quick_launch_icon_rect_for_drop(*index, count, target_slot, progress)
+                .is_some_and(|rect| rect.contains(point))
+        })
+    }
+
     /// Canonical glyph geometry for the Dock's Quaero entry point.
     ///
     /// Quaero remains in the fixed right zone before the System Area controls.
