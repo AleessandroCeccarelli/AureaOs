@@ -20,7 +20,7 @@ pub enum DockSection {
 
 /// A pinned application identified by its installed desktop-entry ID.
 ///
-/// First-party variants provide convenient defaults. `Installed` allows the
+/// First-party variants provide convenient defaults. Installed allows the
 /// Shell to pin any application discovered by the installed-app catalog without
 /// adding that application to this enum.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -36,6 +36,8 @@ impl QuickLaunchApp {
     ///
     /// IDs are identifiers, never paths. Reject separators, whitespace and
     /// control characters so a catalog result cannot become a command path.
+    /// The built-in Terminal keeps its canonical enum identity so it cannot
+    /// appear twice under two representations.
     pub fn installed(desktop_entry_id: impl Into<String>) -> Option<Self> {
         let id = desktop_entry_id.into();
         let valid = id.ends_with(".desktop")
@@ -43,7 +45,14 @@ impl QuickLaunchApp {
             && id.bytes().all(|byte| {
                 byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
             });
-        valid.then_some(Self::Installed(id))
+        if !valid {
+            return None;
+        }
+        Some(if id == "aurea-terminal.desktop" {
+            Self::Terminal
+        } else {
+            Self::Installed(id)
+        })
     }
 
     /// Desktop entry used by the Shell launch service for this pinned app.

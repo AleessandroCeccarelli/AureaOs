@@ -32,6 +32,19 @@ fn favorites_are_unique_and_limited_to_five_slots() {
 }
 
 #[test]
+fn replacement_is_limited_to_an_existing_slot_and_rejects_duplicates() {
+    let mut favorites = QuickLaunch::default();
+    assert!(favorites.pin(installed("org.example.Editor.desktop")));
+    assert!(!favorites.replace_slot(1, QuickLaunchApp::Terminal));
+    assert!(!favorites.replace_slot(2, installed("org.example.Mail.desktop")));
+    assert!(favorites.replace_slot(1, installed("org.example.Mail.desktop")));
+    assert_eq!(
+        favorites.desktop_entry_ids(),
+        vec!["aurea-terminal.desktop", "org.example.Mail.desktop"]
+    );
+}
+
+#[test]
 fn repeated_pin_unpin_and_reorder_never_exceed_capacity_or_duplicate_entries() {
     let mut favorites = QuickLaunch::default();
     let candidates = [
