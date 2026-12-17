@@ -30,7 +30,7 @@ impl TerminalView {
         let metrics = self.painter.metrics();
         cell_at(
             x,
-            y,
+            y - f64::from(self.painter.strip_height()),
             metrics.cell_width,
             metrics.cell_height,
             self.columns,
@@ -86,7 +86,7 @@ impl TerminalView {
         }
         // Dragging past the top or bottom edge scrolls so a selection can
         // span far more than one screen.
-        if y < 0.0 {
+        if y < f64::from(self.painter.strip_height()) {
             self.scroll_rows(-1);
         } else if y > f64::from(self.height) {
             self.scroll_rows(1);
@@ -107,6 +107,12 @@ impl TerminalView {
             return;
         };
         let (x, y) = self.pointer;
+        if y < f64::from(self.painter.strip_height()) {
+            if pressed && button == TerminalMouseButton::Left {
+                self.click_tab_strip(x);
+            }
+            return;
+        }
         let cell = self.visible_cell(x, y);
         if self.application_owns_pointer() {
             let action = if pressed {

@@ -15,6 +15,7 @@ mod geometry;
 mod keys;
 mod painter;
 mod pointer;
+mod tabs;
 
 use aurea_desktop_api::application::ApplicationContext;
 use aurea_terminal_app::{AureaTerminalApplication, TerminalPastePayload, TerminalPasteWorker};
@@ -22,6 +23,7 @@ use aurea_terminal_core::{KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::TerminalSessionId;
 
 use crate::RenderViewport;
+use crate::chrome::TabSpec;
 use crate::font_backend::FontBackendError;
 use crate::input::{ClickTracker, WheelAccumulator};
 use drag::SelectionDrag;
@@ -97,8 +99,12 @@ impl TerminalView {
     ) -> Result<Self, ViewError> {
         let initial = aurea_terminal_runtime::TerminalPreferences::default();
         let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
-        let geometry =
-            geometry_for(width, height, painter.metrics()).map_err(ViewError::Geometry)?;
+        let geometry = geometry_for(
+            width,
+            height.saturating_sub(painter.strip_height()),
+            painter.metrics(),
+        )
+        .map_err(ViewError::Geometry)?;
         let size: TerminalSize = geometry.terminal_size();
         let mut app = AureaTerminalApplication::from_application(size, context);
         app.start().map_err(ViewError::Application)?;
@@ -148,7 +154,11 @@ impl TerminalView {
     }
 
     fn apply_geometry(&mut self) {
-        match geometry_for(self.width, self.height, self.painter.metrics()) {
+        match geometry_for(
+            self.width,
+            self.height.saturating_sub(self.painter.strip_height()),
+            self.painter.metrics(),
+        ) {
             Ok(geometry) => {
                 let size = geometry.terminal_size();
                 self.columns = size.columns();
@@ -208,16 +218,37 @@ impl TerminalView {
             .app
             .active_session_id()
             .and_then(|id| self.app.selection(id));
-        match self
-            .painter
-            .paint(&snapshot, viewport, selection, self.width, self.height)
-        {
+        match self.painter.paint(
+            &snapshot,
+            viewport,
+            selection,
+            &self.tab_specs(),
+            self.width,
+            self.height,
+        ) {
             Ok(bytes) => Some(bytes),
             Err(error) => {
                 self.status = Some(format!("render: {error:?}"));
                 None
             }
         }
+    }
+
+    /// Tabs as the strip presents them.
+    fn tab_specs(&self) -> Vec<TabSpec<TerminalSessionId>> {
+        self.app
+            .tab_snapshots()
+            .into_iter()
+            .enumerate()
+            .map(|(index, tab)| TabSpec {
+                id: tab.id,
+                title: tab
+                    .title
+                    .filter(|title| !title.is_empty())
+                    .unwrap_or_else(|| format!("Terminal {}", index + 1)),
+                active: tab.is_active,
+            })
+            .collect()
     }
 
     fn render_viewport(&self, total_rows: usize) -> RenderViewport {

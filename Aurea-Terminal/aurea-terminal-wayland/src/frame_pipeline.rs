@@ -52,6 +52,11 @@ pub struct TerminalFramePipeline<R> {
 }
 
 impl<R> TerminalFramePipeline<R> {
+    /// Palette resolved for the current appearance.
+    pub fn palette(&self) -> TerminalPalette {
+        self.appearance.palette(self.system_is_dark)
+    }
+
     /// Selection highlighted in the next frames; `None` clears it.
     pub fn set_selection(&mut self, selection: Option<TerminalSelection>) {
         self.selection = selection;
@@ -148,6 +153,19 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
     ) -> Result<SoftwareFrame, FramePipelineError> {
         let plan = self.plan_for(snapshot, viewport);
         Ok(self.renderer.render_shaped(&plan, metrics, direction)?)
+    }
+
+    /// Render a prebuilt plan (window chrome) to SHM-ready bytes.
+    pub fn render_plan_shm_shaped(
+        &mut self,
+        plan: &TerminalRenderPlan,
+        metrics: RenderMetrics,
+        format: ShmPixelFormat,
+        direction: TextDirection,
+    ) -> Result<Vec<u8>, FramePipelineError> {
+        let frame = self.renderer.render_shaped(plan, metrics, direction)?;
+        let layout = ShmBufferLayout::new(frame.width, frame.height, format)?;
+        Ok(layout.encode_frame(&frame)?)
     }
 
     pub fn render_shm_shaped(
