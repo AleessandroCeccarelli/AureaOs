@@ -106,6 +106,7 @@ impl ShellRuntime {
             return Ok(false);
         }
         self.publish_dock_style();
+        self.publish_dock_favorites();
         self.persist_dock_preferences()
             .map_err(|error| format!("unable to save replaced Dock favorite: {error}"))?;
         Ok(true)
