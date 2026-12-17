@@ -5,7 +5,8 @@
 
 //! Compositor-side Dock visibility manager.
 
-use super::AureaCompositor;
+use super::super::AureaCompositor;
+use smithay::utils::{Logical, Point};
 
 impl AureaCompositor {
     /// Updates Auto-hide reveal from the global pointer location.
