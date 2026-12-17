@@ -8,36 +8,12 @@
 //! The host supplies the standard Wayland data-device adapter. This module
 //! owns text editing behavior only; it does not own Clipboard transport.
 
-use std::sync::{Arc, atomic::AtomicBool, mpsc};
+use std::sync::{Arc, atomic::AtomicBool};
+
+pub use aurea_wayland_clipboard::{TextClipboardBackend, TextClipboardError};
+pub use aurea_wayland_clipboard::{TextPasteReceiver, TextPublishReceiver};
 
 use super::TextBuffer;
-
-/// Result channel returned by the host after publishing a Wayland selection.
-pub type TextPublishReceiver = mpsc::Receiver<Result<(), TextClipboardError>>;
-/// Result channel returned by the host's asynchronous Wayland paste operation.
-pub type TextPasteReceiver = mpsc::Receiver<Result<String, TextClipboardError>>;
-
-/// Narrow adapter implemented by the platform host using its native
-/// Wayland data-device integration.
-pub trait TextClipboardBackend: Send + Sync {
-    fn has_text(&self) -> bool;
-    fn request_text_publish(
-        &self,
-        text: String,
-        cancellation: Arc<AtomicBool>,
-    ) -> Result<TextPublishReceiver, TextClipboardError>;
-    fn request_text_paste(
-        &self,
-        cancellation: Arc<AtomicBool>,
-    ) -> Result<TextPasteReceiver, TextClipboardError>;
-}
-
-/// Failure while applying a text-control Clipboard action.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TextClipboardError {
-    Unavailable,
-    TransferFailed,
-}
 
 /// Result of dispatching a shared Edit menu or context-menu command.
 pub enum TextClipboardCommandResult {
