@@ -81,18 +81,18 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
 impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 
 impl AureaCompositor {
-    /// Schedules output frames when the focused application's menu model changes.
+    /// Schedules output frames and invalidates menu navigation when ownership changes.
     ///
-    /// This currently observes only the snapshot revision. It does not yet
-    /// resolve ApplicationMenuBarPresentation, add menu geometry to RenderScene,
-    /// or route pointer/keyboard activation. Those stages must be connected
-    /// before the shared application menu bar is considered visible or usable.
+    /// Pending commands are already cleared by the shared controller when a new
+    /// owner/model is published. The compositor also drops keyboard focus so a
+    /// stale dropdown cannot survive an application-focus transition.
     pub fn poll_application_menu_updates(&mut self) -> bool {
         let snapshot = self.application_menus.snapshot();
         if snapshot.revision == self.application_menu_revision {
             return false;
         }
         self.application_menu_revision = snapshot.revision;
+        self.application_menu_state.blur();
         self.request_all_output_frames();
         true
     }
