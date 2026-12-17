@@ -143,6 +143,52 @@ impl ShellRuntime {
         self.publish_dock_style()
     }
 
+    /// Persists the current Dock preferences after a Settings change.
+    pub fn persist_dock_preferences(&self) -> std::io::Result<()> {
+        let store = crate::dock_preferences_store::DockPreferencesStore::new()?;
+        store.save(crate::dock_preferences_store::DockPreferences {
+            mode: self.desktop.dock.mode(),
+            display_scope: self.desktop.dock.display_scope(),
+            window_previews_enabled: self.desktop.dock.window_previews_enabled(),
+        })
+    }
+
+    /// Changes Dock visibility and persists the resulting preference.
+    pub fn try_set_dock_mode(&mut self, mode: DockMode) -> Result<bool, String> {
+        let changed = self.set_dock_mode(mode);
+        if changed {
+            self.persist_dock_preferences()
+                .map_err(|error| format!("unable to save Dock visibility preference: {error}"))?;
+        }
+        Ok(changed)
+    }
+
+    /// Changes Dock display scope and persists the resulting preference.
+    pub fn try_set_dock_display_scope(
+        &mut self,
+        scope: crate::desktop::DockDisplayScope,
+    ) -> Result<bool, String> {
+        let changed = self.set_dock_display_scope(scope);
+        if changed {
+            self.persist_dock_preferences()
+                .map_err(|error| format!("unable to save Dock display preference: {error}"))?;
+        }
+        Ok(changed)
+    }
+
+    /// Changes Dock preview behavior and persists the resulting preference.
+    pub fn try_set_dock_window_previews_enabled(
+        &mut self,
+        enabled: bool,
+    ) -> Result<bool, String> {
+        let changed = self.set_dock_window_previews_enabled(enabled);
+        if changed {
+            self.persist_dock_preferences()
+                .map_err(|error| format!("unable to save Dock preview preference: {error}"))?;
+        }
+        Ok(changed)
+    }
+
     /// Selects the outputs that receive an independent Dock surface.
     pub fn set_dock_display_scope(
         &mut self,
