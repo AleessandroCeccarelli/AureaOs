@@ -19,7 +19,7 @@ use aurea_wayland_text_clipboard::WaylandTextClipboard;
 use smithay_client_toolkit::{
     data_device_manager::{
         WritePipe,
-        data_device::{DataDevice, DataDeviceData, DataDeviceHandler},
+        data_device::{DataDeviceData, DataDeviceHandler},
         data_offer::{DataOfferHandler, DragOffer, SelectionOffer},
         data_source::DataSourceHandler,
     },
@@ -36,8 +36,6 @@ use smithay_client_toolkit::{
 };
 
 use super::state::TerminalWindow;
-
-const _: Option<SelectionOffer> = None;
 
 /// Thin Terminal-specific lifecycle wrapper around the reusable host adapter.
 pub(super) struct WaylandClipboard {
@@ -102,8 +100,8 @@ impl WaylandClipboard {
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
-        let Some(receiver) = self.paste_receiver.as_ref() else { return };
-        match receiver.try_recv() {
+        let Some(result) = self.paste_receiver.as_ref().map(Receiver::try_recv) else { return };
+        match result {
             Ok(Ok(text)) => {
                 self.paste_receiver = None;
                 self.paste_cancellation = None;
