@@ -207,16 +207,8 @@ impl DockPresentation {
         if !progress.is_finite() {
             return None;
         }
-        let scale = 0.94 + 0.06 * progress.clamp(0.0, 1.0);
-        let width = panel.width * scale;
-        let height = panel.height * scale;
-        let rect = DockPresentationRect {
-            x: panel.x,
-            y: panel.y + panel.height - height,
-            width,
-            height,
-        };
-        rect.is_valid().then_some(rect)
+        DockFloatingPanelTransform::from_progress(progress)?
+            .apply_bottom_anchored(panel, panel.x)
     }
 
     /// Animated output-local hit geometry for one visible Launcher tile.
