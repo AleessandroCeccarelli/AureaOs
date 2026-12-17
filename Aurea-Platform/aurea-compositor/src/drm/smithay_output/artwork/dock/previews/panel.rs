@@ -21,6 +21,7 @@ impl SmithayDrmOutput {
         surface_rgb: [u8; 3],
         border_rgb: [u8; 3],
         surface_opacity: f32,
+        header_label: &str,
     ) -> Result<DesktopIconTextureKey, String> {
         let theme_revision = match scheme {
             ColorScheme::Light => 1_u64 << 60,
@@ -29,6 +30,12 @@ impl SmithayDrmOutput {
         let panel_key = DesktopIconTextureKey {
             asset_id: "system:dock-preview-panel",
             revision: theme_revision
+                ^ {
+                    use std::hash::{Hash, Hasher};
+                    let mut identity = std::collections::hash_map::DefaultHasher::new();
+                    header_label.hash(&mut identity);
+                    identity.finish()
+                }
                 ^ dock_surface_revision(
                     surface_rgb,
                     border_rgb,
@@ -43,7 +50,7 @@ impl SmithayDrmOutput {
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(panel_key)
         {
-            entry.insert(Some(dock_surface_snapshot(
+            let mut snapshot = dock_surface_snapshot(
                 256,
                 192,
                 surface_rgb,
@@ -51,7 +58,21 @@ impl SmithayDrmOutput {
                 surface_opacity,
                 18.0,
                 18.0,
-            )?));
+            )?;
+            let mut pixels = snapshot.pixels().to_vec();
+            crate::render::text::draw_ui_text(
+                &mut pixels,
+                256,
+                192,
+                header_label,
+                14,
+                25,
+                12.0,
+                [255, 255, 255],
+            )?;
+            snapshot = ShmBufferSnapshot::from_rgba8(256, 192, pixels)
+                .map_err(|error| format!("Dock preview panel snapshot is invalid: {error}"))?;
+            entry.insert(Some(snapshot));
         }
         let panel_snapshot = self
             .desktop_artwork_snapshots
