@@ -23,6 +23,7 @@ pub use context_menu::{
     DesktopContextMenuItem, DesktopContextMenuLayout, DesktopContextMenuRegion,
 };
 pub use dock::{
+    DOCK_FAVORITE_SLOT_COUNT, DockFavoritesController, DockFavoritesSnapshot,
     DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
     DockMotionPresentation, DockNetworkState, DockPresentation, DockPresentationController,
     DockPresentationMode, DockPresentationRect, DockPresentationStyle, DockPreviewController,
