@@ -6,7 +6,10 @@
 //! Raster snapshot builders shared by the Smithay output artwork presenters.
 
 use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
-use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
+use aurea_human_interfaces::{
+    ElevationRole, MaterialRole, RadiusRole, resolve_color, resolve_material, resolve_radius,
+    resolve_shadow,
+};
 
 use super::*;
 
@@ -118,6 +121,69 @@ pub(super) fn dock_surface_snapshot(
     }
     ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)
         .map_err(|error| format!("AureaOS Dock surface is invalid: {error}"))
+}
+
+/// Rasterizes the canonical floating-panel shadow with a soft Gaussian falloff.
+/// The same semantic elevation and radius tokens are used by Launcher, Dock previews
+/// and Dock Quick Settings; the transparent padding prevents clipping at panel edges.
+pub(super) fn floating_panel_shadow_snapshot(
+    width: u32,
+    height: u32,
+    radius_x: f32,
+    radius_y: f32,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    const PADDING: usize = 28;
+    let width = usize::try_from(width).map_err(|_| "Floating panel width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Floating panel height is not representable")?;
+    if width == 0 || height == 0 || width > 4096 || height > 4096 {
+        return Err("Floating panel shadow dimensions are outside the supported range".to_owned());
+    }
+    let scheme = match theme {
+        DesktopTheme::Light => ColorScheme::Light,
+        DesktopTheme::Dark => ColorScheme::Dark,
+    };
+    let shadow = resolve_shadow(ElevationRole::Strong, scheme)
+        .expect("canonical floating-panel shadow token must resolve");
+    let sigma = (shadow.blur_radius / 2.0).clamp(1.0, 24.0);
+    let shape_left = PADDING as f32 + shadow.offset_x + shadow.spread_radius;
+    let shape_top = PADDING as f32 + shadow.offset_y + shadow.spread_radius;
+    let shape_width = width as f32 - 2.0 * shadow.spread_radius;
+    let shape_height = height as f32 - 2.0 * shadow.spread_radius;
+    let radius_x = radius_x.clamp(0.0, shape_width.max(0.0) / 2.0);
+    let radius_y = radius_y.clamp(0.0, shape_height.max(0.0) / 2.0);
+    let output_width = width + PADDING * 2;
+    let output_height = height + PADDING * 2;
+    let mut pixels = vec![0_u8; output_width * output_height * 4];
+    let center_x = shape_left + shape_width / 2.0;
+    let center_y = shape_top + shape_height / 2.0;
+    let half_x = (shape_width / 2.0 - radius_x).max(0.0);
+    let half_y = (shape_height / 2.0 - radius_y).max(0.0);
+    let base_alpha = f32::from(shadow.color.alpha) / 255.0;
+    for y in 0..output_height {
+        for x in 0..output_width {
+            let qx = ((x as f32 + 0.5) - center_x).abs() - half_x;
+            let qy = ((y as f32 + 0.5) - center_y).abs() - half_y;
+            let outside = qx.max(0.0).hypot(qy.max(0.0));
+            let signed_distance = outside + qx.max(qy).min(0.0) - radius_x.min(radius_y);
+            let distance = signed_distance.max(0.0);
+            let alpha = (base_alpha * (-0.5 * (distance / sigma).powi(2)).exp())
+                .clamp(0.0, 1.0);
+            if alpha <= 0.001 {
+                continue;
+            }
+            let a = (alpha * 255.0).round() as u8;
+            let offset = (y * output_width + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&[
+                (u16::from(shadow.color.red) * u16::from(a) / 255) as u8,
+                (u16::from(shadow.color.green) * u16::from(a) / 255) as u8,
+                (u16::from(shadow.color.blue) * u16::from(a) / 255) as u8,
+                a,
+            ]);
+        }
+    }
+    ShmBufferSnapshot::from_rgba8(output_width as u32, output_height as u32, pixels)
+        .map_err(|error| format!("Floating panel shadow snapshot is invalid: {error}"))
 }
 
 /// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
