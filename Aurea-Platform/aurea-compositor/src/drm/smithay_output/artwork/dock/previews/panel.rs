@@ -24,6 +24,16 @@ impl SmithayDrmOutput {
         text_rgb: [u8; 3],
         header_label: &str,
     ) -> Result<DesktopIconTextureKey, String> {
+        // Match the artwork aspect ratio to the actual panel. A fixed 4:3
+        // texture stretched across a multi-column preview panel distorts both
+        // the material corners and the localized header text.
+        let texture_width = 256_u32;
+        let texture_height = ((f64::from(texture_width) * f64::from(panel_height)
+            / f64::from(panel_width.max(1.0)))
+        .round()
+        .clamp(64.0, 256.0)) as u32;
+        let radius_x = 18.0_f32;
+        let radius_y = radius_x * texture_height as f32 / texture_width as f32;
         let theme_revision = match scheme {
             ColorScheme::Light => 1_u64 << 60,
             ColorScheme::Dark => 0,
@@ -35,44 +45,49 @@ impl SmithayDrmOutput {
                     use std::hash::{Hash, Hasher};
                     let mut identity = std::collections::hash_map::DefaultHasher::new();
                     header_label.hash(&mut identity);
+                    text_rgb.hash(&mut identity);
                     identity.finish()
                 }
                 ^ dock_surface_revision(
                     surface_rgb,
                     border_rgb,
                     surface_opacity,
-                    18.0,
-                    18.0,
-                    256,
-                    192,
+                    radius_x,
+                    radius_y,
+                    texture_width,
+                    texture_height,
                 ),
-            pixel_size: 256,
+            pixel_size: texture_width.max(texture_height),
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(panel_key)
         {
             let mut snapshot = dock_surface_snapshot(
-                256,
-                192,
+                texture_width,
+                texture_height,
                 surface_rgb,
                 border_rgb,
                 surface_opacity,
-                18.0,
-                18.0,
+                radius_x,
+                radius_y,
             )?;
             let mut pixels = snapshot.pixels().to_vec();
             crate::render::text::draw_ui_text(
                 &mut pixels,
-                256,
-                192,
+                texture_width as usize,
+                texture_height as usize,
                 header_label,
                 14,
                 25,
                 12.0,
                 text_rgb,
             )?;
-            snapshot = crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(256, 192, pixels)
-                .map_err(|error| format!("Dock preview panel snapshot is invalid: {error}"))?;
+            snapshot = crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+                texture_width,
+                texture_height,
+                pixels,
+            )
+            .map_err(|error| format!("Dock preview panel snapshot is invalid: {error}"))?;
             entry.insert(Some(snapshot));
         }
         let panel_snapshot = self
