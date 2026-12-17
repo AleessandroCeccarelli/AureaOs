@@ -161,7 +161,7 @@ impl AureaCompositor {
                             width: panel_width,
                             height: panel_height,
                         };
-                        let Ok(panel) = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+                        let Some(panel) = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
                             active_presentation.progress,
                         ).and_then(|transform| transform.apply_bottom_anchored(panel, anchor_x)) else {
                             continue;
