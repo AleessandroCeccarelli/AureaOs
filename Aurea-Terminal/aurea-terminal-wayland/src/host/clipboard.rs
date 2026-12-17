@@ -112,43 +112,41 @@ impl WaylandClipboard {
     }
 
     pub fn poll(&mut self, view: &mut crate::view::TerminalView) {
-        if let Some(receiver) = self.pending_publish.as_ref() {
-            match receiver.try_recv() {
-                Ok(Ok(())) => self.pending_publish = None,
-                Ok(Err(error)) => {
-                    self.pending_publish = None;
-                    view.set_external_clipboard_error(format!("copy: {error:?}"));
-                }
-                Err(TryRecvError::Disconnected) => {
-                    self.pending_publish = None;
-                    view.set_external_clipboard_error(
-                        "copy: Clipboard host stopped before publication completed".into(),
-                    );
-                }
-                Err(TryRecvError::Empty) => {}
+        let publish_result = self.pending_publish.as_ref().map(|receiver| receiver.try_recv());
+        match publish_result {
+            Some(Ok(Ok(()))) => self.pending_publish = None,
+            Some(Ok(Err(error))) => {
+                self.pending_publish = None;
+                view.set_external_clipboard_error(format!("copy: {error:?}"));
             }
+            Some(Err(TryRecvError::Disconnected)) => {
+                self.pending_publish = None;
+                view.set_external_clipboard_error(
+                    "copy: Clipboard host stopped before publication completed".into(),
+                );
+            }
+            Some(Err(TryRecvError::Empty)) | None => {}
         }
 
-        if let Some(receiver) = self.pending_paste.as_ref() {
-            match receiver.try_recv() {
-                Ok(Ok(text)) => {
-                    self.pending_paste = None;
-                    view.paste_external_text(text);
-                }
-                Ok(Err(error)) => {
-                    self.pending_paste = None;
-                    view.cancel_wayland_paste_request();
-                    view.set_external_clipboard_error(format!("paste: {error:?}"));
-                }
-                Err(TryRecvError::Disconnected) => {
-                    self.pending_paste = None;
-                    view.cancel_wayland_paste_request();
-                    view.set_external_clipboard_error(
-                        "paste: Clipboard host stopped before transfer completed".into(),
-                    );
-                }
-                Err(TryRecvError::Empty) => {}
+        let paste_result = self.pending_paste.as_ref().map(|receiver| receiver.try_recv());
+        match paste_result {
+            Some(Ok(Ok(text))) => {
+                self.pending_paste = None;
+                view.paste_external_text(text);
             }
+            Some(Ok(Err(error))) => {
+                self.pending_paste = None;
+                view.cancel_wayland_paste_request();
+                view.set_external_clipboard_error(format!("paste: {error:?}"));
+            }
+            Some(Err(TryRecvError::Disconnected)) => {
+                self.pending_paste = None;
+                view.cancel_wayland_paste_request();
+                view.set_external_clipboard_error(
+                    "paste: Clipboard host stopped before transfer completed".into(),
+                );
+            }
+            Some(Err(TryRecvError::Empty)) | None => {}
         }
     }
 }
