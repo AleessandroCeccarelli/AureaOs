@@ -98,6 +98,9 @@ impl ShellRuntime {
                     }
                     DesktopPanel::EmojiPicker => {
                         aurea_desktop_api::desktop_interaction::DesktopPanelKind::EmojiPicker
+                    },
+                    DesktopPanel::DockQuickSettings => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::DockQuickSettings
                     }
                 })
             };
