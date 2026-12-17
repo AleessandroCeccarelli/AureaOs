@@ -33,8 +33,12 @@ impl SmithayDrmOutput {
             / f64::from(panel_width.max(1.0)))
         .round()
         .clamp(64.0, 256.0)) as u32;
-        let radius_x = 18.0_f32;
-        let radius_y = radius_x * texture_height as f32 / texture_width as f32;
+        let logical_radius = aurea_human_interfaces::resolve_radius(
+            aurea_human_interfaces::RadiusRole::Panel,
+        )
+        .expect("canonical floating-panel radius token must resolve");
+        let radius_x = logical_radius * texture_width as f32 / panel_width.max(1.0);
+        let radius_y = logical_radius * texture_height as f32 / panel_height.max(1.0);
         let theme_revision = match scheme {
             ColorScheme::Light => 1_u64 << 60,
             ColorScheme::Dark => 0,
@@ -99,6 +103,50 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache
             .prepare(renderer, panel_key, panel_snapshot.clone())
             .map_err(|error| format!("Dock preview panel upload failed: {error}"))?;
+        let shadow_key = DesktopIconTextureKey {
+            asset_id: "system:dock-preview-panel-shadow",
+            revision: panel_key.revision ^ 0x5052_4556_4945_5753,
+            pixel_size: texture_width.max(texture_height) + 56,
+        };
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(shadow_key)
+        {
+            entry.insert(Some(floating_panel_shadow_snapshot(
+                texture_width,
+                texture_height,
+                radius_x,
+                radius_y,
+                match scheme {
+                    ColorScheme::Light => DesktopTheme::Light,
+                    ColorScheme::Dark => DesktopTheme::Dark,
+                },
+            )?));
+        }
+        let shadow_snapshot = self
+            .desktop_artwork_snapshots
+            .get(&shadow_key)
+            .and_then(Option::as_ref)
+            .ok_or_else(|| "Dock preview panel shadow snapshot is unavailable".to_owned())?;
+        self.desktop_artwork_cache
+            .prepare(renderer, shadow_key, shadow_snapshot.clone())
+            .map_err(|error| format!("Dock preview panel shadow upload failed: {error}"))?;
+        let padding = (28.0 * scale).round();
+        if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
+            &shadow_key,
+            (
+                f64::from(panel_x * scale as f32) - padding,
+                f64::from(panel_y * scale as f32) - padding,
+            ),
+            (
+                (f64::from(panel_width + 56.0) * scale).round() as i32,
+                (f64::from(panel_height + 56.0) * scale).round() as i32,
+            ),
+            scale,
+            motion_opacity.clamp(0.0, 1.0),
+            smithay::backend::renderer::element::Kind::Unspecified,
+        ) {
+            elements.insert(0, shadow.into());
+        }
         if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
             &panel_key,
             (
