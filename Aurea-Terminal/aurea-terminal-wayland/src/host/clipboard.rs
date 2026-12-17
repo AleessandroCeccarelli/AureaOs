@@ -75,6 +75,10 @@ impl WaylandClipboard {
         self.adapter.set_input_serial(serial);
     }
 
+    pub fn clear_input_serial(&self) {
+        self.adapter.clear_input_serial();
+    }
+
     pub fn set_selection(&self, offer: Option<SelectionOffer>) {
         self.adapter.set_selection(offer);
     }
