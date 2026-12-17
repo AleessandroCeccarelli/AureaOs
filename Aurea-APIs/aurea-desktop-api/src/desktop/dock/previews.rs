@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, RwLock};
 
-use super::DockWindowId;
+use super::windows::DockWindowId;
 
 /// Renderer-independent metadata for one window in a Dock preview group.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -64,5 +64,5 @@ impl DockPreviewController {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/desktop/dock_previews_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock_previews_tests.rs"]
 mod tests;

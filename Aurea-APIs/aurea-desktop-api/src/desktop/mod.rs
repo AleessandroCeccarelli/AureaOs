@@ -8,9 +8,6 @@
 mod application_menus;
 mod context_menu;
 mod dock;
-pub mod dock_previews;
-mod dock_system_status;
-pub mod dock_windows;
 mod item;
 mod layout;
 mod manager;
@@ -26,16 +23,13 @@ pub use context_menu::{
     DesktopContextMenuItem, DesktopContextMenuLayout, DesktopContextMenuRegion,
 };
 pub use dock::{
-    DockMotionPresentation, DockPresentation, DockPresentationController, DockPresentationMode,
-    DockPresentationRect, DockPresentationStyle, DockSystemControl, LauncherPresentation,
-};
-pub use dock_previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
-pub use dock_system_status::{
     DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
-    DockNetworkState, DockServiceKind, DockServiceSnapshot, DockSystemStatusController,
-    DockSystemStatusSnapshot,
+    DockMotionPresentation, DockNetworkState, DockPresentation, DockPresentationController,
+    DockPresentationMode, DockPresentationRect, DockPresentationStyle, DockPreviewController,
+    DockPreviewSnapshot, DockPreviewWindow, DockServiceKind, DockServiceSnapshot,
+    DockSystemControl, DockSystemStatusController, DockSystemStatusSnapshot, DockWindowId,
+    DockWindowSnapshot, DockWindowsController, LauncherPresentation,
 };
-pub use dock_windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
 pub use item::{DesktopItem, DesktopItemId, DesktopItemKind, DesktopPosition};
 pub use layout::{DesktopHitTest, DesktopPoint, DesktopRect};
 pub use manager::{DesktopManager, DesktopManagerError};

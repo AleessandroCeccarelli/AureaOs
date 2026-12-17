@@ -148,5 +148,5 @@ impl DockSystemStatusController {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/desktop/dock_system_status_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock_system_status_tests.rs"]
 mod tests;

@@ -62,5 +62,5 @@ impl DockWindowsController {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/desktop/dock_windows_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock_windows_tests.rs"]
 mod tests;

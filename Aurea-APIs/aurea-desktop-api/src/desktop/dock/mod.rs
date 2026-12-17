@@ -7,6 +7,18 @@
 
 use crate::appearance::MotionStyle;
 
+mod previews;
+mod system_status;
+mod windows;
+
+pub use previews::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
+pub use system_status::{
+    DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
+    DockNetworkState, DockServiceKind, DockServiceSnapshot, DockSystemStatusController,
+    DockSystemStatusSnapshot,
+};
+pub use windows::{DockWindowId, DockWindowSnapshot, DockWindowsController};
+
 /// User-selected policy controlling when the Dock is visible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DockPresentationMode {
@@ -245,7 +257,7 @@ impl DockPresentation {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/desktop/dock_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock_tests.rs"]
 mod tests;
 
 /// Theme-aware Dock material and sizing preferences published by the shell.
