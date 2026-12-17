@@ -258,7 +258,7 @@ impl SmithayDrmOutput {
             });
         let content_key = DesktopIconTextureKey {
             asset_id: "system:aurea-launcher-content",
-            revision: (locale_revision << 2)
+            revision: (scene.applications().revision.rotate_left(17)) ^ (locale_revision << 2)
                 | match scene.context_menu_theme() {
                     DesktopTheme::Light => 1,
                     DesktopTheme::Dark => 2,
@@ -271,6 +271,7 @@ impl SmithayDrmOutput {
             entry.insert(Some(launcher_content_snapshot(
                 scene.context_menu_theme(),
                 scene.locale(),
+                scene.applications(),
             )?));
         }
         let content_snapshot = self
