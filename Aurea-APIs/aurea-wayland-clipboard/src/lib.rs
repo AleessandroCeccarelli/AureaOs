@@ -294,16 +294,17 @@ impl WaylandClipboardClient {
         }).ok_or(TextClipboardError::Unavailable)?;
         let pipe = offer.receive(mime).map_err(|_| TextClipboardError::TransferFailed)?;
         connection.flush().map_err(|_| TextClipboardError::TransferFailed)?;
-        reserve_worker(&self.active_workers)?;
-        let active_workers = Arc::clone(&self.active_workers);
+        let worker = reserve_worker(&self.active_workers)?;
         thread::Builder::new()
             .name("aurea-wayland-clipboard-read".into())
             .spawn(move || {
+                // The reservation is released on every exit path, including
+                // unwinding from a panic inside the transfer worker.
+                let _worker = worker;
                 let outcome = read_bounded_text(pipe, &cancellation);
-                active_workers.fetch_sub(1, Ordering::AcqRel);
                 let _ = result.send(outcome);
             })
-            .map_err(|_| { self.active_workers.fetch_sub(1, Ordering::AcqRel); TextClipboardError::TransferFailed })?;
+            .map_err(|_| TextClipboardError::TransferFailed)?;
         Ok(())
     }
 
@@ -321,14 +322,14 @@ impl WaylandClipboardClient {
         let Some(payload) = self.source_payloads.get(source).cloned() else {
             return;
         };
-        if reserve_worker(&self.active_workers).is_err() { return; }
-        let active_workers = Arc::clone(&self.active_workers);
+        let Ok(worker) = reserve_worker(&self.active_workers) else { return; };
         let _ = thread::Builder::new()
             .name("aurea-wayland-clipboard-write".into())
             .spawn(move || {
+                // Drop releases the slot even if the worker unwinds.
+                let _worker = worker;
                 let _ = write_bounded_payload(pipe, payload.as_slice());
-                active_workers.fetch_sub(1, Ordering::AcqRel);
-            }).map_err(|_| self.active_workers.fetch_sub(1, Ordering::AcqRel));
+            });
     }
 
     /// Call from DataSourceHandler::cancelled.
@@ -378,10 +379,24 @@ fn write_bounded_payload(mut pipe: WritePipe, payload: &[u8]) -> Result<(), Text
     pipe.flush().map_err(|_| TextClipboardError::TransferFailed)
 }
 
-fn reserve_worker(active: &std::sync::atomic::AtomicUsize) -> Result<(), TextClipboardError> {
+/// RAII admission token for one bounded transfer worker.
+struct WorkerReservation {
+    active: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Drop for WorkerReservation {
+    fn drop(&mut self) {
+        self.active.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+fn reserve_worker(
+    active: &Arc<std::sync::atomic::AtomicUsize>,
+) -> Result<WorkerReservation, TextClipboardError> {
     active.fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
         (current < 4).then_some(current + 1)
-    }).map(|_| ()).map_err(|_| TextClipboardError::Unavailable)
+    }).map(|_| WorkerReservation { active: Arc::clone(active) })
+      .map_err(|_| TextClipboardError::Unavailable)
 }
 
 fn read_bounded_text(
