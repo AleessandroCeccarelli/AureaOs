@@ -1,0 +1,35 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# aurea-wayland-clipboard
+
+Reusable Rust client adapter for the standard Wayland `wl_data_device` Clipboard protocol.
+
+## Ownership
+
+- Smithay/Wayland owns and routes the current selection.
+- Each application owns one `WaylandClipboardClient` inside its Wayland event-loop state.
+- Applications may clone `WaylandClipboardBackend` and pass it to shared Human Interfaces text controls.
+- The backend handle only enqueues bounded-size text requests. All Wayland proxies and protocol operations remain on the host event-loop thread.
+- This crate does not create a service, socket, second selection registry, history store, or permission system.
+
+## Host integration
+
+1. Bind `DataDeviceManagerState` using the host's `QueueHandle`, then construct `WaylandClipboardClient::new(manager)` (or use `bind` if the host dispatch state satisfies SCTK's manager/source dispatch requirements).
+2. On seat capability creation, call `attach_seat(qh, seat)`.
+3. In the host's `DataDeviceHandler::selection`, call `selection_changed(device)`.
+4. On each event-loop tick, call `dispatch_commands(qh, connection, last_valid_input_serial)`. Supply the most recent valid serial captured from a real input event; do not fabricate one.
+5. Forward `DataSourceHandler::send_request` to `send_request(source, pipe)`, and `cancelled` to `source_cancelled(source)`.
+6. On seat removal or host shutdown, call `detach_seat()`.
+
+The host still owns its own SCTK event dispatch and must delegate the data-device protocol handlers using the SCTK 0.20 API. The helper deliberately does not implement application-specific drag-and-drop callbacks.
+
+## Transfer behavior
+
+- Text MIME negotiation: UTF-8 plain text, plain text, and `UTF8_STRING`.
+- Maximum text payload: 16 MiB.
+- Receive timeout: 30 seconds.
+- Reads run on a worker and check cancellation at bounded polling intervals.
+- Publication is acknowledged after the source is installed and the Wayland request is flushed. The Wayland data-device protocol has no separate compositor ownership acknowledgement; this result must not be described as proof that a destination has read the data.
+- Cut must delete the source selection only after this publication result succeeds and the originating editor is still current.
+
+This adapter is a platform building block. It is not production-integrated into every AureaOS application until each host wires the event callbacks above.
