@@ -3,9 +3,9 @@
 // AureaOS — Aurea Terminal native Wayland window
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native Aurea Terminal executable. The trusted Shell launcher supplies the
-//! session Clipboard endpoint; the shared Clipboard SDK builds the standard
-//! application context and owns the transport adapter.
+//! Native Aurea Terminal executable. The shared Clipboard SDK resolves the
+//! fixed per-session endpoint beneath XDG_RUNTIME_DIR and builds the standard
+//! application context; the app does not own or locate the Clipboard service.
 
 use std::error::Error;
 
