@@ -158,6 +158,43 @@ impl DockPresentation {
         })
     }
 
+    /// Favorite icon geometry sampled during a drop-over replacement animation.
+    ///
+    /// The target slot gently widens while neighboring icons spread apart to
+    /// make room. Progress is clamped so interrupted pointer motion is stable.
+    pub fn quick_launch_icon_rect_for_drop(
+        self,
+        index: usize,
+        count: usize,
+        target_slot: Option<usize>,
+        progress: f32,
+    ) -> Option<DockPresentationRect> {
+        let mut rect = self.quick_launch_icon_rect(index, count)?;
+        let Some(target) = target_slot.filter(|slot| *slot < count && *slot < 5) else {
+            return Some(rect);
+        };
+        let progress = if progress.is_finite() {
+            progress.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        if progress <= 0.0 {
+            return Some(rect);
+        }
+
+        let expansion = 8.0 * progress;
+        let spread = 2.5 * progress;
+        if index == target {
+            rect.x -= expansion * 0.5;
+            rect.width += expansion;
+        } else if index < target {
+            rect.x -= spread * (target - index) as f32;
+        } else {
+            rect.x += spread * (index - target) as f32;
+        }
+        Some(rect)
+    }
+
     /// Canonical glyph geometry for the Dock's Quaero entry point.
     ///
     /// Quaero remains in the fixed right zone before the System Area controls.
