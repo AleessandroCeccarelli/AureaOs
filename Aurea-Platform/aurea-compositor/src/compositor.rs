@@ -11,6 +11,7 @@ use std::{
     time::Instant,
 };
 
+use aurea_desktop_api::clipboard::ClipboardSelectionEvent;
 use aurea_desktop_api::{
     desktop::{
         DesktopManager as DesktopItemsManager, DockPresentationController, DockWindowsController,
@@ -143,6 +144,9 @@ pub struct AureaCompositor {
     trusted_input_method_client: Arc<Mutex<Option<ClientId>>>,
     _input_method_manager_state: InputMethodManagerState,
     data_device_state: smithay::wayland::selection::data_device::DataDeviceState,
+    clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+    clipboard_selection_events: Option<Receiver<ClipboardSelectionEvent>>,
+    clipboard_clients: HashMap<ClientId, aurea_desktop_api::clipboard::ClipboardClientId>,
     _text_input_manager_state: TextInputManagerState,
     _fractional_scale_manager_state:
         smithay::wayland::fractional_scale::FractionalScaleManagerState,
@@ -283,6 +287,58 @@ pub(crate) struct CompositorSessionServices {
 }
 
 impl AureaCompositor {
+    /// Publishes provider-owned application selections into Smithay's native
+    /// data-device. Native Wayland selections remain owned by Smithay and are
+    /// never mirrored back into the provider.
+    pub(crate) fn poll_clipboard_selection_events(&mut self) {
+        let Some(receiver) = self.clipboard_selection_events.take() else {
+            return;
+        };
+        let mut changed = false;
+        let mut disconnected = false;
+        loop {
+            match receiver.try_recv() {
+                Ok(_) => changed = true,
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    disconnected = true;
+                    break;
+                }
+            }
+        }
+        if !disconnected {
+            self.clipboard_selection_events = Some(receiver);
+        }
+        if !changed {
+            return;
+        }
+        let Some(provider) = self.clipboard_provider.as_ref() else {
+            return;
+        };
+        let snapshot = provider.snapshot();
+        if snapshot.owner.is_some() {
+            return;
+        }
+        let Some(offer) = snapshot.offer else {
+            smithay::wayland::selection::data_device::clear_data_device_selection(
+                &self.display_handle,
+                &self.seat,
+            );
+            return;
+        };
+        let mime_types = offer
+            .mime_types()
+            .iter()
+            .map(|mime_type| mime_type.as_str().to_owned())
+            .collect();
+        smithay::wayland::selection::data_device::set_data_device_selection::<Self>(
+            &self.display_handle,
+            &self.seat,
+            mime_types,
+            offer.id(),
+        );
+    }
+
     pub(crate) fn new(
         display: &DisplayHandle,
         desktop_interactions: DesktopInteractionSender,
@@ -291,7 +347,11 @@ impl AureaCompositor {
         dock_previews: aurea_desktop_api::desktop::DockPreviewController,
         dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
         services: CompositorSessionServices,
+        clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
+        let clipboard_selection_events = clipboard_provider
+            .as_ref()
+            .map(|provider| provider.subscribe_selection_events());
         let tiling_settings = services.tiling_settings;
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
@@ -359,6 +419,9 @@ impl AureaCompositor {
             trusted_input_method_client,
             _input_method_manager_state: input_method_manager_state,
             data_device_state,
+            clipboard_provider,
+            clipboard_selection_events,
+            clipboard_clients: HashMap::new(),
             _text_input_manager_state: text_input_manager_state,
             _fractional_scale_manager_state: fractional_scale_manager_state,
             seat_state,
