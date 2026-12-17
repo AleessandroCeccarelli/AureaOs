@@ -106,7 +106,7 @@ impl SmithayDrmOutput {
         let shadow_key = DesktopIconTextureKey {
             asset_id: "system:dock-preview-panel-shadow",
             revision: panel_key.revision ^ 0x5052_4556_4945_5753,
-            pixel_size: texture_width.max(texture_height) + 56,
+            pixel_size: texture_width.max(texture_height) + 96,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(shadow_key)
@@ -130,7 +130,7 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache
             .prepare(renderer, shadow_key, shadow_snapshot.clone())
             .map_err(|error| format!("Dock preview panel shadow upload failed: {error}"))?;
-        let padding = (28.0 * scale).round();
+        let padding = (48.0 * scale).round();
         if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
             &shadow_key,
             (
@@ -138,8 +138,8 @@ impl SmithayDrmOutput {
                 f64::from(panel_y * scale as f32) - padding,
             ),
             (
-                (f64::from(panel_width + 56.0) * scale).round() as i32,
-                (f64::from(panel_height + 56.0) * scale).round() as i32,
+                (f64::from(panel_width + 96.0) * scale).round() as i32,
+                (f64::from(panel_height + 96.0) * scale).round() as i32,
             ),
             scale,
             motion_opacity.clamp(0.0, 1.0),
