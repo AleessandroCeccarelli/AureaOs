@@ -115,6 +115,13 @@ impl ShellRuntime {
             DesktopInteraction::DismissActivePanel => {
                 self.desktop.panels.close();
             }
+            DesktopInteraction::ToggleDockQuickSettings => {
+                if self.desktop.panels.active() == Some(crate::desktop::DesktopPanel::DockQuickSettings) {
+                    self.desktop.panels.close();
+                } else {
+                    self.desktop.panels.show(crate::desktop::DesktopPanel::DockQuickSettings);
+                }
+            }
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
