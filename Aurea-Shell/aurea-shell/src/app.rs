@@ -8,10 +8,6 @@
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::mpsc;
 use std::{
-    fs,
-    os::unix::fs::{MetadataExt, PermissionsExt},
-    path::PathBuf,
-    sync::Arc,
     thread::{self, JoinHandle},
 };
 
@@ -36,130 +32,6 @@ use crate::input_method::InputMethodClient;
 use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
-
-/// Starts the authenticated per-user Clipboard IPC endpoint. Native app
-/// identity comes from the immutable image manifest; Flatpak identity is
-/// added only when a protected remote/key policy is installed.
-fn start_clipboard_security_runtime(
-    service: Arc<aurea_clipboard::ClipboardService>,
-    consent: Arc<dyn aurea_desktop_api::application::PermissionConsent>,
-) -> Result<crate::clipboard_security::ClipboardSecurityRuntime, ShellError> {
-    let runtime_root = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .ok_or(ShellError::InitializationFailed("XDG_RUNTIME_DIR is unavailable"))?;
-    let socket_directory = runtime_root.join("aureaos");
-    // Do not chmod a path until its own inode has been inspected: doing so
-    // before rejecting symlinks could change permissions on an attacker-chosen
-    // target inside the user's runtime directory.
-    match fs::create_dir(&socket_directory) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
-        Err(_) => {
-            return Err(ShellError::InitializationFailed(
-                "Clipboard runtime directory is unavailable",
-            ));
-        }
-    }
-    let socket_metadata = fs::symlink_metadata(&socket_directory)
-        .map_err(|_| ShellError::InitializationFailed("Clipboard runtime directory cannot be inspected"))?;
-    if !socket_metadata.is_dir()
-        || socket_metadata.file_type().is_symlink()
-        || socket_metadata.uid() != unsafe { libc::geteuid() }
-    {
-        return Err(ShellError::InitializationFailed(
-            "Clipboard runtime directory is not owned by the logged-in user",
-        ));
-    }
-    if socket_metadata.mode() & 0o077 != 0 {
-        fs::set_permissions(&socket_directory, fs::Permissions::from_mode(0o700))
-            .map_err(|_| ShellError::InitializationFailed(
-                "Clipboard runtime directory permissions could not be secured",
-            ))?;
-    }
-    let secured_metadata = fs::symlink_metadata(&socket_directory)
-        .map_err(|_| ShellError::InitializationFailed("Clipboard runtime directory cannot be rechecked"))?;
-    if !secured_metadata.is_dir()
-        || secured_metadata.file_type().is_symlink()
-        || secured_metadata.uid() != unsafe { libc::geteuid() }
-        || secured_metadata.mode() & 0o077 != 0
-        || secured_metadata.dev() != socket_metadata.dev()
-        || secured_metadata.ino() != socket_metadata.ino()
-    {
-        return Err(ShellError::InitializationFailed(
-            "Clipboard runtime directory changed while being secured",
-        ));
-    }
-    let socket_path = socket_directory.join("clipboard.sock");
-
-    let state_root = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
-        .ok_or(ShellError::InitializationFailed("User state directory is unavailable"))?
-        .join("aureaos/storage");
-    let storage = aurea_storage_local::LocalStorageBackend::new(&state_root)
-        .map_err(|_| ShellError::InitializationFailed("Clipboard permission storage is unavailable"))?;
-
-    let sessions = Box::new(
-        aurea_security::LogindUnixPeerSessionProvider::connect()
-            .map_err(|_| ShellError::InitializationFailed("systemd-logind session authentication is unavailable"))?,
-    );
-    let native_catalog = Box::new(
-        aurea_security::ImageInstalledApplicationCatalog::open()
-            .map_err(|_| ShellError::InitializationFailed("trusted AureaOS application manifest is unavailable"))?,
-    );
-    let mut catalogs: Vec<Box<dyn aurea_security::TrustedInstalledApplicationCatalog>> =
-        vec![native_catalog];
-    match aurea_security::SystemFlatpakDeploymentSource::open_system_catalog() {
-        Ok(catalog) => catalogs.push(Box::new(catalog)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            // No Flatpak origin policy is installed: Flatpak apps remain
-            // unattributed rather than receiving an implicit remote trust.
-        }
-        Err(error) => {
-            eprintln!("AureaOS: Flatpak application identity unavailable: {error}");
-        }
-    }
-    let catalog = Box::new(
-        aurea_security::CompositeTrustedInstalledApplicationCatalog::new(catalogs),
-    );
-    let applications: Box<dyn aurea_desktop_api::application::InstalledUnixApplicationResolver> =
-        match aurea_security::SystemdCgroupUnitResolver::connect() {
-            Ok(systemd) => Box::new(
-                aurea_security::LinuxInstalledUnixApplicationResolver::new_with_systemd_resolver(
-                    catalog,
-                    systemd,
-                ),
-            ),
-            Err(_) => Box::new(aurea_security::LinuxInstalledUnixApplicationResolver::new(catalog)),
-        };
-
-    crate::clipboard_security::ClipboardSecurityRuntime::start(
-        socket_path,
-        service,
-        &storage,
-        sessions,
-        applications,
-        consent,
-    )
-    .map_err(|error| {
-        eprintln!("AureaOS: Clipboard security startup failed: {error}");
-        ShellError::InitializationFailed("Authenticated Clipboard service could not start")
-    })
-}
-
-/// Opens the user's durable storage backend for non-content preferences.
-fn open_clipboard_preferences_store(
-) -> Result<crate::clipboard_preferences_store::ClipboardPreferencesStore, ShellError> {
-    let state_root = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
-        .ok_or(ShellError::InitializationFailed("User state directory is unavailable"))?
-        .join("aureaos/storage");
-    let storage = aurea_storage_local::LocalStorageBackend::new(&state_root)
-        .map_err(|_| ShellError::InitializationFailed("Clipboard preference storage is unavailable"))?;
-    crate::clipboard_preferences_store::ClipboardPreferencesStore::open(&storage)
-        .map_err(|_| ShellError::InitializationFailed("Clipboard preferences could not be loaded"))
-}
 
 /// Requests runtime shutdown through the event bus.
 fn request_shutdown(event_bus: &EventBus) {
@@ -210,18 +82,6 @@ fn run_with_shutdown_handler(
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
     let text_services = aurea_text_services::TextServices::new();
-    let clipboard_service = std::sync::Arc::new(aurea_clipboard::ClipboardService::new());
-    // Install an explicitly session-only store for the initial desktop session.
-    // History remains disabled by default; enabling persistent history requires
-    // a separately approved durable backend and must never fall back to RAM.
-    let clipboard_history_store =
-        std::sync::Arc::new(aurea_clipboard::VolatileClipboardHistoryStore::new());
-    if let Err(error) = clipboard_service.configure_history(
-        aurea_desktop_api::clipboard::ClipboardHistoryPolicy::default(),
-        clipboard_history_store,
-    ) {
-        eprintln!("AureaOS: clipboard history unavailable: {error:?}");
-    }
     let (permission_consent_adapter, permission_consent_controller) =
         crate::permission_consent::ShellPermissionConsent::new();
     let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
@@ -232,24 +92,11 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
-    match open_clipboard_preferences_store() {
-        Ok(store) => runtime.attach_clipboard_preferences_store(store),
-        Err(error) => {
-            eprintln!("AureaOS: Clipboard preferences unavailable; privacy-safe defaults remain active: {error}");
-        }
-    }
     runtime.attach_dock_windows_controller(dock_windows.clone());
     runtime.attach_permission_consent_adapter(
         permission_consent_adapter.clone(),
         permission_consent_controller,
     );
-    // The listener must be live before the desktop reports ready, otherwise
-    // first-party applications could start without their shared Clipboard API.
-    let clipboard_security = start_clipboard_security_runtime(
-        std::sync::Arc::clone(&clipboard_service),
-        std::sync::Arc::new(permission_consent_adapter),
-    )?;
-    runtime.attach_clipboard_permission_administration(clipboard_security.permission_administration());
     runtime.attach_dock_preview_controller(dock_previews.clone());
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     match aurea_system_status::NetworkManagerMonitor::start() {
@@ -298,7 +145,6 @@ fn run_with_shutdown_handler(
         }
     }
     runtime.attach_text_services(text_services);
-    runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
