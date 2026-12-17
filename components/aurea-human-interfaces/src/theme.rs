@@ -313,10 +313,14 @@ pub fn resolve_radius(role: RadiusRole) -> Option<f32> {
 /// Materials used by shared desktop surfaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MaterialRole {
-    /// Broad, calm window surface inspired by Mica.
+    /// Broad, calm window surface inspired by Windows Mica.
     WindowMica,
-    /// Floating translucent surface inspired by Acrylic.
+    /// Lighter secondary Mica surface for navigation and supporting panes.
+    WindowMicaAlt,
+    /// Floating translucent surface inspired by Windows Acrylic.
     FloatingAcrylic,
+    /// Dimming overlay for blocking modal interactions, inspired by Smoke.
+    Smoke,
     Dock,
     Notification,
     SnapBar,
@@ -355,6 +359,15 @@ pub fn resolve_material(role: MaterialRole, scheme: ColorScheme) -> Option<Mater
                 Some(RadiusRole::Window),
                 "--aurea-surface-window",
             ),
+            MaterialRole::WindowMicaAlt => (
+                "--aurea-surface-elevated",
+                "--aurea-border-subtle",
+                "--aurea-glass-highlight",
+                "--aurea-glass-backdrop",
+                Some(ElevationRole::Soft),
+                Some(RadiusRole::Panel),
+                "--aurea-surface-window",
+            ),
             MaterialRole::FloatingAcrylic => (
                 "--aurea-glass-fill",
                 "--aurea-glass-border",
@@ -367,8 +380,8 @@ pub fn resolve_material(role: MaterialRole, scheme: ColorScheme) -> Option<Mater
             MaterialRole::Dock => (
                 "--aurea-dock-bg",
                 "--aurea-dock-border",
-                "--aurea-glass-highlight",
-                "--aurea-glass-backdrop",
+                "--aurea-dock-highlight",
+                "--aurea-dock-backdrop",
                 Some(ElevationRole::Soft),
                 Some(RadiusRole::Dock),
                 "--aurea-surface-window",
@@ -380,6 +393,15 @@ pub fn resolve_material(role: MaterialRole, scheme: ColorScheme) -> Option<Mater
                 "--aurea-notification-backdrop",
                 Some(ElevationRole::Notification),
                 Some(RadiusRole::Notification),
+                "--aurea-surface-window",
+            ),
+            MaterialRole::Smoke => (
+                "--aurea-smoke-fill",
+                "--aurea-smoke-border",
+                "--aurea-smoke-highlight",
+                "--aurea-smoke-backdrop",
+                Some(ElevationRole::Strong),
+                Some(RadiusRole::Panel),
                 "--aurea-surface-window",
             ),
             MaterialRole::SnapBar => (
