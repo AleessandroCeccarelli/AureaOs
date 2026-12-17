@@ -14,7 +14,7 @@ use std::{io, path::Path, sync::Arc};
 use aurea_clipboard::{ClipboardIpcRuntime, ClipboardService};
 use aurea_desktop_api::application::{
     AuthenticatedUnixCallerResolver, CapabilityPolicy, InstalledUnixApplicationResolver,
-    PermissionBroker, PermissionBrokerError, PermissionBrokerService, PermissionConsent,
+    PermissionBroker, PermissionBrokerAdministration, PermissionBrokerError, PermissionBrokerService, PermissionConsent,
     UnixPeerSessionProvider,
 };
 use aurea_security::{
@@ -26,6 +26,7 @@ use aurea_storage::StorageBackend;
 pub struct ClipboardSecurityRuntime {
     ipc: ClipboardIpcRuntime,
     _permissions: Arc<dyn PermissionBroker>,
+    _administration: Arc<dyn PermissionBrokerAdministration>,
 }
 
 /// Errors while composing the trusted Clipboard runtime.
@@ -68,13 +69,15 @@ impl ClipboardSecurityRuntime {
                     PermissionBrokerError::StorageUnavailable,
                 ))?,
         );
-        let permissions: Arc<dyn PermissionBroker> = Arc::new(PermissionBrokerService::new(
+        let broker = Arc::new(PermissionBrokerService::new(
             CapabilityPolicy::new(),
             repository,
             Arc::new(SystemPermissionClock),
             Arc::new(RandomPermissionGrantIdGenerator),
             consent,
         ));
+        let permissions: Arc<dyn PermissionBroker> = broker.clone();
+        let administration: Arc<dyn PermissionBrokerAdministration> = broker;
         let resolver = Arc::new(AuthenticatedUnixCallerResolver::new(
             sessions,
             applications,
@@ -90,6 +93,7 @@ impl ClipboardSecurityRuntime {
         Ok(Self {
             ipc,
             _permissions: permissions,
+            _administration: administration,
         })
     }
 
