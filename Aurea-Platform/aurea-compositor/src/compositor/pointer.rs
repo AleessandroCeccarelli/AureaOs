@@ -99,50 +99,6 @@ impl AureaCompositor {
             return;
         };
 
-        if self.clipboard_scrollbar_drag == Some(device)
-            && self.desktop_interactions.active_panel()
-                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::ClipboardHistory)
-        {
-            let target = self
-                .output_manager
-                .registry()
-                .iter()
-                .filter(|output| output.is_enabled())
-                .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
-                    let origin = bounds.origin();
-                    let size = bounds.size();
-                    let panel_width = (size.width as f32 * 0.42).clamp(1.0, 560.0);
-                    let panel_height = (panel_width * 58.0 / 42.0)
-                        .min((size.height as f32 - 32.0).max(1.0));
-                    let left = origin.x as f64 + f64::from((size.width as f32 - panel_width) / 2.0);
-                    let top = origin.y as f64 + f64::from((size.height as f32 - panel_height) / 2.0);
-                    let panel_right = left + f64::from(panel_width);
-                    let panel_bottom = top + f64::from(panel_height);
-                    if location.x < left
-                        || location.x >= panel_right
-                        || location.y < top
-                        || location.y >= panel_bottom
-                    {
-                        return None;
-                    }
-                    let artwork_y = (location.y - top) / f64::from(panel_height) * 160.0;
-                    // Keep the drag captured across the panel surface and clamp
-                    // at either end of the scrollbar track, as native scrollbars do.
-                    Some(((artwork_y - 74.0) / 72.0).clamp(0.0, 1.0))
-                });
-            if let Some(fraction) = target {
-                let snapshot = self.desktop_interactions.clipboard_history();
-                let maximum_offset = snapshot.entries.len().saturating_sub(
-                    aurea_desktop_api::desktop_interaction::CLIPBOARD_HISTORY_VISIBLE_ROWS,
-                );
-                let offset = (fraction * maximum_offset as f64).round() as usize;
-                if self.desktop_interactions.set_clipboard_history_scroll_offset(offset) {
-                    self.request_all_output_frames();
-                }
-            }
-        }
-
         self.commit_pointer_location(location, time);
         let trail_sample_time = std::time::Instant::now();
         if self.cursor_locate_animation.is_active(trail_sample_time) {
