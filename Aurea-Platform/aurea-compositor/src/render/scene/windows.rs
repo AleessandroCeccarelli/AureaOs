@@ -24,7 +24,11 @@ impl<'a> RenderScene<'a> {
         let surface_id = stable_surface_id(self.toplevels[0].surface.wl_surface());
         self.window_chrome
             .retain(|chrome| chrome.surface_id == surface_id);
+        // Peek presents one window as a temporary visual focus. Decorations
+        // belonging to the normal multi-window layout must not leak through.
         self.tab_groups.clear();
+        self.snap_group_members.clear();
+        self.snap_assist = None;
         self.dock_peek_window_id = Some(window_id);
         self
     }
