@@ -130,6 +130,7 @@ impl ShellRuntime {
         }
         self.desktop.dock.quick_launch_mut().unpin(application);
         self.publish_dock_style();
+        self.publish_dock_favorites();
         let _ = self.persist_dock_preferences();
         true
     }
