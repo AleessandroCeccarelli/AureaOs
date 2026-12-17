@@ -1126,5 +1126,5 @@ impl DockPresentationController {
 }
 
 #[cfg(test)]
-#[path = "../../tests/unit/desktop/dock_launcher_transition_tests.rs"]
+#[path = "../../../tests/unit/desktop/dock_launcher_transition_tests.rs"]
 mod launcher_transition_tests;
