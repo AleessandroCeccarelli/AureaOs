@@ -171,6 +171,10 @@ impl ApplicationClipboard for UnixClipboardApplication {
                 }) {
                 Ok(worker) => worker,
                 Err(_) => {
+                    // The source worker never started, but the caller may
+                    // already have allocated resources for this staged offer.
+                    // Release them and revoke the incomplete IPC write.
+                    source.cancel();
                     let _ = client.cancel_write(transfer_id);
                     return Err(ClipboardError::TransportFailure);
                 }
