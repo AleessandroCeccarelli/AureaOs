@@ -17,10 +17,6 @@ pub enum DesktopPanel {
     SystemSettings,
     PowerConfirmation,
     EmojiPicker,
-    /// Dock-anchored recent clipboard items; never a standalone application window.
-    ClipboardHistory,
-    /// Confirmation surface for clearing the clipboard history.
-    ClipboardHistoryClearConfirmation,
 }
 
 /// Tracks which transient desktop surface is currently requested.
@@ -34,25 +30,6 @@ impl DesktopPanelState {
     /// Returns the active transient surface, if any.
     pub fn active(&self) -> Option<DesktopPanel> {
         self.active
-    }
-
-    /// Opens the Dock-anchored clipboard history panel.
-    pub fn show_clipboard_history(&mut self) {
-        self.show(DesktopPanel::ClipboardHistory);
-    }
-
-    /// Requests explicit confirmation before clearing retained clipboard items.
-    pub fn confirm_clipboard_history_clear(&mut self) {
-        if self.active == Some(DesktopPanel::ClipboardHistory) {
-            self.active = Some(DesktopPanel::ClipboardHistoryClearConfirmation);
-        }
-    }
-
-    /// Returns to the history list after cancelling its clear confirmation.
-    pub fn cancel_clipboard_history_clear(&mut self) {
-        if self.active == Some(DesktopPanel::ClipboardHistoryClearConfirmation) {
-            self.active = Some(DesktopPanel::ClipboardHistory);
-        }
     }
 
     /// Opens a transient surface, replacing any other active surface.
