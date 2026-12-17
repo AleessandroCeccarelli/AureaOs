@@ -320,10 +320,20 @@ impl AureaCompositor {
             return;
         }
         let Some(offer) = snapshot.offer else {
-            smithay::wayland::selection::data_device::clear_data_device_selection(
-                &self.display_handle,
+            // A provider clear may follow a failed observation of a newer
+            // native Wayland selection. Never clear that native selection:
+            // only Smithay selections carrying compositor user data belong
+            // to ClipboardService and may be withdrawn here.
+            if smithay::wayland::selection::data_device::current_data_device_selection_userdata::<Self>(
                 &self.seat,
-            );
+            )
+            .is_some()
+            {
+                smithay::wayland::selection::data_device::clear_data_device_selection(
+                    &self.display_handle,
+                    &self.seat,
+                );
+            }
             return;
         };
         let mime_types = offer
