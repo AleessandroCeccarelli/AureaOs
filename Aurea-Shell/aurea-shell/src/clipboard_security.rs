@@ -26,7 +26,7 @@ use aurea_storage::StorageBackend;
 pub struct ClipboardSecurityRuntime {
     ipc: ClipboardIpcRuntime,
     _permissions: Arc<dyn PermissionBroker>,
-    _administration: Arc<dyn PermissionBrokerAdministration>,
+    administration: Arc<dyn PermissionBrokerAdministration>,
 }
 
 /// Errors while composing the trusted Clipboard runtime.
@@ -93,8 +93,13 @@ impl ClipboardSecurityRuntime {
         Ok(Self {
             ipc,
             _permissions: permissions,
-            _administration: administration,
+            administration,
         })
+    }
+
+    /// Returns the trusted administration handle for Shell-owned Settings only.
+    pub fn permission_administration(&self) -> Arc<dyn PermissionBrokerAdministration> {
+        Arc::clone(&self.administration)
     }
 
     /// Stops the listener and drains its accepted peer connections.
