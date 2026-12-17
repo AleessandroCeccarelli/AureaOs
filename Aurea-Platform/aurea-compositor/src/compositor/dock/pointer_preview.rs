@@ -86,7 +86,11 @@ impl AureaCompositor {
                     .iter()
                     .filter(|window| window.app_id == *app_id)
                     .collect::<Vec<_>>();
-                windows.sort_by_key(|window| window.window_id);
+                // Match the taskbar convention: put the currently focused
+                // window first, then keep the remaining group stable.
+                // This makes the most immediately relevant window the first
+                // card without reshuffling the group on every pointer frame.
+                windows.sort_by_key(|window| (!window.focused, window.window_id));
                 if !windows.is_empty() {
                     next = Some(DockPreviewSnapshot {
                         app_id: app_id.clone(),
