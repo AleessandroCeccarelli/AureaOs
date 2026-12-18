@@ -390,6 +390,43 @@ impl SmithayDrmOutput {
                 elements.insert(0, shadow.into());
             }
         }
+        // Quick Settings now has a dedicated plate texture. Its foreground
+        // snapshot contains only sharp labels and controls, so the compositor
+        // can place a processed backdrop between the shadow and the content.
+        if panel == DesktopPanelKind::DockQuickSettings {
+            let surface_key = DesktopIconTextureKey {
+                asset_id: "system:dock-quick-settings-surface",
+                revision: theme_revision,
+                pixel_size: 256,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(surface_key)
+            {
+                entry.insert(Some(
+                    quick_settings_surface_snapshot(
+                        scene.context_menu_theme(),
+                        scene.reduced_transparency(),
+                    )?,
+                ));
+            }
+            let surface_snapshot = self.desktop_artwork_snapshots
+                .get(&surface_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Quick Settings surface snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, surface_key, surface_snapshot.clone())
+                .map_err(|error| format!("Quick Settings surface upload failed: {error}"))?;
+            if let Some(surface) = self.desktop_artwork_cache.render_element_with_alpha(
+                &surface_key,
+                render_location,
+                render_size,
+                scale,
+                panel_opacity,
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, surface.into());
+            }
+        }
         if let Some(panel_element) = self.desktop_artwork_cache.render_element_with_alpha(
             &panel_key,
             render_location,
