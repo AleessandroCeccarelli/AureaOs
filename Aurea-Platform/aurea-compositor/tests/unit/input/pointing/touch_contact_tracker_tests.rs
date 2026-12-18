@@ -61,6 +61,28 @@ fn movement_prevents_long_press_recognition() {
     assert_eq!(tracker.update(contact, (20.0, 10.0), 700), Some(TouchContactUpdate::Moved));
 }
 
+
+#[test]
+fn stationary_long_press_deadline_is_reported_once_by_polling() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(4, 20);
+
+    assert!(tracker.begin(contact, (12.0, 18.0), 1_000));
+    assert!(tracker.poll_long_presses(1_499).is_empty());
+    assert_eq!(tracker.poll_long_presses(1_501), vec![contact]);
+    assert!(tracker.poll_long_presses(1_700).is_empty());
+}
+
+#[test]
+fn moved_contact_is_not_reported_by_long_press_polling() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(4, 21);
+
+    assert!(tracker.begin(contact, (12.0, 18.0), 1_000));
+    assert_eq!(tracker.update(contact, (30.0, 18.0), 1_100), Some(TouchContactUpdate::Moved));
+    assert!(tracker.poll_long_presses(1_700).is_empty());
+}
+
 #[test]
 fn elapsed_time_survives_wayland_clock_wraparound() {
     let mut tracker = TouchContactTracker::new();
