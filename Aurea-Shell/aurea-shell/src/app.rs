@@ -152,6 +152,15 @@ fn run_with_shutdown_handler(
     }
     runtime.attach_text_services(text_services);
     runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
+    match crate::clipboard_ipc::ClipboardIpcSession::start(
+        std::sync::Arc::clone(&clipboard_service),
+        std::sync::Arc::new(permission_consent_adapter.clone()),
+    ) {
+        Ok(session) => runtime.attach_clipboard_ipc(session),
+        Err(error) => {
+            eprintln!("AureaOS: Clipboard application endpoint unavailable: {error}");
+        }
+    }
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();

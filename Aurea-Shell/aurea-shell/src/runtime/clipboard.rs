@@ -6,6 +6,7 @@
 //! Session ownership for the shared system Clipboard provider.
 
 use super::*;
+use crate::clipboard_ipc::ClipboardIpcSession;
 use aurea_clipboard::ClipboardService;
 
 impl ShellRuntime {
@@ -17,5 +18,10 @@ impl ShellRuntime {
     /// Returns a trusted in-process handle for compositor/session composition.
     pub fn clipboard_service(&self) -> Option<Arc<ClipboardService>> {
         self.clipboard_service.as_ref().map(Arc::clone)
+    }
+
+    /// Keeps the application-facing Clipboard endpoint alive with the session.
+    pub(crate) fn attach_clipboard_ipc(&mut self, session: ClipboardIpcSession) {
+        self.clipboard_ipc = Some(session);
     }
 }

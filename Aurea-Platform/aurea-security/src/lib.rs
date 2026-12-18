@@ -41,7 +41,7 @@ pub use linux::{
     AuditRecordKind, AuditRecordParseError, AuditSubjectError, AuthenticatedDbusPermissionGate,
     DbusPermissionGateError, FlatpakApplicationMetadata, FlatpakDeploymentResolver,
     FlatpakInstallationScope, FlatpakInstalledApplicationCatalog, FlatpakOriginPolicy,
-    FlatpakSignatureMechanism, LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource,
+    FlatpakSignatureMechanism, ImageInstalledApplicationCatalog, LinuxAuditIngestor, LinuxAuditIngestorError, LinuxAuditSource,
     LinuxAuditSourceError, LinuxInstalledUnixApplicationResolver, LinuxMountInfoEntry,
     LinuxProcessApplicationEvidence, LinuxProcessIdentityResolver, LinuxSessionBusCallerResolver,
     LogindSessionProviderError, LogindUnixPeerSessionProvider, MAX_AUDIT_DATAGRAM_BYTES,

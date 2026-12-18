@@ -6,6 +6,7 @@
 //! Shell lifecycle and event coordination for AureaOS.
 
 pub mod app;
+pub mod clipboard_ipc;
 pub mod config;
 pub mod dock_preferences_store;
 pub mod desktop;
