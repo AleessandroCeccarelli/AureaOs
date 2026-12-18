@@ -342,14 +342,18 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_snapshots.entry(shadow_key)
             {
                 // Match the rounded outer edge of the Quick Settings
-                // artwork. The snapshot uses a 256 px texture for a 368 px
-                // logical panel, with a two-texel outer border around the
-                // canonical inner panel radius.
+                // artwork at the current output size. The panel width is
+                // output-relative until its 420 px cap, so its texture radius
+                // must use the same resolved logical width rather than a
+                // fixed reference display.
+                let logical_width = f64::from(target.width()) / scale;
+                let panel_logical_width = (logical_width * 0.34).clamp(320.0, 420.0);
                 let logical_radius = aurea_human_interfaces::resolve_radius(
                     aurea_human_interfaces::RadiusRole::Panel,
                 )
                 .expect("canonical floating-panel radius token must resolve");
-                let shadow_radius = logical_radius * 256.0 / 368.0 + 2.0;
+                let shadow_radius =
+                    logical_radius * 256.0 / panel_logical_width as f32 + 2.0;
                 entry.insert(Some(floating_panel_shadow_snapshot(
                     256,
                     160,
