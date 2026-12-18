@@ -135,6 +135,29 @@ impl AureaCompositor {
         }
     }
 
+    /// Starts a pen tip-contact sequence with the owner selected at contact-down.
+    pub(crate) fn begin_pen_contact(
+        &mut self,
+        device: InputDeviceId,
+        sequence: u64,
+        owner: InteractionOwner,
+    ) {
+        let key = InteractionKey { device, sequence };
+        if let Err(error) =
+            self.interaction_coordinator.begin(key, InputSource::Pen, owner)
+        {
+            tracing::trace!(device = device.0, ?error, "Pen tip contact already has an owner");
+        }
+    }
+
+    /// Ends the matching pen tip-contact sequence without changing proximity.
+    pub(crate) fn finish_pen_contact(&mut self, device: InputDeviceId, sequence: u64) {
+        let key = InteractionKey { device, sequence };
+        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
+            tracing::trace!(device = device.0, ?error, "Pen tip contact ended without an owner");
+        }
+    }
+
     /// Claims a touchpad gesture before its first update. The recognizer owns
     /// the system gesture sequence; native libinput/Smithay delivery continues
     /// through the existing handlers without being synthesized or duplicated.
