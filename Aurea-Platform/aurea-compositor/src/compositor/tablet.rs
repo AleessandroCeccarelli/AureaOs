@@ -238,6 +238,7 @@ impl AureaCompositor {
                     {
                         previous_tool.proximity_out(previous_time);
                     }
+                    self.finish_pen_proximity(previous_device);
                     tracing::debug!(
                         previous_device_id = previous_device.0,
                         device_id = device_id.0,
@@ -246,9 +247,9 @@ impl AureaCompositor {
                 }
 
                 Self::apply_tablet_axes(&tool, &event);
+                self.begin_pen_proximity(device_id);
                 if let Some(focus) = self.tablet_focus(location) {
                     tool.proximity_in(location, focus, &tablet, SERIAL_COUNTER.next_serial(), time);
-                    self.begin_pen_proximity(device_id);
                 }
             }
             smithay::backend::input::ProximityState::Out => {
