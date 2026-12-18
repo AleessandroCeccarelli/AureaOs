@@ -115,12 +115,12 @@ impl SmithayDrmOutput {
             ColorScheme::Light => 1_u64 << 60,
             ColorScheme::Dark => 0,
         };
-        // The panel renders at most eight cards. Its header must report
-        // the number actually represented in this panel, not the larger
-        // unbounded application group retained by the preview controller.
+        // The panel renders at most eight cards, but the group can contain
+        // more live windows. Keep the header count truthful even when the
+        // compact preview layout cannot show every card at once.
         let open_windows_label = format!(
             "{} · {}",
-            visible_count,
+            visible_ids.len(),
             aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
         );
         let panel_motion = motion.apply_bottom_anchored(
