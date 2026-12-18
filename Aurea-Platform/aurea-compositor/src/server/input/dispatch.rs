@@ -256,6 +256,7 @@ pub(super) fn dispatch_input_event(
                 return;
             }
             refresh_touchpad_settings(state, &mut device);
+            state.compositor.track_pointer_scroll(pointing::id_for(&device));
             state.compositor.handle_pointer_axis(
                 event.amount(Axis::Horizontal),
                 event.amount(Axis::Vertical),
