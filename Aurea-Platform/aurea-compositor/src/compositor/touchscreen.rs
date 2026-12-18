@@ -206,8 +206,14 @@ impl AureaCompositor {
 
         if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
             let key = InteractionKey { device, sequence };
-            if self.interaction_coordinator.update(key, InputSource::Touchscreen).is_ok() {
-                let _ = self.touch_contact_tracker.update(key, (location.x, location.y));
+            if let Ok(owner) = self.interaction_coordinator.update(key, InputSource::Touchscreen) {
+                if let Some(update) = self.touch_contact_tracker.update(
+                    key,
+                    (location.x, location.y),
+                    time,
+                ) {
+                    tracing::trace!(device = device.0, sequence, ?owner, ?update, "Touchscreen interaction updated");
+                }
             } else {
                 tracing::debug!(device = device.0, sequence, "Touchscreen motion has no active interaction owner");
             }
