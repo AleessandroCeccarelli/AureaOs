@@ -10,15 +10,6 @@ use smithay::utils::{Logical, Point};
 
 use super::super::AureaCompositor;
 
-const PREVIEW_CARD_WIDTH: f32 = 208.0;
-const PREVIEW_CARD_HEIGHT: f32 = 142.0;
-const PREVIEW_GAP: f32 = 10.0;
-const PREVIEW_PADDING: f32 = 12.0;
-const PREVIEW_HEADER: f32 = 34.0;
-const PREVIEW_EDGE: f32 = 12.0;
-const PREVIEW_PANEL_GAP: f32 = 12.0;
-const MAX_PREVIEW_WINDOWS: usize = 8;
-
 impl AureaCompositor {
     /// Opens a preview from a running-app icon or keeps it alive while the
     /// pointer is over its panel. Pinned Quick Launch entries are deliberately
