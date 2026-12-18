@@ -304,11 +304,10 @@ impl DockPresentation {
     ///
     /// A compact continuous inset tray sized for five overlaid favorite icons.
     pub fn quick_launch_well_rect(self) -> DockPresentationRect {
-        const REFERENCE_OUTPUT_WIDTH: f32 = 1920.0;
         const REFERENCE_LEFT_INSET: f32 = 108.0;
         const REFERENCE_WIDTH: f32 = 178.0;
         const REFERENCE_HEIGHT: f32 = 36.0;
-        let scale = (self.surface.width / REFERENCE_OUTPUT_WIDTH).clamp(0.65, 2.0);
+        let scale = self.horizontal_scale();
         let width = (REFERENCE_WIDTH * scale).min((self.surface.width - 24.0).max(0.0));
         let height = (REFERENCE_HEIGHT * scale).min(self.surface.height);
         let x = (REFERENCE_LEFT_INSET * scale).min((self.surface.width - width).max(0.0));
@@ -325,7 +324,6 @@ impl DockPresentation {
     /// Five icon hit targets are laid out over the continuous favorite tray.
     /// Application identity and launch behavior remain outside this API.
     pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
-        const REFERENCE_OUTPUT_WIDTH: f32 = 1920.0;
         const FIRST_INSET: f32 = 10.0;
         const REFERENCE_ICON_SIZE: f32 = 24.0;
         const REFERENCE_ICON_GAP: f32 = 8.0;
@@ -333,7 +331,7 @@ impl DockPresentation {
         if count == 0 || index >= count || index >= SLOT_CAPACITY {
             return None;
         }
-        let scale = (self.surface.width / REFERENCE_OUTPUT_WIDTH).clamp(0.65, 2.0);
+        let scale = self.horizontal_scale();
         let inset = FIRST_INSET * scale;
         let icon_size = REFERENCE_ICON_SIZE * scale;
         let icon_gap = REFERENCE_ICON_GAP * scale;
@@ -360,7 +358,7 @@ impl DockPresentation {
         target_slot: Option<usize>,
         progress: f32,
     ) -> Option<DockPresentationRect> {
-        const HIT_SIZE: f32 = 40.0;
+        let hit_size = 40.0 * self.horizontal_scale();
         let icon = self.quick_launch_icon_rect_for_drop(
             index,
             count,
@@ -369,10 +367,10 @@ impl DockPresentation {
         )?;
         let well = self.quick_launch_well_rect();
         let hit = DockPresentationRect {
-            x: icon.x + (icon.width - HIT_SIZE) / 2.0,
-            y: icon.y + (icon.height - HIT_SIZE) / 2.0,
-            width: HIT_SIZE,
-            height: HIT_SIZE,
+            x: icon.x + (icon.width - hit_size) / 2.0,
+            y: icon.y + (icon.height - hit_size) / 2.0,
+            width: hit_size,
+            height: hit_size,
         };
 
         // Keep the enlarged target inside the favorite well. This prevents a
