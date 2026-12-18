@@ -92,8 +92,6 @@ impl SmithayDrmOutput {
             self.clear_dock_preview_artwork();
             return Ok(());
         }
-        let panel_width = layout.panel.width;
-        let panel_height = layout.panel.height;
         let snapshots =
             scene.dock_window_preview_snapshots(&visible_ids[..visible_count], 256, 160);
 
