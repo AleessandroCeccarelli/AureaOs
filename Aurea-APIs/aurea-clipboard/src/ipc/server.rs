@@ -36,11 +36,12 @@ use aurea_desktop_api::{
     },
 };
 
-use crate::{AuthorizedApplicationClipboard, ClipboardService};
+use crate::ClipboardService;
 
 use super::{
-    CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES, ClipboardIpcRequest, decode_header,
-    decode_request,
+    CLIPBOARD_HEADER_BYTES, CLIPBOARD_MAX_FRAME_BYTES, ClipboardIpcRequest,
+    application_sessions::ApplicationSessions, decode_header, decode_request,
+    process_liveness::read_process_start_time,
 };
 
 const MAX_CONNECTIONS: usize = 32;
@@ -50,6 +51,7 @@ const MAX_CONNECTIONS: usize = 32;
 const SOCKET_READ_TIMEOUT: Duration = Duration::from_secs(35);
 const SOCKET_WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(25);
+const SESSION_SWEEP_INTERVAL: Duration = Duration::from_secs(1);
 const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(10);
 const RESPONSE_OK: u8 = 0;
 const RESPONSE_REJECTED: u8 = 1;
@@ -87,9 +89,7 @@ pub enum ClipboardIpcHandlerError {
 pub struct ClipboardIpcServer {
     listener: UnixListener,
     socket_path: PathBuf,
-    service: Arc<ClipboardService>,
-    resolver: Arc<AuthenticatedUnixCallerResolver>,
-    permissions: Arc<dyn PermissionBroker>,
+    sessions: Arc<ApplicationSessions>,
     handler: Arc<dyn ClipboardIpcRequestHandler>,
     active_connections: Arc<AtomicUsize>,
     active_streams: Arc<Mutex<HashMap<u64, UnixStream>>>,
@@ -155,9 +155,7 @@ impl ClipboardIpcServer {
         Ok(Self {
             listener,
             socket_path: path.to_path_buf(),
-            service,
-            resolver,
-            permissions,
+            sessions: Arc::new(ApplicationSessions::new(service, resolver, permissions)),
             handler,
             active_connections: Arc::new(AtomicUsize::new(0)),
             active_streams: Arc::new(Mutex::new(HashMap::new())),
@@ -169,6 +167,7 @@ impl ClipboardIpcServer {
 
     /// Accepts authenticated clients until shutdown is requested.
     pub fn serve_until(&self, shutdown: &AtomicBool) -> io::Result<()> {
+        let mut last_sweep = std::time::Instant::now();
         let serve_result = loop {
             if shutdown.load(Ordering::Acquire) {
                 break Ok(());
@@ -207,9 +206,7 @@ impl ClipboardIpcServer {
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
                         .insert(connection_id, control_stream);
                     let active_streams = Arc::clone(&self.active_streams);
-                    let service = Arc::clone(&self.service);
-                    let resolver = Arc::clone(&self.resolver);
-                    let permissions = Arc::clone(&self.permissions);
+                    let sessions = Arc::clone(&self.sessions);
                     let handler = Arc::clone(&self.handler);
                     let active_connections = Arc::clone(&self.active_connections);
 
@@ -221,14 +218,7 @@ impl ClipboardIpcServer {
                                 active_streams,
                                 connection_id,
                             };
-                            let _ = serve_connection(
-                                stream,
-                                connection_id,
-                                service,
-                                resolver,
-                                permissions,
-                                handler,
-                            );
+                            let _ = serve_connection(stream, connection_id, sessions, handler);
                         })
                     {
                         self.active_streams
@@ -241,6 +231,10 @@ impl ClipboardIpcServer {
                 }
                 Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+                    if last_sweep.elapsed() >= SESSION_SWEEP_INTERVAL {
+                        self.sessions.sweep();
+                        last_sweep = std::time::Instant::now();
+                    }
                     thread::sleep(ACCEPT_POLL_INTERVAL);
                 }
                 Err(error) => break Err(error),
@@ -325,9 +319,7 @@ impl Drop for ActiveConnectionGuard {
 fn serve_connection(
     mut stream: UnixStream,
     connection_id: u64,
-    service: Arc<ClipboardService>,
-    resolver: Arc<AuthenticatedUnixCallerResolver>,
-    permissions: Arc<dyn PermissionBroker>,
+    sessions: Arc<ApplicationSessions>,
     handler: Arc<dyn ClipboardIpcRequestHandler>,
 ) -> io::Result<()> {
     stream.set_read_timeout(Some(SOCKET_READ_TIMEOUT))?;
@@ -338,18 +330,7 @@ fn serve_connection(
         connection_id,
     };
     let peer = peer_credentials(&stream)?;
-    let clipboard = AuthorizedApplicationClipboard::register_authenticated_unix_peer(
-        service,
-        resolver.as_ref(),
-        peer,
-        permissions,
-    )
-    .map_err(|_| {
-        io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "Clipboard peer authorization failed",
-        )
-    })?;
+    let clipboard = sessions.acquire(peer)?;
 
     loop {
         // Bound the complete frame, not each individual read. SO_RCVTIMEO alone
@@ -387,7 +368,7 @@ fn serve_connection(
             }
         };
 
-        match handler.handle(connection_id, &clipboard, request) {
+        match handler.handle(connection_id, clipboard.as_ref(), request) {
             Ok(ClipboardIpcResponse::Payload(response))
                 if response.len() <= CLIPBOARD_MAX_FRAME_BYTES =>
             {
@@ -523,32 +504,6 @@ fn read_process_identity(pid: u32) -> io::Result<(u64, u32, u32)> {
         uid.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "proc UID unavailable"))?,
         gid.ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "proc GID unavailable"))?,
     ))
-}
-
-fn read_process_start_time(path: &Path) -> io::Result<u64> {
-    let stat = fs::read_to_string(path)?;
-    if stat.len() > 4 * 1024 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "proc stat exceeds limit",
-        ));
-    }
-    let closing = stat
-        .rfind(')')
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "malformed proc stat"))?;
-    let start = stat[closing + 1..]
-        .split_whitespace()
-        .nth(19)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "proc start time unavailable"))?
-        .parse::<u64>()
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid proc start time"))?;
-    if start == 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "zero proc start time",
-        ));
-    }
-    Ok(start)
 }
 
 fn parse_effective_id(value: &str) -> Option<u32> {

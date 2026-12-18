@@ -56,7 +56,7 @@ impl ClipboardProvider for ClipboardService {
         };
         self.cancel_client_transfers(client, ClipboardError::PermissionDenied);
         if let Some(offer) = removed {
-            self.cancel_transfers(Some(offer.id), ClipboardError::PermissionDenied);
+            self.cancel_transfers(Some(offer.id), ClipboardError::OfferChanged);
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 offer.source.cancel();
             }));

@@ -11,9 +11,11 @@
 //! The client SDK is synchronous and must be used from worker threads.
 
 mod application;
+mod application_sessions;
 mod client;
 mod handler;
 mod payload;
+mod process_liveness;
 mod protocol;
 mod runtime;
 mod server;
