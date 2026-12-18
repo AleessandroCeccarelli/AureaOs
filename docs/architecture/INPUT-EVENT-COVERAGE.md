@@ -736,10 +736,16 @@ cancelled on unplug. Tip-down and tip-up are tracked as a separate interaction
 lifetime, distinct from proximity, while the native Wayland tablet-tool
 tip events continue to be delivered unchanged.
 
-At this stage tip contact is assigned compositor/system ownership as a safe
-default. Application-vs-desktop target arbitration and semantic pen actions
-remain to be integrated; no synthetic pointer events are generated. No build
-or hardware validation has been run for this increment.
+Tip contact now resolves its semantic owner at physical tip-down using the
+native tablet event's calibrated logical position and the compositor scene:
+a hit Wayland surface is application-owned; otherwise the contact is
+classified as desktop-owned. That owner is retained for the tip-contact
+sequence until tip-up or device removal. The high-bit sequence namespace
+keeps the tip-contact identity distinct from the registry's monotonically
+allocated proximity identity. Native Wayland tablet-tool tip events remain
+unchanged; no synthetic pointer events are generated. This is ownership
+arbitration only, not yet pen-driven desktop activation, dragging or context
+menus. No build or hardware validation has been run for this increment.
 
 
 ## Linux-native integration rule — 18 December 2026
