@@ -237,6 +237,13 @@ impl GlesBackdropManager {
         Ok(self.output_target.as_ref().expect("pipeline allocated"))
     }
 
+    /// Borrows the processed half-resolution texture for compositor composition.
+    /// The returned target remains owned by this manager and is valid until the
+    /// next processing pass or target reallocation.
+    pub fn output_target(&self) -> Option<&GlesBackdropTarget> {
+        self.output_target.as_ref()
+    }
+
     /// Drops renderer-local GPU storage. The visual material policy is retained.
     pub fn clear(&mut self) {
         self.capture_target = None;
