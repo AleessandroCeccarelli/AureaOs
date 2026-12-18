@@ -837,3 +837,16 @@ seat can therefore no longer leave a phantom coordinator sequence. Native
 Wayland gesture delivery remains unchanged for accepted sequences. This
 synchronizes two existing ownership records; it does not introduce another
 gesture recognizer or protocol.
+
+
+### Coordinator-first touchpad arbitration — 18 December 2026
+
+Touchpad gesture begin now reserves the shared coordinator sequence before
+asking the existing Smithay gesture owner to start native delivery. If Smithay
+rejects the begin, the reservation is rolled back immediately. Update events
+are forwarded to native gesture handling only after the coordinator confirms
+the original sequence is still active. End events continue to release the
+coordinator only after the native owner accepts the matching end. This makes
+the shared coordinator the first policy gate while retaining Smithay as the
+native Wayland protocol authority. The implementation is still pending build
+and device verification; no claim of completed hardware arbitration is made.
