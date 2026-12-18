@@ -47,7 +47,7 @@ pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
 pub use touchscreen::TouchscreenOutputMap;
-pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker};
+pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker, TouchContactUpdate};
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
 };
