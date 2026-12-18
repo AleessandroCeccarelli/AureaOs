@@ -358,7 +358,25 @@ impl AureaCompositor {
             }
             smithay::backend::input::TabletToolTipState::Up => {
                 tool.tip_up(time);
-                self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
+                let key = crate::input::coordinator::InteractionKey {
+                    device: device_id,
+                    sequence: pen_contact_sequence(sequence),
+                };
+                if let Ok(owner) = self.interaction_coordinator.finish(
+                    key,
+                    crate::input::coordinator::InputSource::Pen,
+                ) && owner == crate::input::coordinator::InteractionOwner::Desktop
+                {
+                    // A completed pen tap uses the same desktop semantic router
+                    // as mouse and direct touchscreen input. Application-owned
+                    // contacts remain exclusively on the native tablet protocol.
+                    if !self.activate_launcher_at(location) {
+                        self.route_desktop_canvas_action(
+                            location,
+                            super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
+                        );
+                    }
+                }
             }
         }
         self.tablet_tools.update_time(device_id, &descriptor, time);
