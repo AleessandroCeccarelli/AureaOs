@@ -32,6 +32,11 @@ fn pen_contact_sequence(proximity_sequence: u64) -> u64 {
     proximity_sequence | (1_u64 << 63)
 }
 
+/// Gives each physical barrel button its own sequence within the pen namespace.
+fn pen_button_sequence(proximity_sequence: u64, button: u32) -> u64 {
+    (1_u64 << 62) | (proximity_sequence << 16) | u64::from(button & 0xffff)
+}
+
 impl AureaCompositor {
     /// Drops the advertised tablet when its physical libinput device disappears.
     pub fn remove_tablet_device(&mut self, device: &smithay::reexports::input::Device) {
@@ -376,8 +381,32 @@ impl AureaCompositor {
         };
         let time = wayland_time(event.time());
 
+        let button = event.button();
+        let pressed = event.button_state() == smithay::backend::input::ButtonState::Pressed;
+        let button_sequence = pen_button_sequence(sequence, button);
+        match event.button_state() {
+            smithay::backend::input::ButtonState::Pressed => {
+                // A barrel button pressed during tip contact inherits that
+                // contact's frozen target. Hover-button actions remain system-owned.
+                let tip_owner = self
+                    .interaction_coordinator
+                    .update(
+                        crate::input::coordinator::InteractionKey {
+                            device: device_id,
+                            sequence: pen_contact_sequence(sequence),
+                        },
+                        crate::input::coordinator::InputSource::Pen,
+                    )
+                    .unwrap_or(crate::input::coordinator::InteractionOwner::System);
+                self.begin_pen_contact(device_id, button_sequence, tip_owner);
+            }
+            smithay::backend::input::ButtonState::Released => {
+                self.finish_pen_contact(device_id, button_sequence);
+            }
+        }
+        tracing::trace!(device = device_id.0, button, pressed, "Pen barrel-button ownership updated");
         tool.button(
-            event.button(),
+            button,
             event.button_state(),
             SERIAL_COUNTER.next_serial(),
             time,
