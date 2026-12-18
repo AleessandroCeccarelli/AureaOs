@@ -151,6 +151,18 @@ impl DockPreviewController {
             || (preview.is_none() && state.to == 0.0) {
             return false;
         }
+        // Updating the window list of the already-open application is a
+        // content refresh, not a new panel transition. Keep the current
+        // animation clock so windows opening/closing cannot make the preview
+        // visibly restart while the pointer remains over the same Dock icon.
+        if let Some(snapshot) = preview.as_ref() {
+            if state.to > 0.0
+                && state.snapshot.as_ref().is_some_and(|current| current.app_id == snapshot.app_id)
+            {
+                state.snapshot = Some(snapshot.clone());
+                return true;
+            }
+        }
         let now = std::time::Instant::now();
         let current = Self::sample_progress(&state, now);
         if let Some(snapshot) = preview {
