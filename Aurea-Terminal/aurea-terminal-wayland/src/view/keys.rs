@@ -8,7 +8,7 @@
 use aurea_terminal_core::{KeyCode, KeyModifiers};
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
-use super::overlay_input::{is_palette_chord, overlay_key};
+use super::overlay_input::{is_palette_chord, is_preferences_chord, overlay_key};
 use super::{HostRequest, TerminalView};
 use crate::input::{KeyInput, translate_key};
 use crate::overlay::OverlayKey;
@@ -48,6 +48,12 @@ impl TerminalView {
             && is_palette_chord(code, *modifiers)
         {
             self.open_palette();
+            return HostRequest::None;
+        }
+        if let KeyInput::Key { code, modifiers } = &input
+            && is_preferences_chord(code, *modifiers)
+        {
+            self.open_preferences();
             return HostRequest::None;
         }
         self.track_password(&input);

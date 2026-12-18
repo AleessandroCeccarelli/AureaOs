@@ -15,6 +15,7 @@ use crate::MenuGroup;
 pub enum DropdownAction {
     Command(TerminalCommand),
     OpenPalette,
+    OpenPreferences,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +29,7 @@ pub enum DropdownEntry {
 }
 
 const PALETTE_HINT: &str = "Ctrl+Shift+P";
+const PREFERENCES_HINT: &str = "Ctrl+,";
 
 /// Entries of `group`; shortcut hints come from the live shortcut map.
 pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<DropdownEntry> {
@@ -46,6 +48,12 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
         MenuGroup::File => vec![
             command("New tab", C::NewTab),
             command("Close tab", C::CloseTab),
+            separator(),
+            DropdownEntry::Item {
+                label: "Preferences",
+                action: DropdownAction::OpenPreferences,
+                shortcut: Some(PREFERENCES_HINT.into()),
+            },
         ],
         MenuGroup::Edit => vec![
             command("Copy", C::Copy),

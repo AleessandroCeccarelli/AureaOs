@@ -229,3 +229,18 @@ fn hover_link_needs_ctrl() {
     let Some(view) = view() else { return };
     assert!(view.hovered_link().is_none());
 }
+
+#[test]
+fn preferences_panel_edits_shared_preferences() {
+    use crate::overlay::{Overlay, OverlayKey};
+    let Some(mut view) = view() else { return };
+    view.open_preferences();
+    assert!(matches!(view.overlay, Overlay::Preferences(_)));
+    let before = view.app.preferences().font_size_points();
+    view.overlay_key_pressed(OverlayKey::Enter);
+    assert!(view.app.preferences().font_size_points() > before);
+    view.overlay_key_pressed(OverlayKey::Down);
+    view.overlay_key_pressed(OverlayKey::Enter);
+    view.overlay_key_pressed(OverlayKey::Escape);
+    assert_eq!(view.overlay, Overlay::None);
+}

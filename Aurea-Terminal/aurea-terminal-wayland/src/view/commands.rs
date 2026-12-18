@@ -39,7 +39,7 @@ impl TerminalView {
         }
     }
 
-    fn apply_font_preference(&mut self) {
+    pub(super) fn apply_font_preference(&mut self) {
         let points = self.app.preferences().font_size_points();
         match self.painter.set_font_points(points) {
             Ok(_) => self.apply_geometry(),

@@ -10,7 +10,7 @@ use aurea_terminal_core::{KeyCode, KeyModifiers};
 use aurea_terminal_screen::SearchMatch;
 
 use super::{HostRequest, TerminalView};
-use crate::overlay::{FindState, Overlay, OverlayKey, PaletteState};
+use crate::overlay::{FindState, Overlay, OverlayKey, PaletteState, PreferencesState};
 
 /// Map a translated key to what an overlay understands.
 pub(super) fn overlay_key(code: &KeyCode, modifiers: KeyModifiers) -> Option<OverlayKey> {
@@ -23,6 +23,14 @@ pub(super) fn overlay_key(code: &KeyCode, modifiers: KeyModifiers) -> Option<Ove
         KeyCode::Backspace => Some(OverlayKey::Backspace),
         _ => None,
     }
+}
+
+/// Ctrl+, opens the preferences panel.
+pub(super) fn is_preferences_chord(code: &KeyCode, modifiers: KeyModifiers) -> bool {
+    modifiers.control
+        && !modifiers.shift
+        && !modifiers.alt
+        && matches!(code, KeyCode::Character(text) if text == ",")
 }
 
 /// Ctrl+Shift+P opens the palette.
@@ -41,6 +49,43 @@ impl TerminalView {
     pub(super) fn open_palette(&mut self) {
         self.overlay = Overlay::Palette(PaletteState::default());
         self.dirty = true;
+    }
+
+    pub(super) fn open_preferences(&mut self) {
+        self.overlay = Overlay::Preferences(PreferencesState::new(self.app.preferences()));
+        self.dirty = true;
+    }
+
+    /// One key inside the preferences panel.
+    fn preferences_key(&mut self, key: OverlayKey) {
+        let Overlay::Preferences(state) = &mut self.overlay else {
+            return;
+        };
+        let forward = match key {
+            OverlayKey::Escape => {
+                self.close_overlay();
+                return;
+            }
+            OverlayKey::Up => {
+                state.up();
+                return;
+            }
+            OverlayKey::Down => {
+                state.down();
+                return;
+            }
+            OverlayKey::Enter => true,
+            OverlayKey::ShiftEnter => false,
+            OverlayKey::Text(_) | OverlayKey::Backspace => return,
+        };
+        let row = state.row();
+        let font_changed = row.step(self.app.preferences_mut(), forward);
+        if font_changed {
+            self.apply_font_preference();
+        }
+        if let Overlay::Preferences(state) = &mut self.overlay {
+            state.refresh(self.app.preferences());
+        }
     }
 
     pub(super) fn open_find(&mut self) {
@@ -102,6 +147,10 @@ impl TerminalView {
                     }
                 }
             },
+            Overlay::Preferences(_) => {
+                self.preferences_key(key);
+                HostRequest::None
+            }
             Overlay::Find(find) => {
                 match key {
                     OverlayKey::Escape => {

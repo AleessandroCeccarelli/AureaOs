@@ -5,7 +5,7 @@
 
 //! Draws the open overlay with theme tokens, the UI font and Fluent symbols.
 
-use super::{FindState, Overlay, PaletteState};
+use super::{FindState, Overlay, PaletteState, PreferencesState};
 use crate::TerminalPalette;
 use crate::chrome::{
     CARD_RADIUS, CHROME_HEIGHT, Canvas, ChromeIcon, IconCache, draw_icon, flatten, paint_card,
@@ -16,6 +16,8 @@ const INPUT_HEIGHT: u32 = 52;
 const ROW_HEIGHT: u32 = 38;
 const MAX_ROWS: usize = 8;
 const SEARCH_ICON_PX: u32 = 18;
+const TITLE_HEIGHT: u32 = 48;
+const FOOTER_HEIGHT: u32 = 36;
 
 struct Ctx<'a> {
     canvas: Canvas<'a>,
@@ -51,6 +53,7 @@ pub fn paint_overlay(
         Overlay::None => {}
         Overlay::Palette(state) => palette_card(&mut ctx, state, (width, height)),
         Overlay::Find(state) => find_bar(&mut ctx, state, width),
+        Overlay::Preferences(state) => preferences_card(&mut ctx, state, width),
     }
 }
 
@@ -195,6 +198,71 @@ fn find_bar(ctx: &mut Ctx<'_>, state: &FindState, width: u32) {
         ctx.font
             .draw(ctx.canvas.bytes, width, (right, baseline), &counter, color);
     }
+}
+
+fn preferences_card(ctx: &mut Ctx<'_>, state: &PreferencesState, width: u32) {
+    let lines = state.lines();
+    let card_w = 520.min(width.saturating_sub(32));
+    let card_h = TITLE_HEIGHT + 1 + lines.len() as u32 * ROW_HEIGHT + 12 + FOOTER_HEIGHT;
+    let (x, y) = ((width.saturating_sub(card_w)) / 2, CHROME_HEIGHT + 20);
+    card(ctx, (x, y, card_w, card_h));
+    let screen_width = ctx.canvas.width;
+    let primary = rgb(ctx.palette.text_primary);
+    let secondary = rgb(ctx.palette.text_secondary);
+    let baseline = text_baseline(ctx, y, TITLE_HEIGHT);
+    ctx.font.draw(
+        ctx.canvas.bytes,
+        screen_width,
+        ((x + 24) as f32, baseline),
+        "Preferences",
+        primary,
+    );
+    let divider = flatten(ctx.palette.border, ctx.palette.tab_active);
+    ctx.canvas
+        .fill(x + 1, y + TITLE_HEIGHT, card_w - 2, 1, divider);
+    for (index, (label, value)) in lines.iter().enumerate() {
+        let top = y + TITLE_HEIGHT + 1 + 6 + index as u32 * ROW_HEIGHT;
+        if index == state.selected() {
+            ctx.canvas.fill_rounded(
+                (x + 8, top, card_w - 16, ROW_HEIGHT - 2),
+                8,
+                flatten(ctx.palette.control_hover, ctx.palette.tab_active),
+                255,
+            );
+            ctx.canvas.fill_rounded(
+                (x + 8, top + 8, 3, ROW_HEIGHT - 18),
+                2,
+                ctx.palette.accent,
+                255,
+            );
+        }
+        let baseline = text_baseline(ctx, top, ROW_HEIGHT - 2);
+        ctx.font.draw(
+            ctx.canvas.bytes,
+            screen_width,
+            ((x + 24) as f32, baseline),
+            label,
+            primary,
+        );
+        let right = (x + card_w - 24) as f32 - ctx.font.measure(value);
+        ctx.font.draw(
+            ctx.canvas.bytes,
+            screen_width,
+            (right, baseline),
+            value,
+            secondary,
+        );
+    }
+    let footer_top = y + card_h - FOOTER_HEIGHT;
+    ctx.canvas.fill(x + 1, footer_top, card_w - 2, 1, divider);
+    let baseline = text_baseline(ctx, footer_top, FOOTER_HEIGHT);
+    ctx.font.draw(
+        ctx.canvas.bytes,
+        screen_width,
+        ((x + 24) as f32, baseline),
+        "Up/Down select    Enter change    Shift+Enter back    Esc close",
+        secondary,
+    );
 }
 
 #[cfg(test)]

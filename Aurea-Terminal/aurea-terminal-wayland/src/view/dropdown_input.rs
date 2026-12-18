@@ -97,6 +97,7 @@ impl TerminalView {
     fn run_dropdown_action(&mut self, action: DropdownAction) {
         match action {
             DropdownAction::OpenPalette => self.open_palette(),
+            DropdownAction::OpenPreferences => self.open_preferences(),
             DropdownAction::Command(command) => match self.app.dispatch(command) {
                 Ok(effect) => {
                     let request = self.handle_effect(effect);

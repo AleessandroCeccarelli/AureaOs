@@ -81,3 +81,26 @@ fn overlay_scales_to_device_pixels() {
     );
     assert_ne!(painted, original);
 }
+
+#[test]
+fn preferences_card_draws() {
+    let Ok(mut font) = UiFont::new(15.0) else {
+        return;
+    };
+    let (width, height) = (800u32, 500u32);
+    let original = frame(width, height);
+    let mut painted = original.clone();
+    let state = crate::overlay::PreferencesState::new(
+        &aurea_terminal_runtime::TerminalPreferences::default(),
+    );
+    paint_overlay(
+        &mut painted,
+        (width, height),
+        1,
+        TerminalPalette::light(),
+        &Overlay::Preferences(state),
+        &mut font,
+        &mut IconCache::default(),
+    );
+    assert_ne!(painted, original);
+}
