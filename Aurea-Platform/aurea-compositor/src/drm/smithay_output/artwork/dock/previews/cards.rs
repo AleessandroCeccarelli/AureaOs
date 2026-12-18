@@ -32,6 +32,7 @@ impl SmithayDrmOutput {
         snapshots: &[(u64, u64, crate::render::shm_buffer::ShmBufferSnapshot)],
         card_layout: &[aurea_desktop_api::desktop::DockPresentationRect],
         panel_layout: aurea_desktop_api::desktop::DockPresentationRect,
+        layout_scale: f32,
         panel_x: f32,
         panel_y: f32,
         motion_scale: f32,
@@ -187,8 +188,8 @@ impl SmithayDrmOutput {
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &thumb_key,
                     (
-                        f64::from((card_x + PREVIEW_CARD_THUMBNAIL_INSET * motion_scale) * scale as f32),
-                        f64::from((card_y + PREVIEW_CARD_TITLE_STRIP_HEIGHT * motion_scale) * scale as f32),
+                        f64::from((card_x + PREVIEW_CARD_THUMBNAIL_INSET * layout_scale * motion_scale) * scale as f32),
+                        f64::from((card_y + PREVIEW_CARD_TITLE_STRIP_HEIGHT * layout_scale * motion_scale) * scale as f32),
                     ),
                     (
                         (f64::from((card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0) * motion_scale) * scale).round() as i32,
