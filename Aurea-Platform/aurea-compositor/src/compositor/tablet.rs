@@ -50,6 +50,9 @@ impl AureaCompositor {
                 self.finish_pen_proximity(device_id, removed.sequence_id);
                 self.finish_pen_contact(device_id, pen_contact_sequence(removed.sequence_id));
             }
+            for button in removed.pressed_buttons {
+                self.finish_pen_contact(device_id, pen_button_sequence(removed.sequence_id, button));
+            }
             if let Some(time) = removed.active_time
                 && let Some(tool) = tablet_seat.get_tool(&removed.descriptor)
             {
