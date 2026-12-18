@@ -394,8 +394,33 @@ impl SmithayDrmOutput {
         // snapshot contains only sharp labels and controls, so the compositor
         // can place a processed backdrop between the shadow and the content.
         if panel == DesktopPanelKind::DockQuickSettings {
-            let backdrop_available =
-                !scene.reduced_transparency() && self.backdrop_manager.output_target().is_some();
+            let panel_radius = aurea_human_interfaces::resolve_radius(
+                aurea_human_interfaces::RadiusRole::Panel,
+            ).expect("canonical floating-panel radius token must resolve");
+            let backdrop_requested = !scene.reduced_transparency()
+                && self.backdrop_manager.programs().is_some();
+            let backdrop_processed = if backdrop_requested {
+                let bounds = (
+                    render_location.0 as f32,
+                    render_location.1 as f32,
+                    render_size.0 as f32,
+                    render_size.1 as f32,
+                );
+                match self.backdrop_manager.process_masked(
+                    renderer,
+                    bounds,
+                    panel_radius * scale as f32,
+                ) {
+                    Ok(_) => true,
+                    Err(error) => {
+                        eprintln!("AureaOS graphics: Quick Settings rounded Acrylic processing failed; using opaque fallback: {error}");
+                        false
+                    }
+                }
+            } else {
+                false
+            };
+            let backdrop_available = backdrop_processed && self.backdrop_manager.output_target().is_some();
             let surface_key = DesktopIconTextureKey {
                 asset_id: "system:dock-quick-settings-surface",
                 revision: theme_revision ^ if backdrop_available { 1_u64 << 58 } else { 0 },
