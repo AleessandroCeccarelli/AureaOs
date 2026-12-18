@@ -271,12 +271,9 @@ impl AureaCompositor {
                 anchor_x,
                 visible_ids.len(),
             )?;
-            let visible_count = layout.cards.len();
-            if visible_count == 0 {
+            if layout.cards.is_empty() {
                 return None;
             }
-            let panel_x = layout.panel.x;
-            let panel_y = layout.panel.y;
             // Hit targets use the exact same animated panel transform as the
             // renderer. A card cannot be clicked at its final resting position
             // while it is visibly travelling toward or away from the Dock.
