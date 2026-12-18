@@ -68,9 +68,11 @@ fn stationary_long_press_deadline_is_reported_once_by_polling() {
     let contact = key(4, 20);
 
     assert!(tracker.begin(contact, (12.0, 18.0), 1_000));
-    assert!(tracker.poll_long_presses(1_499).is_empty());
-    assert_eq!(tracker.poll_long_presses(1_501), vec![contact]);
-    assert!(tracker.poll_long_presses(1_700).is_empty());
+    let before_deadline = std::time::Instant::now() + std::time::Duration::from_millis(400);
+    let after_deadline = std::time::Instant::now() + std::time::Duration::from_millis(600);
+    assert!(tracker.poll_long_presses(before_deadline).is_empty());
+    assert_eq!(tracker.poll_long_presses(after_deadline), vec![contact]);
+    assert!(tracker.poll_long_presses(after_deadline + std::time::Duration::from_millis(200)).is_empty());
 }
 
 #[test]
@@ -80,7 +82,7 @@ fn moved_contact_is_not_reported_by_long_press_polling() {
 
     assert!(tracker.begin(contact, (12.0, 18.0), 1_000));
     assert_eq!(tracker.update(contact, (30.0, 18.0), 1_100), Some(TouchContactUpdate::Moved));
-    assert!(tracker.poll_long_presses(1_700).is_empty());
+    assert!(tracker.poll_long_presses(std::time::Instant::now() + std::time::Duration::from_secs(2)).is_empty());
 }
 
 #[test]
