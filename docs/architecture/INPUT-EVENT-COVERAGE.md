@@ -625,8 +625,12 @@ monotonic deadline poll in the compositor runtime, so a stationary contact
 can cross the threshold without another hardware event. The current result
 is still diagnostic only: it is not yet routed to a context-menu action.
 
-A qualified tap is not yet connected to compositor-owned desktop activation.
-The shared semantic action router and pointer/touch hit-test extraction remain
-the next required work. Native application touch delivery remains separate;
-no synthetic pointer click is generated. These changes have not yet been
-compiled or validated on physical touchscreen hardware.
+A short tap owned by the desktop is now routed to the existing desktop-item
+selection/activation policy, while application-owned contacts remain native
+wl_touch sequences and never generate synthetic pointer clicks. A stationary
+long press is polled on monotonic deadlines and opens the Shell context menu
+only when the contact owner is the desktop. This is an initial semantic route,
+not yet the shared desktop action router: compositor chrome hit testing and
+activation (Launcher, panels, previews and controls) still need extraction
+from pointer-button dispatch. The changes have not yet been compiled or
+validated on physical touchscreen hardware.
