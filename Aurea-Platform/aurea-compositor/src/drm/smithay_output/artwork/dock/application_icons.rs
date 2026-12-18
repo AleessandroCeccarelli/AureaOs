@@ -162,7 +162,7 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_cache
                     .prepare(renderer, indicator_key, snapshot)
                     .map_err(|error| format!("Dock running indicator upload failed: {error}"))?;
-                let indicator_x = (icon_x + (f64::from(icon_size) - f64::from(indicator_width) * scale) / 2.0);
+                let indicator_x = icon_x + (f64::from(icon_size) - f64::from(indicator_width) * scale) / 2.0;
                 let indicator_y = icon_y + f64::from(icon_size) + 2.0 * scale;
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &indicator_key,
