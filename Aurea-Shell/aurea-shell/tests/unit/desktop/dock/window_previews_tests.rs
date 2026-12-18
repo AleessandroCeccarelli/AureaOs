@@ -73,8 +73,8 @@ fn preview_panel_is_omitted_when_output_is_too_narrow() {
 fn preview_panel_keeps_a_single_horizontal_strip_on_compact_outputs() {
     let layout =
         super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 7).unwrap();
-    assert_eq!(layout.cards.len(), 5);
-    assert_eq!(layout.columns, 5);
+    assert_eq!(layout.cards.len(), 7);
+    assert_eq!(layout.columns, 7);
     assert_eq!(layout.rows, 1);
     assert!(layout.bounds.x >= 12.0);
     assert!(layout.bounds.x + layout.bounds.width <= 1268.0);
