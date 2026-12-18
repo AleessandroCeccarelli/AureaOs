@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use aurea_desktop_api::input::InputDeviceId;
 
-use super::coordinator::InteractionKey;
+use crate::input::coordinator::InteractionKey;
 
 /// Maximum contact travel, in logical pixels, before a tap becomes a drag.
 const TAP_SLOP_LOGICAL_PX: f64 = 8.0;
@@ -19,7 +19,6 @@ const TAP_MAX_DURATION_MS: u32 = 500;
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Contact {
     origin: (f64, f64),
-    latest: (f64, f64),
     down_time: u32,
     moved: bool,
 }
@@ -53,7 +52,6 @@ impl TouchContactTracker {
             key,
             Contact {
                 origin: location,
-                latest: location,
                 down_time: time,
                 moved: false,
             },
@@ -69,7 +67,6 @@ impl TouchContactTracker {
         if !location.0.is_finite() || !location.1.is_finite() {
             return false;
         }
-        contact.latest = location;
         let dx = location.0 - contact.origin.0;
         let dy = location.1 - contact.origin.1;
         if dx.mul_add(dx, dy * dy) > TAP_SLOP_LOGICAL_PX * TAP_SLOP_LOGICAL_PX {
