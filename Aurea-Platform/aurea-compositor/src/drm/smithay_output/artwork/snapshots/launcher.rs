@@ -77,18 +77,18 @@ pub(crate) fn launcher_content_snapshot(
         // an individual destination without adding a logo plate or badge.
         fill_panel_rect(
             &mut pixels,
-            x,
-            y,
-            x + tile_width,
-            y + tile_height,
+            x as usize,
+            y as usize,
+            (x + tile_width) as usize,
+            (y + tile_height) as usize,
             border,
         );
         fill_panel_rect(
             &mut pixels,
-            x + 1,
-            y + 1,
-            x + tile_width - 1,
-            y + tile_height - 1,
+            (x + 1) as usize,
+            (y + 1) as usize,
+            (x + tile_width - 1) as usize,
+            (y + tile_height - 1) as usize,
             field,
         );
 
