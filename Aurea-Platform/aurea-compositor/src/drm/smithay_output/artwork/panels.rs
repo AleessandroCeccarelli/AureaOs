@@ -301,7 +301,7 @@ impl SmithayDrmOutput {
         let panel_width = panel_size.0;
         let panel_height = panel_size.1;
         let scale = target.effective_scale();
-        let (render_location, render_size, panel_opacity) =
+        let (render_location, render_size, panel_opacity, panel_motion_scale) =
             if panel == DesktopPanelKind::DockQuickSettings {
                 let motion = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
                     quick_settings_motion.progress,
@@ -327,9 +327,10 @@ impl SmithayDrmOutput {
                         (f64::from(transformed.height) * scale).round().max(1.0) as i32,
                     ),
                     motion.opacity,
+                    motion.scale,
                 )
             } else {
-                (location, panel_size, 1.0)
+                (location, panel_size, 1.0, 1.0)
             };
         if panel == DesktopPanelKind::DockQuickSettings {
             let shadow_key = DesktopIconTextureKey {
@@ -365,10 +366,14 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .prepare(renderer, shadow_key, shadow_snapshot.clone())
                 .map_err(|error| format!("Quick Settings shadow upload failed: {error}"))?;
-            let padding = (48.0 * scale).round();
+            // The shadow's transparent padding belongs to the panel's
+            // local geometry, so it must shrink and grow with the exact same
+            // animated scale as the material surface.
+            let padding = (48.0 * f64::from(panel_motion_scale) * scale).round();
+            let shadow_padding = (96.0 * f64::from(panel_motion_scale) * scale).round() as i32;
             let shadow_size = (
-                render_size.0.saturating_add((96.0 * scale).round() as i32),
-                render_size.1.saturating_add((96.0 * scale).round() as i32),
+                render_size.0.saturating_add(shadow_padding),
+                render_size.1.saturating_add(shadow_padding),
             );
             if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
                 &shadow_key,
