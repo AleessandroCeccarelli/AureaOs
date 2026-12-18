@@ -76,7 +76,7 @@ mod desktop_services;
 mod fractional_scale;
 mod frame_scheduling;
 mod interaction;
-mod input_coordination;
+pub(crate) mod input_coordination;
 mod keyboard;
 mod keyboard_compose;
 mod keyboard_num_lock_store;
