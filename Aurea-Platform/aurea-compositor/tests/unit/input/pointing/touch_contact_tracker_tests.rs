@@ -28,11 +28,11 @@ fn movement_beyond_touch_slop_permanently_becomes_drag() {
     assert!(tracker.begin(contact, (0.0, 0.0), 100));
     assert!(tracker.update(contact, (9.0, 0.0)));
     assert!(tracker.update(contact, (0.0, 0.0)));
-    assert_eq!(tracker.finish(contact, 180), Some(TouchContactEnd::Drag));
+    assert_eq!(tracker.finish(contact, 180), Some(TouchContactEnd::Moved));
 }
 
 #[test]
-fn long_stationary_press_is_not_misclassified_as_tap() {
+fn long_stationary_press_is_classified_as_held_contact() {
     let mut tracker = TouchContactTracker::new();
     let contact = key(1, 12);
 
