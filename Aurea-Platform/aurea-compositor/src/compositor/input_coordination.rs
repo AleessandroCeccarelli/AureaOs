@@ -208,17 +208,37 @@ impl AureaCompositor {
         device: InputDeviceId,
         gesture: TouchpadGesture,
         sample: TouchpadSample,
-    ) {
+    ) -> bool {
         tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture began");
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
         };
-        if let Err(error) =
-            self.interaction_coordinator
-                .begin(key, InputSource::Touchpad, InteractionOwner::System)
-        {
-            tracing::debug!(device = device.0, ?gesture, ?error, "Touchpad gesture could not claim coordinator sequence");
+        match self.interaction_coordinator.begin(
+            key,
+            InputSource::Touchpad,
+            InteractionOwner::System,
+        ) {
+            Ok(()) => true,
+            Err(error) => {
+                tracing::debug!(device = device.0, ?gesture, ?error, "Touchpad gesture could not claim coordinator sequence");
+                false
+            }
+        }
+    }
+
+    /// Rolls back a coordinator reservation when Smithay rejects the native gesture.
+    pub(crate) fn cancel_touchpad_gesture(
+        &mut self,
+        device: InputDeviceId,
+        gesture: TouchpadGesture,
+    ) {
+        let key = InteractionKey {
+            device,
+            sequence: gesture.sequence(),
+        };
+        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Touchpad) {
+            tracing::debug!(device = device.0, ?gesture, ?error, "Touchpad gesture reservation rollback failed");
         }
     }
 
