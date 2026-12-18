@@ -297,7 +297,15 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.update_touchpad_gesture(device, TouchpadGesture::Swipe);
+            state.compositor.update_touchpad_gesture(
+                device,
+                TouchpadGesture::Swipe,
+                crate::input::providers::touchpad::TouchpadSample::Swipe {
+                    fingers: event.fingers(),
+                    delta_x: event.delta_x(),
+                    delta_y: event.delta_y(),
+                },
+            );
             state.compositor.handle_swipe_update(
                 device,
                 event.delta_x(),
@@ -340,7 +348,15 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.update_touchpad_gesture(device, TouchpadGesture::Pinch);
+            state.compositor.update_touchpad_gesture(
+                device,
+                TouchpadGesture::Pinch,
+                crate::input::providers::touchpad::TouchpadSample::Pinch {
+                    fingers: event.fingers(),
+                    scale: event.scale(),
+                    rotation: event.rotation(),
+                },
+            );
             state.compositor.handle_pinch_update(
                 device,
                 event.delta_x(),
