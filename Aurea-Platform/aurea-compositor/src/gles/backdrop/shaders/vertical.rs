@@ -23,6 +23,7 @@ uniform float opacity;
 uniform vec4 panel_rect;
 uniform float corner_radius;
 uniform vec2 output_aspect;
+uniform float mask_edge_softness;
 
 float rounded_rect_distance(vec2 point, vec2 half_size, float radius) {
     vec2 q = abs(point) - half_size + vec2(radius);
@@ -45,13 +46,13 @@ void main() {
     vec2 half_size = panel_rect.zw * 0.5;
     vec2 aspect_coords = v_coords * output_aspect;
     float distance_to_edge = rounded_rect_distance(aspect_coords - panel_center, half_size, corner_radius);
-    float mask = 1.0 - smoothstep(-0.001, 0.001, distance_to_edge);
+    float mask = 1.0 - smoothstep(-mask_edge_softness, mask_edge_softness, distance_to_edge);
     gl_FragColor = vec4(tinted, opacity * mask);
 }
 "#;
 
 /// Uniform contract required by the vertical blur shader.
-pub fn vertical_blur_uniforms() -> [UniformName<'static>; 7] {
+pub fn vertical_blur_uniforms() -> [UniformName<'static>; 8] {
     [
         UniformName::new("texel_step", UniformType::_2f),
         UniformName::new("saturation", UniformType::_1f),
@@ -60,5 +61,6 @@ pub fn vertical_blur_uniforms() -> [UniformName<'static>; 7] {
         UniformName::new("panel_rect", UniformType::_4f),
         UniformName::new("corner_radius", UniformType::_1f),
         UniformName::new("output_aspect", UniformType::_2f),
+        UniformName::new("mask_edge_softness", UniformType::_1f),
     ]
 }
