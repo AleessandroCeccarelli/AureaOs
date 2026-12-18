@@ -18,18 +18,13 @@ use crate::desktop::{
 
 use crate::render::text::draw_ui_text;
 use aurea_desktop_api::{
-    appearance::ColorScheme,
     desktop::{
         DesktopPoint, DesktopRect, DesktopTrashState, DesktopWindowPreviewInput,
         DesktopWindowPreviewLayout,
     },
     desktop_interaction::{DesktopPanelKind, PowerAction},
 };
-use aurea_human_interfaces::{
-    ElevationRole,
-    localization::{Locale, SettingsText},
-    resolve_shadow,
-};
+use aurea_human_interfaces::localization::{Locale, SettingsText};
 
 mod desktop_items;
 mod desktop_overlays;
