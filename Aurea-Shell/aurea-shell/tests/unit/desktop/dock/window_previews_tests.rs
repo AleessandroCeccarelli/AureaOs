@@ -83,6 +83,18 @@ fn preview_panel_keeps_a_single_horizontal_strip_on_compact_outputs() {
 }
 
 #[test]
+fn preview_panel_caps_large_groups_at_eight_horizontal_cards() {
+    let layout =
+        super::WindowPreviewPanelLayout::for_group((1920.0, 1080.0), 980.0, 960.0, 12).unwrap();
+    assert_eq!(layout.cards.len(), 8);
+    assert_eq!(layout.columns, 8);
+    assert_eq!(layout.rows, 1);
+    assert!(layout.cards.iter().all(|card| card.width >= 120.0));
+    assert!(layout.bounds.x >= 12.0);
+    assert!(layout.bounds.x + layout.bounds.width <= 1908.0);
+}
+
+#[test]
 fn preview_panel_stays_open_between_icon_and_preview_surface() {
     let layout =
         super::WindowPreviewPanelLayout::for_group((1280.0, 800.0), 720.0, 640.0, 2).unwrap();
