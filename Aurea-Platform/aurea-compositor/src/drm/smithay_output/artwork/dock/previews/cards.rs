@@ -37,8 +37,7 @@ impl SmithayDrmOutput {
         theme_revision: u64,
     ) -> Result<Vec<DesktopIconTextureKey>, String> {
         let mut retained_keys = Vec::new();
-        for (index, window_id) in visible_ids.iter().zip(card_layout.iter()).enumerate() {
-            let (window_id, resting_card) = window_id;
+        for (window_id, resting_card) in visible_ids.iter().zip(card_layout.iter()) {
             let Some(metadata) = preview
                 .windows
                 .iter()
