@@ -76,3 +76,35 @@ fn disconnecting_active_tablet_ends_only_its_tool_session() {
     assert!(!removed[0].still_owned);
     assert!(registry.is_active_on(second, &second_pen));
 }
+
+
+#[test]
+fn barrel_button_state_is_idempotent_and_independent_per_button() {
+    let mut registry = TabletToolRegistry::default();
+    let device = InputDeviceId(9);
+    let pen = tool(50);
+
+    assert!(registry.set_button_pressed(device, &pen, 1, true));
+    assert!(!registry.set_button_pressed(device, &pen, 1, true));
+    assert!(registry.set_button_pressed(device, &pen, 2, true));
+    assert!(registry.set_button_pressed(device, &pen, 1, false));
+    assert_eq!(registry.take_pressed_buttons(device, &pen), vec![2]);
+    assert!(registry.take_pressed_buttons(device, &pen).is_empty());
+}
+
+#[test]
+fn removing_tablet_returns_held_barrel_buttons_for_coordinator_cleanup() {
+    let mut registry = TabletToolRegistry::default();
+    let device = InputDeviceId(10);
+    let pen = tool(60);
+    registry.activate(device, pen.clone(), 600);
+    registry.set_button_pressed(device, &pen, 2, true);
+    registry.set_button_pressed(device, &pen, 3, true);
+
+    let removed = registry.remove_device(device);
+    assert_eq!(removed.len(), 1);
+    let mut buttons = removed[0].pressed_buttons.clone();
+    buttons.sort_unstable();
+    assert_eq!(buttons, vec![2, 3]);
+    assert!(registry.take_pressed_buttons(device, &pen).is_empty());
+}
