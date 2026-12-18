@@ -26,6 +26,7 @@ impl<'a> RenderScene<'a> {
             dock_favorites: aurea_desktop_api::desktop::DockFavoritesSnapshot::default(),
             applications: aurea_desktop_api::desktop::DesktopApplicationsSnapshot::default(),
             dock_windows: Vec::new(),
+            dock_running_apps_scroll_offset: 0.0,
             dock_motion: DockMotionPresentation {
                 progress: 1.0,
                 offset_y: 0.0,
