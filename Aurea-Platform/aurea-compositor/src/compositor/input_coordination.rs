@@ -57,6 +57,13 @@ impl AureaCompositor {
             sequence: u64::from(button),
         };
 
+        let sample = match source {
+            InputSource::Mouse => MouseSample::Button { code: button, pressed },
+            InputSource::Touchpad => TouchpadSample::Tap { fingers: 1 },
+            _ => return,
+        };
+        tracing::trace!(device = device.0, ?sample, "Pointer provider button sample");
+
         if pressed {
             let location = self
                 .seat
@@ -218,7 +225,9 @@ impl AureaCompositor {
         &self,
         device: InputDeviceId,
         gesture: TouchpadGesture,
+        sample: TouchpadSample,
     ) {
+        tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture sample");
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
