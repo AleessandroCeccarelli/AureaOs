@@ -192,11 +192,9 @@ impl GlesBackdropManager {
         let programs = self.programs.as_ref().ok_or_else(|| {
             GlesBackdropTargetError::Allocation("backdrop shaders are not initialized".to_owned())
         })?;
-        if self.capture_target.is_none() {
-            return Err(GlesBackdropTargetError::Allocation(
-                "backdrop scene has not been captured".to_owned(),
-            ));
-        }
+        let capture = self.capture_target.as_ref().ok_or_else(|| {
+            GlesBackdropTargetError::Allocation("backdrop scene has not been captured".to_owned())
+        })?;
         render_backdrop_texture_pass(
             renderer,
             capture,
