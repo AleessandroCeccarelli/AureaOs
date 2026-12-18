@@ -301,6 +301,19 @@ impl AureaCompositor {
         }
     }
 
+
+    /// Polls stationary contacts so long-press recognition does not depend on
+    /// receiving another motion event from the hardware.
+    pub fn poll_touchscreen_long_presses(&mut self, now: std::time::Instant) {
+        for key in self.touch_contact_tracker.poll_long_presses(now) {
+            tracing::debug!(
+                device = key.device.0,
+                sequence = key.sequence,
+                "Touchscreen long-press threshold reached"
+            );
+        }
+    }
+
     /// Delivers the end of a libinput touch frame to Wayland clients.
     pub fn handle_touch_frame(&mut self) {
         if let Some(touch) = self.touch.clone() {
