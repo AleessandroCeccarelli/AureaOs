@@ -17,4 +17,5 @@ pub enum TouchpadSample {
     Pinch { fingers: u32, scale: f64, rotation: f64 },
     PinchUpdate { scale: f64, rotation: f64 },
     Hold { fingers: u32 },
+    GestureEnd { cancelled: bool },
 }
