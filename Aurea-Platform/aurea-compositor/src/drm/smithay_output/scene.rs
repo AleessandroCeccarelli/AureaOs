@@ -53,6 +53,24 @@ impl SmithayDrmOutput {
             .map_err(|error| format!("AureaOS window shadow composition failed: {error}"))?;
         elements.extend(shadow_elements.into_iter().map(Into::into));
 
+        let mut wallpaper_element_present = false;
+        if let Some(wallpaper) = scene.desktop().wallpaper() {
+            self.wallpaper_cache
+                .prepare(renderer, wallpaper)
+                .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
+            if let Some(element) = self.wallpaper_cache.render_element(
+                output_size,
+                scale,
+                wallpaper.fit_mode(),
+                transition_offset,
+            ) {
+                elements.push(element.into());
+                wallpaper_element_present = true;
+            }
+        } else {
+            self.wallpaper_cache.clear();
+        }
+
         self.prepare_desktop_artwork(renderer, scene, target, transition_offset, &mut elements)?;
         // Dock Peek isolates one window for inspection. Keep the Dock itself
         // (including its preview cards), but suppress unrelated desktop
@@ -61,6 +79,37 @@ impl SmithayDrmOutput {
         if scene.dock_peek_window_id().is_none() {
             self.prepare_launcher_artwork(renderer, scene, target, &mut elements)?;
             self.prepare_context_menu_artwork(renderer, scene, target, &mut elements)?;
+
+            // Capture only the scene layers prepared behind Quick Settings.
+            // The native cursor and all later foreground overlays have not
+            // entered this list yet; the panel itself is inserted afterwards.
+            let quick_settings = scene.dock_quick_settings_presentation();
+            if quick_settings.visible
+                && !scene.reduced_transparency()
+                && self.backdrop_manager.programs().is_some()
+            {
+                let physical_size = Size::<i32, smithay::utils::Physical>::from((
+                    i32::try_from(output_size.0).map_err(|_| "Output width exceeds GLES bounds")?,
+                    i32::try_from(output_size.1).map_err(|_| "Output height exceeds GLES bounds")?,
+                ));
+                match self.capture_backdrop(
+                    renderer,
+                    &elements,
+                    physical_size,
+                    scale,
+                    scene.desktop().surface().background_color(),
+                ) {
+                    Ok(()) => {
+                        if let Err(error) = self.backdrop_manager.process(renderer) {
+                            eprintln!("AureaOS graphics: Quick Settings backdrop processing failed; using opaque fallback: {error}");
+                        }
+                    }
+                    Err(error) => {
+                        eprintln!("AureaOS graphics: Quick Settings backdrop capture failed; using opaque fallback: {error}");
+                    }
+                }
+            }
+
             self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
             self.prepare_snap_assist_artwork(renderer, scene, target, output_origin, &mut elements)?;
             self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
@@ -149,23 +198,6 @@ impl SmithayDrmOutput {
             elements.insert(0, cursor.into());
         }
 
-        let mut wallpaper_element_present = false;
-        if let Some(wallpaper) = scene.desktop().wallpaper() {
-            self.wallpaper_cache
-                .prepare(renderer, wallpaper)
-                .map_err(|error| format!("AureaOS wallpaper preparation failed: {error}"))?;
-            if let Some(element) = self.wallpaper_cache.render_element(
-                output_size,
-                scale,
-                wallpaper.fit_mode(),
-                transition_offset,
-            ) {
-                elements.push(element.into());
-                wallpaper_element_present = true;
-            }
-        } else {
-            self.wallpaper_cache.clear();
-        }
         if wallpaper_element_present && !self.first_wallpaper_scene_logged {
             eprintln!(
                 "AureaOS graphics: wallpaper element included in first Smithay scene; output={}x{} total_elements={} mapped_toplevels={} named_cursor={}",
