@@ -30,6 +30,32 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub snap_layout_selected_index: usize,
 }
 
+
+/// Returns only the rounded Quick Settings plate. Text, controls and symbols
+/// remain in the regular foreground snapshot so they are never blurred.
+pub(crate) fn quick_settings_surface_snapshot(
+    theme: DesktopTheme,
+    reduced_transparency: bool,
+) -> Result<ShmBufferSnapshot, String> {
+    const WIDTH: usize = 256;
+    const HEIGHT: usize = 160;
+    let (fill, border) = floating_panel_material(theme, reduced_transparency);
+    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let logical_radius = aurea_human_interfaces::resolve_radius(
+        aurea_human_interfaces::RadiusRole::Panel,
+    )
+    .expect("canonical floating-panel radius token must resolve");
+    let texture_radius = (logical_radius * WIDTH as f32 / 368.0).round() as usize;
+    fill_rounded_panel_rect(
+        &mut pixels, 8, 8, 248, 152, texture_radius + 2, border,
+    );
+    fill_rounded_panel_rect(
+        &mut pixels, 11, 11, 245, 149, texture_radius, fill,
+    );
+    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+        .map_err(|error| format!("AureaOS Quick Settings surface is invalid: {error}"))
+}
+
 pub(crate) fn overview_panel_snapshot(
     input: OverviewPanelSnapshotInput<'_>,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -111,24 +137,14 @@ pub(crate) fn overview_panel_snapshot(
             let texture_radius = (logical_radius * WIDTH as f32 / 368.0).round() as usize;
             (texture_radius + 2, texture_radius)
         };
-        fill_rounded_panel_rect(
-            &mut pixels,
-            8,
-            8,
-            248,
-            152,
-            outer_radius,
-            panel_border,
-        );
-        fill_rounded_panel_rect(
-            &mut pixels,
-            11,
-            11,
-            245,
-            149,
-            inner_radius,
-            background,
-        );
+        if panel != DesktopPanelKind::DockQuickSettings {
+            fill_rounded_panel_rect(
+                &mut pixels, 8, 8, 248, 152, outer_radius, panel_border,
+            );
+            fill_rounded_panel_rect(
+                &mut pixels, 11, 11, 245, 149, inner_radius, background,
+            );
+        }
     } else {
         let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
         debug_assert!(remainder.is_empty());
