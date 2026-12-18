@@ -12,6 +12,54 @@ const PREVIEW_CARD_THUMBNAIL_INSET: f32 = 8.0;
 const PREVIEW_CARD_TITLE_STRIP_HEIGHT: f32 = 34.0;
 const PREVIEW_CARD_BOTTOM_INSET: f32 = 8.0;
 
+/// Paint a rounded card using independent texture-space radii. Preview cards
+/// are rendered from a 256×142 texture, then scaled to the output's card
+/// rectangle; elliptical radii preserve the same logical corner size on both
+/// axes instead of stretching circular corners with the card aspect ratio.
+fn fill_rounded_preview_card_rect(
+    pixels: &mut [u8],
+    left: usize,
+    top: usize,
+    right: usize,
+    bottom: usize,
+    radius_x: f32,
+    radius_y: f32,
+    color: [u8; 4],
+) {
+    if left >= right || top >= bottom {
+        return;
+    }
+    let rx = radius_x.clamp(0.0, (right - left) as f32 / 2.0);
+    let ry = radius_y.clamp(0.0, (bottom - top) as f32 / 2.0);
+    let rx2 = (rx * rx).max(f32::EPSILON);
+    let ry2 = (ry * ry).max(f32::EPSILON);
+    for y in top..bottom {
+        for x in left..right {
+            let nearest_x = if (x - left) as f32 < rx {
+                left as f32 + rx
+            } else if (right - 1 - x) as f32 < rx {
+                right as f32 - 1.0 - rx
+            } else {
+                x as f32
+            };
+            let nearest_y = if (y - top) as f32 < ry {
+                top as f32 + ry
+            } else if (bottom - 1 - y) as f32 < ry {
+                bottom as f32 - 1.0 - ry
+            } else {
+                y as f32
+            };
+            let dx = x as f32 - nearest_x;
+            let dy = y as f32 - nearest_y;
+            if dx * dx / rx2 + dy * dy / ry2 > 1.0 {
+                continue;
+            }
+            let offset = (y * 256 + x) * 4;
+            pixels[offset..offset + 4].copy_from_slice(&color);
+        }
+    }
+}
+
 fn truncate_preview_label(value: &str, max_chars: usize) -> String {
     let mut characters = value.chars();
     let prefix = characters.by_ref().take(max_chars).collect::<String>();
@@ -190,7 +238,8 @@ impl SmithayDrmOutput {
                 aurea_human_interfaces::RadiusRole::Panel,
             )
             .expect("canonical floating-panel radius token must resolve");
-            let radius = (logical_radius * 256.0 / card_width.max(1.0)).round() as usize;
+            let radius_x = logical_radius * 256.0 / card_width.max(1.0);
+            let radius_y = logical_radius * 142.0 / resting_card.height.max(1.0);
             let shadow_key = DesktopIconTextureKey {
                 asset_id: "system:dock-preview-card-shadow",
                 revision: key.revision ^ 0x4341_5244_5348_4457,
@@ -247,22 +296,24 @@ impl SmithayDrmOutput {
                     / card_width.max(1.0))
                     .round()
                     .clamp(1.0, 6.0) as usize;
-                fill_rounded_panel_rect(
+                fill_rounded_preview_card_rect(
                     &mut pixels,
                     0,
                     0,
                     256,
                     142,
-                    radius,
+                    radius_x,
+                    radius_y,
                     border_rgba,
                 );
-                fill_rounded_panel_rect(
+                fill_rounded_preview_card_rect(
                     &mut pixels,
                     border_width,
                     border_width,
                     256 - border_width,
                     142 - border_width,
-                    radius.saturating_sub(border_width),
+                    (radius_x - border_width as f32).max(0.0),
+                    (radius_y - border_width as f32).max(0.0),
                     surface_rgba,
                 );
                 // Match the Windows taskbar preview hierarchy: show the
