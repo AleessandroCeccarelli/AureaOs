@@ -527,6 +527,9 @@ impl AureaCompositor {
                 .render_scene()
                 .with_dock(dock)
                 .with_dock_motion(dock_motion)
+                .with_dock_running_apps_scroll_offset(
+                    self.dock_presentation.running_apps_scroll_offset(),
+                )
                 .with_launcher_presentation(self.dock_presentation.launcher_presentation(now))
                 .with_dock_quick_settings_presentation(quick_settings_motion);
             backend.render_frame(&target, &scene)
