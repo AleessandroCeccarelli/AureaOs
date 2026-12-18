@@ -248,6 +248,7 @@ impl AureaCompositor {
                 Self::apply_tablet_axes(&tool, &event);
                 if let Some(focus) = self.tablet_focus(location) {
                     tool.proximity_in(location, focus, &tablet, SERIAL_COUNTER.next_serial(), time);
+                    self.begin_pen_proximity(device_id);
                 }
             }
             smithay::backend::input::ProximityState::Out => {
@@ -258,6 +259,7 @@ impl AureaCompositor {
                     tool.proximity_out(time);
                 }
                 self.tablet_tools.deactivate(device_id, &tool_descriptor);
+                self.finish_pen_proximity(device_id);
             }
         }
         self.request_all_output_frames();
@@ -272,6 +274,7 @@ impl AureaCompositor {
         if !self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
             return;
         }
+        self.update_pen_proximity(device_id);
         let Some(location) = self.tablet_location(&event) else {
             return;
         };
@@ -306,6 +309,7 @@ impl AureaCompositor {
         if !self.tablet_tools.is_active_on(device_id, &descriptor) {
             return;
         }
+        self.update_pen_proximity(device_id);
         let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
@@ -331,6 +335,7 @@ impl AureaCompositor {
         if !self.tablet_tools.is_active_on(device_id, &descriptor) {
             return;
         }
+        self.update_pen_proximity(device_id);
         let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
