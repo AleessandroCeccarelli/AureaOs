@@ -189,10 +189,15 @@ is enabled, the selected material becomes fully opaque with zero blur.
 
 Material selection does not change geometry, component identity, elevation
 or motion. Launcher, Dock and Quick Settings continue to use their existing
-shared panel radius, shadow and entrance/exit contracts. The live GPU backdrop
-texture is not yet composited into those panel rectangles; this milestone
-establishes theme-correct material policy ahead of panel-specific sampling
-and foreground-safe composition.
+shared panel radius, shadow and entrance/exit contracts. Quick Settings now
+samples the output-local GPU Acrylic backdrop beneath its separate sharp
+foreground layer. Its backdrop alpha is clipped with the canonical 12px
+logical panel radius, producing a Windows 11-like medium curve: visibly
+rounded without the broad, capsule-like corners associated with other desktop
+styles. The mask is evaluated in aspect-correct output coordinates, so corners
+remain circular on ultrawide and portrait displays. If capture or processing
+fails, or reduced transparency is active, the panel uses its opaque semantic
+surface instead.
 
 ### Native compositor token adapter progress
 
@@ -247,3 +252,17 @@ Quick Settings, notifications, Snap Bar and compact menus. Ordinary application
 document content is not blurred. The API fields currently communicate material
 intent; they do not imply that backdrop sampling or the GLES blur pass is
 already implemented.
+
+
+### Quick Settings Acrylic corner mask
+
+The Quick Settings Acrylic pass applies a rounded-rectangle alpha mask in the
+final vertical blur shader. The mask uses the same canonical
+`RadiusRole::Panel` value as the panel surface (12 logical pixels in the
+current token set), multiplied by the output scale. The panel rectangle and
+radius are expressed in aspect-correct output coordinates, avoiding elliptical
+corners on non-square displays. Only the backdrop texture is masked; the
+separate surface border and foreground labels/controls remain sharp. The
+processed texture is composed between the panel shadow and its plate/foreground
+layers. A failed capture or processing pass selects the opaque fallback rather
+than displaying a stale or unmasked texture.
