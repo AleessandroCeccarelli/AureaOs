@@ -272,3 +272,23 @@ The helper does not submit frames to KMS and returns the renderer-local elements
 The active Smithay output module now has a separate capture.rs responsibility. Its explicit capture_screenshot operation accepts an authenticated application context, a screenshot request and the trusted AuthorizedCaptureProvider. It rejects recording, window and region requests, checks the caller's current screen-capture grant before preparing the scene, then reuses the same ordered GLES scene preparation as physical output presentation and renders/readbacks through the output-local bounded offscreen target.
 
 The operation is not called by the normal DRM frame loop and cannot silently turn on continuous capture. The service/router still owns mapping the requested DisplayId to the correct physical output, associating the result with the correct session, publishing it into the bounded inbox and completing the screenshot workflow. The current synchronous readback can block and remains screenshot-only. No tests, formatting, build, cargo check, CI or ISO build were run for this integration.
+
+
+## 8D. Quick Settings Acrylic rounded-corner composition
+
+Quick Settings captures only the prepared scene behind the panel. Its final
+vertical blur pass receives the animated panel rectangle and the shared
+`RadiusRole::Panel` radius, then applies a rounded-rectangle alpha mask to the
+processed backdrop texture. The current canonical radius is 12 logical pixels:
+a deliberate middle ground aligned with Windows 11's medium corner language,
+not a sharp rectangle and not an exaggerated pill-like curve. Coordinates are
+normalized against the shorter output dimension and corrected for output aspect
+ratio so the radius remains circular on wide or portrait displays.
+
+The mask affects only the backdrop layer. The panel plate/border and separate
+foreground content are composed afterward and remain crisp. Processing occurs
+after the animated panel geometry is resolved, ensuring the mask follows its
+current position and scale. If shader processing or capture fails, the panel
+uses its opaque semantic fallback. This path is currently connected to Quick
+Settings; other floating surfaces should reuse the shared mask/material
+contract rather than creating independent corner recipes.
