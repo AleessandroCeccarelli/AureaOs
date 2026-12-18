@@ -276,10 +276,17 @@ impl AureaCompositor {
                     return;
                 }
                 if let Some(tool) = self.seat.tablet_seat().get_tool(&tool_descriptor) {
+                    // Smithay sends native releases as part of proximity-out.
+                    // Mirror that cleanup in the semantic coordinator so no
+                    // pen contact or barrel-button sequence survives the exit.
                     tool.proximity_out(time);
                 }
-                self.tablet_tools.deactivate(device_id, &tool_descriptor);
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
+                for button in self.tablet_tools.take_pressed_buttons(device_id, &tool_descriptor) {
+                    self.finish_pen_contact(device_id, pen_button_sequence(sequence, button));
+                }
+                self.tablet_tools.deactivate(device_id, &tool_descriptor);
                 self.finish_pen_proximity(device_id, sequence);
             }
         }
@@ -415,22 +422,26 @@ impl AureaCompositor {
         let button_sequence = pen_button_sequence(sequence, button);
         match event.button_state() {
             smithay::backend::input::ButtonState::Pressed => {
-                // A barrel button pressed during tip contact inherits that
-                // contact's frozen target. Hover-button actions remain system-owned.
-                let tip_owner = self
-                    .interaction_coordinator
-                    .update(
-                        crate::input::coordinator::InteractionKey {
-                            device: device_id,
-                            sequence: pen_contact_sequence(sequence),
-                        },
-                        crate::input::coordinator::InputSource::Pen,
-                    )
-                    .unwrap_or(crate::input::coordinator::InteractionOwner::System);
-                self.begin_pen_contact(device_id, button_sequence, tip_owner);
+                if self.tablet_tools.set_button_pressed(device_id, &descriptor, button, true) {
+                    // A barrel button pressed during tip contact inherits that
+                    // contact's frozen target. Hover-button actions remain system-owned.
+                    let tip_owner = self
+                        .interaction_coordinator
+                        .update(
+                            crate::input::coordinator::InteractionKey {
+                                device: device_id,
+                                sequence: pen_contact_sequence(sequence),
+                            },
+                            crate::input::coordinator::InputSource::Pen,
+                        )
+                        .unwrap_or(crate::input::coordinator::InteractionOwner::System);
+                    self.begin_pen_contact(device_id, button_sequence, tip_owner);
+                }
             }
             smithay::backend::input::ButtonState::Released => {
-                self.finish_pen_contact(device_id, button_sequence);
+                if self.tablet_tools.set_button_pressed(device_id, &descriptor, button, false) {
+                    self.finish_pen_contact(device_id, button_sequence);
+                }
             }
         }
         tracing::trace!(device = device_id.0, button, pressed, "Pen barrel-button ownership updated");
