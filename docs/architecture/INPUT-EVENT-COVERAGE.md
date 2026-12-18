@@ -607,3 +607,27 @@ across compositor modules. These existing services are useful building
 blocks, but neither one is yet the unified four-provider interaction
 coordinator described above. No completed migration or hardware validation
 is implied by this design contract.
+
+
+### Implementation progress — 18 December 2026
+
+The compositor now owns an `InteractionCoordinator` and connects native
+touchscreen down/motion/up/cancel and physical-device removal to per-contact
+ownership. Physical slot identity is exposed as a stable coordinator sequence
+key. The initial owner is selected from the down-time surface hit test and is
+not recalculated to change ownership during movement.
+
+A separate `TouchContactTracker` now qualifies short stationary taps,
+movement beyond an 8-logical-pixel slop threshold, and held contacts beyond
+500 ms. The tracker handles 32-bit timestamp wraparound and per-device
+cancellation. Long-press recognition is currently evaluated when a motion
+sample arrives after the hold threshold; a stationary contact still requires
+a compositor-side deadline/poll mechanism before it can reliably trigger
+without further motion. The current result is diagnostic only: it is not yet
+routed to a context-menu action.
+
+A qualified tap is not yet connected to compositor-owned desktop activation.
+The shared semantic action router and pointer/touch hit-test extraction remain
+the next required work. Native application touch delivery remains separate;
+no synthetic pointer click is generated. These changes have not yet been
+compiled or validated on physical touchscreen hardware.
