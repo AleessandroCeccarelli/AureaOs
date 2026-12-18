@@ -151,14 +151,13 @@ impl DockPreviewController {
             || (preview.is_none() && state.to == 0.0) {
             return false;
         }
-        // Updating the window list of the already-open application is a
-        // content refresh, not a new panel transition. Keep the current
-        // animation clock so windows opening/closing cannot make the preview
-        // visibly restart while the pointer remains over the same Dock icon.
+        // A preview request arriving while the panel is already opening or
+        // open is a retarget, not a second entrance. Replace its live window
+        // group without restarting the shared motion clock. This covers both
+        // content changes within one app and quick pointer transfers between
+        // running apps, avoiding a close/open flicker on rapid hover changes.
         if let Some(snapshot) = preview.as_ref() {
-            if state.to > 0.0
-                && state.snapshot.as_ref().is_some_and(|current| current.app_id == snapshot.app_id)
-            {
+            if state.to > 0.0 && state.snapshot.is_some() {
                 state.snapshot = Some(snapshot.clone());
                 return true;
             }
