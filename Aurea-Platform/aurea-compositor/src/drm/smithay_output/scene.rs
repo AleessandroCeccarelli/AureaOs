@@ -6,7 +6,7 @@
 //! Shared GLES scene-element preparation for output presentation and capture.
 
 use aurea_desktop_api::display::DisplayColorAdjustment;
-use smithay::backend::renderer::gles::GlesRenderer;
+use smithay::{backend::renderer::gles::GlesRenderer, utils::{Physical, Size}};
 
 use crate::{
     gles::native_cursor::GlesNativeCursorTexture, render::RenderScene, renderer::RenderTarget,
@@ -88,7 +88,7 @@ impl SmithayDrmOutput {
                 && !scene.reduced_transparency()
                 && self.backdrop_manager.programs().is_some()
             {
-                let physical_size = Size::<i32, smithay::utils::Physical>::from((
+                let physical_size = Size::<i32, Physical>::from((
                     i32::try_from(output_size.0).map_err(|_| "Output width exceeds GLES bounds")?,
                     i32::try_from(output_size.1).map_err(|_| "Output height exceeds GLES bounds")?,
                 ));
@@ -97,7 +97,7 @@ impl SmithayDrmOutput {
                     &elements,
                     physical_size,
                     scale,
-                    scene.desktop().surface().background_color(),
+                    scene.desktop().surface().background_color().into(),
                 ) {
                     Ok(()) => {
                         // Processing waits until the animated panel geometry and
