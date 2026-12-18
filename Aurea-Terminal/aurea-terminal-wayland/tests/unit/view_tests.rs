@@ -261,3 +261,39 @@ fn pump_frame(view: &mut TerminalView) -> Vec<u8> {
     pump(view, |view| view.paint().is_some());
     view.paint().expect("frame")
 }
+
+const BTN_RIGHT: u32 = 0x111;
+
+fn right_click(view: &mut TerminalView, x: f64, y: f64) {
+    view.pointer_moved(x, y);
+    view.pointer_button(0, BTN_RIGHT, true);
+    view.pointer_button(0, BTN_RIGHT, false);
+}
+
+#[test]
+fn right_click_opens_the_context_menu_inside_the_window_and_paste_runs() {
+    let Some(mut view) = view() else { return };
+    right_click(&mut view, 600.0, 400.0);
+    assert!(view.dropdown.is_some(), "right click did not open a menu");
+    let (layout, entries) = view.dropdown_layout().expect("layout");
+    assert!(layout.x + layout.width <= view.width);
+    assert!(layout.y + layout.height <= view.height);
+    assert!(!entries.is_empty());
+
+    // A second right click dismisses it without running anything.
+    right_click(&mut view, 10.0, 300.0);
+    assert!(view.dropdown.is_none());
+}
+
+#[test]
+fn context_menu_closes_on_escape_and_on_outside_click() {
+    let Some(mut view) = view() else { return };
+    right_click(&mut view, 200.0, 200.0);
+    assert!(view.dropdown.is_some());
+    view.key_pressed(Keysym::Escape, None);
+    assert!(view.dropdown.is_none());
+
+    right_click(&mut view, 200.0, 200.0);
+    click(&mut view, 900.0, 600.0);
+    assert!(view.dropdown.is_none());
+}

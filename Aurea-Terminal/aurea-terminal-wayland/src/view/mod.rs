@@ -11,6 +11,7 @@
 
 mod appearance;
 mod commands;
+mod context_menu;
 mod cursor;
 mod drag;
 mod dropdown_input;

@@ -122,11 +122,11 @@ impl TerminalWindow {
         let paste_requested = self.view.take_wayland_paste_request();
 
         if let Some(clipboard) = self.clipboard.as_mut() {
-            if let Some(text) = copy_payload {
-                if let Err(error) = clipboard.publish_selection(text) {
-                    self.view
-                        .set_external_clipboard_error(format!("copy: {error}"));
-                }
+            if let Some(text) = copy_payload
+                && let Err(error) = clipboard.publish_selection(text)
+            {
+                self.view
+                    .set_external_clipboard_error(format!("copy: {error}"));
             }
             if paste_requested && let Err(error) = clipboard.request_paste() {
                 self.view.cancel_wayland_paste_request();

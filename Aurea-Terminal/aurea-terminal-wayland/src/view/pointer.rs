@@ -137,6 +137,9 @@ impl TerminalView {
         if self.dropdown.is_some() {
             if pressed && button == TerminalMouseButton::Left && !self.dropdown_click(x, y) {
                 self.pointer_button(time_ms, code, pressed);
+            } else if pressed {
+                // Any other button dismisses the menu without acting on it.
+                self.close_dropdown();
             }
             return;
         }
@@ -179,6 +182,7 @@ impl TerminalView {
                 }
             }
             (TerminalMouseButton::Middle, true) => self.start_paste(),
+            (TerminalMouseButton::Right, true) => self.open_context_menu(x, y),
             _ => {}
         }
     }

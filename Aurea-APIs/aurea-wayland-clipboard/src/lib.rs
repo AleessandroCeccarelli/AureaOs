@@ -329,7 +329,7 @@ impl WaylandClipboardClient {
         &self,
         source: &WlDataSource,
         mime_type: &str,
-        mut pipe: WritePipe,
+        pipe: WritePipe,
     ) {
         if !TEXT_MIME_TYPES.contains(&mime_type) {
             return;

@@ -34,9 +34,13 @@ const PALETTE_HINT: &str = "Ctrl+Shift+P";
 const PREFERENCES_HINT: &str = "Ctrl+,";
 
 /// Entries of `group`; shortcut hints come from the live shortcut map.
-pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<DropdownEntry> {
-    use TerminalCommand as C;
-    let command = |label, command: C| DropdownEntry::Item {
+/// A menu item running `command`, with its live shortcut as the hint.
+pub(super) fn command_entry(
+    shortcuts: &TerminalShortcutMap,
+    label: &'static str,
+    command: TerminalCommand,
+) -> DropdownEntry {
+    DropdownEntry::Item {
         label,
         action: DropdownAction::Command(command),
         shortcut: shortcuts
@@ -44,7 +48,12 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
             .iter()
             .find(|binding| binding.command == command)
             .map(|binding| chord_text(&binding.chord)),
-    };
+    }
+}
+
+pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<DropdownEntry> {
+    use TerminalCommand as C;
+    let command = |label, command: C| command_entry(shortcuts, label, command);
     let separator = || DropdownEntry::Separator;
     match group {
         MenuGroup::File => vec![
