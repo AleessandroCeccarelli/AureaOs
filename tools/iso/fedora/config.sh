@@ -753,6 +753,19 @@ fi
 AUREA_UPDATE_POLICY
 chmod 0644 /etc/profile.d/aurea-update-policy.sh
 
+# The shell must present AureaOS, never the base distribution: set the host
+# name and the interactive bash prompt. Fedora's /etc/bashrc sources
+# /etc/profile.d/*.sh after it sets PS1, so this file has the last word.
+printf '%s\n' 'aureaos' > /etc/hostname
+chmod 0644 /etc/hostname
+cat > /etc/profile.d/aurea-prompt.sh <<'AUREA_PROMPT'
+# AureaOS interactive prompt: [user@AureaOS directory]$
+if [ -n "${BASH_VERSION:-}" ] && [[ $- == *i* ]]; then
+    PS1='[\u@\[\e[1;34m\]AureaOS\[\e[0m\] \W]\$ '
+fi
+AUREA_PROMPT
+chmod 0644 /etc/profile.d/aurea-prompt.sh
+
 systemd-analyze verify /usr/lib/systemd/system/aurea-desktop.service
 # Keep tty1 exclusively for the native compositor, but always provide an
 # independent Fedora text login on tty2 for recovery and graphics diagnosis.

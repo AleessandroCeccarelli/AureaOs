@@ -431,4 +431,6 @@ done
 [[ "$trash_asset_count" == 24 ]] || fail "expected 24 generated Trash assets, found $trash_asset_count"
 grep -Fxq 'ID=aureaos' "$TEMP/rootfs/usr/lib/os-release" || fail "AureaOS product identity is missing"
 grep -Fxq 'ID_LIKE=fedora' "$TEMP/rootfs/usr/lib/os-release" || fail "Fedora compatibility identity is missing"
+grep -Fxq 'aureaos' "$TEMP/rootfs/etc/hostname" || fail "AureaOS host name is missing"
+grep -Fq 'AureaOS' "$TEMP/rootfs/etc/profile.d/aurea-prompt.sh" || fail "AureaOS shell prompt is missing"
 echo "AureaOS Fedora UEFI Live ISO boot-chain, initramfs and payload validation passed: $ISO"
