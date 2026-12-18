@@ -5,9 +5,10 @@
 
 //! Bridges libinput provider lifecycles into the shared interaction coordinator.
 
-use aurea_desktop_api::input::InputDeviceId;
+use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputDeviceProvider};
 
 use crate::input::coordinator::{InteractionKey, InteractionOwner, InputSource};
+use smithay::utils::Point;
 
 use super::AureaCompositor;
 
@@ -30,6 +31,49 @@ impl TouchpadGesture {
 }
 
 impl AureaCompositor {
+
+    /// Tracks a physical mouse/touchpad button as one owned interaction.
+    /// The original hit-test owner is retained until the matching release;
+    /// native wl_pointer delivery remains in the existing pointer handler.
+    pub(crate) fn track_pointer_button(
+        &mut self,
+        device: InputDeviceId,
+        button: u32,
+        pressed: bool,
+    ) {
+        let Some(descriptor) = self.pointing_devices().device(device) else {
+            return;
+        };
+        let source = match descriptor.kind {
+            InputDeviceKind::Mouse => InputSource::Mouse,
+            InputDeviceKind::Touchpad => InputSource::Touchpad,
+            _ => return,
+        };
+        let key = InteractionKey {
+            device,
+            sequence: u64::from(button),
+        };
+
+        if pressed {
+            let location = self
+                .seat
+                .get_pointer()
+                .map(|pointer| pointer.current_location())
+                .unwrap_or_else(|| Point::from((0.0, 0.0)));
+            let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+            let owner = if scene.surface_under(location).is_some() {
+                InteractionOwner::Application
+            } else {
+                InteractionOwner::Desktop
+            };
+            if let Err(error) = self.interaction_coordinator.begin(key, source, owner) {
+                tracing::trace!(device = device.0, button, ?error, "Pointer button sequence already owned");
+            }
+        } else if let Err(error) = self.interaction_coordinator.finish(key, source) {
+            tracing::trace!(device = device.0, button, ?error, "Pointer button release had no coordinator owner");
+        }
+    }
+
     /// Claims a touchpad gesture before its first update. The recognizer owns
     /// the system gesture sequence; native libinput/Smithay delivery continues
     /// through the existing handlers without being synthesized or duplicated.
