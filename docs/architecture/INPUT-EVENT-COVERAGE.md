@@ -725,3 +725,18 @@ path cancels any remaining coordinator state.
 This is still proximity-lifecycle ownership, not tip-down or barrel-button
 desktop action arbitration. Native tablet-tool protocol delivery and all
 reported axes remain unchanged. No build or hardware validation has been run.
+
+
+### Pen tool unplug cleanup and tip-contact lifecycle — 18 December 2026
+
+Tablet removal now returns each tool's stable coordinator sequence identity,
+allowing the compositor to close an active pen-proximity sequence before
+discarding its physical registration. An active tip-contact sequence is also
+cancelled on unplug. Tip-down and tip-up are tracked as a separate interaction
+lifetime, distinct from proximity, while the native Wayland tablet-tool
+tip events continue to be delivered unchanged.
+
+At this stage tip contact is assigned compositor/system ownership as a safe
+default. Application-vs-desktop target arbitration and semantic pen actions
+remain to be integrated; no synthetic pointer events are generated. No build
+or hardware validation has been run for this increment.
