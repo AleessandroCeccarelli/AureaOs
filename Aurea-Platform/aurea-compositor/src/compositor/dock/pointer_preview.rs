@@ -238,14 +238,19 @@ impl AureaCompositor {
                 ))
                 .map(|rect| rect.x + rect.width / 2.0)
                 .unwrap_or(size.width as f32 / 2.0);
-            let layout = aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
+            let Some(layout) = aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
                 (size.width as f32, size.height as f32),
                 dock.surface.y,
                 anchor_x,
                 visible_ids.len(),
-            )?;
+            ) else {
+                // A compact output may not have enough room for the preview.
+                // Keep checking other enabled outputs instead of aborting the
+                // entire hit test on the first unsuitable monitor.
+                continue;
+            };
             if layout.cards.is_empty() {
-                return None;
+                continue;
             }
             // Hit targets use the exact same animated panel transform as the
             // renderer. A card cannot be clicked at its final resting position
