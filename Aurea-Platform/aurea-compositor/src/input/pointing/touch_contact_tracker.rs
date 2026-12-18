@@ -30,7 +30,6 @@ pub enum TouchContactEnd {
     Tap,
     Moved,
     Held,
-    Cancelled,
 }
 
 /// Update produced while a contact remains down.
@@ -97,6 +96,27 @@ impl TouchContactTracker {
             return Some(TouchContactUpdate::LongPress);
         }
         None
+    }
+
+    /// Returns every stationary contact whose long-press deadline has
+    /// elapsed, marking each result as reported exactly once. Call this from
+    /// the compositor event loop even when no further touch motion arrives.
+    pub fn poll_long_presses(&mut self, time: u32) -> Vec<InteractionKey> {
+        self.active
+            .iter_mut()
+            .filter_map(|(key, contact)| {
+                let elapsed = time.wrapping_sub(contact.down_time);
+                if !contact.moved
+                    && !contact.long_press_reported
+                    && elapsed > TAP_MAX_DURATION_MS
+                {
+                    contact.long_press_reported = true;
+                    Some(*key)
+                } else {
+                    None
+                }
+            })
+            .collect()
     }
 
     /// Ends a contact. Wrapping subtraction handles the 32-bit Wayland clock.
