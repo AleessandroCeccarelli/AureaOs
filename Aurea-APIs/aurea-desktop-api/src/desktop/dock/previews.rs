@@ -27,6 +27,72 @@ pub struct DockPreviewSnapshot {
     pub windows: Vec<DockPreviewWindow>,
 }
 
+/// Canonical one-row geometry for a grouped Dock preview.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DockPreviewPanelLayout {
+    pub panel: super::DockPresentationRect,
+    pub cards: Vec<super::DockPresentationRect>,
+}
+
+impl DockPreviewPanelLayout {
+    /// Computes the exact panel and card rectangles shared by rendering and input.
+    pub fn for_output(
+        output_size: (f32, f32),
+        dock_top: f32,
+        anchor_x: f32,
+        window_count: usize,
+    ) -> Option<Self> {
+        const CARD_WIDTH: f32 = 208.0;
+        const CARD_HEIGHT: f32 = 142.0;
+        const GAP: f32 = 10.0;
+        const PADDING: f32 = 12.0;
+        const HEADER: f32 = 34.0;
+        const EDGE: f32 = 12.0;
+        const PANEL_GAP: f32 = 12.0;
+        const MAX_CARDS: usize = 8;
+        const MIN_CARD_WIDTH: f32 = 120.0;
+
+        let (width, height) = output_size;
+        if !width.is_finite() || !height.is_finite()
+            || !dock_top.is_finite() || !anchor_x.is_finite()
+            || width <= 0.0 || height <= 0.0 || dock_top <= 0.0 || window_count == 0
+        {
+            return None;
+        }
+        let available = width - EDGE * 2.0 - PADDING * 2.0;
+        if available < MIN_CARD_WIDTH {
+            return None;
+        }
+        let capacity = (((available + GAP) / (MIN_CARD_WIDTH + GAP)).floor() as usize).max(1);
+        let count = window_count.min(MAX_CARDS).min(capacity);
+        let card_width = CARD_WIDTH.min(
+            (available - GAP * count.saturating_sub(1) as f32) / count as f32,
+        );
+        if card_width < MIN_CARD_WIDTH {
+            return None;
+        }
+        let panel_width = PADDING * 2.0 + count as f32 * card_width
+            + count.saturating_sub(1) as f32 * GAP;
+        let panel_height = PADDING * 2.0 + HEADER + CARD_HEIGHT;
+        let x = (anchor_x - panel_width / 2.0)
+            .clamp(EDGE, (width - EDGE - panel_width).max(EDGE));
+        let y = dock_top - PANEL_GAP - panel_height;
+        let panel = super::DockPresentationRect {
+            x, y, width: panel_width, height: panel_height,
+        };
+        if y < EDGE || y + panel_height > height || !panel.is_valid() {
+            return None;
+        }
+        let cards = (0..count).map(|index| super::DockPresentationRect {
+            x: x + PADDING + index as f32 * (card_width + GAP),
+            y: y + PADDING + HEADER,
+            width: card_width,
+            height: CARD_HEIGHT,
+        }).collect();
+        Some(Self { panel, cards })
+    }
+}
+
 /// Sampled visibility of a grouped Dock preview.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DockPreviewPresentation {
