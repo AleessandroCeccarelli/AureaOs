@@ -129,6 +129,50 @@ Session stop/revocation closes new submissions immediately. GPU work already sub
 
 The target allocator, bounded pool, offscreen render helper, synchronous pixel export and first authorization-checked output screenshot adapter now exist. The adapter is not yet invoked by a portal/service, does not route DisplayId itself, and does not publish to the session inbox or finalize a screenshot session. No shell UI, portal, PNG encoder or GStreamer connection should be added before this renderer boundary is validated.
 
+
+## 8A. Backdrop blur pipeline (separate from capture/readback)
+
+The Acrylic backdrop effect is a compositor material pass, not an Aurea Capture
+operation. It must not use `ExportMem` or map pixels to CPU memory.
+
+Smithay 0.7 exposes the required renderer-owned primitives:
+- `GlesTexture` can be used as both a sampleable texture and a bound render
+  target through `Bind`/`GlesTarget`;
+- `GlesFrame::render_texture_from_to` accepts a custom `GlesTexProgram`
+  and typed `Uniform` values;
+- `GlesRenderer::compile_custom_texture_shader` compiles the horizontal,
+  vertical and color-adjustment stages already present in AureaOS.
+
+The safe pass graph is:
+1. Capture only the layers behind a specific translucent surface into a
+   sampleable scene texture. Exclude that surface and all foreground content.
+2. Downsample into a bounded intermediate texture (half width and height is
+   the initial balanced tier; this reduces blur sampling and storage to one
+   quarter of full-resolution pixels).
+3. Render the horizontal Gaussian pass into a distinct texture.
+4. Render the vertical Gaussian pass into a third texture, then apply restrained
+   saturation/tint while compositing the material into the surface bounds.
+5. Draw the panel contents, text, icons and controls normally above the
+   material result.
+
+Never sample from the same texture currently bound as the render destination.
+The intermediate targets must be distinct, renderer-local, dimension-keyed and
+included in the existing per-output byte budget. A single full-resolution
+capture target is not sufficient for a separable blur pipeline.
+
+The first integration should operate on explicitly declared compositor-owned
+floating surfaces (Launcher, Quick Settings and Dock panels), not every Wayland
+application surface. Reuse the same cached background snapshot for overlapping
+surfaces in one frame when their behind-scene is identical; invalidate it on
+scene damage, output transform/scale changes, wallpaper transitions or window
+movement. Clip final sampling to the panel rectangle plus the blur kernel's
+support radius to avoid edge bleed. Use the opaque semantic surface fill when
+the shader, target allocation or material policy is unavailable.
+
+Do not enable the pipeline merely because shader compilation succeeds. It is
+active only after the scene-capture, downsample, horizontal, vertical and
+panel-composite stages are connected and validated on the GLES owner thread.
+
 ## 9. External API references
 
 The design is based on the Smithay 0.7.0 documentation:
