@@ -70,6 +70,8 @@ pub struct RenderScene<'a> {
     pub(super) applications: aurea_desktop_api::desktop::DesktopApplicationsSnapshot,
     pub(super) dock_windows: Vec<DockWindowSnapshot>,
     pub(super) dock_motion: DockMotionPresentation,
+    /// Shared horizontal offset of the Dock running-app viewport for this frame.
+    pub(super) dock_running_apps_scroll_offset: f32,
     pub(super) launcher: LauncherPresentation,
     pub(super) dock_quick_settings: LauncherPresentation,
     pub(super) context_menu: Option<DesktopContextMenuLayout>,
