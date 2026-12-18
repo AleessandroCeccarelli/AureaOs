@@ -636,10 +636,13 @@ sequences and never generate synthetic pointer clicks.
 Desktop-canvas tap and long-press actions are suppressed while a Shell panel,
 Snap Assist or the desktop context menu owns the visible interaction layer.
 This prevents those known panel states from being treated as empty desktop
-space. The shared router currently covers only desktop-canvas selection and
-context-menu semantics. Launcher/Dock hit regions, Quick Settings chrome,
-preview cards, window caption controls and other compositor-rendered controls
-still require extraction into shared hit testing and semantic dispatch.
-Compositor chrome that is not represented by a Wayland surface must not be
-mistaken for the desktop canvas. The changes have not yet been compiled or
-validated on physical touchscreen hardware.
+space. The shared router covers desktop-canvas selection and context-menu
+semantics. The visible Launcher mark is now also resolved through shared
+hit-testing based on the Dock presentation geometry and animation offset;
+both mouse and direct touchscreen tap invoke the same Launcher action. A
+hidden Dock does not expose a clickable Launcher target. This does not yet
+route Quick Settings, pinned/running application entries, window previews,
+caption controls or the remaining compositor-rendered controls through the
+shared action layer. Compositor chrome that is not represented by a Wayland
+surface must not be mistaken for the desktop canvas. The changes have not
+yet been compiled or validated on physical touchscreen hardware.
