@@ -209,6 +209,16 @@ validation and performance tuning on hardware are still required.
 
 ### Selective backdrop material policy
 
+Backdrop blur is deliberately restrained and selective: use a gentle 8px Mica
+hint for persistent chrome, approximately 12px Acrylic for floating shell
+surfaces, and reserve stronger blur (up to 16px) for exceptional transient
+surfaces. Keep saturation close to neutral and retain a sufficiently opaque
+tint so labels, icons and previews remain legible. Never blur application
+document content or the foreground controls rendered above a glass surface.
+The default system policy caps requested blur at 18px; a surface may request a
+smaller radius, while accessibility or performance policy can reduce it to
+zero. Reduced transparency must use the opaque semantic fallback.
+
 The shared window-surface contract now carries the canonical Mica
 `backdrop_blur_px` and `saturation_percent` hints resolved from Human
 Interfaces. The compositor suppresses these hints when reduced transparency is
