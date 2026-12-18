@@ -248,14 +248,18 @@ impl AureaCompositor {
         device: InputDeviceId,
         gesture: TouchpadGesture,
         sample: TouchpadSample,
-    ) {
+    ) -> bool {
         tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture sample");
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
         };
-        if let Err(error) = self.interaction_coordinator.update(key, InputSource::Touchpad) {
-            tracing::trace!(device = device.0, ?gesture, ?error, "Ignored unowned touchpad gesture update");
+        match self.interaction_coordinator.update(key, InputSource::Touchpad) {
+            Ok(_) => true,
+            Err(error) => {
+                tracing::trace!(device = device.0, ?gesture, ?error, "Ignored unowned touchpad gesture update");
+                false
+            }
         }
     }
 
