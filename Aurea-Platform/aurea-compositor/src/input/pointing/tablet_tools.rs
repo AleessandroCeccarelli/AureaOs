@@ -32,6 +32,8 @@ pub struct TabletToolRegistry {
     /// Device-local coordinator identities, stable for each observed tool.
     sequence_ids: HashMap<(InputDeviceId, TabletToolDescriptor), u64>,
     next_sequence: u64,
+    /// Barrel buttons currently held by each physical tool source.
+    pressed_buttons: HashMap<(InputDeviceId, TabletToolDescriptor), HashSet<u32>>,
 }
 
 impl TabletToolRegistry {
@@ -113,6 +115,42 @@ impl TabletToolRegistry {
         self.active.remove(tool).map(|(_, time)| time)
     }
 
+    /// Records a barrel-button transition and returns whether the state changed.
+    pub fn set_button_pressed(
+        &mut self,
+        device: InputDeviceId,
+        tool: &TabletToolDescriptor,
+        button: u32,
+        pressed: bool,
+    ) -> bool {
+        let key = (device, tool.clone());
+        if pressed {
+            self.pressed_buttons.entry(key).or_default().insert(button)
+        } else {
+            let Some(buttons) = self.pressed_buttons.get_mut(&key) else {
+                return false;
+            };
+            let changed = buttons.remove(&button);
+            if buttons.is_empty() {
+                self.pressed_buttons.remove(&key);
+            }
+            changed
+        }
+    }
+
+    /// Takes all held barrel buttons for a physical tool during cancellation.
+    pub fn take_pressed_buttons(
+        &mut self,
+        device: InputDeviceId,
+        tool: &TabletToolDescriptor,
+    ) -> Vec<u32> {
+        self.pressed_buttons
+            .remove(&(device, tool.clone()))
+            .unwrap_or_default()
+            .into_iter()
+            .collect()
+    }
+
     /// Removes one tablet and reports whether each tool is still used elsewhere.
     pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<RemovedTabletTool> {
         let tools = self.owners.remove(&device).unwrap_or_default();
@@ -124,6 +162,7 @@ impl TabletToolRegistry {
                     .remove(&(device, descriptor.clone()))
                     .unwrap_or_default();
                 let active_time = self.deactivate(device, &descriptor);
+                self.pressed_buttons.remove(&(device, descriptor.clone()));
                 let still_owned = self
                     .owners
                     .values()
@@ -143,6 +182,7 @@ impl TabletToolRegistry {
         self.owners.clear();
         self.active.clear();
         self.sequence_ids.clear();
+        self.pressed_buttons.clear();
         self.next_sequence = 0;
     }
 }
