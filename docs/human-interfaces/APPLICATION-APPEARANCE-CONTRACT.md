@@ -249,9 +249,13 @@ recipe, avoiding the accidental multiplication of the token alpha twice.
 
 The desktop specification defines where blur belongs: floating shell surfaces,
 Quick Settings, notifications, Snap Bar and compact menus. Ordinary application
-document content is not blurred. The API fields currently communicate material
-intent; they do not imply that backdrop sampling or the GLES blur pass is
-already implemented.
+document content is not blurred. Quick Settings is the first live compositor
+integration: its output-local backdrop is captured and processed by the GLES
+pipeline, then composed beneath a separate sharp foreground layer. The other
+listed surfaces remain design targets until each has its own explicit
+background/foreground composition boundary and a verified compositor pass;
+the shared API material hints alone do not imply that those surfaces already
+sample or blur the backdrop.
 
 
 ### Quick Settings Acrylic corner mask
