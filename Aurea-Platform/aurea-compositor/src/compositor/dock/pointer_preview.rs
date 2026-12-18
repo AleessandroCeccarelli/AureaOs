@@ -10,6 +10,7 @@ use smithay::utils::{Logical, Point};
 
 use super::super::AureaCompositor;
 
+const PREVIEW_CARD_WIDTH: f32 = 208.0;
 const PREVIEW_CARD_HEIGHT: f32 = 142.0;
 const PREVIEW_GAP: f32 = 10.0;
 const PREVIEW_PADDING: f32 = 12.0;
