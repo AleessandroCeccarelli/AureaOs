@@ -5,7 +5,6 @@
 
 //! Route absolute touchscreen contacts to their mapped Wayland output.
 
-use aurea_desktop_api::desktop_interaction::{DesktopInteraction, DesktopPosition};
 use smithay::{
     backend::input::TouchSlot,
     input::touch::{DownEvent, MotionEvent, UpEvent},
@@ -267,7 +266,10 @@ impl AureaCompositor {
                     && self.touchscreen_desktop_canvas_available()
                 {
                     if let Some((x, y)) = origin {
-                        self.select_desktop_item_at(Point::from((x, y)), true);
+                        self.route_desktop_canvas_action(
+                            Point::from((x, y)),
+                            super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
+                        );
                     }
                 }
             }
@@ -336,18 +338,10 @@ impl AureaCompositor {
                 && self.touchscreen_desktop_canvas_available()
                 && let Some((x, y)) = origin
             {
-                let position = DesktopPosition {
-                    x: x.round() as i32,
-                    y: y.round() as i32,
-                };
-                if self
-                    .desktop_interactions
-                    .send(DesktopInteraction::ShowContextMenu { position })
-                    .is_err()
-                {
-                    tracing::debug!("Shell context-menu receiver is no longer available");
-                }
-                self.request_all_output_frames();
+                self.route_desktop_canvas_action(
+                    Point::from((x, y)),
+                    super::desktop_activation::DesktopCanvasAction::ContextMenu,
+                );
             }
             tracing::debug!(
                 device = key.device.0,
