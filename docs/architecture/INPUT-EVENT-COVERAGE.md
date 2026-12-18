@@ -663,3 +663,18 @@ relative pointer motion, tap/click, scrolling, and arbitration between
 touchpad gestures and other active providers still need to be migrated. The
 existing Smithay pointer-gesture delivery remains intact and is not duplicated.
 No build or hardware validation has been run for this increment.
+
+
+### Mouse and touchpad button sequence bridge — 18 December 2026
+
+Physical pointer-button press/release events now enter the shared coordinator
+when their registered device is classified as a mouse or touchpad. Each
+device/button pair receives its own sequence key. The initial owner is
+captured from the current native pointer hit test (application surface or
+desktop), and the matching release closes the same provider-owned sequence.
+This tracking runs alongside the existing pointer-button handler; it does not
+replace or synthesize Wayland pointer events. Auxiliary buttons remain part
+of the same physical lifecycle.
+
+This does not yet unify pointer motion, wheel/axis scrolling, touchpad tap
+recognition or desktop action dispatch. Those remain separate migration work.
