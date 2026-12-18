@@ -812,7 +812,10 @@ impl AureaCompositor {
                 (BTN_LEFT, None) => {
                     // The desktop canvas owns selection only when no mapped
                     // Wayland surface is under the pointer.
-                    self.select_desktop_item_at(location, true);
+                    self.route_desktop_canvas_action(
+                        location,
+                        super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
+                    );
                 }
                 (BTN_RIGHT, Some(_)) => {
                     // A window owns its own context-menu interaction. Do not
@@ -820,21 +823,10 @@ impl AureaCompositor {
                     self.desktop_click_tracker.reset();
                 }
                 (BTN_RIGHT, None) => {
-                    // Right-click selects the item under the pointer (or
-                    // clears selection on empty space) before opening the
-                    // desktop-owned context menu.
-                    self.select_desktop_item_at(location, false);
-                    let position = DesktopPosition {
-                        x: location.x.round() as i32,
-                        y: location.y.round() as i32,
-                    };
-                    if self
-                        .desktop_interactions
-                        .send(DesktopInteraction::ShowContextMenu { position })
-                        .is_err()
-                    {
-                        tracing::debug!("Shell context-menu receiver is no longer available");
-                    }
+                    self.route_desktop_canvas_action(
+                        location,
+                        super::desktop_activation::DesktopCanvasAction::ContextMenu,
+                    );
                 }
                 _ => {}
             }
