@@ -176,6 +176,8 @@ impl GlesBackdropManager {
         if width == 0 || height == 0 {
             return Err(GlesBackdropTargetError::DimensionsOutOfRange);
         }
+        // Never expose a previous frame's processed image if this capture fails.
+        self.output_target = None;
         self.ensure_targets(renderer, width, height)?;
         let target = self.capture_target.as_mut().expect("pipeline allocated");
         render_backdrop_elements(renderer, target, elements, output_size, scale, clear_color)
