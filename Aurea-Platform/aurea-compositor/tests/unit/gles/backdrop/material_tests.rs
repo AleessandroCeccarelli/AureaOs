@@ -27,7 +27,7 @@ fn custom_material_clamps_every_shader_input() {
         4.0,
     );
 
-    assert_eq!(material.blur_radius_px(), 64.0);
+    assert_eq!(material.blur_radius_px(), 48.0);
     assert_eq!(material.saturation(), 0.0);
     assert_eq!(material.tint_rgba(), [1.0, 0.0, 1.0, 1.0]);
     assert_eq!(material.opacity(), 1.0);
@@ -43,10 +43,10 @@ fn non_finite_scalar_inputs_fall_back_to_safe_defaults() {
         f32::NAN,
     );
 
-    assert_eq!(material.blur_radius_px(), 18.0);
+    assert_eq!(material.blur_radius_px(), 12.0);
     assert_eq!(material.saturation(), 1.0);
     assert_eq!(material.tint_rgba(), [1.0, 1.0, 0.5, 0.25]);
-    assert_eq!(material.opacity(), 0.72);
+    assert_eq!(material.opacity(), 0.78);
 }
 
 #[test]
@@ -61,9 +61,31 @@ fn material_validation_survives_large_deterministic_input_sweep() {
             value / 100.0,
         );
 
-        assert!((0.0..=64.0).contains(&material.blur_radius_px()));
+        assert!((0.0..=48.0).contains(&material.blur_radius_px()));
         assert!((0.0..=1.5).contains(&material.saturation()));
         assert!(material.tint_rgba().iter().all(|v| (0.0..=1.0).contains(v)));
         assert!((0.0..=1.0).contains(&material.opacity()));
+    }
+}
+#[test]
+fn light_and_dark_acrylic_keep_the_same_motion_profile_and_distinct_tints() {
+    let light = BackdropMaterial::acrylic();
+    let dark = BackdropMaterial::acrylic_dark();
+
+    assert_eq!(light.kind(), dark.kind());
+    assert_eq!(light.blur_radius_px(), dark.blur_radius_px());
+    assert_eq!(light.saturation(), 1.06);
+    assert_eq!(dark.saturation(), 1.04);
+    assert!(light.tint_rgba()[0] > dark.tint_rgba()[0]);
+    assert!(dark.tint_rgba()[2] > dark.tint_rgba()[0]);
+    assert!(dark.opacity() >= light.opacity());
+}
+
+#[test]
+fn reduced_transparency_fallbacks_are_opaque_and_do_not_blur() {
+    for material in [BackdropMaterial::opaque_light(), BackdropMaterial::opaque_dark()] {
+        assert_eq!(material.blur_radius_px(), 0.0);
+        assert_eq!(material.opacity(), 1.0);
+        assert_eq!(material.tint_rgba()[3], 1.0);
     }
 }
