@@ -75,8 +75,6 @@ impl SmithayDrmOutput {
         let Some(panel_rect) = dock.launcher_panel_rect((logical_width, logical_height)) else {
             return Ok(());
         };
-        let panel_x = panel_rect.x;
-        let panel_y = panel_rect.y;
         let panel_width = panel_rect.width;
         let panel_height = panel_rect.height;
         let Some(animated_panel) = dock.launcher_panel_rect_at_progress(
