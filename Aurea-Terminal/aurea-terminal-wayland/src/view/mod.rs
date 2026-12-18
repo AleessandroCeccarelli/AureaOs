@@ -15,6 +15,7 @@ mod drag;
 mod dropdown_input;
 mod geometry;
 mod keys;
+mod link_hover;
 mod overlay_input;
 mod painter;
 mod password;
@@ -252,6 +253,8 @@ impl TerminalView {
             Ok(mut bytes) => {
                 self.painter
                     .paint_overlay(&mut bytes, self.pixel_size(), &self.overlay);
+                let accent = self.painter.palette().accent;
+                self.paint_link_underline(&mut bytes, accent);
                 let cursor = snapshot.cursor();
                 if let Some(row) = snapshot
                     .cursor_history_row()

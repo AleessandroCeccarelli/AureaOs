@@ -17,6 +17,7 @@ impl TerminalView {
     /// Track the modifier state reported by the compositor.
     pub fn set_modifiers(&mut self, modifiers: KeyModifiers) {
         self.modifiers = modifiers;
+        self.refresh_link_hover();
     }
 
     /// Handle one key press or repeat.

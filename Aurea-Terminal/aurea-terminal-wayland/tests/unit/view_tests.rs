@@ -223,3 +223,9 @@ fn scale_two_paints_a_double_size_frame_with_a_comparable_grid() {
     let frame = view.paint().expect("frame");
     assert_eq!(frame.len(), 1800 * 1080 * 4);
 }
+
+#[test]
+fn hover_link_needs_ctrl() {
+    let Some(view) = view() else { return };
+    assert!(view.hovered_link().is_none());
+}

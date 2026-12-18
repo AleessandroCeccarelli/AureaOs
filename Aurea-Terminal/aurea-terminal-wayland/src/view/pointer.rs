@@ -28,7 +28,7 @@ fn mouse_button(code: u32) -> Option<TerminalMouseButton> {
 }
 
 impl TerminalView {
-    fn visible_cell(&self, x: f64, y: f64) -> GridPoint {
+    pub(super) fn visible_cell(&self, x: f64, y: f64) -> GridPoint {
         let metrics = self.painter.metrics();
         let k = f64::from(self.scale);
         cell_at(
@@ -93,6 +93,7 @@ impl TerminalView {
 
     pub fn pointer_moved(&mut self, x: f64, y: f64) {
         self.pointer = (x, y);
+        self.refresh_link_hover();
         if self.dropdown.is_some() {
             self.dropdown_hover(x, y);
             return;
