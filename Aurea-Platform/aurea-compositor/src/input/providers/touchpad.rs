@@ -13,6 +13,8 @@ pub enum TouchpadSample {
     Tap { fingers: u32 },
     Scroll { delta_x: f64, delta_y: f64 },
     Swipe { fingers: u32, delta_x: f64, delta_y: f64 },
+    SwipeUpdate { delta_x: f64, delta_y: f64 },
     Pinch { fingers: u32, scale: f64, rotation: f64 },
+    PinchUpdate { scale: f64, rotation: f64 },
     Hold { fingers: u32 },
 }
