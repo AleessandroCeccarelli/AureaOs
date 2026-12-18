@@ -90,6 +90,8 @@ Every preview must show the latest valid, genuinely rendered visual state of its
 
 Hovering an individual preview may temporarily Peek that window on the desktop without changing keyboard focus or permanently altering stacking order. Selecting a preview activates that exact window, switches to its workspace when necessary, restores it if minimized, and gives it keyboard focus. The preview panel must not steal focus merely by appearing.
 
+**Material and elevation:** the preview container uses the shared Floating Acrylic material and foreground-panel elevation. Each individual window card uses the same theme-aware surface family and canonical panel radius, but a softer semantic elevation than its parent. The card shadow, card surface, thumbnail and title strip must share one transformed geometry and motion opacity; the shadow must not lag, detach or retain a different scale during entrance, dismissal or reversal. Resolve these values through Human Interfaces semantic material, radius and elevation roles backed by the canonical CSS tokens—never renderer-local color or shadow literals. When reduced transparency is enabled, use the opaque material fallback without changing layout.
+
 ### 3.4 Visibility and full-screen behavior
 
 Provide predictable modes:
