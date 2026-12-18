@@ -18,10 +18,13 @@ impl SmithayDrmOutput {
             .retain_asset_keys("system:dock-preview-panel", &[]);
         self.desktop_artwork_cache
             .retain_asset_keys("system:dock-preview-panel-shadow", &[]);
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:dock-preview-card-shadow", &[]);
         self.desktop_artwork_snapshots.retain(|key, _| {
             key.asset_id != "system:dock-preview-window"
                 && key.asset_id != "system:dock-preview-panel"
                 && key.asset_id != "system:dock-preview-panel-shadow"
+                && key.asset_id != "system:dock-preview-card-shadow"
         });
     }
 
@@ -155,12 +158,20 @@ impl SmithayDrmOutput {
         )?;
         self.desktop_artwork_cache
             .retain_asset_keys("system:dock-preview-window", &retained_keys);
+        let retained_card_shadows = retained_keys
+            .iter()
+            .filter(|key| key.asset_id == "system:dock-preview-card-shadow")
+            .copied()
+            .collect::<Vec<_>>();
+        self.desktop_artwork_cache
+            .retain_asset_keys("system:dock-preview-card-shadow", &retained_card_shadows);
         self.desktop_artwork_cache
             .retain_asset_keys("system:dock-preview-panel", &[panel_key]);
         self.desktop_artwork_snapshots.retain(|key, _| {
             (key.asset_id != "system:dock-preview-window"
                 && key.asset_id != "system:dock-preview-panel"
-                && key.asset_id != "system:dock-preview-panel-shadow")
+                && key.asset_id != "system:dock-preview-panel-shadow"
+                && key.asset_id != "system:dock-preview-card-shadow")
                 || retained_keys.contains(key)
                 || key == &panel_key
                 || key == &shadow_key
