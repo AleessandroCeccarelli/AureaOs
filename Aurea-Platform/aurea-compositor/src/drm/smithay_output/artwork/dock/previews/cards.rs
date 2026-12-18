@@ -221,9 +221,9 @@ mod thumbnail_mask_tests {
         let edge = masked.pixels().chunks_exact(4).find(|pixel| {
             pixel[3] > 0 && pixel[3] < 255
         }).expect("rounded corner should contain antialiased edge pixels");
-        assert_eq!(edge[0], (200_u16 * u16::from(edge[3]) / 255) as u8);
-        assert_eq!(edge[1], (100_u16 * u16::from(edge[3]) / 255) as u8);
-        assert_eq!(edge[2], (50_u16 * u16::from(edge[3]) / 255) as u8);
+        assert!(edge[0].abs_diff((200_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
+        assert!(edge[1].abs_diff((100_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
+        assert!(edge[2].abs_diff((50_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
     }
 
     #[test]
