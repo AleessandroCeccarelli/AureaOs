@@ -21,6 +21,7 @@ struct Contact {
     origin: (f64, f64),
     down_time: u32,
     moved: bool,
+    long_press_reported: bool,
 }
 
 /// Result of ending a touchscreen contact.
@@ -30,6 +31,13 @@ pub enum TouchContactEnd {
     Moved,
     Held,
     Cancelled,
+}
+
+/// Update produced while a contact remains down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TouchContactUpdate {
+    Moved,
+    LongPress,
 }
 
 /// Per-contact movement and duration recognition. This deliberately does not
@@ -55,25 +63,40 @@ impl TouchContactTracker {
                 origin: location,
                 down_time: time,
                 moved: false,
+                long_press_reported: false,
             },
         );
         true
     }
 
-    /// Updates the contact and permanently marks it as a drag after tap slop.
-    pub fn update(&mut self, key: InteractionKey, location: (f64, f64)) -> bool {
-        let Some(contact) = self.active.get_mut(&key) else {
-            return false;
-        };
+    /// Updates movement and reports a long press once the hold threshold is
+    /// crossed. The compositor must also poll this state while a finger is
+    /// stationary; motion samples alone cannot guarantee long-press delivery.
+    pub fn update(
+        &mut self,
+        key: InteractionKey,
+        location: (f64, f64),
+        time: u32,
+    ) -> Option<TouchContactUpdate> {
+        let contact = self.active.get_mut(&key)?;
         if !location.0.is_finite() || !location.1.is_finite() {
-            return false;
+            return None;
         }
         let dx = location.0 - contact.origin.0;
         let dy = location.1 - contact.origin.1;
         if dx.mul_add(dx, dy * dy) > TAP_SLOP_LOGICAL_PX * TAP_SLOP_LOGICAL_PX {
             contact.moved = true;
         }
-        true
+        if contact.moved {
+            return Some(TouchContactUpdate::Moved);
+        }
+        if !contact.long_press_reported
+            && time.wrapping_sub(contact.down_time) > TAP_MAX_DURATION_MS
+        {
+            contact.long_press_reported = true;
+            return Some(TouchContactUpdate::LongPress);
+        }
+        None
     }
 
     /// Ends a contact. Wrapping subtraction handles the 32-bit Wayland clock.
