@@ -114,6 +114,7 @@ impl TabletToolRegistry {
     /// Removes one tablet and reports whether each tool is still used elsewhere.
     pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<RemovedTabletTool> {
         let tools = self.owners.remove(&device).unwrap_or_default();
+        self.sequence_ids.retain(|(owner, _), _| *owner != device);
         tools
             .into_iter()
             .map(|descriptor| {
