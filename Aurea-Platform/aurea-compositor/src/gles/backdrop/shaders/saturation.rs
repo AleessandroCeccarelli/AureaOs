@@ -13,7 +13,7 @@ use smithay::backend::renderer::gles::{UniformName, UniformType};
 /// above 1.0 increase chroma. The material policy clamps the runtime range.
 pub const SATURATION_FRAGMENT_SHADER: &str = r#"
 precision mediump float;
-//_DEFINES_
+//_DEFINES
 varying vec2 v_coords;
 uniform sampler2D tex;
 uniform float saturation;
