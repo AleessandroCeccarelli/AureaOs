@@ -747,9 +747,13 @@ unchanged; no synthetic pointer events are generated. Barrel-button press/releas
 per physical tool/button. A button pressed while the tip is down inherits the
 frozen tip-contact owner; a button pressed while hovering remains system-owned.
 The original Smithay tablet-tool button event is still delivered unchanged.
-This is ownership arbitration only, not yet pen-driven desktop activation,
-dragging or context menus. No build or hardware validation has been run for
-this increment.
+A completed desktop-owned tip contact now routes one primary activation
+through the shared desktop action layer, first checking the same visible
+Launcher target used by mouse and touchscreen, then falling back to desktop
+canvas selection/activation. Application-owned tip contacts do not trigger a
+second desktop action and remain on the native Wayland tablet-tool path.
+Pen-driven dragging and context-menu semantics remain pending. No build or
+hardware validation has been run for this increment.
 
 
 ## Linux-native integration rule — 18 December 2026
