@@ -32,6 +32,7 @@ pub struct GlesBackdropManager {
     downsample_target: Option<GlesBackdropTarget>,
     horizontal_target: Option<GlesBackdropTarget>,
     output_target: Option<GlesBackdropTarget>,
+    output_valid: bool,
     programs: Option<GlesBackdropPrograms>,
     programs_initialization_attempted: bool,
     material: BackdropMaterial,
@@ -55,6 +56,7 @@ impl GlesBackdropManager {
             downsample_target: None,
             horizontal_target: None,
             output_target: None,
+            output_valid: false,
             programs: None,
             programs_initialization_attempted: false,
             material: BackdropMaterial::acrylic(),
@@ -176,8 +178,10 @@ impl GlesBackdropManager {
         if width == 0 || height == 0 {
             return Err(GlesBackdropTargetError::DimensionsOutOfRange);
         }
-        // Never expose a previous frame's processed image if this capture fails.
-        self.output_target = None;
+        // Invalidate only the processed image, not its reusable allocation.
+        // Clearing the target here would force all four GPU textures to be
+        // reallocated on every frame and defeat the bounded output cache.
+        self.output_valid = false;
         self.ensure_targets(renderer, width, height)?;
         let target = self.capture_target.as_mut().expect("pipeline allocated");
         render_backdrop_elements(renderer, target, elements, output_size, scale, clear_color)
@@ -193,6 +197,7 @@ impl GlesBackdropManager {
         panel_bounds: (f32, f32, f32, f32),
         corner_radius_px: f32,
     ) -> Result<&GlesBackdropTarget, GlesBackdropTargetError> {
+        self.output_valid = false;
         let programs = self.programs.as_ref().ok_or_else(|| {
             GlesBackdropTargetError::Allocation("backdrop shaders are not initialized".to_owned())
         })?;
@@ -257,6 +262,7 @@ impl GlesBackdropManager {
             &vertical_uniforms,
         ).map_err(GlesBackdropTargetError::Allocation)?;
 
+        self.output_valid = true;
         Ok(self.output_target.as_ref().expect("pipeline allocated"))
     }
 
@@ -264,6 +270,7 @@ impl GlesBackdropManager {
     /// The returned target remains owned by this manager and is valid until the
     /// next processing pass or target reallocation.
     pub fn output_target(&self) -> Option<&GlesBackdropTarget> {
+        self.output_valid.then_some(())?;
         self.output_target.as_ref()
     }
 
@@ -273,6 +280,7 @@ impl GlesBackdropManager {
         self.downsample_target = None;
         self.horizontal_target = None;
         self.output_target = None;
+        self.output_valid = false;
         self.programs = None;
         self.programs_initialization_attempted = false;
         self.allocated_bytes = 0;
