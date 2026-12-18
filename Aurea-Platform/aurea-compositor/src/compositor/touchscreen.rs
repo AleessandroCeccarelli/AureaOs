@@ -22,6 +22,15 @@ use crate::{
 };
 
 impl AureaCompositor {
+    /// Desktop-canvas gestures must not consume contacts while a compositor
+    /// panel owns the visible interaction layer. Application surfaces are
+    /// already excluded by the native touch focus hit test.
+    fn touchscreen_desktop_canvas_available(&self) -> bool {
+        self.desktop_interactions.active_panel().is_none()
+            && self.snap_assist.is_none()
+            && !self.desktop_interactions.context_menu_is_open()
+    }
+
     /// Converts normalized device coordinates into global logical coordinates.
     ///
     /// A touchscreen is automatically mapped only on a single-output desktop.
@@ -255,6 +264,7 @@ impl AureaCompositor {
                 tracing::trace!(device = device.0, sequence, ?disposition, ?owner, "Touchscreen contact classified");
                 if owner == Some(InteractionOwner::Desktop)
                     && disposition == crate::input::pointing::TouchContactEnd::Tap
+                    && self.touchscreen_desktop_canvas_available()
                 {
                     if let Some((x, y)) = origin {
                         self.select_desktop_item_at(Point::from((x, y)), true);
@@ -323,6 +333,7 @@ impl AureaCompositor {
                 .ok();
             let origin = self.touch_contact_tracker.origin(key);
             if owner == Some(InteractionOwner::Desktop)
+                && self.touchscreen_desktop_canvas_available()
                 && let Some((x, y)) = origin
             {
                 let position = DesktopPosition {
