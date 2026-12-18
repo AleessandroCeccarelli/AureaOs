@@ -266,10 +266,13 @@ impl AureaCompositor {
                     && self.touchscreen_desktop_canvas_available()
                 {
                     if let Some((x, y)) = origin {
-                        self.route_desktop_canvas_action(
-                            Point::from((x, y)),
-                            super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
-                        );
+                        let location = Point::from((x, y));
+                        if !self.activate_launcher_at(location) {
+                            self.route_desktop_canvas_action(
+                                location,
+                                super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
+                            );
+                        }
                     }
                 }
             }
