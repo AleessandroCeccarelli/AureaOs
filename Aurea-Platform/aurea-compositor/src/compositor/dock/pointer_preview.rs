@@ -23,7 +23,7 @@ impl AureaCompositor {
     /// Opens a preview from a running-app icon or keeps it alive while the
     /// pointer is over its panel. Pinned Quick Launch entries are deliberately
     /// excluded: they launch applications but never own previews or badges.
-    pub(super) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
+    pub(in crate::compositor) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
         let active_presentation = self.dock_previews.presentation(std::time::Instant::now());
         let active = active_presentation.as_ref().map(|presentation| &presentation.snapshot);
         let mut next = None;
@@ -200,7 +200,7 @@ impl AureaCompositor {
     ///
     /// Card geometry mirrors the Dock preview renderer so the visual card and
     /// its pointer target remain identical across output sizes.
-    pub(super) fn dock_preview_window_at(
+    pub(in crate::compositor) fn dock_preview_window_at(
         &self,
         location: Point<f64, Logical>,
     ) -> Option<u64> {
