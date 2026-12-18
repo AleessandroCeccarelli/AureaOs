@@ -694,3 +694,19 @@ The next migration step is to make the provider adapters consume typed
 normalized samples and feed meaningful motion/scroll intents into the shared
 policy layer, while retaining the existing native protocol path. Pen/tablet
 event lifecycle remains separate and is the next provider family to integrate.
+
+
+### Pen proximity lifecycle bridge — 18 December 2026
+
+Native tablet-tool proximity now enters the shared interaction coordinator as a
+pen-owned physical-device sequence. Axis, tip and tool-button samples validate
+against that active proximity sequence; proximity-out closes it. When a
+uniquely identified tool moves from one physical tablet to another, the prior
+device's coordinator sequence is closed before the new source is activated.
+Device removal continues to cancel any remaining device-owned sequences.
+
+This bridge tracks proximity ownership only. Pressure, distance, tilt,
+rotation, slider and wheel continue to be delivered through Smithay's native
+tablet-tool protocol and are not converted into pointer or touchscreen events.
+Tip/barrel semantic desktop actions and per-tool sequence arbitration remain
+future work. No build or hardware validation has been run for this increment.
