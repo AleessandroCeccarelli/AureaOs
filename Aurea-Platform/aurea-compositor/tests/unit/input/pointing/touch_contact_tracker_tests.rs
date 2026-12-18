@@ -26,8 +26,8 @@ fn movement_beyond_touch_slop_permanently_becomes_drag() {
     let contact = key(1, 11);
 
     assert!(tracker.begin(contact, (0.0, 0.0), 100));
-    assert!(tracker.update(contact, (9.0, 0.0)));
-    assert!(tracker.update(contact, (0.0, 0.0)));
+    assert!(tracker.update(contact, (9.0, 0.0), 120));
+    assert!(tracker.update(contact, (0.0, 0.0), 140));
     assert_eq!(tracker.finish(contact, 180), Some(TouchContactEnd::Moved));
 }
 
@@ -38,6 +38,27 @@ fn long_stationary_press_is_classified_as_held_contact() {
 
     assert!(tracker.begin(contact, (4.0, 5.0), 100));
     assert_eq!(tracker.finish(contact, 601), Some(TouchContactEnd::Held));
+}
+
+
+#[test]
+fn long_press_is_reported_once_after_threshold_on_motion_sample() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(3, 14);
+
+    assert!(tracker.begin(contact, (10.0, 10.0), 100));
+    assert_eq!(tracker.update(contact, (10.0, 10.0), 600), Some(TouchContactUpdate::LongPress));
+    assert_eq!(tracker.update(contact, (10.0, 10.0), 700), None);
+    assert_eq!(tracker.finish(contact, 720), Some(TouchContactEnd::Held));
+}
+
+#[test]
+fn movement_prevents_long_press_recognition() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(3, 15);
+
+    assert!(tracker.begin(contact, (10.0, 10.0), 100));
+    assert_eq!(tracker.update(contact, (20.0, 10.0), 700), Some(TouchContactUpdate::Moved));
 }
 
 #[test]
