@@ -33,6 +33,15 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 - Keep per-tablet output assignment and calibration independent. A disconnected display must not silently redirect a tablet to another monitor.
 - The current code has per-device calibration/output mapping, a tablet-tool ownership registry and durable physical-device keyed calibration profiles. Persisting tablet-to-monitor assignment is intentionally separate because runtime output IDs are not stable physical monitor identities.
 - Verify eraser and per-tool capabilities from the actual tablet tool descriptor before exposing them in Settings; do not guess from vendor/product strings.
+- Tablet Pad buttons, rings and strips are independent controls and must retain their physical control identity.
+- Pen pressure curves and per-tool button mappings must be device-scoped settings; do not apply a profile to a different tablet or tool.
+
+### Touchscreens
+
+- Keep touch contacts distinct by stable per-device contact/slot identity and preserve down, motion, up, cancel and frame ordering.
+- Support simultaneous contacts without collapsing them into pointer motion.
+- Keep touchscreen calibration and output mapping separate from pen-tablet calibration.
+- Reject invalid coordinates and avoid silently redirecting contacts when a mapped display disappears.
 
 ### Multiple devices
 
@@ -45,36 +54,37 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 - Removed synchronous stderr logging from relative motion, pointer-button and scroll-event hot paths in the compositor/libinput dispatch. Device discovery/removal diagnostics remain event-scoped.
 - Added finite-value validation for accelerated and unaccelerated motion samples. Valid sub-pixel floating-point values remain untouched.
 - Made the dispatch path explicitly apply pointer acceleration only to registered mouse and touchpad devices. Tablet and touchscreen classes cannot inherit this policy accidentally.
-- Made pointer and touchpad profile stores roll back their in-memory change when persistence fails, so the live profile cache cannot diverge from the on-disk profile. Added assertions for this failure path.
+- Made pointer and touchpad profile stores roll back their in-memory change when persistence fails, so the live profile cache cannot diverge from the on-disk profile.
 - Confirmed the existing scroll dispatch passes horizontal/vertical continuous values, horizontal/vertical v120 values, source and relative direction to the compositor's axis-frame implementation.
 - Confirmed the tablet path already forwards pressure, distance, tilt, rotation, slider and wheel changes through Smithay's tablet tool handle.
+- Expanded the provider-side pen sample contract to preserve independently reported pressure, distance, tilt, rotation, slider and wheel axes, and introduced distinct tablet-pad button, ring and strip samples.
 
-## Verification still required
+## Remaining implementation work
 
+- Complete the full mouse path for additional buttons, horizontal/high-resolution wheels, per-device mappings and settings.
+- Complete touchpad gesture recognition, configurable gesture actions and a device-specific Settings page.
+- Complete touchscreen multi-contact lifecycle, calibration controls and display reassignment safety.
+- Complete pen and Tablet Pad settings: pressure response curve, tilt/rotation where available, eraser behavior, barrel/pad button mappings, rings/strips and per-device profiles.
+- Add Settings navigation and controls only when the corresponding service operations are connected; do not mark a page Ready merely because it is registered.
+- Persist tablet-to-monitor mapping only after stable physical monitor identity is available. Until then, keep it session-scoped and ask the user to select again when identity is ambiguous.
+- Perform the physical hardware acceptance pass after implementation is complete. Do not claim hardware validation from code inspection.
 
-Hardware validation matrix:
-1. Logitech MX Master 4 (including high-resolution horizontal/vertical wheel behavior and side buttons).
-2. Standard USB/Bluetooth mouse at more than one polling rate.
-3. Wacom pen with pressure, tilt, rotation, eraser and barrel buttons where the specific model supports them.
-4. Tablet plus mouse plus touchpad connected concurrently.
-5. Tablet mapped to one monitor in a multi-monitor layout, including disconnect/reconnect of the assigned monitor.
-6. Disconnect/reconnect of each peripheral while buttons or pen proximity are active.
+## Hardware validation matrix
 
-Do not claim a particular polling rate, DPI, button, pen axis or feature is supported until libinput/device capability data or physical testing confirms it.
+1. Logitech MX Master 4 or equivalent advanced mouse, including high-resolution horizontal/vertical wheel behavior and all reported side buttons.
+2. Standard USB and Bluetooth mice at more than one polling rate.
+3. Touchpads with tap, click, two-finger scroll, edge scroll and supported multi-finger gestures.
+4. Touchscreen with simultaneous contacts, cancellation, rotation and multi-monitor mapping.
+5. Wacom pen with pressure, tilt, rotation, eraser and barrel buttons where the specific model supports them.
+6. Tablet Pad with buttons, rings and strips where the specific model supports them.
+7. Tablet plus mouse plus touchpad plus touchscreen connected concurrently.
+8. Tablet mapped to one monitor in a multi-monitor layout, including disconnect/reconnect of the assigned monitor.
+9. Disconnect/reconnect of each peripheral while buttons, contacts or pen proximity are active.
 
-## AureaOS 1.0 input release scope — 2026-11-26
+Do not claim a particular polling rate, DPI, button, gesture, pen axis or feature is supported until libinput/device capability data or physical testing confirms it.
 
-The 1.0 pointing-device scope is the native mouse and touchpad path, plus the existing touchscreen contact path. Wacom pen/tablet and Tablet Pad support are explicitly deferred and are not release blockers for this scope. Do not advertise Wacom pen axes, pad buttons, rings or strips as part of the 1.0 input acceptance criteria.
+## Settings and release scope
 
-### Mouse and touchpad implementation audit
+Mouse, touchpad, touchscreen, pen and Tablet Pad are all part of the intended AureaOS input scope. Wacom and other professional digitizers are not deferred by product policy. Implementation readiness must remain explicit: an unfinished Settings page or an unverified hardware capability must not be presented as complete.
 
-- Mouse acceleration profile, speed and shake-to-locate preferences are stored by privacy-preserving physical identity in aureaos/input/pointers.toml; the runtime InputDeviceId is not used as a persistent key.
-- Touchpad preferences are stored separately in aureaos/input/touchpads.toml, keyed by the same class of physical identity and restored before libinput configuration is applied on reconnect.
-- Both stores use versioned TOML, atomic replacement and owner-only permissions. Malformed, invalid or future-version files are preserved read-only; failed persistence rolls back the in-memory store mutation.
-- Mouse and touchpad settings have separate device-scoped Shell-to-compositor channels. Mouse requests are accepted only for registered mouse devices; touchpad requests only for registered touchpads. Touchpad configuration reports Applied, Unsupported or Failed per capability.
-- Global double-click interval is stored separately in desktop-pointer.toml, restored at startup, defaults to 400 ms and is clamped to 150–1000 ms. The 4 logical-pixel spatial threshold remains unchanged.
-- Touchpad configuration is reapplied after libseat session reactivation; mouse and touchpad acceleration profiles are also reapplied to retained libinput handles.
-- The Settings UI is intentionally deferred to the System Settings workstream. The backend contracts and live channels are the prerequisite; this does not mean the user-facing controls are already present.
-
-### Remaining acceptance checks
-
+All device configuration remains native to the Wayland/libinput/Smithay stack. AureaOS must not introduce an X11/Xwayland input path or a parallel proprietary event transport.
