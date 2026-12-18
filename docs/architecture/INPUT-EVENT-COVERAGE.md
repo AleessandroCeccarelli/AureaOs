@@ -521,3 +521,89 @@ cannot claim the same contact sequence simultaneously.
 This section is an implementation contract and source audit, not a claim of
 completed touch activation or physical touchscreen validation. No Dock changes
 or Clipboard changes are part of this workstream.
+
+## Unified desktop input coordinator — 18 December 2026
+
+AureaOS adopts one device-independent interaction coordinator with four
+provider entry points: mouse, touchpad, pen/tablet, and touchscreen. The
+coordinator is the shared policy and arbitration boundary; it is not a
+replacement for the native protocols used to communicate with Wayland clients.
+
+### Responsibilities
+
+- Each provider adapter translates its hardware-specific event stream into
+  normalized input samples while preserving source identity and capabilities.
+- The coordinator owns cross-device policy: interaction ownership, gesture
+  precedence, cancellation, target semantics, activation thresholds, and
+  dispatch of device-independent desktop intents.
+- The desktop action layer executes an intent once. Mouse, touchpad, pen and
+  touchscreen must not each implement their own copy of Launcher, panel,
+  window-preview, context-menu or system-control actions.
+- A protocol-delivery layer remains responsible for native Wayland delivery.
+  Pointer events stay pointer events; touch stays wl_touch; pen stays on the
+  Wayland tablet protocol. Normalizing input for desktop policy must not
+  flatten these distinct client-facing protocols into synthetic mouse input.
+
+### Four provider entry points
+
+1. **Mouse adapter** — relative/absolute motion, physical buttons, wheel and
+   button lifecycle. It contributes pointer samples and primary/secondary
+   activation intents while retaining normal pointer delivery to clients.
+2. **Touchpad adapter** — pointer motion, tap/click state, scroll and libinput
+   swipe/pinch/hold gestures. It preserves touchpad-specific gesture
+   metadata and forwards supported native pointer-gesture protocol events
+   independently of desktop intent resolution.
+3. **Pen/tablet adapter** — proximity, tip, barrel buttons, absolute position,
+   pressure, tilt, rotation and tool identity. It preserves pen-specific
+   precision and pressure semantics; hovering is not a click, and tip contact
+   is not converted into a touchscreen contact.
+4. **Touchscreen adapter** — independent contact IDs/slots, absolute
+   coordinates, contact lifecycle, cancellation and multi-touch geometry.
+   It supports direct manipulation and touch-specific recognition without
+   generating synthetic pointer events for application surfaces.
+
+### Arbitration and ownership rules
+
+- Every interaction sequence receives one owner at its beginning: an
+  application surface, a compositor-owned control, or a system gesture.
+  Ownership remains stable until completion or cancellation.
+- A sequence already delivered to an application is not reclaimed midway by
+  a desktop gesture. System edge gestures may claim a sequence only under an
+  explicit, documented reservation policy.
+- Competing recognizers are resolved centrally by priority and eligibility;
+  the same movement cannot simultaneously scroll a panel, drag a window and
+  trigger workspace navigation.
+- A completed physical action produces at most one desktop semantic action.
+  Native protocol delivery is separate and is not a second semantic action.
+- Device removal, session pause, focus loss and protocol cancellation release
+  all coordinator-owned state for the affected source without cancelling
+  unrelated contacts or devices.
+- Hit testing, visual geometry and enlarged accessible target geometry share
+  one layout contract. Provider adapters do not invent their own hit regions.
+
+### Migration sequence
+
+1. Introduce the coordinator's source-neutral types and per-sequence ownership
+   state, with focused unit tests for arbitration and cancellation.
+2. Add thin adapters around the existing mouse, touchpad, tablet and
+   touchscreen event paths. Keep current protocol delivery intact.
+3. Extract compositor-owned hit testing/actions from pointer-button dispatch
+   into a shared desktop action router. Route mouse activation through it
+   first, preserving existing behavior.
+4. Connect touchscreen tap and long-press recognition to the same router;
+   then add pen tip/barrel semantics and touchpad gesture intents.
+5. Add touch-sized target geometry, direct-manipulation scrolling/inertia,
+   pinch behavior and system gestures only after ownership arbitration is
+   established.
+6. Verify each provider independently, then cross-device contention and
+   cancellation on real hardware.
+
+### Current implementation status
+
+PointerManager currently owns device inventory, settings and physical button
+bookkeeping. InteractionEngine currently resolves touchpad-style gestures.
+Mouse, touchpad, tablet and touchscreen protocol paths are still distributed
+across compositor modules. These existing services are useful building
+blocks, but neither one is yet the unified four-provider interaction
+coordinator described above. No completed migration or hardware validation
+is implied by this design contract.
