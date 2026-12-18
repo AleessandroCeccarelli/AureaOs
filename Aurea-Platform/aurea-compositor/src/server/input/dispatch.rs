@@ -237,6 +237,11 @@ pub(super) fn dispatch_input_event(
                 return;
             }
             refresh_touchpad_settings(state, &mut device);
+            state.compositor.track_pointer_button(
+                device_id,
+                event.button_code(),
+                event.state() == smithay::backend::input::ButtonState::Pressed,
+            );
             state.compositor.handle_pointer_button(
                 device_id,
                 event.button_code(),
