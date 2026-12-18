@@ -27,7 +27,7 @@ impl SmithayDrmOutput {
         motion_scale: f32,
         motion_opacity: f32,
         scale: f64,
-        scheme: ColorScheme,
+        _scheme: ColorScheme,
         theme_revision: u64,
     ) -> Result<Vec<DesktopIconTextureKey>, String> {
         const CARD_HEIGHT: f32 = 142.0;
