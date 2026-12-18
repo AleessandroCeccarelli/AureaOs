@@ -106,5 +106,5 @@ impl InteractionCoordinator {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/input/coordinator/coordinator_tests.rs"]
+#[path = "tests.rs"]
 mod tests;
