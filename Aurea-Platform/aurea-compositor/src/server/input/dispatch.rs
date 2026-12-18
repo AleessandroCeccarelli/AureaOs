@@ -283,7 +283,13 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.begin_touchpad_gesture(device, TouchpadGesture::Swipe);
+            state.compositor.begin_touchpad_gesture(
+                device,
+                TouchpadGesture::Swipe,
+                crate::input::providers::touchpad::TouchpadSample::SwipeBegin {
+                    fingers: event.fingers(),
+                },
+            );
             state.compositor.handle_swipe_begin(
                 device,
                 event.fingers(),
@@ -319,7 +325,7 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.finish_touchpad_gesture(device, TouchpadGesture::Swipe);
+            state.compositor.finish_touchpad_gesture(device, TouchpadGesture::Swipe, event.cancelled());
             state.compositor.handle_swipe_end(
                 device,
                 event.cancelled(),
@@ -333,7 +339,13 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.begin_touchpad_gesture(device, TouchpadGesture::Pinch);
+            state.compositor.begin_touchpad_gesture(
+                device,
+                TouchpadGesture::Pinch,
+                crate::input::providers::touchpad::TouchpadSample::PinchBegin {
+                    fingers: event.fingers(),
+                },
+            );
             state.compositor.handle_pinch_begin(
                 device,
                 event.fingers(),
@@ -371,7 +383,7 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.finish_touchpad_gesture(device, TouchpadGesture::Pinch);
+            state.compositor.finish_touchpad_gesture(device, TouchpadGesture::Pinch, event.cancelled());
             state.compositor.handle_pinch_end(
                 device,
                 event.cancelled(),
@@ -385,7 +397,13 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.begin_touchpad_gesture(device, TouchpadGesture::Hold);
+            state.compositor.begin_touchpad_gesture(
+                device,
+                TouchpadGesture::Hold,
+                crate::input::providers::touchpad::TouchpadSample::HoldBegin {
+                    fingers: event.fingers(),
+                },
+            );
             state
                 .compositor
                 .handle_hold_begin(device, event.fingers(), wayland_time(event.time()));
@@ -397,7 +415,7 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.finish_touchpad_gesture(device, TouchpadGesture::Hold);
+            state.compositor.finish_touchpad_gesture(device, TouchpadGesture::Hold, event.cancelled());
             state
                 .compositor
                 .handle_hold_end(device, event.cancelled(), wayland_time(event.time()));
