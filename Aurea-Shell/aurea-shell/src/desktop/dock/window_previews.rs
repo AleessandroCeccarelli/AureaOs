@@ -63,7 +63,7 @@ impl WindowPreviewRect {
 }
 
 /// Output-bounded geometry for one application's preview panel.
-/// All windows are retained; larger groups wrap into additional rows.
+/// The panel is a single horizontal strip; compact outputs show fewer cards.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WindowPreviewPanelLayout {
     pub bounds: WindowPreviewRect,
@@ -100,27 +100,35 @@ impl WindowPreviewPanelLayout {
         const GAP: f32 = 10.0;
         const EDGE_INSET: f32 = 12.0;
         const PANEL_GAP: f32 = 12.0;
+        const MAX_CARDS: usize = 8;
+        const MIN_CARD_WIDTH: f32 = 120.0;
 
         let available_width = output_width - EDGE_INSET * 2.0 - OUTER_PADDING * 2.0;
-        // A preview must remain inside the output on compact displays. Shrink
-        // cards before reducing the number of columns; reject only outputs too
-        // narrow to present a useful, readable card.
-        let card_width = CARD_WIDTH.min(available_width);
-        if card_width < 120.0 {
+        if available_width < MIN_CARD_WIDTH {
             return None;
         }
-        let columns = ((available_width + GAP) / (card_width + GAP))
-            .floor()
-            .max(1.0) as usize;
-        let columns = columns.min(window_count);
-        let rows = window_count.div_ceil(columns);
-        let visible_columns = columns as f32;
-        let panel_width =
-            OUTER_PADDING * 2.0 + visible_columns * card_width + (visible_columns - 1.0) * GAP;
-        let panel_height = OUTER_PADDING * 2.0
-            + HEADER_HEIGHT
-            + rows as f32 * CARD_HEIGHT
-            + (rows.saturating_sub(1) as f32) * GAP;
+
+        // Match the compositor renderer: never wrap into a second row.
+        // On narrow outputs, retain the readable minimum and show fewer cards.
+        let max_cards_by_width =
+            (((available_width + GAP) / (MIN_CARD_WIDTH + GAP)).floor() as usize).max(1);
+        let visible_count = window_count.min(MAX_CARDS).min(max_cards_by_width);
+        if visible_count == 0 {
+            return None;
+        }
+        let card_width = CARD_WIDTH.min(
+            (available_width - GAP * visible_count.saturating_sub(1) as f32)
+                / visible_count as f32,
+        );
+        if card_width < MIN_CARD_WIDTH {
+            return None;
+        }
+        let columns = visible_count;
+        let rows = 1;
+        let panel_width = OUTER_PADDING * 2.0
+            + visible_count as f32 * card_width
+            + visible_count.saturating_sub(1) as f32 * GAP;
+        let panel_height = OUTER_PADDING * 2.0 + HEADER_HEIGHT + CARD_HEIGHT;
         let x = (anchor_x - panel_width / 2.0).clamp(
             EDGE_INSET,
             (output_width - EDGE_INSET - panel_width).max(EDGE_INSET),
@@ -136,13 +144,11 @@ impl WindowPreviewPanelLayout {
             width: panel_width,
             height: panel_height,
         };
-        let mut cards = Vec::with_capacity(window_count);
-        for index in 0..window_count {
-            let column = index % columns;
-            let row = index / columns;
+        let mut cards = Vec::with_capacity(visible_count);
+        for column in 0..visible_count {
             cards.push(WindowPreviewRect {
                 x: x + OUTER_PADDING + column as f32 * (card_width + GAP),
-                y: y + OUTER_PADDING + HEADER_HEIGHT + row as f32 * (CARD_HEIGHT + GAP),
+                y: y + OUTER_PADDING + HEADER_HEIGHT,
                 width: card_width,
                 height: CARD_HEIGHT,
             });
