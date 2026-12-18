@@ -5,7 +5,7 @@
 
 //! Tracks direct touchscreen contact movement and tap qualification.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, time::{Duration, Instant}};
 
 use aurea_desktop_api::input::InputDeviceId;
 
@@ -22,6 +22,7 @@ struct Contact {
     down_time: u32,
     moved: bool,
     long_press_reported: bool,
+    long_press_deadline: Instant,
 }
 
 /// Result of ending a touchscreen contact.
@@ -63,6 +64,7 @@ impl TouchContactTracker {
                 down_time: time,
                 moved: false,
                 long_press_reported: false,
+                long_press_deadline: Instant::now() + Duration::from_millis(u64::from(TAP_MAX_DURATION_MS) + 1),
             },
         );
         true
@@ -101,14 +103,13 @@ impl TouchContactTracker {
     /// Returns every stationary contact whose long-press deadline has
     /// elapsed, marking each result as reported exactly once. Call this from
     /// the compositor event loop even when no further touch motion arrives.
-    pub fn poll_long_presses(&mut self, time: u32) -> Vec<InteractionKey> {
+    pub fn poll_long_presses(&mut self, now: Instant) -> Vec<InteractionKey> {
         self.active
             .iter_mut()
             .filter_map(|(key, contact)| {
-                let elapsed = time.wrapping_sub(contact.down_time);
                 if !contact.moved
                     && !contact.long_press_reported
-                    && elapsed > TAP_MAX_DURATION_MS
+                    && now >= contact.long_press_deadline
                 {
                     contact.long_press_reported = true;
                     Some(*key)
