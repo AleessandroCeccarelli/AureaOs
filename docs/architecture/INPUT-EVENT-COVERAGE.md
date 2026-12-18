@@ -620,11 +620,10 @@ not recalculated to change ownership during movement.
 A separate `TouchContactTracker` now qualifies short stationary taps,
 movement beyond an 8-logical-pixel slop threshold, and held contacts beyond
 500 ms. The tracker handles 32-bit timestamp wraparound and per-device
-cancellation. Long-press recognition is currently evaluated when a motion
-sample arrives after the hold threshold; a stationary contact still requires
-a compositor-side deadline/poll mechanism before it can reliably trigger
-without further motion. The current result is diagnostic only: it is not yet
-routed to a context-menu action.
+cancellation. Long-press recognition is evaluated both on motion samples and through a
+monotonic deadline poll in the compositor runtime, so a stationary contact
+can cross the threshold without another hardware event. The current result
+is still diagnostic only: it is not yet routed to a context-menu action.
 
 A qualified tap is not yet connected to compositor-owned desktop activation.
 The shared semantic action router and pointer/touch hit-test extraction remain
