@@ -825,3 +825,15 @@ its original coordinator owner until termination. The native Smithay gesture
 handlers still receive the same libinput event values. This closes the typed
 sample lifecycle at the adapter boundary; it does not yet implement desktop
 action arbitration or alter which gestures clients receive.
+
+
+### Transactional touchpad gesture ownership — 18 December 2026
+
+The native pointer-gesture owner now reports whether it actually accepted a
+begin or end transition. The libinput dispatch path claims or releases the
+shared interaction-coordinator sequence only when that native lifecycle
+transition succeeds. A second gesture rejected while another gesture owns the
+seat can therefore no longer leave a phantom coordinator sequence. Native
+Wayland gesture delivery remains unchanged for accepted sequences. This
+synchronizes two existing ownership records; it does not introduce another
+gesture recognizer or protocol.
