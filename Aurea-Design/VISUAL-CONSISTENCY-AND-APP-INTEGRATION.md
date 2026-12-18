@@ -36,6 +36,21 @@ This is a product requirement, not merely a recommendation for new screens.
 
 If a value or behavior is needed by more than one surface, first decide which owner should define it. Add it there and expose a stable semantic contract. Do not copy the literal into each consumer.
 
+## Floating-surface implementation contract
+
+The Dock, Launcher, Quick Settings, window-preview panel and individual preview cards are one elevation and material family, not independent renderer themes.
+
+- Canonical values remain in `Aurea-Design/design-system/tokens/index.css`.
+- Renderer-independent appearance preferences and semantic identities remain in `Aurea-APIs/aurea-desktop-api/src/appearance.rs`.
+- Native token parsing and semantic resolution remain in `components/aurea-human-interfaces/src/theme.rs`.
+- The compositor may rasterize and cache backend-specific snapshots, but it must resolve material, radius and elevation from those shared roles. It must not embed private shadow colors, blur radii or theme palettes.
+- Panel containers use the strong foreground elevation; individual window preview cards use soft elevation. Both use the same theme and radius family, but their different depth must remain perceptible.
+- The same motion progress, scale and opacity must be applied to a surface and its shadow. Transparent shadow padding is part of the transformed geometry and must not drift during entrance, dismissal or reversal.
+- Reduced transparency selects the canonical opaque material fallback. Reduced motion changes transition timing, not final geometry or hit-target semantics.
+- Cache keys must include every visual input that changes raster output (theme, semantic token revision, dimensions, radius, elevation and content revision). Cache retention and release must cover each new artwork asset independently.
+
+This is an implementation rule for future changes, not a claim that every shell surface already uses the complete pipeline. Update this contract, the Desktop Experience specification and API/Human Interfaces documentation whenever a shared material, geometry or motion role changes.
+
 ## Appearance propagation
 
 A system appearance change must propagate as one coherent update:
@@ -57,8 +72,8 @@ Every system and application surface must use the same underlying rules:
 - **Color:** semantic roles for text, surfaces, borders, accent, focus and status. No arbitrary per-app global palettes. Brand colors are reserved for approved brand artwork and must not become generic status or action colors.
 - **Typography:** shared UI and display families, consistent hierarchy, weights, line heights and scaling. Monospaced typography is appropriate for terminal/editor content without changing system chrome.
 - **Geometry:** shared spacing, control dimensions, hit targets, radii, alignment and density. A terminal tab, settings row and file-manager toolbar may have different layouts, but must feel related.
-- **Surfaces and depth:** predictable desktop/window/content/elevated/floating hierarchy, coordinated borders and theme-aware shadows. Do not add a new elevation language inside one app.
-- **Materials:** Mica-like broad window treatments and Acrylic-like floating surfaces only where supported and useful. Keep content readable; provide opaque fallbacks for unsupported or reduced-transparency environments.
+- **Surfaces and depth:** predictable desktop/window/content/elevated/floating hierarchy, coordinated borders and theme-aware shadows. Do not add a new elevation language inside one app. Use the semantic `ElevationRole` resolver in Human Interfaces: `Soft` for individual cards and ordinary floating content, `Dock` for the Dock shelf, and `Strong` for foreground panels and menus. A child preview card must sit one level below its containing preview panel; do not reuse the panel's strong shadow for every card.
+- **Materials:** Mica-like broad window treatments and Acrylic-like floating surfaces only where supported and useful. Keep content readable; provide opaque fallbacks for unsupported or reduced-transparency environments. Floating surfaces must resolve `MaterialRole::FloatingAcrylic` through Human Interfaces and honor the shared reduced-transparency preference.
 - **Controls:** buttons, fields, toggles, tabs, menus, dialogs, selection and window chrome use the shared component contracts and the same interaction-state vocabulary.
 - **Iconography:** application identity marks are symbol-only. Render the application's own recognizable symbol on a transparent canvas—never inside a square, circle, rounded-square, tile, frame, plate or decorative container. Do not apply renderer masks or automatic icon backgrounds. Use the same canonical symbol in Launcher, Dock, desktop and app listings. This applies to third-party identities and every AureaOS-owned app (for example Firefox is its fox mark alone; Thunderbird is its bird mark alone). AureaOS applications follow the same rule with their own symbols. Interface glyphs are a separate Fluent-inspired family with consistent size, stroke/optical balance and placement; never use an application logo as a generic action glyph.
 - **Motion:** common timing/easing families for reveal, dismiss, hover, selection and feedback. Motion must communicate state, not decorate every action. Honor reduced motion.
