@@ -195,9 +195,11 @@ foreground layer. Its backdrop alpha is clipped with the canonical 12px
 logical panel radius, producing a Windows 11-like medium curve: visibly
 rounded without the broad, capsule-like corners associated with other desktop
 styles. The mask is evaluated in aspect-correct output coordinates, so corners
-remain circular on ultrawide and portrait displays. If capture or processing
-fails, or reduced transparency is active, the panel uses its opaque semantic
-surface instead.
+remain circular on ultrawide and portrait displays. The popover width is
+output-relative, capped at 420 logical pixels, and reduced as needed to retain
+16 logical-pixel side gutters on compact displays; its shadow geometry uses
+the same resolved width. If capture or processing fails, or reduced
+transparency is active, the panel uses its opaque semantic surface instead.
 
 ### Native compositor token adapter progress
 
