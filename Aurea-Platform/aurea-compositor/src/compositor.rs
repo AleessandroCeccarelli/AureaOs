@@ -69,6 +69,7 @@ use crate::{
 };
 
 mod cursor;
+mod desktop_activation;
 mod desktop_click_tracker;
 mod desktop_selection;
 mod desktop_services;
