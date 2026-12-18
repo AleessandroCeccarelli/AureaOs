@@ -51,6 +51,7 @@ use crate::{
     desktop::{DesktopManager, WallpaperRuntime},
     frame::FrameScheduler,
     input::{
+        coordinator::{InteractionCoordinator, InteractionKey, InteractionOwner, InputSource},
         cursor_animation::CursorLocateAnimation,
         cursor_trail::CursorTrail,
         interaction::{GestureProfile, InteractionEngine},
@@ -216,6 +217,8 @@ pub struct AureaCompositor {
     tablet_profiles: TabletProfileStore,
     touchscreen_calibrations: TouchscreenCalibrationMap,
     touchscreen_slots: TouchscreenSlotMap,
+    /// Stable ownership for active physical input sequences.
+    interaction_coordinator: InteractionCoordinator,
     interaction_engine: InteractionEngine,
     #[cfg(feature = "drm")]
     pointer_gesture_owner: pointer_gestures::PointerGestureOwner,
@@ -490,6 +493,7 @@ impl AureaCompositor {
             tablet_profiles: TabletProfileStore::default(),
             touchscreen_calibrations: TouchscreenCalibrationMap::default(),
             touchscreen_slots: TouchscreenSlotMap::new(),
+            interaction_coordinator: InteractionCoordinator::new(),
             interaction_engine: InteractionEngine::new(),
             #[cfg(feature = "drm")]
             pointer_gesture_owner: pointer_gestures::PointerGestureOwner::default(),
