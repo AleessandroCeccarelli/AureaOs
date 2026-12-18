@@ -510,7 +510,7 @@ pub(crate) fn overview_panel_snapshot(
                     HEIGHT,
                     label,
                     28,
-                    top + 9,
+                    (top + 9) as i32,
                     7.0,
                     secondary,
                 )?;
