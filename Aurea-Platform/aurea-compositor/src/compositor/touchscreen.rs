@@ -13,7 +13,11 @@ use smithay::{
 
 use super::AureaCompositor;
 use crate::{
-    input::pointing::touchscreen_transform::transform_touch_coordinates, output::OutputId,
+    input::{
+        coordinator::{InteractionKey, InteractionOwner, InputSource},
+        pointing::touchscreen_transform::transform_touch_coordinates,
+    },
+    output::OutputId,
 };
 
 impl AureaCompositor {
@@ -143,6 +147,24 @@ impl AureaCompositor {
             return;
         };
 
+        // Claim the physical contact before delivering it. The owner is
+        // fixed at touch-down and cannot change while the finger moves.
+        if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
+            let owner = if self.touchscreen_focus(location).is_some() {
+                InteractionOwner::Application
+            } else {
+                InteractionOwner::Desktop
+            };
+            let key = InteractionKey { device, sequence };
+            if let Err(error) = self.interaction_coordinator.begin(
+                key,
+                InputSource::Touchscreen,
+                owner,
+            ) {
+                tracing::warn!(?error, device = device.0, sequence, "Could not claim touchscreen contact");
+            }
+        }
+
         touch.down(
             self,
             self.touchscreen_focus(location),
@@ -175,6 +197,13 @@ impl AureaCompositor {
             return;
         };
 
+        if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
+            let key = InteractionKey { device, sequence };
+            if let Err(error) = self.interaction_coordinator.update(key, InputSource::Touchscreen) {
+                tracing::debug!(?error, device = device.0, sequence, "Ignoring unowned touchscreen motion for coordinator");
+            }
+        }
+
         touch.motion(
             self,
             self.touchscreen_focus(location),
@@ -194,9 +223,14 @@ impl AureaCompositor {
         physical_slot: TouchSlot,
         time: u32,
     ) {
+        let sequence = self.touchscreen_slots.sequence(device, physical_slot);
         let Some(slot) = self.touchscreen_slots.release(device, physical_slot) else {
             return;
         };
+        if let Some(sequence) = sequence {
+            let key = InteractionKey { device, sequence };
+            let _ = self.interaction_coordinator.finish(key, InputSource::Touchscreen);
+        }
         let Some(touch) = self.touch.clone() else {
             return;
         };
@@ -223,6 +257,7 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
         time: u32,
     ) {
+        self.interaction_coordinator.cancel_device(device);
         let cancelled_device_slots = self.touchscreen_slots.remove_device(device);
         if cancelled_device_slots.is_empty() {
             return;
