@@ -61,8 +61,12 @@ impl SmithayDrmOutput {
             .map(|window| window.window_id)
             .collect::<Vec<_>>();
         let visible_ids = scene.dock_preview_window_ids(&window_ids);
-        let snapshots = scene.dock_window_preview_snapshots(&window_ids, 256, 160);
         let visible_count = visible_ids.len().min(8);
+        // Only the cards actually rendered need thumbnail extraction. Large
+        // application groups must not trigger surface-tree capture work for
+        // windows that are outside the current preview panel.
+        let snapshots =
+            scene.dock_window_preview_snapshots(&visible_ids[..visible_count], 256, 160);
         if visible_count == 0 {
             self.clear_dock_preview_artwork();
             return Ok(());
