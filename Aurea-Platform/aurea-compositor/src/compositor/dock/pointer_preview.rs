@@ -15,7 +15,11 @@ impl AureaCompositor {
     /// pointer is over its panel. Pinned Quick Launch entries are deliberately
     /// excluded: they launch applications but never own previews or badges.
     pub(in crate::compositor) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
-        let active_presentation = self.dock_previews.presentation(std::time::Instant::now());
+        // Sample all Dock and preview transitions against one frame timestamp.
+        // Separate clock reads can otherwise make the hit target and its
+        // animated panel disagree by a frame near transition boundaries.
+        let frame_time = std::time::Instant::now();
+        let active_presentation = self.dock_previews.presentation(frame_time);
         let active = active_presentation.as_ref().map(|presentation| &presentation.snapshot);
         let mut next = None;
 
@@ -51,7 +55,7 @@ impl AureaCompositor {
             let style = self.dock_presentation.style();
             let motion = self
                 .dock_presentation
-                .dock_presentation(std::time::Instant::now());
+                .dock_presentation(frame_time);
             let Some(dock) = style.presentation(output_size, motion.visible) else {
                 break;
             };
@@ -66,7 +70,7 @@ impl AureaCompositor {
                     running_app_ids.push(window.app_id.clone());
                 }
             }
-            if let Some((app_index, app_id)) = running_app_ids
+            if let Some(app_id) = running_app_ids
                 .iter()
                 .enumerate()
                 .find(|(index, _)| {
@@ -77,6 +81,7 @@ impl AureaCompositor {
                     )
                         .is_some_and(|icon| icon.contains((local.0, local.1 - motion.offset_y)))
                 })
+                .map(|(_, app_id)| app_id)
             {
                 let mut windows = running_windows
                     .iter()
@@ -102,7 +107,6 @@ impl AureaCompositor {
                             .collect(),
                     });
                 }
-                let _ = app_index;
                 break;
             }
 
