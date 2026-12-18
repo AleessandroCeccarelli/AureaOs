@@ -488,6 +488,13 @@ impl WaylandServer {
                     .dispatch(dispatch_interval, &mut self.state)
                     .map_err(io::Error::other)?;
 
+                // This deadline check runs independently of touch motion:
+                // a stationary finger can therefore cross the long-press
+                // threshold while the compositor is otherwise idle.
+                self.state
+                    .compositor
+                    .poll_touchscreen_long_presses(std::time::Instant::now());
+
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_permission_consent_updates();
                 self.state.compositor.poll_application_menu_updates();
