@@ -39,7 +39,7 @@ pub(crate) fn quick_settings_surface_snapshot(
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
-    let (fill, border) = floating_panel_material(theme, reduced_transparency);
+    let (_, border) = floating_panel_material(theme, reduced_transparency);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
     let logical_radius = aurea_human_interfaces::resolve_radius(
         aurea_human_interfaces::RadiusRole::Panel,
@@ -49,8 +49,10 @@ pub(crate) fn quick_settings_surface_snapshot(
     fill_rounded_panel_rect(
         &mut pixels, 8, 8, 248, 152, texture_radius + 2, border,
     );
+    // Keep the plate interior transparent: the compositor inserts the
+    // processed backdrop here, while this texture contributes only its edge.
     fill_rounded_panel_rect(
-        &mut pixels, 11, 11, 245, 149, texture_radius, fill,
+        &mut pixels, 11, 11, 245, 149, texture_radius, [0, 0, 0, 0],
     );
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS Quick Settings surface is invalid: {error}"))
