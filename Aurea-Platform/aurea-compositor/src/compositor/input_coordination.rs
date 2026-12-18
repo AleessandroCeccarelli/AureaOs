@@ -108,8 +108,8 @@ impl AureaCompositor {
 
     /// Starts the proximity lifetime for one physical pen provider.
     /// The tablet-tool protocol remains the sole client-facing pen stream.
-    pub(crate) fn begin_pen_proximity(&mut self, device: InputDeviceId) {
-        let key = InteractionKey { device, sequence: u64::MAX - 16 };
+    pub(crate) fn begin_pen_proximity(&mut self, device: InputDeviceId, sequence: u64) {
+        let key = InteractionKey { device, sequence };
         if let Err(error) = self.interaction_coordinator.begin(
             key,
             InputSource::Pen,
@@ -120,16 +120,16 @@ impl AureaCompositor {
     }
 
     /// Ends the proximity lifetime when the active tool leaves the tablet.
-    pub(crate) fn finish_pen_proximity(&mut self, device: InputDeviceId) {
-        let key = InteractionKey { device, sequence: u64::MAX - 16 };
+    pub(crate) fn finish_pen_proximity(&mut self, device: InputDeviceId, sequence: u64) {
+        let key = InteractionKey { device, sequence };
         if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
             tracing::trace!(device = device.0, ?error, "Pen proximity ended without an active owner");
         }
     }
 
     /// Validates a pen sample against its active physical-device sequence.
-    pub(crate) fn update_pen_proximity(&self, device: InputDeviceId) {
-        let key = InteractionKey { device, sequence: u64::MAX - 16 };
+    pub(crate) fn update_pen_proximity(&self, device: InputDeviceId, sequence: u64) {
+        let key = InteractionKey { device, sequence };
         if let Err(error) = self.interaction_coordinator.update(key, InputSource::Pen) {
             tracing::trace!(device = device.0, ?error, "Ignored pen sample outside active proximity");
         }
