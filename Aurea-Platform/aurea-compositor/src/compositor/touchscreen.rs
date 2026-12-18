@@ -247,6 +247,7 @@ impl AureaCompositor {
         };
         if let Some(sequence) = sequence {
             let key = InteractionKey { device, sequence };
+            let origin = self.touch_contact_tracker.origin(key);
             let disposition = self.touch_contact_tracker.finish(key, time);
             let owner = self.interaction_coordinator.finish(key, InputSource::Touchscreen).ok();
             if let Some(disposition) = disposition {
@@ -254,7 +255,7 @@ impl AureaCompositor {
                 if owner == Some(InteractionOwner::Desktop)
                     && disposition == crate::input::pointing::TouchContactEnd::Tap
                 {
-                    if let Some((x, y)) = self.touch_contact_tracker_origin_fallback(key) {
+                    if let Some((x, y)) = origin {
                         self.select_desktop_item_at(Point::from((x, y)), true);
                     }
                 }
