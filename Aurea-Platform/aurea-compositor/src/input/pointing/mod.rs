@@ -21,6 +21,7 @@ mod tablet;
 mod tablet_calibration;
 mod tablet_outputs;
 mod tablet_store;
+mod pen_settings_store;
 mod tablet_tools;
 #[cfg(feature = "drm")]
 mod touchpad;
@@ -45,6 +46,7 @@ pub use pointer_store::PointerProfileStore;
 pub use registry::PointingDeviceService;
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
+pub use pen_settings_store::PenSettingsStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
 pub use touchscreen::TouchscreenOutputMap;
 pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker, TouchContactUpdate};
