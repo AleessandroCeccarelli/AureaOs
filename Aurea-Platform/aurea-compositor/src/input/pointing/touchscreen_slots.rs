@@ -55,6 +55,18 @@ impl TouchscreenSlotMap {
             .map(|id| TouchSlot::from(Some(id)))
     }
 
+    /// Returns the stable numeric identity assigned to an active contact.
+    ///
+    /// The identity is scoped to the physical device and remains stable until
+    /// that contact is released. It can therefore be used as the sequence
+    /// component of the unified interaction coordinator key.
+    pub fn sequence(&self, device: InputDeviceId, slot: TouchSlot) -> Option<u64> {
+        self.active
+            .get(&(device, slot))
+            .copied()
+            .map(u64::from)
+    }
+
     /// Releases one touch point after its up event.
     pub fn release(&mut self, device: InputDeviceId, slot: TouchSlot) -> Option<TouchSlot> {
         let id = self.active.remove(&(device, slot))?;
