@@ -38,7 +38,7 @@ impl KeyMaterialProvider for TestKeyProvider {
         if handle.value() != TEST_KEY_HANDLE {
             return Err(CryptoError::KeyUnavailable);
         }
-        if context.purpose() != KeyPurpose::ClipboardHistory {
+        if context.purpose() != KeyPurpose::ApplicationData {
             return Err(CryptoError::KeyPurposeMismatch);
         }
         if context.scope() != &KeyScope::UserProfile("profile-test".to_owned()) {
@@ -50,9 +50,9 @@ impl KeyMaterialProvider for TestKeyProvider {
 
 fn context() -> EncryptionContext {
     EncryptionContext::new(
-        "it.aureaos.clipboard",
+        "it.aureaos.security-test",
         KeyScope::UserProfile("profile-test".to_owned()),
-        b"history-entry-test".to_vec(),
+        b"encrypted-record-test".to_vec(),
         KeyPurpose::ClipboardHistory,
         1,
     )
