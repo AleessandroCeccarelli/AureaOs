@@ -10,7 +10,7 @@ fn context() -> EncryptionContext {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("profile-1".to_owned()),
         b"history-entry-42".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid encryption context")
@@ -27,7 +27,7 @@ fn associated_data_binds_service_identity() {
         "it.aureaos.storage",
         KeyScope::UserProfile("profile-1".to_owned()),
         b"history-entry-42".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid context");
@@ -40,7 +40,7 @@ fn associated_data_binds_user_scope() {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("profile-2".to_owned()),
         b"history-entry-42".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid context");
@@ -53,7 +53,7 @@ fn associated_data_binds_record_identity() {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("profile-1".to_owned()),
         b"history-entry-43".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid context");
@@ -66,7 +66,7 @@ fn associated_data_binds_key_purpose_and_schema_version() {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("profile-1".to_owned()),
         b"history-entry-42".to_vec(),
-        KeyPurpose::ApplicationData,
+        KeyPurpose::CredentialVault,
         1,
     )
     .expect("valid context");
@@ -74,7 +74,7 @@ fn associated_data_binds_key_purpose_and_schema_version() {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("profile-1".to_owned()),
         b"history-entry-42".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         2,
     )
     .expect("valid context");
