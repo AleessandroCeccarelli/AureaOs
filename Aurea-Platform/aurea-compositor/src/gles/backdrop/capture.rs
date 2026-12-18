@@ -88,6 +88,16 @@ pub fn render_backdrop_texture_pass(
 ) -> Result<(), String> {
     let source_spec = source.spec();
     let destination_spec = destination.spec();
+    if source.texture().tex_id() == destination.texture().tex_id() {
+        return Err("backdrop pass cannot sample from its active render target".to_owned());
+    }
+    if source_spec.width() == 0
+        || source_spec.height() == 0
+        || destination_spec.width() == 0
+        || destination_spec.height() == 0
+    {
+        return Err("backdrop pass dimensions must be positive".to_owned());
+    }
     let output_size = Size::<i32, Physical>::from((
         i32::try_from(destination_spec.width())
             .map_err(|_| "backdrop destination width exceeds GLES bounds")?,
