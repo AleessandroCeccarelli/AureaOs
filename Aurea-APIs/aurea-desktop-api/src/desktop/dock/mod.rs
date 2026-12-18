@@ -673,8 +673,23 @@ impl DockPresentationStyle {
             return None;
         }
 
-        let surface_y = height - self.bottom_inset - self.surface_height;
-        let mark_y = surface_y - self.launcher_mark_overhang;
+        // Keep the Dock visually balanced on compact laptop panels and
+        // small displays without enlarging it beyond the approved 900 px
+        // reference height. The scale is shared by the surface, launcher mark,
+        // overhang, inset and corner radius so their proportions stay coherent.
+        let vertical_scale = (height / 900.0).clamp(0.78, 1.0);
+        let surface_height = self.surface_height * vertical_scale;
+        let bottom_inset = self.bottom_inset * vertical_scale;
+        let launcher_mark_size = self.launcher_mark_size * vertical_scale;
+        let launcher_mark_overhang = self.launcher_mark_overhang * vertical_scale;
+        let corner_radius = self.corner_radius * vertical_scale;
+        if surface_height + bottom_inset > height
+            || launcher_mark_size + launcher_mark_overhang > height
+        {
+            return None;
+        }
+        let surface_y = height - bottom_inset - surface_height;
+        let mark_y = surface_y - launcher_mark_overhang;
         // The launcher mark is a fixed left anchor. Quick Launch begins at
         // x=112 logical px, leaving a small optical gap after the mark.
         const LAUNCHER_LEFT_INSET: f32 = 18.0;
@@ -690,7 +705,7 @@ impl DockPresentationStyle {
                 x: 0.0,
                 y: surface_y,
                 width,
-                height: self.surface_height,
+                height: surface_height,
             },
             launcher_mark: DockPresentationRect {
                 x: mark_x,
@@ -702,7 +717,7 @@ impl DockPresentationStyle {
             surface_opacity: self.surface_opacity,
             border_rgb: self.border_rgb,
             text_rgb: self.text_rgb,
-            corner_radius: self.corner_radius.min(self.surface_height.min(width) / 2.0),
+            corner_radius: corner_radius.min(surface_height.min(width) / 2.0),
         };
 
         surface.is_valid(output_size).then_some(surface)
