@@ -146,6 +146,17 @@ impl GlesBackdropManager {
             half_spec,
         )?;
 
+        // Retire the old geometry only after the replacement has passed every
+        // budget check. Keeping both complete sets alive during allocation
+        // would temporarily exceed the per-output memory ceiling on resize.
+        // If allocation now fails, the caller uses its opaque panel fallback.
+        self.capture_target = None;
+        self.downsample_target = None;
+        self.horizontal_target = None;
+        self.output_target = None;
+        self.output_valid = false;
+        self.allocated_bytes = 0;
+
         let capture = GlesBackdropTarget::new(renderer, width, height)?;
         let downsample = GlesBackdropTarget::new(renderer, half_width, half_height)?;
         let horizontal = GlesBackdropTarget::new(renderer, half_width, half_height)?;
