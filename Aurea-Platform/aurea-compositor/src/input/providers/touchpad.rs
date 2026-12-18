@@ -12,10 +12,10 @@ pub enum TouchpadSample {
     Button { code: u32, pressed: bool },
     Tap { fingers: u32 },
     Scroll { delta_x: f64, delta_y: f64 },
-    Swipe { fingers: u32, delta_x: f64, delta_y: f64 },
+    SwipeBegin { fingers: u32 },
     SwipeUpdate { delta_x: f64, delta_y: f64 },
-    Pinch { fingers: u32, scale: f64, rotation: f64 },
+    PinchBegin { fingers: u32 },
     PinchUpdate { scale: f64, rotation: f64 },
-    Hold { fingers: u32 },
+    HoldBegin { fingers: u32 },
     GestureEnd { cancelled: bool },
 }
