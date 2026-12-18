@@ -247,6 +247,7 @@ impl GlesBackdropManager {
             Uniform::new("panel_rect", [x / width.min(height), y / width.min(height), panel_width / width.min(height), panel_height / width.min(height)]),
             Uniform::new("corner_radius", corner_radius_px / width.min(height)),
             Uniform::new("output_aspect", [width / width.min(height), height / width.min(height)]),
+            Uniform::new("mask_edge_softness", 1.0 / width.min(height)),
         ];
         render_backdrop_texture_pass(
             renderer,
