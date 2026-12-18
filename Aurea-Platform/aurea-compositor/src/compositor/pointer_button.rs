@@ -610,11 +610,13 @@ impl AureaCompositor {
                             (location.x - origin.x as f64) as f32,
                             (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                         );
-                        presentation
-                            .system_control_hit_rect(
-                                aurea_desktop_api::desktop::DockSystemControl::Clock,
-                            )
-                            .contains(local_pointer)
+                        Some(
+                            presentation
+                                .system_control_hit_rect(
+                                    aurea_desktop_api::desktop::DockSystemControl::Clock,
+                                )
+                                .contains(local_pointer),
+                        )
                     });
                 if clock_hit.is_some() {
                     if self.desktop_interactions.open_settings_section(
