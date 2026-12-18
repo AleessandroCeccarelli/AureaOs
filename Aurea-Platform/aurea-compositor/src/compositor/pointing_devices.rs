@@ -80,6 +80,7 @@ impl AureaCompositor {
         // Retire every provider-owned sequence before the physical device
         // disappears, including contacts that never emitted TouchCancel.
         self.interaction_coordinator.cancel_device(device);
+        self.touch_contact_tracker.cancel_device(device);
         #[cfg(feature = "drm")]
         self.clear_pointing_device_state(device, time);
         #[cfg(not(feature = "drm"))]
