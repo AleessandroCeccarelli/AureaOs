@@ -207,7 +207,9 @@ impl AureaCompositor {
         &mut self,
         device: InputDeviceId,
         gesture: TouchpadGesture,
+        sample: TouchpadSample,
     ) {
+        tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture began");
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
@@ -242,7 +244,10 @@ impl AureaCompositor {
         &mut self,
         device: InputDeviceId,
         gesture: TouchpadGesture,
+        cancelled: bool,
     ) {
+        let sample = TouchpadSample::GestureEnd { cancelled };
+        tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture ended");
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
