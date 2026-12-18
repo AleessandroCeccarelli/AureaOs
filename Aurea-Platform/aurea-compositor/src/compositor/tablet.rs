@@ -37,6 +37,7 @@ impl AureaCompositor {
         for removed in self.tablet_tools.remove_device(device_id) {
             if removed.active_time.is_some() {
                 self.finish_pen_proximity(device_id, removed.sequence_id);
+                self.finish_pen_contact(device_id, removed.sequence_id ^ (1_u64 << 63));
             }
             if let Some(time) = removed.active_time
                 && let Some(tool) = tablet_seat.get_tool(&removed.descriptor)
