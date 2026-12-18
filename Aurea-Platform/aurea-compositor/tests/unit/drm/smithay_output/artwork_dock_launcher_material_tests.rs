@@ -5,6 +5,7 @@ use aurea_desktop_api::desktop::{DockPresentation, DockPresentationMode, DockPre
 fn presentation(surface_rgb: [u8; 3]) -> DockPresentation {
     DockPresentation {
         visible: true,
+        quick_launch_count: 5,
         mode: DockPresentationMode::Intelligent,
         surface: DockPresentationRect {
             x: 0.0,
