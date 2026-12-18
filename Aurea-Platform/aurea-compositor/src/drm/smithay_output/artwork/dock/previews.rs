@@ -62,12 +62,8 @@ impl SmithayDrmOutput {
             .collect::<Vec<_>>();
         let visible_ids = scene.dock_preview_window_ids(&window_ids);
 
-        const CARD_HEIGHT: f32 = 142.0;
-        const GAP: f32 = 10.0;
         const PADDING: f32 = 12.0;
-        const HEADER: f32 = 34.0;
         let output_width = logical_output.0;
-        let output_height = logical_output.1;
         let anchor_x = running_app_ids
             .iter()
             .position(|app_id| app_id == &preview.app_id)
@@ -96,8 +92,6 @@ impl SmithayDrmOutput {
         }
         let columns = visible_count;
         let card_width = layout.cards[0].width;
-        let panel_x = layout.panel.x;
-        let panel_y = layout.panel.y;
         let panel_width = layout.panel.width;
         let panel_height = layout.panel.height;
         let snapshots =
@@ -116,12 +110,8 @@ impl SmithayDrmOutput {
             visible_ids.len(),
             aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
         );
-        let panel_motion = motion.apply_bottom_anchored(
-            aurea_desktop_api::desktop::DockPresentationRect {
-                x: panel_x, y: panel_y, width: panel_width, height: panel_height,
-            },
-            anchor_x,
-        ).ok_or_else(|| "Dock preview panel transform is invalid".to_owned())?;
+        let panel_motion = motion.apply_bottom_anchored(layout.panel, anchor_x)
+            .ok_or_else(|| "Dock preview panel transform is invalid".to_owned())?;
         let panel_key = self.render_dock_preview_panel(
             renderer,
             elements,
