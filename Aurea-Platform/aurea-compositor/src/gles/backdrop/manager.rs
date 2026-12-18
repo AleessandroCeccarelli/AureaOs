@@ -206,9 +206,11 @@ impl GlesBackdropManager {
         ).map_err(GlesBackdropTargetError::Allocation)?;
 
         let downsample = self.downsample_target.as_ref().expect("pipeline allocated");
+        let material = self.material;
+        let blur_scale = material.blur_radius_px() / 6.0;
         let half_step = (
-            1.0 / downsample.spec().width() as f32,
-            1.0 / downsample.spec().height() as f32,
+            blur_scale / downsample.spec().width() as f32,
+            blur_scale / downsample.spec().height() as f32,
         );
         let horizontal_uniforms = [Uniform::new("texel_step", half_step)];
         render_backdrop_texture_pass(
@@ -220,7 +222,6 @@ impl GlesBackdropManager {
         ).map_err(GlesBackdropTargetError::Allocation)?;
 
         let horizontal = self.horizontal_target.as_ref().expect("pipeline allocated");
-        let material = self.material;
         let vertical_uniforms = [
             Uniform::new("texel_step", half_step),
             Uniform::new("saturation", material.saturation()),
