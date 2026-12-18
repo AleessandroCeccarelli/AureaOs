@@ -35,4 +35,15 @@ Do not serialize `OutputId` as a long-term monitor preference. The next implemen
 
 ## Verification
 
+## Pen response and control profiles
 
+Pen preferences are stored independently at:
+
+- `$XDG_CONFIG_HOME/aureaos/input/pens.toml`, when XDG_CONFIG_HOME is set.
+- Otherwise `$HOME/.config/aureaos/input/pens.toml`.
+
+Profiles use the same privacy-preserving physical identity as tablet discovery. They contain a normalized cubic-Bezier pressure response curve and semantic actions for the tip, two barrel buttons and eraser. The curve has fixed endpoints, validated finite control points and monotonic x/y coordinates. Pressure evaluation uses a bounded binary search and rejects non-finite samples.
+
+A tablet without a reliable persistent identity receives a session-only profile. The runtime manager does not persist preferences under an event node or session ID. Durable writes use versioned TOML, owner-only permissions, temporary-file replacement and sync; malformed or unsupported profile files are preserved read-only. Failed writes leave the active session preferences unchanged.
+
+These preferences do not manufacture hardware capabilities. Settings must show pressure, tilt, rotation, eraser and physical controls only when the discovered tablet/tool descriptor confirms that the specific device supports them. Axis delivery remains on the native Smithay tablet-tool path; pen profiles are policy applied above that path.
