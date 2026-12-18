@@ -173,6 +173,32 @@ Do not enable the pipeline merely because shader compilation succeeds. It is
 active only after the scene-capture, downsample, horizontal, vertical and
 panel-composite stages are connected and validated on the GLES owner thread.
 
+
+### 8B. Implemented bounded backdrop processing primitive
+
+The renderer-local backdrop manager now allocates a four-target set per output:
+- one full-resolution scene capture texture;
+- one half-resolution downsample texture;
+- one half-resolution horizontal-blur texture;
+- one half-resolution final texture.
+
+The set is admitted as a whole against a four-target, 64 MiB per-output budget
+using checked byte arithmetic. A size change replaces the set only after the
+new geometry has passed the budget checks; partial allocations are dropped if
+a later allocation fails. The processing method runs the downsample, horizontal
+Gaussian and vertical Gaussian passes in order, rejects source/destination
+texture aliasing, and applies the selected material's saturation, tint and
+opacity in the final pass. Blur sampling distance scales with the material's
+configured radius.
+
+This is a renderer-side processing primitive, not yet a visible panel effect.
+The active scene builder still needs to produce a behind-panel-only element
+list for each floating surface, call capture/process at the correct point in
+the output frame, and composite the resulting texture below the panel's sharp
+foreground content. Until that integration is complete, the Launcher, Dock
+and Quick Settings do not receive this GPU blur from this manager. Allocation
+or shader failure must continue to use their existing opaque material fallback.
+
 ## 9. External API references
 
 The design is based on the Smithay 0.7.0 documentation:
