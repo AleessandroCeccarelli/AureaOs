@@ -80,6 +80,50 @@ impl PointerManager {
         self.settings.set_touchpad(&self.devices, device, settings)
     }
 
+    /// Returns pen preferences for a registered tablet.
+    ///
+    /// A stable physical identity restores the durable profile. Devices
+    /// without one receive a session-only profile and never persist against a
+    /// runtime event-node name.
+    pub fn pen_settings(&self, device: InputDeviceId) -> Option<PenSettings> {
+        let descriptor = self.devices.device(device)?;
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Tablet {
+            return None;
+        }
+        self.session_pens
+            .get(&device)
+            .copied()
+            .or_else(|| {
+                descriptor
+                    .persistent_id
+                    .as_deref()
+                    .and_then(|identity| self.persistent_pens.get(identity))
+            })
+            .or(Some(PenSettings::default()))
+    }
+
+    /// Sets pen preferences only for a registered pen tablet.
+    ///
+    /// Persistence is completed before the session profile is updated. If a
+    /// durable write fails, the previously active preference remains intact.
+    pub fn set_pen_settings(&mut self, device: InputDeviceId, settings: PenSettings) -> bool {
+        let Some(descriptor) = self.devices.device(device) else {
+            return false;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Tablet {
+            return false;
+        }
+        if let Some(identity) = descriptor.persistent_id
+            && let Err(error) = self.persistent_pens.set(identity, settings)
+        {
+            tracing::warn!(device_id = device.0, %error,
+                "Could not persist pen preferences; keeping previous settings");
+            return false;
+        }
+        self.session_pens.insert(device, settings);
+        true
+    }
+
     /// Stores the result of applying touchpad settings to hardware.
     pub fn set_touchpad_report(&self, device: InputDeviceId, report: TouchpadApplyReport) -> bool {
         self.devices.set_touchpad_report(device, report)
@@ -93,6 +137,7 @@ impl PointerManager {
     /// Clears preferences and button state associated with a disconnected device.
     pub fn remove_device_state(&mut self, device: InputDeviceId) {
         self.settings.remove(device);
+        self.session_pens.remove(&device);
         self.pressed_buttons.remove(&device);
     }
 }
