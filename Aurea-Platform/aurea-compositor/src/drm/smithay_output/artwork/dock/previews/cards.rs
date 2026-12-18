@@ -220,7 +220,7 @@ impl SmithayDrmOutput {
                 ),
                 (
                     (f64::from(card_width * motion_scale) * scale).round() as i32,
-                    (resting_card.height * f64::from(motion_scale) * scale).round() as i32,
+                    (f64::from(resting_card.height * motion_scale) * scale).round() as i32,
                 ),
                 scale,
                 motion_opacity.clamp(0.0, 1.0),
@@ -246,7 +246,7 @@ impl SmithayDrmOutput {
                     ),
                     (
                         (f64::from((card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0 * layout_scale) * motion_scale) * scale).round() as i32,
-                        ((resting_card.height - (PREVIEW_CARD_TITLE_STRIP_HEIGHT + PREVIEW_CARD_BOTTOM_INSET) * layout_scale) * f64::from(motion_scale) * scale).round() as i32,
+                        (f64::from((resting_card.height - (PREVIEW_CARD_TITLE_STRIP_HEIGHT + PREVIEW_CARD_BOTTOM_INSET) * layout_scale) * motion_scale) * scale).round() as i32,
                     ),
                     scale,
                     motion_opacity.clamp(0.0, 1.0),
