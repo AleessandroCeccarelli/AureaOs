@@ -27,7 +27,8 @@ struct Contact {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TouchContactEnd {
     Tap,
-    Drag,
+    Moved,
+    Held,
     Cancelled,
 }
 
@@ -79,10 +80,12 @@ impl TouchContactTracker {
     pub fn finish(&mut self, key: InteractionKey, time: u32) -> Option<TouchContactEnd> {
         let contact = self.active.remove(&key)?;
         let elapsed = time.wrapping_sub(contact.down_time);
-        Some(if !contact.moved && elapsed <= TAP_MAX_DURATION_MS {
+        Some(if contact.moved {
+            TouchContactEnd::Moved
+        } else if elapsed <= TAP_MAX_DURATION_MS {
             TouchContactEnd::Tap
         } else {
-            TouchContactEnd::Drag
+            TouchContactEnd::Held
         })
     }
 
