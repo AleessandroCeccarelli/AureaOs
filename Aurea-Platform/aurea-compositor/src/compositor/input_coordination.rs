@@ -7,7 +7,10 @@
 
 use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputDeviceProvider};
 
-use crate::input::coordinator::{InteractionKey, InteractionOwner, InputSource};
+use crate::input::{
+    coordinator::{InteractionKey, InteractionOwner, InputSource},
+    providers::{mouse::MouseSample, touchpad::TouchpadSample},
+};
 use smithay::utils::Point;
 
 use super::AureaCompositor;
@@ -76,7 +79,12 @@ impl AureaCompositor {
 
     /// Registers a native pointer motion sample with the owning provider.
     /// Motion is observational: it never changes the owner of a pressed button.
-    pub(crate) fn track_pointer_motion(&mut self, device: InputDeviceId) {
+    pub(crate) fn track_pointer_motion(
+        &mut self,
+        device: InputDeviceId,
+        delta: (f64, f64),
+        unaccelerated_delta: (f64, f64),
+    ) {
         let Some(descriptor) = self.pointing_devices().device(device) else {
             return;
         };
@@ -85,16 +93,38 @@ impl AureaCompositor {
             InputDeviceKind::Touchpad => InputSource::Touchpad,
             _ => return,
         };
-        // Pointer motion without a held button is a hover sample and has no
-        // interaction sequence to claim. If a button is held, its existing
-        // per-button owner remains authoritative; do not create a competing key.
+        // Keep both libinput's accelerated and raw deltas available to policy;
+        // native pointer delivery continues to use the original event values.
+        let sample = match source {
+            InputSource::Mouse => MouseSample::Motion {
+                delta_x: delta.0,
+                delta_y: delta.1,
+            },
+            InputSource::Touchpad => TouchpadSample::PointerMotion {
+                delta_x: delta.0,
+                delta_y: delta.1,
+            },
+            _ => return,
+        };
         let active = self.interaction_coordinator.active_count();
-        tracing::trace!(device = device.0, ?source, active_sequences = active, "Pointer motion received by provider bridge");
+        tracing::trace!(
+            device = device.0,
+            ?sample,
+            raw_delta_x = unaccelerated_delta.0,
+            raw_delta_y = unaccelerated_delta.1,
+            active_sequences = active,
+            "Pointer provider motion sample"
+        );
     }
 
     /// Identifies a scroll sample at the provider boundary without changing
     /// its native axis source, direction, or high-resolution deltas.
-    pub(crate) fn track_pointer_scroll(&self, device: InputDeviceId) {
+    pub(crate) fn track_pointer_scroll(
+        &self,
+        device: InputDeviceId,
+        delta_x: f64,
+        delta_y: f64,
+    ) {
         let Some(descriptor) = self.pointing_devices().device(device) else {
             return;
         };
@@ -103,7 +133,12 @@ impl AureaCompositor {
             InputDeviceKind::Touchpad => InputSource::Touchpad,
             _ => return,
         };
-        tracing::trace!(device = device.0, ?source, "Pointer scroll received by provider bridge");
+        let sample = match source {
+            InputSource::Mouse => MouseSample::Scroll { delta_x, delta_y },
+            InputSource::Touchpad => TouchpadSample::Scroll { delta_x, delta_y },
+            _ => return,
+        };
+        tracing::trace!(device = device.0, ?sample, "Pointer provider scroll sample");
     }
 
     /// Starts the proximity lifetime for one physical pen provider.
