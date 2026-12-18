@@ -210,9 +210,7 @@ impl ClipboardWriteSource for PanickingHistorySnapshotSource {
 
 #[path = "clients.rs"]
 mod clients;
-#[path = "history.rs"]
-mod history;
-#[path = "offers.rs"]
+##[path = "offers.rs"]
 mod offers;
 #[path = "transfers.rs"]
 mod transfers;
