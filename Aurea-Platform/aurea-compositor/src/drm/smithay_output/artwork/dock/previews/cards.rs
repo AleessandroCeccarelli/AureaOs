@@ -35,27 +35,40 @@ fn fill_rounded_preview_card_rect(
     let ry2 = (ry * ry).max(f32::EPSILON);
     for y in top..bottom {
         for x in left..right {
-            let nearest_x = if (x - left) as f32 < rx {
-                left as f32 + rx
-            } else if (right - 1 - x) as f32 < rx {
-                right as f32 - 1.0 - rx
-            } else {
-                x as f32
-            };
-            let nearest_y = if (y - top) as f32 < ry {
-                top as f32 + ry
-            } else if (bottom - 1 - y) as f32 < ry {
-                bottom as f32 - 1.0 - ry
-            } else {
-                y as f32
-            };
-            let dx = x as f32 - nearest_x;
-            let dy = y as f32 - nearest_y;
-            if dx * dx / rx2 + dy * dy / ry2 > 1.0 {
+            const SAMPLES: usize = 4;
+            let mut covered = 0_u32;
+            for sy in 0..SAMPLES {
+                for sx in 0..SAMPLES {
+                    let px = x as f32 + (sx as f32 + 0.5) / SAMPLES as f32;
+                    let py = y as f32 + (sy as f32 + 0.5) / SAMPLES as f32;
+                    let nearest_x = if (px - left as f32) < rx {
+                        left as f32 + rx
+                    } else if (right as f32 - px) < rx {
+                        right as f32 - rx
+                    } else {
+                        px
+                    };
+                    let nearest_y = if (py - top as f32) < ry {
+                        top as f32 + ry
+                    } else if (bottom as f32 - py) < ry {
+                        bottom as f32 - ry
+                    } else {
+                        py
+                    };
+                    let dx = (px - nearest_x) / rx;
+                    let dy = (py - nearest_y) / ry;
+                    if dx * dx + dy * dy <= 1.0 {
+                        covered += 1;
+                    }
+                }
+            }
+            if covered == 0 {
                 continue;
             }
             let offset = (y * 256 + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&color);
+            pixels[offset..offset + 3].copy_from_slice(&color[..3]);
+            pixels[offset + 3] = ((u32::from(color[3]) * covered)
+                / (SAMPLES * SAMPLES) as u32) as u8;
         }
     }
 }
