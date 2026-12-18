@@ -267,12 +267,12 @@ impl AureaCompositor {
             .pointer_gesture_owner
             .end(device, PointerGestureKind::Swipe)
         {
-            return;
+            return false;
         }
         self.interaction_engine.end_swipe(device, cancelled);
         self.publish_completed_interactions();
         let Some(pointer) = self.seat.get_pointer() else {
-            return;
+            return true;
         };
         pointer.gesture_swipe_end(
             self,
@@ -283,6 +283,7 @@ impl AureaCompositor {
             },
         );
         pointer.frame(self);
+        true
     }
 
     /// Sends a touchpad pinch-begin event to the focused Wayland client.
@@ -365,12 +366,12 @@ impl AureaCompositor {
             .pointer_gesture_owner
             .end(device, PointerGestureKind::Pinch)
         {
-            return;
+            return false;
         }
         self.interaction_engine.end_pinch(device, cancelled);
         self.publish_completed_interactions();
         let Some(pointer) = self.seat.get_pointer() else {
-            return;
+            return true;
         };
         pointer.gesture_pinch_end(
             self,
@@ -381,6 +382,7 @@ impl AureaCompositor {
             },
         );
         pointer.frame(self);
+        true
     }
 
     /// Sends a touchpad hold-begin event to the focused Wayland client.
@@ -423,12 +425,12 @@ impl AureaCompositor {
             .pointer_gesture_owner
             .end(device, PointerGestureKind::Hold)
         {
-            return;
+            return false;
         }
         self.interaction_engine.end_hold(device, cancelled);
         self.publish_completed_interactions();
         let Some(pointer) = self.seat.get_pointer() else {
-            return;
+            return true;
         };
         pointer.gesture_hold_end(
             self,
@@ -439,6 +441,7 @@ impl AureaCompositor {
             },
         );
         pointer.frame(self);
+        true
     }
 }
 
