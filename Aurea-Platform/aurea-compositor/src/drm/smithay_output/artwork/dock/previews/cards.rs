@@ -26,9 +26,8 @@ impl SmithayDrmOutput {
         text_rgb: [u8; 3],
         visible_ids: &[u64],
         snapshots: &[(u64, u64, crate::render::shm_buffer::ShmBufferSnapshot)],
-        visible_count: usize,
-        columns: usize,
-        card_width: f32,
+        card_layout: &[aurea_desktop_api::desktop::DockPresentationRect],
+        panel_layout: aurea_desktop_api::desktop::DockPresentationRect,
         panel_x: f32,
         panel_y: f32,
         motion_scale: f32,
@@ -37,12 +36,9 @@ impl SmithayDrmOutput {
         _scheme: ColorScheme,
         theme_revision: u64,
     ) -> Result<Vec<DesktopIconTextureKey>, String> {
-        const CARD_HEIGHT: f32 = 142.0;
-        const GAP: f32 = 10.0;
-        const PADDING: f32 = 12.0;
-        const HEADER: f32 = 34.0;
         let mut retained_keys = Vec::new();
-        for (index, window_id) in visible_ids.iter().take(visible_count).enumerate() {
+        for (index, window_id) in visible_ids.iter().zip(card_layout.iter()).enumerate() {
+            let (window_id, resting_card) = window_id;
             let Some(metadata) = preview
                 .windows
                 .iter()
@@ -56,10 +52,11 @@ impl SmithayDrmOutput {
                 .iter()
                 .find(|(snapshot_id, _, _)| snapshot_id == window_id)
                 .map(|(_, revision, image)| (*revision, image));
-            let column = index % columns;
-            let row = index / columns;
-            let card_x = panel_x + (PADDING + column as f32 * (card_width + GAP)) * motion_scale;
-            let card_y = panel_y + (PADDING + HEADER + row as f32 * (CARD_HEIGHT + GAP)) * motion_scale;
+            // Use the canonical card rectangles from the shared panel layout.
+            // Input hit targets and rendered cards therefore cannot drift apart.
+            let card_x = panel_x + (resting_card.x - panel_layout.x) * motion_scale;
+            let card_y = panel_y + (resting_card.y - panel_layout.y) * motion_scale;
+            let card_width = resting_card.width;
             let mut identity = std::collections::hash_map::DefaultHasher::new();
             window_id.hash(&mut identity);
             preview.app_id.hash(&mut identity);
@@ -166,7 +163,7 @@ impl SmithayDrmOutput {
                 ),
                 (
                     (f64::from(card_width * motion_scale) * scale).round() as i32,
-                    (142.0 * f64::from(motion_scale) * scale).round() as i32,
+                    (resting_card.height * f64::from(motion_scale) * scale).round() as i32,
                 ),
                 scale,
                 motion_opacity.clamp(0.0, 1.0),
@@ -192,7 +189,7 @@ impl SmithayDrmOutput {
                     ),
                     (
                         (f64::from((card_width - 16.0) * motion_scale) * scale).round() as i32,
-                        (100.0 * f64::from(motion_scale) * scale).round() as i32,
+                        ((resting_card.height - 42.0) * f64::from(motion_scale) * scale).round() as i32,
                     ),
                     scale,
                     motion_opacity.clamp(0.0, 1.0),
