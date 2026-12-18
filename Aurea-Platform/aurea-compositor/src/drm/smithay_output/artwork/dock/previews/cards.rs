@@ -91,7 +91,13 @@ impl SmithayDrmOutput {
                     * 256.0
                     / card_width.max(1.0))
                 .round() as usize;
-                let border_width = if metadata.focused { 2_usize } else { 1_usize };
+                // Keep the focus outline optically consistent in logical pixels
+                // as the shared layout scales cards down on compact outputs.
+                let border_width = ((if metadata.focused { 2.0 } else { 1.0 })
+                    * 256.0
+                    / card_width.max(1.0))
+                    .round()
+                    .clamp(1.0, 6.0) as usize;
                 fill_rounded_panel_rect(
                     &mut pixels,
                     0,
