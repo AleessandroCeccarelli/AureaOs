@@ -329,9 +329,20 @@ impl AureaCompositor {
         let time = wayland_time(event.time());
         match event.tip_state() {
             smithay::backend::input::TabletToolTipState::Down => {
+                // Keep tip contact distinct from the longer-lived proximity
+                // sequence. Ownership is initially compositor/system-level;
+                // native TabletTool delivery remains unchanged.
+                self.begin_pen_contact(
+                    device_id,
+                    sequence ^ (1_u64 << 63),
+                    crate::input::coordinator::InteractionOwner::System,
+                );
                 tool.tip_down(SERIAL_COUNTER.next_serial(), time);
             }
-            smithay::backend::input::TabletToolTipState::Up => tool.tip_up(time),
+            smithay::backend::input::TabletToolTipState::Up => {
+                tool.tip_up(time);
+                self.finish_pen_contact(device_id, sequence ^ (1_u64 << 63));
+            }
         }
         self.tablet_tools.update_time(device_id, &descriptor, time);
         self.request_all_output_frames();
