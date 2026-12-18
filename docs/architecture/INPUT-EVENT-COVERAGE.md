@@ -646,3 +646,20 @@ caption controls or the remaining compositor-rendered controls through the
 shared action layer. Compositor chrome that is not represented by a Wayland
 surface must not be mistaken for the desktop canvas. The changes have not
 yet been compiled or validated on physical touchscreen hardware.
+
+
+### Touchpad coordinator bridge — 18 December 2026
+
+The native libinput swipe, pinch and hold lifecycle now also enters the shared
+interaction coordinator. Each physical touchpad uses independent sequence
+keys for swipe, pinch and hold; begin claims the sequence as a system-owned
+touchpad interaction, updates are checked against the original provider, and
+normal completion or cancellation releases that sequence. Device disconnect
+continues to clear all sequences for that device through the existing
+coordinator cancellation path.
+
+This is an incremental bridge, not completion of the touchpad provider:
+relative pointer motion, tap/click, scrolling, and arbitration between
+touchpad gestures and other active providers still need to be migrated. The
+existing Smithay pointer-gesture delivery remains intact and is not duplicated.
+No build or hardware validation has been run for this increment.
