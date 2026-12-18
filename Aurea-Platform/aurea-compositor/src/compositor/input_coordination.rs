@@ -92,6 +92,20 @@ impl AureaCompositor {
         tracing::trace!(device = device.0, ?source, active_sequences = active, "Pointer motion received by provider bridge");
     }
 
+    /// Identifies a scroll sample at the provider boundary without changing
+    /// its native axis source, direction, or high-resolution deltas.
+    pub(crate) fn track_pointer_scroll(&self, device: InputDeviceId) {
+        let Some(descriptor) = self.pointing_devices().device(device) else {
+            return;
+        };
+        let source = match descriptor.kind {
+            InputDeviceKind::Mouse => InputSource::Mouse,
+            InputDeviceKind::Touchpad => InputSource::Touchpad,
+            _ => return,
+        };
+        tracing::trace!(device = device.0, ?source, "Pointer scroll received by provider bridge");
+    }
+
     /// Claims a touchpad gesture before its first update. The recognizer owns
     /// the system gesture sequence; native libinput/Smithay delivery continues
     /// through the existing handlers without being synthesized or duplicated.
