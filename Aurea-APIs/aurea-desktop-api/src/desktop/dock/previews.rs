@@ -32,6 +32,8 @@ pub struct DockPreviewSnapshot {
 pub struct DockPreviewPanelLayout {
     pub panel: super::DockPresentationRect,
     pub cards: Vec<super::DockPresentationRect>,
+    /// Uniform scale applied to the designed panel and card dimensions.
+    pub scale: f32,
 }
 
 impl DockPreviewPanelLayout {
@@ -113,7 +115,7 @@ impl DockPreviewPanelLayout {
             width: card_width,
             height: card_height,
         }).collect();
-        Some(Self { panel, cards })
+        Some(Self { panel, cards, scale })
     }
 }
 
