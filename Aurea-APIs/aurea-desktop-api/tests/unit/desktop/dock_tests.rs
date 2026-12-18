@@ -34,6 +34,7 @@ fn style_rejects_outputs_that_cannot_fit_the_dock() {
 fn presentation() -> DockPresentation {
     DockPresentation {
         visible: true,
+        quick_launch_count: 1,
         mode: DockPresentationMode::Intelligent,
         surface: DockPresentationRect {
             x: 0.0,
