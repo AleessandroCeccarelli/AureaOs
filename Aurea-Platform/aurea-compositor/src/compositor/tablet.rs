@@ -35,6 +35,9 @@ impl AureaCompositor {
         // End proximity before removing the tablet/tool resources. Smithay's
         // tool handle synthesizes releases for a held pen button and tip.
         for removed in self.tablet_tools.remove_device(device_id) {
+            if removed.active_time.is_some() {
+                self.finish_pen_proximity(device_id, removed.sequence_id);
+            }
             if let Some(time) = removed.active_time
                 && let Some(tool) = tablet_seat.get_tool(&removed.descriptor)
             {
