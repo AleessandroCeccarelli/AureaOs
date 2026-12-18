@@ -141,9 +141,9 @@ impl WindowPreviewPanelLayout {
             let column = index % columns;
             let row = index / columns;
             cards.push(WindowPreviewRect {
-                x: x + OUTER_PADDING + column as f32 * (CARD_WIDTH + GAP),
+                x: x + OUTER_PADDING + column as f32 * (card_width + GAP),
                 y: y + OUTER_PADDING + HEADER_HEIGHT + row as f32 * (CARD_HEIGHT + GAP),
-                width: CARD_WIDTH,
+                width: card_width,
                 height: CARD_HEIGHT,
             });
         }
