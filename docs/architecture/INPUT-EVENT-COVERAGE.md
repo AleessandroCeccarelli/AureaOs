@@ -783,3 +783,20 @@ input sockets or a parallel protocol.
 Implementation status remains incremental. This rule documents the boundary;
 it does not assert that every provider has completed migration or hardware
 validation.
+
+
+### Native pointer sample decoding — 18 December 2026
+
+The mouse and touchpad provider boundaries now receive the actual relative
+motion deltas and horizontal/vertical axis amounts from the existing
+libinput dispatch path. They classify these values into the existing typed
+MouseSample and TouchpadSample variants. For motion, both accelerated and
+unaccelerated deltas remain available at the boundary; native pointer handling
+continues to receive the original libinput values unchanged. Scroll direction,
+source metadata, v120 values and native Wayland axis delivery remain owned by
+the existing Smithay/compositor path.
+
+This is a real provider-decoding step, not yet gesture arbitration or a new
+scroll engine: the typed samples are currently diagnostic inputs to the
+coordinator bridge. No native protocol is replaced, and no parallel event
+transport is introduced. Build and runtime verification remain pending.
