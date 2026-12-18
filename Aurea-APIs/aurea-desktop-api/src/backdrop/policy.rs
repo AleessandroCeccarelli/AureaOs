@@ -20,7 +20,9 @@ impl Default for BackdropPolicy {
         Self {
             enabled: true,
             reduced_transparency: false,
-            maximum_blur_radius_px: 48.0,
+            // Keep the system default subtle. Individual surfaces may request
+            // less; higher values require an explicit system policy decision.
+            maximum_blur_radius_px: 18.0,
         }
     }
 }
@@ -33,7 +35,11 @@ impl BackdropPolicy {
         } else {
             0.0
         };
-        style.blur.radius_px = style.blur.radius_px.min(maximum);
+        style.blur.radius_px = if style.blur.radius_px.is_finite() {
+            style.blur.radius_px.clamp(0.0, maximum)
+        } else {
+            0.0
+        };
         if !self.enabled || self.reduced_transparency {
             style.enabled = false;
             style.blur.radius_px = 0.0;
