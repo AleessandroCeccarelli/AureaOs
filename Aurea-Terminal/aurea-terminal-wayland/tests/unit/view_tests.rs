@@ -244,3 +244,20 @@ fn preferences_panel_edits_shared_preferences() {
     view.overlay_key_pressed(OverlayKey::Escape);
     assert_eq!(view.overlay, Overlay::None);
 }
+
+#[test]
+fn bar_cursor_is_painted_with_the_theme_cursor_color() {
+    let Some(mut view) = view() else { return };
+    view.restart_cursor_blink();
+    let frame = pump_frame(&mut view);
+    let color = view.painter.palette().terminal_cursor;
+    let wanted = [color.blue, color.green, color.red];
+    let found = frame.chunks_exact(4).any(|pixel| pixel[..3] == wanted);
+    assert!(found, "no cursor pixel in the frame");
+}
+
+fn pump_frame(view: &mut TerminalView) -> Vec<u8> {
+    // Wait for the shell prompt so the cursor has a stable place.
+    pump(view, |view| view.paint().is_some());
+    view.paint().expect("frame")
+}

@@ -22,6 +22,7 @@ impl TerminalView {
 
     /// Handle one key press or repeat.
     pub fn key_pressed(&mut self, keysym: Keysym, utf8: Option<&str>) -> HostRequest {
+        self.restart_cursor_blink();
         let modifiers = self.modifiers;
         let input = translate_key(keysym, utf8, modifiers);
         if self.dropdown.is_some() {

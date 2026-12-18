@@ -41,12 +41,14 @@ impl Painter {
             ..FontBackendConfig::default()
         })?;
         let metrics = backend.metrics();
+        let mut pipeline = TerminalFramePipeline::with_shaper(
+            backend,
+            TerminalAppearance::System,
+            FALLBACK_SYSTEM_IS_DARK,
+        );
+        pipeline.set_cursor_drawn(false);
         Ok(Self {
-            pipeline: TerminalFramePipeline::with_shaper(
-                backend,
-                TerminalAppearance::System,
-                FALLBACK_SYSTEM_IS_DARK,
-            ),
+            pipeline,
             metrics,
             icons: IconCache::default(),
             ui_font: UiFont::new(CHROME_FONT_PX).ok(),

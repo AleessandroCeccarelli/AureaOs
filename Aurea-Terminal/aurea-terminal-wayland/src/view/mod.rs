@@ -11,6 +11,7 @@
 
 mod appearance;
 mod commands;
+mod cursor;
 mod drag;
 mod dropdown_input;
 mod geometry;
@@ -90,6 +91,9 @@ pub struct TerminalView {
     dropdown: Option<DropdownState>,
     pending_request: HostRequest,
     password_dots: usize,
+    focused: bool,
+    cursor_epoch: std::time::Instant,
+    cursor_shown: bool,
     appearance: Option<appearance::AppearanceFeed>,
 }
 
@@ -126,6 +130,9 @@ impl TerminalView {
             dropdown: None,
             pending_request: HostRequest::None,
             password_dots: 0,
+            focused: true,
+            cursor_epoch: std::time::Instant::now(),
+            cursor_shown: true,
             appearance: None,
         })
     }
@@ -203,6 +210,7 @@ impl TerminalView {
     /// last shell has exited.
     pub fn poll(&mut self) -> HostRequest {
         self.poll_appearance();
+        self.tick_cursor_blink();
         let mut exited = Vec::new();
         for (id, result) in self.app.poll(64) {
             match result {
@@ -262,6 +270,16 @@ impl TerminalView {
                 {
                     let dot = self.painter.palette().text_primary;
                     self.paint_password_dots(&mut bytes, (cursor.column, row), dot);
+                    if cursor.visible {
+                        let typed = if self.password_prompt_active() {
+                            self.password_dots
+                        } else {
+                            0
+                        };
+                        let column = (cursor.column + typed).min(usize::from(self.columns) - 1);
+                        let color = self.painter.palette().terminal_cursor;
+                        self.paint_cursor(&mut bytes, (column, row), color);
+                    }
                 }
                 if let (Some((layout, entries)), Some(state)) =
                     (self.dropdown_layout(), self.dropdown)
@@ -375,6 +393,8 @@ impl TerminalView {
     }
 
     pub fn set_focus(&mut self, focused: bool) {
+        self.focused = focused;
+        self.restart_cursor_blink();
         if !focused {
             self.cancel_wayland_paste_request();
         }

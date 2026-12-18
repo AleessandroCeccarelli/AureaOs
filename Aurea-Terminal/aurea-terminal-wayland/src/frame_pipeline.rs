@@ -51,10 +51,16 @@ pub struct TerminalFramePipeline<R> {
     system_is_dark: bool,
     selection: Option<TerminalSelection>,
     search: (Vec<SearchMatch>, Option<usize>),
+    /// Whether the renderer paints the cursor; the view can draw its own.
+    cursor_drawn: bool,
 }
 
 impl<R> TerminalFramePipeline<R> {
     /// Matches highlighted in the next frames, with the focused one.
+    pub fn set_cursor_drawn(&mut self, drawn: bool) {
+        self.cursor_drawn = drawn;
+    }
+
     pub fn set_search(&mut self, matches: Vec<SearchMatch>, current: Option<usize>) {
         self.search = (matches, current);
     }
@@ -80,6 +86,9 @@ impl<R> TerminalFramePipeline<R> {
     ) -> TerminalRenderPlan {
         let palette: TerminalPalette = self.appearance.palette(self.system_is_dark);
         let mut plan = TerminalRenderPlan::from_snapshot(snapshot, viewport, palette);
+        if !self.cursor_drawn {
+            plan.cursor = None;
+        }
         if !self.search.0.is_empty() {
             let accent = palette.accent;
             let soft = Color::rgb(
@@ -114,6 +123,7 @@ impl<R: GlyphRasterizer> TerminalFramePipeline<R> {
             system_is_dark,
             selection: None,
             search: (Vec::new(), None),
+            cursor_drawn: true,
         }
     }
 
@@ -163,6 +173,7 @@ impl<S: TextShaper> TerminalFramePipeline<S> {
             system_is_dark,
             selection: None,
             search: (Vec::new(), None),
+            cursor_drawn: true,
         }
     }
 
