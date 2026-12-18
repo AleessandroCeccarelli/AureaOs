@@ -9,11 +9,15 @@ use std::collections::{HashMap, HashSet};
 
 use aurea_desktop_api::input::{
     InputDeviceDescriptor, InputDeviceId, InputDeviceProvider, PointerSettings,
-    TouchpadApplyReport, TouchpadSettings,
+    PenSettings, TouchpadApplyReport, TouchpadSettings,
 };
 
 use super::{PointingDeviceService, PointingDeviceSettings};
-use super::{pointer_store::PointerProfileStore, touchpad_store::TouchpadProfileStore};
+use super::{
+    pen_settings_store::PenSettingsStore,
+    pointer_store::PointerProfileStore,
+    touchpad_store::TouchpadProfileStore,
+};
 
 /// Owns the policy state shared by mouse, touchpad, touchscreen, and tablet paths.
 ///
@@ -27,6 +31,7 @@ pub struct PointerManager {
     settings: PointingDeviceSettings,
     persistent_touchpads: TouchpadProfileStore,
     persistent_pointers: PointerProfileStore,
+    persistent_pens: PenSettingsStore,
     pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,
 }
 
