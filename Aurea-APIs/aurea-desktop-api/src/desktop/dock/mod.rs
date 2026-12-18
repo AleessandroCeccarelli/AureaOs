@@ -19,7 +19,7 @@ pub use favorites::{
     DOCK_FAVORITE_SLOT_COUNT, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
 };
 pub use previews::{
-    DockPreviewController, DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow,
+    DockPreviewController, DockPreviewPanelLayout, DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow,
 };
 pub use quick_settings::{
     DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
