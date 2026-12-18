@@ -160,18 +160,45 @@ pub(super) fn floating_panel_shadow_snapshot(
     radius_y: f32,
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
+    floating_elevation_shadow_snapshot(
+        width, height, radius_x, radius_y, theme, ElevationRole::Strong,
+    )
+}
+
+/// Uses a softer semantic elevation for individual preview cards than for
+/// their containing floating panel.
+pub(super) fn floating_card_shadow_snapshot(
+    width: u32,
+    height: u32,
+    radius_x: f32,
+    radius_y: f32,
+    theme: DesktopTheme,
+) -> Result<ShmBufferSnapshot, String> {
+    floating_elevation_shadow_snapshot(
+        width, height, radius_x, radius_y, theme, ElevationRole::Soft,
+    )
+}
+
+fn floating_elevation_shadow_snapshot(
+    width: u32,
+    height: u32,
+    radius_x: f32,
+    radius_y: f32,
+    theme: DesktopTheme,
+    elevation: ElevationRole,
+) -> Result<ShmBufferSnapshot, String> {
     const PADDING: usize = 48;
-    let width = usize::try_from(width).map_err(|_| "Floating panel width is not representable")?;
-    let height = usize::try_from(height).map_err(|_| "Floating panel height is not representable")?;
+    let width = usize::try_from(width).map_err(|_| "Floating surface width is not representable")?;
+    let height = usize::try_from(height).map_err(|_| "Floating surface height is not representable")?;
     if width == 0 || height == 0 || width > 4096 || height > 4096 {
-        return Err("Floating panel shadow dimensions are outside the supported range".to_owned());
+        return Err("Floating surface shadow dimensions are outside the supported range".to_owned());
     }
     let scheme = match theme {
         DesktopTheme::Light => ColorScheme::Light,
         DesktopTheme::Dark => ColorScheme::Dark,
     };
-    let shadow = resolve_shadow(ElevationRole::Strong, scheme)
-        .expect("canonical floating-panel shadow token must resolve");
+    let shadow = resolve_shadow(elevation, scheme)
+        .expect("canonical floating-surface shadow token must resolve");
     let sigma = (shadow.blur_radius / 2.0).clamp(1.0, 24.0);
     let shape_left = PADDING as f32 + shadow.offset_x + shadow.spread_radius;
     let shape_top = PADDING as f32 + shadow.offset_y + shadow.spread_radius;
@@ -210,7 +237,7 @@ pub(super) fn floating_panel_shadow_snapshot(
         }
     }
     ShmBufferSnapshot::from_rgba8(output_width as u32, output_height as u32, pixels)
-        .map_err(|error| format!("Floating panel shadow snapshot is invalid: {error}"))
+        .map_err(|error| format!("Floating surface shadow snapshot is invalid: {error}"))
 }
 
 /// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
