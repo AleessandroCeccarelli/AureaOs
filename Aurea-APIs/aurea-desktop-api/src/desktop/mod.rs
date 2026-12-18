@@ -27,6 +27,7 @@ pub use dock::{
     DesktopApplicationsSnapshot, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
     DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
     DockMotionPresentation, DockNetworkState, DockPresentation, DockPresentationController,
+    DockPreviewPanelLayout,
     DockPresentationMode, DockPresentationRect, DockPresentationStyle, DockPreviewController,
     DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow, DockServiceKind, DockServiceSnapshot,
     DockFloatingPanelTransform, DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
