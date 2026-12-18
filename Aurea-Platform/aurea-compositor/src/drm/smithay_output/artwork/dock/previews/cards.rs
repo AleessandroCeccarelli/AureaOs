@@ -8,6 +8,10 @@
 use super::*;
 use std::hash::{Hash, Hasher};
 
+const PREVIEW_CARD_THUMBNAIL_INSET: f32 = 8.0;
+const PREVIEW_CARD_TITLE_STRIP_HEIGHT: f32 = 34.0;
+const PREVIEW_CARD_BOTTOM_INSET: f32 = 8.0;
+
 fn truncate_preview_label(value: &str, max_chars: usize) -> String {
     let mut characters = value.chars();
     let prefix = characters.by_ref().take(max_chars).collect::<String>();
@@ -183,12 +187,12 @@ impl SmithayDrmOutput {
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &thumb_key,
                     (
-                        f64::from((card_x + 8.0 * motion_scale) * scale as f32),
-                        f64::from((card_y + 34.0 * motion_scale) * scale as f32),
+                        f64::from((card_x + PREVIEW_CARD_THUMBNAIL_INSET * motion_scale) * scale as f32),
+                        f64::from((card_y + PREVIEW_CARD_TITLE_STRIP_HEIGHT * motion_scale) * scale as f32),
                     ),
                     (
-                        (f64::from((card_width - 16.0) * motion_scale) * scale).round() as i32,
-                        ((resting_card.height - 42.0) * f64::from(motion_scale) * scale).round() as i32,
+                        (f64::from((card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0) * motion_scale) * scale).round() as i32,
+                        ((resting_card.height - PREVIEW_CARD_TITLE_STRIP_HEIGHT - PREVIEW_CARD_BOTTOM_INSET) * f64::from(motion_scale) * scale).round() as i32,
                     ),
                     scale,
                     motion_opacity.clamp(0.0, 1.0),
