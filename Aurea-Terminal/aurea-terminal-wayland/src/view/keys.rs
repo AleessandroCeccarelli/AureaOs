@@ -9,6 +9,7 @@ use aurea_terminal_core::{KeyCode, KeyModifiers};
 use smithay_client_toolkit::seat::keyboard::Keysym;
 
 use super::overlay_input::{is_palette_chord, is_preferences_chord, overlay_key};
+use super::prompt_jump::prompt_jump_chord;
 use super::{HostRequest, TerminalView};
 use crate::input::{KeyInput, translate_key};
 use crate::overlay::OverlayKey;
@@ -52,6 +53,12 @@ impl TerminalView {
             return HostRequest::None;
         }
         if let KeyInput::Key { code, modifiers } = &input
+            && let Some(forward) = prompt_jump_chord(code, *modifiers)
+        {
+            self.jump_prompt(forward);
+            return HostRequest::None;
+        }
+        if let KeyInput::Key { code, modifiers } = &input
             && is_preferences_chord(code, *modifiers)
         {
             self.open_preferences();
@@ -89,7 +96,7 @@ impl TerminalView {
     }
 
     /// Typing returns the view to live output.
-    fn snap_to_bottom(&mut self) {
+    pub(super) fn snap_to_bottom(&mut self) {
         let Some(id) = self.app.active_session_id() else {
             return;
         };

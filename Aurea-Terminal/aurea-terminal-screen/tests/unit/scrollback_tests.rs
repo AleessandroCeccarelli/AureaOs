@@ -10,6 +10,7 @@ fn line(value: &str) -> Vec<Cell> {
             text: character.to_string(),
             width: CellWidth::Single,
             attributes: CellAttributes::default(),
+            prompt_start: false,
         })
         .collect()
 }

@@ -21,6 +21,8 @@ pub struct Cell {
     pub text: String,
     pub width: CellWidth,
     pub attributes: CellAttributes,
+    /// First cell of a shell prompt (OSC 133;A); used to jump between prompts.
+    pub prompt_start: bool,
 }
 
 impl Cell {
@@ -29,6 +31,7 @@ impl Cell {
             text: String::from(" "),
             width: CellWidth::Single,
             attributes,
+            prompt_start: false,
         }
     }
 
@@ -37,6 +40,7 @@ impl Cell {
             text: String::new(),
             width: CellWidth::Continuation,
             attributes,
+            prompt_start: false,
         }
     }
 }

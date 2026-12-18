@@ -185,7 +185,12 @@ impl TerminalScreen {
                     self.escape(intermediates, *byte);
                 }
             }
-            VtAction::Osc { params, .. } => self.metadata.apply_osc(params),
+            VtAction::Osc { params, .. } => {
+                if is_prompt_mark(params) {
+                    self.grid.pending_prompt = true;
+                }
+                self.metadata.apply_osc(params);
+            }
             VtAction::DcsStart { .. } | VtAction::DcsPut(_) | VtAction::DcsEnd => {
                 // DCS payloads are deliberately not executed by the screen model.
                 // A dedicated, policy-checked feature module may consume them.
@@ -219,3 +224,11 @@ mod modes_tests;
 #[cfg(test)]
 #[path = "../tests/unit/screen_reports_tests.rs"]
 mod reports_tests;
+
+/// OSC 133;A (also `A;...`): the shell is about to print its prompt.
+fn is_prompt_mark(params: &[Vec<u8>]) -> bool {
+    params.first().map(Vec::as_slice) == Some(b"133")
+        && params
+            .get(1)
+            .is_some_and(|value| value.first() == Some(&b'A'))
+}

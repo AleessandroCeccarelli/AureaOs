@@ -761,7 +761,8 @@ chmod 0644 /etc/hostname
 cat > /etc/profile.d/aurea-prompt.sh <<'AUREA_PROMPT'
 # AureaOS interactive prompt: [user@AureaOS directory]$
 if [ -n "${BASH_VERSION:-}" ] && [[ $- == *i* ]]; then
-    PS1='[\u@\[\e[1;34m\]AureaOS\[\e[0m\] \W]\$ '
+    # OSC 133;A marks each prompt so Aurea Terminal can jump between them.
+    PS1='\[\e]133;A\a\][\u@\[\e[1;34m\]AureaOS\[\e[0m\] \W]\$ '
 fi
 AUREA_PROMPT
 chmod 0644 /etc/profile.d/aurea-prompt.sh

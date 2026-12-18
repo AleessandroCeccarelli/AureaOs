@@ -98,6 +98,7 @@ impl TerminalView {
         match action {
             DropdownAction::OpenPalette => self.open_palette(),
             DropdownAction::OpenPreferences => self.open_preferences(),
+            DropdownAction::JumpPrompt(forward) => self.jump_prompt(forward),
             DropdownAction::Command(command) => match self.app.dispatch(command) {
                 Ok(effect) => {
                     let request = self.handle_effect(effect);

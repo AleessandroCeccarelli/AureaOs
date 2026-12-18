@@ -46,6 +46,8 @@ pub(crate) struct Grid {
     saved_cursor: Cursor,
     pub attributes: CellAttributes,
     pub scrollback: Scrollback,
+    /// Set by OSC 133;A: the next printed cell starts a prompt.
+    pub pending_prompt: bool,
     wraparound: bool,
     origin_mode: bool,
     scroll_top: usize,
@@ -69,6 +71,7 @@ impl Grid {
             saved_cursor: Cursor::new(),
             attributes: CellAttributes::default(),
             scrollback: Scrollback::new(scrollback_lines),
+            pending_prompt: false,
             wraparound: true,
             origin_mode: false,
             scroll_top: 0,
@@ -139,6 +142,7 @@ impl Grid {
                 CellWidth::Single
             },
             attributes: self.attributes,
+            prompt_start: std::mem::take(&mut self.pending_prompt),
         };
         if width == 2 {
             let continuation = self.index(self.cursor.row, self.cursor.column + 1);
@@ -194,6 +198,7 @@ impl Grid {
             if column + 1 >= self.columns {
                 if self.cursor.wrap_pending && self.wraparound && self.columns >= 2 {
                     let attributes = self.cells[index].attributes;
+                    let prompt_start = self.cells[index].prompt_start;
                     let text = std::mem::take(&mut self.cells[index].text);
                     self.cells[index] = Cell::blank(attributes);
                     self.cursor.column = 0;
@@ -203,6 +208,7 @@ impl Grid {
                         text,
                         width: CellWidth::Double,
                         attributes,
+                        prompt_start,
                     };
                     let continuation = self.index(self.cursor.row, 1);
                     self.cells[continuation] = Cell::continuation(attributes);

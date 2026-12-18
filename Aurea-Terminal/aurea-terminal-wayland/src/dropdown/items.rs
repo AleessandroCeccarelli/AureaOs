@@ -16,6 +16,8 @@ pub enum DropdownAction {
     Command(TerminalCommand),
     OpenPalette,
     OpenPreferences,
+    /// Scroll to the next (`true`) or previous prompt.
+    JumpPrompt(bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,6 +67,17 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
             command("Increase font size", C::IncreaseFontSize),
             command("Decrease font size", C::DecreaseFontSize),
             command("Reset font size", C::ResetFontSize),
+            separator(),
+            DropdownEntry::Item {
+                label: "Previous prompt",
+                action: DropdownAction::JumpPrompt(false),
+                shortcut: Some("Ctrl+Shift+Up".into()),
+            },
+            DropdownEntry::Item {
+                label: "Next prompt",
+                action: DropdownAction::JumpPrompt(true),
+                shortcut: Some("Ctrl+Shift+Down".into()),
+            },
             separator(),
             command("Clear scrollback", C::ClearScrollback),
             command("Toggle full screen", C::ToggleFullscreen),

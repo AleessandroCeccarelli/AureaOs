@@ -21,6 +21,7 @@ mod overlay_input;
 mod painter;
 mod password;
 mod pointer;
+mod prompt_jump;
 mod scrollbar;
 mod tabs;
 

@@ -57,3 +57,27 @@ fn cursor_uses_combined_history_coordinates() {
     let snapshot = screen.render_snapshot();
     assert_eq!(snapshot.cursor_history_row(), snapshot.history_rows() + 1);
 }
+
+fn osc(screen: &mut TerminalScreen, params: &[&[u8]]) {
+    screen.apply(&VtAction::Osc {
+        params: params.iter().map(|value| value.to_vec()).collect(),
+        bell_terminated: true,
+    });
+}
+
+#[test]
+fn osc_133_marks_the_row_where_a_prompt_starts() {
+    let mut screen = TerminalScreen::new(3, 12, 8).unwrap();
+    osc(&mut screen, &[b"133", b"A"]);
+    print(&mut screen, "$ ls");
+    screen.apply(&VtAction::Execute(0x0D));
+    screen.apply(&VtAction::Execute(0x0A));
+    print(&mut screen, "file");
+    screen.apply(&VtAction::Execute(0x0D));
+    screen.apply(&VtAction::Execute(0x0A));
+    osc(&mut screen, &[b"133", b"A"]);
+    print(&mut screen, "$ ");
+    osc(&mut screen, &[b"133", b"B"]);
+    let snapshot = screen.render_snapshot();
+    assert_eq!(snapshot.prompt_rows(), vec![0, 2]);
+}

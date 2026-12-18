@@ -26,6 +26,10 @@ impl TerminalRenderRow {
     pub fn is_history(&self) -> bool {
         self.history
     }
+    /// Whether a shell prompt starts on this row (OSC 133;A).
+    pub fn starts_prompt(&self) -> bool {
+        self.cells.iter().any(|cell| cell.prompt_start)
+    }
 }
 
 /// Detached terminal content prepared for one rendering pass.
@@ -79,6 +83,15 @@ impl TerminalRenderSnapshot {
     pub fn rows(&self) -> &[TerminalRenderRow] {
         &self.rows
     }
+    /// Rows where a prompt starts, oldest first.
+    pub fn prompt_rows(&self) -> Vec<usize> {
+        self.rows
+            .iter()
+            .filter(|row| row.starts_prompt())
+            .map(TerminalRenderRow::index)
+            .collect()
+    }
+
     pub fn row(&self, index: usize) -> Option<&TerminalRenderRow> {
         self.rows.get(index)
     }
