@@ -195,9 +195,6 @@ impl GlesBackdropManager {
         let capture = self.capture_target.as_ref().ok_or_else(|| {
             GlesBackdropTargetError::Allocation("backdrop scene has not been captured".to_owned())
         })?;
-        let capture_width = capture.spec().width();
-        let capture_height = capture.spec().height();
-        let step = (2.0 / capture_width as f32, 2.0 / capture_height as f32);
 
         render_backdrop_texture_pass(
             renderer,
@@ -212,7 +209,6 @@ impl GlesBackdropManager {
             1.0 / downsample.spec().width() as f32,
             1.0 / downsample.spec().height() as f32,
         );
-        let _ = step;
         let horizontal_uniforms = [Uniform::new("texel_step", half_step)];
         render_backdrop_texture_pass(
             renderer,
@@ -223,7 +219,13 @@ impl GlesBackdropManager {
         ).map_err(GlesBackdropTargetError::Allocation)?;
 
         let horizontal = self.horizontal_target.as_ref().expect("pipeline allocated");
-        let vertical_uniforms = [Uniform::new("texel_step", half_step)];
+        let material = self.material;
+        let vertical_uniforms = [
+            Uniform::new("texel_step", half_step),
+            Uniform::new("saturation", material.saturation()),
+            Uniform::new("tint", material.tint_rgba()),
+            Uniform::new("opacity", material.opacity()),
+        ];
         render_backdrop_texture_pass(
             renderer,
             horizontal,
