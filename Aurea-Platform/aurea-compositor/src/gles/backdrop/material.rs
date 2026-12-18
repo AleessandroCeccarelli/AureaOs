@@ -37,36 +37,36 @@ impl Default for BackdropMaterial {
 }
 
 impl BackdropMaterial {
-    /// Balanced Fluent-like Acrylic for Launcher, Dock and Quick Settings.
+    /// Restrained Acrylic for floating shell surfaces: visible depth, readable content.
     pub const fn acrylic() -> Self {
         Self {
             kind: BackdropMaterialKind::Acrylic,
-            blur_radius_px: 18.0,
-            saturation: 1.12,
+            blur_radius_px: 12.0,
+            saturation: 1.06,
             tint_rgba: [0.82, 0.88, 0.96, 1.0],
-            opacity: 0.72,
+            opacity: 0.78,
         }
     }
 
-    /// Quiet desktop material with a restrained blur and opaque tint.
+    /// Quiet Mica for persistent desktop chrome with only gentle background diffusion.
     pub const fn mica() -> Self {
         Self {
             kind: BackdropMaterialKind::Mica,
-            blur_radius_px: 10.0,
+            blur_radius_px: 8.0,
             saturation: 1.0,
             tint_rgba: [0.78, 0.82, 0.90, 1.0],
-            opacity: 0.84,
+            opacity: 0.86,
         }
     }
 
-    /// More opaque, strongly blurred material for modal/transient surfaces.
+    /// Reserved for exceptional transient surfaces; intentionally not the default.
     pub const fn frosted_glass() -> Self {
         Self {
             kind: BackdropMaterialKind::FrostedGlass,
-            blur_radius_px: 26.0,
-            saturation: 0.92,
+            blur_radius_px: 16.0,
+            saturation: 1.0,
             tint_rgba: [0.90, 0.93, 0.98, 1.0],
-            opacity: 0.80,
+            opacity: 0.84,
         }
     }
 
@@ -83,10 +83,10 @@ impl BackdropMaterial {
         };
         Self {
             kind,
-            blur_radius_px: finite_or(blur_radius_px, 18.0).clamp(0.0, 64.0),
+            blur_radius_px: finite_or(blur_radius_px, 12.0).clamp(0.0, 48.0),
             saturation: finite_or(saturation, 1.0).clamp(0.0, 1.5),
             tint_rgba: tint_rgba.map(|channel| finite_or(channel, 1.0).clamp(0.0, 1.0)),
-            opacity: finite_or(opacity, 0.72).clamp(0.0, 1.0),
+            opacity: finite_or(opacity, 0.78).clamp(0.0, 1.0),
         }
     }
 
