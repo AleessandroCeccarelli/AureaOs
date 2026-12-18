@@ -177,6 +177,23 @@ desktop service transport. Until that bridge is implemented, do not claim that
 every external application receives live updates automatically.
 
 
+
+### Light/Dark backdrop material parity
+
+The compositor's output-local Acrylic material selection now follows the same
+resolved Light/Dark theme and reduced-transparency state as the rest of the
+desktop. Light mode retains the cool, bright Acrylic tint; Dark mode uses a
+graphite surface with a restrained cool-blue bias rather than reusing the
+Light tint or mechanically inverting its channels. When reduced transparency
+is enabled, the selected material becomes fully opaque with zero blur.
+
+Material selection does not change geometry, component identity, elevation
+or motion. Launcher, Dock and Quick Settings continue to use their existing
+shared panel radius, shadow and entrance/exit contracts. The live GPU backdrop
+texture is not yet composited into those panel rectangles; this milestone
+establishes theme-correct material policy ahead of panel-specific sampling
+and foreground-safe composition.
+
 ### Native compositor token adapter progress
 
 The DRM compositor now resolves the window material recipe, window corner
