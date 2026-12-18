@@ -800,3 +800,16 @@ This is a real provider-decoding step, not yet gesture arbitration or a new
 scroll engine: the typed samples are currently diagnostic inputs to the
 coordinator bridge. No native protocol is replaced, and no parallel event
 transport is introduced. Build and runtime verification remain pending.
+
+
+### Typed mouse and touchpad provider samples — 18 December 2026
+
+The provider bridge now decodes native pointer button events into distinct
+mouse or touchpad button samples, without pretending a physical touchpad
+button press is a finger tap. Swipe and pinch updates are represented by
+update-specific sample variants containing only fields exposed by the native
+libinput update event; finger-count metadata remains associated with gesture
+begin events rather than being fabricated during updates. These samples are
+currently traced at the provider boundary while the existing Smithay handlers
+continue native delivery. They are not yet consumed by a desktop gesture
+policy engine, and runtime verification remains pending.
