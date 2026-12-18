@@ -10,7 +10,6 @@ use smithay::utils::{Logical, Point};
 
 use super::super::AureaCompositor;
 
-const PREVIEW_CARD_WIDTH: f32 = 208.0;
 const PREVIEW_CARD_HEIGHT: f32 = 142.0;
 const PREVIEW_GAP: f32 = 10.0;
 const PREVIEW_PADDING: f32 = 12.0;
@@ -173,11 +172,13 @@ impl AureaCompositor {
                         // Keep the preview alive while the pointer travels
                         // between its animated panel and the owning Dock icon.
                         // The bridge follows the panel's moving lower edge.
+                        // Use the full animated panel width for the pointer corridor.
+                        // A narrow, card-sized bridge could dismiss the group when
+                        // the pointer entered a side card from the owning icon.
                         let bridge = DockPresentationRect {
-                            x: (anchor_x - PREVIEW_CARD_WIDTH * 0.5)
-                                .clamp(PREVIEW_EDGE, output_size.0 - PREVIEW_EDGE),
+                            x: panel.x,
                             y: panel.y + panel.height,
-                            width: PREVIEW_CARD_WIDTH.min(output_size.0 - PREVIEW_EDGE * 2.0),
+                            width: panel.width,
                             height: (dock.surface.y - panel.y - panel.height).max(0.0),
                         };
                         if panel_y >= PREVIEW_EDGE
