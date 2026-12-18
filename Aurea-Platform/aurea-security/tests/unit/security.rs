@@ -53,7 +53,7 @@ fn context() -> EncryptionContext {
         "it.aureaos.security-test",
         KeyScope::UserProfile("profile-test".to_owned()),
         b"encrypted-record-test".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid test context")
@@ -136,7 +136,7 @@ fn different_record_context_cannot_decrypt_ciphertext() {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("profile-test".to_owned()),
         b"another-record".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid alternate context");
@@ -157,7 +157,7 @@ fn invalid_key_scope_is_rejected_by_key_provider() {
         "it.aureaos.clipboard",
         KeyScope::UserProfile("other-profile".to_owned()),
         b"history-entry-test".to_vec(),
-        KeyPurpose::ClipboardHistory,
+        KeyPurpose::ApplicationData,
         1,
     )
     .expect("valid alternate scope");
