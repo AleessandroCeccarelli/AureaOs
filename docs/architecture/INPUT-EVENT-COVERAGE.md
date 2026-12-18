@@ -710,3 +710,18 @@ rotation, slider and wheel continue to be delivered through Smithay's native
 tablet-tool protocol and are not converted into pointer or touchscreen events.
 Tip/barrel semantic desktop actions and per-tool sequence arbitration remain
 future work. No build or hardware validation has been run for this increment.
+
+
+### Per-tool pen sequence identity — 18 December 2026
+
+The tablet-tool registry now assigns a stable, device-local coordinator
+sequence to each observed tool descriptor. Pen and eraser tools reported by
+the same physical tablet therefore no longer compete for one shared
+device-level sequence. A uniquely identified tool moving between tablets
+closes the old device/tool sequence and opens the new one. Device removal
+releases the registry identities while the compositor's device-disconnect
+path cancels any remaining coordinator state.
+
+This is still proximity-lifecycle ownership, not tip-down or barrel-button
+desktop action arbitration. Native tablet-tool protocol delivery and all
+reported axes remain unchanged. No build or hardware validation has been run.
