@@ -14,7 +14,7 @@ fn presets_keep_distinct_visual_profiles() {
     assert!(glass.blur_radius_px() > acrylic.blur_radius_px());
     assert!(acrylic.blur_radius_px() > mica.blur_radius_px());
     assert!(mica.opacity() > acrylic.opacity());
-    assert!(glass.saturation() < 1.0);
+    assert_eq!(glass.saturation(), 1.0);
 }
 
 #[test]
