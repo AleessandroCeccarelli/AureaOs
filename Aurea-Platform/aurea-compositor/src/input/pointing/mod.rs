@@ -28,6 +28,7 @@ mod touchpad;
 mod touchpad_settings;
 mod touchpad_store;
 mod touchscreen;
+mod touch_contact_tracker;
 mod touchscreen_calibration;
 mod touchscreen_slots;
 pub mod touchscreen_transform;
@@ -46,6 +47,7 @@ pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
 pub use touchscreen::TouchscreenOutputMap;
+pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker};
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
 };
