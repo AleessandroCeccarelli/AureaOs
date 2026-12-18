@@ -67,8 +67,12 @@ impl GlesBackdropManager {
         if self.programs_initialization_attempted {
             return Ok(());
         }
+        // Mark initialization complete only after every shader stage has
+        // compiled successfully. A transient context/resource failure must
+        // remain retryable on the next renderer-owned initialization attempt.
+        let programs = GlesBackdropPrograms::compile(renderer)?;
+        self.programs = Some(programs);
         self.programs_initialization_attempted = true;
-        self.programs = Some(GlesBackdropPrograms::compile(renderer)?);
         Ok(())
     }
 
