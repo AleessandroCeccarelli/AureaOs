@@ -100,9 +100,8 @@ impl SmithayDrmOutput {
                     scene.desktop().surface().background_color(),
                 ) {
                     Ok(()) => {
-                        if let Err(error) = self.backdrop_manager.process(renderer) {
-                            eprintln!("AureaOS graphics: Quick Settings backdrop processing failed; using opaque fallback: {error}");
-                        }
+                        // Processing waits until the animated panel geometry and
+                        // canonical corner radius are resolved in panel composition.
                     }
                     Err(error) => {
                         eprintln!("AureaOS graphics: Quick Settings backdrop capture failed; using opaque fallback: {error}");
