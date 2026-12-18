@@ -70,39 +70,31 @@ impl SmithayDrmOutput {
         const EDGE: f32 = 12.0;
         const PANEL_GAP: f32 = 12.0;
         const MAX_CARDS: usize = 8;
+        const MIN_CARD_WIDTH: f32 = 120.0;
         let output_width = logical_output.0;
         let output_height = logical_output.1;
         let available_width = output_width - EDGE * 2.0 - PADDING * 2.0;
-        let card_width = CARD_WIDTH.min(available_width);
-        if card_width < 120.0 {
+        if available_width < MIN_CARD_WIDTH {
             self.clear_dock_preview_artwork();
             return Ok(());
         }
 
-        // Adapt the number of visible cards to the actual vertical space.
-        // On short displays the panel uses fewer rows instead of being
-        // discarded because a tall multi-row layout would cross the screen.
-        let max_columns = (((available_width + GAP) / (card_width + GAP)).floor() as usize)
-            .max(1);
-        let available_panel_height = dock.surface.y - PANEL_GAP - EDGE;
-        let available_card_height =
-            available_panel_height - PADDING * 2.0 - HEADER;
-        let max_rows = if available_card_height >= CARD_HEIGHT {
-            (((available_card_height + GAP) / (CARD_HEIGHT + GAP)).floor() as usize).max(1)
-        } else {
-            0
-        };
-        let columns = max_columns.min(visible_ids.len()).min(MAX_CARDS);
-        let visible_count = visible_ids
-            .len()
-            .min(MAX_CARDS)
-            .min(columns.saturating_mul(max_rows));
+        // Dock previews follow the Windows taskbar pattern: one horizontal
+        // strip, never a vertical grid. Use up to eight cards and size them
+        // evenly to the available output width, keeping a readable minimum.
+        let max_cards_by_width =
+            (((available_width + GAP) / (MIN_CARD_WIDTH + GAP)).floor() as usize).max(1);
+        let visible_count = visible_ids.len().min(MAX_CARDS).min(max_cards_by_width);
         if visible_count == 0 {
             self.clear_dock_preview_artwork();
             return Ok(());
         }
-        let columns = columns.min(visible_count);
-        let rows = visible_count.div_ceil(columns);
+        let columns = visible_count;
+        let rows = 1;
+        let card_width = CARD_WIDTH.min(
+            (available_width - GAP * (visible_count.saturating_sub(1) as f32))
+                / visible_count as f32,
+        );
         // Only the cards actually rendered need thumbnail extraction.
         let snapshots =
             scene.dock_window_preview_snapshots(&visible_ids[..visible_count], 256, 160);
