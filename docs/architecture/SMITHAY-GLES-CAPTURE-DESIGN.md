@@ -199,6 +199,51 @@ foreground content. Until that integration is complete, the Launcher, Dock
 and Quick Settings do not receive this GPU blur from this manager. Allocation
 or shader failure must continue to use their existing opaque material fallback.
 
+## 8C. Floating-panel composition boundary
+
+The current shell artwork has two distinct composition patterns, and the blur
+integration must respect both rather than treating every panel as one texture.
+
+- Launcher: its panel plate, decorative photograph and launcher content are
+  uploaded as separate artwork elements. This gives the compositor a natural
+  boundary for placing a backdrop material below the decorative/content layers.
+- Dock: the plate, shadow, favorite well and application icons are separate
+  elements. The material belongs between the Dock shadow and the sharp plate/
+  foreground layers; it must not replace the favorite well or icon content.
+- Quick Settings and the other active panels: `overview_panel_snapshot`
+  currently rasterizes the panel surface and much of its text, controls and
+  decorative details into one RGBA snapshot. Applying blur to that snapshot
+  would blur the foreground and is therefore explicitly prohibited.
+
+### Required refactor before enabling panel blur
+
+1. Split active-panel artwork into a surface/material layer and a foreground
+   content layer. Keep text, symbols, toggles, sliders, hit targets and focus
+   indicators in the foreground layer. Preserve the existing semantic layout
+   and hit-test geometry.
+2. Keep the opaque surface as a complete fallback. When backdrop processing
+   fails or reduced transparency is active, draw the opaque surface in the
+   same bounds without changing foreground composition.
+3. Build the behind-panel scene from the already prepared wallpaper, desktop
+   and window layers. Do not include the panel, Dock/Launcher overlays,
+   cursor, display-color overlay or any foreground element in its own capture.
+4. Insert the processed texture at the panel's physical bounds and scale,
+   clipped to its rounded panel geometry. Composite the surface tint and border
+   exactly once; do not stack the existing opaque fill over the blur result.
+5. Keep the foreground content and native cursor sharp and preserve their
+   current z-order. Animate the panel, shadow and backdrop crop from the same
+   transform so they cannot drift apart during opening/closing.
+6. Invalidate the backdrop when any behind-panel element changes, including
+   window damage/movement, wallpaper transition, output scale/transform or
+   display mode. Reuse a capture only when its background scene and crop are
+   identical.
+
+The present code has not completed this boundary: the Launcher and Dock have
+separable artwork pieces, but the Quick Settings/active-panel snapshot remains
+a combined surface-and-content image. The next code change must introduce the
+surface/content split before a live blur texture is inserted. This is a
+correctness requirement, not a cosmetic preference.
+
 ## 9. External API references
 
 The design is based on the Smithay 0.7.0 documentation:
