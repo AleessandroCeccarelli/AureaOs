@@ -340,11 +340,20 @@ impl SmithayDrmOutput {
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(shadow_key)
             {
+                // Match the rounded outer edge of the Quick Settings
+                // artwork. The snapshot uses a 256 px texture for a 368 px
+                // logical panel, with a two-texel outer border around the
+                // canonical inner panel radius.
+                let logical_radius = aurea_human_interfaces::resolve_radius(
+                    aurea_human_interfaces::RadiusRole::Panel,
+                )
+                .expect("canonical floating-panel radius token must resolve");
+                let shadow_radius = logical_radius * 256.0 / 368.0 + 2.0;
                 entry.insert(Some(floating_panel_shadow_snapshot(
                     256,
                     160,
-                    8.0,
-                    8.0,
+                    shadow_radius,
+                    shadow_radius,
                     scene.context_menu_theme(),
                 )?));
             }
