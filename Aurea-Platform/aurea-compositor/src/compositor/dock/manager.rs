@@ -15,7 +15,7 @@ impl AureaCompositor {
     /// bounds, so adjacent and vertically stacked monitors do not share a
     /// guessed origin. Once revealed, the Dock remains available while the
     /// pointer is in its lower 80 logical-pixel interaction band.
-    pub(super) fn update_dock_reveal(&self, location: Point<f64, smithay::utils::Logical>) {
+    pub(in crate::compositor) fn update_dock_reveal(&self, location: Point<f64, smithay::utils::Logical>) {
         use aurea_desktop_api::desktop::DockPresentationMode;
 
         let style = self.dock_presentation.style();
