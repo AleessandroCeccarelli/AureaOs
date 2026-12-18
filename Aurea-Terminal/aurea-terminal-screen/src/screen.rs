@@ -10,6 +10,7 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::metadata::TerminalMetadata;
 use crate::replies::ReplyQueue;
+use crate::shell_marks::{MAX_PENDING_EVENTS, ShellEvent, ShellMark, parse_mark};
 use crate::tabstops::TabStops;
 use crate::text::cells_to_text;
 use crate::{Cell, Grid, GridError, TerminalModes};
@@ -32,6 +33,7 @@ pub struct TerminalScreen {
     tab_stops: TabStops,
     replies: ReplyQueue,
     metadata: TerminalMetadata,
+    shell_events: Vec<ShellEvent>,
 }
 
 impl TerminalScreen {
@@ -44,7 +46,32 @@ impl TerminalScreen {
             tab_stops: TabStops::new(columns),
             replies: ReplyQueue::default(),
             metadata: TerminalMetadata::default(),
+            shell_events: Vec::new(),
         })
+    }
+
+    /// Command start/finish events since the last call, oldest first.
+    pub fn take_shell_events(&mut self) -> Vec<ShellEvent> {
+        std::mem::take(&mut self.shell_events)
+    }
+
+    fn apply_shell_mark(&mut self, params: &[Vec<u8>]) {
+        let event = match parse_mark(params) {
+            Some(ShellMark::PromptStart) => {
+                self.grid.pending_prompt = true;
+                None
+            }
+            Some(ShellMark::CommandStart) => Some(ShellEvent::CommandStarted),
+            Some(ShellMark::CommandEnd { exit_code }) => {
+                Some(ShellEvent::CommandFinished { exit_code })
+            }
+            Some(ShellMark::InputStart) | None => None,
+        };
+        if let Some(event) = event
+            && self.shell_events.len() < MAX_PENDING_EVENTS
+        {
+            self.shell_events.push(event);
+        }
     }
 
     pub fn rows(&self) -> usize {
@@ -186,9 +213,7 @@ impl TerminalScreen {
                 }
             }
             VtAction::Osc { params, .. } => {
-                if is_prompt_mark(params) {
-                    self.grid.pending_prompt = true;
-                }
+                self.apply_shell_mark(params);
                 self.metadata.apply_osc(params);
             }
             VtAction::DcsStart { .. } | VtAction::DcsPut(_) | VtAction::DcsEnd => {
@@ -224,11 +249,3 @@ mod modes_tests;
 #[cfg(test)]
 #[path = "../tests/unit/screen_reports_tests.rs"]
 mod reports_tests;
-
-/// OSC 133;A (also `A;...`): the shell is about to print its prompt.
-fn is_prompt_mark(params: &[Vec<u8>]) -> bool {
-    params.first().map(Vec::as_slice) == Some(b"133")
-        && params
-            .get(1)
-            .is_some_and(|value| value.first() == Some(&b'A'))
-}

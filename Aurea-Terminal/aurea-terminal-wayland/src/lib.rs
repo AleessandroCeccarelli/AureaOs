@@ -60,6 +60,8 @@ pub mod links;
 
 pub mod match_overlay;
 
+pub mod notify;
+
 pub mod selection_overlay;
 
 pub mod software_renderer;

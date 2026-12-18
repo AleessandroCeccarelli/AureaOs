@@ -17,6 +17,7 @@ mod dropdown_input;
 mod geometry;
 mod keys;
 mod link_hover;
+mod notifications;
 mod overlay_input;
 mod painter;
 mod password;
@@ -93,6 +94,8 @@ pub struct TerminalView {
     pending_request: HostRequest,
     password_dots: usize,
     focused: bool,
+    notifier: Option<std::sync::Arc<dyn aurea_desktop_api::notifications::NotificationProvider>>,
+    long_commands: crate::notify::LongCommandTracker<TerminalSessionId>,
     cursor_epoch: std::time::Instant,
     cursor_shown: bool,
     appearance: Option<appearance::AppearanceFeed>,
@@ -132,6 +135,8 @@ impl TerminalView {
             pending_request: HostRequest::None,
             password_dots: 0,
             focused: true,
+            notifier: None,
+            long_commands: crate::notify::LongCommandTracker::default(),
             cursor_epoch: std::time::Instant::now(),
             cursor_shown: true,
             appearance: None,
@@ -217,6 +222,7 @@ impl TerminalView {
             match result {
                 Ok(update) => {
                     self.dirty |= update.screen_changed;
+                    self.track_shell_events(id, &update.shell_events);
                     if let Some(error) = update.errors.into_iter().next() {
                         self.status = Some(error);
                     }
@@ -228,6 +234,7 @@ impl TerminalView {
             }
         }
         for id in exited {
+            self.long_commands.forget(id);
             let _ = self.app.close_tab(id);
             self.dirty = true;
         }

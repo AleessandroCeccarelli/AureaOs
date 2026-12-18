@@ -81,3 +81,19 @@ fn osc_133_marks_the_row_where_a_prompt_starts() {
     let snapshot = screen.render_snapshot();
     assert_eq!(snapshot.prompt_rows(), vec![0, 2]);
 }
+
+#[test]
+fn command_marks_become_drainable_shell_events() {
+    use crate::ShellEvent;
+    let mut screen = TerminalScreen::new(3, 12, 8).unwrap();
+    osc(&mut screen, &[b"133", b"C"]);
+    osc(&mut screen, &[b"133", b"D", b"1"]);
+    assert_eq!(
+        screen.take_shell_events(),
+        vec![
+            ShellEvent::CommandStarted,
+            ShellEvent::CommandFinished { exit_code: Some(1) }
+        ]
+    );
+    assert!(screen.take_shell_events().is_empty());
+}

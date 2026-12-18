@@ -763,6 +763,19 @@ cat > /etc/profile.d/aurea-prompt.sh <<'AUREA_PROMPT'
 if [ -n "${BASH_VERSION:-}" ] && [[ $- == *i* ]]; then
     # OSC 133;A marks each prompt so Aurea Terminal can jump between them.
     PS1='\[\e]133;A\a\][\u@\[\e[1;34m\]AureaOS\[\e[0m\] \W]\$ '
+    # Command marks (133;C at start, 133;D;status at end) let Aurea Terminal
+    # notify when a long command finishes while the window is not in use.
+    PS0=$'\e]133;C\a'
+    __aurea_command_done() {
+        local status=$?
+        printf '\e]133;D;%s\a' "$status"
+        return "$status"
+    }
+    case "$(declare -p PROMPT_COMMAND 2>/dev/null)" in
+        *__aurea_command_done*) ;;
+        "declare -a"*) PROMPT_COMMAND=(__aurea_command_done "${PROMPT_COMMAND[@]}") ;;
+        *) PROMPT_COMMAND="__aurea_command_done${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;;
+    esac
 fi
 AUREA_PROMPT
 chmod 0644 /etc/profile.d/aurea-prompt.sh

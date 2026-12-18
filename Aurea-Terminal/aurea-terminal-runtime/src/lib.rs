@@ -56,7 +56,7 @@ use aurea_terminal_core::{
     TerminalSession, TerminalSize, encode_key, encode_paste,
 };
 use aurea_terminal_screen::{GridError, TerminalMetadata, TerminalRenderSnapshot, TerminalScreen};
-pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults};
+pub use aurea_terminal_screen::{SearchMatch, SearchPoint, SearchResults, ShellEvent};
 use aurea_terminal_vt::{VtInputError, VtParser};
 
 /// Maximum number of PTY events processed by one non-blocking poll.
@@ -136,6 +136,8 @@ pub struct TerminalPoll {
     pub output_closed: bool,
     pub exit: Option<TerminalExit>,
     pub errors: Vec<String>,
+    /// Shell command start/finish marks (OSC 133) seen in this batch.
+    pub shell_events: Vec<ShellEvent>,
 }
 
 /// Owns one PTY process, its stateful VT parser and its terminal screen.
@@ -336,6 +338,7 @@ impl TerminalRuntime {
                         }
                         update.screen_changed = true;
                         self.screen_revision = self.screen_revision.wrapping_add(1);
+                        update.shell_events.extend(self.screen.take_shell_events());
                         let replies = self.screen.take_replies();
                         if !replies.is_empty()
                             && let Err(error) = self.send_input(&replies)
