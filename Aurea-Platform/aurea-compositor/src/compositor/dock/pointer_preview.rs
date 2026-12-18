@@ -124,32 +124,18 @@ impl AureaCompositor {
                 let visible_ids = scene.dock_preview_window_ids(&ids);
                 let available_width =
                     output_size.0 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
-                let card_width = PREVIEW_CARD_WIDTH.min(available_width);
-                let max_columns = (((available_width + PREVIEW_GAP)
-                    / (card_width + PREVIEW_GAP))
+                let max_cards_by_width = (((available_width + PREVIEW_GAP)
+                    / (120.0 + PREVIEW_GAP))
                     .floor() as usize)
                     .max(1);
-                let available_panel_height =
-                    dock.surface.y - PREVIEW_PANEL_GAP - PREVIEW_EDGE;
-                let available_card_height = available_panel_height
-                    - PREVIEW_PADDING * 2.0
-                    - PREVIEW_HEADER;
-                let max_rows = if available_card_height >= PREVIEW_CARD_HEIGHT {
-                    (((available_card_height + PREVIEW_GAP)
-                        / (PREVIEW_CARD_HEIGHT + PREVIEW_GAP))
-                        .floor() as usize)
-                        .max(1)
-                } else {
-                    0
-                };
-                let columns = max_columns.min(visible_ids.len()).min(MAX_PREVIEW_WINDOWS);
-                let count = visible_ids
-                    .len()
-                    .min(MAX_PREVIEW_WINDOWS)
-                    .min(columns.saturating_mul(max_rows));
+                let count = visible_ids.len().min(MAX_PREVIEW_WINDOWS).min(max_cards_by_width);
+                let columns = count;
+                let rows = 1;
+                let card_width = (PREVIEW_CARD_WIDTH.min(
+                    (available_width - PREVIEW_GAP * count.saturating_sub(1) as f32)
+                        / count.max(1) as f32,
+                ));
                 if count > 0 && card_width >= 120.0 {
-                    let columns = columns.min(count);
-                    let rows = count.div_ceil(columns);
                         let panel_width = PREVIEW_PADDING * 2.0
                             + columns as f32 * card_width
                             + columns.saturating_sub(1) as f32 * PREVIEW_GAP;
@@ -264,33 +250,23 @@ impl AureaCompositor {
                 continue;
             };
             let available_width = size.width as f32 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
-            let card_width = PREVIEW_CARD_WIDTH.min(available_width);
-            if card_width < 120.0 {
-                return None;
-            }
-            let max_columns = (((available_width + PREVIEW_GAP) / (card_width + PREVIEW_GAP))
-                .floor() as usize).max(1);
-            let available_panel_height = dock.surface.y - PREVIEW_PANEL_GAP - PREVIEW_EDGE;
-            let available_card_height =
-                available_panel_height - PREVIEW_PADDING * 2.0 - PREVIEW_HEADER;
-            let max_rows = if available_card_height >= PREVIEW_CARD_HEIGHT {
-                (((available_card_height + PREVIEW_GAP)
-                    / (PREVIEW_CARD_HEIGHT + PREVIEW_GAP))
-                    .floor() as usize)
-                    .max(1)
-            } else {
-                0
-            };
-            let columns = max_columns.min(visible_ids.len()).min(MAX_PREVIEW_WINDOWS);
+            let max_cards_by_width = (((available_width + PREVIEW_GAP)
+                / (120.0 + PREVIEW_GAP))
+                .floor() as usize)
+                .max(1);
             let visible_count = visible_ids
                 .len()
                 .min(MAX_PREVIEW_WINDOWS)
-                .min(columns.saturating_mul(max_rows));
+                .min(max_cards_by_width);
             if visible_count == 0 {
                 return None;
             }
-            let columns = columns.min(visible_count);
-            let rows = visible_count.div_ceil(columns);
+            let columns = visible_count;
+            let rows = 1;
+            let card_width = PREVIEW_CARD_WIDTH.min(
+                (available_width - PREVIEW_GAP * visible_count.saturating_sub(1) as f32)
+                    / visible_count as f32,
+            );
             let panel_width = PREVIEW_PADDING * 2.0
                 + columns as f32 * card_width
                 + columns.saturating_sub(1) as f32 * PREVIEW_GAP;
