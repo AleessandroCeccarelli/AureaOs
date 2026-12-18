@@ -743,9 +743,13 @@ classified as desktop-owned. That owner is retained for the tip-contact
 sequence until tip-up or device removal. The high-bit sequence namespace
 keeps the tip-contact identity distinct from the registry's monotonically
 allocated proximity identity. Native Wayland tablet-tool tip events remain
-unchanged; no synthetic pointer events are generated. This is ownership
-arbitration only, not yet pen-driven desktop activation, dragging or context
-menus. No build or hardware validation has been run for this increment.
+unchanged; no synthetic pointer events are generated. Barrel-button press/release now receives an independent coordinator sequence
+per physical tool/button. A button pressed while the tip is down inherits the
+frozen tip-contact owner; a button pressed while hovering remains system-owned.
+The original Smithay tablet-tool button event is still delivered unchanged.
+This is ownership arbitration only, not yet pen-driven desktop activation,
+dragging or context menus. No build or hardware validation has been run for
+this increment.
 
 
 ## Linux-native integration rule — 18 December 2026
