@@ -104,7 +104,17 @@ impl SettingsModuleRegistry {
                 module(
                     "pointing-graphics-tablets",
                     Category::Pointing,
-                    Availability::Planned,
+                    Availability::InProgress,
+                ),
+                module(
+                    "pointing-pen",
+                    Category::Pointing,
+                    Availability::InProgress,
+                ),
+                module(
+                    "pointing-tablet-pad",
+                    Category::Pointing,
+                    Availability::InProgress,
                 ),
                 module(
                     "window-management",
