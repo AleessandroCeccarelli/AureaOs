@@ -62,48 +62,12 @@ impl SmithayDrmOutput {
             .collect::<Vec<_>>();
         let visible_ids = scene.dock_preview_window_ids(&window_ids);
 
-        const CARD_WIDTH: f32 = 208.0;
         const CARD_HEIGHT: f32 = 142.0;
         const GAP: f32 = 10.0;
         const PADDING: f32 = 12.0;
         const HEADER: f32 = 34.0;
-        const EDGE: f32 = 12.0;
-        const PANEL_GAP: f32 = 12.0;
-        const MAX_CARDS: usize = 8;
-        const MIN_CARD_WIDTH: f32 = 120.0;
         let output_width = logical_output.0;
         let output_height = logical_output.1;
-        let available_width = output_width - EDGE * 2.0 - PADDING * 2.0;
-        if available_width < MIN_CARD_WIDTH {
-            self.clear_dock_preview_artwork();
-            return Ok(());
-        }
-
-        // Dock previews follow the Windows taskbar pattern: one horizontal
-        // strip, never a vertical grid. Use up to eight cards and size them
-        // evenly to the available output width, keeping a readable minimum.
-        let max_cards_by_width =
-            (((available_width + GAP) / (MIN_CARD_WIDTH + GAP)).floor() as usize).max(1);
-        let visible_count = visible_ids.len().min(MAX_CARDS).min(max_cards_by_width);
-        if visible_count == 0 {
-            self.clear_dock_preview_artwork();
-            return Ok(());
-        }
-        let columns = visible_count;
-        let rows = 1;
-        let card_width = CARD_WIDTH.min(
-            (available_width - GAP * (visible_count.saturating_sub(1) as f32))
-                / visible_count as f32,
-        );
-        // Only the cards actually rendered need thumbnail extraction.
-        let snapshots =
-            scene.dock_window_preview_snapshots(&visible_ids[..visible_count], 256, 160);
-        let panel_width =
-            PADDING * 2.0 + columns as f32 * card_width + columns.saturating_sub(1) as f32 * GAP;
-        let panel_height = PADDING * 2.0
-            + HEADER
-            + rows as f32 * CARD_HEIGHT
-            + rows.saturating_sub(1) as f32 * GAP;
         let anchor_x = running_app_ids
             .iter()
             .position(|app_id| app_id == &preview.app_id)
@@ -114,13 +78,31 @@ impl SmithayDrmOutput {
             ))
             .map(|rect| rect.x + rect.width / 2.0)
             .unwrap_or(output_width / 2.0);
-        let panel_x = (anchor_x - panel_width / 2.0)
-            .clamp(EDGE, (output_width - EDGE - panel_width).max(EDGE));
-        let panel_y = dock.surface.y - PANEL_GAP - panel_height;
-        if panel_y < EDGE || panel_y + panel_height > output_height {
+        let Some(layout) =
+            aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
+                logical_output,
+                dock.surface.y,
+                anchor_x,
+                visible_ids.len(),
+            )
+        else {
+            self.clear_dock_preview_artwork();
+            return Ok(());
+        };
+        let visible_count = layout.cards.len();
+        if visible_count == 0 {
             self.clear_dock_preview_artwork();
             return Ok(());
         }
+        let columns = visible_count;
+        let card_width = layout.cards[0].width;
+        let panel_x = layout.panel.x;
+        let panel_y = layout.panel.y;
+        let panel_width = layout.panel.width;
+        let panel_height = layout.panel.height;
+        let snapshots =
+            scene.dock_window_preview_snapshots(&visible_ids[..visible_count], 256, 160);
+
 
         let theme_revision = match scheme {
             ColorScheme::Light => 1_u64 << 60,
