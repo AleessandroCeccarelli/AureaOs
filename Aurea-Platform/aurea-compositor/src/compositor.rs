@@ -61,7 +61,7 @@ use crate::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
             TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchscreenCalibration,
             TouchscreenCalibrationError, TouchscreenCalibrationMap, TouchscreenOutputMap,
-            TouchscreenSlotMap, WindowManagementPreferencesStore,
+            TouchContactTracker, TouchscreenSlotMap, WindowManagementPreferencesStore,
         },
     },
     output::{OutputId, manager::OutputManager},
@@ -217,6 +217,8 @@ pub struct AureaCompositor {
     tablet_profiles: TabletProfileStore,
     touchscreen_calibrations: TouchscreenCalibrationMap,
     touchscreen_slots: TouchscreenSlotMap,
+    /// Per-contact tap/drag qualification for native touchscreen sequences.
+    touch_contact_tracker: TouchContactTracker,
     /// Stable ownership for active physical input sequences.
     interaction_coordinator: InteractionCoordinator,
     interaction_engine: InteractionEngine,
@@ -493,6 +495,7 @@ impl AureaCompositor {
             tablet_profiles: TabletProfileStore::default(),
             touchscreen_calibrations: TouchscreenCalibrationMap::default(),
             touchscreen_slots: TouchscreenSlotMap::new(),
+            touch_contact_tracker: TouchContactTracker::new(),
             interaction_coordinator: InteractionCoordinator::new(),
             interaction_engine: InteractionEngine::new(),
             #[cfg(feature = "drm")]
