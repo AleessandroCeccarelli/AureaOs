@@ -36,6 +36,8 @@ pub struct DockPreviewPanelLayout {
 
 impl DockPreviewPanelLayout {
     /// Computes the exact panel and card rectangles shared by rendering and input.
+    /// Compact outputs scale the complete preview geometry down together, keeping
+    /// the panel above the Dock without changing the one-row card arrangement.
     pub fn for_output(
         output_size: (f32, f32),
         dock_top: f32,
@@ -51,6 +53,7 @@ impl DockPreviewPanelLayout {
         const PANEL_GAP: f32 = 12.0;
         const MAX_CARDS: usize = 8;
         const MIN_CARD_WIDTH: f32 = 120.0;
+        const MIN_SCALE: f32 = 0.65;
 
         let (width, height) = output_size;
         if !width.is_finite() || !height.is_finite()
@@ -59,35 +62,56 @@ impl DockPreviewPanelLayout {
         {
             return None;
         }
-        let available = width - EDGE * 2.0 - PADDING * 2.0;
-        if available < MIN_CARD_WIDTH {
+
+        // Preserve the designed dimensions on ordinary displays. On shorter
+        // outputs, proportionally scale the entire panel so its top edge remains
+        // visible instead of dropping previews altogether.
+        let designed_height = PADDING * 2.0 + HEADER + CARD_HEIGHT;
+        let available_height = dock_top - PANEL_GAP - EDGE;
+        let scale = (available_height / designed_height).min(1.0);
+        if !scale.is_finite() || scale < MIN_SCALE {
             return None;
         }
-        let capacity = (((available + GAP) / (MIN_CARD_WIDTH + GAP)).floor() as usize).max(1);
+
+        let card_width_limit = CARD_WIDTH * scale;
+        let card_height = CARD_HEIGHT * scale;
+        let gap = GAP * scale;
+        let padding = PADDING * scale;
+        let header = HEADER * scale;
+        let edge = EDGE * scale;
+        let min_card_width = MIN_CARD_WIDTH * scale;
+        let panel_gap = PANEL_GAP * scale;
+
+        let available = width - edge * 2.0 - padding * 2.0;
+        if available < min_card_width {
+            return None;
+        }
+        let capacity = (((available + gap) / (min_card_width + gap)).floor() as usize).max(1);
         let count = window_count.min(MAX_CARDS).min(capacity);
-        let card_width = CARD_WIDTH.min(
-            (available - GAP * count.saturating_sub(1) as f32) / count as f32,
+        let card_width = card_width_limit.min(
+            (available - gap * count.saturating_sub(1) as f32) / count as f32,
         );
-        if card_width < MIN_CARD_WIDTH {
+        if card_width < min_card_width {
             return None;
         }
-        let panel_width = PADDING * 2.0 + count as f32 * card_width
-            + count.saturating_sub(1) as f32 * GAP;
-        let panel_height = PADDING * 2.0 + HEADER + CARD_HEIGHT;
+
+        let panel_width = padding * 2.0 + count as f32 * card_width
+            + count.saturating_sub(1) as f32 * gap;
+        let panel_height = padding * 2.0 + header + card_height;
         let x = (anchor_x - panel_width / 2.0)
-            .clamp(EDGE, (width - EDGE - panel_width).max(EDGE));
-        let y = dock_top - PANEL_GAP - panel_height;
+            .clamp(edge, (width - edge - panel_width).max(edge));
+        let y = dock_top - panel_gap - panel_height;
         let panel = super::DockPresentationRect {
             x, y, width: panel_width, height: panel_height,
         };
-        if y < EDGE || y + panel_height > height || !panel.is_valid() {
+        if y < edge || y + panel_height > height || !panel.is_valid() {
             return None;
         }
         let cards = (0..count).map(|index| super::DockPresentationRect {
-            x: x + PADDING + index as f32 * (card_width + GAP),
-            y: y + PADDING + HEADER,
+            x: x + padding + index as f32 * (card_width + gap),
+            y: y + padding + header,
             width: card_width,
-            height: CARD_HEIGHT,
+            height: card_height,
         }).collect();
         Some(Self { panel, cards })
     }
