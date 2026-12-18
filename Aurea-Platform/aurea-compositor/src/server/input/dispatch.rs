@@ -223,6 +223,7 @@ pub(super) fn dispatch_input_event(
             // changed by the shell, and after session reactivation; never
             // reconfigure the device on every motion event.
 
+            state.compositor.track_pointer_motion(device_id);
             state.compositor.handle_pointer_motion(
                 device_id,
                 delta,
