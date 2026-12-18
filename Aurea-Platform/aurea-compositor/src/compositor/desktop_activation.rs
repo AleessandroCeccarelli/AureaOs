@@ -50,4 +50,57 @@ impl AureaCompositor {
             }
         }
     }
+
+    /// Activates the visible Launcher mark from either pointer or direct touch.
+    ///
+    /// Hit testing uses the same Dock presentation geometry and animation
+    /// offset as rendering. A hidden or transitioning-out Dock is not clickable.
+    pub(crate) fn activate_launcher_at(
+        &mut self,
+        location: Point<f64, Logical>,
+    ) -> bool {
+        let now = std::time::Instant::now();
+        let dock_motion = self.dock_presentation.dock_presentation(now);
+        if !dock_motion.visible {
+            return false;
+        }
+
+        let style = self.dock_presentation.style();
+        let hit = self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|output| output.is_enabled())
+            .find_map(|output| {
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let presentation =
+                    style.presentation((size.width as f32, size.height as f32), true)?;
+                let local_location = (
+                    (location.x - origin.x as f64) as f32,
+                    (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
+                );
+                presentation.launcher_mark.contains(local_location).then_some(())
+            })
+            .is_some();
+
+        if !hit {
+            return false;
+        }
+
+        if self
+            .desktop_interactions
+            .send(DesktopInteraction::ToggleLauncher)
+            .is_err()
+        {
+            tracing::debug!("Shell launcher interaction receiver is no longer available");
+        }
+        self.request_all_output_frames();
+        true
+    }
 }
