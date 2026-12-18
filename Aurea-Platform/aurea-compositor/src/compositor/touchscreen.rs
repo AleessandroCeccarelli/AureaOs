@@ -5,6 +5,7 @@
 
 //! Route absolute touchscreen contacts to their mapped Wayland output.
 
+use aurea_desktop_api::desktop_interaction::{DesktopInteraction, DesktopPosition};
 use smithay::{
     backend::input::TouchSlot,
     input::touch::{DownEvent, MotionEvent, UpEvent},
@@ -314,10 +315,33 @@ impl AureaCompositor {
     /// Polls stationary contacts so long-press recognition does not depend on
     /// receiving another motion event from the hardware.
     pub fn poll_touchscreen_long_presses(&mut self, now: std::time::Instant) {
-        for key in self.touch_contact_tracker.poll_long_presses(now) {
+        let expired = self.touch_contact_tracker.poll_long_presses(now);
+        for key in expired {
+            let owner = self
+                .interaction_coordinator
+                .update(key, InputSource::Touchscreen)
+                .ok();
+            let origin = self.touch_contact_tracker.origin(key);
+            if owner == Some(InteractionOwner::Desktop)
+                && let Some((x, y)) = origin
+            {
+                let position = DesktopPosition {
+                    x: x.round() as i32,
+                    y: y.round() as i32,
+                };
+                if self
+                    .desktop_interactions
+                    .send(DesktopInteraction::ShowContextMenu { position })
+                    .is_err()
+                {
+                    tracing::debug!("Shell context-menu receiver is no longer available");
+                }
+                self.request_all_output_frames();
+            }
             tracing::debug!(
                 device = key.device.0,
                 sequence = key.sequence,
+                ?owner,
                 "Touchscreen long-press threshold reached"
             );
         }
