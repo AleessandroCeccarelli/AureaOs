@@ -178,7 +178,10 @@ impl AureaCompositor {
         &self,
         location: Point<f64, Logical>,
     ) -> Option<u64> {
-        let preview_presentation = self.dock_previews.presentation(std::time::Instant::now())?;
+        // Keep preview geometry and Dock visibility on the same sampled
+        // frame so pointer targets follow the exact panel position rendered.
+        let frame_time = std::time::Instant::now();
+        let preview_presentation = self.dock_previews.presentation(frame_time)?;
         let preview = &preview_presentation.snapshot;
         let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
         let window_ids = preview
@@ -213,7 +216,7 @@ impl AureaCompositor {
             }
 
             let style = self.dock_presentation.style();
-            let motion = self.dock_presentation.dock_presentation(std::time::Instant::now());
+            let motion = self.dock_presentation.dock_presentation(frame_time);
             if !motion.visible {
                 return None;
             }
