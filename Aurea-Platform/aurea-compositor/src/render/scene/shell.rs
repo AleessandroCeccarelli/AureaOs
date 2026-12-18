@@ -113,6 +113,21 @@ impl<'a> RenderScene<'a> {
         self.dock
     }
 
+    /// Attaches the shared horizontal scroll offset of the running-app zone.
+    pub fn with_dock_running_apps_scroll_offset(mut self, offset: f32) -> Self {
+        self.dock_running_apps_scroll_offset = if offset.is_finite() {
+            offset.max(0.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Returns the shared running-app scroll offset captured for this frame.
+    pub fn dock_running_apps_scroll_offset(&self) -> f32 {
+        self.dock_running_apps_scroll_offset
+    }
+
     /// Adds the sampled Dock motion state captured for this frame.
     pub fn with_dock_motion(mut self, motion: DockMotionPresentation) -> Self {
         self.dock_motion = motion;
