@@ -50,7 +50,7 @@ use smithay::{
 use crate::{
     desktop::DesktopIconTextureKey,
     gles::{
-        GlesBackend, backdrop::GlesBackdropManager, desktop_artwork::GlesDesktopArtworkCache,
+        GlesBackend, backdrop::{BackdropMaterial, GlesBackdropManager}, desktop_artwork::GlesDesktopArtworkCache,
         drag_preview::GlesDragPreviewCache, native_cursor::GlesNativeCursorTexture,
         tab_strip::GlesTabStripCache, wallpaper::GlesWallpaperTextureCache,
         window_chrome::GlesWindowChromeCache, window_focus::GlesWindowFocusManager,
@@ -171,6 +171,16 @@ impl SmithayDrmOutput {
         target: &RenderTarget,
         color_adjustment: DisplayColorAdjustment,
     ) -> Result<bool, String> {
+        // Resolve the material from the same Light/Dark and accessibility
+        // snapshot used by the rest of the shell. Never carry a Light tint into
+        // Dark mode, and make reduced transparency an actually opaque surface.
+        let backdrop_material = match (scene.context_menu_theme(), scene.reduced_transparency()) {
+            (crate::desktop::DesktopTheme::Light, true) => BackdropMaterial::opaque_light(),
+            (crate::desktop::DesktopTheme::Dark, true) => BackdropMaterial::opaque_dark(),
+            (crate::desktop::DesktopTheme::Light, false) => BackdropMaterial::acrylic(),
+            (crate::desktop::DesktopTheme::Dark, false) => BackdropMaterial::acrylic_dark(),
+        };
+        self.backdrop_manager.set_material(backdrop_material);
         // Compile output-local Acrylic programs once, on the live GLES owner
         // thread. A material shader failure must not prevent ordinary desktop
         // composition; translucent surfaces remain on their non-blurred path.
