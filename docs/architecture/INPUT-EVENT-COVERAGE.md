@@ -625,12 +625,19 @@ monotonic deadline poll in the compositor runtime, so a stationary contact
 can cross the threshold without another hardware event. The current result
 is still diagnostic only: it is not yet routed to a context-menu action.
 
-A short tap owned by the desktop is now routed to the existing desktop-item
+A short tap owned by the desktop is routed to the existing desktop-item
 selection/activation policy, while application-owned contacts remain native
-wl_touch sequences and never generate synthetic pointer clicks. A stationary
+wl_touch sequences and never generate synthetic pointer clicks. Desktop-canvas
+tap and long-press actions are suppressed while a Shell panel, Snap Assist or
+the desktop context menu owns the visible interaction layer; this prevents
+those known panel states from being treated as empty desktop space. A stationary
 long press is polled on monotonic deadlines and opens the Shell context menu
-only when the contact owner is the desktop. This is an initial semantic route,
-not yet the shared desktop action router: compositor chrome hit testing and
-activation (Launcher, panels, previews and controls) still need extraction
-from pointer-button dispatch. The changes have not yet been compiled or
-validated on physical touchscreen hardware.
+only when the contact owner is the desktop and the desktop canvas is available.
+
+This remains an intentionally narrow first route, not the shared desktop
+action router. Launcher/Dock hit regions, Quick Settings chrome, preview cards,
+window caption controls and other compositor-rendered controls still require
+shared hit testing and semantic dispatch. In particular, compositor chrome
+that is not represented by a Wayland surface must not be mistaken for the
+desktop canvas. The changes have not yet been compiled or validated on
+physical touchscreen hardware.
