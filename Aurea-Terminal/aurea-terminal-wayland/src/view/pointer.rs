@@ -11,6 +11,7 @@ use aurea_terminal_screen::SelectionPoint;
 use super::TerminalView;
 use super::geometry::{CONTENT_PAD_X, CONTENT_PAD_Y};
 use crate::input::{GridPoint, cell_at};
+use crate::links::{link_at, open_link};
 
 /// Linux evdev button codes delivered by wl_pointer.
 const BTN_LEFT: u32 = 0x110;
@@ -42,6 +43,25 @@ impl TerminalView {
 
     fn history_point(&self, cell: GridPoint) -> SelectionPoint {
         SelectionPoint::new(self.first_visible_row() + cell.row, cell.column)
+    }
+
+    /// Open the URL under `cell` (Ctrl+click); true when there was one.
+    fn open_link_at(&mut self, cell: GridPoint) -> bool {
+        let Some(snapshot) = self.app.active_render_snapshot() else {
+            return false;
+        };
+        let row = self.first_visible_row() + cell.row;
+        let Some(link) = snapshot
+            .row(row)
+            .and_then(|row| link_at(row.cells(), cell.column))
+        else {
+            return false;
+        };
+        if let Err(error) = open_link(&link.url) {
+            self.status = Some(format!("open link: {error}"));
+        }
+        self.dirty = true;
+        true
     }
 
     /// Shift lets the user select text even while an application tracks the mouse.
@@ -126,6 +146,13 @@ impl TerminalView {
             return;
         }
         let cell = self.visible_cell(x, y);
+        if pressed
+            && button == TerminalMouseButton::Left
+            && self.modifiers.control
+            && self.open_link_at(cell)
+        {
+            return;
+        }
         if self.application_owns_pointer() {
             let action = if pressed {
                 TerminalMouseAction::Press
