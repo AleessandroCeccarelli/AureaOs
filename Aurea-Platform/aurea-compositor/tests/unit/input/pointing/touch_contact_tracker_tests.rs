@@ -37,7 +37,7 @@ fn long_stationary_press_is_classified_as_held_contact() {
     let contact = key(1, 12);
 
     assert!(tracker.begin(contact, (4.0, 5.0), 100));
-    assert_eq!(tracker.finish(contact, 601), Some(TouchContactEnd::Drag));
+    assert_eq!(tracker.finish(contact, 601), Some(TouchContactEnd::Held));
 }
 
 #[test]
