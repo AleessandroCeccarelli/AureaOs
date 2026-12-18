@@ -179,12 +179,26 @@ impl AureaCompositor {
         })
     }
 
-    fn apply_tablet_axes<E>(tool: &smithay::wayland::tablet_manager::TabletToolHandle, event: &E)
+    fn apply_tablet_axes<E>(
+        &self,
+        device_id: aurea_desktop_api::input::InputDeviceId,
+        tool: &smithay::wayland::tablet_manager::TabletToolHandle,
+        event: &E,
+    )
     where
         E: TabletToolEvent<LibinputInputBackend>,
     {
         if event.pressure_has_changed() {
-            tool.pressure(event.pressure());
+            // Pressure curves are per physical tablet. Reject non-finite
+            // backend samples rather than forwarding invalid values to clients.
+            let pressure = self
+                .pointer_manager
+                .pen_settings(device_id)
+                .and_then(|settings| settings.pressure_curve().apply(event.pressure()))
+                .or_else(|| event.pressure().is_finite().then_some(event.pressure()));
+            if let Some(pressure) = pressure {
+                tool.pressure(pressure);
+            }
         }
         if event.distance_has_changed() {
             tool.distance(event.distance());
@@ -281,7 +295,7 @@ impl AureaCompositor {
                     );
                 }
 
-                Self::apply_tablet_axes(&tool, &event);
+                self.apply_tablet_axes(device_id, &tool, &event);
                 self.begin_pen_proximity(device_id, sequence);
                 if let Some(focus) = self.tablet_focus(location) {
                     tool.proximity_in(location, focus, &tablet, SERIAL_COUNTER.next_serial(), time);
