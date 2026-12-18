@@ -191,13 +191,12 @@ texture aliasing, and applies the selected material's saturation, tint and
 opacity in the final pass. Blur sampling distance scales with the material's
 configured radius.
 
-This is a renderer-side processing primitive, not yet a visible panel effect.
-The active scene builder still needs to produce a behind-panel-only element
-list for each floating surface, call capture/process at the correct point in
-the output frame, and composite the resulting texture below the panel's sharp
-foreground content. Until that integration is complete, the Launcher, Dock
-and Quick Settings do not receive this GPU blur from this manager. Allocation
-or shader failure must continue to use their existing opaque material fallback.
+This is a renderer-side processing primitive. Quick Settings is now the first
+visible integration: the scene builder captures the prepared layers behind
+that panel, processes the output-local texture and composites the rounded result
+below the separate sharp foreground. Launcher and Dock do not yet consume this
+live backdrop pipeline. Allocation, capture or shader failure must continue to
+use their existing opaque material fallback.
 
 ## 8C. Floating-panel composition boundary
 
@@ -244,11 +243,11 @@ integration must respect both rather than treating every panel as one texture.
    display mode. Reuse a capture only when its background scene and crop are
    identical.
 
-The Quick Settings surface/content boundary is now implemented. Its material
-plate and sharp foreground are separate textures and share the same transition
-transform. The other active panels still require this refactor. The live
-backdrop texture is not yet inserted; the split is the prerequisite that makes
-that next integration safe.
+The Quick Settings surface/content boundary and live backdrop insertion are
+implemented. Its rounded processed material is placed below the separate sharp
+foreground, and the plate, shadow and backdrop crop share the same transition
+geometry. The other active panels still require the same surface/foreground
+refactor before they can safely consume live backdrop processing.
 
 ## 9. External API references
 
