@@ -48,6 +48,39 @@ impl BackdropMaterial {
         }
     }
 
+    /// Dark-scheme Acrylic: graphite tint, cool blue bias and restrained translucency.
+    pub const fn acrylic_dark() -> Self {
+        Self {
+            kind: BackdropMaterialKind::Acrylic,
+            blur_radius_px: 12.0,
+            saturation: 1.04,
+            tint_rgba: [0.12, 0.15, 0.20, 1.0],
+            opacity: 0.82,
+        }
+    }
+
+    /// Opaque semantic fallback for dark surfaces when transparency is reduced.
+    pub const fn opaque_dark() -> Self {
+        Self {
+            kind: BackdropMaterialKind::Acrylic,
+            blur_radius_px: 0.0,
+            saturation: 1.0,
+            tint_rgba: [0.12, 0.15, 0.20, 1.0],
+            opacity: 1.0,
+        }
+    }
+
+    /// Opaque semantic fallback for light surfaces when transparency is reduced.
+    pub const fn opaque_light() -> Self {
+        Self {
+            kind: BackdropMaterialKind::Acrylic,
+            blur_radius_px: 0.0,
+            saturation: 1.0,
+            tint_rgba: [0.91, 0.94, 0.98, 1.0],
+            opacity: 1.0,
+        }
+    }
+
     /// Quiet Mica for persistent desktop chrome with only gentle background diffusion.
     pub const fn mica() -> Self {
         Self {
