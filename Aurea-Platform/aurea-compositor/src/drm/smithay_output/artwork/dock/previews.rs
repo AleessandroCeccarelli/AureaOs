@@ -62,7 +62,6 @@ impl SmithayDrmOutput {
             .collect::<Vec<_>>();
         let visible_ids = scene.dock_preview_window_ids(&window_ids);
 
-        const PADDING: f32 = 12.0;
         let output_width = logical_output.0;
         let anchor_x = running_app_ids
             .iter()
@@ -90,8 +89,6 @@ impl SmithayDrmOutput {
             self.clear_dock_preview_artwork();
             return Ok(());
         }
-        let columns = visible_count;
-        let card_width = layout.cards[0].width;
         let panel_width = layout.panel.width;
         let panel_height = layout.panel.height;
         let snapshots =
@@ -144,9 +141,8 @@ impl SmithayDrmOutput {
             dock.text_rgb,
             &visible_ids,
             &snapshots,
-            visible_count,
-            columns,
-            card_width,
+            &layout.cards,
+            layout.panel,
             panel_motion.x,
             panel_motion.y,
             motion.scale,
