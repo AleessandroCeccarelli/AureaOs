@@ -740,3 +740,46 @@ At this stage tip contact is assigned compositor/system ownership as a safe
 default. Application-vs-desktop target arbitration and semantic pen actions
 remain to be integrated; no synthetic pointer events are generated. No build
 or hardware validation has been run for this increment.
+
+
+## Linux-native integration rule — 18 December 2026
+
+This rule is normative for the Input workstream and all future desktop input
+features.
+
+AureaOS owns desktop interaction policy and presentation; it does not replace
+the Linux input stack or create a parallel device/protocol ecosystem.
+
+- **Kernel and libinput remain authoritative** for physical device discovery,
+  capabilities, event decoding, calibration facilities exposed by the stack,
+  and device lifecycle.
+- **Smithay and Wayland remain authoritative** for native seat state, protocol
+  delivery, surface focus, pointer/touch/tablet semantics and client
+  interoperability.
+- **AureaOS policy code** may arbitrate desktop gestures, choose system actions,
+  coordinate ownership and route semantic intents to the Shell. It must not
+  duplicate device drivers, reimplement protocol delivery, or emit synthetic
+  pointer events to disguise touch or pen input.
+- Prefer an existing Linux/Wayland protocol or Smithay API whenever it
+  expresses the required behavior. If support is missing, first verify
+  upstream capabilities and compatible extensions. Any AureaOS-specific code
+  must be limited to desktop policy that has no suitable standard mechanism.
+- Provider adapters must remain thin and preserve the original source,
+  capabilities, device identity and native event semantics. The coordinator
+  must not become a second event transport or a private application API.
+- Do not claim a capability is supported merely because a device advertises
+  it. Confirm that the pinned Smithay 0.7/libinput path actually delivers the
+  required event and that Wayland clients receive the correct native protocol.
+- Do not bypass Smithay's output transforms, focus rules, seat aggregation,
+  cancellation semantics or lifecycle handling to make a desktop interaction
+  appear to work.
+
+The acceptance criterion is interoperability: standard Wayland applications
+must continue to receive ordinary native pointer, touch and tablet events,
+while AureaOS desktop policy can consume only the interactions it legitimately
+owns. This contract does not authorize X11/Xwayland, C++ bridges, private
+input sockets or a parallel protocol.
+
+Implementation status remains incremental. This rule documents the boundary;
+it does not assert that every provider has completed migration or hardware
+validation.
