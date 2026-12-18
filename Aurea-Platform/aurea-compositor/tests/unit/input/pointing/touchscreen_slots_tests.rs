@@ -89,3 +89,21 @@ fn seat_wide_cancel_clears_contacts_and_recycles_their_slots() {
         [first, second].contains(&recycled_first) && [first, second].contains(&recycled_second)
     );
 }
+
+#[test]
+fn contact_sequence_identity_is_stable_until_release() {
+    let mut slots = TouchscreenSlotMap::new();
+    let device = InputDeviceId(7);
+    let physical = slot(3);
+
+    slots.acquire(device, physical).unwrap();
+    let first = slots.sequence(device, physical).unwrap();
+    assert_eq!(slots.sequence(device, physical), Some(first));
+    assert_eq!(slots.sequence(InputDeviceId(8), physical), None);
+
+    slots.release(device, physical).unwrap();
+    assert_eq!(slots.sequence(device, physical), None);
+
+    slots.acquire(device, physical).unwrap();
+    assert!(slots.sequence(device, physical).is_some());
+}
