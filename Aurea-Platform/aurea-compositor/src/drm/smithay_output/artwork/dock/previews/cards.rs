@@ -69,6 +69,9 @@ impl SmithayDrmOutput {
             surface_rgba.hash(&mut identity);
             border_rgba.hash(&mut identity);
             text_rgb.hash(&mut identity);
+            // The card raster radius is derived from its output-scaled logical width;
+            // include that scale so a compact/large output cannot reuse stale artwork.
+            layout_scale.to_bits().hash(&mut identity);
             thumbnail.map(|(revision, _)| revision).hash(&mut identity);
             let key = DesktopIconTextureKey {
                 asset_id: "system:dock-preview-window",
