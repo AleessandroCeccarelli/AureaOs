@@ -221,6 +221,7 @@ impl AureaCompositor {
             smithay::backend::input::ProximityState::In => {
                 self.tablet_tools
                     .observe(device_id, tool_descriptor.clone());
+                let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
                 let Some(location) = self.tablet_location(&event) else {
                     return;
                 };
@@ -238,7 +239,10 @@ impl AureaCompositor {
                     {
                         previous_tool.proximity_out(previous_time);
                     }
-                    self.finish_pen_proximity(previous_device);
+                    let previous_sequence = self
+                        .tablet_tools
+                        .sequence_id(previous_device, &tool_descriptor);
+                    self.finish_pen_proximity(previous_device, previous_sequence);
                     tracing::debug!(
                         previous_device_id = previous_device.0,
                         device_id = device_id.0,
@@ -247,7 +251,7 @@ impl AureaCompositor {
                 }
 
                 Self::apply_tablet_axes(&tool, &event);
-                self.begin_pen_proximity(device_id);
+                self.begin_pen_proximity(device_id, sequence);
                 if let Some(focus) = self.tablet_focus(location) {
                     tool.proximity_in(location, focus, &tablet, SERIAL_COUNTER.next_serial(), time);
                 }
@@ -260,7 +264,8 @@ impl AureaCompositor {
                     tool.proximity_out(time);
                 }
                 self.tablet_tools.deactivate(device_id, &tool_descriptor);
-                self.finish_pen_proximity(device_id);
+                let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                self.finish_pen_proximity(device_id, sequence);
             }
         }
         self.request_all_output_frames();
@@ -275,7 +280,8 @@ impl AureaCompositor {
         if !self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
             return;
         }
-        self.update_pen_proximity(device_id);
+        let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+        self.update_pen_proximity(device_id, sequence);
         let Some(location) = self.tablet_location(&event) else {
             return;
         };
@@ -310,7 +316,8 @@ impl AureaCompositor {
         if !self.tablet_tools.is_active_on(device_id, &descriptor) {
             return;
         }
-        self.update_pen_proximity(device_id);
+        let sequence = self.tablet_tools.sequence_id(device_id, &descriptor);
+        self.update_pen_proximity(device_id, sequence);
         let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
@@ -336,7 +343,8 @@ impl AureaCompositor {
         if !self.tablet_tools.is_active_on(device_id, &descriptor) {
             return;
         }
-        self.update_pen_proximity(device_id);
+        let sequence = self.tablet_tools.sequence_id(device_id, &descriptor);
+        self.update_pen_proximity(device_id, sequence);
         let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
