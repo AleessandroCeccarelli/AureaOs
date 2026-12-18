@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-APIs/aurea-desktop-api/src/desktop/dock_previews.rs.
-use super::{DockPreviewController, DockPreviewSnapshot, DockPreviewWindow};
+use super::{DockPreviewController, DockPreviewPanelLayout, DockPreviewSnapshot, DockPreviewWindow};
 
 fn preview() -> DockPreviewSnapshot {
     DockPreviewSnapshot {
@@ -79,4 +79,41 @@ fn reduced_motion_settles_preview_transitions_immediately() {
 
     assert!(controller.publish(None));
     assert!(controller.presentation(Instant::now()).is_none());
+}
+
+
+#[test]
+fn preview_layout_keeps_panel_and_cards_inside_a_standard_output() {
+    let layout = DockPreviewPanelLayout::for_output((1920.0, 1080.0), 980.0, 960.0, 3)
+        .expect("standard output should fit grouped previews");
+
+    assert_eq!(layout.scale, 1.0);
+    assert_eq!(layout.cards.len(), 3);
+    assert!(layout.panel.x >= 12.0);
+    assert!(layout.panel.x + layout.panel.width <= 1920.0 - 12.0);
+    assert!(layout.panel.y >= 12.0);
+    assert!(layout.panel.y + layout.panel.height <= 980.0 - 12.0);
+    for card in &layout.cards {
+        assert!(card.x >= layout.panel.x);
+        assert!(card.x + card.width <= layout.panel.x + layout.panel.width);
+        assert!(card.y >= layout.panel.y);
+        assert!(card.y + card.height <= layout.panel.y + layout.panel.height);
+    }
+}
+
+#[test]
+fn preview_layout_caps_visible_cards_and_clamps_to_narrow_output_edges() {
+    let layout = DockPreviewPanelLayout::for_output((280.0, 720.0), 620.0, 270.0, 16)
+        .expect("a narrow output should still fit one preview card");
+
+    assert_eq!(layout.cards.len(), 1);
+    assert!(layout.panel.x >= 12.0);
+    assert!(layout.panel.x + layout.panel.width <= 280.0 - 12.0);
+    assert!(layout.cards[0].width >= 120.0);
+}
+
+#[test]
+fn preview_layout_rejects_outputs_without_legible_vertical_space() {
+    assert!(DockPreviewPanelLayout::for_output((1280.0, 600.0), 120.0, 640.0, 2).is_none());
+    assert!(DockPreviewPanelLayout::for_output((1280.0, 600.0), 640.0, 640.0, 0).is_none());
 }
