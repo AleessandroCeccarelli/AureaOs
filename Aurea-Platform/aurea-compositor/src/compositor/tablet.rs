@@ -334,29 +334,39 @@ impl AureaCompositor {
         }
         let sequence = self.tablet_tools.sequence_id(device_id, &descriptor);
         self.update_pen_proximity(device_id, sequence);
-        let Some(location) = self.tablet_location(&event) else {
-            return;
-        };
         let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
 
+        // Position/calibration can temporarily be unavailable (for example
+        // while outputs are being reconfigured). That must never suppress a
+        // native tablet tip transition: doing so could leave clients with a
+        // permanently pressed tip.
+        let location = self.tablet_location(&event);
         Self::apply_tablet_axes(&tool, &event);
         let time = wayland_time(event.time());
         match event.tip_state() {
             smithay::backend::input::TabletToolTipState::Down => {
-                // Freeze the semantic owner at physical tip-down. The tablet
-                // protocol remains native; this hit test only arbitrates policy.
-                let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
-                let owner = if scene.surface_under(location).is_some() {
-                    crate::input::coordinator::InteractionOwner::Application
-                } else {
-                    crate::input::coordinator::InteractionOwner::Desktop
-                };
+                // Freeze the semantic owner at physical tip-down. If no valid
+                // mapped position exists, keep policy neutral but still deliver
+                // the native Wayland tablet event.
+                let owner = location
+                    .map(|location| {
+                        let scene =
+                            crate::render::RenderScene::from_window_manager(&self.window_manager);
+                        if scene.surface_under(location).is_some() {
+                            crate::input::coordinator::InteractionOwner::Application
+                        } else {
+                            crate::input::coordinator::InteractionOwner::Desktop
+                        }
+                    })
+                    .unwrap_or(crate::input::coordinator::InteractionOwner::System);
                 self.begin_pen_contact(device_id, pen_contact_sequence(sequence), owner);
                 tool.tip_down(SERIAL_COUNTER.next_serial(), time);
             }
             smithay::backend::input::TabletToolTipState::Up => {
+                // Always release the native contact before attempting optional
+                // semantic routing; protocol state must not depend on hit-testing.
                 tool.tip_up(time);
                 let key = crate::input::coordinator::InteractionKey {
                     device: device_id,
@@ -366,6 +376,7 @@ impl AureaCompositor {
                     key,
                     crate::input::coordinator::InputSource::Pen,
                 ) && owner == crate::input::coordinator::InteractionOwner::Desktop
+                    && let Some(location) = location
                 {
                     // A completed pen tap uses the same desktop semantic router
                     // as mouse and direct touchscreen input. Application-owned
