@@ -187,9 +187,11 @@ impl GlesBackdropManager {
 
     /// Executes downsample -> horizontal blur -> vertical blur on the GPU.
     /// The returned texture is half-resolution and remains owned by this manager.
-    pub fn process(
+    pub fn process_masked(
         &mut self,
         renderer: &mut GlesRenderer,
+        panel_bounds: (f32, f32, f32, f32),
+        corner_radius_px: f32,
     ) -> Result<&GlesBackdropTarget, GlesBackdropTargetError> {
         let programs = self.programs.as_ref().ok_or_else(|| {
             GlesBackdropTargetError::Allocation("backdrop shaders are not initialized".to_owned())
@@ -222,11 +224,28 @@ impl GlesBackdropManager {
         ).map_err(GlesBackdropTargetError::Allocation)?;
 
         let horizontal = self.horizontal_target.as_ref().expect("pipeline allocated");
+        let capture_spec = capture.spec();
+        let width = capture_spec.width() as f32;
+        let height = capture_spec.height() as f32;
+        let (x, y, panel_width, panel_height) = panel_bounds;
+        if ![x, y, panel_width, panel_height, corner_radius_px].into_iter().all(f32::is_finite)
+            || panel_width <= 0.0
+            || panel_height <= 0.0
+            || corner_radius_px < 0.0
+            || x < 0.0
+            || y < 0.0
+            || x + panel_width > width
+            || y + panel_height > height
+        {
+            return Err(GlesBackdropTargetError::DimensionsOutOfRange);
+        }
         let vertical_uniforms = [
             Uniform::new("texel_step", half_step),
             Uniform::new("saturation", material.saturation()),
             Uniform::new("tint", material.tint_rgba()),
             Uniform::new("opacity", material.opacity()),
+            Uniform::new("panel_rect", [x / width, y / height, panel_width / width, panel_height / height]),
+            Uniform::new("corner_radius", corner_radius_px / width.min(height)),
         ];
         render_backdrop_texture_pass(
             renderer,
