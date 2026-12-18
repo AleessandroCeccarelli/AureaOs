@@ -864,3 +864,15 @@ coordinator only after the native owner accepts the matching end. This makes
 the shared coordinator the first policy gate while retaining Smithay as the
 native Wayland protocol authority. The implementation is still pending build
 and device verification; no claim of completed hardware arbitration is made.
+
+### Pen tip protocol release under mapping failure — 18 December 2026
+
+The native tablet tip transition is no longer conditional on successful output
+mapping. Tip-down is always delivered to Smithay; when no calibrated logical
+position is available, the coordinator records a neutral System owner rather
+than guessing Application or Desktop. Tip-up is always delivered before
+optional semantic routing and always attempts to close the matching coordinator
+sequence. A desktop activation is emitted only when the original owner was
+Desktop and a valid release position exists. This prevents a temporary output
+or calibration mapping failure from leaving a Wayland client with a stuck
+tablet tip. Build and hardware verification remain pending.
