@@ -8,12 +8,12 @@
 use std::num::NonZeroUsize;
 
 use smithay::{
-    backend::renderer::{Color32F, element::RenderElement, gles::GlesRenderer},
+    backend::renderer::{Color32F, element::RenderElement, gles::{GlesRenderer, Uniform}},
     utils::{Physical, Size},
 };
 
 use super::{
-    capture::render_backdrop_elements,
+    capture::{render_backdrop_elements, render_backdrop_texture_pass},
     material::BackdropMaterial,
     programs::GlesBackdropPrograms,
     target::{GlesBackdropTarget, GlesBackdropTargetError},
@@ -28,7 +28,10 @@ const BYTES_PER_PIXEL: usize = 4;
 /// EGL context is retired. Material policy is independent of GPU resource lifetime.
 pub struct GlesBackdropManager {
     budget: CaptureTargetBudget,
-    target: Option<GlesBackdropTarget>,
+    capture_target: Option<GlesBackdropTarget>,
+    downsample_target: Option<GlesBackdropTarget>,
+    horizontal_target: Option<GlesBackdropTarget>,
+    output_target: Option<GlesBackdropTarget>,
     programs: Option<GlesBackdropPrograms>,
     programs_initialization_attempted: bool,
     material: BackdropMaterial,
@@ -38,7 +41,7 @@ pub struct GlesBackdropManager {
 impl Default for GlesBackdropManager {
     fn default() -> Self {
         Self::new(CaptureTargetBudget::new(
-            NonZeroUsize::new(1).expect("one target is non-zero"),
+            NonZeroUsize::new(4).expect("four targets are non-zero"),
             NonZeroUsize::new(64 * 1024 * 1024).expect("backdrop budget is non-zero"),
         ))
     }
@@ -48,7 +51,10 @@ impl GlesBackdropManager {
     pub const fn new(budget: CaptureTargetBudget) -> Self {
         Self {
             budget,
-            target: None,
+            capture_target: None,
+            downsample_target: None,
+            horizontal_target: None,
+            output_target: None,
             programs: None,
             programs_initialization_attempted: false,
             material: BackdropMaterial::acrylic(),
@@ -89,8 +95,69 @@ impl GlesBackdropManager {
         self.material
     }
 
-    /// Captures only caller-supplied background layers into GPU texture storage.
-    /// No pixel-pack mapping or CPU readback is performed.
+    /// Ensures a four-target pipeline: full-resolution capture plus three
+    /// half-resolution processing targets. Allocation is admitted as one
+    /// bounded set before any new GPU resource is retained.
+    fn ensure_targets(
+        &mut self,
+        renderer: &mut GlesRenderer,
+        width: u32,
+        height: u32,
+    ) -> Result<(), GlesBackdropTargetError> {
+        let half_width = width.div_ceil(2).max(1);
+        let half_height = height.div_ceil(2).max(1);
+        let full_spec = CaptureTargetSpec::new(
+            width,
+            height,
+            NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
+        )?;
+        let half_spec = CaptureTargetSpec::new(
+            half_width,
+            half_height,
+            NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
+        )?;
+        let matches = self.capture_target.as_ref().is_some_and(|target| target.spec() == full_spec)
+            && self.downsample_target.as_ref().is_some_and(|target| target.spec() == half_spec)
+            && self.horizontal_target.as_ref().is_some_and(|target| target.spec() == half_spec)
+            && self.output_target.as_ref().is_some_and(|target| target.spec() == half_spec);
+        if matches {
+            return Ok(());
+        }
+
+        let total_bytes = full_spec.allocation_bytes()
+            .checked_add(half_spec.allocation_bytes().checked_mul(3)
+                .ok_or(crate::gles::capture_budget::CaptureTargetBudgetError::SizeOverflow)?)
+            .ok_or(crate::gles::capture_budget::CaptureTargetBudgetError::SizeOverflow)?;
+        if total_bytes > self.budget.max_bytes() {
+            return Err(crate::gles::capture_budget::CaptureTargetBudgetError::ByteLimitReached.into());
+        }
+        self.budget.permits(0, 0, full_spec)?;
+        self.budget.permits(1, full_spec.allocation_bytes(), half_spec)?;
+        self.budget.permits(
+            2,
+            full_spec.allocation_bytes() + half_spec.allocation_bytes(),
+            half_spec,
+        )?;
+        self.budget.permits(
+            3,
+            full_spec.allocation_bytes() + half_spec.allocation_bytes() * 2,
+            half_spec,
+        )?;
+
+        let capture = GlesBackdropTarget::new(renderer, width, height)?;
+        let downsample = GlesBackdropTarget::new(renderer, half_width, half_height)?;
+        let horizontal = GlesBackdropTarget::new(renderer, half_width, half_height)?;
+        let output = GlesBackdropTarget::new(renderer, half_width, half_height)?;
+        self.capture_target = Some(capture);
+        self.downsample_target = Some(downsample);
+        self.horizontal_target = Some(horizontal);
+        self.output_target = Some(output);
+        self.allocated_bytes = total_bytes;
+        Ok(())
+    }
+
+    /// Captures caller-selected background layers. The caller must exclude
+    /// every foreground panel and application layer that must remain sharp.
     pub fn capture<E>(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -106,34 +173,74 @@ impl GlesBackdropManager {
             .map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
         let height = u32::try_from(output_size.h)
             .map_err(|_| GlesBackdropTargetError::DimensionsOutOfRange)?;
-        let spec = CaptureTargetSpec::new(
-            width,
-            height,
-            NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
-        )?;
-
-        if self
-            .target
-            .as_ref()
-            .is_none_or(|target| target.spec() != spec)
-        {
-            self.target = None;
-            self.allocated_bytes = 0;
-            self.budget.permits(0, 0, spec)?;
-            let target = GlesBackdropTarget::new(renderer, width, height)?;
-            self.allocated_bytes = spec.allocation_bytes();
-            self.target = Some(target);
+        if width == 0 || height == 0 {
+            return Err(GlesBackdropTargetError::DimensionsOutOfRange);
         }
-
-        let target = self.target.as_mut().expect("target allocated above");
+        self.ensure_targets(renderer, width, height)?;
+        let target = self.capture_target.as_mut().expect("pipeline allocated");
         render_backdrop_elements(renderer, target, elements, output_size, scale, clear_color)
             .map_err(GlesBackdropTargetError::Allocation)?;
-        Ok(self.target.as_ref().expect("target remains allocated"))
+        Ok(self.capture_target.as_ref().expect("pipeline remains allocated"))
+    }
+
+    /// Executes downsample -> horizontal blur -> vertical blur on the GPU.
+    /// The returned texture is half-resolution and remains owned by this manager.
+    pub fn process(
+        &mut self,
+        renderer: &mut GlesRenderer,
+    ) -> Result<&GlesBackdropTarget, GlesBackdropTargetError> {
+        let programs = self.programs.as_ref().ok_or_else(|| {
+            GlesBackdropTargetError::Allocation("backdrop shaders are not initialized".to_owned())
+        })?;
+        let capture = self.capture_target.as_ref().ok_or_else(|| {
+            GlesBackdropTargetError::Allocation("backdrop scene has not been captured".to_owned())
+        })?;
+        let capture_width = capture.spec().width();
+        let capture_height = capture.spec().height();
+        let step = (2.0 / capture_width as f32, 2.0 / capture_height as f32);
+
+        render_backdrop_texture_pass(
+            renderer,
+            capture,
+            self.downsample_target.as_mut().expect("pipeline allocated"),
+            None,
+            &[],
+        ).map_err(GlesBackdropTargetError::Allocation)?;
+
+        let downsample = self.downsample_target.as_ref().expect("pipeline allocated");
+        let half_step = (
+            1.0 / downsample.spec().width() as f32,
+            1.0 / downsample.spec().height() as f32,
+        );
+        let _ = step;
+        let horizontal_uniforms = [Uniform::new("texel_step", half_step)];
+        render_backdrop_texture_pass(
+            renderer,
+            downsample,
+            self.horizontal_target.as_mut().expect("pipeline allocated"),
+            Some(programs.horizontal()),
+            &horizontal_uniforms,
+        ).map_err(GlesBackdropTargetError::Allocation)?;
+
+        let horizontal = self.horizontal_target.as_ref().expect("pipeline allocated");
+        let vertical_uniforms = [Uniform::new("texel_step", half_step)];
+        render_backdrop_texture_pass(
+            renderer,
+            horizontal,
+            self.output_target.as_mut().expect("pipeline allocated"),
+            Some(programs.vertical()),
+            &vertical_uniforms,
+        ).map_err(GlesBackdropTargetError::Allocation)?;
+
+        Ok(self.output_target.as_ref().expect("pipeline allocated"))
     }
 
     /// Drops renderer-local GPU storage. The visual material policy is retained.
     pub fn clear(&mut self) {
-        self.target = None;
+        self.capture_target = None;
+        self.downsample_target = None;
+        self.horizontal_target = None;
+        self.output_target = None;
         self.programs = None;
         self.programs_initialization_attempted = false;
         self.allocated_bytes = 0;
