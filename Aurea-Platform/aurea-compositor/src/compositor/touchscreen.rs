@@ -168,6 +168,9 @@ impl AureaCompositor {
                 (location.x, location.y),
                 time,
             ) {
+                // Keep coordinator and recognizer state transactional: a
+                // contact must never remain claimed without a tracker entry.
+                let _ = self.interaction_coordinator.finish(key, InputSource::Touchscreen);
                 tracing::warn!(device = device.0, sequence, "Could not start touchscreen contact tracking");
             }
         }
