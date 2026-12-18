@@ -27,12 +27,31 @@ pub struct RemovedTabletTool {
 pub struct TabletToolRegistry {
     owners: HashMap<InputDeviceId, HashSet<TabletToolDescriptor>>,
     active: HashMap<TabletToolDescriptor, (InputDeviceId, u32)>,
+    /// Device-local coordinator identities, stable for each observed tool.
+    sequence_ids: HashMap<(InputDeviceId, TabletToolDescriptor), u64>,
+    next_sequence: u64,
 }
 
 impl TabletToolRegistry {
     /// Records that a physical tablet has reported this tool.
     pub fn observe(&mut self, device: InputDeviceId, tool: TabletToolDescriptor) {
-        self.owners.entry(device).or_default().insert(tool);
+        self.owners.entry(device).or_default().insert(tool.clone());
+        self.sequence_id(device, &tool);
+    }
+
+    /// Returns a stable coordinator sequence for this physical tool/device pair.
+    pub fn sequence_id(
+        &mut self,
+        device: InputDeviceId,
+        tool: &TabletToolDescriptor,
+    ) -> u64 {
+        if let Some(sequence) = self.sequence_ids.get(&(device, tool.clone())) {
+            return *sequence;
+        }
+        self.next_sequence = self.next_sequence.wrapping_add(1).max(1);
+        let sequence = self.next_sequence;
+        self.sequence_ids.insert((device, tool.clone()), sequence);
+        sequence
     }
 
     /// Makes this physical tablet the active source for a tool.
@@ -95,6 +114,7 @@ impl TabletToolRegistry {
     /// Removes one tablet and reports whether each tool is still used elsewhere.
     pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<RemovedTabletTool> {
         let tools = self.owners.remove(&device).unwrap_or_default();
+        self.sequence_ids.retain(|(owner, _), _| *owner != device);
         tools
             .into_iter()
             .map(|descriptor| {
@@ -116,6 +136,8 @@ impl TabletToolRegistry {
     pub fn clear(&mut self) {
         self.owners.clear();
         self.active.clear();
+        self.sequence_ids.clear();
+        self.next_sequence = 0;
     }
 }
 
