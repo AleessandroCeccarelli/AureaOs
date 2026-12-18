@@ -13,6 +13,7 @@ members = [
     "Aurea-Platform/aurea-storage-local",
     "Aurea-Platform/aurea-system-status",
     "Aurea-APIs/aurea-clipboard",
+    "Aurea-APIs/aurea-notifications",
     "Aurea-APIs/aurea-wayland-clipboard",
     "Aurea-APIs/aurea-storage",
     "Aurea-Shell/aurea-shell",

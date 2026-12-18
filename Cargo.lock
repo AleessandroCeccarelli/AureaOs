@@ -287,6 +287,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-notifications"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+]
+
+[[package]]
 name = "aurea-power-manager"
 version = "0.1.0"
 dependencies = [
