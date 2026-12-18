@@ -710,8 +710,8 @@ impl DockPresentationStyle {
             launcher_mark: DockPresentationRect {
                 x: mark_x,
                 y: mark_y,
-                width: self.launcher_mark_size,
-                height: self.launcher_mark_size,
+                width: launcher_mark_size,
+                height: launcher_mark_size,
             },
             surface_rgb: self.surface_rgb,
             surface_opacity: self.surface_opacity,
