@@ -3,7 +3,7 @@
 # AureaOS Dock — design and interaction contract
 
 Status: approved product specification, implementation in progress.  
-Last updated: 13 December 2026.
+Last updated: 18 December 2026.
 
 This document is the normative product contract for the AureaOS Dock. The Dock is a first-party AureaOS surface: Cinnamon and KDE inform its section model and usability, while its visual language remains AureaOS with Windows 11 / Fluent-inspired materials and motion.
 
@@ -42,6 +42,11 @@ The center represents the compositor's authoritative set of currently open appli
 - Multiple windows belonging to one application produce one application entry with a grouped preview.
 - A click on an application entry activates or restores its appropriate window/group.
 - Hover or equivalent pointer focus may open window previews.
+- Hover or equivalent pointer focus opens a grouped preview for the running application. The preview is a single horizontal strip, capped at eight cards; it must not turn into a vertical stack. The shared Desktop API computes the panel and card rectangles once for both artwork and pointer hit-testing.
+- Preview cards use compositor-owned window identities and current window titles. A live thumbnail is shown when a safe SHM snapshot is available; when it is not (including DMA-BUF-only clients), retain a real selectable title card rather than inventing or reusing stale imagery.
+- Moving the pointer from the running-app icon into its preview panel must keep that preview open. The hover corridor follows the same animated panel transform as the rendered panel.
+- Hovering a preview card may temporarily isolate its corresponding window through Dock Peek without changing keyboard focus. A primary click activates that exact live window: restore it if minimized, switch to its workspace if necessary, raise it above other windows and give it keyboard focus; then dismiss the preview.
+- Preview geometry adapts to compact outputs by uniformly scaling the panel, cards, gaps, header and insets while preserving the horizontal strip. Renderer and pointer routing must consume the same computed layout and animation sample.
 - Running-state indicators, window-count badges, progress/state badges and other live decorations belong here only.
 - Preview selection and window activation must revalidate window identity and liveness against compositor state before acting.
 - When the last window for an application closes, its running entry disappears. Its pinned Quick Launch shortcut, if any, remains untouched.
