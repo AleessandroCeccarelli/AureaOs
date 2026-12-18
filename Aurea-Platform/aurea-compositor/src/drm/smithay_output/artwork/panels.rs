@@ -256,7 +256,11 @@ impl SmithayDrmOutput {
             // appearing as a centered application-sized panel.
             let logical_width = f64::from(output_size.0) / target.effective_scale();
             let logical_height = f64::from(output_size.1) / target.effective_scale();
-            let width = (logical_width * 0.34).clamp(320.0, 420.0);
+            // Keep the popover inside the output even on compact displays.
+            // The 420 logical-pixel cap preserves the intended desktop scale,
+            // while the 16px side gutters take priority over a fixed minimum.
+            let available_width = (logical_width - 32.0).max(1.0);
+            let width = (logical_width * 0.34).clamp(1.0, 420.0).min(available_width);
             let height = width * (160.0 / 256.0);
             let dock_surface = scene.dock().map(|dock| dock.surface);
             let anchor_x = dock_surface
@@ -347,7 +351,9 @@ impl SmithayDrmOutput {
                 // must use the same resolved logical width rather than a
                 // fixed reference display.
                 let logical_width = f64::from(target.width()) / scale;
-                let panel_logical_width = (logical_width * 0.34).clamp(320.0, 420.0);
+                let available_width = (logical_width - 32.0).max(1.0);
+                let panel_logical_width =
+                    (logical_width * 0.34).clamp(1.0, 420.0).min(available_width);
                 let logical_radius = aurea_human_interfaces::resolve_radius(
                     aurea_human_interfaces::RadiusRole::Panel,
                 )
