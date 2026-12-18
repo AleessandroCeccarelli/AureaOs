@@ -394,9 +394,11 @@ impl SmithayDrmOutput {
         // snapshot contains only sharp labels and controls, so the compositor
         // can place a processed backdrop between the shadow and the content.
         if panel == DesktopPanelKind::DockQuickSettings {
+            let backdrop_available =
+                !scene.reduced_transparency() && self.backdrop_manager.output_target().is_some();
             let surface_key = DesktopIconTextureKey {
                 asset_id: "system:dock-quick-settings-surface",
-                revision: theme_revision,
+                revision: theme_revision ^ if backdrop_available { 1_u64 << 58 } else { 0 },
                 pixel_size: 256,
             };
             if let std::collections::hash_map::Entry::Vacant(entry) =
@@ -406,6 +408,7 @@ impl SmithayDrmOutput {
                     quick_settings_surface_snapshot(
                         scene.context_menu_theme(),
                         scene.reduced_transparency(),
+                        backdrop_available,
                     )?,
                 ));
             }
@@ -416,6 +419,17 @@ impl SmithayDrmOutput {
             self.desktop_artwork_cache
                 .prepare(renderer, surface_key, surface_snapshot.clone())
                 .map_err(|error| format!("Quick Settings surface upload failed: {error}"))?;
+            if backdrop_available
+                && let Some(backdrop) = self.processed_backdrop_element(
+                    renderer,
+                    render_location,
+                    render_size,
+                    scale,
+                    panel_opacity,
+                )
+            {
+                elements.insert(0, backdrop.into());
+            }
             if let Some(surface) = self.desktop_artwork_cache.render_element_with_alpha(
                 &surface_key,
                 render_location,
