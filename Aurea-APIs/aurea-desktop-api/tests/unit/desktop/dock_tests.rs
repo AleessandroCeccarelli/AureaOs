@@ -74,7 +74,7 @@ fn invalid_geometry_and_material_are_rejected() {
 
 #[test]
 fn quick_launch_hit_target_is_generic_and_inside_the_dock_surface() {
-    let mut dock = presentation();
+    let dock = presentation();
     let icon = dock.quick_launch_icon_rect(0, 1).unwrap();
     assert_eq!(icon.x, 112.0);
     assert_eq!(icon.width, 26.0);
@@ -85,8 +85,6 @@ fn quick_launch_hit_target_is_generic_and_inside_the_dock_surface() {
             .contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0))
     );
     assert!(dock.is_valid((1920.0, 1080.0)));
-    let quick_controls = dock.system_control_hit_rect(super::DockSystemControl::Volume);
-
 }
 
 #[test]
