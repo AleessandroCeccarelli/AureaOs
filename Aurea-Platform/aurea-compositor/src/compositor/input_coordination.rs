@@ -59,7 +59,7 @@ impl AureaCompositor {
 
         let sample = match source {
             InputSource::Mouse => MouseSample::Button { code: button, pressed },
-            InputSource::Touchpad => TouchpadSample::Tap { fingers: 1 },
+            InputSource::Touchpad => TouchpadSample::Button { code: button, pressed },
             _ => return,
         };
         tracing::trace!(device = device.0, ?sample, "Pointer provider button sample");
