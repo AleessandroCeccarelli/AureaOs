@@ -120,6 +120,11 @@ impl TouchContactTracker {
             .collect()
     }
 
+    /// Returns the original contact position while the sequence is active.
+    pub fn origin(&self, key: InteractionKey) -> Option<(f64, f64)> {
+        self.active.get(&key).map(|contact| contact.origin)
+    }
+
     /// Ends a contact. Wrapping subtraction handles the 32-bit Wayland clock.
     pub fn finish(&mut self, key: InteractionKey, time: u32) -> Option<TouchContactEnd> {
         let contact = self.active.remove(&key)?;
