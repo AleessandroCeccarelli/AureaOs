@@ -749,43 +749,10 @@ impl AureaCompositor {
                     return;
                 }
 
-                let launcher_hit = self
-                    .output_manager
-                    .registry()
-                    .iter()
-                    .filter(|output| output.is_enabled())
-                    .find_map(|output| {
-                        let bounds = self
-                            .output_manager
-                            .logical_bounds(output.id())
-                            .ok()
-                            .flatten()?;
-                        let origin = bounds.origin();
-                        let size = bounds.size();
-                        let presentation =
-                            style.presentation((size.width as f32, size.height as f32), true)?;
-                        // Match the artwork's animated vertical offset so
-                        // the visible Launcher mark and its input target never drift.
-                        let local_pointer = (
-                            (location.x - origin.x as f64) as f32,
-                            (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
-                        );
-                        presentation
-                            .launcher_mark
-                            .contains(local_pointer)
-                            .then_some(())
-                    })
-                    .is_some();
-                if launcher_hit {
-                    if self
-                        .desktop_interactions
-                        .send(DesktopInteraction::ToggleLauncher)
-                        .is_err()
-                    {
-                        tracing::debug!(
-                            "Shell launcher interaction receiver is no longer available"
-                        );
-                    }
+                if self.activate_launcher_at(location) {
+                    self.desktop_panel_consumed_buttons.insert((device, button));
+                    return;
+                }
                     self.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
