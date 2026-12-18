@@ -300,8 +300,7 @@ pub(super) fn dispatch_input_event(
             state.compositor.update_touchpad_gesture(
                 device,
                 TouchpadGesture::Swipe,
-                crate::input::providers::touchpad::TouchpadSample::Swipe {
-                    fingers: event.fingers(),
+                crate::input::providers::touchpad::TouchpadSample::SwipeUpdate {
                     delta_x: event.delta_x(),
                     delta_y: event.delta_y(),
                 },
@@ -351,8 +350,7 @@ pub(super) fn dispatch_input_event(
             state.compositor.update_touchpad_gesture(
                 device,
                 TouchpadGesture::Pinch,
-                crate::input::providers::touchpad::TouchpadSample::Pinch {
-                    fingers: event.fingers(),
+                crate::input::providers::touchpad::TouchpadSample::PinchUpdate {
                     scale: event.scale(),
                     rotation: event.rotation(),
                 },
