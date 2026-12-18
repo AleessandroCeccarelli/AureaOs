@@ -146,9 +146,13 @@ fn rounded_thumbnail_snapshot(
                     }
                 }
             }
-            let offset = (y * width + x) * 4 + 3;
-            pixels[offset] = ((u32::from(pixels[offset]) * covered)
-                / (SAMPLES * SAMPLES) as u32) as u8;
+            let offset = (y * width + x) * 4;
+            // Wayland buffer pixels are premultiplied RGBA. Apply the same
+            // coverage to color and alpha to avoid bright thumbnail fringes.
+            for channel in 0..4 {
+                pixels[offset + channel] = ((u32::from(pixels[offset + channel]) * covered)
+                    / (SAMPLES * SAMPLES) as u32) as u8;
+            }
         }
     }
 
@@ -207,6 +211,19 @@ mod thumbnail_mask_tests {
         assert_eq!(alpha(0, 11), 0);
         assert_eq!(alpha(15, 11), 0);
         assert_eq!(alpha(8, 6), 255);
+    }
+
+    #[test]
+    fn rounded_thumbnail_mask_premultiplies_antialiased_edges() {
+        let pixels = vec![200_u8, 100, 50, 255].repeat(16 * 12);
+        let source = ShmBufferSnapshot::from_rgba8(16, 12, pixels).unwrap();
+        let masked = rounded_thumbnail_snapshot(&source, 4.0, 4.0).unwrap();
+        let edge = masked.pixels().chunks_exact(4).find(|pixel| {
+            pixel[3] > 0 && pixel[3] < 255
+        }).expect("rounded corner should contain antialiased edge pixels");
+        assert_eq!(edge[0], (200_u16 * u16::from(edge[3]) / 255) as u8);
+        assert_eq!(edge[1], (100_u16 * u16::from(edge[3]) / 255) as u8);
+        assert_eq!(edge[2], (50_u16 * u16::from(edge[3]) / 255) as u8);
     }
 
     #[test]
