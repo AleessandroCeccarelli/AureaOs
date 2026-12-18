@@ -66,7 +66,13 @@ fn fill_rounded_preview_card_rect(
                 continue;
             }
             let offset = (y * 256 + x) * 4;
-            pixels[offset..offset + 3].copy_from_slice(&color[..3]);
+            // Snapshots use premultiplied RGBA. Scale color and alpha by the
+            // same subpixel coverage so translucent edge pixels do not leave
+            // a bright fringe when composited over a dark backdrop.
+            for channel in 0..3 {
+                pixels[offset + channel] = ((u32::from(color[channel]) * covered)
+                    / (SAMPLES * SAMPLES) as u32) as u8;
+            }
             pixels[offset + 3] = ((u32::from(color[3]) * covered)
                 / (SAMPLES * SAMPLES) as u32) as u8;
         }
@@ -152,6 +158,36 @@ fn rounded_thumbnail_snapshot(
         pixels,
     )
     .map_err(|error| format!("Dock preview thumbnail snapshot is invalid: {error}"))
+}
+
+#[cfg(test)]
+mod rounded_card_tests {
+    use super::*;
+
+    #[test]
+    fn rounded_card_keeps_center_and_clears_outside_corners() {
+        let mut pixels = vec![0_u8; 256 * 142 * 4];
+        fill_rounded_preview_card_rect(
+            &mut pixels, 0, 0, 256, 142, 24.0, 18.0, [80, 120, 160, 255],
+        );
+        let pixel = |x: usize, y: usize| &pixels[(y * 256 + x) * 4..(y * 256 + x) * 4 + 4];
+        assert_eq!(pixel(128, 71), &[80, 120, 160, 255]);
+        assert_eq!(pixel(0, 0), &[0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn rounded_card_antialiasing_premultiplies_edge_color() {
+        let mut pixels = vec![0_u8; 256 * 142 * 4];
+        fill_rounded_preview_card_rect(
+            &mut pixels, 0, 0, 256, 142, 24.0, 18.0, [80, 120, 160, 255],
+        );
+        let has_coverage_pixel = pixels.chunks_exact(4).any(|pixel| {
+            pixel[3] > 0 && pixel[3] < 255
+                && pixel[0] <= 80 && pixel[1] <= 120 && pixel[2] <= 160
+                && pixel[0] < 80
+        });
+        assert!(has_coverage_pixel);
+    }
 }
 
 #[cfg(test)]
