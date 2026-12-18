@@ -625,19 +625,21 @@ monotonic deadline poll in the compositor runtime, so a stationary contact
 can cross the threshold without another hardware event. The current result
 is still diagnostic only: it is not yet routed to a context-menu action.
 
-A short tap owned by the desktop is routed to the existing desktop-item
-selection/activation policy, while application-owned contacts remain native
-wl_touch sequences and never generate synthetic pointer clicks. Desktop-canvas
-tap and long-press actions are suppressed while a Shell panel, Snap Assist or
-the desktop context menu owns the visible interaction layer; this prevents
-those known panel states from being treated as empty desktop space. A stationary
-long press is polled on monotonic deadlines and opens the Shell context menu
-only when the contact owner is the desktop and the desktop canvas is available.
+Desktop-canvas actions now pass through a shared semantic boundary:
+mouse primary/secondary actions and touchscreen qualified tap/long-press call
+the same router for item selection/activation and desktop context-menu
+requests. The router receives logical coordinates and an already-resolved
+desktop action; it does not synthesize pointer events or replace native
+Wayland protocol delivery. Application-owned contacts remain native wl_touch
+sequences and never generate synthetic pointer clicks.
 
-This remains an intentionally narrow first route, not the shared desktop
-action router. Launcher/Dock hit regions, Quick Settings chrome, preview cards,
-window caption controls and other compositor-rendered controls still require
-shared hit testing and semantic dispatch. In particular, compositor chrome
-that is not represented by a Wayland surface must not be mistaken for the
-desktop canvas. The changes have not yet been compiled or validated on
-physical touchscreen hardware.
+Desktop-canvas tap and long-press actions are suppressed while a Shell panel,
+Snap Assist or the desktop context menu owns the visible interaction layer.
+This prevents those known panel states from being treated as empty desktop
+space. The shared router currently covers only desktop-canvas selection and
+context-menu semantics. Launcher/Dock hit regions, Quick Settings chrome,
+preview cards, window caption controls and other compositor-rendered controls
+still require extraction into shared hit testing and semantic dispatch.
+Compositor chrome that is not represented by a Wayland surface must not be
+mistaken for the desktop canvas. The changes have not yet been compiled or
+validated on physical touchscreen hardware.
