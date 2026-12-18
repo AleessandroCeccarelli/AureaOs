@@ -129,8 +129,16 @@ impl SmithayDrmOutput {
                 .any(|window| window.app_id == *app_id && window.focused);
             let indicator_width = if focused { 14_u32 } else { 5_u32 };
             let indicator_height = 3_u32;
+            let theme_revision = match scene.context_menu_theme() {
+                DesktopTheme::Light => 0x4c49_4748_5400_0001_u64,
+                DesktopTheme::Dark => 0x4441_524b_0000_0001_u64,
+            };
             let indicator_revision = app_id.bytes().fold(
-                if focused { 0x464f_4355_5345_4401_u64 } else { 0x5255_4e4e_494e_4701_u64 },
+                theme_revision ^ if focused {
+                    0x464f_4355_5345_4401_u64
+                } else {
+                    0x5255_4e4e_494e_4701_u64
+                },
                 |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3),
             );
             let indicator_key = DesktopIconTextureKey {
@@ -139,7 +147,16 @@ impl SmithayDrmOutput {
                 pixel_size: indicator_width.max(indicator_height),
             };
             if !self.desktop_artwork_snapshots.contains_key(&indicator_key) {
-                let color = if focused { [0, 120, 212] } else { [128, 128, 128] };
+                let accent = match scene.context_menu_theme() {
+                    DesktopTheme::Light => [0, 120, 212],
+                    DesktopTheme::Dark => [96, 205, 255],
+                };
+                let color = if focused { accent } else {
+                    match scene.context_menu_theme() {
+                        DesktopTheme::Light => [128, 128, 128],
+                        DesktopTheme::Dark => [160, 160, 160],
+                    }
+                };
                 let mut pixels = vec![0_u8; (indicator_width * indicator_height * 4) as usize];
                 for pixel in pixels.chunks_exact_mut(4) {
                     pixel[..3].copy_from_slice(&color);
