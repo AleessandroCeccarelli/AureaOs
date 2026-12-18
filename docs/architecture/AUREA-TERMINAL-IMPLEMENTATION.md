@@ -5,7 +5,7 @@
 - Product target: AureaOS Roma 1.0.
 - Runtime target: Fedora Linux 45, x86_64, native Wayland session only.
 - Language: Rust.
-- Status (10 December 2026): terminal core, screen, completion and runtime crates are implemented in substantial modular blocks. Runtime capabilities include PTY lifecycle, VT/screen model, scrollback, selection/export, output/history search, completion providers, per-tab session management, tab snapshots/reordering, validated preferences, shared Clipboard bridge, semantic command/shortcut registry and a centralized command dispatcher. A new `aurea-terminal-app` workspace crate now provides a presentation-independent per-window application controller: tab lifecycle and ordering, shortcut resolution, shared preferences, render snapshots, per-tab selection/viewport state, output search, Clipboard copy, and tab-pinned asynchronous paste collection. It is not yet a native Wayland client, widget toolkit, rendered window, or menu/settings UI. The native application shell and presentation stack remain separate work.
+- Status (18 December 2026): backend crates (core, vt, screen, completion, runtime, app) and the native Wayland adapter `aurea-terminal-wayland` are implemented and unit-tested in a development sandbox. The adapter runs a shell in a native window with themed chrome, tabs, menus, command palette, find, a preferences panel, HiDPI, links, prompt navigation, cursor styles and a long-command notification hook (see the checkpoint at the end of this document). Not done: publishing the menu to the Shell, localization of labels, persistent preferences, host-connected appearance and notification providers, and verification on a real AureaOS session or hardware. The 10 December status that used to be here is superseded; the dated checkpoints below are historical.
 
 ## Product commitment
 
@@ -226,6 +226,8 @@ The first implementation should prioritize a robust native xdg-toplevel, clean c
 
 ### Wayland presentation scaffold checkpoint
 
+> **Historical** — superseded by the 18 December 2026 checkpoint at the end of this document.
+
 The `aurea-terminal-wayland` workspace crate has now been created and registered. Its manifest pins `smithay-client-toolkit =0.21.1` and depends on `aurea-terminal-app`; the crate root establishes the presentation boundary and stable application/window defaults. This is intentionally a scaffold only: no Wayland connection, xdg-toplevel, input dispatch, SHM buffer, renderer or executable entry point is claimed implemented yet. The next coding block is the native window lifecycle based on the SCTK 0.21.1 APIs, followed by the AureaOS renderer adapter. `Cargo.lock` has not been hand-edited; Cargo must refresh it during the agreed verification pass.
 
 
@@ -270,6 +272,8 @@ The bounded pool tracks three slots and gives each submission an opaque generati
 
 ### First native Wayland window host checkpoint
 
+> **Historical** — superseded by the 18 December 2026 checkpoint at the end of this document.
+
 The crate now includes an executable entry point in `src/main.rs`. It connects through `WAYLAND_DISPLAY`, binds `wl_compositor`, `xdg_wm_base` and `wl_shm` via SCTK 0.21.1, creates an `xdg_toplevel` with application id `org.aureaos.Terminal`, requests server-side decorations, sets minimum dimensions and waits for the initial configure before attaching a buffer. The first frame is a bounded, opaque dark surface with the Aurea blue top rule. It uses SCTK `SlotPool` and `wl_shm::Format::Argb8888`, damages the buffer, requests a frame callback, attaches and commits. Close requests end the event loop; resize and scale events request redraw. Errors during frame submission trigger orderly application exit rather than being silently ignored.
 
 This milestone is intentionally a window/presentation smoke-host, not yet the terminal UI: the frame is not connected to `TerminalRenderPlan` or `SoftwareRenderer`, it has no font shaping/text, input/seat handling, menus, tabs or custom Fluent chrome. It requests server decorations for the initial protocol milestone; the future AureaOS chrome will use client-side presentation once resize/move hit-testing and accessibility are implemented. The host currently uses one newly allocated SHM buffer per draw; buffer reuse through SCTK SlotPool and release-aware frame scheduling must be completed before treating it as production-ready. No compile or runtime test has been run in this work block.
@@ -277,8 +281,42 @@ This milestone is intentionally a window/presentation smoke-host, not yet the te
 
 ### Snapshot-to-SHM frame pipeline checkpoint
 
+> **Historical** — superseded by the 18 December 2026 checkpoint at the end of this document.
+
 Added `frame_pipeline.rs` to connect the existing layers without coupling the terminal runtime to Wayland: immutable `TerminalRenderSnapshot` + viewport + selected system/light/dark appearance become a `TerminalRenderPlan`, then a bounded `SoftwareFrame`, then validated Wayland SHM bytes in the selected pixel format. The glyph rasterizer remains injected so font shaping is an explicit dependency decision rather than a placeholder implementation.
 
 The native host now retains its SCTK `Buffer` and asks `SlotPool::canvas` whether the compositor has released it before writing again. If the slot is still active, it allocates a replacement slot instead of overwriting memory currently owned by the compositor. The buffer is retained after attach/commit for a later reuse attempt. This is a safe incremental reuse strategy; a bounded rotating slot set and release-driven back-pressure remain to be implemented before production use.
 
 The pipeline is not yet invoked by `main.rs`: the executable still presents its branded static first frame. The next required decision is the actual glyph rasterizer/font stack, followed by wiring the application controller's PTY polling/snapshot into this pipeline and feeding the resulting bytes into the reusable SCTK slot. This distinction is kept explicit to avoid claiming the shell output is already visible.
+
+
+## Native application checkpoint — 18 December 2026
+
+This checkpoint supersedes the historical Wayland checkpoints above (scaffold, first window, SHM and frame pipeline), which described a static branded first frame and an unselected text backend.
+
+### What exists
+
+- **Window host.** `host/` binds compositor, xdg-shell, SHM, seat and the standard `wl_data_device`; the application id is `org.aureaos.Terminal`; the compositor owns the title bar and window controls (server-side decorations). The manifest pins SCTK **`=0.20.0`** (the 10 December decision text names 0.21.1; the manifest and lockfile are authoritative). Buffers are reallocated at device size and the surface buffer scale follows the compositor's integer scale factor.
+- **Presentation controller.** `view/` owns geometry, painting, pointer, keys, overlays and dropdowns on top of `aurea-terminal-app`, reading PTY output through the runtime poll.
+- **Chrome.** `chrome/` draws a menu row and a tab row in the client area from Human Interfaces tokens (`TerminalPalette`), Fluent symbols and the Terminal icon from `Aurea-Design` rasterized with resvg, and a proportional UI font; the terminal grid stays monospace. All chrome geometry is logical pixels and scaled by the canvas.
+- **Overlays and menus.** Command palette (fuzzy, from the semantic command catalog), find bar with highlighting, preferences panel, and menu dropdowns with shortcut hints from the live shortcut map.
+- **Text.** HarfRust, Skrifa and Swash behind a private `font_backend`.
+- **Terminal features.** Selection highlight; large selectable scrollback with edge-drag scrolling; password dots (PTY echo-off detection); cursor bar/block/underline with blink and a hollow unfocused form; URL detection with Ctrl+click and Ctrl-hover underline (`links/`); prompt navigation from OSC 133;A marks; long-command notifications from OSC 133;C/D (`notify/`).
+- **Screen additions.** `Cell` carries a prompt-start flag; `shell_marks` parses OSC 133 into drainable shell events that the runtime exposes through `TerminalPoll`.
+- **Appearance.** The view follows an injected `AppearanceProvider`; the host passes none yet, so the chrome stays light.
+
+### Clipboard boundary
+
+The Terminal is only a client of the Clipboard. It extracts the selection from the Screen model, publishes it and requests paste through the standard Wayland data-device path (`copy_selection_for_wayland`, `request_wayland_paste`). The host only uses the shared `aurea-wayland-clipboard` adapter for the protocol side (`host/clipboard.rs`); the Terminal has no dependency on the Clipboard service crate and must not grow clipboard logic of its own. The Clipboard is owned and evolved by the system.
+
+### Notification boundary
+
+The Terminal depends only on the `NotificationProvider` contract of `aurea-desktop-api`; presentation, history and Do Not Disturb belong to the system notification service ([Aurea Notification Service](AUREA-NOTIFICATION-SERVICE.md)). The view accepts an optional provider; none is connected yet.
+
+### Shell identity
+
+The Live image sets the host name `aureaos` and a bash prompt `[user@AureaOS dir]$` through `/etc/profile.d/aurea-prompt.sh`, which also emits the OSC 133 marks. A rebuilt image is required for these to take effect.
+
+### Evidence and open work
+
+Unit tests of the touched crates passed in a headless development sandbox; CI, image, QEMU and hardware evidence are separate and not claimed. Open: menu publication to the Shell (canonical model `ApplicationMenuBar::standard`), localization of command labels, persistent preferences, host-connected providers, hover cursor feedback, accessibility integration and compositor window transitions.

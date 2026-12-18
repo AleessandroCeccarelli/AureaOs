@@ -8,7 +8,7 @@ This directory contains application-specific documentation. Each application own
 
 | Application | Documentation | Scope and current boundary |
 |---|---|---|
-| **Aurea Terminal** | [English](aurea-terminal/README.en.md) · [Italiano](aurea-terminal/README.it.md) | Backend/runtime capabilities, architecture, native Wayland presentation progress and explicit gaps. The application controller and terminal subsystems exist, but the Wayland host still presents a static branded first frame; this is not a completed interactive terminal UI. |
+| **Aurea Terminal** | [English](aurea-terminal/README.en.md) · [Italiano](aurea-terminal/README.it.md) | Native Wayland application (themed chrome, tabs, menus, command palette, find, preferences panel, HiDPI, links, prompt navigation) over the backend/runtime crates, with explicit gaps: menu publication to the Shell, localization, persistent preferences, and appearance/notification provider wiring. Unit-tested; not yet verified on AureaOS. |
 
 ## Ownership and authority
 

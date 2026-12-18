@@ -1,12 +1,12 @@
 # Aurea Terminal
 
-> Documentazione backend/runtime — l'interfaccia grafica dell'applicazione è ancora in sviluppo.
+> Applicazione Wayland nativa con chrome a tema, menu, palette comandi e ricerca. Persistenza, pubblicazione dei menu alla Shell e integrazione di notifiche e aspetto sono ancora aperte — vedi Stato.
 
 ## Presentazione
 
 Aurea Terminal è il terminale nativo di AureaOS. È progettato per offrire un ambiente da riga di comando moderno, integrato con il desktop e coerente con l'identità visiva e tecnica del sistema.
 
-L'obiettivo è combinare la continuità d'uso dei terminali Unix con un'esperienza grafica curata, accessibile e affidabile. L'interfaccia e i menu dell'applicazione saranno documentati qui quando il loro comportamento e la loro struttura saranno completati.
+L'obiettivo è combinare la continuità d'uso dei terminali Unix con un'esperienza grafica curata, accessibile e affidabile. L'interfaccia, i menu e le interazioni sono documentati in [Applicazione nativa](#applicazione-nativa).
 
 ## Come lo abbiamo pensato
 
@@ -40,95 +40,109 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Limite esplicito di 16 sessioni per finestra; la creazione oltre il limite viene rifiutata senza alterare le schede esistenti.
 - Chiusura controllata della scheda: se lo shutdown segnala un errore, la scheda resta gestita; chiudendo la scheda attiva viene selezionata quella successiva nella stessa posizione, oppure la precedente se era l'ultima.
 - Il gestore esegue il polling di tutte le schede con un budget indipendente per ciascuna: anche le schede in background continuano a drenare l'output e una scheda rumorosa non può consumare il budget delle altre. Gli errori vengono restituiti per scheda, senza interrompere il polling delle successive.
-- Il gestore delle schede è un componente backend indipendente dalla UI: la barra delle schede, i pulsanti e le animazioni non sono ancora dichiarati implementati.
+- Il gestore delle schede è un componente backend indipendente dalla UI; la finestra nativa disegna la barra delle schede sopra di esso (vedi Applicazione nativa). Le animazioni delle schede non sono implementate.
 - Navigazione della cronologia con freccia su/giù: i risultati sono filtrati dal testo iniziale e il testo digitato viene ripristinato tornando in fondo. Con una riga vuota si naviga tutta la cronologia.
 - Ricerca esplicita nella cronologia della scheda, con risultati dal più recente e limite massimo di 200 elementi per richiesta.
-- Ponte appunti nativo: la selezione della griglia visibile e quella che include lo scrollback possono essere estratte dal modello Screen e pubblicate come offerta MIME UTF-8 tramite il servizio Clipboard condiviso di AureaOS; il contenuto viene trasferito a blocchi limitati solo quando richiesto.
-- Incolla dagli appunti: la richiesta restituisce uno stream asincrono; la raccolta del testo è limitata a 16 MiB e deve avvenire su un worker, mai nel ciclo eventi grafico. Il testo raccolto viene passato a `TerminalRuntime::paste`, che applica la modalità bracketed-paste della shell.
-- Il ponte non aggira i permessi: se la lettura richiede consenso o è negata, l'errore viene restituito al frontend. La UI Shell deve gestire la richiesta di autorizzazione; non vengono concessi permessi implicitamente.
-- Il ponte usa il provider in-process già condiviso con Shell e non crea una seconda clipboard, una cronologia parallela o un percorso Wayland alternativo.
+- Appunti: la selezione della griglia visibile e dello scrollback viene estratta dal modello Screen e offerta come testo UTF-8 attraverso il percorso Wayland standard (data-device); l'incolla è richiesta con lo stesso percorso standard e consegnata alla scheda che l'ha chiesta, con la modalità bracketed-paste della shell. Il Terminale è soltanto un client della Clipboard di sistema: non implementa clipboard, cronologia o politica dei permessi propri, e il comportamento della Clipboard è gestito e fatto evolvere dal servizio di sistema.
 - Il completamento locale usa limiti di scansione e non esegue mai i suggerimenti. Il motore è sincrono: l'integrazione grafica dovrà invocarlo su un worker, non nel ciclo eventi del compositor.
 - Il completamento nativo Bash/Zsh/Fish non è ancora implementato; le forme quotate o con escape restano demandate a un futuro adapter shell isolato.
 
 - Preferenze applicazione validate: dimensione carattere (8–32 pt), scrollback (fino a 100.000 righe), forma e lampeggio del cursore, copia automatica alla selezione e conferma prima di chiudere una sessione con processi attivi. I valori hanno default prudenti e i limiti vengono applicati prima di accettare una modifica.
 - Le preferenze condivise possono essere passate al gestore quando si crea una scheda: il budget di scrollback viene acquisito dalla nuova sessione. Le modifiche successive valgono per le schede create in seguito; non ridimensionano silenziosamente la memoria delle schede già aperte.
-- Il modulo definisce il modello e la validazione delle preferenze, non ancora la schermata grafica né il salvataggio persistente. Questi saranno collegati quando completeremo l'interfaccia e i menu.
+- Il modulo definisce il modello e la validazione delle preferenze. Il pannello Preferenze (`Ctrl+,`) lo modifica; il salvataggio persistente non è ancora implementato.
 
 - Catalogo semantico dei comandi per i menu File, Modifica, Vista e Ricerca, con chiavi di localizzazione invece di etichette fissate nel backend.
 - Mappa scorciatoie configurabile: Nuova scheda `Ctrl+Shift+T`, Chiudi scheda `Ctrl+Shift+W`, Copia `Ctrl+Shift+C`, Incolla `Ctrl+Shift+V`, Trova `Ctrl+Shift+F`, Pulisci scrollback `Ctrl+Shift+K`, scheda successiva `Ctrl+Tab`, precedente `Ctrl+Shift+Tab`, dimensione carattere `Ctrl++` / `Ctrl+-` / `Ctrl+0`, schermo intero `F11`.
 - Le combinazioni vengono risolte in comandi semantici, non eseguono direttamente operazioni UI. I conflitti vengono rifiutati senza modificare la mappa precedente. Super resta riservato al desktop e `Ctrl+C` senza Shift continua a essere inviato alla shell come interruzione.
-- Il catalogo e la mappa sono backend: non esistono ancora menu grafici collegati né una schermata per personalizzare le scorciatoie.
+- Il catalogo e la mappa sono componenti backend; i menu, la palette comandi e le scorciatoie della finestra li usano. Non esiste ancora una schermata per personalizzare le scorciatoie.
 
 - Dispatcher unico dei comandi: menu, scorciatoie e futura command palette possono usare lo stesso ingresso semantico. Il runtime esegue creazione/chiusura schede, navigazione ciclica, pulizia scrollback e variazioni della dimensione carattere; restituisce effetti tipizzati per le operazioni che appartengono alla finestra grafica.
-- Gli adattatori Clipboard del dispatcher copiano la selezione della scheda attiva (anche con coordinate nello scrollback), richiedono l'incolla come stream non bloccante e consegnano il testo raccolto alla PTY tramite bracketed-paste. La raccolta deve restare su worker e gli errori di autorizzazione vengono propagati.
-- La ricerca dell'output attivo è esposta al dispatcher tramite il modello Screen. Il pannello grafico dei risultati, l'evidenziazione e la navigazione dei match restano responsabilità della UI.
-- Le variazioni font aggiornano il modello delle preferenze con passi di 1 pt e limiti 8–32 pt. Il salvataggio persistente e l'applicazione grafica immediata sono ancora da collegare.
+- I comandi copia e incolla copiano la selezione della scheda attiva (anche se include lo scrollback) e richiedono l'incolla tramite il percorso Wayland standard; il testo incollato raggiunge il PTY con bracketed paste.
+- La ricerca dell'output attivo è esposta tramite il dispatcher e il modello Screen; la finestra offre la barra di ricerca con evidenziazione delle corrispondenze, contatore e navigazione.
+- Le variazioni font aggiornano il modello delle preferenze con passi di 1 pt e limiti 8–32 pt e la finestra le applica subito. Il salvataggio persistente non è implementato.
 
 - Nuovo crate applicativo `aurea-terminal-app`: controller indipendente dal toolkit per una finestra Terminal. Coordina schede, scorciatoie, preferenze, snapshot di rendering, selezione e viewport per scheda, ricerca e bridge Clipboard. Non possiede il rendering né il ciclo di vita Wayland.
-- Le richieste Paste sono associate alla scheda che le ha originate. Lo stream viene raccolto su un worker e il risultato è consegnato solo alla sessione ancora esistente, evitando di incollare accidentalmente in una scheda diversa dopo un cambio di focus.
-- Il controller espone snapshot e stato al futuro adapter grafico. Non è ancora una finestra nativa, una UI renderizzata o un menu operativo.
+- Le richieste di incolla sono associate alla scheda che le ha originate e consegnate solo se quella sessione esiste ancora, evitando che il testo finisca in una scheda diversa dopo un cambio di focus.
+- Il controller espone snapshot e stato all'adattatore Wayland, che possiede finestra e rendering.
 
 ## Come si usa
 
-Questa sezione sarà completata insieme all'interfaccia e ai menu definitivi. La documentazione operativa descriverà, con passaggi e scorciatoie verificate:
+1. **Schede.** Usa il pulsante rotondo "+", `Ctrl+Shift+T` oppure File ▸ New tab; cambia scheda con un clic o con `Ctrl+Tab`; chiudi con la × sulla scheda o con `Ctrl+Shift+W`.
+2. **Comandi.** Scrivi nell'area del terminale come in qualsiasi terminale Linux; la shell è la tua shell utente configurata.
+3. **Seleziona e copia.** Trascina con il mouse (doppio e triplo clic selezionano una parola e una riga); trascinando oltre il bordo la vista continua a scorrere, quindi sono possibili selezioni molto lunghe. Copia con `Ctrl+Shift+C`, incolla con `Ctrl+Shift+V` o con il tasto centrale.
+4. **Cerca e naviga.** `Ctrl+Shift+F` apre Cerca; `Ctrl+Shift+Su/Giù` salta tra i prompt; la rotella e la scrollbar scorrono lo scrollback.
+5. **Altro.** `Ctrl+Shift+P` apre la palette comandi, `Ctrl+,` le preferenze, `Ctrl`+clic apre un link.
 
-1. Apertura e chiusura del terminale e gestione delle schede.
-2. Esecuzione dei comandi e interazione con la shell.
-3. Copia, selezione e incolla tramite gli appunti di AureaOS.
-4. Ricerca nel testo e navigazione nello scrollback.
-5. Completamento dei comandi e dei percorsi.
-6. Preferenze, aspetto, comportamento e scorciatoie da tastiera.
-7. Gestione delle sessioni e dei processi.
-
-Non vengono documentati comandi o voci di menu come disponibili finché non sono implementati nell'applicazione.
-
-## Stato e verifiche
-
-Lo sviluppo prosegue direttamente su `main`, in blocchi di implementazione coerenti. Le funzionalità descritte rappresentano le capacità presenti nei componenti del progetto, non una certificazione di collaudo finale. La verifica integrata, i test e le eventuali correzioni saranno eseguiti al completamento del blocco Terminal.
+La tabella completa delle scorciatoie è in [Applicazione nativa](#applicazione-nativa). Le funzioni non ancora pronte sono elencate alla fine di quella sezione.
 
 ## Struttura della documentazione
 
 La documentazione di ogni applicazione AureaOS vive in `docs/apps/<nome-app>/` e viene mantenuta in italiano e inglese. Questa cartella conterrà anche guide operative e note specifiche dell'applicazione quando saranno necessarie.
 
+## Applicazione nativa
 
-## Finestra nativa Wayland e presentazione grafica
+Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `org.aureaos.Terminal`, eseguibile `aurea-terminal`). È un normale client senza privilegi, costruito su Smithay Client Toolkit (`=0.20.0`), e non possiede DRM/KMS né parti interne del compositor. Pilota `aurea-terminal-app` e disegna con una pipeline CPU di proprietà Aurea su buffer in memoria condivisa.
 
-Il crate `aurea-terminal-wayland` è l'host di presentazione Wayland nativo. Il suo manifest attuale fissa **Smithay Client Toolkit (SCTK) =0.20.0** e dipende da `aurea-terminal-screen`. Non dichiara ancora una dipendenza da `aurea-terminal-app`: il controller applicativo e l'host Wayland restano quindi componenti separati, ancora da integrare.
+### Finestra e aspetto
 
-L'entry point eseguibile si connette al compositor Wayland, acquisisce le interfacce compositor/xdg-shell/SHM, crea una `xdg_toplevel`, gestisce il configure iniziale e presenta un buffer shared-memory con limiti espliciti. Il contenuto attualmente visibile è un primo frame statico con identità AureaOS, non l'output del terminale. La pipeline ISO compila e installa questo host come `/usr/bin/aurea-terminal` e registra `org.aureaos.Terminal.desktop` con l'icona canonica: consente di verificare apertura, decorazione, dimensionamento e chiusura della finestra Wayland, ma non costituisce ancora una shell interattiva. L'host è un normale client Wayland non privilegiato e non possiede DRM/KMS, libseat o API server-side di Smithay.
+- **Barra del titolo del compositor.** La barra del titolo e i tre controlli finestra restano al compositor (decorazioni lato server). L'applicazione disegna tutto ciò che sta sotto.
+- **Chrome nell'area client (due righe).** Una riga menu (File, Edit, View, Tabs, Help e un pulsante rotondo "nuova scheda") e una riga schede (icona di Aurea Terminal, titolo, pulsante di chiusura; la scheda attiva ha gli angoli superiori arrotondati e una sottolineatura d'accento). I colori arrivano dai token di Human Interfaces tramite `TerminalPalette`; i simboli sono le icone Fluent di `Aurea-Design`, rasterizzate da SVG. Per l'interfaccia si usa il font proporzionale di sistema, per la griglia del terminale un font a spaziatura fissa.
+- **Area del terminale.** Scura, con margine interno e una scrollbar sottile.
+- **Aspetto.** Palette chiara e scura. Se l'host fornisce un `AppearanceProvider` la finestra segue lo schema di sistema; **l'host non collega ancora nessun provider, quindi la finestra resta chiara**.
+- **HiDPI.** Scala intera dell'output: chrome, icone, font, overlay e griglia sono disegnati alla risoluzione del dispositivo e la scala del buffer è impostata sulla superficie, così il compositor non ingrandisce l'immagine.
 
-Il crate di presentazione contiene moduli separati per geometria, tema, layout, piano di rendering, renderer CPU, buffer SHM e pipeline dei frame. Sono fondamenta implementative, ma il percorso applicativo completo non è ancora collegato: `main.rs` disegna ancora il frame statico invece di consumare il controller applicativo, l'output PTY, il render plan e la frame pipeline. Restano da completare input, integrazione di shaping/rasterizzazione dei font, chrome completo della finestra, menu, schede e interazione terminale pronta all'uso.
+### Interazione
 
-Per i confini tecnici e la sequenza di implementazione, consulta [Aurea Terminal Implementation](../../architecture/AUREA-TERMINAL-IMPLEMENTATION.md). La direzione scelta per il rendering del testo è documentata separatamente in [Aurea Terminal Text Rendering](../../architecture/AUREA-TERMINAL-TEXT-RENDERING.md).
+- **Menu** a tendina sotto la riga menu, con i suggerimenti delle scorciatoie letti dalla mappa reale; si chiudono con Esc o con un clic fuori.
+- **Palette comandi** (`Ctrl+Shift+P`): ricerca fuzzy sul catalogo semantico dei comandi.
+- **Cerca** (`Ctrl+Shift+F`): evidenzia ogni corrispondenza nell'output e nello scrollback, con contatore e navigazione avanti/indietro.
+- **Pannello Preferenze** (`Ctrl+,` oppure File ▸ Preferences): dimensione font, stile e lampeggio del cursore, copia alla selezione, conferma prima di chiudere un processo in esecuzione. Si usa da tastiera (Su/Giù, Invio per cambiare, Maiusc+Invio per tornare indietro, Esc per chiudere) e modifica il modello di preferenze condiviso; **per ora nulla viene salvato su disco**.
+- **Selezione e scrollback.** La selezione è evidenziata; trascinando oltre il bordo superiore o inferiore la vista scorre, così una selezione può coprire molto più di una schermata. Copia e incolla usano solo il percorso Wayland standard (data-device) gestito dalla Clipboard di sistema: il Terminale ne è soltanto un client.
+- **Password.** Quando la shell attende una password senza eco, viene disegnato un pallino per ogni carattere digitato.
+- **Cursore.** Barra, blocco o sottolineato secondo le preferenze; lampeggia quando la finestra ha il focus ed è un blocco vuoto quando non lo ha.
+- **Link.** Gli URL (`http`, `https`, `file`, `mailto`) nell'output vengono sottolineati tenendo premuto `Ctrl` sopra di essi e `Ctrl`+clic li apre con il gestore predefinito del desktop. I metadati OSC 8 sono letti ma non diventano ancora aree cliccabili.
+- **Navigazione tra i prompt.** Con i marcatori di integrazione shell (OSC 133;A), `Ctrl+Shift+Su` / `Ctrl+Shift+Giù` (o Vista ▸ Previous/Next prompt) saltano tra i prompt nello scrollback. Una shell che non emette il marcatore non ha nulla a cui saltare.
+- **Notifica di comando lungo.** Con i marcatori 133;C/D, un comando durato 10 secondi o più e terminato mentre la finestra o la scheda non erano osservate viene segnalato tramite il contratto condiviso `NotificationProvider` ("Command finished", oppure "Command failed" con lo stato di uscita). **Nessun provider di notifiche è ancora collegato**, quindi non compare nulla finché il servizio di notifiche di sistema non è raggiungibile. Vedi [Servizio notifiche AureaOS](../../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md).
 
-### Fondazione visiva e geometria
+### Scorciatoie da tastiera
 
-Il livello Wayland ora centralizza in moduli separati i token visivi e la geometria della finestra. La palette chiara/scura usa superfici neutre fredde, accento blu sobrio e un'area terminale scura ad alto contrasto; i ruoli colore comprendono anche i colori ANSI. Materiali finestra e tempi di movimento sono token condivisi, non effetti già renderizzati. La geometria distingue unità logiche e pixel fisici, gestisce il fattore HiDPI e ricava una griglia PTY mai nulla. Il renderer dovrà applicare questi contratti senza bloccare il dispatch Wayland.
+| Azione | Scorciatoia |
+|---|---|
+| Nuova scheda / Chiudi scheda | `Ctrl+Shift+T` / `Ctrl+Shift+W` |
+| Scheda successiva / precedente | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| Copia / Incolla | `Ctrl+Shift+C` / `Ctrl+Shift+V` |
+| Cerca | `Ctrl+Shift+F` |
+| Palette comandi | `Ctrl+Shift+P` |
+| Preferenze | `Ctrl+,` |
+| Prompt precedente / successivo | `Ctrl+Shift+Su` / `Ctrl+Shift+Giù` |
+| Dimensione font | `Ctrl++` / `Ctrl+-` / `Ctrl+0` |
+| Svuota scrollback | `Ctrl+Shift+K` |
+| Schermo intero | `F11` |
+| Apri link | `Ctrl`+clic |
 
+`Ctrl+C` senza Shift continua ad arrivare alla shell come interruzione e `Super` resta riservato al desktop.
 
-La struttura della chrome è centralizzata in `layout.rs`: titlebar, menu, tab strip, dimensioni dei controlli, raggi e allocazione dell'area terminale. L'ordine dei menu è File, Edit, View, Tabs, Help. Sono contratti logici per il renderer, non controlli grafici già attivi.
+### Identità AureaOS nella shell
 
+L'immagine Live imposta il nome host `aureaos` e installa `/etc/profile.d/aurea-prompt.sh`, così il prompt interattivo di bash mostra `[utente@AureaOS cartella]$` invece del nome della distribuzione di base. Lo stesso file emette i marcatori OSC 133 usati dalla navigazione tra prompt e dalle notifiche di comando lungo. Queste modifiche sono in `tools/iso/fedora/config.sh` e richiedono di ricostruire l'immagine per avere effetto.
 
-Il modulo `render_plan.rs` collega lo snapshot immutabile dello screen model alla palette AureaOS e produce un piano di disegno limitato al viewport: righe con coordinate assolute, celle con colori e attributi risolti, celle wide/continuation preservate e cursore solo se visibile. Non rasterizza ancora i caratteri né crea buffer Wayland: shaping, emoji, composizione pixel e presentazione restano responsabilità del renderer.
+### Struttura del codice (`aurea-terminal-wayland`)
 
+Un file, una responsabilità; ogni cartella ha un manager (`mod.rs`) che ne collega le parti: `host/` (oggetti Wayland), `view/` (controller di presentazione), `chrome/` (righe menu e schede, canvas, icone), `overlay/` (palette, cerca, preferenze), `dropdown/` (menu), `links/` (rilevamento e apertura URL), `notify/` (notifiche di comando lungo), `font_backend/` (font del terminale e dell'interfaccia), `input/`. Geometria, tema, render plan, renderer CPU, politica dei buffer SHM e pipeline dei frame restano moduli separati.
 
-Il modulo `software_renderer.rs` compone un frame RGBA CPU con limite di allocazione di 64 MiB, clipping, sfondi delle celle, copertura alpha dei glifi, decorazioni e cursore outline. La rasterizzazione dei caratteri è fornita tramite il contratto `GlyphRasterizer`: non abbiamo introdotto un font fittizio né scelto ancora un motore tipografico. Il prossimo passaggio dovrà collegare il servizio font/testo AureaOS o un backend di shaping e rasterizzazione compatibile, con fallback ed emoji a colori. Buffer SHM Wayland, chrome, ombre, blur, selezione e ricerca non sono ancora implementati.
+### Motore tipografico
 
+Una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e metriche dei font) e Swash (rasterizzazione dei glifi) è integrata dietro un modulo privato `font_backend`, così nessun tipo di terze parti raggiunge il renderer o un'API pubblica. Vedi [Aurea Terminal Text Rendering](../../architecture/AUREA-TERMINAL-TEXT-RENDERING.md).
 
-Il modulo `shm_buffer.rs` definisce il ciclo di vita dei buffer condivisi: dimensioni e stride verificati, limite di 64 MiB, tre slot massimi, lease con generazione e rilascio solo alla callback corrispondente del compositor. Le richieste di redraw vengono accorpate mentre è pendente un frame callback. I formati iniziali sono ARGB8888 e XRGB8888; l'adattatore dovrà convertire esplicitamente l'ordine dei byte RGBA del renderer. Non sono ancora implementati creazione wl_shm/mmap, oggetti wl_buffer, attach/commit o listener Wayland.
+### Ancora da fare
 
+- Pubblicare il menu dell'applicazione alla Shell (non esiste ancora un trasporto; il modello canonico è `ApplicationMenuBar::standard` in `aurea-desktop-api`).
+- Localizzazione delle etichette di comandi e menu (oggi fisse in inglese; nel backend esistono solo le chiavi di localizzazione).
+- Preferenze persistenti e una schermata impostazioni usabile con il puntatore.
+- Un vero provider di aspetto e un provider di notifiche collegati dall'host.
+- Cursore a manina sui link, integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
+- Verifica su una sessione AureaOS reale e su hardware.
 
-La conversione `encode_frame` trasforma i pixel RGBA del renderer nell'ordine byte little-endian richiesto da Wayland SHM: BGRA per ARGB8888 e BGRX per XRGB8888. Verifica dimensioni e lunghezza prima di copiare. L'integrazione successiva userà `smithay-client-toolkit::shm::slot::SlotPool`, evitando un allocatore mmap/FD parallelo.
+## Stato e verifiche
 
-
-### Prima finestra Wayland nativa
-
-È stato aggiunto `src/main.rs`, entry point eseguibile del crate: connessione Wayland, binding SCTK di compositor/xdg-shell/SHM, creazione di `xdg_toplevel`, app-id Aurea Terminal, configure iniziale, primo buffer SHM e commit. La prima superficie è intenzionalmente una base scura opaca con accento blu, non ancora la UI completa. Non è ancora collegata al render plan o al renderer CPU; mancano input, font, menu, schede, chrome Fluent client-side e riuso buffer production-ready. Nessuna build o esecuzione è stata effettuata in questo passaggio.
-
-
-Il nuovo `frame_pipeline.rs` collega snapshot, viewport, palette di sistema/chiara/scura, render plan, renderer CPU e conversione SHM in un'unica pipeline tipizzata. Il backend tipografico resta iniettato: non è stato introdotto un rasterizzatore fittizio. L'host Wayland conserva ora il buffer SCTK e verifica `SlotPool::canvas` prima di riscriverlo; se il compositor lo sta ancora usando, crea un nuovo slot invece di sovrascrivere memoria attiva. La pipeline non è ancora invocata da `main.rs`, che presenta ancora il frame statico iniziale: manca la scelta e l'integrazione del motore font, poi il collegamento al controller PTY.
-
-
-### Scelta del motore tipografico
-
-È stata selezionata come backend tipografico una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e metriche dei font) e Swash (rasterizzazione dei glifi, comprese le emoji a colori), con Fontique in valutazione per selezione e fallback dei font. COSMIC Text resta solo un riferimento di confronto. Il backend è isolato in un modulo privato `font_backend`, così nessun tipo di terze parti raggiunge il renderer o le API pubbliche. Prima dell'integrazione verrà evoluto il contratto temporaneo per glifo singolo in un'interfaccia per righe/run, capace di preservare shaping contestuale e immagini RGBA a colori. La dipendenza non è ancora stata aggiunta e il renderer non è ancora collegato al motore. Decisione e vincoli sono descritti in `docs/architecture/AUREA-TERMINAL-TEXT-RENDERING.md`.
+Livello di evidenza: **implementato nel sorgente e verificato con test unitari; non ancora integrato con i servizi di sistema indicati sopra e non verificato su AureaOS.** I test unitari dei crate toccati sono stati eseguiti in una sandbox di sviluppo senza interfaccia grafica (con alcuni screenshot del chrome sotto un compositor Wayland headless); i risultati della CI, l'immagine Live, QEMU e l'hardware fisico sono evidenze separate e qui non sono dichiarati. Lo sviluppo avviene direttamente su `main`.

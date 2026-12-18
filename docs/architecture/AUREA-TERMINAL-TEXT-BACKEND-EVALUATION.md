@@ -2,7 +2,7 @@
 
 # Aurea Terminal — Text Backend Evaluation
 
-**Status:** technical evaluation; no production backend selected  
+**Status:** technical evaluation; selection made on 15 December 2026 and implemented afterwards (see Terminal Text Rendering)  
 **Date:** 10 December 2026  
 **Scope:** Aurea Terminal row/run shaping and glyph rasterization  
 **Historical evaluation branch (10 December 2026):** `feature/aurea-terminal-development`  
@@ -75,4 +75,4 @@ Before selecting or wiring a production backend, demonstrate:
 
 **Selected (15 December 2026): HarfRust + Skrifa + Swash behind a private `font_backend`, with Fontique evaluated as the font-selection layer.** Prefer Parley Engine only if the prototype demonstrates materially better bidi/itemization/fallback correctness without imposing unwanted paragraph layout or an incompatible MSRV. Keep COSMIC Text as a comparison reference, not a project identity or UI dependency.
 
-No Cargo dependency has been added and no production backend is claimed to exist. This decision authorizes the next isolated prototype step only; final selection follows the acceptance gates above.
+*Historical (superseded 18 December 2026):* when this note was written no Cargo dependency had been added. The selected stack is now integrated in `aurea-terminal-wayland`; it is unit-tested but not verified on AureaOS hardware. This decision authorizes the next isolated prototype step only; final selection follows the acceptance gates above.

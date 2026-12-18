@@ -2,7 +2,7 @@
 
 # Aurea Terminal — text shaping and rasterization architecture
 
-**Status:** architecture evaluation in progress; Aurea-owned row/run contract drafted; no backend selected  
+**Status:** backend selected (15 December 2026) and integrated behind a private `font_backend` module (HarfRust + Skrifa + Swash) in the Wayland adapter; unit-tested, not verified on AureaOS  
 **Date:** 10 December 2026  
 **Scope:** `components/aurea-terminal-wayland`
 
@@ -12,7 +12,7 @@ Aurea Terminal needs production-quality text shaping and glyph rasterization wit
 
 The text engine is an internal implementation detail. All external contracts must use Aurea-owned types. No third-party font-engine types may escape the private font backend module or become dependencies of the terminal screen/runtime APIs.
 
-No text backend dependency has been approved for addition to Cargo manifests yet.
+*Historical (superseded 18 December 2026):* when this evaluation was written no text backend dependency had been added. HarfRust, Skrifa and Swash are now declared in the `aurea-terminal-wayland` manifest and drive both the monospace terminal grid and the proportional UI font.
 
 ## Candidates under evaluation
 

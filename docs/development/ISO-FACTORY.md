@@ -21,6 +21,7 @@ This document is the operating procedure for turning a clean, committed AureaOS 
 - GRUB2 and KIWI's generated standard UEFI layout (`firmware="efi"`; Secure Boot is disabled for Roma 1.0), with `gfxterm`, firmware-preferred video mode and explicit fallbacks.
 - Kernel recovery console remains on the physical virtual terminal (`console=tty0`); do not add a serial console unless a real serial terminal is configured.
 - No custom UKI, manually sized EFI image, hand-written El Torito catalog, or separate ISO mastering stage.
+- Shell identity: `config.sh` writes `/etc/hostname` (`aureaos`) and `/etc/profile.d/aurea-prompt.sh` (interactive bash prompt `[user@AureaOS dir]$`, plus the OSC 133 marks used by Aurea Terminal for prompt navigation and long-command notifications). `validate-live-image.sh` checks both. These are source/validator changes; a rebuilt image has not been produced or booted to confirm them.
 
 The build host and image target are both Fedora Linux 45 x86_64. The ISO coordinator rejects a different host release. No desktop environment is installed in the target image: the graphical session is AureaOS.
 

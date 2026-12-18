@@ -20,6 +20,7 @@ Questo documento descrive la procedura operativa per trasformare uno snapshot pu
 - SquashFS per il filesystem Live in sola lettura.
 - GRUB2 generato da KIWI nel layout UEFI standard (`firmware="efi"`; Secure Boot disabilitato per Roma 1.0), con `gfxterm`, modalità video preferita dal firmware e risoluzioni di ripiego.
 - Nessuna UKI personalizzata, nessuna EFI image dimensionata manualmente, nessun catalogo El Torito scritto a mano e nessuna fase separata di mastering ISO.
+- Identità della shell: `config.sh` scrive `/etc/hostname` (`aureaos`) e `/etc/profile.d/aurea-prompt.sh` (prompt interattivo di bash `[utente@AureaOS cartella]$`, più i marcatori OSC 133 usati da Aurea Terminal per la navigazione tra prompt e le notifiche di comando lungo). `validate-live-image.sh` verifica entrambi. Sono modifiche di sorgente e validatore; non è stata prodotta né avviata un'immagine ricostruita che le confermi.
 
 L'ambiente di build e la destinazione sono entrambi Fedora Linux 45 x86_64. Il coordinatore ISO rifiuta un host con una release differente. Nell'immagine destinazione non viene installato un desktop environment: la sessione grafica è AureaOS.
 

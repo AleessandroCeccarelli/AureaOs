@@ -26,18 +26,22 @@ The root Cargo workspace is authoritative for crate membership and dependency re
 
 ## Wayland adapter layout (`aurea-terminal-wayland`)
 
-One file, one responsibility. Each folder has a `mod.rs` that wires its parts.
+One file, one responsibility. Each folder has a `mod.rs` manager that wires its parts.
 
-- `host/` — Wayland objects: window, seat, keyboard, pointer, output, standard `wl_data_device` clipboard.
-- `view/` — presentation controller: geometry, painter, pointer, keys, tabs, scrollbar, overlays, dropdowns, password dots.
-- `chrome/` — menu row and tab row drawn in the client area (pixel layout, canvas, Fluent icons rasterized from SVG, shared floating card). The title bar and its three window controls stay compositor-owned.
-- `overlay/` — command palette (Ctrl+Shift+P) and find bar (Ctrl+Shift+F).
+- `host/` — Wayland objects: window, seat, keyboard, pointer, output, standard `wl_data_device` clipboard path (through the shared `aurea-wayland-clipboard` adapter), integer output scale.
+- `view/` — presentation controller: geometry, painter, pointer, keys, tabs, scrollbar, overlay and dropdown input, password dots, cursor, link hover, prompt jump, appearance feed, notifications.
+- `chrome/` — menu row and tab row drawn in the client area (pixel layout, scaled canvas, Fluent icons rasterized from SVG, shared floating card). The title bar and its three window controls stay compositor-owned.
+- `overlay/` — command palette (Ctrl+Shift+P), find bar (Ctrl+Shift+F) and preferences panel (Ctrl+,).
 - `dropdown/` — menu dropdowns with shortcut hints read from the live shortcut map.
+- `links/` — URL detection in rows and opening through the desktop default handler.
+- `notify/` — long-command tracking and notification wording; publishes only through the shared `NotificationProvider` contract.
 - `font_backend/` — monospace terminal fonts and the proportional system UI font (HarfRust, Skrifa, Swash).
 - `input/` — keyboard, click and wheel translation.
 
+The screen crate also parses OSC 133 shell marks (`shell_marks.rs`): prompt starts are stored on cells for prompt navigation, command start/finish become shell events delivered through the runtime poll.
+
 ## Status
 
-Working: shell in a native window, tabs, themed chrome, command palette, find with highlighting, dropdown menus, selection highlight, scrollback with a large selectable range, password dots for echo-off prompts, standard Wayland clipboard (owned by the system, Terminal is only a client).
+Implemented and unit-tested in a development sandbox (not verified on AureaOS or hardware): shell in a native window, tabs, themed chrome, command palette, find with highlighting, dropdown menus, selection highlight, large selectable scrollback, password dots, following the system light/dark scheme when an appearance provider is injected, HiDPI integer scale, Ctrl+click links, preferences panel, cursor styles and blink, prompt navigation, long-command notification hook. The Clipboard is owned by the system; Terminal is only a client of the standard Wayland path.
 
-Still open: following the system light/dark setting (chrome is light until the appearance service is connected), publishing the menu to the Shell, HiDPI scale, hyperlinks, preferences UI, localization of command labels, visual verification on a real AureaOS session.
+Still open: publishing the menu to the Shell, localization of command labels, persistent preferences, an appearance provider and a notification provider connected by the host, hover cursor feedback, visual verification on a real AureaOS session. Details: [docs/apps/aurea-terminal](../docs/apps/aurea-terminal/README.en.md).

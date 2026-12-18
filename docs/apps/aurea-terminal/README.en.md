@@ -1,12 +1,12 @@
 # Aurea Terminal
 
-> Backend/runtime documentation — graphical application UI is still under development.
+> Native Wayland application with themed chrome, menus, command palette and find. Persistence, menu publication to the Shell and notification/appearance integration are still open — see Status.
 
 ## Overview
 
 Aurea Terminal is the native terminal application for AureaOS. It is designed to provide a modern command-line environment integrated with the desktop and consistent with the system's visual identity and engineering principles.
 
-The goal is to combine the familiar workflows of Unix terminals with a polished, accessible and reliable graphical experience. The application's interface and menus will be documented here once their structure and behavior are complete.
+The goal is to combine the familiar workflows of Unix terminals with a polished, accessible and reliable graphical experience. The interface, menus and interactions are documented in [Native application](#native-application).
 
 ## Design principles
 
@@ -40,95 +40,109 @@ The architecture is modular: each component has a clear responsibility, and the 
 - Explicit limit of 16 sessions per window; creation beyond the limit is rejected without changing existing tabs.
 - Controlled tab shutdown: if shutdown reports an error, the tab remains managed; closing the active tab selects the tab now at the same position, or the previous tab when the last one was closed.
 - The manager polls every tab with an independent event budget: background tabs keep draining their output, and a noisy tab cannot consume another tab's budget. Errors are reported per tab without preventing subsequent tabs from being polled.
-- The tab manager is a UI-independent backend component: the tab strip, controls, and animations are not yet claimed as implemented.
+- The tab manager is a UI-independent backend component; the native window draws the tab strip on top of it (see Native application). Tab animations are not implemented.
 - Up/Down history navigation: results are filtered by the initial input prefix, and the original draft is restored when moving past the newest entry. An empty prompt browses the full history.
 - Explicit search within the current tab's history, newest results first and capped at 200 entries per request.
-- Native clipboard bridge: selections from the visible grid and retained scrollback can be extracted from the Screen model and published as UTF-8 MIME offers through AureaOS's shared Clipboard service; payload bytes are transferred in bounded chunks on demand.
-- Paste from clipboard: the request returns an asynchronous stream; text collection is capped at 16 MiB and must run on a worker, never on the graphical event loop. The collected text is passed to `TerminalRuntime::paste`, which applies the shell's bracketed-paste mode.
-- The bridge does not bypass permissions: a consent-required or denied read is returned to the frontend. The Shell UI must handle authorization; permissions are never granted implicitly.
-- The bridge uses the in-process provider already shared with Shell and does not create a second clipboard, parallel history, or alternate Wayland path.
+- Clipboard: selections from the visible grid and retained scrollback are extracted from the Screen model and offered as UTF-8 text through the standard Wayland data-device path; paste is requested through the same standard path and delivered to the tab that asked, using the shell's bracketed-paste mode. The Terminal is only a client of the system Clipboard: it does not implement a clipboard, history or permission policy of its own, and clipboard behavior is owned and evolved by the system service.
 - Local completion uses scan limits and never executes suggestions. The engine is synchronous, so the graphical integration must call it from a worker rather than the compositor event loop.
 - Native Bash/Zsh/Fish completion is not implemented yet; quoted and escaped forms are reserved for a future isolated shell adapter.
 
 - Validated application preferences: font size (8–32 pt), scrollback (up to 100,000 rows), cursor shape and blink, copy-on-select, and confirmation before closing a session with running processes. Defaults are conservative and bounds are enforced before accepting changes.
 - Shared preferences can be passed to the session manager when creating a tab: the scrollback budget is captured by the new session. Later changes apply to newly created tabs and do not silently resize the memory budget of already-running tabs.
-- This module defines the preference model and validation, not yet the graphical settings screen or persistent storage. Those will be connected as the application interface and menus are completed.
+- This module defines the preference model and validation. The preferences panel (`Ctrl+,`) edits it; persistent storage is not implemented yet.
 
 - Semantic command catalog for File, Edit, View, and Search menus, using localization keys rather than hard-coded backend labels.
 - Configurable shortcut map: New Tab `Ctrl+Shift+T`, Close Tab `Ctrl+Shift+W`, Copy `Ctrl+Shift+C`, Paste `Ctrl+Shift+V`, Find `Ctrl+Shift+F`, Clear Scrollback `Ctrl+Shift+K`, Next Tab `Ctrl+Tab`, Previous Tab `Ctrl+Shift+Tab`, font size `Ctrl++` / `Ctrl+-` / `Ctrl+0`, and Fullscreen `F11`.
 - Chords resolve to semantic commands and do not execute UI operations directly. Conflicts are rejected without changing the previous map. Super remains reserved for the desktop, and `Ctrl+C` without Shift continues to reach the shell as an interrupt.
-- The catalog and map are backend components: graphical menus are not connected yet, and there is no shortcut customization screen yet.
+- The catalog and map are backend components; the window's menus, command palette and shortcuts use them. There is no shortcut customization screen yet.
 
 - A single command dispatcher provides the semantic entry point for menus, keyboard shortcuts and the future command palette. The runtime executes tab creation/closing, cyclic tab navigation, scrollback clearing and font-size changes; typed effects are returned for window-level operations owned by the graphical frontend.
-- Clipboard adapters copy the active tab selection (including selections spanning scrollback), request paste as a non-blocking stream, and deliver collected text to the PTY using bracketed paste. Stream collection must stay on a worker and authorization errors are propagated.
-- Active output search is exposed through the dispatcher and the Screen model. The graphical results panel, match highlighting and navigation remain frontend responsibilities.
-- Font commands update the shared preference model in 1 pt steps within the 8–32 pt bounds. Persistent storage and immediate graphical application are still to be connected.
+- Copy and paste commands copy the active tab selection (including selections spanning scrollback) and request paste through the standard Wayland path; pasted text reaches the PTY using bracketed paste.
+- Active output search is exposed through the dispatcher and the Screen model; the window provides the find bar with match highlighting, a counter and navigation.
+- Font commands update the shared preference model in 1 pt steps within the 8–32 pt bounds and the window applies them immediately. Persistent storage is not implemented.
 
 - New `aurea-terminal-app` crate: toolkit-independent controller for one Terminal window. It coordinates tabs, shortcuts, preferences, render snapshots, per-tab selection and viewport, search, and the shared Clipboard bridge. It does not own rendering or the Wayland lifecycle.
-- Paste requests are pinned to the tab that initiated them. Clipboard streams are collected on a worker and delivered only if the originating session still exists, preventing clipboard text from being pasted into a different tab after focus changes.
-- The controller exposes snapshots and state to the future graphical adapter. It is not yet a native window, rendered UI, or operational menu.
+- Paste requests are pinned to the tab that initiated them and delivered only if that session still exists, preventing text from being pasted into a different tab after focus changes.
+- The controller exposes snapshots and state to the Wayland adapter, which owns the window and rendering.
 
 ## How to use it
 
-This section will be completed alongside the final application interface and menus. The user guide will provide verified steps and shortcuts for:
+1. **Tabs.** Use the round "+" button, `Ctrl+Shift+T`, or File ▸ New tab; switch by clicking a tab or with `Ctrl+Tab`; close with the × on the tab or `Ctrl+Shift+W`.
+2. **Commands.** Type in the terminal area as in any Linux terminal; the shell is your configured user shell.
+3. **Select and copy.** Drag with the mouse (double and triple click select a word and a line); dragging past the edge keeps scrolling, so very long selections are possible. Copy with `Ctrl+Shift+C`, paste with `Ctrl+Shift+V` or the middle button.
+4. **Search and navigate.** `Ctrl+Shift+F` opens Find; `Ctrl+Shift+Up/Down` jumps between prompts; the wheel and the scrollbar move through the scrollback.
+5. **Anything else.** `Ctrl+Shift+P` opens the command palette, `Ctrl+,` the preferences, `Ctrl`+click opens a link.
 
-1. Opening and closing the terminal and managing tabs.
-2. Running commands and interacting with the shell.
-3. Selecting, copying, and pasting through AureaOS clipboard services.
-4. Searching terminal output and navigating scrollback.
-5. Completing commands and filesystem paths.
-6. Preferences, appearance, behavior, and keyboard shortcuts.
-7. Session and process lifecycle.
-
-Menu items and commands will not be described as available until they are implemented in the application.
-
-## Status and validation
-
-Development takes place directly on `main`, in focused implementation blocks. The capabilities listed here describe code present in the project components; they do not represent final end-to-end validation. Integrated verification, tests, and any required fixes will be performed once the Terminal block is complete.
+The full shortcut table is in [Native application](#native-application). Features that are not done yet are listed at the end of that section.
 
 ## Documentation layout
 
 Each AureaOS application is documented under `docs/apps/<app-name>/`, with Italian and English versions maintained together. This directory can also contain application-specific user guides and technical notes as they become useful.
 
+## Native application
 
-## Native Wayland window and graphical presentation
+The `aurea-terminal-wayland` crate is the native Wayland client (application id `org.aureaos.Terminal`, executable `aurea-terminal`). It is a normal unprivileged client built on Smithay Client Toolkit (`=0.20.0`) and does not own DRM/KMS or compositor internals. It drives `aurea-terminal-app` and renders through an Aurea-owned CPU pipeline into shared-memory buffers.
 
-The `aurea-terminal-wayland` crate is the native Wayland presentation host. Its current manifest pins **Smithay Client Toolkit (SCTK) =0.20.0** and depends on `aurea-terminal-screen`. It does not yet declare a dependency on `aurea-terminal-app`; the application controller and Wayland host therefore remain separate pieces that still need integration.
+### Window and visual design
 
-The executable entry point connects to the Wayland compositor, binds compositor/xdg-shell/SHM globals, creates an `xdg_toplevel`, handles initial configure and presents a bounded shared-memory buffer. The current visible content is a deterministic branded first frame, not terminal output. The host is a normal unprivileged Wayland client and does not own DRM/KMS, libseat or server-side Smithay APIs.
+- **Compositor-owned title bar.** The title bar and its three window controls stay with the compositor (server-side decorations). The application draws everything below it.
+- **Client-area chrome (two rows).** A menu row (File, Edit, View, Tabs, Help and a round "new tab" button) and a tab row (Aurea Terminal icon, title, close button; the active tab has rounded top corners and an accent underline). Colors come from the Human Interfaces tokens through `TerminalPalette`; symbols are the Fluent icons shipped in `Aurea-Design`, rasterized from SVG. The proportional system font is used for the interface, a monospace font for the terminal grid.
+- **Terminal area.** Dark, with inner padding and a thin scrollbar.
+- **Appearance.** Light and dark palettes. When the host supplies an `AppearanceProvider` the window follows the system scheme; **no provider is connected by the host yet, so the window stays light**.
+- **HiDPI.** Integer output scale: chrome, icons, fonts, overlays and the grid are rendered at device resolution and the buffer scale is set on the surface, so the compositor does not upscale.
 
-The presentation crate contains separate geometry, theme, layout, render-plan, CPU-renderer, SHM-buffer and frame-pipeline modules. These define useful implementation foundations, but the complete application path is not connected: `main.rs` still draws the static branded frame rather than consuming the application controller, PTY output, render plan and frame pipeline. Input, font shaping/rasterization integration, full window chrome, menus, tabs and production-ready terminal interaction remain incomplete.
+### Interaction
 
-For detailed technical boundaries and implementation sequence, see [Aurea Terminal Implementation](../../architecture/AUREA-TERMINAL-IMPLEMENTATION.md). The selected text-rendering direction is documented separately in [Aurea Terminal Text Rendering](../../architecture/AUREA-TERMINAL-TEXT-RENDERING.md).
+- **Menus** open as dropdowns under the menu row, show shortcut hints read from the live shortcut map, and close with Esc or an outside click.
+- **Command palette** (`Ctrl+Shift+P`): fuzzy search over the semantic command catalog.
+- **Find** (`Ctrl+Shift+F`): highlights every match in the output and scrollback, with a counter and next/previous navigation.
+- **Preferences panel** (`Ctrl+,` or File ▸ Preferences): font size, cursor style, cursor blink, copy-on-select, confirmation before closing a running process. It is keyboard driven (Up/Down, Enter to change, Shift+Enter to go back, Esc to close) and edits the shared preference model; **nothing is persisted to disk yet**.
+- **Selection and scrollback.** Selection is highlighted; dragging past the top or bottom edge scrolls, so a selection can span far more than one screen. Copy and paste use only the standard Wayland data-device path owned by the system Clipboard: the Terminal is just a client of it.
+- **Password prompts.** While the shell waits for a password with echo off, one dot per typed character is drawn.
+- **Cursor.** Bar, block or underline according to the preferences, blinking while the window has focus and shown as a hollow block when it does not.
+- **Links.** URLs (`http`, `https`, `file`, `mailto`) in the output are underlined while `Ctrl` is held over them, and `Ctrl`+click opens them with the desktop default handler. OSC 8 hyperlink metadata is parsed but is not turned into clickable regions yet.
+- **Prompt navigation.** With shell integration marks (OSC 133;A), `Ctrl+Shift+Up` / `Ctrl+Shift+Down` (or View ▸ Previous/Next prompt) jump between prompts in the scrollback. Shells that do not emit the mark simply have nothing to jump to.
+- **Long-command notification.** With shell marks 133;C/D, a command that ran 10 seconds or more and ended while the window or tab was not being watched is reported through the shared `NotificationProvider` contract ("Command finished", or "Command failed" with the exit status). **No notification provider is connected yet**, so nothing is shown until the system notification service is reachable. See [Aurea Notification Service](../../architecture/AUREA-NOTIFICATION-SERVICE.md).
 
-### Visual foundation and geometry
+### Keyboard shortcuts
 
-The Wayland layer now centralizes visual tokens and window geometry in separate modules. Light/dark palettes use cool neutral surfaces, a restrained blue accent and a high-contrast dark terminal canvas; semantic roles also include ANSI colors. Window materials and motion durations are shared tokens, not effects already rendered. Geometry distinguishes logical units from physical pixels, handles HiDPI scale and derives a never-zero PTY grid. The renderer must apply these contracts without blocking Wayland dispatch.
+| Action | Shortcut |
+|---|---|
+| New tab / Close tab | `Ctrl+Shift+T` / `Ctrl+Shift+W` |
+| Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
+| Copy / Paste | `Ctrl+Shift+C` / `Ctrl+Shift+V` |
+| Find | `Ctrl+Shift+F` |
+| Command palette | `Ctrl+Shift+P` |
+| Preferences | `Ctrl+,` |
+| Previous / next prompt | `Ctrl+Shift+Up` / `Ctrl+Shift+Down` |
+| Font size | `Ctrl++` / `Ctrl+-` / `Ctrl+0` |
+| Clear scrollback | `Ctrl+Shift+K` |
+| Full screen | `F11` |
+| Open link | `Ctrl`+click |
 
+`Ctrl+C` without Shift still reaches the shell as an interrupt, and `Super` stays reserved for the desktop.
 
-Window chrome structure is centralized in `layout.rs`: titlebar, menu row, tab strip, control dimensions, corner radii and terminal content allocation. Menu order is File, Edit, View, Tabs, Help. These are logical renderer contracts, not active graphical controls yet.
+### AureaOS identity in the shell
 
+The Live image sets the host name to `aureaos` and installs `/etc/profile.d/aurea-prompt.sh`, so the interactive bash prompt reads `[user@AureaOS directory]$` instead of the base distribution's name. The same file emits the OSC 133 marks used by prompt navigation and long-command notifications. These changes live in `tools/iso/fedora/config.sh` and need a rebuilt image to take effect.
 
-The `render_plan.rs` module bridges immutable screen snapshots to the AureaOS palette and produces a viewport-bounded draw plan: rows retain absolute coordinates, cells carry resolved colors and rendition attributes, wide/continuation cells are preserved, and the cursor is included only when visible. It does not rasterize glyphs or create Wayland buffers yet; shaping, emoji, pixel composition and presentation remain renderer responsibilities.
+### Code layout (`aurea-terminal-wayland`)
 
+One file, one responsibility; each folder has a manager (`mod.rs`) that wires its parts: `host/` (Wayland objects), `view/` (presentation controller), `chrome/` (menu and tab rows, canvas, icons), `overlay/` (palette, find, preferences), `dropdown/` (menus), `links/` (URL detection and opening), `notify/` (long-command notifications), `font_backend/` (terminal and UI fonts), `input/`. Geometry, theme, render plan, CPU renderer, SHM buffer policy and frame pipeline remain separate modules.
 
-The `software_renderer.rs` module composes a CPU RGBA frame with a 64 MiB allocation cap, clipping, cell backgrounds, glyph alpha coverage, decorations and an outline cursor. Character rasterization is supplied through the `GlyphRasterizer` contract: no fake font has been introduced and no typography engine has been selected yet. The next step must connect AureaOS text/font services or a compatible shaping and rasterization backend, including fallback fonts and color emoji. Wayland SHM buffers, window chrome, shadows, blur, selection and search overlays are not implemented yet.
+### Text engine
 
+An Aurea-owned composition of HarfRust (shaping), Skrifa (font parsing and metrics) and Swash (glyph rasterization) is integrated behind a private `font_backend` module, so no third-party type reaches the renderer or a public API. See [Aurea Terminal Text Rendering](../../architecture/AUREA-TERMINAL-TEXT-RENDERING.md).
 
-The `shm_buffer.rs` module defines shared-buffer lifecycle policy: validated dimensions and stride, a 64 MiB cap, at most three slots, generation-tagged leases and release only from the matching compositor callback. Redraw requests are coalesced while a frame callback is pending. Initial formats are ARGB8888 and XRGB8888; the adapter must explicitly convert the renderer's RGBA byte order. wl_shm/mmap creation, wl_buffer objects, attach/commit and Wayland listeners are not implemented yet.
+### Not done yet
 
+- Publishing the application menu to the Shell (no transport exists yet; the canonical model is `ApplicationMenuBar::standard` in `aurea-desktop-api`).
+- Localization of command and menu labels (currently fixed English; only localization keys exist in the backend).
+- Persistent preferences and a pointer-driven settings screen.
+- A real appearance provider and a notification provider connected by the host.
+- Pointer cursor shape feedback over links, accessibility integration, window open/close transitions by the compositor.
+- Verification on a real AureaOS session and on hardware.
 
-The `encode_frame` conversion maps renderer RGBA pixels to the little-endian Wayland SHM byte order: BGRA for ARGB8888 and BGRX for XRGB8888. It validates dimensions and byte length before copying. The next integration step will use `smithay-client-toolkit::shm::slot::SlotPool`, avoiding a parallel mmap/FD allocator.
+## Status and validation
 
-
-### First native Wayland window
-
-Added `src/main.rs` as the crate executable entry point: Wayland connection, SCTK compositor/xdg-shell/SHM binding, `xdg_toplevel` creation, Aurea Terminal app-id, initial configure, first SHM buffer and commit. The first surface is deliberately a dark opaque base with a blue accent, not the finished UI. It is not yet connected to the render plan or CPU renderer; input, fonts, menus, tabs, client-side Fluent chrome and production-ready buffer reuse remain outstanding. No build or runtime execution was performed in this step.
-
-
-The new `frame_pipeline.rs` connects snapshots, viewport, system/light/dark palette, render plan, CPU renderer and SHM conversion in one typed pipeline. The typography backend remains injected; no fake rasterizer was introduced. The Wayland host now retains its SCTK buffer and checks `SlotPool::canvas` before writing; if the compositor still owns it, a replacement slot is created rather than overwriting active memory. The pipeline is not yet called from `main.rs`, which still presents the static branded first frame: font-engine selection/integration and PTY-controller wiring remain next.
-
-
-### Text engine selection
-
-An Aurea-owned composition of HarfRust (shaping), Skrifa (font parsing and metrics) and Swash (glyph rasterization, including color emoji) has been selected as the typography backend, with Fontique evaluated for font selection and fallback. COSMIC Text remains a comparison reference only. The backend is isolated in a private `font_backend` module so no third-party type reaches the renderer or the public API. Before integration, the temporary single-glyph contract will be evolved into a row/run interface that preserves contextual shaping and full-color RGBA glyph images. The dependency has not yet been added, and the renderer is not connected to the engine. The decision and its constraints are documented in `docs/architecture/AUREA-TERMINAL-TEXT-RENDERING.md`.
+Evidence level: **implemented in source and unit-tested; not yet integrated with the system services above, and not verified on AureaOS.** The unit tests of the touched crates were run in a headless development sandbox (including a few screenshots of the chrome under a headless Wayland compositor); CI results, the Live image, QEMU and physical hardware are separate evidence and are not claimed here. Development takes place directly on `main`.

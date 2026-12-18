@@ -30,6 +30,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Strategia del desktop universale e delle tecnologie](../architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md)
 - [Architettura Aurea Link e Aurea Share](ARCHITETTURA-AUREA-LINK-SHARE.md)
 - [Integrazioni online Aurea Share](ARCHITETTURA-AUREA-SHARE-ONLINE.md)
+- [Servizio notifiche AureaOS](ARCHITETTURA-SERVIZIO-NOTIFICHE.md)
 - [Fondamenta della piattaforma AureaOS](BASE-ARCHITETTURALI-PIATTAFORMA-AUREAOS.md)
 - [Avvio GRUB2 e dracut Live](AVVIO-GRUB2-DRACUT.md)
 - [Scelta di Btrfs e layout del disco di sistema](PROGETTAZIONE-BTRFS-E-RIPRISTINO.md)
