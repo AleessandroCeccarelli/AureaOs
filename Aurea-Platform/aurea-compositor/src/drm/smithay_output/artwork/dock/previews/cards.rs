@@ -18,6 +18,111 @@ fn truncate_preview_label(value: &str, max_chars: usize) -> String {
     if characters.next().is_some() { format!("{prefix}…") } else { prefix }
 }
 
+/// Apply a small, antialiased rounded-rectangle mask to an RGBA thumbnail.
+/// The radius is specified independently on each axis because the thumbnail
+/// is scaled to the card's available aspect ratio at render time.
+fn rounded_thumbnail_snapshot(
+    thumbnail: &crate::render::shm_buffer::ShmBufferSnapshot,
+    radius_x: f32,
+    radius_y: f32,
+) -> Result<crate::render::shm_buffer::ShmBufferSnapshot, String> {
+    use crate::render::shm_buffer::ShmPixelFormat;
+
+    let width = thumbnail.width() as usize;
+    let height = thumbnail.height() as usize;
+    if width == 0 || height == 0 || thumbnail.format() != ShmPixelFormat::Rgba8888 {
+        return Err("Dock preview thumbnail must be a non-empty RGBA snapshot".to_owned());
+    }
+
+    let mut pixels = thumbnail.pixels().to_vec();
+    let rx = radius_x.clamp(0.0, width as f32 / 2.0);
+    let ry = radius_y.clamp(0.0, height as f32 / 2.0);
+    if rx <= 0.0 || ry <= 0.0 {
+        return crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+            thumbnail.width(),
+            thumbnail.height(),
+            pixels,
+        )
+        .map_err(|error| format!("Dock preview thumbnail snapshot is invalid: {error}"));
+    }
+
+    // Four-by-four coverage keeps the small thumbnail corners smooth without
+    // introducing a GPU mask pass or touching the captured application frame.
+    const SAMPLES: usize = 4;
+    let corner_x = rx;
+    let corner_y = ry;
+    for y in 0..height {
+        for x in 0..width {
+            let mut covered = 0_u32;
+            for sy in 0..SAMPLES {
+                for sx in 0..SAMPLES {
+                    let px = x as f32 + (sx as f32 + 0.5) / SAMPLES as f32;
+                    let py = y as f32 + (sy as f32 + 0.5) / SAMPLES as f32;
+                    let cx = if px < corner_x {
+                        corner_x
+                    } else if px > width as f32 - corner_x {
+                        width as f32 - corner_x
+                    } else {
+                        px
+                    };
+                    let cy = if py < corner_y {
+                        corner_y
+                    } else if py > height as f32 - corner_y {
+                        height as f32 - corner_y
+                    } else {
+                        py
+                    };
+                    let dx = (px - cx) / corner_x;
+                    let dy = (py - cy) / corner_y;
+                    if dx * dx + dy * dy <= 1.0 {
+                        covered += 1;
+                    }
+                }
+            }
+            let offset = (y * width + x) * 4 + 3;
+            pixels[offset] = ((u32::from(pixels[offset]) * covered)
+                / (SAMPLES * SAMPLES) as u32) as u8;
+        }
+    }
+
+    crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+        thumbnail.width(),
+        thumbnail.height(),
+        pixels,
+    )
+    .map_err(|error| format!("Dock preview thumbnail snapshot is invalid: {error}"))
+}
+
+#[cfg(test)]
+mod thumbnail_mask_tests {
+    use super::*;
+    use crate::render::shm_buffer::ShmBufferSnapshot;
+
+    #[test]
+    fn rounded_thumbnail_mask_preserves_center_and_clears_corners() {
+        let pixels = vec![255_u8; 16 * 12 * 4];
+        let source = ShmBufferSnapshot::from_rgba8(16, 12, pixels).unwrap();
+        let masked = rounded_thumbnail_snapshot(&source, 4.0, 4.0).unwrap();
+        let alpha = |x: usize, y: usize| masked.pixels()[(y * 16 + x) * 4 + 3];
+
+        assert_eq!(alpha(0, 0), 0);
+        assert_eq!(alpha(15, 0), 0);
+        assert_eq!(alpha(0, 11), 0);
+        assert_eq!(alpha(15, 11), 0);
+        assert_eq!(alpha(8, 6), 255);
+    }
+
+    #[test]
+    fn rounded_thumbnail_mask_keeps_existing_transparency() {
+        let mut pixels = vec![255_u8; 16 * 12 * 4];
+        pixels[(6 * 16 + 8) * 4 + 3] = 96;
+        let source = ShmBufferSnapshot::from_rgba8(16, 12, pixels).unwrap();
+        let masked = rounded_thumbnail_snapshot(&source, 3.0, 3.0).unwrap();
+
+        assert_eq!(masked.pixels()[(6 * 16 + 8) * 4 + 3], 96);
+    }
+}
+
 
 impl SmithayDrmOutput {
     pub(super) fn render_dock_preview_cards(
@@ -234,8 +339,27 @@ impl SmithayDrmOutput {
                     revision: identity.finish() ^ revision.rotate_left(17) ^ theme_revision,
                     pixel_size: thumbnail.width().max(thumbnail.height()),
                 };
+                let thumbnail_width = card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0 * layout_scale;
+                let thumbnail_height = resting_card.height
+                    - (PREVIEW_CARD_TITLE_STRIP_HEIGHT + PREVIEW_CARD_BOTTOM_INSET) * layout_scale;
+                if let std::collections::hash_map::Entry::Vacant(entry) =
+                    self.desktop_artwork_snapshots.entry(thumb_key)
+                {
+                    let radius_x = 5.0 * thumbnail.width() as f32 / thumbnail_width.max(1.0);
+                    let radius_y = 5.0 * thumbnail.height() as f32 / thumbnail_height.max(1.0);
+                    entry.insert(Some(rounded_thumbnail_snapshot(
+                        thumbnail,
+                        radius_x,
+                        radius_y,
+                    )?));
+                }
+                let thumbnail_snapshot = self
+                    .desktop_artwork_snapshots
+                    .get(&thumb_key)
+                    .and_then(Option::as_ref)
+                    .ok_or_else(|| "Dock preview rounded thumbnail snapshot is unavailable".to_owned())?;
                 self.desktop_artwork_cache
-                    .prepare(renderer, thumb_key, thumbnail.clone())
+                    .prepare(renderer, thumb_key, thumbnail_snapshot.clone())
                     .map_err(|error| format!("Dock preview thumbnail upload failed: {error}"))?;
                 retained_keys.push(thumb_key);
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
