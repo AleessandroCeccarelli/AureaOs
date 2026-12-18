@@ -13,7 +13,7 @@ use smithay::backend::renderer::gles::{UniformName, UniformType};
 /// `texel_step` is the inverse source texture size in physical pixels.
 pub const VERTICAL_BLUR_FRAGMENT_SHADER: &str = r#"
 precision mediump float;
-//_DEFINES_
+//_DEFINES
 varying vec2 v_coords;
 uniform sampler2D tex;
 uniform vec2 texel_step;
