@@ -74,6 +74,24 @@ impl AureaCompositor {
         }
     }
 
+    /// Registers a native pointer motion sample with the owning provider.
+    /// Motion is observational: it never changes the owner of a pressed button.
+    pub(crate) fn track_pointer_motion(&mut self, device: InputDeviceId) {
+        let Some(descriptor) = self.pointing_devices().device(device) else {
+            return;
+        };
+        let source = match descriptor.kind {
+            InputDeviceKind::Mouse => InputSource::Mouse,
+            InputDeviceKind::Touchpad => InputSource::Touchpad,
+            _ => return,
+        };
+        // Pointer motion without a held button is a hover sample and has no
+        // interaction sequence to claim. If a button is held, its existing
+        // per-button owner remains authoritative; do not create a competing key.
+        let active = self.interaction_coordinator.active_count();
+        tracing::trace!(device = device.0, ?source, active_sequences = active, "Pointer motion received by provider bridge");
+    }
+
     /// Claims a touchpad gesture before its first update. The recognizer owns
     /// the system gesture sequence; native libinput/Smithay delivery continues
     /// through the existing handlers without being synthesized or duplicated.
