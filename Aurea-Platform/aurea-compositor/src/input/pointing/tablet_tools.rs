@@ -16,6 +16,8 @@ pub struct RemovedTabletTool {
     pub descriptor: TabletToolDescriptor,
     /// Last event time when this tablet owned the active proximity session.
     pub active_time: Option<u32>,
+    /// Stable coordinator sequence for the removed physical tool.
+    pub sequence_id: u64,
     pub still_owned: bool,
 }
 
@@ -114,10 +116,13 @@ impl TabletToolRegistry {
     /// Removes one tablet and reports whether each tool is still used elsewhere.
     pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<RemovedTabletTool> {
         let tools = self.owners.remove(&device).unwrap_or_default();
-        self.sequence_ids.retain(|(owner, _), _| *owner != device);
         tools
             .into_iter()
             .map(|descriptor| {
+                let sequence_id = self
+                    .sequence_ids
+                    .remove(&(device, descriptor.clone()))
+                    .unwrap_or_default();
                 let active_time = self.deactivate(device, &descriptor);
                 let still_owned = self
                     .owners
@@ -126,6 +131,7 @@ impl TabletToolRegistry {
                 RemovedTabletTool {
                     descriptor,
                     active_time,
+                    sequence_id,
                     still_owned,
                 }
             })
