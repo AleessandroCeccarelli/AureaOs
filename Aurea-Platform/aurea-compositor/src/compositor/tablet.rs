@@ -26,6 +26,12 @@ fn wayland_time(microseconds: u64) -> u32 {
     (microseconds / 1_000) as u32
 }
 
+/// Reserves the high-bit namespace for a pen's independent tip-contact sequence.
+/// TabletToolRegistry allocates proximity IDs monotonically from the low range.
+fn pen_contact_sequence(proximity_sequence: u64) -> u64 {
+    proximity_sequence | (1_u64 << 63)
+}
+
 impl AureaCompositor {
     /// Drops the advertised tablet when its physical libinput device disappears.
     pub fn remove_tablet_device(&mut self, device: &smithay::reexports::input::Device) {
@@ -37,7 +43,7 @@ impl AureaCompositor {
         for removed in self.tablet_tools.remove_device(device_id) {
             if removed.active_time.is_some() {
                 self.finish_pen_proximity(device_id, removed.sequence_id);
-                self.finish_pen_contact(device_id, removed.sequence_id ^ (1_u64 << 63));
+                self.finish_pen_contact(device_id, pen_contact_sequence(removed.sequence_id));
             }
             if let Some(time) = removed.active_time
                 && let Some(tool) = tablet_seat.get_tool(&removed.descriptor)
@@ -313,7 +319,8 @@ impl AureaCompositor {
 
     pub fn handle_tablet_tip<E>(&mut self, event: E)
     where
-        E: TabletToolTipEvent<LibinputInputBackend>,
+        E: TabletToolTipEvent<LibinputInputBackend>
+            + AbsolutePositionEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
         let device_id = id_for(&event.device());
@@ -322,6 +329,9 @@ impl AureaCompositor {
         }
         let sequence = self.tablet_tools.sequence_id(device_id, &descriptor);
         self.update_pen_proximity(device_id, sequence);
+        let Some(location) = self.tablet_location(&event) else {
+            return;
+        };
         let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
@@ -330,19 +340,20 @@ impl AureaCompositor {
         let time = wayland_time(event.time());
         match event.tip_state() {
             smithay::backend::input::TabletToolTipState::Down => {
-                // Keep tip contact distinct from the longer-lived proximity
-                // sequence. Ownership is initially compositor/system-level;
-                // native TabletTool delivery remains unchanged.
-                self.begin_pen_contact(
-                    device_id,
-                    sequence ^ (1_u64 << 63),
-                    crate::input::coordinator::InteractionOwner::System,
-                );
+                // Freeze the semantic owner at physical tip-down. The tablet
+                // protocol remains native; this hit test only arbitrates policy.
+                let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+                let owner = if scene.surface_under(location).is_some() {
+                    crate::input::coordinator::InteractionOwner::Application
+                } else {
+                    crate::input::coordinator::InteractionOwner::Desktop
+                };
+                self.begin_pen_contact(device_id, pen_contact_sequence(sequence), owner);
                 tool.tip_down(SERIAL_COUNTER.next_serial(), time);
             }
             smithay::backend::input::TabletToolTipState::Up => {
                 tool.tip_up(time);
-                self.finish_pen_contact(device_id, sequence ^ (1_u64 << 63));
+                self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
             }
         }
         self.tablet_tools.update_time(device_id, &descriptor, time);
