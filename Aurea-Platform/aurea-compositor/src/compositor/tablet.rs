@@ -260,6 +260,19 @@ impl AureaCompositor {
                     let previous_sequence = self
                         .tablet_tools
                         .sequence_id(previous_device, &tool_descriptor);
+                    self.finish_pen_contact(
+                        previous_device,
+                        pen_contact_sequence(previous_sequence),
+                    );
+                    for button in self
+                        .tablet_tools
+                        .take_pressed_buttons(previous_device, &tool_descriptor)
+                    {
+                        self.finish_pen_contact(
+                            previous_device,
+                            pen_button_sequence(previous_sequence, button),
+                        );
+                    }
                     self.finish_pen_proximity(previous_device, previous_sequence);
                     tracing::debug!(
                         previous_device_id = previous_device.0,
