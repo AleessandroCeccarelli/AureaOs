@@ -8,6 +8,13 @@
 use super::*;
 use std::hash::{Hash, Hasher};
 
+fn truncate_preview_label(value: &str, max_chars: usize) -> String {
+    let mut characters = value.chars();
+    let prefix = characters.by_ref().take(max_chars).collect::<String>();
+    if characters.next().is_some() { format!("{prefix}…") } else { prefix }
+}
+
+
 impl SmithayDrmOutput {
     pub(super) fn render_dock_preview_cards(
         &mut self,
@@ -55,6 +62,7 @@ impl SmithayDrmOutput {
             let card_y = panel_y + (PADDING + HEADER + row as f32 * (CARD_HEIGHT + GAP)) * motion_scale;
             let mut identity = std::collections::hash_map::DefaultHasher::new();
             window_id.hash(&mut identity);
+            preview.app_id.hash(&mut identity);
             metadata.title.hash(&mut identity);
             metadata.focused.hash(&mut identity);
             surface_rgba.hash(&mut identity);
@@ -98,27 +106,40 @@ impl SmithayDrmOutput {
                     radius.saturating_sub(border_width),
                     surface_rgba,
                 );
-                // Keep window titles inside the card's visible title strip.
-                // Truncate on Unicode scalar boundaries and reserve one glyph
-                // for the ellipsis instead of letting long titles spill into
-                // adjacent cards.
-                let title = {
-                    let mut characters = metadata.title.chars();
-                    let prefix = characters.by_ref().take(27).collect::<String>();
-                    if characters.next().is_some() {
-                        format!("{prefix}…")
-                    } else {
-                        prefix
-                    }
+                // Match the Windows taskbar preview hierarchy: show the
+                // application name and the individual window title above the
+                // live thumbnail. Both labels stay inside the card title strip.
+                let app_name = preview
+                    .app_id
+                    .rsplit(['.', '/', '\\'])
+                    .next()
+                    .unwrap_or(preview.app_id.as_str())
+                    .trim_end_matches(".desktop")
+                    .replace(['-', '_'], " ");
+                let app_name = truncate_preview_label(&app_name, 30);
+                let window_title = if metadata.title.trim().is_empty() {
+                    app_name.clone()
+                } else {
+                    truncate_preview_label(&metadata.title, 34)
                 };
                 crate::render::text::draw_ui_text(
                     &mut pixels,
                     256,
                     142,
-                    &title,
+                    &app_name,
                     10,
-                    22,
-                    12.0,
+                    13,
+                    9.0,
+                    text_rgb,
+                )?;
+                crate::render::text::draw_ui_text(
+                    &mut pixels,
+                    256,
+                    142,
+                    &window_title,
+                    10,
+                    27,
+                    11.0,
                     text_rgb,
                 )?;
                 entry.insert(Some(
