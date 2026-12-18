@@ -106,6 +106,35 @@ impl AureaCompositor {
         tracing::trace!(device = device.0, ?source, "Pointer scroll received by provider bridge");
     }
 
+    /// Starts the proximity lifetime for one physical pen provider.
+    /// The tablet-tool protocol remains the sole client-facing pen stream.
+    pub(crate) fn begin_pen_proximity(&mut self, device: InputDeviceId) {
+        let key = InteractionKey { device, sequence: u64::MAX - 16 };
+        if let Err(error) = self.interaction_coordinator.begin(
+            key,
+            InputSource::Pen,
+            InteractionOwner::System,
+        ) {
+            tracing::trace!(device = device.0, ?error, "Pen proximity already has an owner");
+        }
+    }
+
+    /// Ends the proximity lifetime when the active tool leaves the tablet.
+    pub(crate) fn finish_pen_proximity(&mut self, device: InputDeviceId) {
+        let key = InteractionKey { device, sequence: u64::MAX - 16 };
+        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
+            tracing::trace!(device = device.0, ?error, "Pen proximity ended without an active owner");
+        }
+    }
+
+    /// Validates a pen sample against its active physical-device sequence.
+    pub(crate) fn update_pen_proximity(&self, device: InputDeviceId) {
+        let key = InteractionKey { device, sequence: u64::MAX - 16 };
+        if let Err(error) = self.interaction_coordinator.update(key, InputSource::Pen) {
+            tracing::trace!(device = device.0, ?error, "Ignored pen sample outside active proximity");
+        }
+    }
+
     /// Claims a touchpad gesture before its first update. The recognizer owns
     /// the system gesture sequence; native libinput/Smithay delivery continues
     /// through the existing handlers without being synthesized or duplicated.
