@@ -458,3 +458,66 @@ Thumbnail generation now converts only the source pixels selected by the downsam
 The desktop was observed running on the Lenovo during this session. The user reported that the Super key and keyboard Launcher entry worked, while the touchpad required two taps in the tested Launcher path and a physical lower-right click worked reliably. This observation is not a full input-event audit and does not establish that all gesture, button, tap-to-click or device-removal paths work. See [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) for the specific single-tap requirement and investigation boundary.
 
 The event-family tables above remain source/API coverage assessments. A source route, semantic action or capability bit must not be marked as physically verified solely because the desktop was visible on one machine.
+
+
+## Native touchscreen desktop interaction — 18 December 2026
+
+AureaOS adopts a Windows 11-inspired direct-touch desktop model. Touch is a
+first-class input source, not a mouse emulation layer. Ordinary activation
+must be consistent across mouse, touchscreen and keyboard, while touch keeps
+its native contact identity, absolute coordinates and multi-contact semantics.
+
+### Required interaction contract
+
+- A single intentional tap activates the same semantic desktop action as a
+  primary pointer click. Examples include the Launcher mark, pinned
+  applications, running applications, window previews and system controls.
+- A press followed by movement beyond the configured tap threshold is a
+  manipulation/drag, not an activation. The release must not also activate
+  the original target.
+- A long press requests the same contextual command surface as a secondary
+  pointer action, unless the target defines a more specific accessible action.
+- Contact ownership is stable from down to up. Moving a finger across another
+  target must not silently retarget the original contact.
+- Multi-touch contacts remain independent and continue to be delivered through
+  the native Wayland touch protocol to application surfaces. Desktop gesture
+  recognition must not steal contacts already owned by an application.
+- Desktop hit testing and rendering must consume the same canonical geometry.
+  Touch target bounds may be larger than visible glyphs, but must not overlap
+  neighboring actions ambiguously.
+- Touchscreen display assignment, calibration, rotation and output transforms
+  remain authoritative; no pointer-coordinate approximation may bypass them.
+- Touch activation must not synthesize duplicate pointer clicks for Wayland
+  applications that already receive the native touch sequence.
+
+### Implementation boundary and current status
+
+The current source path detects touchscreen devices, maps calibrated absolute
+coordinates to the assigned output, tracks physical contact slots and forwards
+native down/motion/up/cancel/frame events through Smithay. This is native
+Wayland touch delivery, not yet desktop-wide touch activation.
+
+The desktop pointer-button handler contains compositor-owned hit testing and
+semantic actions for Launcher/Dock controls, Quick Settings, previews, menus
+and other panels. The touchscreen path does not yet invoke that same
+desktop-action layer. Therefore touch activation of those compositor-owned
+controls is not considered complete.
+
+The next implementation work is to extract a device-independent desktop
+activation/hit-test boundary from pointer-button dispatch, then route a
+qualified single-touch tap through that boundary. The recognizer must track
+per-device/per-slot origin, current position, elapsed time, movement threshold,
+cancellation and target ownership. It must leave native Wayland application
+touch sequences untouched and must not emit a second pointer click to clients.
+
+After ordinary activation is complete, add long-press/context-menu behavior,
+touch-sized hit-target policy, direct-manipulation scrolling, and system-level
+multi-touch gestures. Gesture precedence must be centralized so application
+touch, edge navigation, panel scrolling, window dragging and system gestures
+cannot claim the same contact sequence simultaneously.
+
+### Verification status
+
+This section is an implementation contract and source audit, not a claim of
+completed touch activation or physical touchscreen validation. No Dock changes
+or Clipboard changes are part of this workstream.
