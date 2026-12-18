@@ -123,72 +123,47 @@ impl AureaCompositor {
                     .collect::<Vec<_>>();
                 let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
                 let visible_ids = scene.dock_preview_window_ids(&ids);
-                let available_width =
-                    output_size.0 - PREVIEW_EDGE * 2.0 - PREVIEW_PADDING * 2.0;
-                let max_cards_by_width = (((available_width + PREVIEW_GAP)
-                    / (120.0 + PREVIEW_GAP))
-                    .floor() as usize)
-                    .max(1);
-                let count = visible_ids.len().min(MAX_PREVIEW_WINDOWS).min(max_cards_by_width);
-                let columns = count;
-                let rows = 1;
-                let card_width = (PREVIEW_CARD_WIDTH.min(
-                    (available_width - PREVIEW_GAP * count.saturating_sub(1) as f32)
-                        / count.max(1) as f32,
-                ));
-                if count > 0 && card_width >= 120.0 {
-                        let panel_width = PREVIEW_PADDING * 2.0
-                            + columns as f32 * card_width
-                            + columns.saturating_sub(1) as f32 * PREVIEW_GAP;
-                        let panel_height = PREVIEW_PADDING * 2.0
-                            + PREVIEW_HEADER
-                            + rows as f32 * PREVIEW_CARD_HEIGHT
-                            + rows.saturating_sub(1) as f32 * PREVIEW_GAP;
-                        let anchor_x = running_app_ids
-                            .iter()
-                            .position(|app_id| app_id == &active.app_id)
-                            .and_then(|index| {
-                                dock.running_application_icon_rect(
-                                    index,
-                                    running_app_ids.len(),
-                                    self.dock_presentation.running_apps_scroll_offset(),
-                                )
-                            })
-                            .map(|rect| rect.x + rect.width / 2.0)
-                            .unwrap_or(output_size.0 / 2.0);
-                        let panel_x = (anchor_x - panel_width / 2.0).clamp(
-                            PREVIEW_EDGE,
-                            (output_size.0 - PREVIEW_EDGE - panel_width).max(PREVIEW_EDGE),
-                        );
-                        let panel_y = dock.surface.y - PREVIEW_PANEL_GAP - panel_height;
-                        let panel = DockPresentationRect {
-                            x: panel_x,
-                            y: panel_y,
-                            width: panel_width,
-                            height: panel_height,
-                        };
-                        let Some(panel) = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+                let anchor_x = running_app_ids
+                    .iter()
+                    .position(|app_id| app_id == &active.app_id)
+                    .and_then(|index| {
+                        dock.running_application_icon_rect(
+                            index,
+                            running_app_ids.len(),
+                            self.dock_presentation.running_apps_scroll_offset(),
+                        )
+                    })
+                    .map(|rect| rect.x + rect.width / 2.0)
+                    .unwrap_or(output_size.0 / 2.0);
+                if let Some(layout) =
+                    aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
+                        output_size,
+                        dock.surface.y,
+                        anchor_x,
+                        visible_ids.len(),
+                    )
+                {
+                    if let Some(transform) =
+                        aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
                             active_presentation.progress,
-                        ).and_then(|transform| transform.apply_bottom_anchored(panel, anchor_x)) else {
-                            continue;
-                        };
-                        // Keep the preview alive while the pointer travels
-                        // between its animated panel and the owning Dock icon.
-                        // The bridge follows the panel's moving lower edge.
-                        // Use the full animated panel width for the pointer corridor.
-                        // A narrow, card-sized bridge could dismiss the group when
-                        // the pointer entered a side card from the owning icon.
-                        let bridge = DockPresentationRect {
-                            x: panel.x,
-                            y: panel.y + panel.height,
-                            width: panel.width,
-                            height: (dock.surface.y - panel.y - panel.height).max(0.0),
-                        };
-                        if panel_y >= PREVIEW_EDGE
-                            && panel_y + panel_height <= output_size.1
-                            && (panel.contains(local) || bridge.contains(local))
+                        )
+                    {
+                        if let Some(panel) =
+                            transform.apply_bottom_anchored(layout.panel, anchor_x)
                         {
-                            next = Some(active.clone());
+                            // Keep the preview alive across the exact animated
+                            // panel bounds and the corridor leading back to Dock.
+                            // The corridor tracks Dock's own vertical transition.
+                            let dock_top = dock.surface.y + motion.offset_y;
+                            let bridge = DockPresentationRect {
+                                x: panel.x,
+                                y: panel.y + panel.height,
+                                width: panel.width,
+                                height: (dock_top - panel.y - panel.height).max(0.0),
+                            };
+                            if panel.contains(local) || bridge.contains(local) {
+                                next = Some(active.clone());
+                            }
                         }
                     }
                 }
