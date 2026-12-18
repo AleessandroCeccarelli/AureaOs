@@ -143,6 +143,7 @@ impl SmithayDrmOutput {
             &snapshots,
             &layout.cards,
             layout.panel,
+            layout.scale,
             panel_motion.x,
             panel_motion.y,
             motion.scale,
