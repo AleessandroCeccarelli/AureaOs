@@ -5,6 +5,8 @@
 
 //! Input policy and routing for desktop interactions.
 
+pub mod coordinator;
+pub mod providers;
 pub mod cursor_animation;
 pub mod cursor_theme;
 pub mod cursor_trail;
