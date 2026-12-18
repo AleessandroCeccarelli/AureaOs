@@ -678,3 +678,19 @@ of the same physical lifecycle.
 
 This does not yet unify pointer motion, wheel/axis scrolling, touchpad tap
 recognition or desktop action dispatch. Those remain separate migration work.
+
+
+### Pointer motion and scroll provider boundaries — 18 December 2026
+
+Relative pointer motion and native pointer-axis events now pass through explicit
+provider-boundary hooks before the existing compositor handlers. The hooks
+resolve the registered physical device and preserve its mouse or touchpad
+classification. They are observational at this stage: they do not alter
+acceleration, axis values, source, direction, high-resolution wheel data,
+Wayland delivery, or interaction ownership.
+
+This is deliberately not described as completed motion/scroll arbitration.
+The next migration step is to make the provider adapters consume typed
+normalized samples and feed meaningful motion/scroll intents into the shared
+policy layer, while retaining the existing native protocol path. Pen/tablet
+event lifecycle remains separate and is the next provider family to integrate.
