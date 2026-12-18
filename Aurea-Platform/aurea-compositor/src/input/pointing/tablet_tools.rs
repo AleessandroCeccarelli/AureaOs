@@ -19,6 +19,8 @@ pub struct RemovedTabletTool {
     /// Stable coordinator sequence for the removed physical tool.
     pub sequence_id: u64,
     pub still_owned: bool,
+    /// Barrel buttons that were still held when the physical tablet disappeared.
+    pub pressed_buttons: Vec<u32>,
 }
 
 /// Tracks physical tablet ownership separately from the active pen source.
@@ -162,7 +164,12 @@ impl TabletToolRegistry {
                     .remove(&(device, descriptor.clone()))
                     .unwrap_or_default();
                 let active_time = self.deactivate(device, &descriptor);
-                self.pressed_buttons.remove(&(device, descriptor.clone()));
+                let pressed_buttons = self
+                    .pressed_buttons
+                    .remove(&(device, descriptor.clone()))
+                    .unwrap_or_default()
+                    .into_iter()
+                    .collect();
                 let still_owned = self
                     .owners
                     .values()
@@ -172,6 +179,7 @@ impl TabletToolRegistry {
                     active_time,
                     sequence_id,
                     still_owned,
+                    pressed_buttons,
                 }
             })
             .collect()
