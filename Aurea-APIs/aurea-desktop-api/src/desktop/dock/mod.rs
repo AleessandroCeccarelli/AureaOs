@@ -145,12 +145,12 @@ impl DockSystemControl {
         }
     }
 
-    const fn slot_offset(self) -> f32 {
+    fn slot_offset(self, scale: f32) -> f32 {
         match self {
-            Self::Volume => 20.0,
-            Self::Network => 66.0,
-            Self::Bluetooth => 112.0,
-            Self::Clock => 166.0,
+            Self::Volume => 20.0 * scale,
+            Self::Network => 66.0 * scale,
+            Self::Bluetooth => 112.0 * scale,
+            Self::Clock => 166.0 * scale,
         }
     }
 }
@@ -172,6 +172,13 @@ pub struct DockPresentation {
 }
 
 impl DockPresentation {
+    /// Scales the horizontal Dock layout on compact outputs. The factor is
+    /// shared by both fixed zones and the running-app viewport so hit targets
+    /// and artwork remain aligned without allowing either side to drift.
+    fn horizontal_scale(self) -> f32 {
+        (self.surface.width / 1920.0).clamp(0.65, 1.0)
+    }
+
     /// Canonical resting rectangle of the Launcher content panel.
     ///
     /// Renderer and pointer routing must use this geometry rather than
@@ -456,36 +463,36 @@ impl DockPresentation {
     /// Quaero remains in the fixed right zone before the System Area controls.
     pub fn quaero_icon_rect(self) -> DockPresentationRect {
         const ICON_SIZE: f32 = 26.0;
-        const RIGHT_INSET: f32 = 336.0;
+        let scale = self.horizontal_scale();
         DockPresentationRect {
-            x: self.surface.x + self.surface.width - RIGHT_INSET,
-            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
-            width: ICON_SIZE,
-            height: ICON_SIZE,
+            x: self.surface.x + self.surface.width - 336.0 * scale,
+            y: self.surface.y + (self.surface.height - ICON_SIZE * scale) / 2.0,
+            width: ICON_SIZE * scale,
+            height: ICON_SIZE * scale,
         }
     }
 
     /// Accessible pointer target surrounding the Quaero glyph.
     pub fn quaero_hit_rect(self) -> DockPresentationRect {
-        const HIT_SIZE: f32 = 40.0;
+        let hit_size = 40.0 * self.horizontal_scale();
         let icon = self.quaero_icon_rect();
         DockPresentationRect {
-            x: icon.x + (icon.width - HIT_SIZE) / 2.0,
-            y: self.surface.y + (self.surface.height - HIT_SIZE) / 2.0,
-            width: HIT_SIZE,
-            height: HIT_SIZE,
+            x: icon.x + (icon.width - hit_size) / 2.0,
+            y: self.surface.y + (self.surface.height - hit_size) / 2.0,
+            width: hit_size,
+            height: hit_size,
         }
     }
 
     /// Canonical glyph geometry for a fixed System Area control.
     pub fn system_control_icon_rect(self, control: DockSystemControl) -> DockPresentationRect {
-        const RIGHT_RESERVED: f32 = 282.0;
         const ICON_SIZE: f32 = 20.0;
+        let scale = self.horizontal_scale();
         DockPresentationRect {
-            x: self.surface.x + self.surface.width - RIGHT_RESERVED + control.slot_offset(),
-            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
-            width: ICON_SIZE,
-            height: ICON_SIZE,
+            x: self.surface.x + self.surface.width - 282.0 * scale + control.slot_offset(scale),
+            y: self.surface.y + (self.surface.height - ICON_SIZE * scale) / 2.0,
+            width: ICON_SIZE * scale,
+            height: ICON_SIZE * scale,
         }
     }
 
@@ -511,13 +518,13 @@ impl DockPresentation {
     /// The hit target is deliberately larger than the artwork and remains
     /// anchored to the same fixed right-side reservation.
     pub fn system_control_hit_rect(self, control: DockSystemControl) -> DockPresentationRect {
-        const HIT_SIZE: f32 = 40.0;
+        let hit_size = 40.0 * self.horizontal_scale();
         let icon = self.system_control_icon_rect(control);
         DockPresentationRect {
-            x: icon.x + (icon.width - HIT_SIZE) / 2.0,
-            y: self.surface.y + (self.surface.height - HIT_SIZE) / 2.0,
-            width: HIT_SIZE,
-            height: HIT_SIZE,
+            x: icon.x + (icon.width - hit_size) / 2.0,
+            y: self.surface.y + (self.surface.height - hit_size) / 2.0,
+            width: hit_size,
+            height: hit_size,
         }
     }
 
@@ -538,17 +545,22 @@ impl DockPresentation {
         const RIGHT_RESERVED: f32 = 336.0;
         const ICON_SIZE: f32 = 40.0;
         const ICON_GAP: f32 = 16.0;
+        let scale = self.horizontal_scale();
+        let left_reserved = LEFT_RESERVED * scale;
+        let right_reserved = RIGHT_RESERVED * scale;
+        let icon_size = ICON_SIZE * scale;
+        let icon_gap = ICON_GAP * scale;
 
         if count == 0 || !scroll_offset.is_finite() || scroll_offset < 0.0 || index >= count {
             return None;
         }
-        let center_left = self.surface.x + LEFT_RESERVED;
-        let center_right = self.surface.x + self.surface.width - RIGHT_RESERVED;
+        let center_left = self.surface.x + left_reserved;
+        let center_right = self.surface.x + self.surface.width - right_reserved;
         let center_width = center_right - center_left;
         if !center_width.is_finite() || center_width <= 0.0 {
             return None;
         }
-        let content_width = count as f32 * ICON_SIZE + count.saturating_sub(1) as f32 * ICON_GAP;
+        let content_width = count as f32 * icon_size + count.saturating_sub(1) as f32 * icon_gap;
         if !content_width.is_finite() {
             return None;
         }
@@ -559,12 +571,12 @@ impl DockPresentation {
         } else {
             center_left - scroll
         };
-        let x = origin + index as f32 * (ICON_SIZE + ICON_GAP);
+        let x = origin + index as f32 * (icon_size + icon_gap);
         let rect = DockPresentationRect {
             x,
-            y: self.surface.y + (self.surface.height - ICON_SIZE) / 2.0,
-            width: ICON_SIZE,
-            height: ICON_SIZE,
+            y: self.surface.y + (self.surface.height - icon_size) / 2.0,
+            width: icon_size,
+            height: icon_size,
         };
         let viewport = DockPresentationRect {
             x: center_left,
@@ -584,12 +596,15 @@ impl DockPresentation {
         if count == 0 || !self.surface.is_valid() {
             return Some(0.0);
         }
-        let center_width = self.surface.width - LEFT_RESERVED - RIGHT_RESERVED;
+        let scale = self.horizontal_scale();
+        let icon_size = ICON_SIZE * scale;
+        let icon_gap = ICON_GAP * scale;
+        let center_width = self.surface.width - (LEFT_RESERVED + RIGHT_RESERVED) * scale;
         if !center_width.is_finite() || center_width <= 0.0 {
             return None;
         }
         let content_width =
-            count as f32 * ICON_SIZE + count.saturating_sub(1) as f32 * ICON_GAP;
+            count as f32 * icon_size + count.saturating_sub(1) as f32 * icon_gap;
         content_width.is_finite().then_some((content_width - center_width).max(0.0))
     }
 
