@@ -359,7 +359,7 @@ impl SmithayDrmOutput {
             let padding = (48.0 * scale).round();
             let shadow_size = (
                 render_size.0.saturating_add((96.0 * scale).round() as i32),
-                render_size.1.saturating_add((56.0 * scale).round() as i32),
+                render_size.1.saturating_add((96.0 * scale).round() as i32),
             );
             if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
                 &shadow_key,
@@ -430,9 +430,7 @@ impl SmithayDrmOutput {
             {
                 self.desktop_artwork_cache
                     .prepare(renderer, key, snapshot.clone())
-                    .map_err(|error| {
-                        format!("Fluent System Settings symbol upload failed: {error}")
-                    })?;
+                    .map_err(|error| format!("Fluent System Settings symbol upload failed: {error}"))?;
                 let scale = target.effective_scale();
                 let symbol_location = (
                     location.0 + f64::from(panel_width) * (24.0 / 256.0),
