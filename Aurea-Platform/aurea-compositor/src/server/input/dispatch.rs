@@ -309,20 +309,21 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.update_touchpad_gesture(
+            if state.compositor.update_touchpad_gesture(
                 device,
                 TouchpadGesture::Swipe,
                 crate::input::providers::touchpad::TouchpadSample::SwipeUpdate {
                     delta_x: event.delta_x(),
                     delta_y: event.delta_y(),
                 },
-            );
-            state.compositor.handle_swipe_update(
-                device,
-                event.delta_x(),
-                event.delta_y(),
-                wayland_time(event.time()),
-            );
+            ) {
+                state.compositor.handle_swipe_update(
+                    device,
+                    event.delta_x(),
+                    event.delta_y(),
+                    wayland_time(event.time()),
+                );
+            }
         }
         InputEvent::GestureSwipeEnd { event } => {
             let mut input_device = event.device();
@@ -376,22 +377,23 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut input_device);
             let device = pointing::id_for(&input_device);
-            state.compositor.update_touchpad_gesture(
+            if state.compositor.update_touchpad_gesture(
                 device,
                 TouchpadGesture::Pinch,
                 crate::input::providers::touchpad::TouchpadSample::PinchUpdate {
                     scale: event.scale(),
                     rotation: event.rotation(),
                 },
-            );
-            state.compositor.handle_pinch_update(
-                device,
-                event.delta_x(),
-                event.delta_y(),
-                event.scale(),
-                event.rotation(),
-                wayland_time(event.time()),
-            );
+            ) {
+                state.compositor.handle_pinch_update(
+                    device,
+                    event.delta_x(),
+                    event.delta_y(),
+                    event.scale(),
+                    event.rotation(),
+                    wayland_time(event.time()),
+                );
+            }
         }
         InputEvent::GesturePinchEnd { event } => {
             let mut input_device = event.device();
