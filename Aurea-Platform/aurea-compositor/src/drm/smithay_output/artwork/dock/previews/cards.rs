@@ -78,19 +78,63 @@ impl SmithayDrmOutput {
                 revision: identity.finish() ^ theme_revision,
                 pixel_size: 256,
             };
+            // Cards sit one semantic elevation below their containing panel:
+            // a soft, short shadow separates each live miniature without
+            // competing with the stronger panel elevation.
+            let logical_radius = aurea_human_interfaces::resolve_radius(
+                aurea_human_interfaces::RadiusRole::Panel,
+            )
+            .expect("canonical floating-panel radius token must resolve");
+            let radius = (logical_radius * 256.0 / card_width.max(1.0)).round() as usize;
+            let shadow_key = DesktopIconTextureKey {
+                asset_id: "system:dock-preview-card-shadow",
+                revision: key.revision ^ 0x4341_5244_5348_4457,
+                pixel_size: 352,
+            };
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(shadow_key)
+            {
+                entry.insert(Some(floating_card_shadow_snapshot(
+                    256,
+                    142,
+                    logical_radius * 256.0 / card_width.max(1.0),
+                    logical_radius * 142.0 / resting_card.height.max(1.0),
+                    match _scheme {
+                        ColorScheme::Light => DesktopTheme::Light,
+                        ColorScheme::Dark => DesktopTheme::Dark,
+                    },
+                )?));
+            }
+            let shadow_snapshot = self
+                .desktop_artwork_snapshots
+                .get(&shadow_key)
+                .and_then(Option::as_ref)
+                .ok_or_else(|| "Dock preview card shadow snapshot is unavailable".to_owned())?;
+            self.desktop_artwork_cache
+                .prepare(renderer, shadow_key, shadow_snapshot.clone())
+                .map_err(|error| format!("Dock preview card shadow upload failed: {error}"))?;
+            retained_keys.push(shadow_key);
+            let shadow_padding = (48.0 * f64::from(motion_scale) * scale).round();
+            if let Some(shadow) = self.desktop_artwork_cache.render_element_with_alpha(
+                &shadow_key,
+                (
+                    f64::from(card_x * scale as f32) - shadow_padding,
+                    f64::from(card_y * scale as f32) - shadow_padding,
+                ),
+                (
+                    (f64::from((card_width + 96.0) * motion_scale) * scale).round() as i32,
+                    (f64::from((resting_card.height + 96.0) * motion_scale) * scale).round() as i32,
+                ),
+                scale,
+                motion_opacity.clamp(0.0, 1.0),
+                smithay::backend::renderer::element::Kind::Unspecified,
+            ) {
+                elements.insert(0, shadow.into());
+            }
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(key)
             {
                 let mut pixels = vec![0_u8; 256 * 142 * 4];
-                // Preview cards are floating surfaces too: reuse the same
-                // canonical panel radius and Acrylic fill as their parent.
-                let radius = (aurea_human_interfaces::resolve_radius(
-                    aurea_human_interfaces::RadiusRole::Panel,
-                )
-                .expect("canonical floating-panel radius token must resolve")
-                    * 256.0
-                    / card_width.max(1.0))
-                .round() as usize;
                 // Keep the focus outline optically consistent in logical pixels
                 // as the shared layout scales cards down on compact outputs.
                 let border_width = ((if metadata.focused { 2.0 } else { 1.0 })
