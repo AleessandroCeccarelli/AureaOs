@@ -247,10 +247,18 @@ impl AureaCompositor {
         };
         if let Some(sequence) = sequence {
             let key = InteractionKey { device, sequence };
-            if let Some(disposition) = self.touch_contact_tracker.finish(key, time) {
-                tracing::trace!(device = device.0, sequence, ?disposition, "Touchscreen contact classified");
+            let disposition = self.touch_contact_tracker.finish(key, time);
+            let owner = self.interaction_coordinator.finish(key, InputSource::Touchscreen).ok();
+            if let Some(disposition) = disposition {
+                tracing::trace!(device = device.0, sequence, ?disposition, ?owner, "Touchscreen contact classified");
+                if owner == Some(InteractionOwner::Desktop)
+                    && disposition == crate::input::pointing::TouchContactEnd::Tap
+                {
+                    if let Some((x, y)) = self.touch_contact_tracker_origin_fallback(key) {
+                        self.select_desktop_item_at(Point::from((x, y)), true);
+                    }
+                }
             }
-            let _ = self.interaction_coordinator.finish(key, InputSource::Touchscreen);
         }
         let Some(touch) = self.touch.clone() else {
             return;
