@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use super::*;
+use crate::input::coordinator::InteractionKey;
+
+fn key(device: u64, sequence: u64) -> InteractionKey {
+    InteractionKey {
+        device: InputDeviceId(device),
+        sequence,
+    }
+}
+
+#[test]
+fn short_stationary_contact_is_a_tap() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(1, 10);
+
+    assert!(tracker.begin(contact, (120.0, 80.0), 100));
+    assert_eq!(tracker.finish(contact, 260), Some(TouchContactEnd::Tap));
+    assert_eq!(tracker.active_count(), 0);
+}
+
+#[test]
+fn movement_beyond_touch_slop_permanently_becomes_drag() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(1, 11);
+
+    assert!(tracker.begin(contact, (0.0, 0.0), 100));
+    assert!(tracker.update(contact, (9.0, 0.0)));
+    assert!(tracker.update(contact, (0.0, 0.0)));
+    assert_eq!(tracker.finish(contact, 180), Some(TouchContactEnd::Drag));
+}
+
+#[test]
+fn long_stationary_press_is_not_misclassified_as_tap() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(1, 12);
+
+    assert!(tracker.begin(contact, (4.0, 5.0), 100));
+    assert_eq!(tracker.finish(contact, 601), Some(TouchContactEnd::Drag));
+}
+
+#[test]
+fn elapsed_time_survives_wayland_clock_wraparound() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(1, 13);
+
+    assert!(tracker.begin(contact, (4.0, 5.0), u32::MAX - 100));
+    assert_eq!(tracker.finish(contact, 50), Some(TouchContactEnd::Tap));
+}
+
+#[test]
+fn device_cancellation_preserves_other_contacts() {
+    let mut tracker = TouchContactTracker::new();
+    let first = key(1, 1);
+    let second = key(2, 1);
+
+    assert!(tracker.begin(first, (0.0, 0.0), 0));
+    assert!(tracker.begin(second, (0.0, 0.0), 0));
+    assert_eq!(tracker.cancel_device(InputDeviceId(1)), 1);
+    assert_eq!(tracker.active_count(), 1);
+    assert_eq!(tracker.finish(second, 10), Some(TouchContactEnd::Tap));
+}
