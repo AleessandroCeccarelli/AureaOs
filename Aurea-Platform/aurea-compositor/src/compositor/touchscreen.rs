@@ -147,10 +147,11 @@ impl AureaCompositor {
             return;
         };
 
-        // Claim the physical contact before delivering it. The owner is
-        // fixed at touch-down and cannot change while the finger moves.
+        // Determine the target once: both ownership and the initial native
+        // wl_touch focus are fixed from the same hit-test result.
+        let focus = self.touchscreen_focus(location);
         if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
-            let owner = if self.touchscreen_focus(location).is_some() {
+            let owner = if focus.is_some() {
                 InteractionOwner::Application
             } else {
                 InteractionOwner::Desktop
@@ -162,12 +163,18 @@ impl AureaCompositor {
                 owner,
             ) {
                 tracing::warn!(?error, device = device.0, sequence, "Could not claim touchscreen contact");
+            } else if !self.touch_contact_tracker.begin(
+                key,
+                (location.x, location.y),
+                time,
+            ) {
+                tracing::warn!(device = device.0, sequence, "Could not start touchscreen contact tracking");
             }
         }
 
         touch.down(
             self,
-            self.touchscreen_focus(location),
+            focus,
             &DownEvent {
                 slot,
                 location,
@@ -199,8 +206,10 @@ impl AureaCompositor {
 
         if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
             let key = InteractionKey { device, sequence };
-            if let Err(error) = self.interaction_coordinator.update(key, InputSource::Touchscreen) {
-                tracing::debug!(?error, device = device.0, sequence, "Ignoring unowned touchscreen motion for coordinator");
+            if self.interaction_coordinator.update(key, InputSource::Touchscreen).is_ok() {
+                let _ = self.touch_contact_tracker.update(key, (location.x, location.y));
+            } else {
+                tracing::debug!(device = device.0, sequence, "Touchscreen motion has no active interaction owner");
             }
         }
 
@@ -229,6 +238,9 @@ impl AureaCompositor {
         };
         if let Some(sequence) = sequence {
             let key = InteractionKey { device, sequence };
+            if let Some(disposition) = self.touch_contact_tracker.finish(key, time) {
+                tracing::trace!(device = device.0, sequence, ?disposition, "Touchscreen contact classified");
+            }
             let _ = self.interaction_coordinator.finish(key, InputSource::Touchscreen);
         }
         let Some(touch) = self.touch.clone() else {
@@ -258,6 +270,7 @@ impl AureaCompositor {
         time: u32,
     ) {
         self.interaction_coordinator.cancel_device(device);
+        self.touch_contact_tracker.cancel_device(device);
         let cancelled_device_slots = self.touchscreen_slots.remove_device(device);
         if cancelled_device_slots.is_empty() {
             return;
