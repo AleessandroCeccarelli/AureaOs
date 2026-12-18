@@ -813,3 +813,15 @@ begin events rather than being fabricated during updates. These samples are
 currently traced at the provider boundary while the existing Smithay handlers
 continue native delivery. They are not yet consumed by a desktop gesture
 policy engine, and runtime verification remains pending.
+
+
+### Complete native touchpad gesture samples — 18 December 2026
+
+The provider boundary now records gesture begin metadata (finger count),
+update values (swipe deltas or pinch scale/rotation), and end metadata
+(including libinput's cancellation flag) for swipe, pinch and hold. Begin,
+update and end remain separate lifecycle stages, and each sequence retains
+its original coordinator owner until termination. The native Smithay gesture
+handlers still receive the same libinput event values. This closes the typed
+sample lifecycle at the adapter boundary; it does not yet implement desktop
+action arbitration or alter which gestures clients receive.
