@@ -28,6 +28,11 @@ impl PointerManager {
             {
                 self.settings.set_touchpad(&self.devices, id, profile);
             }
+            if kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                && let Some(profile) = self.persistent_gestures.get(&identity)
+            {
+                self.session_gestures.insert(id, profile);
+            }
         }
         true
     }
@@ -35,6 +40,7 @@ impl PointerManager {
     /// Removes a device after the compositor has synthesized protocol releases.
     pub(crate) fn disconnect(&mut self, device: InputDeviceId) -> bool {
         self.settings.remove(device);
+        self.session_gestures.remove(&device);
         self.pressed_buttons.remove(&device);
         self.devices.disconnect(device)
     }
