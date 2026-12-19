@@ -28,8 +28,7 @@ pub struct GestureProfile {
     pub workspace_swipe_fingers: u32,
     pub overview_pinch_fingers: u32,
     pub overview_swipe_fingers: u32,
-    pub app_expose_swipe_fingers: u32,
-    pub context_hold_fingers: u32,
+    pub application_swipe_fingers: u32,
     pub horizontal_threshold: f64,
     pub vertical_threshold: f64,
     pub pinch_scale_threshold: f64,
@@ -41,8 +40,7 @@ impl Default for GestureProfile {
             workspace_swipe_fingers: 4,
             overview_pinch_fingers: 4,
             overview_swipe_fingers: 3,
-            app_expose_swipe_fingers: 3,
-            context_hold_fingers: 1,
+            application_swipe_fingers: 3,
             horizontal_threshold: 48.0,
             vertical_threshold: 48.0,
             pinch_scale_threshold: 0.08,
@@ -61,8 +59,7 @@ impl GestureProfile {
             self.workspace_swipe_fingers,
             self.overview_pinch_fingers,
             self.overview_swipe_fingers,
-            self.app_expose_swipe_fingers,
-            self.context_hold_fingers,
+            self.application_swipe_fingers,
         ];
         if finger_counts.iter().any(|count| !(1..=5).contains(count)) {
             return Err(GestureProfileError::InvalidFingerCount);
@@ -118,13 +115,17 @@ impl GestureProfile {
                 fingers,
                 delta_x,
                 delta_y,
-            } if fingers == self.app_expose_swipe_fingers
+            } if fingers == self.application_swipe_fingers
                 && delta_x.is_finite()
                 && delta_y.is_finite()
-                && delta_y >= self.vertical_threshold
-                && delta_y.abs() > delta_x.abs() =>
+                && delta_x.abs() >= self.horizontal_threshold
+                && delta_x.abs() > delta_y.abs() =>
             {
-                Some(PointingInteraction::AppExpose)
+                if delta_x.is_sign_negative() {
+                    Some(PointingInteraction::NextApplication)
+                } else {
+                    Some(PointingInteraction::PreviousApplication)
+                }
             }
             PointingGesture::Pinch { fingers, scale, .. }
                 if fingers == self.overview_pinch_fingers
@@ -132,9 +133,6 @@ impl GestureProfile {
                     && (scale - 1.0).abs() >= self.pinch_scale_threshold =>
             {
                 Some(PointingInteraction::Overview)
-            }
-            PointingGesture::Hold { fingers } if fingers == self.context_hold_fingers => {
-                Some(PointingInteraction::ContextMenu)
             }
             _ => None,
         }
