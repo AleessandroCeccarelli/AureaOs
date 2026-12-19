@@ -207,11 +207,10 @@ impl ShellRuntime {
                         .quick_launch_mut()
                         .replace_slot(slot, application)
                 {
-                        self.publish_dock_style();
-                        self.publish_dock_favorites();
-                        if let Err(error) = self.persist_dock_preferences() {
-                            eprintln!("AureaOS: unable to save replaced Dock favorite: {error}");
-                        }
+                    self.publish_dock_style();
+                    self.publish_dock_favorites();
+                    if let Err(error) = self.persist_dock_preferences() {
+                        eprintln!("AureaOS: unable to save replaced Dock favorite: {error}");
                     }
                 }
             }
