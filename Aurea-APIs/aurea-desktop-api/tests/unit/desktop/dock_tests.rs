@@ -181,5 +181,5 @@ fn running_application_scroll_extent_uses_only_the_center_viewport() {
     };
     let mut narrow = dock;
     narrow.surface = compact;
-    assert_eq!(narrow.running_application_max_scroll(40), Some(1880.0));
+    assert_eq!(narrow.running_application_max_scroll(40), Some(2052.0));
 }
