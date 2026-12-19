@@ -133,7 +133,7 @@ impl AureaCompositor {
                 .pointer_manager
                 .devices()
                 .device(device_id)
-                .and_then(|descriptor| descriptor.persistent_id.as_deref())
+                .and_then(|descriptor| descriptor.persistent_id.clone())
         {
             if let Some(profile) = self.touchscreen_calibration_store.get(identity) {
                 self.touchscreen_calibrations.set(device_id, profile);
