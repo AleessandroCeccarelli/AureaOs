@@ -167,8 +167,10 @@ fn default_profile_passes_validation() {
 
 #[test]
 fn profile_rejects_zero_or_unavailable_finger_counts() {
-    let mut profile = GestureProfile::default();
-    profile.workspace_swipe_fingers = 0;
+    let mut profile = GestureProfile {
+        workspace_swipe_fingers: 0,
+        ..GestureProfile::default()
+    };
     assert_eq!(
         profile.validate(),
         Err(super::GestureProfileError::InvalidFingerCount)
@@ -183,8 +185,10 @@ fn profile_rejects_zero_or_unavailable_finger_counts() {
 
 #[test]
 fn profile_rejects_non_finite_or_unreachable_distance_thresholds() {
-    let mut profile = GestureProfile::default();
-    profile.horizontal_threshold = f64::NAN;
+    let mut profile = GestureProfile {
+        horizontal_threshold: f64::NAN,
+        ..GestureProfile::default()
+    };
     assert_eq!(
         profile.validate(),
         Err(super::GestureProfileError::InvalidDistanceThreshold)
