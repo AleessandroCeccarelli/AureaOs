@@ -71,6 +71,22 @@ impl DisplayIdentityEvidence {
     pub fn has_unit_serial(&self) -> bool {
         self.serial.is_some()
     }
+
+    /// Returns a stable, serial-qualified key for persisted per-monitor settings.
+    ///
+    /// Connector path is deliberately excluded so a monitor can move between
+    /// ports. Model-only evidence is insufficient and returns None. Callers
+    /// must still reject duplicate matching keys among currently connected
+    /// outputs before restoring a setting.
+    pub fn persistent_unit_key(&self) -> Option<String> {
+        let serial = self.serial.as_deref()?;
+        Some(format!(
+            "{}:{:04x}:{}",
+            String::from_utf8_lossy(&self.manufacturer),
+            self.product_code,
+            serial
+        ))
+    }
 }
 
 /// Outcome of matching a remembered physical display against current outputs.
