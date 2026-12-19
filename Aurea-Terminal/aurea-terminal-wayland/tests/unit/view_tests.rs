@@ -347,14 +347,22 @@ fn ctrl_c_copies_and_clears_a_selection_and_without_selection_is_not_copied() {
         "the shell did not become ready"
     );
 
-    type_text(&mut view, "hello");
+    // Use a complete command, as in the PTY round-trip test, so the
+    // selected text is confirmed shell output rather than pending line input.
+    type_text(&mut view, "printf 'AUREA_COPY_CHECK\\n'");
+    view.key_pressed(Keysym::Return, None);
     assert!(
         pump(&mut view, |view| {
             view.app.active_runtime().is_some_and(|runtime| {
-                runtime.screen().visible_text().contains("hello")
+                runtime
+                    .screen()
+                    .visible_text()
+                    .matches("AUREA_COPY_CHECK")
+                    .count()
+                    >= 2
             })
         }),
-        "the shell did not echo ordinary text"
+        "the shell did not echo and execute the copy-check command"
     );
 
     select_first_line(&mut view);
