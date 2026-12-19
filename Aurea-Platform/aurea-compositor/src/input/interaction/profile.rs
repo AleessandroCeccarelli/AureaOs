@@ -19,7 +19,6 @@ pub struct GestureBinding {
 pub enum GestureProfileError {
     InvalidFingerCount,
     InvalidDistanceThreshold,
-    InvalidPinchThreshold,
 }
 
 /// AureaOS default desktop gesture policy.
