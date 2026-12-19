@@ -70,6 +70,7 @@ pub(crate) fn application_icon_asset(
 }
 
 /// Resolves the currently staged first-party Terminal RGBA export.
+#[cfg(test)]
 pub(crate) fn aurea_terminal_application_asset(
     theme: DesktopTheme,
     output_scale: f64,
