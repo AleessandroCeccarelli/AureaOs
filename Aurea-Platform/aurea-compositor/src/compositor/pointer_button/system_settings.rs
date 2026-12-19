@@ -527,17 +527,22 @@ impl AureaCompositor {
                             4..=7 if supports(Capability::PenPressure) => {
                                 let (mut c1, mut c2) = profile.pressure_curve().control_points();
                                 let component = slot - 4;
-                                let (point, axis) = match component {
-                                    0 => (&mut c1, 0),
-                                    1 => (&mut c1, 1),
-                                    2 => (&mut c2, 0),
-                                    _ => (&mut c2, 1),
+                                let original = match component {
+                                    0 => c1[0],
+                                    1 => c1[1],
+                                    2 => c2[0],
+                                    _ => c2[1],
                                 };
-                                let original = point[axis];
                                 let mut candidate = profile.pressure_curve();
                                 for step in 1..=20 {
-                                    point[axis] =
+                                    let value =
                                         (original + direction * step as f64 * 0.05).clamp(0.0, 1.0);
+                                    match component {
+                                        0 => c1[0] = value,
+                                        1 => c1[1] = value,
+                                        2 => c2[0] = value,
+                                        _ => c2[1] = value,
+                                    }
                                     if let Ok(curve) = PenPressureCurve::new(c1, c2) {
                                         candidate = curve;
                                         break;
