@@ -1,7 +1,8 @@
 # Touchscreen Profiles
 
-Status: durable affine calibration implemented; persistent monitor assignment
-identity policy prepared, runtime assignment persistence not yet wired.
+Status: durable affine calibration implemented; monitor identity evidence is now
+registered during both cold-boot discovery and hotplug. Persistent touchscreen-
+to-monitor assignment is not yet wired.
 
 ## Calibration
 
@@ -23,10 +24,12 @@ identity transform, but cannot claim durable calibration.
 
 ## Touchscreen-to-monitor assignment
 
-The DRM discovery path already collects validated EDID metadata and a
-canonical GPU/connector sysfs path. The server retains this evidence against
-current runtime OutputIds. OutputId itself remains transient and must never be
-serialized as a monitor preference.
+The DRM discovery path collects validated EDID metadata and a canonical
+GPU/connector sysfs path. The server now retains this evidence against current
+runtime OutputIds during both initial cold-boot output setup and later hotplug
+reconciliation. Both paths use the same discovery observation used to register
+the logical output, avoiding a second EDID read. OutputId itself remains
+transient and must never be serialized as a monitor preference.
 
 A new `DisplayIdentityEvidence::persistent_unit_key` helper creates a
 connector-independent key only when EDID supplies a unit serial. The key
@@ -36,9 +39,9 @@ no persistent key. Before restoring any remembered assignment, the current
 outputs must be checked for duplicate unit keys. A duplicate is ambiguous and
 must require manual selection.
 
-The remaining integration work is to connect this evidence resolver to the
-touchscreen assignment service and persist the selected monitor key alongside
-the touchscreen's stable hardware identity. Until that is complete,
+The remaining integration work is to expose the current evidence and output
+mapping to the touchscreen assignment service, then persist the selected
+monitor key alongside the touchscreen's stable hardware identity. Until that is complete,
 touchscreen-to-output assignments remain session-only. No automatic mapping
 is inferred from connector names, model-only EDID, or runtime OutputIds.
 
