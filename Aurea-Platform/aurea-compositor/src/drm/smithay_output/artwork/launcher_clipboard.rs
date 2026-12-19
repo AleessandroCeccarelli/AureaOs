@@ -58,17 +58,17 @@ impl SmithayDrmOutput {
 
         // Toggle tile + Fluent clipboard glyph at the panel's top-right.
         let toggle = layout::toggle_rect(launcher_panel);
-        let mut element_context = FlyoutElementContext {
-            renderer,
-            theme,
-            scale,
-            opacity,
-            elements,
-        };
-        self.push_flyout_tile(&mut element_context, open.is_some(), toggle)?;
-        self.push_flyout_symbol(&mut element_context, SymbolName::Clipboard, toggle)?;
-
-        drop(element_context);
+        {
+            let mut element_context = FlyoutElementContext {
+                renderer: &mut *renderer,
+                theme,
+                scale,
+                opacity,
+                elements: &mut *elements,
+            };
+            self.push_flyout_tile(&mut element_context, open.is_some(), toggle)?;
+            self.push_flyout_symbol(&mut element_context, SymbolName::Clipboard, toggle)?;
+        }
         let (Some(snapshot), Some(flyout)) =
             (open, layout::flyout_rect(launcher_panel, output_size))
         else {
@@ -215,11 +215,11 @@ impl SmithayDrmOutput {
         if snapshot.enabled {
             let clear = layout::clear_rect(flyout);
             let mut element_context = FlyoutElementContext {
-                renderer,
+                renderer: &mut *renderer,
                 theme,
                 scale,
                 opacity,
-                elements,
+                elements: &mut *elements,
             };
             self.push_flyout_symbol(&mut element_context, SymbolName::EditDelete, clear)?;
         }
