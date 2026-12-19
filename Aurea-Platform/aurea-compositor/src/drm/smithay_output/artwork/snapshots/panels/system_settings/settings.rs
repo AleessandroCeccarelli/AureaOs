@@ -192,7 +192,7 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 350, 184, 10.0, secondary)?;
         }
         for (index, device) in relevant_devices.into_iter().take(4).enumerate() {
-            let top = 140 + index * 82;
+            let top = 140 + index * 100;
             let (kind, kind_it) = match device.kind {
                 InputDeviceKind::Mouse => ("Mouse", "Mouse"),
                 InputDeviceKind::Touchpad => ("Touchpad", "Touchpad"),
@@ -203,10 +203,10 @@ pub(crate) fn system_settings_snapshot(
             };
             let kind_label = if italian { kind_it } else { kind };
             fill_rounded_panel_rect(
-                &mut pixels, 326, top, 914, top + 76, 8, border,
+                &mut pixels, 326, top, 944, top + 94, 8, border,
             );
             fill_rounded_panel_rect(
-                &mut pixels, 328, top + 2, 912, top + 74, 7, elevated,
+                &mut pixels, 328, top + 2, 942, top + 92, 7, elevated,
             );
             draw_ui_text(
                 &mut pixels, WIDTH, HEIGHT, &device.name,
@@ -361,6 +361,59 @@ pub(crate) fn system_settings_snapshot(
                             )?;
                             draw_compact_toggle(
                                 &mut pixels, 920, top + 58, profile.middle_button_emulation(), accent, border, elevated,
+                            );
+                        }
+                        if capabilities.max_tap_fingers > 0 {
+                            use aurea_desktop_api::input::TouchpadTapButtonMap as TapMap;
+                            draw_ui_text(
+                                &mut pixels, WIDTH, HEIGHT,
+                                if italian { "Mappa tocchi" } else { "Tap mapping" },
+                                390, (top + 87) as i32, 6.0, secondary,
+                            )?;
+                            for (index, (choice, label)) in [
+                                (TapMap::LeftRightMiddle, "L-R-M"),
+                                (TapMap::LeftMiddleRight, "L-M-R"),
+                            ].into_iter().enumerate() {
+                                let x = 500 + index * 52;
+                                let selected = profile.tap_button_map() == choice;
+                                fill_rounded_panel_rect(
+                                    &mut pixels, x, top + 76, x + 46, top + 92, 4,
+                                    if selected { accent } else { border },
+                                );
+                                draw_ui_text(
+                                    &mut pixels, WIDTH, HEIGHT, label,
+                                    (x + 5) as i32, (top + 87) as i32, 5.5, primary,
+                                )?;
+                            }
+                        }
+                        if capabilities.tap_and_drag && capabilities.max_tap_fingers > 0 {
+                            draw_ui_text(
+                                &mut pixels, WIDTH, HEIGHT,
+                                if italian { "Blocco trascinamento" } else { "Drag lock" },
+                                600, (top + 87) as i32, 6.0, secondary,
+                            )?;
+                            draw_compact_toggle(
+                                &mut pixels, 700, top + 78, profile.tap_drag_lock(), accent, border, elevated,
+                            );
+                        }
+                        if capabilities.left_handed {
+                            draw_ui_text(
+                                &mut pixels, WIDTH, HEIGHT,
+                                if italian { "Mancino" } else { "Left-handed" },
+                                750, (top + 87) as i32, 5.5, secondary,
+                            )?;
+                            draw_compact_toggle(
+                                &mut pixels, 810, top + 78, profile.left_handed(), accent, border, elevated,
+                            );
+                        }
+                        if capabilities.middle_button_emulation {
+                            draw_ui_text(
+                                &mut pixels, WIDTH, HEIGHT,
+                                if italian { "Clic centrale" } else { "Middle click" },
+                                850, (top + 87) as i32, 5.5, secondary,
+                            )?;
+                            draw_compact_toggle(
+                                &mut pixels, 920, top + 78, profile.middle_button_emulation(), accent, border, elevated,
                             );
                         }
                     }
