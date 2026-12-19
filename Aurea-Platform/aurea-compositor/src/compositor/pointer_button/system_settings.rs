@@ -56,6 +56,43 @@ impl AureaCompositor {
                         } else { None }
                     })
                 });
+            // Touchpad tap-to-click is edited on its own device card.
+            let touchpad_target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 256.0;
+                    let sy = panel_height / 160.0;
+                    let x = (location.x - origin.x as f64) as f32 - left;
+                    let y = (location.y - origin.y as f64) as f32 - top;
+                    if !(210.0 * sx..252.0 * sx).contains(&x) { return None; }
+                    self.pointing_devices().devices().into_iter()
+                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
+                        .enumerate()
+                        .find_map(|(index, _)| {
+                            let card_top = 140.0 + index as f32 * 58.0;
+                            ((card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy).then_some(index)
+                        })
+                });
+            if let Some(index) = touchpad_target {
+                let mut touchpads = self.pointing_devices().devices().into_iter()
+                    .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
+                    .collect::<Vec<_>>();
+                if let Some(touchpad) = touchpads.get(index) {
+                    let current = self.touchpad_settings_for(touchpad.id);
+                    let updated = current.with_tap_to_click(!current.tap_to_click());
+                    if self.set_touchpad_device_settings(touchpad.id, updated) {
+                        tracing::debug!(device = touchpad.id.0, enabled = updated.tap_to_click(), "Updated touchpad tap-to-click from System Settings");
+                        self.request_all_output_frames();
+                    }
+                }
+            }
             if let Some((index, slot, direction)) = target {
                 use aurea_desktop_api::input::{
                     InputDeviceKind, PenButtonAction, PenPressureCurve, PenSettings, StandardInputCapability as Capability,
