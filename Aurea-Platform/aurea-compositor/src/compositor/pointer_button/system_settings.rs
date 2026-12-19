@@ -91,19 +91,22 @@ impl AureaCompositor {
                             let second_row = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
                             let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
                             let tap_click = first_row && (210.0 * sx..252.0 * sx).contains(&x);
+                            let disable_typing = second_row && (130.0 * sx..180.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
-                            if natural_scroll
-                                && !entry.capabilities.touchpad().is_some_and(|capabilities| capabilities.natural_scrolling)
-                            {
+                            let caps = entry.capabilities.touchpad();
+                            if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
                             }
-                            if tap_drag
-                                && !entry.capabilities.touchpad().is_some_and(|capabilities| capabilities.tap_and_drag)
-                            {
+                            if disable_typing && !caps.is_some_and(|capabilities| capabilities.disable_while_typing) {
                                 return None;
                             }
-                            (natural_scroll || tap_click || tap_drag)
-                                .then_some((entry.id, if natural_scroll { 2_u8 } else if tap_drag { 1 } else { 0 }))
+                            if tap_drag && !caps.is_some_and(|capabilities| capabilities.tap_and_drag) {
+                                return None;
+                            }
+                            (natural_scroll || tap_click || disable_typing || tap_drag).then_some((
+                                entry.id,
+                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else { 0 }
+                            ))
                         })
                 });
             if let Some((device_id, control)) = touchpad_target {
@@ -111,6 +114,7 @@ impl AureaCompositor {
                 let updated = match control {
                     1 => current.with_tap_and_drag(!current.tap_and_drag()),
                     2 => current.with_natural_scrolling(!current.natural_scrolling()),
+                    3 => current.with_disable_while_typing(!current.disable_while_typing()),
                     _ => current.with_tap_to_click(!current.tap_to_click()),
                 };
                 if self.set_touchpad_device_settings(device_id, updated) {
