@@ -273,3 +273,15 @@ clamped by the API to the supported -100% to +100% range. The live update uses
 the existing per-device profile reconciliation and libinput configuration
 path. This control does not alter mouse speed or other touchpads. No hardware
 validation has been performed.
+
+
+### Touchpad speed slider interaction — 19 December 2026
+
+The pointer-speed adjustment in System Settings is now presented as a horizontal
+slider with a visible percentage and a centered zero point. Pressing the track
+and moving the pointer updates the selected touchpad's per-device speed profile
+within the -100% to +100% bounds. The compositor retains slider ownership for
+the primary-button drag and ends it on button release; updates continue through
+the existing libinput reconciliation path. The slider is shown only when the
+device reports pointer-acceleration configuration support. No hardware
+validation has been performed.
