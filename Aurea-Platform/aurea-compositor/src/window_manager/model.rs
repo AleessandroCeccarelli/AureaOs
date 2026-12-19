@@ -30,6 +30,8 @@ pub struct WindowManager {
     pub(super) next_snap_group_id: u64,
     /// Interruptible visual transitions keyed by their Wayland toplevel surface.
     pub(super) transitions: Vec<(WlSurface, aurea_desktop_api::window_style::WindowTransition)>,
+    /// Surfaces hidden by the current Show Desktop toggle, restored on the next activation.
+    pub(super) show_desktop_restore: Vec<WlSurface>,
 }
 
 /// A tabbed stack occupying one logical tile.
