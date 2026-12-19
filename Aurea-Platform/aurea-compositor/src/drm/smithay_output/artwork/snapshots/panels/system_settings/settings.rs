@@ -410,10 +410,10 @@ pub(crate) fn system_settings_snapshot(
                             draw_ui_text(
                                 &mut pixels, WIDTH, HEIGHT,
                                 if italian { "Clic centrale" } else { "Middle click" },
-                                850, (top + 87) as i32, 5.5, secondary,
+                                840, (top + 87) as i32, 5.5, secondary,
                             )?;
                             draw_compact_toggle(
-                                &mut pixels, 920, top + 78, profile.middle_button_emulation(), accent, border, elevated,
+                                &mut pixels, 910, top + 78, profile.middle_button_emulation(), accent, border, elevated,
                             );
                         }
                     }
