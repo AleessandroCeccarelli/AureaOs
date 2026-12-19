@@ -7,17 +7,17 @@ fn style_builds_geometry_for_each_output_size() {
     let style = super::DockPresentationStyle::default();
     let wide = style.presentation((1920.0, 1080.0), true).unwrap();
     assert_eq!(wide.surface.width, 1920.0);
-    assert_eq!(wide.surface.y, 1000.0);
-    assert_eq!(wide.launcher_mark.y, 990.0);
+    assert_eq!(wide.surface.y, 1020.0);
+    assert_eq!(wide.launcher_mark.y, 1014.0);
     assert_eq!(wide.launcher_mark.x, 18.0);
     assert!(
         wide.launcher_mark.x + wide.launcher_mark.width
             < wide.quick_launch_icon_rect(0, 1).unwrap().x
     );
-    assert_eq!(wide.surface.y - wide.launcher_mark.y, 10.0);
+    assert_eq!(wide.surface.y - wide.launcher_mark.y, 6.0);
     assert_eq!(
         wide.launcher_mark.y + wide.launcher_mark.height - (wide.surface.y + wide.surface.height),
-        10.0
+        6.0
     );
     assert!(wide.is_valid((1920.0, 1080.0)));
 
@@ -31,7 +31,7 @@ fn style_builds_geometry_for_each_output_size() {
 fn style_rejects_outputs_that_cannot_fit_the_dock() {
     let style = super::DockPresentationStyle::default();
     assert!(style.presentation((80.0, 600.0), true).is_none());
-    assert!(style.presentation((1280.0, 80.0), true).is_none());
+    assert!(style.presentation((1280.0, 40.0), true).is_none());
 }
 
 fn presentation() -> DockPresentation {
@@ -79,10 +79,10 @@ fn invalid_geometry_and_material_are_rejected() {
 fn quick_launch_hit_target_is_generic_and_inside_the_dock_surface() {
     let dock = presentation();
     let icon = dock.quick_launch_icon_rect(0, 1).unwrap();
-    assert_eq!(icon.x, 112.0);
-    assert_eq!(icon.width, 26.0);
-    assert_eq!(icon.height, 26.0);
-    assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 26.0) / 2.0);
+    assert_eq!(icon.x, 118.0);
+    assert_eq!(icon.width, 24.0);
+    assert_eq!(icon.height, 24.0);
+    assert_eq!(icon.y, dock.surface.y + (dock.surface.height - 24.0) / 2.0);
     assert!(
         dock.surface
             .contains((icon.x + icon.width / 2.0, icon.y + icon.height / 2.0))
@@ -144,7 +144,7 @@ fn running_application_overflow_scrolls_without_moving_fixed_zones() {
     let after_scroll = dock.running_application_icon_rect(4, 40, 200.0).unwrap();
     assert_eq!(first.width, after_scroll.width);
     assert!(after_scroll.x < first.x);
-    assert_eq!(dock.quick_launch_icon_rect(0, 1).unwrap().x, 112.0);
+    assert_eq!(dock.quick_launch_icon_rect(0, 1).unwrap().x, 118.0);
     assert_eq!(dock.launcher_mark.x, 18.0);
 }
 
@@ -181,5 +181,5 @@ fn running_application_scroll_extent_uses_only_the_center_viewport() {
     };
     let mut narrow = dock;
     narrow.surface = compact;
-    assert_eq!(narrow.running_application_max_scroll(40), None);
+    assert_eq!(narrow.running_application_max_scroll(40), Some(1880.0));
 }
