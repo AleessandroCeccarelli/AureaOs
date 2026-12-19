@@ -69,7 +69,9 @@ AureaOS' Clipboard follows Windows 11 so people coming from other systems keep w
 
 Clipboard History (19 Dec 2026): the Shell (`Aurea-Shell/aurea-shell/src/clipboard_history/`) owns an opt-in, in-memory history engine; the choice is saved in `$XDG_CONFIG_HOME/aureaos/clipboard-history.conf` and defaults to off. Nothing copied is written to disk, and turning history off forgets what was kept. Because applications copy through `wl_data_device`, the compositor reads the text of a new native selection once (bounded to 1 MiB and 2 s, `server/selection_history.rs`) and hands it to the service as a history copy; selections marked by password managers (`x-kde-passwordManagerHint`) are never read. Only text is retained for now.
 
-Not done yet: the `Win+V` shortcut and its panel, a settings switch for the on/off choice, image and file entries, and persistence across restarts. The panel and shortcut live in the compositor, whose input code is being reworked and does not compile at the moment.
+Launcher flyout (19 Dec 2026): a Fluent clipboard button at the top-right of the Launcher opens a Windows 11 style panel on its right with the history entries, a Fluent delete button that clears the history and, while history is off, a call to action that turns it on. Clicking an entry makes it the live selection (so `Ctrl+V` works in every Wayland client) and inserts it into the focused text target through the Shell text-insertion path, with no synthetic keys. Layers: `aurea-desktop-api` (`desktop_interaction/clipboard_history_panel.rs` controller, `clipboard_history_layout.rs` geometry and hit testing), Shell (`clipboard_history/panel_projection.rs`, `paste.rs`, `runtime/clipboard_panel.rs`), compositor (`artwork/launcher_clipboard.rs`, `snapshots/clipboard_flyout.rs`, `compositor/clipboard_flyout_input.rs`). Labels come from `ClipboardHistoryText` in Human Interfaces (12 languages).
+
+Not done yet: the `Win+V` shortcut, row hover feedback, a settings switch for the on/off choice, image and file entries, and persistence across restarts. The compositor part has not been run on a real session.
 
 ## Scope of the standard path
 

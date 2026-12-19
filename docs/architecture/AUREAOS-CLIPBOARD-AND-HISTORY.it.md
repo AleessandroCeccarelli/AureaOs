@@ -70,11 +70,27 @@ Le selezioni native delle applicazioni non vengono registrate nel provider Aurea
 
 L'API `ApplicationClipboard` e i componenti IPC autenticati sono presenti nel codice, ma Shell non avvia ancora il listener IPC. Non vanno dichiarati pronti per la produzione finché non saranno completati l'avvio nella sessione, la risoluzione autenticata del peer e il collegamento al permission broker.
 
-La Cronologia Clipboard non fa parte di questo lavoro. Resta disattivata e senza UI o configurazione di persistenza attiva.
+La Cronologia Clipboard è descritta in "Continuità con Windows 11".
 
 ## Comportamento delle applicazioni
 
 Ogni applicazione è un normale client Clipboard. Human Interfaces può uniformare semantica dei comandi Copia, Taglia e Incolla, selezione e disponibilità dei menu, ma non costituisce un secondo trasporto o proprietario. Il Terminale non riceve implementazioni o privilegi speciali: usa lo stesso percorso Wayland di tutte le altre applicazioni.
+
+## Continuità con Windows 11
+
+Il Clipboard di AureaOS segue Windows 11, così chi arriva da altri sistemi ritrova ciò che conosce: `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, le alternative `Ctrl+Insert` (copia), `Shift+Delete` (taglia) e `Shift+Insert` (incolla), e Taglia/Copia/Incolla nei menu contestuali. **Non esistono selezione primaria né incolla con il tasto centrale**: selezionare del testo non modifica mai il Clipboard e il compositor non pubblica `wp_primary_selection`. I controlli di testo risolvono le scorciatoie con `MenuCommand::from_key_event` e `MenuCommand::from_edit_key`. Il Terminale aggiunge il comportamento di Windows Terminal: `Ctrl+C` semplice copia e annulla la selezione quando c'è testo selezionato, altrimenti resta l'interruzione della shell; `Ctrl+Shift+C/V` restano come alias.
+
+Cronologia Clipboard (19 dic 2026): la Shell (`Aurea-Shell/aurea-shell/src/clipboard_history/`) possiede un motore di cronologia opt-in, solo in memoria; la scelta è salvata in `$XDG_CONFIG_HOME/aureaos/clipboard-history.conf` e di default è disattivata. Nulla di ciò che viene copiato è scritto su disco e disattivarla cancella quanto conservato. Poiché le applicazioni copiano tramite `wl_data_device`, il compositor legge una sola volta il testo di una nuova selezione nativa (limite 1 MiB e 2 s, `server/selection_history.rs`) e lo passa al servizio come copia per la cronologia; le selezioni marcate dai gestori di password (`x-kde-passwordManagerHint`) non vengono mai lette. Per ora si conserva solo testo.
+
+Pannello nel Launcher (19 dic 2026): un pulsante Fluent in alto a destra nel Launcher apre sulla sua destra un pannello in stile Windows 11 con le voci della cronologia, un pulsante Fluent con il cestino che la svuota e, a cronologia spenta, un invito ad attivarla. Il clic su una voce la rende selezione attiva (così `Ctrl+V` funziona in ogni client Wayland) e la inserisce nel campo di testo a fuoco tramite il percorso di inserimento testo della Shell, senza tasti sintetici. I testi vengono da `ClipboardHistoryText` in Human Interfaces (12 lingue).
+
+Non ancora fatto: la scorciatoia `Win+V`, l'evidenziazione delle righe al passaggio del mouse, un interruttore nelle Impostazioni, voci di tipo immagine e file, la persistenza tra i riavvii. La parte nel compositor non è stata provata su una sessione reale.
+
+## Ambito del percorso standard
+
+- **Tutte le applicazioni Wayland, Flatpak compresi.** La sandbox Flatpak espone il socket Wayland, quindi `wl_data_device` funziona per applicazioni con e senza sandbox. Il socket IPC nella cartella runtime non è visibile in una sandbox ed è solo per le applicazioni che usano l'API AureaOS.
+- **Niente X11 né XWayland.** AureaOS è solo Wayland (`tools/iso/BUILD-STRATEGY.md`): non c'è un ponte per le selezioni X11 e le applicazioni X11 sono fuori ambito.
+- **Menu contestuali.** I controlli di testo di Human Interfaces costruiscono il menu contestuale condiviso Taglia/Copia/Incolla (`TextEditor::context_menu_model`); il Terminale ha il proprio menu col tasto destro (Copia solo con una selezione, Incolla, Trova, Svuota scorrimento). Entrambi raggiungono il Clipboard solo tramite l'adapter Wayland standard.
 
 ## Stato delle verifiche
 
