@@ -12,6 +12,28 @@ use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 use super::AureaCompositor;
 
 impl AureaCompositor {
+    /// Cycles keyboard focus through visible applications on the active workspace.
+    pub fn switch_application(&mut self, forward: bool) -> bool {
+        let current = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus());
+        let Some(surface) = self
+            .window_manager
+            .adjacent_toplevel_surface(current.as_ref(), forward)
+        else {
+            return false;
+        };
+        if !self.window_manager.raise_toplevel(&surface) {
+            return false;
+        }
+        self.focus_surface(Some(surface));
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
+
     /// Minimizes a window into the Dock's running-app state without closing it.
     pub fn minimize_window(&mut self, surface: &WlSurface) -> bool {
         if !self.window_manager.minimize_toplevel(surface) {
