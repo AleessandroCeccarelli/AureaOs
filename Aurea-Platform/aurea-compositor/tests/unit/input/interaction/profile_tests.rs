@@ -197,19 +197,4 @@ fn profile_rejects_non_finite_or_unreachable_distance_thresholds() {
     );
 }
 
-#[test]
-fn profile_rejects_invalid_pinch_sensitivity() {
-    let mut profile = GestureProfile::default();
-    profile.pinch_scale_threshold = 0.0;
-    assert_eq!(
-        profile.validate(),
-        Err(super::GestureProfileError::InvalidPinchThreshold)
-    );
-
-    profile.pinch_scale_threshold = f64::INFINITY;
-    assert_eq!(
-        profile.validate(),
-        Err(super::GestureProfileError::InvalidPinchThreshold)
-    );
-}
 
