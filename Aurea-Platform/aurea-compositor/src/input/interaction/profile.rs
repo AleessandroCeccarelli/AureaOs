@@ -14,6 +14,14 @@ pub struct GestureBinding {
     pub interaction: PointingInteraction,
 }
 
+/// Why a user-provided gesture profile was rejected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GestureProfileError {
+    InvalidFingerCount,
+    InvalidDistanceThreshold,
+    InvalidPinchThreshold,
+}
+
 /// AureaOS default desktop gesture policy.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GestureProfile {
@@ -43,6 +51,37 @@ impl Default for GestureProfile {
 }
 
 impl GestureProfile {
+    /// Validates a profile before it can replace the active interaction policy.
+    ///
+    /// Finger counts are limited to the range exposed by common touchpads.
+    /// Distance thresholds are logical pixels and are bounded to prevent
+    /// accidental gestures from tiny values or effectively unreachable ones.
+    pub fn validate(&self) -> Result<(), GestureProfileError> {
+        let finger_counts = [
+            self.workspace_swipe_fingers,
+            self.overview_pinch_fingers,
+            self.overview_swipe_fingers,
+            self.app_expose_swipe_fingers,
+            self.context_hold_fingers,
+        ];
+        if finger_counts.iter().any(|count| !(1..=5).contains(count)) {
+            return Err(GestureProfileError::InvalidFingerCount);
+        }
+        if !self.horizontal_threshold.is_finite()
+            || !self.vertical_threshold.is_finite()
+            || !(4.0..=500.0).contains(&self.horizontal_threshold)
+            || !(4.0..=500.0).contains(&self.vertical_threshold)
+        {
+            return Err(GestureProfileError::InvalidDistanceThreshold);
+        }
+        if !self.pinch_scale_threshold.is_finite()
+            || !(0.01..=0.95).contains(&self.pinch_scale_threshold)
+        {
+            return Err(GestureProfileError::InvalidPinchThreshold);
+        }
+        Ok(())
+    }
+
     /// Resolves a completed gesture into a desktop-level semantic action.
     pub fn resolve(&self, gesture: PointingGesture) -> Option<PointingInteraction> {
         match gesture {
