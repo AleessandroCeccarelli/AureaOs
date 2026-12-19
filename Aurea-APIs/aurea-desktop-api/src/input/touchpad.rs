@@ -141,6 +141,11 @@ impl TouchpadSettings {
         self
     }
 
+    pub const fn with_disable_while_typing(mut self, enabled: bool) -> Self {
+        self.disable_while_typing = enabled;
+        self
+    }
+
     pub const fn with_edge_scrolling(mut self, enabled: bool) -> Self {
         self.edge_scrolling = enabled;
         self
