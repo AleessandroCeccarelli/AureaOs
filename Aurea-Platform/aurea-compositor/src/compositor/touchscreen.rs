@@ -294,11 +294,10 @@ impl AureaCompositor {
                 if owner == Some(InteractionOwner::Desktop)
                     && disposition == crate::input::pointing::TouchContactEnd::Tap
                     && self.touchscreen_desktop_canvas_available()
+                    && let Some((x, y)) = origin
                 {
-                    if let Some((x, y)) = origin {
-                        let location = Point::from((x, y));
-                        self.route_desktop_primary_activation(location);
-                    }
+                    let location = Point::from((x, y));
+                    self.route_desktop_primary_activation(location);
                 }
             }
         }
