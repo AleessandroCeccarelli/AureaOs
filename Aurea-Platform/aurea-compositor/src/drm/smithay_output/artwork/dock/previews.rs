@@ -10,8 +10,8 @@ use super::*;
 mod cards;
 mod panel;
 
-pub(super) struct DockPreviewRenderContext<'a> {
-    pub(super) scene: &'a RenderScene<'_>,
+pub(super) struct DockPreviewRenderContext<'a, 'scene> {
+    pub(super) scene: &'a RenderScene<'scene>,
     pub(super) dock: aurea_desktop_api::desktop::DockPresentation,
     pub(super) scheme: ColorScheme,
     pub(super) logical_output: (f32, f32),
@@ -76,7 +76,7 @@ impl SmithayDrmOutput {
         &mut self,
         renderer: &mut GlesRenderer,
         elements: &mut Vec<AureaGlesRenderElement>,
-        context: DockPreviewRenderContext<'_>,
+        context: DockPreviewRenderContext<'_, '_>,
     ) -> Result<(), String> {
         let DockPreviewRenderContext { scene, dock, scheme, logical_output, scale, running_app_ids } = context;
         // Do not let previews inherit Dock-specific tint/opacity. All floating
