@@ -114,16 +114,15 @@ impl AureaCompositor {
                                 && local_y < dock.surface.y + dock.surface.height;
                             Some((dock, in_center))
                         });
-                    if let Some((dock, true)) = dock_at_pointer {
-                        if let Some(maximum) = dock.running_application_max_scroll(running_count) {
-                            if maximum > 0.0 {
+                    if let Some((dock, true)) = dock_at_pointer
+                        && let Some(maximum) = dock.running_application_max_scroll(running_count)
+                        && maximum > 0.0
+                    {
                                 let _ = self
                                     .dock_presentation
                                     .scroll_running_apps_by(delta as f32, maximum);
                                 self.request_all_output_frames();
-                                return;
-                            }
-                        }
+                        return;
                     }
                 }
             }
