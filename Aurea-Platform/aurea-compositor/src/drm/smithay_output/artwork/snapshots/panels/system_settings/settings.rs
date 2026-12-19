@@ -192,7 +192,7 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 350, 184, 10.0, secondary)?;
         }
         for (index, device) in relevant_devices.into_iter().take(4).enumerate() {
-            let top = 140 + index * 58;
+            let top = 140 + index * 82;
             let (kind, kind_it) = match device.kind {
                 InputDeviceKind::Mouse => ("Mouse", "Mouse"),
                 InputDeviceKind::Touchpad => ("Touchpad", "Touchpad"),
@@ -203,10 +203,10 @@ pub(crate) fn system_settings_snapshot(
             };
             let kind_label = if italian { kind_it } else { kind };
             fill_rounded_panel_rect(
-                &mut pixels, 326, top, 914, top + 50, 8, border,
+                &mut pixels, 326, top, 914, top + 76, 8, border,
             );
             fill_rounded_panel_rect(
-                &mut pixels, 328, top + 2, 912, top + 48, 7, elevated,
+                &mut pixels, 328, top + 2, 912, top + 74, 7, elevated,
             );
             draw_ui_text(
                 &mut pixels, WIDTH, HEIGHT, &device.name,
@@ -291,6 +291,32 @@ pub(crate) fn system_settings_snapshot(
                         draw_bluetooth_toggle(&mut pixels, 850, top + 32, profile.tap_and_drag(), accent, border, elevated);
                     }
                     if let Some(capabilities) = device.capabilities.touchpad() {
+                        if capabilities.button_areas || capabilities.clickfinger {
+                            use aurea_desktop_api::input::TouchpadClickMethod as Click;
+                            draw_ui_text(
+                                &mut pixels, WIDTH, HEIGHT,
+                                if italian { "Metodo di clic" } else { "Click method" },
+                                390, (top + 66) as i32, 6.5, secondary,
+                            )?;
+                            let choices = [
+                                (Click::DeviceDefault, if italian { "Auto" } else { "Auto" }, true),
+                                (Click::ButtonAreas, if italian { "Aree" } else { "Areas" }, capabilities.button_areas),
+                                (Click::Clickfinger, "Finger", capabilities.clickfinger),
+                            ];
+                            for (index, (choice, label, supported)) in choices.into_iter().enumerate() {
+                                let x = 500 + index * 42;
+                                let selected = profile.click_method() == choice;
+                                fill_rounded_panel_rect(
+                                    &mut pixels, x, top + 56, x + 38, top + 72, 4,
+                                    if selected && supported { accent } else { border },
+                                );
+                                draw_ui_text(
+                                    &mut pixels, WIDTH, HEIGHT, label,
+                                    (x + 4) as i32, (top + 67) as i32, 6.0,
+                                    if supported { primary } else { secondary },
+                                )?;
+                            }
+                        }
                         if capabilities.pointer_acceleration {
                             use aurea_desktop_api::input::TouchpadAccelerationProfile as Accel;
                             draw_ui_text(
