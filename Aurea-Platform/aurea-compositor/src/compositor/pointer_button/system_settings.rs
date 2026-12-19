@@ -71,7 +71,7 @@ impl AureaCompositor {
                     let sy = panel_height / 160.0;
                     let x = (location.x - origin.x as f64) as f32 - left;
                     let y = (location.y - origin.y as f64) as f32 - top;
-                    if !(210.0 * sx..252.0 * sx).contains(&x) { return None; }
+                    if !((130.0 * sx..180.0 * sx).contains(&x) || (210.0 * sx..252.0 * sx).contains(&x)) { return None; }
                     self.pointing_devices().devices().into_iter()
                         .filter(|entry| matches!(
                             entry.kind,
@@ -87,28 +87,36 @@ impl AureaCompositor {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 58.0;
-                            let tap_click = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
-                            let tap_drag = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
+                            let first_row = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
+                            let second_row = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
+                            let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
+                            let tap_click = first_row && (210.0 * sx..252.0 * sx).contains(&x);
+                            let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
+                            if natural_scroll
+                                && !entry.capabilities.touchpad().is_some_and(|capabilities| capabilities.natural_scrolling)
+                            {
+                                return None;
+                            }
                             if tap_drag
                                 && !entry.capabilities.touchpad().is_some_and(|capabilities| capabilities.tap_and_drag)
                             {
                                 return None;
                             }
-                            (tap_click || tap_drag).then_some((entry.id, tap_drag))
+                            (natural_scroll || tap_click || tap_drag)
+                                .then_some((entry.id, if natural_scroll { 2_u8 } else if tap_drag { 1 } else { 0 }))
                         })
                 });
-            if let Some((device_id, tap_drag)) = touchpad_target {
+            if let Some((device_id, control)) = touchpad_target {
                 let current = self.touchpad_settings_for(device_id);
-                let updated = if tap_drag {
-                    current.with_tap_and_drag(!current.tap_and_drag())
-                } else {
-                    current.with_tap_to_click(!current.tap_to_click())
+                let updated = match control {
+                    1 => current.with_tap_and_drag(!current.tap_and_drag()),
+                    2 => current.with_natural_scrolling(!current.natural_scrolling()),
+                    _ => current.with_tap_to_click(!current.tap_to_click()),
                 };
                 if self.set_touchpad_device_settings(device_id, updated) {
                     tracing::debug!(
                         device = device_id.0,
-                        tap_and_drag = tap_drag,
-                        enabled = if tap_drag { updated.tap_and_drag() } else { updated.tap_to_click() },
+                        control,
                         "Updated touchpad preference from System Settings"
                     );
                     self.request_all_output_frames();
