@@ -30,7 +30,7 @@ pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensio
 pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
 pub use pen_controller::{PenSettingsCommand, PenSettingsController, pen_settings_channel};
 pub use pointer::{
-    PointerAccelerationProfile, PointerButton, PointerSettings, PointerSettingsError,
+    PointerAccelerationProfile, PointerButton, PointerButtonAction, PointerButtonMapping,\n    PointerSettings, PointerSettingsError,
     PointerSettingsProvider,
 };
 pub use pointer_controller::{
