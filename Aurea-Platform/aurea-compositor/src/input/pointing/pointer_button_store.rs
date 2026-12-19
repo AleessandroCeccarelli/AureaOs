@@ -80,13 +80,7 @@ impl Default for PointerButtonMappingStore {
                     .filter(|value| !value.is_empty())
                     .map(|home| PathBuf::from(home).join(".config"))
             })
-            .map(|base| {
-                if base.ends_with(".config") {
-                    base.join("aureaos/input/pointer-buttons.toml")
-                } else {
-                    base.join("aureaos/input/pointer-buttons.toml")
-                }
-            });
+            .map(|base| base.join("aureaos/input/pointer-buttons.toml"));
         match path {
             Some(path) => Self::open(path),
             None => Self {
