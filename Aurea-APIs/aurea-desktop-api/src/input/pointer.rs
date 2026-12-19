@@ -94,3 +94,44 @@ pub trait PointerSettingsProvider: Send + Sync {
     fn update(&self, settings: PointerSettings) -> Result<(), PointerSettingsError>;
     fn subscribe(&self) -> Receiver<PointerSettings>;
 }
+
+
+/// User-selected action for a physical mouse button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum PointerButtonAction {
+    /// Preserve the original Linux button code for native Wayland clients.
+    #[default]
+    PassThrough,
+    Primary,
+    Secondary,
+    Middle,
+    Back,
+    Forward,
+    Disabled,
+}
+
+/// Maps one physical Linux button code to a semantic pointer action.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct PointerButtonMapping {
+    physical_code: u32,
+    action: PointerButtonAction,
+}
+
+impl PointerButtonMapping {
+    /// Creates a mapping for an auxiliary physical button.
+    /// Primary, secondary, and middle physical buttons are intentionally not configurable.
+    pub fn new(physical_code: u32, action: PointerButtonAction) -> Option<Self> {
+        if !matches!(physical_code, 0x112..=0x11f) {
+            return None;
+        }
+        Some(Self { physical_code, action })
+    }
+
+    pub fn physical_code(self) -> u32 {
+        self.physical_code
+    }
+
+    pub fn action(self) -> PointerButtonAction {
+        self.action
+    }
+}
