@@ -60,7 +60,7 @@ use crate::{
         pointing::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
             TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchscreenCalibration,
-            TouchscreenCalibrationError, TouchscreenCalibrationMap, TouchscreenCalibrationStore, TouchscreenOutputMap,
+            TouchscreenCalibrationError, TouchscreenCalibrationMap, TouchscreenCalibrationStore, TouchscreenOutputMap, TouchscreenOutputStore,
             TouchContactTracker, TouchscreenSlotMap, WindowManagementPreferencesStore,
         },
     },
@@ -211,6 +211,9 @@ pub struct AureaCompositor {
     _tablet_manager_state: TabletManagerState,
     pointer_manager: PointerManager,
     touchscreen_outputs: TouchscreenOutputMap,
+    /// Stable physical monitor keys used to restore touchscreen assignments.
+    display_unit_keys: HashMap<OutputId, String>,
+    touchscreen_output_store: TouchscreenOutputStore,
     absolute_pointer_outputs: AbsolutePointerOutputMap,
     tablet_outputs: TabletOutputMap,
     /// Physical tablet ownership and active-source arbitration for each pen/tool.
@@ -491,6 +494,8 @@ impl AureaCompositor {
             _tablet_manager_state: tablet_manager_state,
             pointer_manager: PointerManager::new(),
             touchscreen_outputs: TouchscreenOutputMap::new(),
+            display_unit_keys: HashMap::new(),
+            touchscreen_output_store: TouchscreenOutputStore::default(),
             absolute_pointer_outputs: AbsolutePointerOutputMap::new(),
             tablet_outputs: TabletOutputMap::new(),
             tablet_tools: TabletToolRegistry::default(),
