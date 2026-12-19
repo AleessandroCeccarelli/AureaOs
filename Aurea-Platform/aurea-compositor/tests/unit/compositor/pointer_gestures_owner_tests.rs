@@ -107,7 +107,7 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
     );
     let device = InputDeviceId(42);
 
-    compositor.handle_swipe_begin(device, 3, 10);
+    compositor.handle_swipe_begin(device, 4, 10);
     compositor.handle_swipe_update(device, -80.0, 0.0, 11);
     compositor.handle_swipe_end(device, false, 12);
 
@@ -147,7 +147,7 @@ fn cancelled_three_finger_swipe_does_not_reach_shell() {
     );
     let device = InputDeviceId(43);
 
-    compositor.handle_swipe_begin(device, 3, 20);
+    compositor.handle_swipe_begin(device, 4, 20);
     compositor.handle_swipe_update(device, -100.0, 0.0, 21);
     compositor.handle_swipe_end(device, true, 22);
 
