@@ -987,3 +987,26 @@ it. Keep the original down-time focus behavior and do not remove the motion
 hit-test unless the compositor also implements an explicit drag-and-drop
 policy that needs it. This is an API-level source verification, not hardware
 validation.
+
+
+### Durable touchscreen calibration — 19 December 2026
+
+Touchscreen affine calibration is now stored separately from tablet calibration
+in `~/.config/aureaos/input/touchscreens.toml` (or the active
+`XDG_CONFIG_HOME`). Profiles are keyed by the provider's stable physical
+device identity, never by the compositor's session-scoped InputDeviceId.
+A newly connected touchscreen restores its profile when that identity is
+available. Calibration changes are validated before persistence, written
+atomically with restrictive file permissions, and applied to runtime state
+only after a successful save. Reset also persists before clearing runtime
+state. If the backend cannot provide a stable identity, or the preferences
+file cannot be safely loaded or written, the operation fails rather than
+pretending the setting is durable.
+
+Touchscreen-to-monitor assignment remains session-only. OutputId is a runtime
+DRM topology identifier, not a persistent physical-monitor identity; durable
+mapping must wait for a verified stable monitor identity (for example, a
+validated connector/EDID identity with collision handling). No monitor
+assignment is inferred or persisted by this change.
+
+No build, tests, CI, ISO or hardware validation was run for this increment.
