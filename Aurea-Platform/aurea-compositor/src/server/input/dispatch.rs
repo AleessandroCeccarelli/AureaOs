@@ -350,16 +350,13 @@ pub(super) fn dispatch_input_event(
                 crate::input::providers::touchpad::TouchpadSample::SwipeBegin {
                     fingers: event.fingers(),
                 },
+            ) && !state.compositor.handle_swipe_begin(
+                device,
+                event.fingers(),
+                wayland_time(event.time()),
             ) {
-                && !state.compositor.handle_swipe_begin(
-                    device,
-                    event.fingers(),
-                    wayland_time(event.time()),
-                ) {
-                    state
-                        .compositor
-                        .cancel_touchpad_gesture(device, TouchpadGesture::Swipe);
-                }
+                state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Swipe);
+            }
         InputEvent::GestureSwipeUpdate { event } => {
             let mut input_device = event.device();
             if !is_registered_pointing_device(state, pointing::id_for(&input_device)) {
@@ -415,16 +412,13 @@ pub(super) fn dispatch_input_event(
                 crate::input::providers::touchpad::TouchpadSample::PinchBegin {
                     fingers: event.fingers(),
                 },
+            ) && !state.compositor.handle_pinch_begin(
+                device,
+                event.fingers(),
+                wayland_time(event.time()),
             ) {
-                && !state.compositor.handle_pinch_begin(
-                    device,
-                    event.fingers(),
-                    wayland_time(event.time()),
-                ) {
-                    state
-                        .compositor
-                        .cancel_touchpad_gesture(device, TouchpadGesture::Pinch);
-                }
+                state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Pinch);
+            }
         InputEvent::GesturePinchUpdate { event } => {
             let mut input_device = event.device();
             if !is_registered_pointing_device(state, pointing::id_for(&input_device)) {
@@ -482,16 +476,13 @@ pub(super) fn dispatch_input_event(
                 crate::input::providers::touchpad::TouchpadSample::HoldBegin {
                     fingers: event.fingers(),
                 },
+            ) && !state.compositor.handle_hold_begin(
+                device,
+                event.fingers(),
+                wayland_time(event.time()),
             ) {
-                && !state.compositor.handle_hold_begin(
-                    device,
-                    event.fingers(),
-                    wayland_time(event.time()),
-                ) {
-                    state
-                        .compositor
-                        .cancel_touchpad_gesture(device, TouchpadGesture::Hold);
-                }
+                state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Hold);
+            }
         InputEvent::GestureHoldEnd { event } => {
             let mut input_device = event.device();
             if !is_registered_pointing_device(state, pointing::id_for(&input_device)) {
