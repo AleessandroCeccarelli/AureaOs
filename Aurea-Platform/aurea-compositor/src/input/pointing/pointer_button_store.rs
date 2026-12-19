@@ -127,6 +127,11 @@ impl PointerButtonMappingStore {
         #[cfg(unix)]
         { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
         let mut file = options.open(&temporary)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(fs::Permissions::from_mode(0o600))?;
+        }
         file.write_all(encoded.as_bytes())?;
         file.sync_all()?;
         drop(file);
@@ -146,7 +151,25 @@ fn load(path: &Path) -> io::Result<HashMap<String, HashMap<u32, PointerButtonAct
     if stored.format_version != FORMAT_VERSION {
         return Err(io::Error::new(io::ErrorKind::InvalidData, format!("unsupported pointer button mapping format {}", stored.format_version)));
     }
-    Ok(stored.devices.into_iter().map(|(identity, entries)| {
-        (identity, entries.into_iter().map(|(code, action)| (code, action.into())).collect())
-    }).collect())
+    let mut devices = HashMap::new();
+    for (identity, entries) in stored.devices {
+        if identity.trim().is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "pointer button mapping contains an empty device identity",
+            ));
+        }
+        let mut validated = HashMap::new();
+        for (code, action) in entries {
+            if !matches!(code, 0x113..=0x11f) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("unsupported auxiliary pointer button code {code:#x}"),
+                ));
+            }
+            validated.insert(code, action.into());
+        }
+        devices.insert(identity, validated);
+    }
+    Ok(devices)
 }
