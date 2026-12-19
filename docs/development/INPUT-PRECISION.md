@@ -339,3 +339,24 @@ Disable-while-trackpointing remains intentionally unavailable: the pinned
 Smithay 0.7.0 / input 0.9.1 API does not expose the required setter. The UI
 must not advertise this option until the backend dependency/API path supports
 it without introducing a second incompatible input crate.
+
+
+### Per-mouse acceleration and speed controls — 19 December 2026
+
+System Settings now receives the effective PointerSettings profile for each
+connected mouse through the immutable render-scene snapshot. Mouse cards expose
+Adaptive/Flat acceleration and independent speed decrement/increment controls
+in ten-percentage-point steps, bounded to libinput's -100% to +100% range.
+The controls are shown only when device discovery confirms
+config_accel_is_available(); devices without that capability do not receive
+misleading controls. Updates are persisted against the selected physical mouse
+identity and reconciled with libinput on its next real pointer-motion event;
+the apply adapter avoids redundant configuration when values already match.
+Touchpad profiles remain separate and are not modified by mouse controls.
+
+This is the first mouse-settings slice, not completion of advanced mouse
+support. Per-button remapping, vendor-specific controls, extra-button action
+assignment, and high-resolution horizontal/vertical wheel preferences remain
+outstanding. Standard back/forward button capability continues to be reported
+from actual evdev button support. No build, test suite, or physical-hardware
+validation has been run.
