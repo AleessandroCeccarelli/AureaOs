@@ -69,8 +69,8 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     {
         state.error = Some(io::Error::other(error));
     }
-    state.compositor.sync_display_unit_keys(
-        state.drm_display_identities.persistent_output_keys(),
+    state.compositor.sync_display_identity_registry(
+        &state.drm_display_identities,
     );
 
     // A whole DRM device may disappear while the pointer is on one of its
@@ -135,8 +135,8 @@ pub(in crate::server) fn refresh_device_outputs(
         .reconcile_manager(state.compositor.output_manager())
         .map_err(io::Error::other)?;
 
-    state.compositor.sync_display_unit_keys(
-        state.drm_display_identities.persistent_output_keys(),
+    state.compositor.sync_display_identity_registry(
+        &state.drm_display_identities,
     );
 
     state.compositor.center_pointer_on_primary_output();
