@@ -45,32 +45,42 @@ impl AureaCompositor {
                         let card_top = 410.0 + index as f32 * 54.0;
                         let row_y = card_top + 28.0;
                         if (row_y - 7.0) * sy <= y && y < (row_y + 7.0) * sy {
-                            Some(index)
+                            let slot = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
+                            Some((index, slot))
                         } else { None }
                     })
                 });
-            if let Some(index) = target {
+            if let Some((index, slot)) = target {
+                use aurea_desktop_api::input::{
+                    InputDeviceKind, PenButtonAction, PenSettings, StandardInputCapability as Capability,
+                };
                 let mut tablets = self.pointing_devices().devices().into_iter()
-                    .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Tablet)
+                    .filter(|entry| entry.kind == InputDeviceKind::Tablet)
                     .collect::<Vec<_>>();
                 tablets.sort_by_key(|entry| entry.id.0);
-                if let Some(device) = tablets.get(index) {
-                    if let Some(mut profile) = self.pen_settings(device.id) {
-                        use aurea_desktop_api::input::{PenButtonAction, PenSettings};
-                        let next_tip = match profile.tip_action() {
+                if let Some(tablet) = tablets.get(index) {
+                    if let Some(profile) = self.pen_settings(tablet.id) {
+                        let supports = |capability| tablet.capabilities.supports(capability);
+                        let cycle_click = |current| match current {
                             PenButtonAction::PrimaryClick => PenButtonAction::SecondaryClick,
+                            PenButtonAction::SecondaryClick => PenButtonAction::Disabled,
                             _ => PenButtonAction::PrimaryClick,
                         };
-                        profile = PenSettings::new(
-                            profile.pressure_curve(),
-                            next_tip,
-                            profile.barrel_button_1(),
-                            profile.barrel_button_2(),
-                            profile.eraser_action(),
-                        );
-                        if self.set_pen_settings(device.id, profile) {
-                            tracing::debug!(device = device.id.0, ?next_tip, "Updated pen tip action from System Settings");
-                            self.request_all_output_frames();
+                        let (tip, barrel_1, barrel_2, eraser) = match slot {
+                            0 => (cycle_click(profile.tip_action()), profile.barrel_button_1(), profile.barrel_button_2(), profile.eraser_action()),
+                            1 if supports(Capability::PenButtons) => (profile.tip_action(), cycle_click(profile.barrel_button_1()), profile.barrel_button_2(), profile.eraser_action()),
+                            2 if supports(Capability::PenButtons) => (profile.tip_action(), profile.barrel_button_1(), cycle_click(profile.barrel_button_2()), profile.eraser_action()),
+                            3 if supports(Capability::PenEraser) => (profile.tip_action(), profile.barrel_button_1(), profile.barrel_button_2(), cycle_click(profile.eraser_action())),
+                            _ => (profile.tip_action(), profile.barrel_button_1(), profile.barrel_button_2(), profile.eraser_action()),
+                        };
+                        if slot == 0 || (slot == 1 || slot == 2) && supports(Capability::PenButtons)
+                            || slot == 3 && supports(Capability::PenEraser)
+                        {
+                            let updated = PenSettings::new(profile.pressure_curve(), tip, barrel_1, barrel_2, eraser);
+                            if self.set_pen_settings(tablet.id, updated) {
+                                tracing::debug!(device = tablet.id.0, slot, "Updated pen control from System Settings");
+                                self.request_all_output_frames();
+                            }
                         }
                     }
                 }
