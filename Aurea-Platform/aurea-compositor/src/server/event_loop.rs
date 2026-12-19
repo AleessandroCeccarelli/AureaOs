@@ -116,6 +116,7 @@ impl WaylandServer {
         let (interactions, _receiver) = desktop_interaction_channel();
         let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
+        let (_pen_controller, pen_settings) = pen_settings_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
             desktop_pointer_behavior_channel();
         Self::build(
@@ -527,6 +528,7 @@ impl WaylandServer {
                 super::input::apply_pending_touchpad_settings(&mut self.state);
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_pointer_settings(&mut self.state);
+                #[cfg(feature = "drm")]
                 super::input::apply_pending_pen_settings(&mut self.state);
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_desktop_pointer_behavior(&mut self.state);
