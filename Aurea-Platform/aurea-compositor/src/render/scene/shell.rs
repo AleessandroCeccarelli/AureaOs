@@ -222,6 +222,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches effective persisted pen profiles for connected tablets.
+    pub fn with_pen_settings(
+        mut self,
+        settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)>,
+    ) -> Self {
+        self.pen_settings = settings;
+        self
+    }
+
+    /// Returns the effective pen profiles captured for this frame.
+    pub fn pen_settings(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)] {
+        &self.pen_settings
+    }
+
     /// Returns the immutable pointing-device inventory captured for this frame.
     pub fn pointing_devices(&self) -> &[aurea_desktop_api::input::InputDeviceDescriptor] {
         &self.pointing_devices
