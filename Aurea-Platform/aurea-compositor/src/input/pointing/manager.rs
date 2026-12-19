@@ -18,6 +18,7 @@ use super::{PointingDeviceService, PointingDeviceSettings};
 use super::{
     pen_settings_store::PenSettingsStore,
     pointer_store::PointerProfileStore,
+    pointer_button_store::PointerButtonMappingStore,
     touchpad_store::TouchpadProfileStore,
 };
 
@@ -33,6 +34,7 @@ pub struct PointerManager {
     settings: PointingDeviceSettings,
     persistent_touchpads: TouchpadProfileStore,
     persistent_pointers: PointerProfileStore,
+    persistent_button_mappings: PointerButtonMappingStore,
     persistent_pens: PenSettingsStore,
     persistent_gestures: GestureProfileStore,
     session_gestures: HashMap<InputDeviceId, GestureProfile>,
