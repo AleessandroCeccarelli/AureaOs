@@ -360,3 +360,39 @@ assignment, and high-resolution horizontal/vertical wheel preferences remain
 outstanding. Standard back/forward button capability continues to be reported
 from actual evdev button support. No build, test suite, or physical-hardware
 validation has been run.
+
+
+
+### Per-mouse auxiliary button discovery and mapping — 19 December 2026
+
+The compositor now records auxiliary mouse button codes only after an actual
+libinput button event from a registered mouse. System Settings presents the
+observed physical codes and their current actions; selecting a slot cycles
+through pass-through, primary, secondary, middle, back, forward and disabled.
+The action is latched on physical press and retained until the matching release,
+so changing a mapping while a button is held cannot produce a mismatched
+release. Mappings are stored by stable physical device identity; devices without
+one retain session-only behavior.
+
+The event path continues to forward native Wayland button events using the
+resolved semantic code. Disabled mappings suppress both press and release.
+Disconnect cleanup releases held seat buttons and discards the device's
+session state. The UI does not claim that unobserved auxiliary controls exist.
+
+### Scroll-wheel capability interpretation
+
+Mouse scroll capabilities are learned from actual libinput axis events and
+recorded per connected device: vertical axis, horizontal axis and high-resolution
+increments are independent observations. The compositor forwards continuous
+axis values, v120 values, source and relative direction unchanged to the
+Wayland axis-frame path.
+
+A horizontal axis is not sufficient evidence of a physically distinct
+thumb-wheel: libinput exposes the resulting axis motion, but this event path
+does not reliably identify whether it came from a tilt wheel, a thumb wheel,
+or another horizontal scrolling control. Settings must therefore describe the
+observed horizontal scroll axis, not invent a hardware-specific wheel label.
+Per-device scroll direction/speed controls and any vendor-specific wheel
+features remain outstanding until their backend support and persistence path
+are implemented. No build, test suite, or physical-hardware validation has
+been run for this milestone.
