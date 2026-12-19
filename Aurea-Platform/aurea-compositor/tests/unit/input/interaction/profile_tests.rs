@@ -58,7 +58,7 @@ fn three_finger_up_swipe_opens_overview() {
 }
 
 #[test]
-fn three_finger_down_swipe_opens_app_expose() {
+fn three_finger_down_swipe_shows_desktop() {
     let profile = GestureProfile::default();
     assert_eq!(
         profile.resolve(PointingGesture::Swipe {
@@ -66,12 +66,33 @@ fn three_finger_down_swipe_opens_app_expose() {
             delta_x: 1.0,
             delta_y: 72.0,
         }),
-        Some(PointingInteraction::AppExpose)
+        Some(PointingInteraction::ShowDesktop)
     );
 }
 
 #[test]
-fn short_or_diagonal_downward_swipes_do_not_open_app_expose() {
+fn three_finger_horizontal_swipe_switches_applications() {
+    let profile = GestureProfile::default();
+    assert_eq!(
+        profile.resolve(PointingGesture::Swipe {
+            fingers: 3,
+            delta_x: -72.0,
+            delta_y: 1.0,
+        }),
+        Some(PointingInteraction::NextApplication)
+    );
+    assert_eq!(
+        profile.resolve(PointingGesture::Swipe {
+            fingers: 3,
+            delta_x: 72.0,
+            delta_y: 1.0,
+        }),
+        Some(PointingInteraction::PreviousApplication)
+    );
+}
+
+#[test]
+fn short_or_diagonal_downward_swipes_do_not_show_desktop() {
     let profile = GestureProfile::default();
     assert_eq!(
         profile.resolve(PointingGesture::Swipe {
@@ -87,7 +108,7 @@ fn short_or_diagonal_downward_swipes_do_not_open_app_expose() {
             delta_x: 80.0,
             delta_y: 60.0,
         }),
-        Some(PointingInteraction::AppExpose)
+        Some(PointingInteraction::ShowDesktop)
     );
 }
 
@@ -113,7 +134,7 @@ fn downward_or_short_vertical_swipes_do_not_open_overview() {
 }
 
 #[test]
-fn four_finger_pinch_and_single_finger_hold_have_defaults() {
+fn four_finger_pinch_has_default_and_single_finger_hold_is_unbound() {
     let profile = GestureProfile::default();
     assert_eq!(
         profile.resolve(PointingGesture::Pinch {
@@ -123,10 +144,7 @@ fn four_finger_pinch_and_single_finger_hold_have_defaults() {
         }),
         Some(PointingInteraction::Overview)
     );
-    assert_eq!(
-        profile.resolve(PointingGesture::Hold { fingers: 1 }),
-        Some(PointingInteraction::ContextMenu)
-    );
+    assert_eq!(profile.resolve(PointingGesture::Hold { fingers: 1 }), None);
 }
 
 #[test]
