@@ -115,6 +115,18 @@ impl GestureProfile {
                 fingers,
                 delta_x,
                 delta_y,
+            } if fingers == self.overview_swipe_fingers
+                && delta_x.is_finite()
+                && delta_y.is_finite()
+                && delta_y >= self.vertical_threshold
+                && delta_y.abs() > delta_x.abs() =>
+            {
+                Some(PointingInteraction::ShowDesktop)
+            }
+            PointingGesture::Swipe {
+                fingers,
+                delta_x,
+                delta_y,
             } if fingers == self.application_swipe_fingers
                 && delta_x.is_finite()
                 && delta_y.is_finite()
