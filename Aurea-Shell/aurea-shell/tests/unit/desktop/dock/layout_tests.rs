@@ -12,12 +12,12 @@ fn launcher_mark_is_left_anchored_and_protrudes_equally_above_and_below_the_shel
 
     assert_eq!(surface.x, 0.0);
     assert_eq!(surface.width, 1920.0);
-    assert_eq!(surface.y + surface.height, 1068.0);
-    assert_eq!(surface.height, 68.0);
+    assert_eq!(surface.y + surface.height, 1072.0);
+    assert_eq!(surface.height, 52.0);
     assert!(mark.y < surface.y);
     assert!(mark.y + mark.height > surface.y + surface.height);
-    assert_eq!(surface.y - mark.y, 10.0);
-    assert_eq!(mark.y + mark.height - (surface.y + surface.height), 10.0);
+    assert_eq!(surface.y - mark.y, 6.0);
+    assert_eq!(mark.y + mark.height - (surface.y + surface.height), 6.0);
     assert!(mark.y >= 0.0);
     assert!(mark.y + mark.height <= 1080.0);
     assert_eq!(mark.x, 18.0);
