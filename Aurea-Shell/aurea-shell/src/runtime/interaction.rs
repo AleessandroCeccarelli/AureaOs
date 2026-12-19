@@ -201,13 +201,12 @@ impl ShellRuntime {
             } => {
                 if let Some(application) =
                     crate::desktop::QuickLaunchApp::installed(desktop_entry_id)
-                {
-                    if self
+                    && self
                         .desktop
                         .dock
                         .quick_launch_mut()
                         .replace_slot(slot, application)
-                    {
+                {
                         self.publish_dock_style();
                         self.publish_dock_favorites();
                         if let Err(error) = self.persist_dock_preferences() {
