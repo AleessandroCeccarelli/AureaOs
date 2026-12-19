@@ -277,6 +277,7 @@ impl AureaCompositor {
                 let Some(location) = self.tablet_location(&event) else {
                     return;
                 };
+                self.tablet_tools.update_location(device_id, &tool_descriptor, location);
                 let tablet_descriptor = TabletDescriptor::from(&event.device());
                 let tablet = self.ensure_tablet(&tablet_descriptor);
                 let tool = self.ensure_tablet_tool(&tool_descriptor);
@@ -357,6 +358,7 @@ impl AureaCompositor {
         let Some(location) = self.tablet_location(&event) else {
             return;
         };
+        self.tablet_tools.update_location(device_id, &tool_descriptor, location);
         let tablet_descriptor = TabletDescriptor::from(&event.device());
         let Some(tablet) = self.seat.tablet_seat().get_tablet(&tablet_descriptor) else {
             return;
@@ -400,6 +402,9 @@ impl AureaCompositor {
         // native tablet tip transition: doing so could leave clients with a
         // permanently pressed tip.
         let location = self.tablet_location(&event);
+        if let Some(location) = location {
+            self.tablet_tools.update_location(device_id, &descriptor, location);
+        }
         Self::apply_tablet_axes(&tool, &event);
         let time = wayland_time(event.time());
         match event.tip_state() {
@@ -469,6 +474,29 @@ impl AureaCompositor {
         self.request_all_output_frames();
     }
 
+    /// Applies a configured pen action only when the desktop owns the tool.
+    /// Application-owned tools continue to receive their unmodified native
+    /// tablet protocol events and are never given synthetic pointer events.
+    fn apply_desktop_pen_action(
+        &mut self,
+        action: aurea_desktop_api::input::PenButtonAction,
+        location: Point<f64, smithay::utils::Logical>,
+    ) {
+        use aurea_desktop_api::input::PenButtonAction;
+        match action {
+            PenButtonAction::PrimaryClick => self.route_desktop_primary_activation(location),
+            PenButtonAction::SecondaryClick => self.route_desktop_canvas_action(
+                location,
+                super::desktop_activation::DesktopCanvasAction::ContextMenu,
+            ),
+            PenButtonAction::MiddleClick
+            | PenButtonAction::Undo
+            | PenButtonAction::Redo
+            | PenButtonAction::Eraser
+            | PenButtonAction::Disabled => {}
+        }
+    }
+
     pub fn handle_tablet_button<E>(&mut self, event: E)
     where
         E: TabletToolButtonEvent<LibinputInputBackend>,
@@ -504,6 +532,24 @@ impl AureaCompositor {
                         )
                         .unwrap_or(crate::input::coordinator::InteractionOwner::System);
                     self.begin_pen_contact(device_id, button_sequence, tip_owner);
+
+                    // Linux input-event-codes: BTN_STYLUS (0x14b) and
+                    // BTN_STYLUS2 (0x14c) are the two standard barrel buttons.
+                    // Keep the native tablet-tool button event below untouched.
+                    if tip_owner == crate::input::coordinator::InteractionOwner::Desktop {
+                        let settings = self.pointer_manager.pen_settings(device_id)
+                            .unwrap_or_default();
+                        let action = match button {
+                            0x14b => Some(settings.barrel_button_1()),
+                            0x14c => Some(settings.barrel_button_2()),
+                            _ => None,
+                        };
+                        if let (Some(action), Some(location)) =
+                            (action, self.tablet_tools.location(device_id, &descriptor))
+                        {
+                            self.apply_desktop_pen_action(action, location);
+                        }
+                    }
                 }
             }
             smithay::backend::input::ButtonState::Released => {
