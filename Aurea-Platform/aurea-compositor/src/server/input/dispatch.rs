@@ -249,6 +249,15 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut device);
             let pressed = event.state() == smithay::backend::input::ButtonState::Pressed;
+            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
+                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+            }) {
+                // Settings lists only auxiliary buttons this device has actually emitted.
+                let _ = state.compositor.record_observed_pointer_auxiliary_button(
+                    device_id,
+                    event.button_code(),
+                );
+            }
             let Some(mapped_button) = state.compositor.resolve_pointer_button_event(
                 device_id,
                 event.button_code(),
