@@ -105,3 +105,19 @@ Do not claim a particular polling rate, DPI, button, gesture, pen axis or featur
 Mouse, touchpad, touchscreen, pen and Tablet Pad are all part of the intended AureaOS input scope. Wacom and other professional digitizers are not deferred by product policy. Implementation readiness must remain explicit: an unfinished Settings page or an unverified hardware capability must not be presented as complete.
 
 All device configuration remains native to the Wayland/libinput/Smithay stack. AureaOS must not introduce an X11/Xwayland input path or a parallel proprietary event transport.
+
+
+### Pen profile presentation in System Settings — 19 December 2026
+
+The native Pointing page now receives the effective per-device `PenSettings`
+profile from the compositor for each connected tablet. It presents the
+pressure-curve control points and configured tip, barrel and eraser actions.
+Barrel-button details are shown only when the tablet reports pen buttons;
+eraser details are shown only when the eraser capability is reported. The
+pressure curve is identified as unavailable when the device does not report
+pressure support.
+
+This is a read-only profile presentation. Live editing controls and their
+user interaction routing are still pending; updates must use the existing
+Shell-to-compositor `PenSettingsController` and must not bypass capability
+validation or the persistent per-device store.
