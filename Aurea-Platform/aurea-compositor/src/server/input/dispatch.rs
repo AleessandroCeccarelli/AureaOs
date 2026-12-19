@@ -218,10 +218,16 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut device);
 
-            // libinput has already applied mouse acceleration before emitting
-            // this event. Preferences are applied on device discovery, when
-            // changed by the shell, and after session reactivation; never
-            // reconfigure the device on every motion event.
+            // The System Settings surface can update the compositor-owned
+            // per-device profile directly. Reconcile here so a changed profile
+            // reaches libinput on the next real motion, without forcing a
+            // device reconfiguration when the current values already match.
+            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
+                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+            }) {
+                let settings = state.compositor.pointer_settings_for(device_id);
+                crate::input::pointer_acceleration::apply(&mut device, settings);
+            }
 
             state.compositor.track_pointer_motion(
                 device_id,
