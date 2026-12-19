@@ -48,8 +48,8 @@ use aurea_desktop_api::desktop_interaction::{
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
-    PointerSettings, PointerSettingsController, TouchpadSettings, TouchpadSettingsController,
-    desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
+    PenSettings, PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings, TouchpadSettingsController,
+    desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel, touchpad_settings_channel,
 };
 
 use aurea_desktop_api::appearance::{ColorScheme, MotionRole};
@@ -74,6 +74,7 @@ pub struct ShellRuntime {
     display_color: DisplayColorController,
     touchpad_settings: TouchpadSettingsController,
     pointer_settings: PointerSettingsController,
+    pen_settings: Option<PenSettingsController>,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
     application_menus: Option<aurea_desktop_api::desktop::ApplicationMenuBarController>,
@@ -124,6 +125,11 @@ pub struct ShellRuntime {
 }
 
 impl ShellRuntime {
+    /// Attaches the live Shell-to-compositor pen preference channel.
+    pub fn attach_pen_settings_controller(&mut self, controller: PenSettingsController) {
+        self.pen_settings = Some(controller);
+    }
+
     /// Publishes the discovered Freedesktop applications into Launcher state.
     pub fn set_application_catalog(&mut self, catalog: crate::desktop::ApplicationCatalog) {
         let entries = catalog.applications().iter().map(|application| {
@@ -363,6 +369,7 @@ impl ShellRuntime {
             display_color,
             touchpad_settings,
             pointer_settings,
+            pen_settings: None,
             desktop_pointer_behavior,
         )
     }
