@@ -47,6 +47,11 @@ impl SmithayDrmOutput {
         let motion_alpha = motion.progress.clamp(0.0, 1.0);
         let offset_y = f64::from(motion.offset_y);
         let scale = target.effective_scale();
+        let artwork_motion = DockArtworkMotion {
+            scale,
+            offset_y,
+            alpha: motion_alpha,
+        };
         let logical_output = (
             target.width() as f32 / scale as f32,
             target.height() as f32 / scale as f32,
@@ -72,9 +77,7 @@ impl SmithayDrmOutput {
             scene,
             elements,
             dock,
-            scale,
-            offset_y,
-            motion_alpha,
+            artwork_motion,
         )?;
         self.prepare_dock_system_area(
             renderer,
