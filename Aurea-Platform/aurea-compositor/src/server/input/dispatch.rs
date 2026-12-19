@@ -284,12 +284,14 @@ pub(super) fn dispatch_input_event(
                         value > f64::EPSILON
                             && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
                     });
-                state.compositor.record_observed_scroll_capabilities(
+                if state.compositor.record_observed_scroll_capabilities(
                     device_id,
                     horizontal.is_some(),
                     vertical.is_some(),
                     high_resolution,
-                );
+                ) {
+                    state.compositor.request_all_output_frames();
+                }
             }
             state.compositor.track_pointer_scroll(device_id, horizontal, vertical);
             state.compositor.handle_pointer_axis(
