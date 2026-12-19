@@ -291,23 +291,18 @@ pub(crate) fn system_settings_snapshot(
                     if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.pointer_acceleration) {
                         draw_ui_text(
                             &mut pixels, WIDTH, HEIGHT,
-                            if italian { "Vel." } else { "Speed" },
-                            400, (top + 42) as i32, 6.5, secondary,
+                            if italian { "Velocità" } else { "Speed" },
+                            390, (top + 42) as i32, 6.5, secondary,
                         )?;
-                        draw_ui_text(
-                            &mut pixels, WIDTH, HEIGHT,
-                            "−",
-                            448, (top + 42) as i32, 9.0, primary,
-                        )?;
+                        fill_rounded_panel_rect(&mut pixels, 450, top + 37, 550, top + 43, 3, border);
+                        let normalized = (f32::from(profile.pointer_speed_percent()) + 100.0) / 200.0;
+                        let thumb_x = 450 + (normalized * 100.0).round() as usize;
+                        fill_rounded_panel_rect(&mut pixels, 450, top + 37, thumb_x.max(450), top + 43, 3, accent);
+                        fill_rounded_panel_rect(&mut pixels, thumb_x.saturating_sub(4), top + 33, thumb_x + 4, top + 47, 4, elevated);
                         draw_ui_text(
                             &mut pixels, WIDTH, HEIGHT,
                             &format!("{:+}%", profile.pointer_speed_percent()),
-                            465, (top + 42) as i32, 6.5, primary,
-                        )?;
-                        draw_ui_text(
-                            &mut pixels, WIDTH, HEIGHT,
-                            "+",
-                            505, (top + 42) as i32, 9.0, primary,
+                            560, (top + 42) as i32, 6.5, primary,
                         )?;
                     }
                 }
