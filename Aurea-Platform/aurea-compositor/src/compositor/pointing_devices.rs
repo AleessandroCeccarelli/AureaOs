@@ -71,13 +71,18 @@ impl AureaCompositor {
             if let Some(profile) = self.touchscreen_calibration_store.get(identity) {
                 self.touchscreen_calibrations.set(device_id, profile);
             }
-            if let Some(monitor_key) = self.touchscreen_output_store.get(identity)
-                && let Some(output) = self.display_unit_keys.iter()
+            if let Some(monitor_key) = self.touchscreen_output_store.get(identity) {
+                if let Some(output) = self.display_unit_keys.iter()
                     .find_map(|(output, key)| (key == monitor_key).then_some(*output))
-                && self.output_manager.registry().get(output)
-                    .is_some_and(|display| display.is_enabled())
-            {
-                self.touchscreen_outputs.assign(device_id, output);
+                    && self.output_manager.registry().get(output)
+                        .is_some_and(|display| display.is_enabled())
+                {
+                    self.touchscreen_outputs.assign(device_id, output);
+                } else {
+                    // A saved target that is missing or ambiguous must never
+                    // degrade to the single-monitor fallback.
+                    self.touchscreen_outputs.suspend(device_id);
+                }
             }
         }
         if is_touchpad
