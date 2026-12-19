@@ -20,6 +20,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
+    pub pen_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub emoji_query: &'a str,
@@ -80,6 +81,7 @@ pub(crate) fn overview_panel_snapshot(
         settings_section,
         bluetooth,
         pointing_devices,
+        pen_settings,
         secret_input,
         locale,
         emoji_query,
@@ -91,7 +93,7 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, secret_input, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, pen_settings, secret_input, locale);
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
