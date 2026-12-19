@@ -18,28 +18,37 @@ use serde::{Deserialize, Serialize};
 const FORMAT_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(default)]
 struct StoredGestureProfile {
     workspace_swipe_fingers: u32,
-    overview_pinch_fingers: u32,
     overview_swipe_fingers: u32,
-    app_expose_swipe_fingers: u32,
-    context_hold_fingers: u32,
+    #[serde(alias = "app_expose_swipe_fingers")]
+    application_swipe_fingers: u32,
     horizontal_threshold: f64,
     vertical_threshold: f64,
-    pinch_scale_threshold: f64,
+}
+
+impl Default for StoredGestureProfile {
+    fn default() -> Self {
+        let profile = GestureProfile::default();
+        Self {
+            workspace_swipe_fingers: profile.workspace_swipe_fingers,
+            overview_swipe_fingers: profile.overview_swipe_fingers,
+            application_swipe_fingers: profile.application_swipe_fingers,
+            horizontal_threshold: profile.horizontal_threshold,
+            vertical_threshold: profile.vertical_threshold,
+        }
+    }
 }
 
 impl From<GestureProfile> for StoredGestureProfile {
     fn from(profile: GestureProfile) -> Self {
         Self {
             workspace_swipe_fingers: profile.workspace_swipe_fingers,
-            overview_pinch_fingers: profile.overview_pinch_fingers,
             overview_swipe_fingers: profile.overview_swipe_fingers,
-            app_expose_swipe_fingers: profile.app_expose_swipe_fingers,
-            context_hold_fingers: profile.context_hold_fingers,
+            application_swipe_fingers: profile.application_swipe_fingers,
             horizontal_threshold: profile.horizontal_threshold,
             vertical_threshold: profile.vertical_threshold,
-            pinch_scale_threshold: profile.pinch_scale_threshold,
         }
     }
 }
@@ -50,13 +59,10 @@ impl TryFrom<StoredGestureProfile> for GestureProfile {
     fn try_from(profile: StoredGestureProfile) -> Result<Self, Self::Error> {
         let profile = Self {
             workspace_swipe_fingers: profile.workspace_swipe_fingers,
-            overview_pinch_fingers: profile.overview_pinch_fingers,
             overview_swipe_fingers: profile.overview_swipe_fingers,
-            app_expose_swipe_fingers: profile.app_expose_swipe_fingers,
-            context_hold_fingers: profile.context_hold_fingers,
+            application_swipe_fingers: profile.application_swipe_fingers,
             horizontal_threshold: profile.horizontal_threshold,
             vertical_threshold: profile.vertical_threshold,
-            pinch_scale_threshold: profile.pinch_scale_threshold,
         };
         profile.validate().map_err(|error| {
             io::Error::new(
