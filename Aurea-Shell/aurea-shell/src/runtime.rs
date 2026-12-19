@@ -449,7 +449,7 @@ impl ShellRuntime {
         let exit = resolve_motion(MotionRole::Exit, ColorScheme::Light, false)
             .expect("canonical AureaOS exit motion must resolve");
         let _ = dock_presentation.set_motion_policy(entrance, exit);
-        let mut runtime = Self {
+        let runtime = Self {
             lifecycle: ShellLifecycle::new(),
             session: DesktopSession::new(),
             desktop,
