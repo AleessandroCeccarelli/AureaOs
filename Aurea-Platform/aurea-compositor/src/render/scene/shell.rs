@@ -249,6 +249,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches auxiliary mouse buttons observed from real input events.
+    pub fn with_observed_pointer_buttons(
+        mut self,
+        buttons: Vec<(aurea_desktop_api::input::InputDeviceId, Vec<u32>)>,
+    ) -> Self {
+        self.observed_pointer_buttons = buttons;
+        self
+    }
+
+    /// Returns auxiliary mouse buttons observed for this frame.
+    pub fn observed_pointer_buttons(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, Vec<u32>)] {
+        &self.observed_pointer_buttons
+    }
+
     /// Returns effective mouse profiles captured for this frame.
     pub fn pointer_settings(
         &self,
