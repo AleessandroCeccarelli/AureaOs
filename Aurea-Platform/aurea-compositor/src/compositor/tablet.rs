@@ -38,6 +38,26 @@ fn pen_button_sequence(proximity_sequence: u64, button: u32) -> u64 {
 }
 
 impl AureaCompositor {
+    /// Returns the effective per-device pen profile, including restored defaults.
+    pub fn pen_settings(
+        &self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> Option<aurea_desktop_api::input::PenSettings> {
+        self.pointer_manager.pen_settings(device)
+    }
+
+    /// Persists a validated pen profile for one connected tablet.
+    ///
+    /// Hardware capabilities remain authoritative: storing a preference does
+    /// not advertise an axis or button that the physical tool does not expose.
+    pub fn set_pen_settings(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        settings: aurea_desktop_api::input::PenSettings,
+    ) -> bool {
+        self.pointer_manager.set_pen_settings(device, settings)
+    }
+
     /// Drops the advertised tablet when its physical libinput device disappears.
     pub fn remove_tablet_device(&mut self, device: &smithay::reexports::input::Device) {
         let device_id = id_for(device);
