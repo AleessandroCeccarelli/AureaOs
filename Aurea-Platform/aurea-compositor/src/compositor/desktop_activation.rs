@@ -20,6 +20,20 @@ pub(crate) enum DesktopCanvasAction {
 }
 
 impl AureaCompositor {
+    /// Routes a primary desktop activation identically for direct-touch and pen.
+    ///
+    /// The shared Dock Launcher target is resolved first; otherwise the
+    /// existing desktop-canvas selection and double-activation policy runs.
+    /// The caller must have already established Desktop ownership.
+    pub(crate) fn route_desktop_primary_activation(
+        &mut self,
+        location: Point<f64, Logical>,
+    ) {
+        if !self.activate_launcher_at(location) {
+            self.route_desktop_canvas_action(location, DesktopCanvasAction::PrimaryActivation);
+        }
+    }
+
     /// Executes one desktop semantic action without synthesizing pointer events.
     ///
     /// Mouse and direct-touch providers call this only after their own routing
