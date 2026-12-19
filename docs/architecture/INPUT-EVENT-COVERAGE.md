@@ -1029,3 +1029,28 @@ No build, tests, CI, ISO or hardware validation was run for this increment.
   claim those advanced controls are implemented.
 - No build, test suite, or physical-device validation has been run for this
   change set.
+
+
+### Per-mouse auxiliary button mapping — 2026-12-19
+
+AureaOS now exposes a shared semantic mapping contract for auxiliary physical
+mouse buttons (Linux button codes 0x113 through 0x11f). Supported actions are
+Pass-through, Primary, Secondary, Middle, Back, Forward and Disabled. The
+default is Pass-through, preserving the original physical code for native
+Wayland clients. Primary, secondary and middle physical buttons are not
+configurable through this auxiliary mapping API.
+
+The compositor resolves the action on press and latches the resulting logical
+button until the matching physical release. This prevents a settings change
+between press and release from leaving a logical button held or releasing a
+different button. Disabled events are suppressed as a complete physical
+sequence. Device removal clears runtime mappings and latched transitions.
+
+Mappings are persisted by stable physical device identity in
+`~/.config/aureaos/input/pointer-buttons.toml` (or the active
+`XDG_CONFIG_HOME`) using atomic replacement. Devices without a stable
+identity retain session-only mappings. The compositor exposes a settings API,
+but the graphical per-device controls have not yet been connected.
+
+No build, tests, CI, ISO or physical-hardware validation has been run for this
+increment.
