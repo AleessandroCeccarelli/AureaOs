@@ -76,15 +76,17 @@ pub(super) fn build(
     let mut display_handle = display.handle();
     let compositor = AureaCompositor::new(
         &display_handle,
-        desktop_interactions,
-        dock_presentation,
-        dock_windows,
-        dock_previews,
-        dock_system_status,
-        dock_favorites,
-        applications,
-        CompositorSessionServices { tiling_settings },
-        clipboard,
+        CompositorSessionServices {
+            desktop_interactions,
+            dock_presentation,
+            dock_windows,
+            dock_previews,
+            dock_system_status,
+            dock_favorites,
+            applications,
+            tiling_settings,
+            clipboard_provider: clipboard,
+        },
     );
 
     // Create the Shell input-method capability as a private connected socket pair.
