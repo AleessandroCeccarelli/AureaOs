@@ -251,3 +251,14 @@ the mutually exclusive edge-scrolling preference in the profile; disabling
 the setting requests `NoScroll` unless another supported scroll method is
 selected. Natural scrolling remains a separate preference. This is a
 capability-gated configuration control, not a claim of hardware validation.
+
+
+### Edge-scrolling selection in System Settings — 19 December 2026
+
+Touchpad cards now expose a separate edge-scrolling switch when libinput reports
+`ScrollMethod::Edge` support. It is capability-gated and changes only the
+selected touchpad profile. Selecting edge scrolling clears the two-finger
+scroll preference; selecting two-finger scrolling clears edge scrolling.
+The backend therefore receives one unambiguous libinput scroll method, while
+natural scrolling remains an independent direction preference. No hardware
+validation has been performed.
