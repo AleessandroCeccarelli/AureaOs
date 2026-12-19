@@ -87,6 +87,16 @@ impl DrmDisplayIdentityRegistry {
             .get(&output_id)
             .is_none_or(|evidence| evidence.persistent_unit_key().is_none())
     }
+    /// Returns serial-qualified monitor keys for every current output.
+    ///
+    /// Duplicate keys are intentionally retained here; the compositor filters
+    /// them as a set before restoring any saved device assignment.
+    pub fn persistent_output_keys(&self) -> Vec<(OutputId, String)> {
+        self.entries.iter().filter_map(|(output, evidence)| {
+            evidence.persistent_unit_key().map(|key| (*output, key))
+        }).collect()
+    }
+
     pub fn len(&self) -> usize {
         self.entries.len()
     }
