@@ -230,6 +230,7 @@ impl SmithayDrmOutput {
                 pointing_devices: scene.pointing_devices(),
                 pen_settings: scene.pen_settings(),
                 touchpad_settings: scene.touchpad_settings(),
+                pointer_settings: scene.pointer_settings(),
                 secret_input: scene.secret_input(),
                 locale: scene.locale(),
                 emoji_query: scene.emoji_picker_query(),
