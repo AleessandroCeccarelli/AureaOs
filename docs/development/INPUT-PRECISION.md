@@ -168,3 +168,14 @@ This provides direct on-device curve tuning without a separate modal or
 synthetic pointer routing. The editor remains a click-step control rather
 than a drag graph; finer continuous adjustment can be added after the native
 Settings interaction model supports pointer capture for these controls.
+
+
+### Bidirectional pressure-curve coordinate controls — 19 December 2026
+
+Each of the four pressure-curve coordinate hit targets now has two directions:
+the left half decreases the selected coordinate and the right half increases
+it, in 0.05 steps. Values are clamped to the normalized [0, 1] range instead
+of wrapping from one boundary to the other. The renderer labels both
+directions. Candidate curves still pass through `PenPressureCurve::new`;
+invalid/non-monotonic candidates are skipped. This remains a click-step editor,
+not a continuous drag graph.
