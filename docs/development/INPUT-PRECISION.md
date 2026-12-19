@@ -179,3 +179,16 @@ of wrapping from one boundary to the other. The renderer labels both
 directions. Candidate curves still pass through `PenPressureCurve::new`;
 invalid/non-monotonic candidates are skipped. This remains a click-step editor,
 not a continuous drag graph.
+
+
+### Expanded pointing-device capability inventory — 19 December 2026
+
+The Pointing inventory now distinguishes the mouse capabilities that matter
+for daily use: middle and side buttons, vertical and horizontal wheels, and
+high-resolution scrolling. Touchpad cards additionally list the detailed
+libinput-reported feature/configuration capabilities available on that
+device, including tap, tap-and-drag, two-finger and edge scrolling, natural
+scrolling, typing suppression, clickfinger/button areas, middle-button
+emulation and multi-finger tap availability. These labels describe reported
+device/backend support; they do not imply that every listed preference is
+already editable in Settings.
