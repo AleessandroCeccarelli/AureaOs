@@ -133,7 +133,7 @@ impl AureaCompositor {
                             if speed_slider && !caps.is_some_and(|capabilities| capabilities.pointer_acceleration) {
                                 return None;
                             }
-                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider).then_some((
+                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider || click_method).then_some((
                                 entry.id,
                                 if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else if click_method { 12 + click_method_slot.unwrap_or(0) } else { 0 }
                             ))
