@@ -199,8 +199,10 @@ fn touchpads_can_keep_independent_gesture_profiles() {
 fn removing_touchpad_discards_its_custom_gesture_profile() {
     let mut engine = InteractionEngine::new();
     let device = InputDeviceId(22);
-    let mut customized = GestureProfile::default();
-    customized.workspace_swipe_fingers = 4;
+    let customized = GestureProfile {
+        workspace_swipe_fingers: 4,
+        ..GestureProfile::default()
+    };
     engine
         .set_device_profile(device, customized)
         .expect("valid device profile");
