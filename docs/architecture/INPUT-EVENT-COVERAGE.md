@@ -122,6 +122,59 @@ The compositor applies workspace changes directly. Overview and App Exposé are 
 
 
 
+## AureaOS touchpad gesture standard — 2026-12-19
+
+This section supersedes the earlier 25 November gesture maps above. There is one
+authoritative default gesture policy; older mappings must not remain active as
+parallel defaults.
+
+### Point & Click
+
+- One-finger tap: primary click.
+- Two-finger tap: secondary click (the same semantic action as mouse right-click
+  and the desktop context menu).
+- A tap is a short contact sequence without a scroll/gesture movement. It must
+  not be interpreted as a secondary click after a two-finger scroll or pinch.
+- The default libinput tap-button mapping is Left/Right/Middle, and the default
+  click method is Clickfinger, so two-finger taps resolve to the secondary
+  button where the device supports the corresponding libinput configuration.
+- Physical clickpad button areas remain governed by the device's supported
+  click method; tap mapping does not replace physical button behavior.
+
+### Scroll, zoom and navigation
+
+- Two-finger movement: vertical or horizontal content scrolling; never desktop
+  workspace navigation.
+- Two-finger pinch: application zoom through the native Wayland pointer-gesture
+  path where supported by the application.
+- Three-finger swipe up: AureaOS Overview.
+- Three-finger swipe down: Show Desktop.
+- Three-finger swipe left/right: switch between open applications/windows.
+- Four-finger swipe left/right: previous/next virtual workspace.
+- Rotation and any additional gesture are exposed only when the hardware,
+  libinput and the application path actually provide the required data.
+
+The compositor currently has semantic actions for workspace navigation,
+Overview, App Exposé and context menu. Show Desktop and application switching
+still require dedicated semantic actions and Shell/window-manager integration;
+they must not be simulated by reusing an unrelated action. Until those paths
+exist, those two gestures are documented targets, not claims of implemented
+behavior. App Exposé remains an optional selectable action, not the default
+three-finger-down behavior.
+
+### Settings and interaction ownership
+
+Settings will expose familiar actions (enable/disable or choose an action) and
+animated gesture previews. They will not expose arbitrary finger counts,
+raw movement thresholds or a gesture recorder. Hardware/driver capability
+limits determine which controls appear. Mouse, touchpad, touchscreen and pen
+settings remain separate pages over the existing device/profile services.
+
+Two-finger tap must use the existing libinput tap/button path and the existing
+secondary-click desktop action router. Do not add a second tap recognizer,
+private event transport or duplicate context-menu implementation. Gesture
+recognition and desktop action dispatch remain single-owner responsibilities.
+
 ## Keyboard fallback for touchpad navigation — 2026-11-25
 
 Desktop navigation is available without a touchpad. The global keyboard resolver uses the same semantic actions as the touchpad interaction path:
