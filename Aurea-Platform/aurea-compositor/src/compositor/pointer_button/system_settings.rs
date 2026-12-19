@@ -71,7 +71,7 @@ impl AureaCompositor {
                     let sy = panel_height / 160.0;
                     let x = (location.x - origin.x as f64) as f32 - left;
                     let y = (location.y - origin.y as f64) as f32 - top;
-                    if !((130.0 * sx..180.0 * sx).contains(&x) || (210.0 * sx..252.0 * sx).contains(&x)) { return None; }
+                    if !((130.0 * sx..180.0 * sx).contains(&x) || (180.0 * sx..210.0 * sx).contains(&x) || (210.0 * sx..252.0 * sx).contains(&x)) { return None; }
                     self.pointing_devices().devices().into_iter()
                         .filter(|entry| matches!(
                             entry.kind,
@@ -90,11 +90,15 @@ impl AureaCompositor {
                             let first_row = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
                             let second_row = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
                             let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
+                            let two_finger_scroll = first_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let tap_click = first_row && (210.0 * sx..252.0 * sx).contains(&x);
                             let disable_typing = second_row && (130.0 * sx..180.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
                             let caps = entry.capabilities.touchpad();
                             if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
+                                return None;
+                            }
+                            if two_finger_scroll && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll) {
                                 return None;
                             }
                             if disable_typing && !caps.is_some_and(|capabilities| capabilities.disable_while_typing) {
@@ -103,9 +107,9 @@ impl AureaCompositor {
                             if tap_drag && !caps.is_some_and(|capabilities| capabilities.tap_and_drag) {
                                 return None;
                             }
-                            (natural_scroll || tap_click || disable_typing || tap_drag).then_some((
+                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || tap_drag).then_some((
                                 entry.id,
-                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else { 0 }
+                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else { 0 }
                             ))
                         })
                 });
@@ -115,6 +119,7 @@ impl AureaCompositor {
                     1 => current.with_tap_and_drag(!current.tap_and_drag()),
                     2 => current.with_natural_scrolling(!current.natural_scrolling()),
                     3 => current.with_disable_while_typing(!current.disable_while_typing()),
+                    4 => current.with_two_finger_scroll(!current.two_finger_scroll()),
                     _ => current.with_tap_to_click(!current.tap_to_click()),
                 };
                 if self.set_touchpad_device_settings(device_id, updated) {
