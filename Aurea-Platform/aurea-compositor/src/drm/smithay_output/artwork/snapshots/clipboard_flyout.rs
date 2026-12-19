@@ -147,6 +147,7 @@ pub(crate) fn clipboard_flyout_content_snapshot(
     let border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
     let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let text = ClipboardHistoryText::Disabled.resolve(locale);
 
     canvas.text(
         ClipboardHistoryText::Title.resolve(locale),
