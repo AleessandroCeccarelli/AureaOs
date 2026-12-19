@@ -48,7 +48,12 @@ impl DockPreferencesStore {
             _ => {
                 let home = std::env::var_os("HOME")
                     .filter(|value| !value.is_empty())
-                    .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "XDG_CONFIG_HOME and HOME are unset"))?;
+                    .ok_or_else(|| {
+                        io::Error::new(
+                            io::ErrorKind::NotFound,
+                            "XDG_CONFIG_HOME and HOME are unset",
+                        )
+                    })?;
                 PathBuf::from(home).join(".config")
             }
         };
@@ -60,21 +65,31 @@ impl DockPreferencesStore {
     pub fn load(&self) -> io::Result<DockPreferences> {
         let content = match fs::read_to_string(&self.path) {
             Ok(content) => content,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(DockPreferences::default()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok(DockPreferences::default());
+            }
             Err(error) => return Err(error),
         };
         parse(&content).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid AureaOS Dock preferences")
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid AureaOS Dock preferences",
+            )
         })
     }
 
     pub fn save(&self, preferences: DockPreferences) -> io::Result<()> {
         let parent = self.path.parent().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "Dock preferences path has no parent")
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Dock preferences path has no parent",
+            )
         })?;
         fs::create_dir_all(parent)?;
         let id = NEXT_TEMPORARY_ID.fetch_add(1, Ordering::Relaxed);
-        let temporary = self.path.with_extension(format!("conf.{}.{id}.tmp", std::process::id()));
+        let temporary = self
+            .path
+            .with_extension(format!("conf.{}.{id}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -97,7 +112,10 @@ impl DockPreferencesStore {
                 content.push('\n');
             }
         }
-        if let Err(error) = file.write_all(content.as_bytes()).and_then(|()| file.sync_all()) {
+        if let Err(error) = file
+            .write_all(content.as_bytes())
+            .and_then(|()| file.sync_all())
+        {
             let _ = fs::remove_file(&temporary);
             return Err(error);
         }
@@ -163,9 +181,9 @@ fn valid_desktop_entry_id(id: &str) -> bool {
     id.ends_with(".desktop")
         && id.len() <= 255
         && !id.is_empty()
-        && id.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
-        })
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
 }
 
 fn mode_name(mode: DockMode) -> &'static str {

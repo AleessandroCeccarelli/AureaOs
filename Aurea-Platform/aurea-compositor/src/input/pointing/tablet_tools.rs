@@ -37,7 +37,10 @@ pub struct TabletToolRegistry {
     /// Barrel buttons currently held by each physical tool source.
     pressed_buttons: HashMap<(InputDeviceId, TabletToolDescriptor), HashSet<u32>>,
     /// Last calibrated desktop position reported by each active physical tool.
-    locations: HashMap<(InputDeviceId, TabletToolDescriptor), smithay::utils::Point<f64, smithay::utils::Logical>>,
+    locations: HashMap<
+        (InputDeviceId, TabletToolDescriptor),
+        smithay::utils::Point<f64, smithay::utils::Logical>,
+    >,
 }
 
 impl TabletToolRegistry {
@@ -48,11 +51,7 @@ impl TabletToolRegistry {
     }
 
     /// Returns a stable coordinator sequence for this physical tool/device pair.
-    pub fn sequence_id(
-        &mut self,
-        device: InputDeviceId,
-        tool: &TabletToolDescriptor,
-    ) -> u64 {
+    pub fn sequence_id(&mut self, device: InputDeviceId, tool: &TabletToolDescriptor) -> u64 {
         if let Some(sequence) = self.sequence_ids.get(&(device, tool.clone())) {
             return *sequence;
         }

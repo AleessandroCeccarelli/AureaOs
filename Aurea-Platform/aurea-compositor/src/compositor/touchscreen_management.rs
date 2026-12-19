@@ -58,9 +58,12 @@ impl AureaCompositor {
         // remove any older durable preference so it cannot unexpectedly return.
         if let Some(touchscreen_key) = touchscreen_key {
             let persistence = if let Some(monitor_key) = monitor_key {
-                self.touchscreen_output_store.set(touchscreen_key, monitor_key)
+                self.touchscreen_output_store
+                    .set(touchscreen_key, monitor_key)
             } else {
-                self.touchscreen_output_store.remove(&touchscreen_key).map(|_| ())
+                self.touchscreen_output_store
+                    .remove(&touchscreen_key)
+                    .map(|_| ())
             };
             if let Err(error) = persistence {
                 tracing::warn!(device_id = device.0, %error,
@@ -99,8 +102,14 @@ impl AureaCompositor {
             .devices()
             .devices()
             .into_iter()
-            .filter(|descriptor| descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
-            .filter_map(|descriptor| descriptor.persistent_id.map(|identity| (descriptor.id, identity)))
+            .filter(|descriptor| {
+                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+            })
+            .filter_map(|descriptor| {
+                descriptor
+                    .persistent_id
+                    .map(|identity| (descriptor.id, identity))
+            })
             .collect::<Vec<_>>();
 
         for (device, identity) in connected {
@@ -110,7 +119,10 @@ impl AureaCompositor {
 
             match registry.resolve_persistent_unit_key(monitor_key) {
                 PersistentDisplayLookup::Unique(output)
-                    if self.output_manager.registry().get(output)
+                    if self
+                        .output_manager
+                        .registry()
+                        .get(output)
                         .is_some_and(|display| display.is_enabled()) =>
                 {
                     self.touchscreen_outputs.assign(device, output);
@@ -147,7 +159,10 @@ impl AureaCompositor {
         }
 
         let calibration = TouchscreenCalibration::new(coefficients)?;
-        let identity = self.pointer_manager.devices().device(device)
+        let identity = self
+            .pointer_manager
+            .devices()
+            .device(device)
             .and_then(|descriptor| descriptor.persistent_id.as_deref())
             .ok_or(TouchscreenCalibrationError::UnstableDeviceIdentity)?;
         self.touchscreen_calibration_store.set(identity.to_owned(), calibration)
@@ -164,7 +179,10 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
-        let identity = self.pointer_manager.devices().device(device)
+        let identity = self
+            .pointer_manager
+            .devices()
+            .device(device)
             .and_then(|descriptor| descriptor.persistent_id.as_deref());
         if let Some(identity) = identity {
             if let Err(error) = self.touchscreen_calibration_store.remove(identity) {
@@ -180,7 +198,10 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
-        let identity = self.pointer_manager.devices().device(device)
+        let identity = self
+            .pointer_manager
+            .devices()
+            .device(device)
             .and_then(|descriptor| descriptor.persistent_id.as_deref());
         if let Some(identity) = identity {
             if let Err(error) = self.touchscreen_output_store.remove(identity) {

@@ -19,7 +19,15 @@ const FORMAT_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-enum StoredAction { PassThrough, Primary, Secondary, Middle, Back, Forward, Disabled }
+enum StoredAction {
+    PassThrough,
+    Primary,
+    Secondary,
+    Middle,
+    Back,
+    Forward,
+    Disabled,
+}
 
 impl From<PointerButtonAction> for StoredAction {
     fn from(value: PointerButtonAction) -> Self {
@@ -67,11 +75,25 @@ impl Default for PointerButtonMappingStore {
         let path = std::env::var_os("XDG_CONFIG_HOME")
             .filter(|value| !value.is_empty())
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").filter(|value| !value.is_empty()).map(|home| PathBuf::from(home).join(".config")))
-            .map(|base| if base.ends_with(".config") { base.join("aureaos/input/pointer-buttons.toml") } else { base.join("aureaos/input/pointer-buttons.toml") });
+            .or_else(|| {
+                std::env::var_os("HOME")
+                    .filter(|value| !value.is_empty())
+                    .map(|home| PathBuf::from(home).join(".config"))
+            })
+            .map(|base| {
+                if base.ends_with(".config") {
+                    base.join("aureaos/input/pointer-buttons.toml")
+                } else {
+                    base.join("aureaos/input/pointer-buttons.toml")
+                }
+            });
         match path {
             Some(path) => Self::open(path),
-            None => Self { path: None, devices: HashMap::new(), writable: true },
+            None => Self {
+                path: None,
+                devices: HashMap::new(),
+                writable: true,
+            },
         }
     }
 }
@@ -79,10 +101,18 @@ impl Default for PointerButtonMappingStore {
 impl PointerButtonMappingStore {
     fn open(path: PathBuf) -> Self {
         match load(&path) {
-            Ok(devices) => Self { path: Some(path), devices, writable: true },
+            Ok(devices) => Self {
+                path: Some(path),
+                devices,
+                writable: true,
+            },
             Err(error) => {
                 tracing::warn!(path = %path.display(), %error, "Pointer button mappings opened read-only");
-                Self { path: Some(path), devices: HashMap::new(), writable: false }
+                Self {
+                    path: Some(path),
+                    devices: HashMap::new(),
+                    writable: false,
+                }
             }
         }
     }
@@ -91,16 +121,35 @@ impl PointerButtonMappingStore {
         self.devices.get(identity)
     }
 
-    pub fn set(&mut self, identity: String, code: u32, action: PointerButtonAction) -> io::Result<()> {
-        let previous = self.devices.get(&identity).and_then(|entries| entries.get(&code)).copied();
-        if previous == Some(action) { return Ok(()); }
-        self.devices.entry(identity.clone()).or_default().insert(code, action);
+    pub fn set(
+        &mut self,
+        identity: String,
+        code: u32,
+        action: PointerButtonAction,
+    ) -> io::Result<()> {
+        let previous = self
+            .devices
+            .get(&identity)
+            .and_then(|entries| entries.get(&code))
+            .copied();
+        if previous == Some(action) {
+            return Ok(());
+        }
+        self.devices
+            .entry(identity.clone())
+            .or_default()
+            .insert(code, action);
         if let Err(error) = self.persist() {
             if let Some(previous) = previous {
-                self.devices.entry(identity).or_default().insert(code, previous);
+                self.devices
+                    .entry(identity)
+                    .or_default()
+                    .insert(code, previous);
             } else if let Some(entries) = self.devices.get_mut(&identity) {
                 entries.remove(&code);
-                if entries.is_empty() { self.devices.remove(&identity); }
+                if entries.is_empty() {
+                    self.devices.remove(&identity);
+                }
             }
             return Err(error);
         }
@@ -109,23 +158,44 @@ impl PointerButtonMappingStore {
 
     fn persist(&self) -> io::Result<()> {
         if !self.writable {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "refusing to overwrite unreadable pointer button settings"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "refusing to overwrite unreadable pointer button settings",
+            ));
         }
-        let Some(path) = self.path.as_deref() else { return Ok(()); };
-        let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "settings path has no parent"))?;
+        let Some(path) = self.path.as_deref() else {
+            return Ok(());
+        };
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "settings path has no parent")
+        })?;
         fs::create_dir_all(parent)?;
         let document = StoredMappings {
             format_version: FORMAT_VERSION,
-            devices: self.devices.iter().map(|(identity, entries)| {
-                (identity.clone(), entries.iter().map(|(code, action)| (*code, (*action).into())).collect())
-            }).collect(),
+            devices: self
+                .devices
+                .iter()
+                .map(|(identity, entries)| {
+                    (
+                        identity.clone(),
+                        entries
+                            .iter()
+                            .map(|(code, action)| (*code, (*action).into()))
+                            .collect(),
+                    )
+                })
+                .collect(),
         };
-        let encoded = toml::to_string_pretty(&document).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+        let encoded = toml::to_string_pretty(&document)
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         let temporary = path.with_extension("toml.tmp");
         let mut options = OpenOptions::new();
         options.create(true).truncate(true).write(true);
         #[cfg(unix)]
-        { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
         let mut file = options.open(&temporary)?;
         #[cfg(unix)]
         {
@@ -136,7 +206,9 @@ impl PointerButtonMappingStore {
         file.sync_all()?;
         drop(file);
         fs::rename(&temporary, path)?;
-        if let Ok(directory) = OpenOptions::new().read(true).open(parent) { let _ = directory.sync_all(); }
+        if let Ok(directory) = OpenOptions::new().read(true).open(parent) {
+            let _ = directory.sync_all();
+        }
         Ok(())
     }
 }
@@ -147,9 +219,16 @@ fn load(path: &Path) -> io::Result<HashMap<String, HashMap<u32, PointerButtonAct
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),
         Err(error) => return Err(error),
     };
-    let stored: StoredMappings = toml::from_str(&content).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    let stored: StoredMappings = toml::from_str(&content)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if stored.format_version != FORMAT_VERSION {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, format!("unsupported pointer button mapping format {}", stored.format_version)));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "unsupported pointer button mapping format {}",
+                stored.format_version
+            ),
+        ));
     }
     let mut devices = HashMap::new();
     for (identity, entries) in stored.devices {

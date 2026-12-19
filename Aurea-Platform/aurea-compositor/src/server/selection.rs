@@ -20,8 +20,7 @@ use std::{
 
 use aurea_desktop_api::clipboard::{
     CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardOfferId,
-    ClipboardReadStream,
-    ClipboardTransferEvent, MAX_CLIPBOARD_TRANSFER_BYTES,
+    ClipboardReadStream, ClipboardTransferEvent, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 use smithay::{
     delegate_data_device,
@@ -160,7 +159,8 @@ impl SelectionHandler for AureaCompositor {
         let mut writer = File::from(fd);
         let raw_fd = writer.as_raw_fd();
         let flags = unsafe { libc::fcntl(raw_fd, libc::F_GETFL) };
-        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0 {
+        if flags < 0 || unsafe { libc::fcntl(raw_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) } < 0
+        {
             return;
         }
         let _ = thread::Builder::new()

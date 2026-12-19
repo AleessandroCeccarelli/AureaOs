@@ -114,7 +114,8 @@ fn quick_settings_opens_and_closes_with_the_shared_panel_transition() {
 
     let closing_start = start + Duration::from_millis(110);
     controller.set_quick_settings_open_at(false, closing_start);
-    let closing = controller.quick_settings_presentation(closing_start + Duration::from_millis(200));
+    let closing =
+        controller.quick_settings_presentation(closing_start + Duration::from_millis(200));
     assert!(!closing.active);
     assert_eq!(closing.progress, 0.0);
     assert!(!closing.visible);
@@ -152,15 +153,20 @@ fn quick_settings_transition_stress_keeps_progress_bounded() {
     }
 }
 
-
 #[test]
 fn running_application_scroll_is_shared_finite_and_clamped() {
     let controller = DockPresentationController::new();
     assert_eq!(controller.running_apps_scroll_offset(), 0.0);
     assert_eq!(controller.scroll_running_apps_by(120.0, 400.0), Some(120.0));
     assert_eq!(controller.running_apps_scroll_offset(), 120.0);
-    assert_eq!(controller.scroll_running_apps_by(10_000.0, 400.0), Some(400.0));
-    assert_eq!(controller.scroll_running_apps_by(-10_000.0, 400.0), Some(0.0));
+    assert_eq!(
+        controller.scroll_running_apps_by(10_000.0, 400.0),
+        Some(400.0)
+    );
+    assert_eq!(
+        controller.scroll_running_apps_by(-10_000.0, 400.0),
+        Some(0.0)
+    );
     assert_eq!(controller.scroll_running_apps_by(f32::NAN, 400.0), None);
     assert_eq!(controller.scroll_running_apps_by(1.0, f32::INFINITY), None);
     controller.scroll_running_apps_by(250.0, 400.0);

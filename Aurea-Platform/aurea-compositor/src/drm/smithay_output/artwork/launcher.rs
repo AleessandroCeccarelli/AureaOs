@@ -77,14 +77,14 @@ impl SmithayDrmOutput {
         };
         let panel_width = panel_rect.width;
         let panel_height = panel_rect.height;
-        let Some(animated_panel) = dock.launcher_panel_rect_at_progress(
-            (logical_width, logical_height),
-            progress,
-        ) else {
+        let Some(animated_panel) =
+            dock.launcher_panel_rect_at_progress((logical_width, logical_height), progress)
+        else {
             return Ok(());
         };
-        let panel_motion = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(progress)
-            .ok_or_else(|| "Launcher panel motion progress is invalid".to_owned())?;
+        let panel_motion =
+            aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(progress)
+                .ok_or_else(|| "Launcher panel motion progress is invalid".to_owned())?;
         let scale_factor = panel_motion.scale;
         let animated_x = animated_panel.x;
         let animated_y = animated_panel.y;
@@ -96,12 +96,11 @@ impl SmithayDrmOutput {
         // Snapshot geometry is independent from the per-frame animated
         // destination rectangle. Keeping the corner radii tied to the final
         // panel size makes the cache key stable for the whole transition.
-        let logical_radius = aurea_human_interfaces::resolve_radius(
-            aurea_human_interfaces::RadiusRole::Panel,
-        )
-        .expect("canonical floating-panel radius token must resolve");
-        let radius_x = (f64::from(logical_radius) * f64::from(texture_width)
-            / f64::from(panel_width)) as f32;
+        let logical_radius =
+            aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+                .expect("canonical floating-panel radius token must resolve");
+        let radius_x =
+            (f64::from(logical_radius) * f64::from(texture_width) / f64::from(panel_width)) as f32;
         let radius_y = (f64::from(logical_radius) * f64::from(texture_height)
             / f64::from(panel_height)) as f32;
         let key = DesktopIconTextureKey {

@@ -79,12 +79,20 @@ fn ordinary_application_shortcuts_are_not_intercepted() {
     );
 }
 
-
 #[test]
 fn non_windows_custom_tiling_chords_are_not_reserved_by_the_compositor() {
-    assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, true, true, false)), None);
-    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, true, false, false)), None);
+    assert_eq!(
+        resolve(keysyms::KEY_Left, modifiers(true, true, true, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Up, modifiers(true, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Down, modifiers(true, true, false, false)),
+        None
+    );
 }
 
 #[test]

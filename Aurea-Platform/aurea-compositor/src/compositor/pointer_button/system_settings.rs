@@ -26,34 +26,51 @@ impl AureaCompositor {
         {
             // Pen-tip action is a real, per-device control. The artwork uses
             // the same 256x160 logical coordinate space as the panel hit map.
-            let target = self.output_manager.registry().iter()
+            let target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 256.0;
                     let sy = panel_height / 160.0;
                     let x = (location.x - origin.x as f64) as f32 - left;
                     let y = (location.y - origin.y as f64) as f32 - top;
-                    if !(100.0 * sx..230.0 * sx).contains(&x) { return None; }
+                    if !(100.0 * sx..230.0 * sx).contains(&x) {
+                        return None;
+                    }
                     (0..3).find_map(|index| {
                         let card_top = 410.0 + index as f32 * 54.0;
                         let action_row_y = card_top + 40.0;
                         let pressure_row_y = card_top + 28.0;
                         if (pressure_row_y - 5.0) * sy <= y && y < (pressure_row_y + 5.0) * sy {
                             let component = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
-                            let within_component = ((x / sx - 100.0) - component as f32 * 32.5) / 32.5;
-                            let direction = if within_component < 0.5 { -1.0_f64 } else { 1.0_f64 };
+                            let within_component =
+                                ((x / sx - 100.0) - component as f32 * 32.5) / 32.5;
+                            let direction = if within_component < 0.5 {
+                                -1.0_f64
+                            } else {
+                                1.0_f64
+                            };
                             Some((index, 4 + component, direction))
                         } else if (action_row_y - 6.0) * sy <= y && y < (action_row_y + 6.0) * sy {
                             let slot = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
                             Some((index, slot, 1.0_f64))
-                        } else { None }
+                        } else {
+                            None
+                        }
                     })
                 });
             // Mouse acceleration and speed are edited on the owning mouse card.
@@ -104,30 +121,44 @@ impl AureaCompositor {
                 });
             // Auxiliary mouse-button assignments are cycled directly on the
             // owning device card. Each detected button occupies one equal slot.
-            let button_mapping_target = self.output_manager.registry().iter()
+            let button_mapping_target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 960.0;
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if !(426.0..914.0).contains(&x) { return None; }
-                    self.pointing_devices().devices().into_iter()
-                        .filter(|entry| matches!(
-                            entry.kind,
-                            aurea_desktop_api::input::InputDeviceKind::Mouse
-                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                        ))
+                    if !(426.0..914.0).contains(&x) {
+                        return None;
+                    }
+                    self.pointing_devices()
+                        .devices()
+                        .into_iter()
+                        .filter(|entry| {
+                            matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Mouse
+                                    | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                    | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                    | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            )
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
@@ -138,15 +169,21 @@ impl AureaCompositor {
                                 return None;
                             }
                             let buttons = self.observed_pointer_auxiliary_buttons(entry.id);
-                            if buttons.is_empty() { return None; }
+                            if buttons.is_empty() {
+                                return None;
+                            }
                             let slot_width = 488.0 / buttons.len() as f32;
-                            let slot = (((x - 426.0) / slot_width).floor() as usize).min(buttons.len() - 1);
+                            let slot = (((x - 426.0) / slot_width).floor() as usize)
+                                .min(buttons.len() - 1);
                             Some((entry.id, buttons[slot]))
                         })
                 });
             if let Some((device_id, physical_code)) = button_mapping_target {
-                use aurea_desktop_api::input::{PointerButtonAction as Action, PointerButtonMapping};
-                let next_action = match self.pointer_button_mapping_action(device_id, physical_code) {
+                use aurea_desktop_api::input::{
+                    PointerButtonAction as Action, PointerButtonMapping,
+                };
+                let next_action = match self.pointer_button_mapping_action(device_id, physical_code)
+                {
                     Action::PassThrough => Action::Primary,
                     Action::Primary => Action::Secondary,
                     Action::Secondary => Action::Middle,
@@ -157,7 +194,12 @@ impl AureaCompositor {
                 };
                 if let Some(mapping) = PointerButtonMapping::new(physical_code, next_action) {
                     if self.set_pointer_button_mapping(device_id, mapping) {
-                        tracing::debug!(device = device_id.0, physical_code, ?next_action, "Updated auxiliary mouse button action");
+                        tracing::debug!(
+                            device = device_id.0,
+                            physical_code,
+                            ?next_action,
+                            "Updated auxiliary mouse button action"
+                        );
                         self.request_all_output_frames();
                     }
                 }
@@ -165,7 +207,9 @@ impl AureaCompositor {
                 return true;
             }
             if let Some((device_id, control)) = mouse_target {
-                use aurea_desktop_api::input::{PointerAccelerationProfile as Accel, PointerSettings};
+                use aurea_desktop_api::input::{
+                    PointerAccelerationProfile as Accel, PointerSettings,
+                };
                 let current = self.pointer_settings_for(device_id);
                 let profile = match control {
                     0 => Accel::Adaptive,
@@ -177,107 +221,208 @@ impl AureaCompositor {
                     3 => (current.speed() + 0.1).min(1.0),
                     _ => current.speed(),
                 };
-                if let Some(updated) = PointerSettings::new(profile, speed, current.shake_to_locate())
+                if let Some(updated) =
+                    PointerSettings::new(profile, speed, current.shake_to_locate())
                     && self.set_pointer_device_settings(device_id, updated)
                 {
-                    tracing::debug!(device = device_id.0, control, "Updated persisted mouse preference from System Settings");
+                    tracing::debug!(
+                        device = device_id.0,
+                        control,
+                        "Updated persisted mouse preference from System Settings"
+                    );
                     self.request_all_output_frames();
                 }
                 return true;
             }
             // Touchpad tap-to-click is edited on its own device card.
-            let touchpad_target = self.output_manager.registry().iter()
+            let touchpad_target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 256.0;
                     let sy = panel_height / 160.0;
                     let x = (location.x - origin.x as f64) as f32 - left;
                     let y = (location.y - origin.y as f64) as f32 - top;
-                    if !((100.0 * sx..130.0 * sx).contains(&x) || (130.0 * sx..180.0 * sx).contains(&x) || (180.0 * sx..210.0 * sx).contains(&x) || (210.0 * sx..252.0 * sx).contains(&x)) { return None; }
-                    self.pointing_devices().devices().into_iter()
-                        .filter(|entry| matches!(
-                            entry.kind,
-                            aurea_desktop_api::input::InputDeviceKind::Mouse
-                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                        ))
+                    if !((100.0 * sx..130.0 * sx).contains(&x)
+                        || (130.0 * sx..180.0 * sx).contains(&x)
+                        || (180.0 * sx..210.0 * sx).contains(&x)
+                        || (210.0 * sx..252.0 * sx).contains(&x))
+                    {
+                        return None;
+                    }
+                    self.pointing_devices()
+                        .devices()
+                        .into_iter()
+                        .filter(|entry| {
+                            matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Mouse
+                                    | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                    | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                    | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            )
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
-                            let first_row = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
-                            let second_row = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
+                            let first_row =
+                                (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
+                            let second_row =
+                                (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
                             let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
-                            let two_finger_scroll = first_row && (180.0 * sx..210.0 * sx).contains(&x);
+                            let two_finger_scroll =
+                                first_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let caps = entry.capabilities.touchpad();
-                            let tap_click = first_row && (210.0 * sx..252.0 * sx).contains(&x)
+                            let tap_click = first_row
+                                && (210.0 * sx..252.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.tap_to_click);
-                            let disable_typing = second_row && (155.0 * sx..180.0 * sx).contains(&x);
+                            let disable_typing =
+                                second_row && (155.0 * sx..180.0 * sx).contains(&x);
                             let edge_scroll = second_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
-                            let acceleration_slot = (((x / sx - 103.5) / 2.75).floor() as usize).min(2);
-                            let acceleration_profile = second_row && (103.5 * sx..111.75 * sx).contains(&x)
+                            let acceleration_slot =
+                                (((x / sx - 103.5) / 2.75).floor() as usize).min(2);
+                            let acceleration_profile = second_row
+                                && (103.5 * sx..111.75 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| match acceleration_slot {
                                     0 => capabilities.pointer_acceleration,
                                     1 => capabilities.adaptive_acceleration,
                                     _ => capabilities.flat_acceleration,
                                 });
                             let speed_slider = second_row && (119.0 * sx..148.0 * sx).contains(&x);
-                            let click_method_row = (card_top + 50.0) * sy <= y && y < (card_top + 74.0) * sy;
+                            let click_method_row =
+                                (card_top + 50.0) * sy <= y && y < (card_top + 74.0) * sy;
                             let click_method_slot = if (125.0 * sx..156.0 * sx).contains(&x) {
                                 Some((((x / sx - 125.0) / 10.5).floor() as u8).min(2))
-                            } else { None };
-                            let click_method = click_method_row && click_method_slot.is_some()
-                                && caps.is_some_and(|capabilities| match click_method_slot.unwrap_or(0) {
-                                    0 => true,
-                                    1 => capabilities.button_areas,
-                                    _ => capabilities.clickfinger,
+                            } else {
+                                None
+                            };
+                            let click_method = click_method_row
+                                && click_method_slot.is_some()
+                                && caps.is_some_and(|capabilities| {
+                                    match click_method_slot.unwrap_or(0) {
+                                        0 => true,
+                                        1 => capabilities.button_areas,
+                                        _ => capabilities.clickfinger,
+                                    }
                                 });
-                            let advanced_row = (card_top + 76.0) * sy <= y && y < (card_top + 96.0) * sy;
+                            let advanced_row =
+                                (card_top + 76.0) * sy <= y && y < (card_top + 96.0) * sy;
                             let tap_map_slot = if (125.0 * sx..152.5 * sx).contains(&x) {
                                 Some(if x / sx < 137.5 { 0 } else { 1 })
-                            } else { None };
-                            let tap_button_map = advanced_row && tap_map_slot.is_some()
-                                && caps.is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
-                            let tap_drag_lock = advanced_row && (172.0 * sx..185.0 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| capabilities.tap_and_drag && capabilities.max_tap_fingers > 0);
-                            let advanced_left_handed = advanced_row && (200.0 * sx..212.0 * sx).contains(&x)
+                            } else {
+                                None
+                            };
+                            let tap_button_map = advanced_row
+                                && tap_map_slot.is_some()
+                                && caps
+                                    .is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
+                            let tap_drag_lock = advanced_row
+                                && (172.0 * sx..185.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| {
+                                    capabilities.tap_and_drag && capabilities.max_tap_fingers > 0
+                                });
+                            let advanced_left_handed = advanced_row
+                                && (200.0 * sx..212.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.left_handed);
-                            let advanced_middle_emulation = advanced_row && (227.5 * sx..235.0 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
-                            if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
+                            let advanced_middle_emulation = advanced_row
+                                && (227.5 * sx..235.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| {
+                                    capabilities.middle_button_emulation
+                                });
+                            if natural_scroll
+                                && !caps.is_some_and(|capabilities| capabilities.natural_scrolling)
+                            {
                                 return None;
                             }
-                            if two_finger_scroll && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll) {
+                            if two_finger_scroll
+                                && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll)
+                            {
                                 return None;
                             }
-                            if disable_typing && !caps.is_some_and(|capabilities| capabilities.disable_while_typing) {
+                            if disable_typing
+                                && !caps
+                                    .is_some_and(|capabilities| capabilities.disable_while_typing)
+                            {
                                 return None;
                             }
-                            if edge_scroll && !caps.is_some_and(|capabilities| capabilities.edge_scrolling) {
+                            if edge_scroll
+                                && !caps.is_some_and(|capabilities| capabilities.edge_scrolling)
+                            {
                                 return None;
                             }
-                            if tap_drag && !caps.is_some_and(|capabilities| capabilities.tap_and_drag) {
+                            if tap_drag
+                                && !caps.is_some_and(|capabilities| capabilities.tap_and_drag)
+                            {
                                 return None;
                             }
-                            if speed_slider && !caps.is_some_and(|capabilities| capabilities.pointer_acceleration) {
+                            if speed_slider
+                                && !caps
+                                    .is_some_and(|capabilities| capabilities.pointer_acceleration)
+                            {
                                 return None;
                             }
-                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider || click_method || tap_button_map || tap_drag_lock || advanced_left_handed || advanced_middle_emulation).then_some((
-                                entry.id,
-                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else if click_method { 12 + click_method_slot.unwrap_or(0) } else if tap_button_map { 17 + tap_map_slot.unwrap_or(0) } else if tap_drag_lock { 19 } else if advanced_left_handed { 15 } else if advanced_middle_emulation { 16 } else { 0 }
-                            ))
+                            (natural_scroll
+                                || two_finger_scroll
+                                || tap_click
+                                || disable_typing
+                                || edge_scroll
+                                || tap_drag
+                                || acceleration_profile
+                                || speed_slider
+                                || click_method
+                                || tap_button_map
+                                || tap_drag_lock
+                                || advanced_left_handed
+                                || advanced_middle_emulation)
+                                .then_some((
+                                    entry.id,
+                                    if natural_scroll {
+                                        2_u8
+                                    } else if disable_typing {
+                                        3
+                                    } else if tap_drag {
+                                        1
+                                    } else if two_finger_scroll {
+                                        4
+                                    } else if edge_scroll {
+                                        5
+                                    } else if acceleration_profile {
+                                        9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2)
+                                    } else if speed_slider {
+                                        8
+                                    } else if click_method {
+                                        12 + click_method_slot.unwrap_or(0)
+                                    } else if tap_button_map {
+                                        17 + tap_map_slot.unwrap_or(0)
+                                    } else if tap_drag_lock {
+                                        19
+                                    } else if advanced_left_handed {
+                                        15
+                                    } else if advanced_middle_emulation {
+                                        16
+                                    } else {
+                                        0
+                                    },
+                                ))
                         })
                 });
             if let Some((device_id, control)) = touchpad_target {
@@ -292,16 +437,32 @@ impl AureaCompositor {
                     4 => current.with_two_finger_scroll(!current.two_finger_scroll()),
                     5 => current.with_edge_scrolling(!current.edge_scrolling()),
                     8 => current,
-                    9 => current.with_acceleration_profile(aurea_desktop_api::input::TouchpadAccelerationProfile::DeviceDefault),
-                    10 => current.with_acceleration_profile(aurea_desktop_api::input::TouchpadAccelerationProfile::Adaptive),
-                    11 => current.with_acceleration_profile(aurea_desktop_api::input::TouchpadAccelerationProfile::Flat),
-                    12 => current.with_click_method(aurea_desktop_api::input::TouchpadClickMethod::DeviceDefault),
-                    13 => current.with_click_method(aurea_desktop_api::input::TouchpadClickMethod::ButtonAreas),
-                    14 => current.with_click_method(aurea_desktop_api::input::TouchpadClickMethod::Clickfinger),
+                    9 => current.with_acceleration_profile(
+                        aurea_desktop_api::input::TouchpadAccelerationProfile::DeviceDefault,
+                    ),
+                    10 => current.with_acceleration_profile(
+                        aurea_desktop_api::input::TouchpadAccelerationProfile::Adaptive,
+                    ),
+                    11 => current.with_acceleration_profile(
+                        aurea_desktop_api::input::TouchpadAccelerationProfile::Flat,
+                    ),
+                    12 => current.with_click_method(
+                        aurea_desktop_api::input::TouchpadClickMethod::DeviceDefault,
+                    ),
+                    13 => current.with_click_method(
+                        aurea_desktop_api::input::TouchpadClickMethod::ButtonAreas,
+                    ),
+                    14 => current.with_click_method(
+                        aurea_desktop_api::input::TouchpadClickMethod::Clickfinger,
+                    ),
                     15 => current.with_left_handed(!current.left_handed()),
                     16 => current.with_middle_button_emulation(!current.middle_button_emulation()),
-                    17 => current.with_tap_button_map(aurea_desktop_api::input::TouchpadTapButtonMap::LeftRightMiddle),
-                    18 => current.with_tap_button_map(aurea_desktop_api::input::TouchpadTapButtonMap::LeftMiddleRight),
+                    17 => current.with_tap_button_map(
+                        aurea_desktop_api::input::TouchpadTapButtonMap::LeftRightMiddle,
+                    ),
+                    18 => current.with_tap_button_map(
+                        aurea_desktop_api::input::TouchpadTapButtonMap::LeftMiddleRight,
+                    ),
                     19 => current.with_tap_drag_lock(!current.tap_drag_lock()),
                     _ => current.with_tap_to_click(!current.tap_to_click()),
                 };
@@ -316,9 +477,13 @@ impl AureaCompositor {
             }
             if let Some((index, slot, direction)) = target {
                 use aurea_desktop_api::input::{
-                    InputDeviceKind, PenButtonAction, PenPressureCurve, PenSettings, StandardInputCapability as Capability,
+                    InputDeviceKind, PenButtonAction, PenPressureCurve, PenSettings,
+                    StandardInputCapability as Capability,
                 };
-                let mut tablets = self.pointing_devices().devices().into_iter()
+                let mut tablets = self
+                    .pointing_devices()
+                    .devices()
+                    .into_iter()
                     .filter(|entry| entry.kind == InputDeviceKind::Tablet)
                     .collect::<Vec<_>>();
                 tablets.sort_by_key(|entry| entry.id.0);
@@ -331,10 +496,34 @@ impl AureaCompositor {
                             _ => PenButtonAction::PrimaryClick,
                         };
                         let (pressure_curve, tip, barrel_1, barrel_2, eraser) = match slot {
-                            0 => (profile.pressure_curve(), cycle_click(profile.tip_action()), profile.barrel_button_1(), profile.barrel_button_2(), profile.eraser_action()),
-                            1 if supports(Capability::PenButtons) => (profile.pressure_curve(), profile.tip_action(), cycle_click(profile.barrel_button_1()), profile.barrel_button_2(), profile.eraser_action()),
-                            2 if supports(Capability::PenButtons) => (profile.pressure_curve(), profile.tip_action(), profile.barrel_button_1(), cycle_click(profile.barrel_button_2()), profile.eraser_action()),
-                            3 if supports(Capability::PenEraser) => (profile.pressure_curve(), profile.tip_action(), profile.barrel_button_1(), profile.barrel_button_2(), cycle_click(profile.eraser_action())),
+                            0 => (
+                                profile.pressure_curve(),
+                                cycle_click(profile.tip_action()),
+                                profile.barrel_button_1(),
+                                profile.barrel_button_2(),
+                                profile.eraser_action(),
+                            ),
+                            1 if supports(Capability::PenButtons) => (
+                                profile.pressure_curve(),
+                                profile.tip_action(),
+                                cycle_click(profile.barrel_button_1()),
+                                profile.barrel_button_2(),
+                                profile.eraser_action(),
+                            ),
+                            2 if supports(Capability::PenButtons) => (
+                                profile.pressure_curve(),
+                                profile.tip_action(),
+                                profile.barrel_button_1(),
+                                cycle_click(profile.barrel_button_2()),
+                                profile.eraser_action(),
+                            ),
+                            3 if supports(Capability::PenEraser) => (
+                                profile.pressure_curve(),
+                                profile.tip_action(),
+                                profile.barrel_button_1(),
+                                profile.barrel_button_2(),
+                                cycle_click(profile.eraser_action()),
+                            ),
                             4..=7 if supports(Capability::PenPressure) => {
                                 let (mut c1, mut c2) = profile.pressure_curve().control_points();
                                 let component = slot - 4;
@@ -347,23 +536,42 @@ impl AureaCompositor {
                                 let original = point[axis];
                                 let mut candidate = profile.pressure_curve();
                                 for step in 1..=20 {
-                                    point[axis] = (original + direction * step as f64 * 0.05).clamp(0.0, 1.0);
+                                    point[axis] =
+                                        (original + direction * step as f64 * 0.05).clamp(0.0, 1.0);
                                     if let Ok(curve) = PenPressureCurve::new(c1, c2) {
                                         candidate = curve;
                                         break;
                                     }
                                 }
-                                (candidate, profile.tip_action(), profile.barrel_button_1(), profile.barrel_button_2(), profile.eraser_action())
+                                (
+                                    candidate,
+                                    profile.tip_action(),
+                                    profile.barrel_button_1(),
+                                    profile.barrel_button_2(),
+                                    profile.eraser_action(),
+                                )
                             }
-                            _ => (profile.pressure_curve(), profile.tip_action(), profile.barrel_button_1(), profile.barrel_button_2(), profile.eraser_action()),
+                            _ => (
+                                profile.pressure_curve(),
+                                profile.tip_action(),
+                                profile.barrel_button_1(),
+                                profile.barrel_button_2(),
+                                profile.eraser_action(),
+                            ),
                         };
-                        if slot == 0 || (slot == 1 || slot == 2) && supports(Capability::PenButtons)
+                        if slot == 0
+                            || (slot == 1 || slot == 2) && supports(Capability::PenButtons)
                             || slot == 3 && supports(Capability::PenEraser)
                             || (4..=7).contains(&slot) && supports(Capability::PenPressure)
                         {
-                            let updated = PenSettings::new(pressure_curve, tip, barrel_1, barrel_2, eraser);
+                            let updated =
+                                PenSettings::new(pressure_curve, tip, barrel_1, barrel_2, eraser);
                             if self.set_pen_settings(tablet.id, updated) {
-                                tracing::debug!(device = tablet.id.0, slot, "Updated pen control from System Settings");
+                                tracing::debug!(
+                                    device = tablet.id.0,
+                                    slot,
+                                    "Updated pen control from System Settings"
+                                );
                                 self.request_all_output_frames();
                             }
                         }

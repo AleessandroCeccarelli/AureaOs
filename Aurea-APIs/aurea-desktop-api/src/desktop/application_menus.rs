@@ -8,9 +8,15 @@
 //! The snapshot is metadata only. It does not grant authority to invoke a
 //! command; applications remain responsible for executing and validating it.
 
-use std::{collections::VecDeque, sync::{Arc, RwLock}};
+use std::{
+    collections::VecDeque,
+    sync::{Arc, RwLock},
+};
 
-use crate::{application::ApplicationId, application_menu_requests::ApplicationMenuBarInvocation, menus::MenuCommand};
+use crate::{
+    application::ApplicationId, application_menu_requests::ApplicationMenuBarInvocation,
+    menus::MenuCommand,
+};
 
 use crate::application_menu_requests::ApplicationMenuBarRequest;
 
@@ -35,7 +41,6 @@ pub struct ApplicationMenuBarController {
     state: Arc<RwLock<ApplicationMenuBarState>>,
 }
 
-
 impl ApplicationMenuBarController {
     pub fn new() -> Self {
         Self::default()
@@ -44,7 +49,10 @@ impl ApplicationMenuBarController {
     /// Publishes a new owner/menu model, or None when no application menu is active.
     /// Returns false when the visible semantic state did not change.
     pub fn publish(&self, request: Option<ApplicationMenuBarRequest>) -> bool {
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.snapshot.request == request {
             return false;
         }
@@ -58,7 +66,11 @@ impl ApplicationMenuBarController {
 
     /// Returns a consistent owned snapshot for one compositor scene build.
     pub fn snapshot(&self) -> ApplicationMenuBarSnapshot {
-        self.state.read().unwrap_or_else(std::sync::PoisonError::into_inner).snapshot.clone()
+        self.state
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .snapshot
+            .clone()
     }
 
     /// Queues an enabled command from the currently published menu.
@@ -67,7 +79,10 @@ impl ApplicationMenuBarController {
     /// request; callers cannot supply an ApplicationId. A changed focus/menu
     /// publication clears queued activations before they can reach another app.
     pub fn dispatch(&self, command: MenuCommand) -> bool {
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(request) = state.snapshot.request.clone() else {
             return false;
         };
@@ -81,10 +96,9 @@ impl ApplicationMenuBarController {
         if !available || state.pending.len() >= MAX_PENDING_APPLICATION_MENU_INVOCATIONS {
             return false;
         }
-        state.pending.push_back(ApplicationMenuBarInvocation::new(
-            application,
-            command,
-        ));
+        state
+            .pending
+            .push_back(ApplicationMenuBarInvocation::new(application, command));
         true
     }
 
@@ -94,7 +108,10 @@ impl ApplicationMenuBarController {
         &self,
         authenticated_application: &ApplicationId,
     ) -> Option<ApplicationMenuBarInvocation> {
-        let mut state = self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let front = state.pending.front()?;
         if front.application() != authenticated_application {
             return None;
@@ -104,7 +121,11 @@ impl ApplicationMenuBarController {
 
     /// Drops queued activations when the active application's transport closes.
     pub fn clear_pending(&self) {
-        self.state.write().unwrap_or_else(std::sync::PoisonError::into_inner).pending.clear();
+        self.state
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pending
+            .clear();
     }
 }
 

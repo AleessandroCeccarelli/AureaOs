@@ -10,16 +10,14 @@ use std::collections::{HashMap, HashSet};
 use crate::input::interaction::{GestureProfile, GestureProfileStore};
 
 use aurea_desktop_api::input::{
-    InputDeviceDescriptor, InputDeviceId, InputDeviceProvider, PointerSettings,
-    PenSettings, TouchpadApplyReport, TouchpadSettings,
+    InputDeviceDescriptor, InputDeviceId, InputDeviceProvider, PenSettings, PointerSettings,
+    TouchpadApplyReport, TouchpadSettings,
 };
 
 use super::{PointingDeviceService, PointingDeviceSettings};
 use super::{
-    pen_settings_store::PenSettingsStore,
-    pointer_store::PointerProfileStore,
-    pointer_button_store::PointerButtonMappingStore,
-    touchpad_store::TouchpadProfileStore,
+    pen_settings_store::PenSettingsStore, pointer_button_store::PointerButtonMappingStore,
+    pointer_store::PointerProfileStore, touchpad_store::TouchpadProfileStore,
 };
 
 /// Owns the policy state shared by mouse, touchpad, touchscreen, and tablet paths.

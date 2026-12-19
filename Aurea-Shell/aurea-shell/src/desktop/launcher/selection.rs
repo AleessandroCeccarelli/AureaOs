@@ -13,9 +13,13 @@ pub struct LauncherSelection {
 }
 
 impl LauncherSelection {
-    pub fn result_ids(&self) -> &[String] { &self.result_ids }
+    pub fn result_ids(&self) -> &[String] {
+        &self.result_ids
+    }
 
-    pub fn selected_index(&self) -> Option<usize> { self.selected_index }
+    pub fn selected_index(&self) -> Option<usize> {
+        self.selected_index
+    }
 
     pub fn selected_id(&self) -> Option<&str> {
         self.selected_index

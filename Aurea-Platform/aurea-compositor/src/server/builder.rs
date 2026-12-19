@@ -10,7 +10,10 @@ use aurea_desktop_api::{
     desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
-    input::{DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand, TouchpadSettingsCommand},
+    input::{
+        DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
+        TouchpadSettingsCommand,
+    },
     tiling::TilingSettingsController,
 };
 use std::{os::unix::net::UnixStream, sync::mpsc::Receiver};
@@ -386,9 +389,9 @@ pub(super) fn build(
         .map_err(io::Error::other)?;
 
     #[cfg(feature = "drm")]
-    state.compositor.sync_display_identity_registry(
-        &state.drm_display_identities,
-    );
+    state
+        .compositor
+        .sync_display_identity_registry(&state.drm_display_identities);
 
     // A DRM compositor with an active display must start with a valid,
     // visible pointer location. Do not silently boot at (0, 0), which may be

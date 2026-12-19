@@ -15,7 +15,8 @@ use aurea_desktop_api::display::DisplayColorAdjustment;
 use aurea_desktop_api::display::DisplayColorController;
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
-    DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand, TouchpadSettingsCommand,
+    DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
+    TouchpadSettingsCommand,
 };
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]

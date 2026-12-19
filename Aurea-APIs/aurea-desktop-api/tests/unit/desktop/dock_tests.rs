@@ -10,7 +10,10 @@ fn style_builds_geometry_for_each_output_size() {
     assert_eq!(wide.surface.y, 1000.0);
     assert_eq!(wide.launcher_mark.y, 990.0);
     assert_eq!(wide.launcher_mark.x, 18.0);
-    assert!(wide.launcher_mark.x + wide.launcher_mark.width < wide.quick_launch_icon_rect(0, 1).unwrap().x);
+    assert!(
+        wide.launcher_mark.x + wide.launcher_mark.width
+            < wide.quick_launch_icon_rect(0, 1).unwrap().x
+    );
     assert_eq!(wide.surface.y - wide.launcher_mark.y, 10.0);
     assert_eq!(
         wide.launcher_mark.y + wide.launcher_mark.height - (wide.surface.y + wide.surface.height),
@@ -162,9 +165,6 @@ fn hidden_dock_does_not_claim_pointer_space() {
     dock.visible = false;
     assert!(!dock.contains_pointer((24.0, 1030.0)));
 }
-
-
-
 
 #[test]
 fn running_application_scroll_extent_uses_only_the_center_viewport() {

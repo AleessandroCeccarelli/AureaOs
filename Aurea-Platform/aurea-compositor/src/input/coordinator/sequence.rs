@@ -7,7 +7,7 @@
 
 use aurea_desktop_api::input::InputDeviceId;
 
-use super::{InteractionOwner, InputSource};
+use super::{InputSource, InteractionOwner};
 
 /// Identifies one independent sequence from one physical device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -8,10 +8,7 @@ use super::*;
 #[test]
 fn publishes_five_slots_in_order_and_leaves_unused_slots_empty() {
     let controller = DockFavoritesController::new();
-    assert!(controller.publish(vec![
-        "one.desktop".to_owned(),
-        "two.desktop".to_owned(),
-    ]));
+    assert!(controller.publish(vec!["one.desktop".to_owned(), "two.desktop".to_owned(),]));
     let (revision, snapshot) = controller.snapshot();
     assert_eq!(revision, 1);
     assert_eq!(snapshot.entries[0].as_deref(), Some("one.desktop"));

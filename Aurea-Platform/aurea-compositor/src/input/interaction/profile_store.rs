@@ -59,7 +59,10 @@ impl TryFrom<StoredGestureProfile> for GestureProfile {
             pinch_scale_threshold: profile.pinch_scale_threshold,
         };
         profile.validate().map_err(|error| {
-            io::Error::new(io::ErrorKind::InvalidData, format!("invalid stored gesture profile: {error:?}"))
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("invalid stored gesture profile: {error:?}"),
+            )
         })?;
         Ok(profile)
     }
@@ -83,7 +86,11 @@ impl Default for GestureProfileStore {
     fn default() -> Self {
         match default_store_path() {
             Some(path) => Self::open(path),
-            None => Self { path: None, profiles: HashMap::new(), writable: true },
+            None => Self {
+                path: None,
+                profiles: HashMap::new(),
+                writable: true,
+            },
         }
     }
 }
@@ -96,11 +103,19 @@ impl GestureProfileStore {
 
     fn open(path: PathBuf) -> Self {
         match load_profiles(&path) {
-            Ok(profiles) => Self { path: Some(path), profiles, writable: true },
+            Ok(profiles) => Self {
+                path: Some(path),
+                profiles,
+                writable: true,
+            },
             Err(error) => {
                 tracing::warn!(path = %path.display(), %error,
                     "Gesture preferences opened read-only; original file will be preserved");
-                Self { path: Some(path), profiles: HashMap::new(), writable: false }
+                Self {
+                    path: Some(path),
+                    profiles: HashMap::new(),
+                    writable: false,
+                }
             }
         }
     }
@@ -111,7 +126,10 @@ impl GestureProfileStore {
 
     pub fn set(&mut self, identity: String, profile: GestureProfile) -> io::Result<()> {
         profile.validate().map_err(|error| {
-            io::Error::new(io::ErrorKind::InvalidInput, format!("invalid gesture profile: {error:?}"))
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("invalid gesture profile: {error:?}"),
+            )
         })?;
         if self.profiles.get(&identity) == Some(&profile) {
             return Ok(());
@@ -130,16 +148,26 @@ impl GestureProfileStore {
 
     fn persist(&self) -> io::Result<()> {
         if !self.writable {
-            return Err(io::Error::new(io::ErrorKind::InvalidData,
-                "gesture preferences were not loaded safely; refusing to overwrite the original file"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "gesture preferences were not loaded safely; refusing to overwrite the original file",
+            ));
         }
-        let Some(path) = self.path.as_deref() else { return Ok(()); };
-        let parent = path.parent().ok_or_else(|| io::Error::new(
-            io::ErrorKind::InvalidInput, "gesture settings path has no parent"))?;
+        let Some(path) = self.path.as_deref() else {
+            return Ok(());
+        };
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "gesture settings path has no parent",
+            )
+        })?;
         fs::create_dir_all(parent)?;
         let document = StoredProfiles {
             format_version: FORMAT_VERSION,
-            devices: self.profiles.iter()
+            devices: self
+                .profiles
+                .iter()
                 .map(|(identity, profile)| (identity.clone(), profile.clone().into()))
                 .collect(),
         };
@@ -190,10 +218,17 @@ fn load_profiles(path: &Path) -> io::Result<HashMap<String, GestureProfile>> {
     let stored: StoredProfiles = toml::from_str(&content)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if stored.format_version != FORMAT_VERSION {
-        return Err(io::Error::new(io::ErrorKind::InvalidData,
-            format!("unsupported gesture settings format {}; expected {}", stored.format_version, FORMAT_VERSION)));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "unsupported gesture settings format {}; expected {}",
+                stored.format_version, FORMAT_VERSION
+            ),
+        ));
     }
-    stored.devices.into_iter()
+    stored
+        .devices
+        .into_iter()
         .map(|(identity, profile)| Ok((identity, profile.try_into()?)))
         .collect()
 }

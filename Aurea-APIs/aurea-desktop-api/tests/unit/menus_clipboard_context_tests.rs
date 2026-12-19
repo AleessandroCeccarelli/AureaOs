@@ -64,12 +64,15 @@ fn shared_clipboard_commands_keep_the_standard_keyboard_shortcuts() {
     assert_eq!(MenuCommand::Paste.shortcut(), Some("Ctrl+V"));
 }
 
-
 #[test]
 fn standard_menu_bar_has_consistent_windows_style_categories_and_order() {
     let model = ApplicationMenuBar::standard(MenuContext::default());
     assert_eq!(
-        model.menus().iter().map(ApplicationMenu::category).collect::<Vec<_>>(),
+        model
+            .menus()
+            .iter()
+            .map(ApplicationMenu::category)
+            .collect::<Vec<_>>(),
         vec![
             MenuCategory::File,
             MenuCategory::Edit,
@@ -98,15 +101,32 @@ fn standard_edit_menu_contains_the_shared_editing_commands_in_fixed_groups() {
     let groups = edit.groups();
     assert_eq!(groups.len(), 3);
     assert_eq!(
-        groups[0].items().iter().map(|item| item.command).collect::<Vec<_>>(),
+        groups[0]
+            .items()
+            .iter()
+            .map(|item| item.command)
+            .collect::<Vec<_>>(),
         vec![MenuCommand::Undo, MenuCommand::Redo]
     );
     assert_eq!(
-        groups[1].items().iter().map(|item| item.command).collect::<Vec<_>>(),
-        vec![MenuCommand::Cut, MenuCommand::Copy, MenuCommand::Paste, MenuCommand::DeleteSelection]
+        groups[1]
+            .items()
+            .iter()
+            .map(|item| item.command)
+            .collect::<Vec<_>>(),
+        vec![
+            MenuCommand::Cut,
+            MenuCommand::Copy,
+            MenuCommand::Paste,
+            MenuCommand::DeleteSelection
+        ]
     );
     assert_eq!(
-        groups[2].items().iter().map(|item| item.command).collect::<Vec<_>>(),
+        groups[2]
+            .items()
+            .iter()
+            .map(|item| item.command)
+            .collect::<Vec<_>>(),
         vec![MenuCommand::SelectAll, MenuCommand::Find]
     );
     assert!(edit.items().all(|item| item.is_enabled()));
@@ -121,8 +141,14 @@ fn unsupported_standard_menu_items_remain_visible_but_disabled() {
 
 #[test]
 fn delete_selection_has_stable_wire_identity_and_localized_label() {
-    assert_eq!(menu_command_wire_id(MenuCommand::DeleteSelection), "delete_selection");
-    assert_eq!(menu_command_from_wire_id("delete_selection"), Some(MenuCommand::DeleteSelection));
+    assert_eq!(
+        menu_command_wire_id(MenuCommand::DeleteSelection),
+        "delete_selection"
+    );
+    assert_eq!(
+        menu_command_from_wire_id("delete_selection"),
+        Some(MenuCommand::DeleteSelection)
+    );
 }
 
 #[test]
@@ -148,7 +174,6 @@ fn keyboard_shortcut_adapter_rejects_unknown_or_noncanonical_labels() {
     assert_eq!(MenuCommand::from_shortcut("ctrl+v"), None);
     assert_eq!(MenuCommand::from_shortcut(""), None);
 }
-
 
 #[test]
 fn physical_key_events_resolve_through_the_shared_shortcut_table() {
@@ -226,10 +251,7 @@ fn windows_alternate_edit_chords_resolve_to_the_clipboard_commands() {
         MenuCommand::from_edit_key(MenuEditKey::Delete, shift),
         Some(MenuCommand::Cut)
     );
-    assert_eq!(
-        MenuCommand::from_edit_key(MenuEditKey::Delete, ctrl),
-        None
-    );
+    assert_eq!(MenuCommand::from_edit_key(MenuEditKey::Delete, ctrl), None);
     assert_eq!(
         MenuCommand::from_edit_key(MenuEditKey::Insert, MenuShortcutModifiers::default()),
         None

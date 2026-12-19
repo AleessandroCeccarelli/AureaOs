@@ -17,7 +17,9 @@ struct TestWaylandAdapter {
 }
 
 impl TextClipboardBackend for TestWaylandAdapter {
-    fn has_text(&self) -> bool { false }
+    fn has_text(&self) -> bool {
+        false
+    }
 
     fn request_text_publish(
         &self,
@@ -55,8 +57,18 @@ fn cut_waits_for_positive_wayland_publication_acknowledgement() {
     };
 
     assert_eq!(editor.buffer().text(), "AureaOS");
-    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
-    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::Applied));
+    adapter
+        .publish
+        .lock()
+        .unwrap()
+        .take()
+        .unwrap()
+        .send(Ok(()))
+        .unwrap();
+    assert_eq!(
+        editor.poll_publish(&mut pending),
+        Ok(TextPastePollResult::Applied)
+    );
     assert_eq!(editor.buffer().text(), "S");
 }
 
@@ -69,9 +81,18 @@ fn failed_wayland_publication_preserves_cut_selection_and_text() {
         _ => panic!("Cut must be asynchronous"),
     };
 
-    adapter.publish.lock().unwrap().take().unwrap()
-        .send(Err(TextClipboardError::TransferFailed)).unwrap();
-    assert_eq!(editor.poll_publish(&mut pending), Err(TextClipboardError::TransferFailed));
+    adapter
+        .publish
+        .lock()
+        .unwrap()
+        .take()
+        .unwrap()
+        .send(Err(TextClipboardError::TransferFailed))
+        .unwrap();
+    assert_eq!(
+        editor.poll_publish(&mut pending),
+        Err(TextClipboardError::TransferFailed)
+    );
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
 }
@@ -86,8 +107,18 @@ fn stale_editor_state_never_applies_a_late_cut() {
     };
 
     editor.set_text("Nuovo testo");
-    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
-    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::StaleTarget));
+    adapter
+        .publish
+        .lock()
+        .unwrap()
+        .take()
+        .unwrap()
+        .send(Ok(()))
+        .unwrap();
+    assert_eq!(
+        editor.poll_publish(&mut pending),
+        Ok(TextPastePollResult::StaleTarget)
+    );
     assert_eq!(editor.buffer().text(), "Nuovo testo");
 }
 
@@ -100,8 +131,18 @@ fn copy_does_not_mutate_buffer_after_publication() {
         _ => panic!("Copy must be asynchronous"),
     };
 
-    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
-    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::Applied));
+    adapter
+        .publish
+        .lock()
+        .unwrap()
+        .take()
+        .unwrap()
+        .send(Ok(()))
+        .unwrap();
+    assert_eq!(
+        editor.poll_publish(&mut pending),
+        Ok(TextPastePollResult::Applied)
+    );
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
 }
@@ -116,8 +157,18 @@ fn focus_loss_cancels_pending_cut_before_late_acknowledgement() {
     };
 
     editor.on_focus_lost();
-    adapter.publish.lock().unwrap().take().unwrap().send(Ok(())).unwrap();
-    assert_eq!(editor.poll_publish(&mut pending), Ok(TextPastePollResult::StaleTarget));
+    adapter
+        .publish
+        .lock()
+        .unwrap()
+        .take()
+        .unwrap()
+        .send(Ok(()))
+        .unwrap();
+    assert_eq!(
+        editor.poll_publish(&mut pending),
+        Ok(TextPastePollResult::StaleTarget)
+    );
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("AureaO"));
 }

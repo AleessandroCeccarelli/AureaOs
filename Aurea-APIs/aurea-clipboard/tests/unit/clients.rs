@@ -231,7 +231,9 @@ fn disconnecting_a_reader_cancels_only_its_active_transfer() {
     service.unregister_client(disconnected_reader);
 
     assert_eq!(
-        disconnected_stream.recv_timeout(Duration::from_secs(1)).unwrap(),
+        disconnected_stream
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap(),
         ClipboardTransferEvent::Failed(ClipboardError::PermissionDenied)
     );
     assert!(service.client_can_read(remaining_reader));
@@ -336,4 +338,3 @@ fn disconnecting_an_offer_owner_discards_queued_chunks_and_preserves_other_clien
             | Err(std::sync::mpsc::TryRecvError::Disconnected)
     ));
 }
-

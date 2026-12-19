@@ -191,41 +191,61 @@ impl AureaCompositor {
                 && self.desktop_interactions.settings_section()
                     == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
             {
-                if let Some((output, artwork_x, artwork_y)) = self.output_manager.registry().iter()
+                if let Some((output, artwork_x, artwork_y)) = self
+                    .output_manager
+                    .registry()
+                    .iter()
                     .filter(|output| output.is_enabled())
                     .find_map(|output| {
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                        let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                        let panel_height =
+                            (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                         let left = origin.x as f32 + (size.width as f32 - panel_width) / 2.0;
                         let top = origin.y as f32 + (size.height as f32 - panel_height) / 2.0;
                         let sx = panel_width / 256.0;
                         let sy = panel_height / 160.0;
                         let x = (location.x as f32 - left) / sx;
                         let y = (location.y as f32 - top) / sy;
-                        ((0.0..256.0).contains(&x) && (0.0..160.0).contains(&y)).then_some((output.id(), x, y))
+                        ((0.0..256.0).contains(&x) && (0.0..160.0).contains(&y)).then_some((
+                            output.id(),
+                            x,
+                            y,
+                        ))
                     })
                 {
                     let _ = output;
                     let devices = self.pointing_devices().devices();
-                    let index = devices.iter().filter(|entry| matches!(
-                        entry.kind,
-                        aurea_desktop_api::input::InputDeviceKind::Mouse
-                            | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                            | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                            | aurea_desktop_api::input::InputDeviceKind::Tablet
-                            | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                    )).position(|entry| entry.id == device_id);
+                    let index = devices
+                        .iter()
+                        .filter(|entry| {
+                            matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Mouse
+                                    | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                    | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                    | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            )
+                        })
+                        .position(|entry| entry.id == device_id);
                     if let Some(index) = index {
                         let card_top = 140.0 + index as f32 * 58.0;
                         if (card_top + 30.0..card_top + 52.0).contains(&artwork_y) {
                             let speed = (((artwork_x - 120.0) / 27.0) * 200.0 - 100.0)
-                                .round().clamp(-100.0, 100.0) as i8;
+                                .round()
+                                .clamp(-100.0, 100.0) as i8;
                             let current = self.touchpad_settings_for(device_id);
                             let updated = current.with_pointer_speed_percent(speed);
-                            if updated != current && self.set_touchpad_device_settings(device_id, updated) {
+                            if updated != current
+                                && self.set_touchpad_device_settings(device_id, updated)
+                            {
                                 self.request_all_output_frames();
                             }
                         }

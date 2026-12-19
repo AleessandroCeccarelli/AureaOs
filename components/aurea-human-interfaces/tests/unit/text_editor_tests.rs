@@ -57,8 +57,14 @@ fn shared_edit_commands_select_and_delete_the_focused_editor_text() {
 #[test]
 fn copy_and_cut_cannot_use_the_synchronous_dispatch_path() {
     let mut editor = editor("AureaOS");
-    assert!(matches!(editor.execute(MenuCommand::Copy), Ok(TextClipboardCommandResult::Unsupported)));
-    assert!(matches!(editor.execute(MenuCommand::Cut), Ok(TextClipboardCommandResult::Unsupported)));
+    assert!(matches!(
+        editor.execute(MenuCommand::Copy),
+        Ok(TextClipboardCommandResult::Unsupported)
+    ));
+    assert!(matches!(
+        editor.execute(MenuCommand::Cut),
+        Ok(TextClipboardCommandResult::Unsupported)
+    ));
     assert_eq!(editor.buffer().text(), "AureaOS");
 }
 
@@ -90,7 +96,10 @@ fn failed_async_publish_keeps_cut_selection_and_text_unchanged() {
     editor.buffer_mut().update_selection(5);
     editor.buffer_mut().end_selection();
 
-    assert_eq!(editor.request_publish_async(true).err(), Some(TextClipboardError::Unavailable));
+    assert_eq!(
+        editor.request_publish_async(true).err(),
+        Some(TextClipboardError::Unavailable)
+    );
     assert_eq!(editor.buffer().text(), "AureaOS");
     assert_eq!(editor.buffer().selected_text(), Some("Aurea"));
 }
@@ -101,13 +110,18 @@ fn keyboard_shortcuts_use_the_same_text_editor_command_dispatcher() {
 
     assert!(matches!(
         editor.execute_shortcut_async("Ctrl+A"),
-        Ok(Some(crate::controls::text::TextEditorCommandResult::Immediate(
-            TextClipboardCommandResult::Applied
-        )))
+        Ok(Some(
+            crate::controls::text::TextEditorCommandResult::Immediate(
+                TextClipboardCommandResult::Applied
+            )
+        ))
     ));
     assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
 
-    assert!(matches!(editor.execute_shortcut_async("Ctrl+Shift+V"), Ok(None)));
+    assert!(matches!(
+        editor.execute_shortcut_async("Ctrl+Shift+V"),
+        Ok(None)
+    ));
     assert_eq!(editor.buffer().selected_text(), Some("AureaOS"));
 }
 

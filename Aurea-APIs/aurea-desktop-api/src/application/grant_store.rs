@@ -98,7 +98,9 @@ impl GrantRepository for InMemoryGrantRepository {
         let records = self.lock()?;
         let mut result: Vec<_> = records.values().cloned().collect();
         result.sort_by(|left, right| {
-            left.application_id.as_str().cmp(right.application_id.as_str())
+            left.application_id
+                .as_str()
+                .cmp(right.application_id.as_str())
                 .then_with(|| left.created_unix_seconds.cmp(&right.created_unix_seconds))
                 .then_with(|| left.id.as_u128().cmp(&right.id.as_u128()))
         });

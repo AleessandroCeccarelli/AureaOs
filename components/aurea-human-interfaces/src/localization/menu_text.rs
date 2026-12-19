@@ -96,7 +96,13 @@ pub const fn menu_command_label(command: MenuCommand, locale: Locale) -> &'stati
             "Selecionar tudo",
         ],
         MenuCommand::DeleteSelection => [
-            "Elimina", "Delete", "Delete", "Löschen", "Supprimer", "Eliminar", "Eliminar",
+            "Elimina",
+            "Delete",
+            "Delete",
+            "Löschen",
+            "Supprimer",
+            "Eliminar",
+            "Eliminar",
         ],
         MenuCommand::Find => [
             "Trova",

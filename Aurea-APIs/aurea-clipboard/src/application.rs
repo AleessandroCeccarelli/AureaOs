@@ -134,8 +134,9 @@ impl ClipboardWriteSource for AuthorizedWriteSource {
             }
             match producer_stream.recv_timeout(Duration::from_millis(100)) {
                 Ok(ClipboardTransferEvent::Chunk(chunk)) => {
-                    if let Err(error) =
-                        self.authorizer.authorize(ApplicationCapability::ClipboardWrite)
+                    if let Err(error) = self
+                        .authorizer
+                        .authorize(ApplicationCapability::ClipboardWrite)
                     {
                         break Err(error);
                     }

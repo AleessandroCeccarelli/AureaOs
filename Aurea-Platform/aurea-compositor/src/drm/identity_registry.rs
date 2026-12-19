@@ -82,7 +82,10 @@ impl DrmDisplayIdentityRegistry {
         let Some(manufacturer) = parts.next() else {
             return PersistentDisplayLookup::NotFound;
         };
-        let Some(product) = parts.next().and_then(|value| u16::from_str_radix(value, 16).ok()) else {
+        let Some(product) = parts
+            .next()
+            .and_then(|value| u16::from_str_radix(value, 16).ok())
+        else {
             return PersistentDisplayLookup::NotFound;
         };
         if manufacturer.len() != 3 || !manufacturer.bytes().all(|byte| byte.is_ascii_uppercase()) {
@@ -116,9 +119,12 @@ impl DrmDisplayIdentityRegistry {
     /// Duplicate keys are intentionally retained here; the compositor filters
     /// them as a set before restoring any saved device assignment.
     pub fn persistent_output_keys(&self) -> Vec<(OutputId, String)> {
-        self.entries.iter().filter_map(|(output, evidence)| {
-            evidence.persistent_unit_key().map(|key| (*output, key))
-        }).collect()
+        self.entries
+            .iter()
+            .filter_map(|(output, evidence)| {
+                evidence.persistent_unit_key().map(|key| (*output, key))
+            })
+            .collect()
     }
 
     pub fn len(&self) -> usize {
@@ -129,19 +135,13 @@ impl DrmDisplayIdentityRegistry {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn evidence(serial: Option<&str>, connector: &str) -> DisplayIdentityEvidence {
-        DisplayIdentityEvidence::new(
-            connector,
-            *b"ACM",
-            0x1234,
-            serial.map(str::to_owned),
-        )
-        .expect("valid display evidence")
+        DisplayIdentityEvidence::new(connector, *b"ACM", 0x1234, serial.map(str::to_owned))
+            .expect("valid display evidence")
     }
 
     #[test]
@@ -151,7 +151,10 @@ mod tests {
         let key = remembered.persistent_unit_key().expect("unit key");
         registry.replace_device(
             1,
-            [(0x0000_0001_0000_0001, evidence(Some("UNIT-01"), "/sys/gpu0#HDMI-A-1"))],
+            [(
+                0x0000_0001_0000_0001,
+                evidence(Some("UNIT-01"), "/sys/gpu0#HDMI-A-1"),
+            )],
         );
 
         assert_eq!(

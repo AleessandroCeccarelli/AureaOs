@@ -122,7 +122,8 @@ pub fn render_backdrop_texture_pass(
                     .map_err(|_| "backdrop source width exceeds GLES bounds")?,
                 i32::try_from(source_spec.height())
                     .map_err(|_| "backdrop source height exceeds GLES bounds")?,
-            ))).to_f64(),
+            )))
+            .to_f64(),
             damage,
             &[damage],
             &[],

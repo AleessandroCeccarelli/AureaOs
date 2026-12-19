@@ -25,10 +25,7 @@ impl AureaCompositor {
     /// The shared Dock Launcher target is resolved first; otherwise the
     /// existing desktop-canvas selection and double-activation policy runs.
     /// The caller must have already established Desktop ownership.
-    pub(crate) fn route_desktop_primary_activation(
-        &mut self,
-        location: Point<f64, Logical>,
-    ) {
+    pub(crate) fn route_desktop_primary_activation(&mut self, location: Point<f64, Logical>) {
         if !self.activate_launcher_at(location) {
             self.route_desktop_canvas_action(location, DesktopCanvasAction::PrimaryActivation);
         }
@@ -69,10 +66,7 @@ impl AureaCompositor {
     ///
     /// Hit testing uses the same Dock presentation geometry and animation
     /// offset as rendering. A hidden or transitioning-out Dock is not clickable.
-    pub(crate) fn activate_launcher_at(
-        &mut self,
-        location: Point<f64, Logical>,
-    ) -> bool {
+    pub(crate) fn activate_launcher_at(&mut self, location: Point<f64, Logical>) -> bool {
         // Reveal policy belongs to the shared semantic hit-test, not to the
         // mouse-only button path. A first direct-touch or pen tap at the Dock
         // edge must reveal and activate the Launcher in the same gesture.
@@ -104,7 +98,10 @@ impl AureaCompositor {
                     (location.x - origin.x as f64) as f32,
                     (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
                 );
-                presentation.launcher_mark.contains(local_location).then_some(())
+                presentation
+                    .launcher_mark
+                    .contains(local_location)
+                    .then_some(())
             })
             .is_some();
 

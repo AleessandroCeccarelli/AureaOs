@@ -66,7 +66,8 @@ impl UnixClipboardApplication {
         &self,
         operation: impl FnOnce(&mut ClipboardIpcClient) -> Result<T, ClipboardIpcClientError>,
     ) -> Result<T, ClipboardError> {
-        let mut client = ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?;
+        let mut client =
+            ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?;
         operation(&mut client).map_err(map_client_error)
     }
 
@@ -139,7 +140,8 @@ impl ApplicationClipboard for UnixClipboardApplication {
         let mime_types = offer.mime_types().to_vec();
         // Each staged write owns a dedicated peer connection. A concurrent read
         // cannot serialize behind this potentially long-running source stream.
-        let mut client = ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?;
+        let mut client =
+            ClipboardIpcClient::connect(&self.socket_path).map_err(map_client_error)?;
         let transfer_id = client.begin_write(offer).map_err(map_client_error)?;
 
         for mime_type in mime_types {
@@ -183,7 +185,9 @@ impl ApplicationClipboard for UnixClipboardApplication {
             let transfer_result = loop {
                 match source_stream.recv_timeout(CLIPBOARD_TRANSFER_IDLE_TIMEOUT) {
                     Ok(ClipboardTransferEvent::Chunk(bytes)) => {
-                        if let Err(error) = client.write_chunk(transfer_id, mime_type.clone(), bytes) {
+                        if let Err(error) =
+                            client.write_chunk(transfer_id, mime_type.clone(), bytes)
+                        {
                             let _ = client.cancel_write(transfer_id);
                             break Err(map_client_error(error));
                         }

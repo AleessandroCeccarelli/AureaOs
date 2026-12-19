@@ -8,7 +8,6 @@
 use super::*;
 
 impl SmithayDrmOutput {
-
     /// Renders the focused application's shared menu bar using bounded GLES textures.
     ///
     /// The bar background is a single 1x1 texture stretched across the output;
@@ -24,12 +23,14 @@ impl SmithayDrmOutput {
         const ASSET: &str = "system:application-menu-bar";
         let Some(menu_bar) = scene.application_menu_bar() else {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         };
         if menu_bar.menus.is_empty() {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         }
 
@@ -50,7 +51,10 @@ impl SmithayDrmOutput {
             DesktopTheme::Light => ([243_u8, 243, 243, 250], [32_u8, 32, 32]),
             DesktopTheme::Dark => ([31_u8, 31, 31, 250], [245_u8, 245, 245]),
         };
-        let theme_revision = match theme { DesktopTheme::Light => 0_u64, DesktopTheme::Dark => 1_u64 };
+        let theme_revision = match theme {
+            DesktopTheme::Light => 0_u64,
+            DesktopTheme::Dark => 1_u64,
+        };
         let background_key = DesktopIconTextureKey {
             asset_id: ASSET,
             revision: theme_revision,
@@ -59,15 +63,23 @@ impl SmithayDrmOutput {
         if !self.desktop_artwork_snapshots.contains_key(&background_key) {
             self.desktop_artwork_snapshots.insert(
                 background_key,
-                Some(crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
-                    1, 1, surface.to_vec(),
-                ).map_err(|error| format!("Application menu background is invalid: {error}"))?),
+                Some(
+                    crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+                        1,
+                        1,
+                        surface.to_vec(),
+                    )
+                    .map_err(|error| format!("Application menu background is invalid: {error}"))?,
+                ),
             );
         }
-        let background = self.desktop_artwork_snapshots.get(&background_key)
+        let background = self
+            .desktop_artwork_snapshots
+            .get(&background_key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Application menu background snapshot is unavailable".to_owned())?;
-        self.desktop_artwork_cache.prepare(renderer, background_key, background.clone())
+        self.desktop_artwork_cache
+            .prepare(renderer, background_key, background.clone())
             .map_err(|error| format!("Application menu background upload failed: {error}"))?;
         if let Some(element) = self.desktop_artwork_cache.render_element(
             &background_key,
@@ -87,8 +99,10 @@ impl SmithayDrmOutput {
         let gap = (4.0 * scale).round() as i32;
         for (index, menu) in menu_bar.menus.iter().enumerate() {
             let estimated_text_width = (menu.label.chars().count() as f32 * font_size * 0.62)
-                .ceil().max(1.0) as usize;
-            let texture_width = estimated_text_width.saturating_add((horizontal_padding * 2) as usize)
+                .ceil()
+                .max(1.0) as usize;
+            let texture_width = estimated_text_width
+                .saturating_add((horizontal_padding * 2) as usize)
                 .clamp(1, 256);
             let element_width = texture_width as i32;
             if x.saturating_add(element_width) > output_width {
@@ -117,14 +131,20 @@ impl SmithayDrmOutput {
                     foreground,
                 )?;
                 let snapshot = crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
-                    texture_width as u32, bar_height as u32, pixels,
-                ).map_err(|error| format!("Application menu label snapshot is invalid: {error}"))?;
+                    texture_width as u32,
+                    bar_height as u32,
+                    pixels,
+                )
+                .map_err(|error| format!("Application menu label snapshot is invalid: {error}"))?;
                 self.desktop_artwork_snapshots.insert(key, Some(snapshot));
             }
-            let snapshot = self.desktop_artwork_snapshots.get(&key)
+            let snapshot = self
+                .desktop_artwork_snapshots
+                .get(&key)
                 .and_then(Option::as_ref)
                 .ok_or_else(|| "Application menu label snapshot is unavailable".to_owned())?;
-            self.desktop_artwork_cache.prepare(renderer, key, snapshot.clone())
+            self.desktop_artwork_cache
+                .prepare(renderer, key, snapshot.clone())
                 .map_err(|error| format!("Application menu label upload failed: {error}"))?;
             if let Some(element) = self.desktop_artwork_cache.render_element(
                 &key,
@@ -139,8 +159,10 @@ impl SmithayDrmOutput {
             x = x.saturating_add(element_width).saturating_add(gap);
         }
 
-        self.desktop_artwork_cache.retain_asset_keys(ASSET, &retained);
-        self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET || retained.contains(key));
+        self.desktop_artwork_cache
+            .retain_asset_keys(ASSET, &retained);
+        self.desktop_artwork_snapshots
+            .retain(|key, _| key.asset_id != ASSET || retained.contains(key));
         Ok(())
     }
 

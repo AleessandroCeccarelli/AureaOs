@@ -11,7 +11,9 @@
 
 use crate::{
     application::ApplicationId,
-    menus::{ApplicationMenuBar, MenuCategory, MenuCommand, MenuCommandInvocation, MenuCommandSource},
+    menus::{
+        ApplicationMenuBar, MenuCategory, MenuCommand, MenuCommandInvocation, MenuCommandSource,
+    },
 };
 
 /// Maximum number of command rows accepted in one published menu bar.
@@ -43,7 +45,10 @@ impl ApplicationMenuBarRequest {
 
         let mut command_count = 0usize;
         for (index, menu) in menus.iter().enumerate() {
-            if menus[..index].iter().any(|previous| previous.category() == menu.category()) {
+            if menus[..index]
+                .iter()
+                .any(|previous| previous.category() == menu.category())
+            {
                 return Err(ApplicationMenuBarRequestError::DuplicateCategory);
             }
             for item in menu.items() {
@@ -54,15 +59,22 @@ impl ApplicationMenuBarRequest {
                 if item.command.category() != menu.category() {
                     return Err(ApplicationMenuBarRequestError::CommandInWrongCategory);
                 }
-                if menus[..=index].iter().flat_map(|previous| previous.items()).filter(|previous| {
-                    previous.command == item.command
-                }).count() > 1 {
+                if menus[..=index]
+                    .iter()
+                    .flat_map(|previous| previous.items())
+                    .filter(|previous| previous.command == item.command)
+                    .count()
+                    > 1
+                {
                     return Err(ApplicationMenuBarRequestError::DuplicateCommand);
                 }
             }
         }
 
-        Ok(Self { application, menu_bar })
+        Ok(Self {
+            application,
+            menu_bar,
+        })
     }
 
     pub fn application(&self) -> &ApplicationId {

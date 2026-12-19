@@ -8,7 +8,11 @@
 use std::num::NonZeroUsize;
 
 use smithay::{
-    backend::renderer::{Color32F, element::RenderElement, gles::{GlesRenderer, Uniform}},
+    backend::renderer::{
+        Color32F,
+        element::RenderElement,
+        gles::{GlesRenderer, Uniform},
+    },
     utils::{Physical, Size},
 };
 
@@ -118,23 +122,43 @@ impl GlesBackdropManager {
             half_height,
             NonZeroUsize::new(BYTES_PER_PIXEL).expect("RGBA pixel size is non-zero"),
         )?;
-        let matches = self.capture_target.as_ref().is_some_and(|target| target.spec() == full_spec)
-            && self.downsample_target.as_ref().is_some_and(|target| target.spec() == half_spec)
-            && self.horizontal_target.as_ref().is_some_and(|target| target.spec() == half_spec)
-            && self.output_target.as_ref().is_some_and(|target| target.spec() == half_spec);
+        let matches = self
+            .capture_target
+            .as_ref()
+            .is_some_and(|target| target.spec() == full_spec)
+            && self
+                .downsample_target
+                .as_ref()
+                .is_some_and(|target| target.spec() == half_spec)
+            && self
+                .horizontal_target
+                .as_ref()
+                .is_some_and(|target| target.spec() == half_spec)
+            && self
+                .output_target
+                .as_ref()
+                .is_some_and(|target| target.spec() == half_spec);
         if matches {
             return Ok(());
         }
 
-        let total_bytes = full_spec.allocation_bytes()
-            .checked_add(half_spec.allocation_bytes().checked_mul(3)
-                .ok_or(crate::gles::capture_budget::CaptureTargetBudgetError::SizeOverflow)?)
+        let total_bytes = full_spec
+            .allocation_bytes()
+            .checked_add(
+                half_spec
+                    .allocation_bytes()
+                    .checked_mul(3)
+                    .ok_or(crate::gles::capture_budget::CaptureTargetBudgetError::SizeOverflow)?,
+            )
             .ok_or(crate::gles::capture_budget::CaptureTargetBudgetError::SizeOverflow)?;
         if total_bytes > self.budget.max_bytes() {
-            return Err(crate::gles::capture_budget::CaptureTargetBudgetError::ByteLimitReached.into());
+            return Err(
+                crate::gles::capture_budget::CaptureTargetBudgetError::ByteLimitReached.into(),
+            );
         }
         self.budget.permits(0, 0, full_spec)?;
-        self.budget.permits(1, full_spec.allocation_bytes(), half_spec)?;
+        self.budget
+            .permits(1, full_spec.allocation_bytes(), half_spec)?;
         self.budget.permits(
             2,
             full_spec.allocation_bytes() + half_spec.allocation_bytes(),
@@ -197,7 +221,10 @@ impl GlesBackdropManager {
         let target = self.capture_target.as_mut().expect("pipeline allocated");
         render_backdrop_elements(renderer, target, elements, output_size, scale, clear_color)
             .map_err(GlesBackdropTargetError::Allocation)?;
-        Ok(self.capture_target.as_ref().expect("pipeline remains allocated"))
+        Ok(self
+            .capture_target
+            .as_ref()
+            .expect("pipeline remains allocated"))
     }
 
     /// Executes downsample -> horizontal blur -> vertical blur on the GPU.
@@ -221,7 +248,8 @@ impl GlesBackdropManager {
             self.downsample_target.as_mut().expect("pipeline allocated"),
             None,
             &[],
-        ).map_err(GlesBackdropTargetError::Allocation)?;
+        )
+        .map_err(GlesBackdropTargetError::Allocation)?;
 
         let downsample = self.downsample_target.as_ref().expect("pipeline allocated");
         let material = self.material;
@@ -237,14 +265,17 @@ impl GlesBackdropManager {
             self.horizontal_target.as_mut().expect("pipeline allocated"),
             Some(programs.horizontal()),
             &horizontal_uniforms,
-        ).map_err(GlesBackdropTargetError::Allocation)?;
+        )
+        .map_err(GlesBackdropTargetError::Allocation)?;
 
         let horizontal = self.horizontal_target.as_ref().expect("pipeline allocated");
         let capture_spec = capture.spec();
         let width = capture_spec.width() as f32;
         let height = capture_spec.height() as f32;
         let (x, y, panel_width, panel_height) = panel_bounds;
-        if ![x, y, panel_width, panel_height, corner_radius_px].into_iter().all(f32::is_finite)
+        if ![x, y, panel_width, panel_height, corner_radius_px]
+            .into_iter()
+            .all(f32::is_finite)
             || panel_width <= 0.0
             || panel_height <= 0.0
             || corner_radius_px < 0.0
@@ -260,9 +291,20 @@ impl GlesBackdropManager {
             Uniform::new("saturation", material.saturation()),
             Uniform::new("tint", material.tint_rgba()),
             Uniform::new("opacity", material.opacity()),
-            Uniform::new("panel_rect", [x / width.min(height), y / width.min(height), panel_width / width.min(height), panel_height / width.min(height)]),
+            Uniform::new(
+                "panel_rect",
+                [
+                    x / width.min(height),
+                    y / width.min(height),
+                    panel_width / width.min(height),
+                    panel_height / width.min(height),
+                ],
+            ),
             Uniform::new("corner_radius", corner_radius_px / width.min(height)),
-            Uniform::new("output_aspect", [width / width.min(height), height / width.min(height)]),
+            Uniform::new(
+                "output_aspect",
+                [width / width.min(height), height / width.min(height)],
+            ),
             Uniform::new("mask_edge_softness", 1.0 / width.min(height)),
         ];
         render_backdrop_texture_pass(
@@ -271,7 +313,8 @@ impl GlesBackdropManager {
             self.output_target.as_mut().expect("pipeline allocated"),
             Some(programs.vertical()),
             &vertical_uniforms,
-        ).map_err(GlesBackdropTargetError::Allocation)?;
+        )
+        .map_err(GlesBackdropTargetError::Allocation)?;
 
         self.output_valid = true;
         Ok(self.output_target.as_ref().expect("pipeline allocated"))

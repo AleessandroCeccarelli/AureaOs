@@ -10,13 +10,13 @@ mod application_registry;
 mod audit;
 mod dbus_permission_gate;
 mod flatpak_deployment;
-mod flatpak_policy;
-mod flatpak_source;
 mod flatpak_filesystem;
 mod flatpak_installation;
 mod flatpak_ostree;
-mod installed_application;
+mod flatpak_policy;
+mod flatpak_source;
 mod image_application;
+mod installed_application;
 mod logind_session;
 mod process_identity;
 mod rpm_catalog;
@@ -72,8 +72,7 @@ pub use process_identity::{LinuxProcessIdentityResolver, ProcessIdentityError};
 pub use rpm_provenance_ledger::{
     RpmExecutableAttributionError, RpmInstalledFileOwner, RpmProvenanceLedger,
     RpmProvenanceLedgerError, load_system_rpm_provenance_ledger,
-    open_system_rpm_provenance_directory, parse_rpm_provenance_ledger,
-    read_rpm_provenance_ledger,
+    open_system_rpm_provenance_directory, parse_rpm_provenance_ledger, read_rpm_provenance_ledger,
 };
 
 pub use rpm_catalog::{RpmCatalogError, RpmFileOwnerCandidate, query_installed_file_owners};
@@ -104,6 +103,6 @@ pub use systemd_scope::{
 };
 
 pub use flatpak_ostree::{
-    VerifiedSystemFlatpakDeployment, active_system_flatpak_commit, resolve_active_system_flatpak_deployment,
-    verify_system_flatpak_commit,
+    VerifiedSystemFlatpakDeployment, active_system_flatpak_commit,
+    resolve_active_system_flatpak_deployment, verify_system_flatpak_commit,
 };

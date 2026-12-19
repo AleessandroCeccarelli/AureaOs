@@ -9,8 +9,8 @@
 //! drawing, clipping, backdrop capture and frame-clock scheduling.
 
 use crate::theme::{
-    MaterialRole, MaterialStyle, MotionStyle, RgbaColor, resolve_color_token,
-    resolve_material, resolve_motion,
+    MaterialRole, MaterialStyle, MotionStyle, RgbaColor, resolve_color_token, resolve_material,
+    resolve_motion,
 };
 use aurea_desktop_api::appearance::{ColorScheme, MotionRole};
 
@@ -41,14 +41,12 @@ pub struct ApplicationMenuRowTheme {
 impl ApplicationMenuTheme {
     /// Resolve all row colors from the shared menu theme and interaction state.
     /// Pressed takes precedence over hover; focus remains an independent outline.
-    pub fn row_style(
-        self,
-        state: crate::menus::MenuItemVisualState,
-    ) -> ApplicationMenuRowTheme {
+    pub fn row_style(self, state: crate::menus::MenuItemVisualState) -> ApplicationMenuRowTheme {
         let foreground = if state.enabled {
             self.primary_text
         } else {
-            self.primary_text.map(|color| with_opacity(color, self.disabled_opacity))
+            self.primary_text
+                .map(|color| with_opacity(color, self.disabled_opacity))
         };
         let background = if !state.enabled {
             None
@@ -62,11 +60,16 @@ impl ApplicationMenuTheme {
         ApplicationMenuRowTheme {
             foreground,
             icon: foreground,
-            shortcut: if state.enabled { self.secondary_text } else {
-                self.secondary_text.map(|color| with_opacity(color, self.disabled_opacity))
+            shortcut: if state.enabled {
+                self.secondary_text
+            } else {
+                self.secondary_text
+                    .map(|color| with_opacity(color, self.disabled_opacity))
             },
             background,
-            focus_border: (state.enabled && state.focused).then_some(self.focus_border).flatten(),
+            focus_border: (state.enabled && state.focused)
+                .then_some(self.focus_border)
+                .flatten(),
         }
     }
 }
@@ -92,9 +95,9 @@ impl ApplicationMenuTheme {
         let mut focus_border = resolve_color_token("--aurea-focus", scheme);
 
         if reduced_transparency {
-            surface.fill = surface.opaque_fallback.or_else(|| {
-                resolve_color_token("--aurea-surface-window", scheme)
-            });
+            surface.fill = surface
+                .opaque_fallback
+                .or_else(|| resolve_color_token("--aurea-surface-window", scheme));
             surface.backdrop_blur_px = None;
             surface.saturation_percent = None;
         }

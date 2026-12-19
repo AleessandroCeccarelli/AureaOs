@@ -149,32 +149,50 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
             continue;
         };
         let Some(report) = pointing::configure_touchpad(device, settings) else {
-            tracing::warn!(device_id = id.0, "Live touchpad configuration is unavailable");
+            tracing::warn!(
+                device_id = id.0,
+                "Live touchpad configuration is unavailable"
+            );
             continue;
         };
         state.compositor.record_touchpad_configuration(id, report);
         if !report.has_failures() {
             state.applied_touchpad_settings.mark_applied(id, settings);
         }
-        tracing::info!(device_id = id.0, ?report, "Reconciled touchpad preferences with libinput");
+        tracing::info!(
+            device_id = id.0,
+            ?report,
+            "Reconciled touchpad preferences with libinput"
+        );
     }
 }
-
 
 /// Applies Shell pen-profile updates to the compositor's device-scoped store.
 #[cfg(feature = "drm")]
 pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
     while let Ok(command) = state.pen_settings_receiver.try_recv() {
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
-            tracing::debug!(device_id = command.device.0, "Ignoring pen settings for an unknown device");
+            tracing::debug!(
+                device_id = command.device.0,
+                "Ignoring pen settings for an unknown device"
+            );
             continue;
         };
         if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Tablet {
-            tracing::debug!(device_id = command.device.0, "Ignoring pen settings for a non-tablet device");
+            tracing::debug!(
+                device_id = command.device.0,
+                "Ignoring pen settings for a non-tablet device"
+            );
             continue;
         }
-        if !state.compositor.set_pen_settings(command.device, command.settings) {
-            tracing::warn!(device_id = command.device.0, "Pen settings profile was rejected");
+        if !state
+            .compositor
+            .set_pen_settings(command.device, command.settings)
+        {
+            tracing::warn!(
+                device_id = command.device.0,
+                "Pen settings profile was rejected"
+            );
             continue;
         }
         tracing::info!(device_id = command.device.0, "Applied live pen preferences");

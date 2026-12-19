@@ -52,9 +52,11 @@ pub(crate) fn application_icon_asset(
         DesktopTheme::Dark => "dark",
     };
     // Stable per-application texture identity without allocating dynamic keys.
-    let revision = desktop_id.bytes().fold(0xcbf29ce484222325_u64, |hash, byte| {
-        (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
-    });
+    let revision = desktop_id
+        .bytes()
+        .fold(0xcbf29ce484222325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
+        });
     Some(DesktopIconAssetDescriptor {
         key: DesktopIconTextureKey {
             asset_id: "application:aaib",

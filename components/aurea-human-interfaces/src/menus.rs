@@ -153,7 +153,13 @@ impl MenuItemLayout {
         label_width: u32,
         shortcut_width: Option<u32>,
     ) -> Option<Self> {
-        Self::new_with_shortcut_column(row, metrics, label_width, shortcut_width, shortcut_width.is_some())
+        Self::new_with_shortcut_column(
+            row,
+            metrics,
+            label_width,
+            shortcut_width,
+            shortcut_width.is_some(),
+        )
     }
 
     /// Reserves one shared shortcut column for every row while creating a
@@ -211,7 +217,12 @@ impl MenuItemLayout {
         };
         let shortcut = if has_shortcut {
             let x = shortcut_column_left?;
-            Some(Rect::new(x, row.origin.y, shortcut_column_width?, row.size.height))
+            Some(Rect::new(
+                x,
+                row.origin.y,
+                shortcut_column_width?,
+                row.size.height,
+            ))
         } else {
             None
         };

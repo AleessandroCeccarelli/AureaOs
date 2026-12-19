@@ -8,7 +8,10 @@
 use smithay::{
     backend::renderer::{
         Color32F,
-        element::{Kind, RenderElement, texture::{TextureBuffer, TextureRenderElement}},
+        element::{
+            Kind, RenderElement,
+            texture::{TextureBuffer, TextureRenderElement},
+        },
         gles::{GlesRenderer, GlesTexture},
     },
     utils::{Logical, Physical, Rectangle, Size, Transform},
@@ -107,12 +110,17 @@ impl SmithayDrmOutput {
         );
         let source = Rectangle::<f64, Logical>::new(
             (location.0 / 2.0, location.1 / 2.0).into(),
-            (f64::from(physical_size.0) / 2.0, f64::from(physical_size.1) / 2.0).into(),
+            (
+                f64::from(physical_size.0) / 2.0,
+                f64::from(physical_size.1) / 2.0,
+            )
+                .into(),
         );
         let logical_size: Size<i32, Logical> = (
             (f64::from(physical_size.0) / output_scale).round().max(1.0) as i32,
             (f64::from(physical_size.1) / output_scale).round().max(1.0) as i32,
-        ).into();
+        )
+            .into();
         let logical_location = (location.0 / output_scale, location.1 / output_scale);
         // Reject source rectangles that would sample beyond the downsampled
         // output; this also protects callers during output-scale transitions.

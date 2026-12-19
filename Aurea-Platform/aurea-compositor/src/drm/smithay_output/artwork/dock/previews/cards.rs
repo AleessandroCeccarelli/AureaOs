@@ -70,11 +70,11 @@ fn fill_rounded_preview_card_rect(
             // same subpixel coverage so translucent edge pixels do not leave
             // a bright fringe when composited over a dark backdrop.
             for channel in 0..3 {
-                pixels[offset + channel] = ((u32::from(color[channel]) * covered)
-                    / (SAMPLES * SAMPLES) as u32) as u8;
+                pixels[offset + channel] =
+                    ((u32::from(color[channel]) * covered) / (SAMPLES * SAMPLES) as u32) as u8;
             }
-            pixels[offset + 3] = ((u32::from(color[3]) * covered)
-                / (SAMPLES * SAMPLES) as u32) as u8;
+            pixels[offset + 3] =
+                ((u32::from(color[3]) * covered) / (SAMPLES * SAMPLES) as u32) as u8;
         }
     }
 }
@@ -82,7 +82,11 @@ fn fill_rounded_preview_card_rect(
 fn truncate_preview_label(value: &str, max_chars: usize) -> String {
     let mut characters = value.chars();
     let prefix = characters.by_ref().take(max_chars).collect::<String>();
-    if characters.next().is_some() { format!("{prefix}…") } else { prefix }
+    if characters.next().is_some() {
+        format!("{prefix}…")
+    } else {
+        prefix
+    }
 }
 
 /// Apply a small, antialiased rounded-rectangle mask to an RGBA thumbnail.
@@ -172,7 +176,14 @@ mod rounded_card_tests {
     fn rounded_card_keeps_center_and_clears_outside_corners() {
         let mut pixels = vec![0_u8; 256 * 142 * 4];
         fill_rounded_preview_card_rect(
-            &mut pixels, 0, 0, 256, 142, 24.0, 18.0, [80, 120, 160, 255],
+            &mut pixels,
+            0,
+            0,
+            256,
+            142,
+            24.0,
+            18.0,
+            [80, 120, 160, 255],
         );
         let pixel = |x: usize, y: usize| &pixels[(y * 256 + x) * 4..(y * 256 + x) * 4 + 4];
         assert_eq!(pixel(128, 71), &[80, 120, 160, 255]);
@@ -183,11 +194,21 @@ mod rounded_card_tests {
     fn rounded_card_antialiasing_premultiplies_edge_color() {
         let mut pixels = vec![0_u8; 256 * 142 * 4];
         fill_rounded_preview_card_rect(
-            &mut pixels, 0, 0, 256, 142, 24.0, 18.0, [80, 120, 160, 255],
+            &mut pixels,
+            0,
+            0,
+            256,
+            142,
+            24.0,
+            18.0,
+            [80, 120, 160, 255],
         );
         let has_coverage_pixel = pixels.chunks_exact(4).any(|pixel| {
-            pixel[3] > 0 && pixel[3] < 255
-                && pixel[0] <= 80 && pixel[1] <= 120 && pixel[2] <= 160
+            pixel[3] > 0
+                && pixel[3] < 255
+                && pixel[0] <= 80
+                && pixel[1] <= 120
+                && pixel[2] <= 160
                 && pixel[0] < 80
         });
         assert!(has_coverage_pixel);
@@ -218,9 +239,11 @@ mod thumbnail_mask_tests {
         let pixels = vec![200_u8, 100, 50, 255].repeat(16 * 12);
         let source = ShmBufferSnapshot::from_rgba8(16, 12, pixels).unwrap();
         let masked = rounded_thumbnail_snapshot(&source, 4.0, 4.0).unwrap();
-        let edge = masked.pixels().chunks_exact(4).find(|pixel| {
-            pixel[3] > 0 && pixel[3] < 255
-        }).expect("rounded corner should contain antialiased edge pixels");
+        let edge = masked
+            .pixels()
+            .chunks_exact(4)
+            .find(|pixel| pixel[3] > 0 && pixel[3] < 255)
+            .expect("rounded corner should contain antialiased edge pixels");
         assert!(edge[0].abs_diff((200_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
         assert!(edge[1].abs_diff((100_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
         assert!(edge[2].abs_diff((50_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
@@ -236,7 +259,6 @@ mod thumbnail_mask_tests {
         assert_eq!(masked.pixels()[(6 * 16 + 8) * 4 + 3], 96);
     }
 }
-
 
 impl SmithayDrmOutput {
     pub(super) fn render_dock_preview_cards(
@@ -300,10 +322,9 @@ impl SmithayDrmOutput {
             // Cards sit one semantic elevation below their containing panel:
             // a soft, short shadow separates each live miniature without
             // competing with the stronger panel elevation.
-            let logical_radius = aurea_human_interfaces::resolve_radius(
-                aurea_human_interfaces::RadiusRole::Panel,
-            )
-            .expect("canonical floating-panel radius token must resolve");
+            let logical_radius =
+                aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+                    .expect("canonical floating-panel radius token must resolve");
             let radius_x = logical_radius * 256.0 / card_width.max(1.0);
             let radius_y = logical_radius * 142.0 / resting_card.height.max(1.0);
             let shadow_key = DesktopIconTextureKey {
@@ -357,11 +378,10 @@ impl SmithayDrmOutput {
                 let mut pixels = vec![0_u8; 256 * 142 * 4];
                 // Keep the focus outline optically consistent in logical pixels
                 // as the shared layout scales cards down on compact outputs.
-                let border_width = ((if metadata.focused { 2.0 } else { 1.0 })
-                    * 256.0
+                let border_width = ((if metadata.focused { 2.0 } else { 1.0 }) * 256.0
                     / card_width.max(1.0))
-                    .round()
-                    .clamp(1.0, 6.0) as usize;
+                .round()
+                .clamp(1.0, 6.0) as usize;
                 fill_rounded_preview_card_rect(
                     &mut pixels,
                     0,
@@ -456,7 +476,8 @@ impl SmithayDrmOutput {
                     revision: identity.finish() ^ revision.rotate_left(17) ^ theme_revision,
                     pixel_size: thumbnail.width().max(thumbnail.height()),
                 };
-                let thumbnail_width = card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0 * layout_scale;
+                let thumbnail_width =
+                    card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0 * layout_scale;
                 let thumbnail_height = resting_card.height
                     - (PREVIEW_CARD_TITLE_STRIP_HEIGHT + PREVIEW_CARD_BOTTOM_INSET) * layout_scale;
                 if let std::collections::hash_map::Entry::Vacant(entry) =
@@ -465,16 +486,16 @@ impl SmithayDrmOutput {
                     let radius_x = 5.0 * thumbnail.width() as f32 / thumbnail_width.max(1.0);
                     let radius_y = 5.0 * thumbnail.height() as f32 / thumbnail_height.max(1.0);
                     entry.insert(Some(rounded_thumbnail_snapshot(
-                        thumbnail,
-                        radius_x,
-                        radius_y,
+                        thumbnail, radius_x, radius_y,
                     )?));
                 }
                 let thumbnail_snapshot = self
                     .desktop_artwork_snapshots
                     .get(&thumb_key)
                     .and_then(Option::as_ref)
-                    .ok_or_else(|| "Dock preview rounded thumbnail snapshot is unavailable".to_owned())?;
+                    .ok_or_else(|| {
+                        "Dock preview rounded thumbnail snapshot is unavailable".to_owned()
+                    })?;
                 self.desktop_artwork_cache
                     .prepare(renderer, thumb_key, thumbnail_snapshot.clone())
                     .map_err(|error| format!("Dock preview thumbnail upload failed: {error}"))?;
@@ -482,12 +503,29 @@ impl SmithayDrmOutput {
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &thumb_key,
                     (
-                        f64::from((card_x + PREVIEW_CARD_THUMBNAIL_INSET * layout_scale * motion_scale) * scale as f32),
-                        f64::from((card_y + PREVIEW_CARD_TITLE_STRIP_HEIGHT * layout_scale * motion_scale) * scale as f32),
+                        f64::from(
+                            (card_x + PREVIEW_CARD_THUMBNAIL_INSET * layout_scale * motion_scale)
+                                * scale as f32,
+                        ),
+                        f64::from(
+                            (card_y
+                                + PREVIEW_CARD_TITLE_STRIP_HEIGHT * layout_scale * motion_scale)
+                                * scale as f32,
+                        ),
                     ),
                     (
-                        (f64::from((card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0 * layout_scale) * motion_scale) * scale).round() as i32,
-                        (f64::from((resting_card.height - (PREVIEW_CARD_TITLE_STRIP_HEIGHT + PREVIEW_CARD_BOTTOM_INSET) * layout_scale) * motion_scale) * scale).round() as i32,
+                        (f64::from(
+                            (card_width - PREVIEW_CARD_THUMBNAIL_INSET * 2.0 * layout_scale)
+                                * motion_scale,
+                        ) * scale)
+                            .round() as i32,
+                        (f64::from(
+                            (resting_card.height
+                                - (PREVIEW_CARD_TITLE_STRIP_HEIGHT + PREVIEW_CARD_BOTTOM_INSET)
+                                    * layout_scale)
+                                * motion_scale,
+                        ) * scale)
+                            .round() as i32,
                     ),
                     scale,
                     motion_opacity.clamp(0.0, 1.0),

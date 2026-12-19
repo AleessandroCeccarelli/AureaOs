@@ -51,7 +51,7 @@ use crate::{
     desktop::{DesktopManager, WallpaperRuntime},
     frame::FrameScheduler,
     input::{
-        coordinator::{InteractionCoordinator, InteractionKey, InteractionOwner, InputSource},
+        coordinator::{InputSource, InteractionCoordinator, InteractionKey, InteractionOwner},
         cursor_animation::CursorLocateAnimation,
         cursor_trail::CursorTrail,
         interaction::{GestureProfile, InteractionEngine},
@@ -59,9 +59,10 @@ use crate::{
         pointer_shake::PointerShakeManager,
         pointing::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
-            TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchscreenCalibration,
-            TouchscreenCalibrationError, TouchscreenCalibrationMap, TouchscreenCalibrationStore, TouchscreenOutputMap, TouchscreenOutputStore,
-            TouchContactTracker, TouchscreenSlotMap, WindowManagementPreferencesStore,
+            TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchContactTracker,
+            TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
+            TouchscreenCalibrationStore, TouchscreenOutputMap, TouchscreenOutputStore,
+            TouchscreenSlotMap, WindowManagementPreferencesStore,
         },
     },
     output::{OutputId, manager::OutputManager},
@@ -74,10 +75,11 @@ mod desktop_activation;
 mod desktop_click_tracker;
 mod desktop_selection;
 mod desktop_services;
+mod dock;
 mod fractional_scale;
 mod frame_scheduling;
-mod interaction;
 pub(crate) mod input_coordination;
+mod interaction;
 mod keyboard;
 mod keyboard_compose;
 mod keyboard_num_lock_store;
@@ -90,7 +92,6 @@ mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
 mod pointer_button;
-mod dock;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
@@ -235,7 +236,8 @@ pub struct AureaCompositor {
     application_menus: aurea_desktop_api::desktop::ApplicationMenuBarController,
     application_menu_revision: u64,
     /// Keyboard navigation state for the focused application's shared menu bar.
-    application_menu_state: aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState,
+    application_menu_state:
+        aurea_human_interfaces::application_menu_interaction::ApplicationMenuBarState,
     permission_consent_revision: u64,
     desktop_selection: aurea_desktop_api::desktop_interaction::DesktopSelectionController,
     desktop_click_tracker: DesktopClickTracker,
@@ -343,9 +345,9 @@ impl AureaCompositor {
             // native Wayland selection. Never clear that native selection:
             // only Smithay selections carrying compositor user data belong
             // to ClipboardService and may be withdrawn here.
-            if smithay::wayland::selection::data_device::current_data_device_selection_userdata::<Self>(
-                &self.seat,
-            )
+            if smithay::wayland::selection::data_device::current_data_device_selection_userdata::<
+                Self,
+            >(&self.seat)
             .is_some()
             {
                 smithay::wayland::selection::data_device::clear_data_device_selection(

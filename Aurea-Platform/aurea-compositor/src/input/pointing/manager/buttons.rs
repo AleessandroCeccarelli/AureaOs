@@ -9,19 +9,31 @@ use super::*;
 
 impl PointerManager {
     /// Records an auxiliary mouse button only after libinput reports it.
-    pub fn record_observed_auxiliary_button(&mut self, device: InputDeviceId, physical: u32) -> bool {
+    pub fn record_observed_auxiliary_button(
+        &mut self,
+        device: InputDeviceId,
+        physical: u32,
+    ) -> bool {
         use aurea_desktop_api::input::InputDeviceKind;
         if !(0x113..=0x11f).contains(&physical)
-            || !self.devices.device(device).is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+            || !self
+                .devices
+                .device(device)
+                .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
         {
             return false;
         }
-        self.observed_auxiliary_buttons.entry(device).or_default().insert(physical)
+        self.observed_auxiliary_buttons
+            .entry(device)
+            .or_default()
+            .insert(physical)
     }
 
     /// Returns auxiliary button codes observed from this connected mouse.
     pub fn observed_auxiliary_buttons(&self, device: InputDeviceId) -> Vec<u32> {
-        let mut buttons = self.observed_auxiliary_buttons.get(&device)
+        let mut buttons = self
+            .observed_auxiliary_buttons
+            .get(&device)
             .map(|buttons| buttons.iter().copied().collect::<Vec<_>>())
             .unwrap_or_default();
         buttons.sort_unstable();
@@ -35,16 +47,29 @@ impl PointerManager {
         mapping: aurea_desktop_api::input::PointerButtonMapping,
     ) -> bool {
         use aurea_desktop_api::input::InputDeviceKind;
-        if !self.devices.device(device).is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse) {
+        if !self
+            .devices
+            .device(device)
+            .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+        {
             return false;
         }
-        if let Some(identity) = self.devices.device(device).and_then(|descriptor| descriptor.persistent_id) {
-            if let Err(error) = self.persistent_button_mappings.set(identity, mapping.physical_code(), mapping.action()) {
+        if let Some(identity) = self
+            .devices
+            .device(device)
+            .and_then(|descriptor| descriptor.persistent_id)
+        {
+            if let Err(error) = self.persistent_button_mappings.set(
+                identity,
+                mapping.physical_code(),
+                mapping.action(),
+            ) {
                 tracing::warn!(device_id = device.0, %error, "Could not persist mouse button mapping");
                 return false;
             }
         }
-        self.button_mappings.insert((device, mapping.physical_code()), mapping.action());
+        self.button_mappings
+            .insert((device, mapping.physical_code()), mapping.action());
         true
     }
 
@@ -54,12 +79,20 @@ impl PointerManager {
         device: InputDeviceId,
         physical: u32,
     ) -> aurea_desktop_api::input::PointerButtonAction {
-        self.button_mappings.get(&(device, physical)).copied().unwrap_or_default()
+        self.button_mappings
+            .get(&(device, physical))
+            .copied()
+            .unwrap_or_default()
     }
 
     /// Resolves an event and latches its mapping until the matching physical release.
     /// `None` means the configured action intentionally suppresses the event.
-    pub fn resolve_button_event(&mut self, device: InputDeviceId, physical: u32, pressed: bool) -> Option<u32> {
+    pub fn resolve_button_event(
+        &mut self,
+        device: InputDeviceId,
+        physical: u32,
+        pressed: bool,
+    ) -> Option<u32> {
         let key = (device, physical);
         if pressed {
             let action = self.button_mappings.get(&key).copied().unwrap_or_default();
@@ -75,7 +108,9 @@ impl PointerManager {
             self.latched_button_mappings.insert(key, mapped);
             mapped
         } else {
-            self.latched_button_mappings.remove(&key).unwrap_or(Some(physical))
+            self.latched_button_mappings
+                .remove(&key)
+                .unwrap_or(Some(physical))
         }
     }
 

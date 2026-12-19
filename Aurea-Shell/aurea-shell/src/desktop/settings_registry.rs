@@ -111,11 +111,7 @@ impl SettingsModuleRegistry {
                     Category::Pointing,
                     Availability::InProgress,
                 ),
-                module(
-                    "pointing-pen",
-                    Category::Pointing,
-                    Availability::InProgress,
-                ),
+                module("pointing-pen", Category::Pointing, Availability::InProgress),
                 module(
                     "pointing-tablet-pad",
                     Category::Pointing,

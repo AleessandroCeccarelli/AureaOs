@@ -161,7 +161,12 @@ pub(super) fn floating_panel_shadow_snapshot(
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
     floating_elevation_shadow_snapshot(
-        width, height, radius_x, radius_y, theme, ElevationRole::Strong,
+        width,
+        height,
+        radius_x,
+        radius_y,
+        theme,
+        ElevationRole::Strong,
     )
 }
 
@@ -175,7 +180,12 @@ pub(super) fn floating_card_shadow_snapshot(
     theme: DesktopTheme,
 ) -> Result<ShmBufferSnapshot, String> {
     floating_elevation_shadow_snapshot(
-        width, height, radius_x, radius_y, theme, ElevationRole::Soft,
+        width,
+        height,
+        radius_x,
+        radius_y,
+        theme,
+        ElevationRole::Soft,
     )
 }
 
@@ -188,10 +198,14 @@ fn floating_elevation_shadow_snapshot(
     elevation: ElevationRole,
 ) -> Result<ShmBufferSnapshot, String> {
     const PADDING: usize = 48;
-    let width = usize::try_from(width).map_err(|_| "Floating surface width is not representable")?;
-    let height = usize::try_from(height).map_err(|_| "Floating surface height is not representable")?;
+    let width =
+        usize::try_from(width).map_err(|_| "Floating surface width is not representable")?;
+    let height =
+        usize::try_from(height).map_err(|_| "Floating surface height is not representable")?;
     if width == 0 || height == 0 || width > 4096 || height > 4096 {
-        return Err("Floating surface shadow dimensions are outside the supported range".to_owned());
+        return Err(
+            "Floating surface shadow dimensions are outside the supported range".to_owned(),
+        );
     }
     let scheme = match theme {
         DesktopTheme::Light => ColorScheme::Light,
@@ -221,8 +235,7 @@ fn floating_elevation_shadow_snapshot(
             let outside = qx.max(0.0).hypot(qy.max(0.0));
             let signed_distance = outside + qx.max(qy).min(0.0) - radius_x.min(radius_y);
             let distance = signed_distance.max(0.0);
-            let alpha = (base_alpha * (-0.5 * (distance / sigma).powi(2)).exp())
-                .clamp(0.0, 1.0);
+            let alpha = (base_alpha * (-0.5 * (distance / sigma).powi(2)).exp()).clamp(0.0, 1.0);
             if alpha <= 0.001 {
                 continue;
             }

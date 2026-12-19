@@ -15,10 +15,10 @@ mod errors;
 mod limits;
 mod provider;
 mod sensitive;
-mod transfer;
-mod types;
 mod text;
 mod text_backend;
+mod transfer;
+mod types;
 
 pub use errors::ClipboardError;
 pub use limits::{
@@ -26,14 +26,17 @@ pub use limits::{
     MAX_CLIPBOARD_MIME_TYPE_BYTES, MAX_CLIPBOARD_MIME_TYPES, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
 pub use provider::{ClipboardProvider, ClipboardWriteOffer, ClipboardWriteSource};
+pub use text::{
+    ApplicationClipboardTextExt, CLIPBOARD_TEXT_MIME_TYPES, ClipboardTextSource,
+    collect_text_paste, collect_text_paste_cancellable, collect_text_paste_with_limits,
+    collect_text_paste_with_timeout,
+};
 pub use transfer::{
     ClipboardReadStream, ClipboardTransferEvent, ClipboardTransferSender, clipboard_read_stream,
 };
 pub use types::*;
-pub use text::{
-    ApplicationClipboardTextExt, ClipboardTextSource, CLIPBOARD_TEXT_MIME_TYPES,
-    collect_text_paste, collect_text_paste_cancellable, collect_text_paste_with_timeout, collect_text_paste_with_limits,
-};
 
 pub use sensitive::selection_is_sensitive;
-pub use text_backend::{TextClipboardBackend, TextClipboardError, TextPasteReceiver, TextPublishReceiver};
+pub use text_backend::{
+    TextClipboardBackend, TextClipboardError, TextPasteReceiver, TextPublishReceiver,
+};

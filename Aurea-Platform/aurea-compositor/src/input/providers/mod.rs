@@ -7,5 +7,5 @@
 
 pub mod mouse;
 pub mod pen;
-pub mod touchscreen;
 pub mod touchpad;
+pub mod touchscreen;

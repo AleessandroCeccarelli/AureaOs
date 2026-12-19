@@ -105,7 +105,12 @@ impl ShellRuntime {
         else {
             return Ok(false);
         };
-        if !self.desktop.dock.quick_launch_mut().replace_slot(slot, application) {
+        if !self
+            .desktop
+            .dock
+            .quick_launch_mut()
+            .replace_slot(slot, application)
+        {
             return Ok(false);
         }
         self.publish_dock_style();
@@ -150,7 +155,12 @@ impl ShellRuntime {
         else {
             return false;
         };
-        if !self.desktop.dock.quick_launch_mut().move_entry(application, to) {
+        if !self
+            .desktop
+            .dock
+            .quick_launch_mut()
+            .move_entry(application, to)
+        {
             return false;
         }
         self.publish_dock_style();
@@ -194,10 +204,7 @@ impl ShellRuntime {
     }
 
     /// Changes Dock preview behavior and persists the resulting preference.
-    pub fn try_set_dock_window_previews_enabled(
-        &mut self,
-        enabled: bool,
-    ) -> Result<bool, String> {
+    pub fn try_set_dock_window_previews_enabled(&mut self, enabled: bool) -> Result<bool, String> {
         let changed = self.set_dock_window_previews_enabled(enabled);
         if changed {
             self.persist_dock_preferences()
@@ -207,10 +214,7 @@ impl ShellRuntime {
     }
 
     /// Selects the outputs that receive an independent Dock surface.
-    pub fn set_dock_display_scope(
-        &mut self,
-        scope: crate::desktop::DockDisplayScope,
-    ) -> bool {
+    pub fn set_dock_display_scope(&mut self, scope: crate::desktop::DockDisplayScope) -> bool {
         if self.desktop.dock.display_scope() == scope {
             return false;
         }

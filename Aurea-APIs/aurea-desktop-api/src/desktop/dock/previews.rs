@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use crate::appearance::MotionStyle;
 use super::{sample_cubic_bezier, windows::DockWindowId};
+use crate::appearance::MotionStyle;
 
 /// Renderer-independent metadata for one window in a Dock preview group.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,9 +58,14 @@ impl DockPreviewPanelLayout {
         const MIN_SCALE: f32 = 0.65;
 
         let (width, height) = output_size;
-        if !width.is_finite() || !height.is_finite()
-            || !dock_top.is_finite() || !anchor_x.is_finite()
-            || width <= 0.0 || height <= 0.0 || dock_top <= 0.0 || window_count == 0
+        if !width.is_finite()
+            || !height.is_finite()
+            || !dock_top.is_finite()
+            || !anchor_x.is_finite()
+            || width <= 0.0
+            || height <= 0.0
+            || dock_top <= 0.0
+            || window_count == 0
         {
             return None;
         }
@@ -90,32 +95,39 @@ impl DockPreviewPanelLayout {
         }
         let capacity = (((available + gap) / (min_card_width + gap)).floor() as usize).max(1);
         let count = window_count.min(MAX_CARDS).min(capacity);
-        let card_width = card_width_limit.min(
-            (available - gap * count.saturating_sub(1) as f32) / count as f32,
-        );
+        let card_width =
+            card_width_limit.min((available - gap * count.saturating_sub(1) as f32) / count as f32);
         if card_width < min_card_width {
             return None;
         }
 
-        let panel_width = padding * 2.0 + count as f32 * card_width
-            + count.saturating_sub(1) as f32 * gap;
+        let panel_width =
+            padding * 2.0 + count as f32 * card_width + count.saturating_sub(1) as f32 * gap;
         let panel_height = padding * 2.0 + header + card_height;
-        let x = (anchor_x - panel_width / 2.0)
-            .clamp(edge, (width - edge - panel_width).max(edge));
+        let x = (anchor_x - panel_width / 2.0).clamp(edge, (width - edge - panel_width).max(edge));
         let y = dock_top - panel_gap - panel_height;
         let panel = super::DockPresentationRect {
-            x, y, width: panel_width, height: panel_height,
+            x,
+            y,
+            width: panel_width,
+            height: panel_height,
         };
         if y < edge || y + panel_height > height || !panel.is_valid() {
             return None;
         }
-        let cards = (0..count).map(|index| super::DockPresentationRect {
-            x: x + padding + index as f32 * (card_width + gap),
-            y: y + padding + header,
-            width: card_width,
-            height: card_height,
-        }).collect();
-        Some(Self { panel, cards, scale })
+        let cards = (0..count)
+            .map(|index| super::DockPresentationRect {
+                x: x + padding + index as f32 * (card_width + gap),
+                y: y + padding + header,
+                width: card_width,
+                height: card_height,
+            })
+            .collect();
+        Some(Self {
+            panel,
+            cards,
+            scale,
+        })
     }
 }
 
@@ -149,8 +161,14 @@ impl Default for DockPreviewState {
             started: std::time::Instant::now(),
             duration: std::time::Duration::ZERO,
             easing: [0.2, 0.0, 0.0, 1.0],
-            entrance: MotionStyle { duration_ms: 180, easing: [0.1, 0.9, 0.2, 1.0] },
-            exit: MotionStyle { duration_ms: 150, easing: [0.7, 0.0, 1.0, 0.5] },
+            entrance: MotionStyle {
+                duration_ms: 180,
+                easing: [0.1, 0.9, 0.2, 1.0],
+            },
+            exit: MotionStyle {
+                duration_ms: 150,
+                easing: [0.7, 0.0, 1.0, 0.5],
+            },
         }
     }
 }
@@ -169,12 +187,18 @@ impl DockPreviewController {
     pub fn publish(&self, preview: Option<DockPreviewSnapshot>) -> bool {
         let preview = preview.and_then(|mut preview| {
             let mut ids = std::collections::HashSet::new();
-            preview.windows.retain(|window| ids.insert(window.window_id));
+            preview
+                .windows
+                .retain(|window| ids.insert(window.window_id));
             (!preview.app_id.trim().is_empty() && !preview.windows.is_empty()).then_some(preview)
         });
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if (preview.as_ref() == state.snapshot.as_ref() && state.to > 0.0)
-            || (preview.is_none() && state.to == 0.0) {
+            || (preview.is_none() && state.to == 0.0)
+        {
             return false;
         }
         // A preview request arriving while the panel is already opening or
@@ -195,7 +219,8 @@ impl DockPreviewController {
             state.from = current;
             state.to = 1.0;
             state.started = now;
-            state.duration = std::time::Duration::from_millis(u64::from(state.entrance.duration_ms));
+            state.duration =
+                std::time::Duration::from_millis(u64::from(state.entrance.duration_ms));
             state.easing = state.entrance.easing;
         } else if state.snapshot.is_some() {
             state.from = current;
@@ -212,7 +237,8 @@ impl DockPreviewController {
             return state.to;
         }
         let t = (now.saturating_duration_since(state.started).as_secs_f32()
-            / state.duration.as_secs_f32()).clamp(0.0, 1.0);
+            / state.duration.as_secs_f32())
+        .clamp(0.0, 1.0);
         let eased = sample_cubic_bezier(t, state.easing);
         (state.from + (state.to - state.from) * eased).clamp(0.0, 1.0)
     }
@@ -220,15 +246,26 @@ impl DockPreviewController {
     /// Applies the canonical Human Interfaces entrance and exit motion.
     /// Existing transitions settle immediately when reduced motion is enabled.
     pub fn set_motion_policy(&self, entrance: MotionStyle, exit: MotionStyle) -> bool {
-        if !entrance.easing.iter().chain(exit.easing.iter()).all(|value| value.is_finite())
-            || entrance.easing[0] < 0.0 || entrance.easing[0] > 1.0
-            || entrance.easing[2] < 0.0 || entrance.easing[2] > 1.0
-            || exit.easing[0] < 0.0 || exit.easing[0] > 1.0
-            || exit.easing[2] < 0.0 || exit.easing[2] > 1.0
+        if !entrance
+            .easing
+            .iter()
+            .chain(exit.easing.iter())
+            .all(|value| value.is_finite())
+            || entrance.easing[0] < 0.0
+            || entrance.easing[0] > 1.0
+            || entrance.easing[2] < 0.0
+            || entrance.easing[2] > 1.0
+            || exit.easing[0] < 0.0
+            || exit.easing[0] > 1.0
+            || exit.easing[2] < 0.0
+            || exit.easing[2] > 1.0
         {
             return false;
         }
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         state.entrance = entrance;
         state.exit = exit;
         if entrance.duration_ms == 0 && exit.duration_ms == 0 {
@@ -242,7 +279,10 @@ impl DockPreviewController {
 
     /// Returns the retained preview and its sampled animation state.
     pub fn presentation(&self, now: std::time::Instant) -> Option<DockPreviewPresentation> {
-        let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let progress = Self::sample_progress(&state, now);
         let active = !state.duration.is_zero()
             && now.saturating_duration_since(state.started) < state.duration;
@@ -260,7 +300,8 @@ impl DockPreviewController {
 
     /// Returns the currently retained preview, including its closing interval.
     pub fn snapshot(&self) -> Option<DockPreviewSnapshot> {
-        self.presentation(std::time::Instant::now()).map(|value| value.snapshot)
+        self.presentation(std::time::Instant::now())
+            .map(|value| value.snapshot)
     }
 }
 

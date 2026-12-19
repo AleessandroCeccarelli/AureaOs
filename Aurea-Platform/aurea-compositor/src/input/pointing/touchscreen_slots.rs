@@ -61,10 +61,7 @@ impl TouchscreenSlotMap {
     /// that contact is released. It can therefore be used as the sequence
     /// component of the unified interaction coordinator key.
     pub fn sequence(&self, device: InputDeviceId, slot: TouchSlot) -> Option<u64> {
-        self.active
-            .get(&(device, slot))
-            .copied()
-            .map(u64::from)
+        self.active.get(&(device, slot)).copied().map(u64::from)
     }
 
     /// Releases one touch point after its up event.

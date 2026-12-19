@@ -10,9 +10,9 @@
 mod api_version;
 mod broker;
 mod capability;
-mod context;
 mod capture_guard;
 mod capture_worker_authorizer;
+mod context;
 mod grant_store;
 mod identity;
 mod manifest;
@@ -27,8 +27,8 @@ pub use context::{ApplicationContext, ApplicationServices};
 pub use manifest::{ApplicationId, ApplicationManifest, ManifestError};
 pub use permission::{
     AuthenticatedApplication, CapabilityRequest, CapabilityRequestError,
-    MAX_PERMISSION_PURPOSE_BYTES, PermissionBroker, PermissionBrokerError, PermissionDecision,
-    PermissionBrokerAdministration, PermissionGrantId, PermissionGrantRecord,
+    MAX_PERMISSION_PURPOSE_BYTES, PermissionBroker, PermissionBrokerAdministration,
+    PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
 };
 
 pub use policy::{CapabilityPolicy, CapabilityRule, PolicyEvaluationError, PolicyOutcome};

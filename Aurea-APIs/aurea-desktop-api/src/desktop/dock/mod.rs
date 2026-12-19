@@ -14,12 +14,15 @@ mod quick_settings;
 mod system_status;
 mod windows;
 
-pub use applications::{DesktopApplication, DesktopApplicationsController, DesktopApplicationsSnapshot};
+pub use applications::{
+    DesktopApplication, DesktopApplicationsController, DesktopApplicationsSnapshot,
+};
 pub use favorites::{
     DOCK_FAVORITE_SLOT_COUNT, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
 };
 pub use previews::{
-    DockPreviewController, DockPreviewPanelLayout, DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow,
+    DockPreviewController, DockPreviewPanelLayout, DockPreviewPresentation, DockPreviewSnapshot,
+    DockPreviewWindow,
 };
 pub use quick_settings::{
     DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
@@ -199,7 +202,12 @@ impl DockPresentation {
         let y = (self.launcher_mark.y + 12.0 - height).max(16.0);
         let width = width.min((logical_width - x - 16.0).max(0.0));
         let height = height.min((self.launcher_mark.y + 12.0 - y).max(0.0));
-        let rect = DockPresentationRect { x, y, width, height };
+        let rect = DockPresentationRect {
+            x,
+            y,
+            width,
+            height,
+        };
         rect.is_valid().then_some(rect)
     }
 
@@ -216,8 +224,7 @@ impl DockPresentation {
         if !progress.is_finite() {
             return None;
         }
-        DockFloatingPanelTransform::from_progress(progress)?
-            .apply_bottom_anchored(panel, panel.x)
+        DockFloatingPanelTransform::from_progress(progress)?.apply_bottom_anchored(panel, panel.x)
     }
 
     /// Animated output-local hit geometry for one visible Launcher tile.
@@ -323,7 +330,11 @@ impl DockPresentation {
     ///
     /// Five icon hit targets are laid out over the continuous favorite tray.
     /// Application identity and launch behavior remain outside this API.
-    pub fn quick_launch_icon_rect(self, index: usize, count: usize) -> Option<DockPresentationRect> {
+    pub fn quick_launch_icon_rect(
+        self,
+        index: usize,
+        count: usize,
+    ) -> Option<DockPresentationRect> {
         const FIRST_INSET: f32 = 10.0;
         const REFERENCE_ICON_SIZE: f32 = 24.0;
         const REFERENCE_ICON_GAP: f32 = 8.0;
@@ -359,12 +370,7 @@ impl DockPresentation {
         progress: f32,
     ) -> Option<DockPresentationRect> {
         let hit_size = 40.0 * self.horizontal_scale();
-        let icon = self.quick_launch_icon_rect_for_drop(
-            index,
-            count,
-            target_slot,
-            progress,
-        )?;
+        let icon = self.quick_launch_icon_rect_for_drop(index, count, target_slot, progress)?;
         let well = self.quick_launch_well_rect();
         let hit = DockPresentationRect {
             x: icon.x + (icon.width - hit_size) / 2.0,
@@ -446,13 +452,8 @@ impl DockPresentation {
         }
 
         (0..count.min(5)).find(|index| {
-            self.quick_launch_icon_hit_rect_for_drop(
-                *index,
-                count,
-                target_slot,
-                progress,
-            )
-            .is_some_and(|rect| rect.contains(point))
+            self.quick_launch_icon_hit_rect_for_drop(*index, count, target_slot, progress)
+                .is_some_and(|rect| rect.contains(point))
         })
     }
 
@@ -601,9 +602,10 @@ impl DockPresentation {
         if !center_width.is_finite() || center_width <= 0.0 {
             return None;
         }
-        let content_width =
-            count as f32 * icon_size + count.saturating_sub(1) as f32 * icon_gap;
-        content_width.is_finite().then_some((content_width - center_width).max(0.0))
+        let content_width = count as f32 * icon_size + count.saturating_sub(1) as f32 * icon_gap;
+        content_width
+            .is_finite()
+            .then_some((content_width - center_width).max(0.0))
     }
 
     /// Validates geometry and material values before they reach a renderer.

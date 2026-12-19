@@ -5,9 +5,7 @@
 
 //! Technology-independent asynchronous text Clipboard host contract.
 
-use std::{
-    sync::{Arc, atomic::AtomicBool, mpsc::Receiver},
-};
+use std::sync::{Arc, atomic::AtomicBool, mpsc::Receiver};
 
 /// Failure reported by an application host's native text Clipboard adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

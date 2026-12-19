@@ -72,8 +72,12 @@ impl ApplicationMenuBarState {
         hovered_menu: Option<usize>,
         pressed_menu: Option<usize>,
     ) -> ApplicationMenuCategoryVisualState {
-        let enabled = menus.get(menu_index)
-            .is_some_and(|menu| menu.groups.iter().flat_map(|group| group.items.iter()).any(|item| item.enabled));
+        let enabled = menus.get(menu_index).is_some_and(|menu| {
+            menu.groups
+                .iter()
+                .flat_map(|group| group.items.iter())
+                .any(|item| item.enabled)
+        });
         ApplicationMenuCategoryVisualState {
             enabled,
             hovered: hovered_menu == Some(menu_index),
@@ -93,7 +97,8 @@ impl ApplicationMenuBarState {
         pressed_item: Option<(usize, usize)>,
         checked: bool,
     ) -> crate::menus::MenuItemVisualState {
-        let enabled = menus.get(menu_index)
+        let enabled = menus
+            .get(menu_index)
             .and_then(|menu| item_at(menu, item_index))
             .is_some_and(|item| item.enabled);
         let is_active_menu = self.active_menu == Some(menu_index);
@@ -134,12 +139,20 @@ impl ApplicationMenuBarState {
     }
 
     /// Moves keyboard focus across top-level categories, skipping empty menus.
-    pub fn move_top_level_focus(&mut self, delta: isize, menus: &[ApplicationMenuPresentation]) -> bool {
-        if menus.is_empty() || delta == 0 { return false; }
+    pub fn move_top_level_focus(
+        &mut self,
+        delta: isize,
+        menus: &[ApplicationMenuPresentation],
+    ) -> bool {
+        if menus.is_empty() || delta == 0 {
+            return false;
+        }
         let count = menus.len() as isize;
         let start = self
             .focused_menu
-            .map_or(if delta < 0 { 0 } else { count - 1 }, |focused| focused as isize);
+            .map_or(if delta < 0 { 0 } else { count - 1 }, |focused| {
+                focused as isize
+            });
         for step in 1..=menus.len() {
             let index = (start + delta.signum() * step as isize).rem_euclid(count) as usize;
             if first_enabled(&menus[index]).is_some() {
@@ -152,16 +165,25 @@ impl ApplicationMenuBarState {
 
     /// Moves focus to the next/previous enabled item, wrapping within a menu.
     pub fn move_item_focus(&mut self, delta: isize, menus: &[ApplicationMenuPresentation]) -> bool {
-        let Some(menu_index) = self.active_menu else { return false };
-        let Some(menu) = menus.get(menu_index) else { self.close(); return false };
+        let Some(menu_index) = self.active_menu else {
+            return false;
+        };
+        let Some(menu) = menus.get(menu_index) else {
+            self.close();
+            return false;
+        };
         let enabled = enabled_indices(menu);
         if enabled.is_empty() {
             self.focused_item = None;
             return false;
         }
-        let current = self.focused_item.and_then(|index| enabled.iter().position(|candidate| *candidate == index));
+        let current = self
+            .focused_item
+            .and_then(|index| enabled.iter().position(|candidate| *candidate == index));
         let next = match current {
-            Some(position) => (position as isize + delta).rem_euclid(enabled.len() as isize) as usize,
+            Some(position) => {
+                (position as isize + delta).rem_euclid(enabled.len() as isize) as usize
+            }
             None if delta < 0 => enabled.len() - 1,
             None => 0,
         };
@@ -171,11 +193,17 @@ impl ApplicationMenuBarState {
 
     /// Switches to an adjacent top-level menu, wrapping and skipping empty menus.
     pub fn move_menu_focus(&mut self, delta: isize, menus: &[ApplicationMenuPresentation]) -> bool {
-        let Some(current) = self.active_menu else { return self.move_top_level_focus(delta, menus) };
-        if menus.is_empty() { self.close(); return false; }
+        let Some(current) = self.active_menu else {
+            return self.move_top_level_focus(delta, menus);
+        };
+        if menus.is_empty() {
+            self.close();
+            return false;
+        }
         let count = menus.len() as isize;
         for step in 1..=menus.len() {
-            let index = (current as isize + delta.signum() * step as isize).rem_euclid(count) as usize;
+            let index =
+                (current as isize + delta.signum() * step as isize).rem_euclid(count) as usize;
             if first_enabled(&menus[index]).is_some() {
                 self.active_menu = Some(index);
                 self.focused_menu = Some(index);
@@ -195,15 +223,24 @@ impl ApplicationMenuBarState {
     ) -> Option<MenuCommand> {
         match key {
             ApplicationMenuKey::Escape => {
-                if self.is_open() { self.close(); } else { self.focused_menu = None; }
+                if self.is_open() {
+                    self.close();
+                } else {
+                    self.focused_menu = None;
+                }
             }
             ApplicationMenuKey::ArrowDown => {
-                if self.is_open() { let _ = self.move_item_focus(1, menus); }
-                else { let index = self.focused_menu.unwrap_or(0); let _ = self.open(index, menus); }
+                if self.is_open() {
+                    let _ = self.move_item_focus(1, menus);
+                } else {
+                    let index = self.focused_menu.unwrap_or(0);
+                    let _ = self.open(index, menus);
+                }
             }
             ApplicationMenuKey::ArrowUp => {
-                if self.is_open() { let _ = self.move_item_focus(-1, menus); }
-                else {
+                if self.is_open() {
+                    let _ = self.move_item_focus(-1, menus);
+                } else {
                     let index = self.focused_menu.unwrap_or(0);
                     if self.open(index, menus)
                         && let Some(menu) = menus.get(index)
@@ -213,15 +250,23 @@ impl ApplicationMenuBarState {
                 }
             }
             ApplicationMenuKey::ArrowLeft => {
-                if self.is_open() { let _ = self.move_menu_focus(-1, menus); }
-                else { let _ = self.move_top_level_focus(-1, menus); }
+                if self.is_open() {
+                    let _ = self.move_menu_focus(-1, menus);
+                } else {
+                    let _ = self.move_top_level_focus(-1, menus);
+                }
             }
             ApplicationMenuKey::ArrowRight => {
-                if self.is_open() { let _ = self.move_menu_focus(1, menus); }
-                else { let _ = self.move_top_level_focus(1, menus); }
+                if self.is_open() {
+                    let _ = self.move_menu_focus(1, menus);
+                } else {
+                    let _ = self.move_top_level_focus(1, menus);
+                }
             }
             ApplicationMenuKey::Enter | ApplicationMenuKey::Space => {
-                if self.is_open() { return self.activate_focused(menus); }
+                if self.is_open() {
+                    return self.activate_focused(menus);
+                }
                 let index = self.focused_menu.unwrap_or(0);
                 let _ = self.open(index, menus);
             }
@@ -231,11 +276,7 @@ impl ApplicationMenuBarState {
 
     /// Pointer activation toggles a top-level menu. Clicking another menu
     /// while one is open switches directly to the new dropdown.
-    pub fn press_menu(
-        &mut self,
-        menu_index: usize,
-        menus: &[ApplicationMenuPresentation],
-    ) -> bool {
+    pub fn press_menu(&mut self, menu_index: usize, menus: &[ApplicationMenuPresentation]) -> bool {
         if self.active_menu == Some(menu_index) {
             self.close();
             return true;
@@ -245,11 +286,7 @@ impl ApplicationMenuBarState {
 
     /// Hovering a top-level item switches menus only while the menu bar is
     /// already engaged; ordinary pointer movement does not unexpectedly open it.
-    pub fn hover_menu(
-        &mut self,
-        menu_index: usize,
-        menus: &[ApplicationMenuPresentation],
-    ) -> bool {
+    pub fn hover_menu(&mut self, menu_index: usize, menus: &[ApplicationMenuPresentation]) -> bool {
         if !self.is_open() || self.active_menu == Some(menu_index) {
             return false;
         }
@@ -266,7 +303,10 @@ impl ApplicationMenuBarState {
         if !dropdown.bounds.contains(point) {
             return false;
         }
-        let Some((index, _)) = dropdown.rows.iter().enumerate()
+        let Some((index, _)) = dropdown
+            .rows
+            .iter()
+            .enumerate()
             .find(|(_, row)| row.layout.contains_pointer(point))
         else {
             return false;
@@ -284,7 +324,10 @@ impl ApplicationMenuBarState {
         if !dropdown.bounds.contains(point) {
             return None;
         }
-        let (index, _) = dropdown.rows.iter().enumerate()
+        let (index, _) = dropdown
+            .rows
+            .iter()
+            .enumerate()
             .find(|(_, row)| row.layout.contains_pointer(point))?;
         if !self.focus_item(index, menus) {
             return None;
@@ -313,8 +356,12 @@ impl ApplicationMenuBarState {
 
     /// Pointer selection changes the focused row without executing it.
     pub fn focus_item(&mut self, item_index: usize, menus: &[ApplicationMenuPresentation]) -> bool {
-        let Some(menu_index) = self.active_menu else { return false };
-        let Some(menu) = menus.get(menu_index) else { return false };
+        let Some(menu_index) = self.active_menu else {
+            return false;
+        };
+        let Some(menu) = menus.get(menu_index) else {
+            return false;
+        };
         if item_at(menu, item_index).is_some_and(|item| item.enabled) {
             self.focused_item = Some(item_index);
             true
@@ -324,7 +371,10 @@ impl ApplicationMenuBarState {
     }
 
     /// Activates the focused enabled command and closes the dropdown.
-    pub fn activate_focused(&mut self, menus: &[ApplicationMenuPresentation]) -> Option<MenuCommand> {
+    pub fn activate_focused(
+        &mut self,
+        menus: &[ApplicationMenuPresentation],
+    ) -> Option<MenuCommand> {
         let menu_index = self.active_menu?;
         let item_index = self.focused_item?;
         let command = item_at(menus.get(menu_index)?, item_index)
@@ -336,16 +386,29 @@ impl ApplicationMenuBarState {
 }
 
 fn first_enabled(menu: &ApplicationMenuPresentation) -> Option<usize> {
-    menu.groups.iter().flat_map(|group| group.items.iter()).position(|item| item.enabled)
+    menu.groups
+        .iter()
+        .flat_map(|group| group.items.iter())
+        .position(|item| item.enabled)
 }
 
 fn enabled_indices(menu: &ApplicationMenuPresentation) -> Vec<usize> {
-    menu.groups.iter().flat_map(|group| group.items.iter()).enumerate()
-        .filter_map(|(index, item)| item.enabled.then_some(index)).collect()
+    menu.groups
+        .iter()
+        .flat_map(|group| group.items.iter())
+        .enumerate()
+        .filter_map(|(index, item)| item.enabled.then_some(index))
+        .collect()
 }
 
-fn item_at(menu: &ApplicationMenuPresentation, index: usize) -> Option<&crate::application_menu::ApplicationMenuItemPresentation> {
-    menu.groups.iter().flat_map(|group| group.items.iter()).nth(index)
+fn item_at(
+    menu: &ApplicationMenuPresentation,
+    index: usize,
+) -> Option<&crate::application_menu::ApplicationMenuItemPresentation> {
+    menu.groups
+        .iter()
+        .flat_map(|group| group.items.iter())
+        .nth(index)
 }
 
 #[cfg(test)]

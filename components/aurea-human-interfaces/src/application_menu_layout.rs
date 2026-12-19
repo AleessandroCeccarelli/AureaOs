@@ -19,7 +19,11 @@ pub struct ApplicationMenuBarMetrics {
 
 impl Default for ApplicationMenuBarMetrics {
     fn default() -> Self {
-        Self { height: 40, horizontal_padding: 12, item_gap: 4 }
+        Self {
+            height: 40,
+            horizontal_padding: 12,
+            item_gap: 4,
+        }
     }
 }
 
@@ -31,20 +35,40 @@ pub struct ApplicationMenuBarLayout {
 
 impl ApplicationMenuBarLayout {
     /// Widths must follow the canonical order of the localized menu categories.
-    pub fn new(bounds: Rect, metrics: ApplicationMenuBarMetrics, measured_widths: &[u32]) -> Option<Self> {
-        if bounds.size.is_empty() || bounds.size.height < metrics.height || measured_widths.is_empty() {
+    pub fn new(
+        bounds: Rect,
+        metrics: ApplicationMenuBarMetrics,
+        measured_widths: &[u32],
+    ) -> Option<Self> {
+        if bounds.size.is_empty()
+            || bounds.size.height < metrics.height
+            || measured_widths.is_empty()
+        {
             return None;
         }
-        let mut x = bounds.origin.x.checked_add(i32::try_from(metrics.horizontal_padding).ok()?)?;
-        let y = bounds.origin.y.checked_add(i32::try_from((bounds.size.height - metrics.height) / 2).ok()?)?;
-        let right_edge = bounds.origin.x.checked_add(i32::try_from(bounds.size.width).ok()?)?;
+        let mut x = bounds
+            .origin
+            .x
+            .checked_add(i32::try_from(metrics.horizontal_padding).ok()?)?;
+        let y = bounds
+            .origin
+            .y
+            .checked_add(i32::try_from((bounds.size.height - metrics.height) / 2).ok()?)?;
+        let right_edge = bounds
+            .origin
+            .x
+            .checked_add(i32::try_from(bounds.size.width).ok()?)?;
         let mut items = Vec::with_capacity(measured_widths.len());
         for (index, width) in measured_widths.iter().copied().enumerate() {
-            if width == 0 { return None; }
+            if width == 0 {
+                return None;
+            }
             let item_width = width.checked_add(metrics.horizontal_padding.checked_mul(2)?)?;
             let item = Rect::new(x, y, item_width, metrics.height);
             let right = x.checked_add(i32::try_from(item_width).ok()?)?;
-            if right > right_edge { return None; }
+            if right > right_edge {
+                return None;
+            }
             items.push(item);
             x = right;
             if index + 1 < measured_widths.len() {
@@ -106,19 +130,37 @@ impl ApplicationDropdownLayout {
         config: ApplicationDropdownLayoutConfig<'_>,
     ) -> Option<Self> {
         let ApplicationDropdownLayoutConfig {
-            origin: Point { x: origin_x, y: origin_y },
+            origin: Point {
+                x: origin_x,
+                y: origin_y,
+            },
             width,
             metrics,
             measured_label_widths,
             shortcut_column_width,
             group_gap,
         } = config;
-        if width == 0 || metrics.row_height == 0 { return None; }
+        if width == 0 || metrics.row_height == 0 {
+            return None;
+        }
         let item_count: usize = menu.groups.iter().map(|group| group.items.len()).sum();
-        if item_count == 0 || measured_label_widths.len() != item_count { return None; }
-        let separator_count = menu.groups.iter().filter(|group| !group.items.is_empty()).count().saturating_sub(1);
-        let rows_height = u32::try_from(item_count).ok()?.checked_mul(metrics.row_height)?;
-        let height = rows_height.checked_add(u32::try_from(separator_count).ok()?.checked_mul(group_gap)?)?;
+        if item_count == 0 || measured_label_widths.len() != item_count {
+            return None;
+        }
+        let separator_count = menu
+            .groups
+            .iter()
+            .filter(|group| !group.items.is_empty())
+            .count()
+            .saturating_sub(1);
+        let rows_height = u32::try_from(item_count)
+            .ok()?
+            .checked_mul(metrics.row_height)?;
+        let height = rows_height.checked_add(
+            u32::try_from(separator_count)
+                .ok()?
+                .checked_mul(group_gap)?,
+        )?;
         let bounds = Rect::new(origin_x, origin_y, width, height);
         let mut rows = Vec::with_capacity(item_count);
         let mut separators = Vec::with_capacity(separator_count);
@@ -127,11 +169,15 @@ impl ApplicationDropdownLayout {
         let mut seen_group = false;
 
         for (group_index, group) in menu.groups.iter().enumerate() {
-            if group.items.is_empty() { continue; }
+            if group.items.is_empty() {
+                continue;
+            }
             if seen_group {
                 let inset = metrics.horizontal_padding.min(width / 2);
                 let separator_width = width.checked_sub(inset.checked_mul(2)?)?;
-                if separator_width == 0 { return None; }
+                if separator_width == 0 {
+                    return None;
+                }
                 separators.push(Rect::new(
                     origin_x.checked_add(i32::try_from(inset).ok()?)?,
                     y.checked_add(i32::try_from(group_gap / 2).ok()?)?,
@@ -143,7 +189,12 @@ impl ApplicationDropdownLayout {
             seen_group = true;
             for item in &group.items {
                 let row = Rect::new(origin_x, y, width, metrics.row_height);
-                let layout = item.layout_in_shared_column(row, metrics, measured_label_widths[measured_index], shortcut_column_width)?;
+                let layout = item.layout_in_shared_column(
+                    row,
+                    metrics,
+                    measured_label_widths[measured_index],
+                    shortcut_column_width,
+                )?;
                 rows.push(ApplicationDropdownRowLayout {
                     item: *item,
                     group_index,
@@ -153,7 +204,11 @@ impl ApplicationDropdownLayout {
                 y = y.checked_add(i32::try_from(metrics.row_height).ok()?)?;
             }
         }
-        Some(Self { bounds, rows, separators })
+        Some(Self {
+            bounds,
+            rows,
+            separators,
+        })
     }
 
     /// Resolve every row into one frame-ready value. Row indices are
@@ -168,8 +223,10 @@ impl ApplicationDropdownLayout {
         pressed_row: Option<usize>,
         checked_rows: &[usize],
     ) -> Vec<ApplicationDropdownRowPresentation> {
-        self.rows.iter().enumerate().map(|(index, row)| {
-            ApplicationDropdownRowPresentation {
+        self.rows
+            .iter()
+            .enumerate()
+            .map(|(index, row)| ApplicationDropdownRowPresentation {
                 item: row.item,
                 group_index: row.group_index,
                 layout: row.layout,
@@ -181,13 +238,15 @@ impl ApplicationDropdownLayout {
                     pressed_row.map(|row| (menu_index, row)),
                     checked_rows.contains(&index),
                 ),
-            }
-        }).collect()
+            })
+            .collect()
     }
 
     /// Returns the flattened row index under the pointer.
     pub fn row_at(&self, point: crate::geometry::Point) -> Option<usize> {
-        self.rows.iter().position(|row| row.layout.contains_pointer(point))
+        self.rows
+            .iter()
+            .position(|row| row.layout.contains_pointer(point))
     }
 }
 

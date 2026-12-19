@@ -15,7 +15,6 @@ impl AureaCompositor {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(client_id);
     }
 
-
     /// Returns the shared session clipboard provider, when supplied by the Shell.
     pub(crate) fn clipboard_provider(
         &self,

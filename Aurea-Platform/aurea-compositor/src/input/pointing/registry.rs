@@ -180,9 +180,7 @@ impl InputDeviceProvider for PointingDeviceService {
         receiver
     }
 
-    fn snapshot_and_subscribe(
-        &self,
-    ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+    fn snapshot_and_subscribe(&self) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
         let (sender, receiver) = mpsc::channel();
         let Ok(mut state) = self.state.lock() else {
             return (Vec::new(), receiver);

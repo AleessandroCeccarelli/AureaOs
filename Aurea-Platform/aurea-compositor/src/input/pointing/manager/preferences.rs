@@ -179,7 +179,9 @@ impl PointerManager {
             return false;
         }
         if let Some(identity) = descriptor.persistent_id.as_deref()
-            && let Err(error) = self.persistent_gestures.set(identity.to_owned(), profile.clone())
+            && let Err(error) = self
+                .persistent_gestures
+                .set(identity.to_owned(), profile.clone())
         {
             tracing::warn!(device_id = device.0, %error,
                 "Could not persist touchpad gesture preferences; keeping previous settings");
@@ -204,7 +206,9 @@ impl PointerManager {
         self.settings.remove(device);
         self.session_pens.remove(&device);
         self.pressed_buttons.remove(&device);
-        self.button_mappings.retain(|(owner, _), _| *owner != device);
-        self.latched_button_mappings.retain(|(owner, _), _| *owner != device);
+        self.button_mappings
+            .retain(|(owner, _), _| *owner != device);
+        self.latched_button_mappings
+            .retain(|(owner, _), _| *owner != device);
     }
 }

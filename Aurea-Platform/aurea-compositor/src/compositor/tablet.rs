@@ -71,7 +71,10 @@ impl AureaCompositor {
                 self.finish_pen_contact(device_id, pen_contact_sequence(removed.sequence_id));
             }
             for button in removed.pressed_buttons {
-                self.finish_pen_contact(device_id, pen_button_sequence(removed.sequence_id, button));
+                self.finish_pen_contact(
+                    device_id,
+                    pen_button_sequence(removed.sequence_id, button),
+                );
             }
             if let Some(time) = removed.active_time
                 && let Some(tool) = tablet_seat.get_tool(&removed.descriptor)
@@ -204,8 +207,7 @@ impl AureaCompositor {
         device_id: aurea_desktop_api::input::InputDeviceId,
         tool: &smithay::wayland::tablet_manager::TabletToolHandle,
         event: &E,
-    )
-    where
+    ) where
         E: TabletToolEvent<LibinputInputBackend>,
     {
         if event.pressure_has_changed() {
@@ -277,7 +279,8 @@ impl AureaCompositor {
                 let Some(location) = self.tablet_location(&event) else {
                     return;
                 };
-                self.tablet_tools.update_location(device_id, &tool_descriptor, location);
+                self.tablet_tools
+                    .update_location(device_id, &tool_descriptor, location);
                 let tablet_descriptor = TabletDescriptor::from(&event.device());
                 let tablet = self.ensure_tablet(&tablet_descriptor);
                 let tool = self.ensure_tablet_tool(&tool_descriptor);
@@ -334,7 +337,10 @@ impl AureaCompositor {
                 }
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
                 self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
-                for button in self.tablet_tools.take_pressed_buttons(device_id, &tool_descriptor) {
+                for button in self
+                    .tablet_tools
+                    .take_pressed_buttons(device_id, &tool_descriptor)
+                {
                     self.finish_pen_contact(device_id, pen_button_sequence(sequence, button));
                 }
                 self.tablet_tools.deactivate(device_id, &tool_descriptor);
@@ -358,7 +364,8 @@ impl AureaCompositor {
         let Some(location) = self.tablet_location(&event) else {
             return;
         };
-        self.tablet_tools.update_location(device_id, &tool_descriptor, location);
+        self.tablet_tools
+            .update_location(device_id, &tool_descriptor, location);
         let tablet_descriptor = TabletDescriptor::from(&event.device());
         let Some(tablet) = self.seat.tablet_seat().get_tablet(&tablet_descriptor) else {
             return;
@@ -383,8 +390,7 @@ impl AureaCompositor {
 
     pub fn handle_tablet_tip<E>(&mut self, event: E)
     where
-        E: TabletToolTipEvent<LibinputInputBackend>
-            + AbsolutePositionEvent<LibinputInputBackend>,
+        E: TabletToolTipEvent<LibinputInputBackend> + AbsolutePositionEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
         let device_id = id_for(&event.device());
@@ -403,7 +409,8 @@ impl AureaCompositor {
         // permanently pressed tip.
         let location = self.tablet_location(&event);
         if let Some(location) = location {
-            self.tablet_tools.update_location(device_id, &descriptor, location);
+            self.tablet_tools
+                .update_location(device_id, &descriptor, location);
         }
         Self::apply_tablet_axes(&tool, &event);
         let time = wayland_time(event.time());
@@ -434,16 +441,19 @@ impl AureaCompositor {
                     device: device_id,
                     sequence: pen_contact_sequence(sequence),
                 };
-                if let Ok(owner) = self.interaction_coordinator.finish(
-                    key,
-                    crate::input::coordinator::InputSource::Pen,
-                ) && owner == crate::input::coordinator::InteractionOwner::Desktop
+                if let Ok(owner) = self
+                    .interaction_coordinator
+                    .finish(key, crate::input::coordinator::InputSource::Pen)
+                    && owner == crate::input::coordinator::InteractionOwner::Desktop
                     && let Some(location) = location
                 {
                     // A completed pen tap uses the same desktop semantic router
                     // as mouse and direct touchscreen input. Application-owned
                     // contacts remain exclusively on the native tablet protocol.
-                    let settings = self.pointer_manager.pen_settings(device_id).unwrap_or_default();
+                    let settings = self
+                        .pointer_manager
+                        .pen_settings(device_id)
+                        .unwrap_or_default();
                     let action = if descriptor.tool_type
                         == smithay::backend::input::TabletToolType::Eraser
                     {
@@ -503,7 +513,10 @@ impl AureaCompositor {
         let button_sequence = pen_button_sequence(sequence, button);
         match event.button_state() {
             smithay::backend::input::ButtonState::Pressed => {
-                if self.tablet_tools.set_button_pressed(device_id, &descriptor, button, true) {
+                if self
+                    .tablet_tools
+                    .set_button_pressed(device_id, &descriptor, button, true)
+                {
                     // A barrel button pressed during tip contact inherits that
                     // contact's frozen target. Hover-button actions remain system-owned.
                     let tip_owner = self
@@ -522,7 +535,9 @@ impl AureaCompositor {
                     // BTN_STYLUS2 (0x14c) are the two standard barrel buttons.
                     // Keep the native tablet-tool button event below untouched.
                     if tip_owner == crate::input::coordinator::InteractionOwner::Desktop {
-                        let settings = self.pointer_manager.pen_settings(device_id)
+                        let settings = self
+                            .pointer_manager
+                            .pen_settings(device_id)
                             .unwrap_or_default();
                         let action = match button {
                             0x14b => Some(settings.barrel_button_1()),
@@ -538,12 +553,20 @@ impl AureaCompositor {
                 }
             }
             smithay::backend::input::ButtonState::Released => {
-                if self.tablet_tools.set_button_pressed(device_id, &descriptor, button, false) {
+                if self
+                    .tablet_tools
+                    .set_button_pressed(device_id, &descriptor, button, false)
+                {
                     self.finish_pen_contact(device_id, button_sequence);
                 }
             }
         }
-        tracing::trace!(device = device_id.0, button, pressed, "Pen barrel-button ownership updated");
+        tracing::trace!(
+            device = device_id.0,
+            button,
+            pressed,
+            "Pen barrel-button ownership updated"
+        );
         tool.button(
             button,
             event.button_state(),

@@ -331,7 +331,10 @@ pub fn active_system_flatpak_commit(branch_directory: &OwnedFd) -> io::Result<St
     verify_root_directory(branch_directory)?;
     let active_target = readlinkat(branch_directory, "active").map_err(|error| {
         if error == nix::errno::Errno::ENOENT {
-            io::Error::new(io::ErrorKind::NotFound, "Flatpak branch has no active deployment")
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "Flatpak branch has no active deployment",
+            )
         } else {
             io::Error::other(error)
         }
@@ -340,7 +343,9 @@ pub fn active_system_flatpak_commit(branch_directory: &OwnedFd) -> io::Result<St
         .to_str()
         .ok_or_else(|| denied("Flatpak active target is not UTF-8"))?;
     if target.len() != 64 || !target.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(denied("Flatpak active target is not an exact commit checksum"));
+        return Err(denied(
+            "Flatpak active target is not an exact commit checksum",
+        ));
     }
     Ok(target.to_ascii_lowercase())
 }

@@ -14,13 +14,18 @@ impl AureaCompositor {
     /// Opens a preview from a running-app icon or keeps it alive while the
     /// pointer is over its panel. Pinned Quick Launch entries are deliberately
     /// excluded: they launch applications but never own previews or badges.
-    pub(in crate::compositor) fn update_dock_preview_hover(&self, location: Point<f64, Logical>) -> bool {
+    pub(in crate::compositor) fn update_dock_preview_hover(
+        &self,
+        location: Point<f64, Logical>,
+    ) -> bool {
         // Sample all Dock and preview transitions against one frame timestamp.
         // Separate clock reads can otherwise make the hit target and its
         // animated panel disagree by a frame near transition boundaries.
         let frame_time = std::time::Instant::now();
         let active_presentation = self.dock_previews.presentation(frame_time);
-        let active = active_presentation.as_ref().map(|presentation| &presentation.snapshot);
+        let active = active_presentation
+            .as_ref()
+            .map(|presentation| &presentation.snapshot);
         let mut next = None;
 
         for output in self
@@ -53,9 +58,7 @@ impl AureaCompositor {
 
             let output_size = (size.width as f32, size.height as f32);
             let style = self.dock_presentation.style();
-            let motion = self
-                .dock_presentation
-                .dock_presentation(frame_time);
+            let motion = self.dock_presentation.dock_presentation(frame_time);
             let Some(dock) = style.presentation(output_size, motion.visible) else {
                 break;
             };
@@ -79,7 +82,7 @@ impl AureaCompositor {
                         running_app_ids.len(),
                         self.dock_presentation.running_apps_scroll_offset(),
                     )
-                        .is_some_and(|icon| icon.contains((local.0, local.1 - motion.offset_y)))
+                    .is_some_and(|icon| icon.contains((local.0, local.1 - motion.offset_y)))
                 })
                 .map(|(_, app_id)| app_id)
             {
@@ -110,7 +113,9 @@ impl AureaCompositor {
                 break;
             }
 
-            if let (Some(active), Some(active_presentation)) = (active, active_presentation.as_ref()) {
+            if let (Some(active), Some(active_presentation)) =
+                (active, active_presentation.as_ref())
+            {
                 let ids = active
                     .windows
                     .iter()
@@ -130,21 +135,18 @@ impl AureaCompositor {
                     })
                     .map(|rect| rect.x + rect.width / 2.0)
                     .unwrap_or(output_size.0 / 2.0);
-                if let Some(layout) =
-                    aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
-                        output_size,
-                        dock.surface.y,
-                        anchor_x,
-                        visible_ids.len(),
-                    )
-                {
+                if let Some(layout) = aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
+                    output_size,
+                    dock.surface.y,
+                    anchor_x,
+                    visible_ids.len(),
+                ) {
                     if let Some(transform) =
                         aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
                             active_presentation.progress,
                         )
                     {
-                        if let Some(panel) =
-                            transform.apply_bottom_anchored(layout.panel, anchor_x)
+                        if let Some(panel) = transform.apply_bottom_anchored(layout.panel, anchor_x)
                         {
                             // Keep the preview alive across the exact animated
                             // panel bounds and the corridor leading back to Dock.
@@ -168,7 +170,6 @@ impl AureaCompositor {
 
         self.dock_previews.publish(next)
     }
-
 
     /// Returns the mapped window represented by a visible preview card.
     ///
@@ -194,7 +195,12 @@ impl AureaCompositor {
             return None;
         }
 
-        for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
+        for output in self
+            .output_manager
+            .registry()
+            .iter()
+            .filter(|output| output.is_enabled())
+        {
             let Some(bounds) = self
                 .output_manager
                 .logical_bounds(output.id())
@@ -209,8 +215,10 @@ impl AureaCompositor {
                 (location.x - origin.x as f64) as f32,
                 (location.y - origin.y as f64) as f32,
             );
-            if local.0 < 0.0 || local.1 < 0.0
-                || local.0 >= size.width as f32 || local.1 >= size.height as f32
+            if local.0 < 0.0
+                || local.1 < 0.0
+                || local.0 >= size.width as f32
+                || local.1 >= size.height as f32
             {
                 continue;
             }
@@ -220,7 +228,8 @@ impl AureaCompositor {
             if !motion.visible {
                 return None;
             }
-            let Some(dock) = style.presentation((size.width as f32, size.height as f32), true) else {
+            let Some(dock) = style.presentation((size.width as f32, size.height as f32), true)
+            else {
                 continue;
             };
             let running_windows = self.dock_windows.snapshot();
@@ -230,12 +239,16 @@ impl AureaCompositor {
                     running_app_ids.push(window.app_id.clone());
                 }
             }
-            let anchor_x = running_app_ids.iter().position(|id| id == &preview.app_id)
-                .and_then(|index| dock.running_application_icon_rect(
-                    index,
-                    running_app_ids.len(),
-                    self.dock_presentation.running_apps_scroll_offset(),
-                ))
+            let anchor_x = running_app_ids
+                .iter()
+                .position(|id| id == &preview.app_id)
+                .and_then(|index| {
+                    dock.running_application_icon_rect(
+                        index,
+                        running_app_ids.len(),
+                        self.dock_presentation.running_apps_scroll_offset(),
+                    )
+                })
                 .map(|rect| rect.x + rect.width / 2.0)
                 .unwrap_or(size.width as f32 / 2.0);
             let Some(layout) = aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
@@ -275,5 +288,4 @@ impl AureaCompositor {
         }
         None
     }
-
 }

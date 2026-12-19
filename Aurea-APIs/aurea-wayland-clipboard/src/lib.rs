@@ -34,19 +34,13 @@ use smithay_client_toolkit::{
     reexports::client::{
         Connection, Dispatch, Proxy, QueueHandle,
         protocol::{
-            wl_data_device::WlDataDevice,
-            wl_data_offer::WlDataOffer,
-            wl_data_source::WlDataSource,
+            wl_data_device::WlDataDevice, wl_data_offer::WlDataOffer, wl_data_source::WlDataSource,
             wl_seat::WlSeat,
         },
     },
 };
 
-const TEXT_MIME_TYPES: [&str; 3] = [
-    "text/plain;charset=utf-8",
-    "text/plain",
-    "UTF8_STRING",
-];
+const TEXT_MIME_TYPES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 const MAX_TRANSFER_BYTES: usize = 16 * 1024 * 1024;
 /// Keep superseded data sources alive for in-flight transfers, but bound the
 /// total retained payload memory if cancellation callbacks are delayed.
@@ -91,11 +85,13 @@ impl TextClipboardBackend for WaylandClipboardBackend {
             return Err(TextClipboardError::TransferFailed);
         }
         let (sender, receiver) = mpsc::channel();
-        self.commands.try_send(Command::Publish {
-            text,
-            cancellation,
-            result: sender,
-        }).map_err(|_| TextClipboardError::Unavailable)?;
+        self.commands
+            .try_send(Command::Publish {
+                text,
+                cancellation,
+                result: sender,
+            })
+            .map_err(|_| TextClipboardError::Unavailable)?;
         Ok(receiver)
     }
 
@@ -104,10 +100,12 @@ impl TextClipboardBackend for WaylandClipboardBackend {
         cancellation: Arc<AtomicBool>,
     ) -> Result<TextPasteReceiver, TextClipboardError> {
         let (sender, receiver) = mpsc::channel();
-        self.commands.try_send(Command::Paste {
-            cancellation,
-            result: sender,
-        }).map_err(|_| TextClipboardError::Unavailable)?;
+        self.commands
+            .try_send(Command::Paste {
+                cancellation,
+                result: sender,
+            })
+            .map_err(|_| TextClipboardError::Unavailable)?;
         Ok(receiver)
     }
 }
@@ -136,16 +134,19 @@ impl WaylandClipboardClient {
             commands: command_tx,
             has_text: Arc::clone(&has_text),
         };
-        (Self {
-            manager,
-            device: None,
-            selection: None,
-            source: None,
-            source_payloads: HashMap::new(),
-            command_rx,
-            has_text,
-            active_workers: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
-        }, backend)
+        (
+            Self {
+                manager,
+                device: None,
+                selection: None,
+                source: None,
+                source_payloads: HashMap::new(),
+                command_rx,
+                has_text,
+                active_workers: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            },
+            backend,
+        )
     }
 
     /// Attaches the protocol data device to the application's active seat.
@@ -193,7 +194,9 @@ impl WaylandClipboardClient {
             .and_then(|data| data.selection_offer());
         let available = self.selection.as_ref().is_some_and(|offer| {
             offer.with_mime_types(|types| {
-                types.iter().any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
+                types
+                    .iter()
+                    .any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
             })
         });
         // Some compositors do not send the source client a selection offer
@@ -202,7 +205,8 @@ impl WaylandClipboardClient {
         // our source remains active. A present non-text offer must override
         // a superseded local source, even before its cancelled callback arrives.
         let own_source_without_offer = self.selection.is_none() && self.source.is_some();
-        self.has_text.store(available || own_source_without_offer, Ordering::Release);
+        self.has_text
+            .store(available || own_source_without_offer, Ordering::Release);
     }
 
     /// Drain requests on the Wayland event-loop thread. A successful Publish
@@ -218,7 +222,11 @@ impl WaylandClipboardClient {
     {
         loop {
             match self.command_rx.try_recv() {
-                Ok(Command::Publish { text, cancellation, result }) => {
+                Ok(Command::Publish {
+                    text,
+                    cancellation,
+                    result,
+                }) => {
                     if cancellation.load(Ordering::Acquire) {
                         let _ = result.send(Err(TextClipboardError::Unavailable));
                         continue;
@@ -233,7 +241,10 @@ impl WaylandClipboardClient {
                         let _ = result.send(Ok(()));
                     }
                 }
-                Ok(Command::Paste { cancellation, result }) => {
+                Ok(Command::Paste {
+                    cancellation,
+                    result,
+                }) => {
                     if cancellation.load(Ordering::Acquire) {
                         let _ = result.send(Err(TextClipboardError::Unavailable));
                         continue;
@@ -258,7 +269,10 @@ impl WaylandClipboardClient {
     where
         D: Dispatch<WlDataSource, DataSourceData> + DataSourceHandler + 'static,
     {
-        let device = self.device.as_ref().ok_or(TextClipboardError::Unavailable)?;
+        let device = self
+            .device
+            .as_ref()
+            .ok_or(TextClipboardError::Unavailable)?;
         let bytes = text.into_bytes();
         if bytes.len() > MAX_TRANSFER_BYTES {
             return Err(TextClipboardError::TransferFailed);
@@ -268,9 +282,12 @@ impl WaylandClipboardClient {
         // aggregate payload bytes to prevent delayed callbacks from growing
         // application memory without limit. Reject the new publication while
         // preserving the current selection when the budget is exhausted.
-        let retained_bytes = self.source_payloads.values().fold(0_usize, |total, payload| {
-            total.saturating_add(payload.len())
-        });
+        let retained_bytes = self
+            .source_payloads
+            .values()
+            .fold(0_usize, |total, payload| {
+                total.saturating_add(payload.len())
+            });
         if self.source_payloads.len() >= MAX_RETAINED_SOURCES
             || retained_bytes.saturating_add(bytes.len()) > MAX_RETAINED_SOURCE_BYTES
         {
@@ -288,7 +305,8 @@ impl WaylandClipboardClient {
         if connection.flush().is_err() {
             self.source_payloads.remove(&source_proxy);
             self.source = previous_source;
-            self.has_text.store(self.source.is_some(), Ordering::Release);
+            self.has_text
+                .store(self.source.is_some(), Ordering::Release);
             return Err(TextClipboardError::TransferFailed);
         }
         self.has_text.store(true, Ordering::Release);
@@ -301,14 +319,24 @@ impl WaylandClipboardClient {
         result: Sender<Result<String, TextClipboardError>>,
         connection: &Connection,
     ) -> Result<(), TextClipboardError> {
-        let offer = self.selection.clone().ok_or(TextClipboardError::Unavailable)?;
-        let mime = offer.with_mime_types(|types| {
-            TEXT_MIME_TYPES.iter()
-                .find(|candidate| types.iter().any(|value| value == **candidate))
-                .map(|value| (*value).to_string())
-        }).ok_or(TextClipboardError::Unavailable)?;
-        let pipe = offer.receive(mime).map_err(|_| TextClipboardError::TransferFailed)?;
-        connection.flush().map_err(|_| TextClipboardError::TransferFailed)?;
+        let offer = self
+            .selection
+            .clone()
+            .ok_or(TextClipboardError::Unavailable)?;
+        let mime = offer
+            .with_mime_types(|types| {
+                TEXT_MIME_TYPES
+                    .iter()
+                    .find(|candidate| types.iter().any(|value| value == **candidate))
+                    .map(|value| (*value).to_string())
+            })
+            .ok_or(TextClipboardError::Unavailable)?;
+        let pipe = offer
+            .receive(mime)
+            .map_err(|_| TextClipboardError::TransferFailed)?;
+        connection
+            .flush()
+            .map_err(|_| TextClipboardError::TransferFailed)?;
         let worker = reserve_worker(&self.active_workers)?;
         thread::Builder::new()
             .name("aurea-wayland-clipboard-read".into())
@@ -325,19 +353,16 @@ impl WaylandClipboardClient {
 
     /// Call from DataSourceHandler::send_request for the supplied source.
     /// The payload is streamed on a bounded worker, never on the event loop.
-    pub fn send_request(
-        &self,
-        source: &WlDataSource,
-        mime_type: &str,
-        pipe: WritePipe,
-    ) {
+    pub fn send_request(&self, source: &WlDataSource, mime_type: &str, pipe: WritePipe) {
         if !TEXT_MIME_TYPES.contains(&mime_type) {
             return;
         }
         let Some(payload) = self.source_payloads.get(source).cloned() else {
             return;
         };
-        let Ok(worker) = reserve_worker(&self.active_workers) else { return; };
+        let Ok(worker) = reserve_worker(&self.active_workers) else {
+            return;
+        };
         let _ = thread::Builder::new()
             .name("aurea-wayland-clipboard-write".into())
             .spawn(move || {
@@ -350,17 +375,22 @@ impl WaylandClipboardClient {
     /// Call from DataSourceHandler::cancelled.
     pub fn source_cancelled(&mut self, source: &WlDataSource) {
         self.source_payloads.remove(source);
-        if self.source.as_ref().is_some_and(|active| active.inner() == source) {
+        if self
+            .source
+            .as_ref()
+            .is_some_and(|active| active.inner() == source)
+        {
             self.source = None;
             let selection_has_text = self.selection.as_ref().is_some_and(|offer| {
                 offer.with_mime_types(|types| {
-                    types.iter().any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
+                    types
+                        .iter()
+                        .any(|mime| TEXT_MIME_TYPES.contains(&mime.as_str()))
                 })
             });
             self.has_text.store(selection_has_text, Ordering::Release);
         }
     }
-
 }
 
 fn write_bounded_payload(mut pipe: WritePipe, payload: &[u8]) -> Result<(), TextClipboardError> {
@@ -368,7 +398,9 @@ fn write_bounded_payload(mut pipe: WritePipe, payload: &[u8]) -> Result<(), Text
     let mut offset = 0;
     while offset < payload.len() {
         let remaining = deadline.saturating_duration_since(Instant::now());
-        if remaining.is_zero() { return Err(TextClipboardError::TransferFailed); }
+        if remaining.is_zero() {
+            return Err(TextClipboardError::TransferFailed);
+        }
         let mut descriptor = libc::pollfd {
             fd: pipe.as_raw_fd(),
             events: libc::POLLOUT,
@@ -376,18 +408,26 @@ fn write_bounded_payload(mut pipe: WritePipe, payload: &[u8]) -> Result<(), Text
         };
         let timeout_ms = remaining.as_millis().clamp(1, 100) as i32;
         let ready = unsafe { libc::poll(&mut descriptor, 1, timeout_ms) };
-        if ready == 0 { continue; }
+        if ready == 0 {
+            continue;
+        }
         if ready < 0 {
             let error = std::io::Error::last_os_error();
-            if error.kind() == std::io::ErrorKind::Interrupted { continue; }
+            if error.kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
             return Err(TextClipboardError::TransferFailed);
         }
         let end = (offset + 4096).min(payload.len());
         match pipe.write(&payload[offset..end]) {
             Ok(0) => return Err(TextClipboardError::TransferFailed),
             Ok(written) => offset += written,
-            Err(error) if error.kind() == std::io::ErrorKind::Interrupted
-                || error.kind() == std::io::ErrorKind::WouldBlock => continue,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::Interrupted
+                    || error.kind() == std::io::ErrorKind::WouldBlock =>
+            {
+                continue;
+            }
             Err(_) => return Err(TextClipboardError::TransferFailed),
         }
     }
@@ -408,10 +448,14 @@ impl Drop for WorkerReservation {
 fn reserve_worker(
     active: &Arc<std::sync::atomic::AtomicUsize>,
 ) -> Result<WorkerReservation, TextClipboardError> {
-    active.fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
-        (current < 4).then_some(current + 1)
-    }).map(|_| WorkerReservation { active: Arc::clone(active) })
-      .map_err(|_| TextClipboardError::Unavailable)
+    active
+        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+            (current < 4).then_some(current + 1)
+        })
+        .map(|_| WorkerReservation {
+            active: Arc::clone(active),
+        })
+        .map_err(|_| TextClipboardError::Unavailable)
 }
 
 fn read_bounded_text(
@@ -447,7 +491,9 @@ fn read_bounded_text(
             }
             return Err(TextClipboardError::TransferFailed);
         }
-        let count = pipe.read(&mut chunk).map_err(|_| TextClipboardError::TransferFailed)?;
+        let count = pipe
+            .read(&mut chunk)
+            .map_err(|_| TextClipboardError::TransferFailed)?;
         if count == 0 {
             break;
         }

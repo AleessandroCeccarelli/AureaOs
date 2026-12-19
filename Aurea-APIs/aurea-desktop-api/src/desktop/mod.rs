@@ -24,15 +24,15 @@ pub use context_menu::{
 };
 pub use dock::{
     DOCK_FAVORITE_SLOT_COUNT, DesktopApplication, DesktopApplicationsController,
-    DesktopApplicationsSnapshot, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
-    DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot, DockEthernetSpeed,
-    DockMotionPresentation, DockNetworkState, DockPresentation, DockPresentationController,
-    DockPreviewPanelLayout,
-    DockPresentationMode, DockPresentationRect, DockPresentationStyle, DockPreviewController,
-    DockPreviewPresentation, DockPreviewSnapshot, DockPreviewWindow, DockServiceKind, DockServiceSnapshot,
-    DockFloatingPanelTransform, DockQuickSettingsLayout, DockQuickSettingsModule, DockQuickSettingsModuleSpec,
-    DockSystemControl, DockSystemStatusController, DockSystemStatusSnapshot, DockWindowId,
-    DockWindowSnapshot, DockWindowsController, LauncherPresentation,
+    DesktopApplicationsSnapshot, DockAudioSnapshot, DockBluetoothActivity, DockBluetoothSnapshot,
+    DockEthernetSpeed, DockFavoriteDrag, DockFavoritesController, DockFavoritesSnapshot,
+    DockFloatingPanelTransform, DockMotionPresentation, DockNetworkState, DockPresentation,
+    DockPresentationController, DockPresentationMode, DockPresentationRect, DockPresentationStyle,
+    DockPreviewController, DockPreviewPanelLayout, DockPreviewPresentation, DockPreviewSnapshot,
+    DockPreviewWindow, DockQuickSettingsLayout, DockQuickSettingsModule,
+    DockQuickSettingsModuleSpec, DockServiceKind, DockServiceSnapshot, DockSystemControl,
+    DockSystemStatusController, DockSystemStatusSnapshot, DockWindowId, DockWindowSnapshot,
+    DockWindowsController, LauncherPresentation,
 };
 pub use item::{DesktopItem, DesktopItemId, DesktopItemKind, DesktopPosition};
 pub use layout::{DesktopHitTest, DesktopPoint, DesktopRect};

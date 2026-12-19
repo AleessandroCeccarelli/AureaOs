@@ -77,7 +77,6 @@ fn disconnecting_active_tablet_ends_only_its_tool_session() {
     assert!(registry.is_active_on(second, &second_pen));
 }
 
-
 #[test]
 fn barrel_button_state_is_idempotent_and_independent_per_button() {
     let mut registry = TabletToolRegistry::default();

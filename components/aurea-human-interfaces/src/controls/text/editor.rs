@@ -11,7 +11,9 @@
 
 use std::sync::{Arc, Mutex, Weak};
 
-use aurea_desktop_api::menus::{MenuCommand, MenuCommandInvocation, MenuContext, MenuShortcutModifiers};
+use aurea_desktop_api::menus::{
+    MenuCommand, MenuCommandInvocation, MenuContext, MenuShortcutModifiers,
+};
 
 use super::{
     TextBuffer, TextClipboardActions, TextClipboardBackend, TextClipboardCommandResult,
@@ -44,7 +46,8 @@ impl PendingTextPaste {
     /// Applications should call this when the owning text control loses focus,
     /// is closed, or is replaced. Dropping the operation has the same effect.
     pub fn cancel(&mut self) {
-        self.cancellation.store(true, std::sync::atomic::Ordering::Release);
+        self.cancellation
+            .store(true, std::sync::atomic::Ordering::Release);
         self.receiver.take();
     }
 
@@ -73,13 +76,16 @@ pub struct PendingTextPublish {
 
 impl PendingTextPublish {
     pub fn cancel(&mut self) {
-        self.cancellation.store(true, std::sync::atomic::Ordering::Release);
+        self.cancellation
+            .store(true, std::sync::atomic::Ordering::Release);
         self.receiver.take();
     }
 }
 
 impl Drop for PendingTextPublish {
-    fn drop(&mut self) { self.cancel(); }
+    fn drop(&mut self) {
+        self.cancel();
+    }
 }
 
 /// Result of dispatching a shared Edit command through the native editor.
@@ -105,13 +111,12 @@ impl Drop for TextEditor {
             .get_mut()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         cancel_registered_clipboard_operations(pending);
-        self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        self.operation_generation
+            .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 }
 
-fn cancel_registered_clipboard_operations(
-    pending: &mut Vec<Weak<std::sync::atomic::AtomicBool>>,
-) {
+fn cancel_registered_clipboard_operations(pending: &mut Vec<Weak<std::sync::atomic::AtomicBool>>) {
     for cancellation in pending.iter().filter_map(Weak::upgrade) {
         cancellation.store(true, std::sync::atomic::Ordering::Release);
     }
@@ -131,10 +136,7 @@ impl TextEditor {
     }
 
     /// Creates an editor with initial text and the host's Wayland adapter.
-    pub fn with_text(
-        text: impl Into<String>,
-        clipboard: Arc<dyn TextClipboardBackend>,
-    ) -> Self {
+    pub fn with_text(text: impl Into<String>, clipboard: Arc<dyn TextClipboardBackend>) -> Self {
         Self {
             identity: Arc::new(()),
             operation_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
@@ -168,7 +170,8 @@ impl TextEditor {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         cancel_registered_clipboard_operations(&mut pending);
-        self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        self.operation_generation
+            .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     }
 
     /// Notifies the editor that its text control has lost keyboard focus.
@@ -269,7 +272,10 @@ impl TextEditor {
         self.cancel_pending_clipboard_operations();
         // Copy, Cut and Paste must use execute_async so completion remains
         // tied to this editor's lifetime, focus and buffer generation.
-        if matches!(command, MenuCommand::Copy | MenuCommand::Cut | MenuCommand::Paste) {
+        if matches!(
+            command,
+            MenuCommand::Copy | MenuCommand::Cut | MenuCommand::Paste
+        ) {
             return Ok(TextClipboardCommandResult::Unsupported);
         }
         Ok(self.clipboard.execute(command, &mut self.buffer))
@@ -283,15 +289,21 @@ impl TextEditor {
         command: MenuCommand,
     ) -> Result<TextEditorCommandResult, TextClipboardError> {
         match command {
-            MenuCommand::Copy | MenuCommand::Cut if self.buffer.selection().is_none() =>
-                Ok(TextEditorCommandResult::Immediate(TextClipboardCommandResult::NoChange)),
-            MenuCommand::Copy => self.request_publish_async(false)
+            MenuCommand::Copy | MenuCommand::Cut if self.buffer.selection().is_none() => Ok(
+                TextEditorCommandResult::Immediate(TextClipboardCommandResult::NoChange),
+            ),
+            MenuCommand::Copy => self
+                .request_publish_async(false)
                 .map(TextEditorCommandResult::PendingPublish),
-            MenuCommand::Cut => self.request_publish_async(true)
+            MenuCommand::Cut => self
+                .request_publish_async(true)
                 .map(TextEditorCommandResult::PendingPublish),
-            MenuCommand::Paste => self.request_paste_async()
+            MenuCommand::Paste => self
+                .request_paste_async()
                 .map(TextEditorCommandResult::PendingPaste),
-            _ => self.execute(command).map(TextEditorCommandResult::Immediate),
+            _ => self
+                .execute(command)
+                .map(TextEditorCommandResult::Immediate),
         }
     }
 
@@ -359,10 +371,10 @@ impl TextEditor {
                 .pending_cancellations
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let generation = self.operation_generation.fetch_add(
-                1,
-                std::sync::atomic::Ordering::AcqRel,
-            ).wrapping_add(1);
+            let generation = self
+                .operation_generation
+                .fetch_add(1, std::sync::atomic::Ordering::AcqRel)
+                .wrapping_add(1);
             cancel_registered_clipboard_operations(&mut pending);
             pending.push(Arc::downgrade(&cancellation));
             generation
@@ -398,7 +410,9 @@ impl TextEditor {
                     &pending.editor_identity,
                     &Arc::downgrade(&self.identity),
                 ) || self.buffer != pending.original_buffer
-                    || pending.operation_generation.load(std::sync::atomic::Ordering::Acquire)
+                    || pending
+                        .operation_generation
+                        .load(std::sync::atomic::Ordering::Acquire)
                         != pending.generation
                     || pending.is_cancelled()
                 {
@@ -438,14 +452,23 @@ impl TextEditor {
     }
 
     /// Starts Copy or Cut and waits for the host's explicit publication acknowledgement.
-    pub fn request_publish_async(&self, cut: bool) -> Result<PendingTextPublish, TextClipboardError> {
+    pub fn request_publish_async(
+        &self,
+        cut: bool,
+    ) -> Result<PendingTextPublish, TextClipboardError> {
         let cancellation = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let receiver = self.clipboard.request_publish(&self.buffer, Arc::clone(&cancellation))?
+        let receiver = self
+            .clipboard
+            .request_publish(&self.buffer, Arc::clone(&cancellation))?
             .ok_or(TextClipboardError::Unavailable)?;
         let generation = {
-            let mut pending = self.pending_cancellations.lock()
+            let mut pending = self
+                .pending_cancellations
+                .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let generation = self.operation_generation.fetch_add(1, std::sync::atomic::Ordering::AcqRel)
+            let generation = self
+                .operation_generation
+                .fetch_add(1, std::sync::atomic::Ordering::AcqRel)
                 .wrapping_add(1);
             cancel_registered_clipboard_operations(&mut pending);
             pending.push(Arc::downgrade(&cancellation));
@@ -465,9 +488,10 @@ impl TextEditor {
     /// Completes Copy/Cut on the UI thread. Cut mutates the buffer only after
     /// a positive publish acknowledgement and only while the original target
     /// and selection are still current.
-    pub fn poll_publish(&mut self, pending: &mut PendingTextPublish)
-        -> Result<TextPastePollResult, TextClipboardError>
-    {
+    pub fn poll_publish(
+        &mut self,
+        pending: &mut PendingTextPublish,
+    ) -> Result<TextPastePollResult, TextClipboardError> {
         let result = match pending.receiver.as_ref() {
             Some(receiver) => receiver.try_recv(),
             None => return Ok(TextPastePollResult::Completed),
@@ -478,22 +502,31 @@ impl TextEditor {
                 pending.receiver.take();
                 if !Weak::ptr_eq(&pending.editor_identity, &Arc::downgrade(&self.identity))
                     || self.buffer != pending.original_buffer
-                    || pending.operation_generation.load(std::sync::atomic::Ordering::Acquire) != pending.generation
-                    || pending.cancellation.load(std::sync::atomic::Ordering::Acquire)
+                    || pending
+                        .operation_generation
+                        .load(std::sync::atomic::Ordering::Acquire)
+                        != pending.generation
+                    || pending
+                        .cancellation
+                        .load(std::sync::atomic::Ordering::Acquire)
                 {
                     return Ok(TextPastePollResult::StaleTarget);
                 }
-                if pending.cut { let _ = self.buffer.cut_selection(); }
+                if pending.cut {
+                    let _ = self.buffer.cut_selection();
+                }
                 Ok(TextPastePollResult::Applied)
             }
-            Ok(Err(error)) => { pending.receiver.take(); Err(error) }
+            Ok(Err(error)) => {
+                pending.receiver.take();
+                Err(error)
+            }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 pending.receiver.take();
                 Err(TextClipboardError::TransferFailed)
             }
         }
     }
-
 }
 
 #[cfg(test)]
@@ -522,10 +555,8 @@ mod lifecycle_tests {
     fn lifecycle_cancellation_ignores_dropped_paste_tokens() {
         let live = Arc::new(AtomicBool::new(false));
         let expired = Arc::new(AtomicBool::new(false));
-        let mut pending: Vec<Weak<AtomicBool>> = vec![
-            Arc::downgrade(&live),
-            Arc::downgrade(&expired),
-        ];
+        let mut pending: Vec<Weak<AtomicBool>> =
+            vec![Arc::downgrade(&live), Arc::downgrade(&expired)];
         drop(expired);
 
         cancel_registered_clipboard_operations(&mut pending);

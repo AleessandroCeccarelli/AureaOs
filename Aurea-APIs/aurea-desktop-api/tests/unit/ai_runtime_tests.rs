@@ -8,8 +8,14 @@ fn status(
 ) -> AiRuntimeStatus {
     AiRuntimeStatus {
         active_mode,
-        online_chatgpt: AiBackendAvailability { state: online, model_label: None },
-        local_model: AiBackendAvailability { state: local, model_label: Some("Aurea Local".into()) },
+        online_chatgpt: AiBackendAvailability {
+            state: online,
+            model_label: None,
+        },
+        local_model: AiBackendAvailability {
+            state: local,
+            model_label: Some("Aurea Local".into()),
+        },
     }
 }
 

@@ -14,7 +14,7 @@ use smithay::{
 use super::AureaCompositor;
 use crate::{
     input::{
-        coordinator::{InteractionKey, InteractionOwner, InputSource},
+        coordinator::{InputSource, InteractionKey, InteractionOwner},
         pointing::touchscreen_transform::transform_touch_coordinates,
     },
     output::OutputId,
@@ -166,21 +166,30 @@ impl AureaCompositor {
                 InteractionOwner::Desktop
             };
             let key = InteractionKey { device, sequence };
-            if let Err(error) = self.interaction_coordinator.begin(
-                key,
-                InputSource::Touchscreen,
-                owner,
-            ) {
-                tracing::warn!(?error, device = device.0, sequence, "Could not claim touchscreen contact");
-            } else if !self.touch_contact_tracker.begin(
-                key,
-                (location.x, location.y),
-                time,
-            ) {
+            if let Err(error) =
+                self.interaction_coordinator
+                    .begin(key, InputSource::Touchscreen, owner)
+            {
+                tracing::warn!(
+                    ?error,
+                    device = device.0,
+                    sequence,
+                    "Could not claim touchscreen contact"
+                );
+            } else if !self
+                .touch_contact_tracker
+                .begin(key, (location.x, location.y), time)
+            {
                 // Keep coordinator and recognizer state transactional: a
                 // contact must never remain claimed without a tracker entry.
-                let _ = self.interaction_coordinator.finish(key, InputSource::Touchscreen);
-                tracing::warn!(device = device.0, sequence, "Could not start touchscreen contact tracking");
+                let _ = self
+                    .interaction_coordinator
+                    .finish(key, InputSource::Touchscreen);
+                tracing::warn!(
+                    device = device.0,
+                    sequence,
+                    "Could not start touchscreen contact tracking"
+                );
             }
         }
 
@@ -218,16 +227,28 @@ impl AureaCompositor {
 
         if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
             let key = InteractionKey { device, sequence };
-            if let Ok(owner) = self.interaction_coordinator.update(key, InputSource::Touchscreen) {
-                if let Some(update) = self.touch_contact_tracker.update(
-                    key,
-                    (location.x, location.y),
-                    time,
-                ) {
-                    tracing::trace!(device = device.0, sequence, ?owner, ?update, "Touchscreen interaction updated");
+            if let Ok(owner) = self
+                .interaction_coordinator
+                .update(key, InputSource::Touchscreen)
+            {
+                if let Some(update) =
+                    self.touch_contact_tracker
+                        .update(key, (location.x, location.y), time)
+                {
+                    tracing::trace!(
+                        device = device.0,
+                        sequence,
+                        ?owner,
+                        ?update,
+                        "Touchscreen interaction updated"
+                    );
                 }
             } else {
-                tracing::debug!(device = device.0, sequence, "Touchscreen motion has no active interaction owner");
+                tracing::debug!(
+                    device = device.0,
+                    sequence,
+                    "Touchscreen motion has no active interaction owner"
+                );
             }
         }
 
@@ -258,9 +279,18 @@ impl AureaCompositor {
             let key = InteractionKey { device, sequence };
             let origin = self.touch_contact_tracker.origin(key);
             let disposition = self.touch_contact_tracker.finish(key, time);
-            let owner = self.interaction_coordinator.finish(key, InputSource::Touchscreen).ok();
+            let owner = self
+                .interaction_coordinator
+                .finish(key, InputSource::Touchscreen)
+                .ok();
             if let Some(disposition) = disposition {
-                tracing::trace!(device = device.0, sequence, ?disposition, ?owner, "Touchscreen contact classified");
+                tracing::trace!(
+                    device = device.0,
+                    sequence,
+                    ?disposition,
+                    ?owner,
+                    "Touchscreen contact classified"
+                );
                 if owner == Some(InteractionOwner::Desktop)
                     && disposition == crate::input::pointing::TouchContactEnd::Tap
                     && self.touchscreen_desktop_canvas_available()
@@ -320,7 +350,6 @@ impl AureaCompositor {
             self.request_all_output_frames();
         }
     }
-
 
     /// Polls stationary contacts so long-press recognition does not depend on
     /// receiving another motion event from the hardware.

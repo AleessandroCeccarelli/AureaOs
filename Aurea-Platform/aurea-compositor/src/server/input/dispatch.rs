@@ -222,9 +222,14 @@ pub(super) fn dispatch_input_event(
             // per-device profile directly. Reconcile here so a changed profile
             // reaches libinput on the next real motion, without forcing a
             // device reconfiguration when the current values already match.
-            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
-                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
-            }) {
+            if state
+                .compositor
+                .pointing_devices()
+                .device(device_id)
+                .is_some_and(|descriptor| {
+                    descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                })
+            {
                 let settings = state.compositor.pointer_settings_for(device_id);
                 crate::input::pointer_acceleration::apply(&mut device, settings);
             }
@@ -249,14 +254,18 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut device);
             let pressed = event.state() == smithay::backend::input::ButtonState::Pressed;
-            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
-                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
-            }) {
+            if state
+                .compositor
+                .pointing_devices()
+                .device(device_id)
+                .is_some_and(|descriptor| {
+                    descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                })
+            {
                 // Settings lists only auxiliary buttons this device has actually emitted.
-                let _ = state.compositor.record_observed_pointer_auxiliary_button(
-                    device_id,
-                    event.button_code(),
-                );
+                let _ = state
+                    .compositor
+                    .record_observed_pointer_auxiliary_button(device_id, event.button_code());
             }
             let Some(mapped_button) = state.compositor.resolve_pointer_button_event(
                 device_id,
@@ -265,7 +274,9 @@ pub(super) fn dispatch_input_event(
             ) else {
                 return;
             };
-            state.compositor.track_pointer_button(device_id, mapped_button, pressed);
+            state
+                .compositor
+                .track_pointer_button(device_id, mapped_button, pressed);
             state.compositor.handle_pointer_button(
                 device_id,
                 mapped_button,
@@ -284,19 +295,25 @@ pub(super) fn dispatch_input_event(
             let vertical = event.amount(Axis::Vertical);
             let horizontal_v120 = event.amount_v120(Axis::Horizontal);
             let vertical_v120 = event.amount_v120(Axis::Vertical);
-            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
-                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
-            }) {
+            if state
+                .compositor
+                .pointing_devices()
+                .device(device_id)
+                .is_some_and(|descriptor| {
+                    descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                })
+            {
                 // A sub-detent or fractional v120 increment is positive evidence
                 // of a high-resolution wheel; do not infer it from the device name.
-                let high_resolution = [horizontal_v120, vertical_v120]
-                    .into_iter()
-                    .flatten()
-                    .any(|value| {
-                        let value = value.abs();
-                        value > f64::EPSILON
-                            && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
-                    });
+                let high_resolution =
+                    [horizontal_v120, vertical_v120]
+                        .into_iter()
+                        .flatten()
+                        .any(|value| {
+                            let value = value.abs();
+                            value > f64::EPSILON
+                                && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
+                        });
                 if state.compositor.record_observed_scroll_capabilities(
                     device_id,
                     horizontal.is_some(),
@@ -306,7 +323,9 @@ pub(super) fn dispatch_input_event(
                     state.compositor.request_all_output_frames();
                 }
             }
-            state.compositor.track_pointer_scroll(device_id, horizontal, vertical);
+            state
+                .compositor
+                .track_pointer_scroll(device_id, horizontal, vertical);
             state.compositor.handle_pointer_axis(
                 horizontal,
                 vertical,
@@ -337,10 +356,9 @@ pub(super) fn dispatch_input_event(
                     event.fingers(),
                     wayland_time(event.time()),
                 ) {
-                    state.compositor.cancel_touchpad_gesture(
-                        device,
-                        TouchpadGesture::Swipe,
-                    );
+                    state
+                        .compositor
+                        .cancel_touchpad_gesture(device, TouchpadGesture::Swipe);
                 }
             }
         }
@@ -405,10 +423,9 @@ pub(super) fn dispatch_input_event(
                     event.fingers(),
                     wayland_time(event.time()),
                 ) {
-                    state.compositor.cancel_touchpad_gesture(
-                        device,
-                        TouchpadGesture::Pinch,
-                    );
+                    state
+                        .compositor
+                        .cancel_touchpad_gesture(device, TouchpadGesture::Pinch);
                 }
             }
         }
@@ -475,10 +492,9 @@ pub(super) fn dispatch_input_event(
                     event.fingers(),
                     wayland_time(event.time()),
                 ) {
-                    state.compositor.cancel_touchpad_gesture(
-                        device,
-                        TouchpadGesture::Hold,
-                    );
+                    state
+                        .compositor
+                        .cancel_touchpad_gesture(device, TouchpadGesture::Hold);
                 }
             }
         }

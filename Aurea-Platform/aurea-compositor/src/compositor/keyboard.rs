@@ -590,8 +590,7 @@ impl AureaCompositor {
     fn handle_application_menu_key(&mut self, keysym: u32) -> bool {
         use aurea_human_interfaces::{
             application_menu::ApplicationMenuBarPresentation,
-            application_menu_interaction::ApplicationMenuKey,
-            localization::Locale,
+            application_menu_interaction::ApplicationMenuKey, localization::Locale,
         };
 
         let snapshot = self.application_menus.snapshot();
@@ -599,7 +598,10 @@ impl AureaCompositor {
             self.application_menu_state.blur();
             return false;
         };
-        let locale_tag = self.desktop_interactions.active_locale_controller().snapshot();
+        let locale_tag = self
+            .desktop_interactions
+            .active_locale_controller()
+            .snapshot();
         let presentation = ApplicationMenuBarPresentation::new(
             request.menu_bar(),
             Locale::from_language_tag(&locale_tag),

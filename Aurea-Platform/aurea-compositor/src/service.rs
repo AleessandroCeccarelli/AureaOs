@@ -150,7 +150,10 @@ impl CompositorFactory for WaylandCompositorFactory {
             );
         }
 
-        Ok(Box::new(WaylandCompositorService { server, application_menus }))
+        Ok(Box::new(WaylandCompositorService {
+            server,
+            application_menus,
+        }))
     }
 }
 

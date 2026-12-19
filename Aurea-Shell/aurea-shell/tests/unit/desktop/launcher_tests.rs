@@ -62,10 +62,16 @@ fn changing_query_invalidates_stale_results() {
 fn result_snapshot_discards_blank_and_duplicate_identifiers() {
     let mut launcher = LauncherState::default();
     launcher.set_result_ids(vec![
-        "terminal".to_owned(), "".to_owned(), "terminal".to_owned(),
-        "settings".to_owned(), "   ".to_owned(),
+        "terminal".to_owned(),
+        "".to_owned(),
+        "terminal".to_owned(),
+        "settings".to_owned(),
+        "   ".to_owned(),
     ]);
-    assert_eq!(launcher.selection().result_ids(), &["terminal".to_owned(), "settings".to_owned()]);
+    assert_eq!(
+        launcher.selection().result_ids(),
+        &["terminal".to_owned(), "settings".to_owned()]
+    );
     assert_eq!(launcher.selected_result_id(), Some("terminal"));
 }
 

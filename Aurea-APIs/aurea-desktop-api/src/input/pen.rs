@@ -23,7 +23,11 @@ impl PenPressureCurve {
     };
 
     pub fn new(control_1: [f64; 2], control_2: [f64; 2]) -> Result<Self, PenSettingsError> {
-        if !control_1.iter().chain(control_2.iter()).all(|v| v.is_finite()) {
+        if !control_1
+            .iter()
+            .chain(control_2.iter())
+            .all(|v| v.is_finite())
+        {
             return Err(PenSettingsError::NonFiniteValue);
         }
         let [x1, y1] = control_1;
@@ -37,7 +41,10 @@ impl PenPressureCurve {
         {
             return Err(PenSettingsError::InvalidPressureCurve);
         }
-        Ok(Self { control_1, control_2 })
+        Ok(Self {
+            control_1,
+            control_2,
+        })
     }
 
     pub fn control_points(self) -> ([f64; 2], [f64; 2]) {
@@ -55,9 +62,7 @@ impl PenPressureCurve {
         let [x2, y2] = self.control_2;
         let bezier = |t: f64, a: f64, b: f64| {
             let one_minus = 1.0 - t;
-            3.0 * one_minus * one_minus * t * a
-                + 3.0 * one_minus * t * t * b
-                + t * t * t
+            3.0 * one_minus * one_minus * t * a + 3.0 * one_minus * t * t * b + t * t * t
         };
 
         // Binary-search the Bezier parameter by its x coordinate. Fixed
@@ -133,11 +138,21 @@ impl PenSettings {
         }
     }
 
-    pub fn pressure_curve(self) -> PenPressureCurve { self.pressure_curve }
-    pub fn tip_action(self) -> PenButtonAction { self.tip_action }
-    pub fn barrel_button_1(self) -> PenButtonAction { self.barrel_button_1 }
-    pub fn barrel_button_2(self) -> PenButtonAction { self.barrel_button_2 }
-    pub fn eraser_action(self) -> PenButtonAction { self.eraser_action }
+    pub fn pressure_curve(self) -> PenPressureCurve {
+        self.pressure_curve
+    }
+    pub fn tip_action(self) -> PenButtonAction {
+        self.tip_action
+    }
+    pub fn barrel_button_1(self) -> PenButtonAction {
+        self.barrel_button_1
+    }
+    pub fn barrel_button_2(self) -> PenButtonAction {
+        self.barrel_button_2
+    }
+    pub fn eraser_action(self) -> PenButtonAction {
+        self.eraser_action
+    }
 }
 
 /// Invalid pen preference data.

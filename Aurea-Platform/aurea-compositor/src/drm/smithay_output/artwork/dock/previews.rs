@@ -57,7 +57,8 @@ impl SmithayDrmOutput {
         let preview = &preview_presentation.snapshot;
         let motion = aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
             preview_presentation.progress,
-        ).ok_or_else(|| "Dock preview transition progress is invalid".to_owned())?;
+        )
+        .ok_or_else(|| "Dock preview transition progress is invalid".to_owned())?;
         let window_ids = preview
             .windows
             .iter()
@@ -69,21 +70,21 @@ impl SmithayDrmOutput {
         let anchor_x = running_app_ids
             .iter()
             .position(|app_id| app_id == &preview.app_id)
-            .and_then(|index| dock.running_application_icon_rect(
-                index,
-                running_app_ids.len(),
-                scene.dock_running_apps_scroll_offset(),
-            ))
+            .and_then(|index| {
+                dock.running_application_icon_rect(
+                    index,
+                    running_app_ids.len(),
+                    scene.dock_running_apps_scroll_offset(),
+                )
+            })
             .map(|rect| rect.x + rect.width / 2.0)
             .unwrap_or(output_width / 2.0);
-        let Some(layout) =
-            aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
-                logical_output,
-                dock.surface.y,
-                anchor_x,
-                visible_ids.len(),
-            )
-        else {
+        let Some(layout) = aurea_desktop_api::desktop::DockPreviewPanelLayout::for_output(
+            logical_output,
+            dock.surface.y,
+            anchor_x,
+            visible_ids.len(),
+        ) else {
             self.clear_dock_preview_artwork();
             return Ok(());
         };
@@ -94,7 +95,6 @@ impl SmithayDrmOutput {
         }
         let snapshots =
             scene.dock_window_preview_snapshots(&visible_ids[..visible_count], 256, 160);
-
 
         let theme_revision = match scheme {
             ColorScheme::Light => 1_u64 << 60,
@@ -108,7 +108,8 @@ impl SmithayDrmOutput {
             visible_ids.len(),
             aurea_human_interfaces::localization::SettingsText::OpenWindows.resolve(scene.locale())
         );
-        let panel_motion = motion.apply_bottom_anchored(layout.panel, anchor_x)
+        let panel_motion = motion
+            .apply_bottom_anchored(layout.panel, anchor_x)
             .ok_or_else(|| "Dock preview panel transform is invalid".to_owned())?;
         let panel_key = self.render_dock_preview_panel(
             renderer,

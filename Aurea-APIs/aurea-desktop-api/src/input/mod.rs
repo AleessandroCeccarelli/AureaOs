@@ -11,9 +11,9 @@ mod device;
 mod extension;
 pub mod keyboard;
 pub mod pen;
+mod pen_controller;
 pub mod pointer;
 mod pointer_controller;
-mod pen_controller;
 pub mod touchpad;
 mod touchpad_controller;
 
@@ -31,8 +31,7 @@ pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
 pub use pen_controller::{PenSettingsCommand, PenSettingsController, pen_settings_channel};
 pub use pointer::{
     PointerAccelerationProfile, PointerButton, PointerButtonAction, PointerButtonMapping,
-    PointerSettings, PointerSettingsError,
-    PointerSettingsProvider,
+    PointerSettings, PointerSettingsError, PointerSettingsProvider,
 };
 pub use pointer_controller::{
     PointerSettingsCommand, PointerSettingsController, pointer_settings_channel,

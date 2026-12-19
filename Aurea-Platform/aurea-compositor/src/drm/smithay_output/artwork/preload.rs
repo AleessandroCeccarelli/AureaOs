@@ -135,11 +135,7 @@ impl SmithayDrmOutput {
         }
     }
 
-    fn preload_aaib_application_icons(
-        &mut self,
-        root: &std::path::Path,
-        theme: DesktopTheme,
-    ) {
+    fn preload_aaib_application_icons(&mut self, root: &std::path::Path, theme: DesktopTheme) {
         let applications_root = root.join("icons/applications");
         let Ok(entries) = std::fs::read_dir(applications_root) else {
             return;

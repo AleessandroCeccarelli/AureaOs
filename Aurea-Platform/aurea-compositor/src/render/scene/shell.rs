@@ -11,7 +11,9 @@ impl<'a> RenderScene<'a> {
     /// Attaches the focused application's resolved menu-bar presentation.
     pub fn with_application_menu_bar(
         mut self,
-        presentation: Option<aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation>,
+        presentation: Option<
+            aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation,
+        >,
     ) -> Self {
         self.application_menu_bar = presentation;
         self
@@ -225,7 +227,10 @@ impl<'a> RenderScene<'a> {
     /// Attaches effective persisted pen profiles for connected tablets.
     pub fn with_pen_settings(
         mut self,
-        settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)>,
+        settings: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            aurea_desktop_api::input::PenSettings,
+        )>,
     ) -> Self {
         self.pen_settings = settings;
         self
@@ -234,7 +239,10 @@ impl<'a> RenderScene<'a> {
     /// Attaches effective per-device touchpad profiles for Settings.
     pub fn with_touchpad_settings(
         mut self,
-        settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)>,
+        settings: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            aurea_desktop_api::input::TouchpadSettings,
+        )>,
     ) -> Self {
         self.touchpad_settings = settings;
         self
@@ -243,7 +251,10 @@ impl<'a> RenderScene<'a> {
     /// Attaches effective per-device mouse profiles for Settings.
     pub fn with_pointer_settings(
         mut self,
-        settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)>,
+        settings: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            aurea_desktop_api::input::PointerSettings,
+        )>,
     ) -> Self {
         self.pointer_settings = settings;
         self
@@ -252,7 +263,10 @@ impl<'a> RenderScene<'a> {
     /// Attaches auxiliary mouse buttons observed from real input events.
     pub fn with_observed_pointer_buttons(
         mut self,
-        buttons: Vec<(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)>,
+        buttons: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>,
+        )>,
     ) -> Self {
         self.observed_pointer_buttons = buttons;
         self
@@ -261,28 +275,40 @@ impl<'a> RenderScene<'a> {
     /// Returns auxiliary mouse buttons observed for this frame.
     pub fn observed_pointer_buttons(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)] {
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>,
+    )] {
         &self.observed_pointer_buttons
     }
 
     /// Returns effective mouse profiles captured for this frame.
     pub fn pointer_settings(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)] {
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PointerSettings,
+    )] {
         &self.pointer_settings
     }
 
     /// Returns effective touchpad profiles captured for this frame.
     pub fn touchpad_settings(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)] {
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::TouchpadSettings,
+    )] {
         &self.touchpad_settings
     }
 
     /// Returns the effective pen profiles captured for this frame.
     pub fn pen_settings(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)] {
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PenSettings,
+    )] {
         &self.pen_settings
     }
 
@@ -331,6 +357,4 @@ impl<'a> RenderScene<'a> {
     pub fn context_menu_theme(&self) -> DesktopTheme {
         self.context_menu_theme
     }
-
-
 }

@@ -31,7 +31,9 @@ pub struct DesktopApplicationsController {
 }
 
 impl DesktopApplicationsController {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Publishes a bounded, de-duplicated catalog in stable display order.
     pub fn publish(&self, entries: impl IntoIterator<Item = DesktopApplication>) -> bool {
@@ -39,30 +41,45 @@ impl DesktopApplicationsController {
         let mut seen = std::collections::HashSet::new();
         let mut next = Vec::new();
         for entry in entries {
-            if next.len() == MAX_APPLICATIONS { break; }
-            if !valid_id(&entry.desktop_entry_id) || entry.name.trim().is_empty()
+            if next.len() == MAX_APPLICATIONS {
+                break;
+            }
+            if !valid_id(&entry.desktop_entry_id)
+                || entry.name.trim().is_empty()
                 || !seen.insert(entry.desktop_entry_id.clone())
             {
                 continue;
             }
             next.push(entry);
         }
-        let mut state = self.state.write()
+        let mut state = self
+            .state
+            .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.entries == next { return false; }
+        if state.entries == next {
+            return false;
+        }
         let revision = state.revision.wrapping_add(1);
-        *state = DesktopApplicationsSnapshot { revision, entries: next };
+        *state = DesktopApplicationsSnapshot {
+            revision,
+            entries: next,
+        };
         true
     }
 
     pub fn snapshot(&self) -> DesktopApplicationsSnapshot {
-        self.state.read()
+        self.state
+            .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
 }
 
 fn valid_id(id: &str) -> bool {
-    !id.is_empty() && id.len() <= 255 && id.ends_with(".desktop")
-        && id.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+    !id.is_empty()
+        && id.len() <= 255
+        && id.ends_with(".desktop")
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
 }

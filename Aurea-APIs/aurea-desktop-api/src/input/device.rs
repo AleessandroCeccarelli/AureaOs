@@ -175,9 +175,7 @@ pub trait InputDeviceProvider: Send + Sync {
     /// synchronization boundary used to mutate the inventory. This prevents
     /// a device connect/disconnect from being lost between an initial
     /// `devices()` snapshot and a later `subscribe()` call.
-    fn snapshot_and_subscribe(
-        &self,
-    ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>);
+    fn snapshot_and_subscribe(&self) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>);
 }
 
 #[cfg(test)]

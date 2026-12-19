@@ -8,7 +8,7 @@
 use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputDeviceProvider};
 
 use crate::input::{
-    coordinator::{InteractionKey, InteractionOwner, InputSource},
+    coordinator::{InputSource, InteractionKey, InteractionOwner},
     providers::{mouse::MouseSample, touchpad::TouchpadSample},
 };
 use smithay::utils::Point;
@@ -34,7 +34,6 @@ impl TouchpadGesture {
 }
 
 impl AureaCompositor {
-
     /// Tracks a physical mouse/touchpad button as one owned interaction.
     /// The original hit-test owner is retained until the matching release;
     /// native wl_pointer delivery remains in the existing pointer handler.
@@ -58,8 +57,14 @@ impl AureaCompositor {
         };
 
         let sample = match source {
-            InputSource::Mouse => MouseSample::Button { code: button, pressed },
-            InputSource::Touchpad => TouchpadSample::Button { code: button, pressed },
+            InputSource::Mouse => MouseSample::Button {
+                code: button,
+                pressed,
+            },
+            InputSource::Touchpad => TouchpadSample::Button {
+                code: button,
+                pressed,
+            },
             _ => return,
         };
         tracing::trace!(device = device.0, ?sample, "Pointer provider button sample");
@@ -77,10 +82,20 @@ impl AureaCompositor {
                 InteractionOwner::Desktop
             };
             if let Err(error) = self.interaction_coordinator.begin(key, source, owner) {
-                tracing::trace!(device = device.0, button, ?error, "Pointer button sequence already owned");
+                tracing::trace!(
+                    device = device.0,
+                    button,
+                    ?error,
+                    "Pointer button sequence already owned"
+                );
             }
         } else if let Err(error) = self.interaction_coordinator.finish(key, source) {
-            tracing::trace!(device = device.0, button, ?error, "Pointer button release had no coordinator owner");
+            tracing::trace!(
+                device = device.0,
+                button,
+                ?error,
+                "Pointer button release had no coordinator owner"
+            );
         }
     }
 
@@ -126,12 +141,7 @@ impl AureaCompositor {
 
     /// Identifies a scroll sample at the provider boundary without changing
     /// its native axis source, direction, or high-resolution deltas.
-    pub(crate) fn track_pointer_scroll(
-        &self,
-        device: InputDeviceId,
-        delta_x: f64,
-        delta_y: f64,
-    ) {
+    pub(crate) fn track_pointer_scroll(&self, device: InputDeviceId, delta_x: f64, delta_y: f64) {
         let Some(descriptor) = self.pointing_devices().device(device) else {
             return;
         };
@@ -152,12 +162,15 @@ impl AureaCompositor {
     /// The tablet-tool protocol remains the sole client-facing pen stream.
     pub(crate) fn begin_pen_proximity(&mut self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
-        if let Err(error) = self.interaction_coordinator.begin(
-            key,
-            InputSource::Pen,
-            InteractionOwner::System,
-        ) {
-            tracing::trace!(device = device.0, ?error, "Pen proximity already has an owner");
+        if let Err(error) =
+            self.interaction_coordinator
+                .begin(key, InputSource::Pen, InteractionOwner::System)
+        {
+            tracing::trace!(
+                device = device.0,
+                ?error,
+                "Pen proximity already has an owner"
+            );
         }
     }
 
@@ -165,7 +178,11 @@ impl AureaCompositor {
     pub(crate) fn finish_pen_proximity(&mut self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
         if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
-            tracing::trace!(device = device.0, ?error, "Pen proximity ended without an active owner");
+            tracing::trace!(
+                device = device.0,
+                ?error,
+                "Pen proximity ended without an active owner"
+            );
         }
     }
 
@@ -173,7 +190,11 @@ impl AureaCompositor {
     pub(crate) fn update_pen_proximity(&self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
         if let Err(error) = self.interaction_coordinator.update(key, InputSource::Pen) {
-            tracing::trace!(device = device.0, ?error, "Ignored pen sample outside active proximity");
+            tracing::trace!(
+                device = device.0,
+                ?error,
+                "Ignored pen sample outside active proximity"
+            );
         }
     }
 
@@ -185,10 +206,15 @@ impl AureaCompositor {
         owner: InteractionOwner,
     ) {
         let key = InteractionKey { device, sequence };
-        if let Err(error) =
-            self.interaction_coordinator.begin(key, InputSource::Pen, owner)
+        if let Err(error) = self
+            .interaction_coordinator
+            .begin(key, InputSource::Pen, owner)
         {
-            tracing::trace!(device = device.0, ?error, "Pen tip contact already has an owner");
+            tracing::trace!(
+                device = device.0,
+                ?error,
+                "Pen tip contact already has an owner"
+            );
         }
     }
 
@@ -196,7 +222,11 @@ impl AureaCompositor {
     pub(crate) fn finish_pen_contact(&mut self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
         if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
-            tracing::trace!(device = device.0, ?error, "Pen tip contact ended without an owner");
+            tracing::trace!(
+                device = device.0,
+                ?error,
+                "Pen tip contact ended without an owner"
+            );
         }
     }
 
@@ -209,7 +239,12 @@ impl AureaCompositor {
         gesture: TouchpadGesture,
         sample: TouchpadSample,
     ) -> bool {
-        tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture began");
+        tracing::trace!(
+            device = device.0,
+            ?gesture,
+            ?sample,
+            "Touchpad provider gesture began"
+        );
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
@@ -221,7 +256,12 @@ impl AureaCompositor {
         ) {
             Ok(()) => true,
             Err(error) => {
-                tracing::debug!(device = device.0, ?gesture, ?error, "Touchpad gesture could not claim coordinator sequence");
+                tracing::debug!(
+                    device = device.0,
+                    ?gesture,
+                    ?error,
+                    "Touchpad gesture could not claim coordinator sequence"
+                );
                 false
             }
         }
@@ -237,8 +277,16 @@ impl AureaCompositor {
             device,
             sequence: gesture.sequence(),
         };
-        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Touchpad) {
-            tracing::debug!(device = device.0, ?gesture, ?error, "Touchpad gesture reservation rollback failed");
+        if let Err(error) = self
+            .interaction_coordinator
+            .finish(key, InputSource::Touchpad)
+        {
+            tracing::debug!(
+                device = device.0,
+                ?gesture,
+                ?error,
+                "Touchpad gesture reservation rollback failed"
+            );
         }
     }
 
@@ -249,15 +297,28 @@ impl AureaCompositor {
         gesture: TouchpadGesture,
         sample: TouchpadSample,
     ) -> bool {
-        tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture sample");
+        tracing::trace!(
+            device = device.0,
+            ?gesture,
+            ?sample,
+            "Touchpad provider gesture sample"
+        );
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
         };
-        match self.interaction_coordinator.update(key, InputSource::Touchpad) {
+        match self
+            .interaction_coordinator
+            .update(key, InputSource::Touchpad)
+        {
             Ok(_) => true,
             Err(error) => {
-                tracing::trace!(device = device.0, ?gesture, ?error, "Ignored unowned touchpad gesture update");
+                tracing::trace!(
+                    device = device.0,
+                    ?gesture,
+                    ?error,
+                    "Ignored unowned touchpad gesture update"
+                );
                 false
             }
         }
@@ -271,13 +332,26 @@ impl AureaCompositor {
         cancelled: bool,
     ) {
         let sample = TouchpadSample::GestureEnd { cancelled };
-        tracing::trace!(device = device.0, ?gesture, ?sample, "Touchpad provider gesture ended");
+        tracing::trace!(
+            device = device.0,
+            ?gesture,
+            ?sample,
+            "Touchpad provider gesture ended"
+        );
         let key = InteractionKey {
             device,
             sequence: gesture.sequence(),
         };
-        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Touchpad) {
-            tracing::trace!(device = device.0, ?gesture, ?error, "Touchpad gesture ended without an active coordinator sequence");
+        if let Err(error) = self
+            .interaction_coordinator
+            .finish(key, InputSource::Touchpad)
+        {
+            tracing::trace!(
+                device = device.0,
+                ?gesture,
+                ?error,
+                "Touchpad gesture ended without an active coordinator sequence"
+            );
         }
     }
 }

@@ -18,10 +18,7 @@ use std::{
     path::PathBuf,
 };
 
-use aurea_desktop_api::{
-    application::UnixPeerCredentials,
-    security::SubjectIdentity,
-};
+use aurea_desktop_api::{application::UnixPeerCredentials, security::SubjectIdentity};
 
 use super::AuditNumericFields;
 

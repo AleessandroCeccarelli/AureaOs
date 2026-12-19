@@ -89,7 +89,9 @@ impl DockQuickSettingsLayout {
             || specs.iter().enumerate().any(|(index, spec)| {
                 !spec.preferred_height.is_finite()
                     || spec.preferred_height < MIN_MODULE_HEIGHT
-                    || specs[..index].iter().any(|previous| previous.module == spec.module)
+                    || specs[..index]
+                        .iter()
+                        .any(|previous| previous.module == spec.module)
             })
         {
             return None;

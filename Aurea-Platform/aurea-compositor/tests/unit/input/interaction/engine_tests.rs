@@ -205,4 +205,3 @@ fn removing_touchpad_discards_its_custom_gesture_profile() {
         GestureProfile::default().workspace_swipe_fingers
     );
 }
-

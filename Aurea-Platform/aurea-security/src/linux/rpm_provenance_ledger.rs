@@ -245,7 +245,6 @@ pub fn parse_rpm_provenance_ledger(
     })
 }
 
-
 /// Exact package-instance lookup used by the runtime RPM catalog.
 ///
 /// The digest is part of the key: matching only NEVRA would allow a replaced
@@ -302,7 +301,9 @@ impl RpmProvenanceLedger {
                     .matches_kernel_file(executable_device, executable_inode)
         });
 
-        let owner = matches.next().ok_or(RpmExecutableAttributionError::NoOwner)?;
+        let owner = matches
+            .next()
+            .ok_or(RpmExecutableAttributionError::NoOwner)?;
         if matches.next().is_some() {
             return Err(RpmExecutableAttributionError::MultipleOwners);
         }
@@ -338,7 +339,9 @@ impl RpmProvenanceLedger {
         header_digest_sha256: &str,
     ) -> Option<&RpmInstallProvenance> {
         if header_digest_sha256.len() != 64
-            || !header_digest_sha256.bytes().all(|byte| byte.is_ascii_hexdigit())
+            || !header_digest_sha256
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit())
         {
             return None;
         }

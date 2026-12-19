@@ -10,17 +10,17 @@
 
 mod active_session;
 
-use std::collections::HashMap;
 use aurea_terminal_core::{KeyCode, KeyModifiers, TerminalSize};
 use aurea_terminal_runtime::{
-    RecordOutcome, TerminalCommand, TerminalCommandDispatchError,
-    TerminalCommandDispatcher, TerminalCommandEffect, TerminalPoll, TerminalPreferences,
-    TerminalRuntimeError, TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError,
-    TerminalShortcutMap, TerminalTabSnapshot,
+    RecordOutcome, TerminalCommand, TerminalCommandDispatchError, TerminalCommandDispatcher,
+    TerminalCommandEffect, TerminalPoll, TerminalPreferences, TerminalRuntimeError,
+    TerminalSessionId, TerminalSessionManager, TerminalSessionManagerError, TerminalShortcutMap,
+    TerminalTabSnapshot,
 };
 use aurea_terminal_screen::{
     SearchResults, TerminalRenderSnapshot, TerminalSelection, TerminalViewport,
 };
+use std::collections::HashMap;
 
 /// Errors produced while creating or closing application tabs.
 #[derive(Debug)]

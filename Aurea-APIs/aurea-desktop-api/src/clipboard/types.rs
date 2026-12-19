@@ -94,8 +94,7 @@ impl ClipboardMimeType {
     pub fn is_supported_utf8_text(&self) -> bool {
         let mut segments = self.0.split(';');
         let media_type = segments.next().unwrap_or_default().trim();
-        if media_type.eq_ignore_ascii_case("UTF8_STRING")
-            || media_type.eq_ignore_ascii_case("TEXT")
+        if media_type.eq_ignore_ascii_case("UTF8_STRING") || media_type.eq_ignore_ascii_case("TEXT")
         {
             return segments.next().is_none();
         }
@@ -332,7 +331,6 @@ pub(super) fn validate_mime_types(mime_types: &[ClipboardMimeType]) -> Result<()
     }
     Ok(())
 }
-
 
 #[cfg(test)]
 mod mime_text_tests {

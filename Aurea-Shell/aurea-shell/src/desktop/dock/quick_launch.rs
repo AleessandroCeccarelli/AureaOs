@@ -61,7 +61,12 @@ impl QuickLaunch {
         if index >= self.entries.len() || self.entries.get(index) == Some(&app) {
             return false;
         }
-        if self.entries.iter().enumerate().any(|(slot, entry)| slot != index && entry == &app) {
+        if self
+            .entries
+            .iter()
+            .enumerate()
+            .any(|(slot, entry)| slot != index && entry == &app)
+        {
             return false;
         }
         self.entries[index] = app;

@@ -136,8 +136,7 @@ impl QuaeroSearchResult {
         validate_label(&self.result_id, 128)?;
         validate_label(&self.title, MAX_QUAERO_TITLE_BYTES)?;
         if let Some(summary) = &self.summary
-            && (summary.len() > MAX_QUAERO_SUMMARY_BYTES
-                || summary.chars().any(char::is_control))
+            && (summary.len() > MAX_QUAERO_SUMMARY_BYTES || summary.chars().any(char::is_control))
         {
             return Err(QuaeroContractError::InvalidResult);
         }
@@ -158,12 +157,28 @@ impl QuaeroSearchResult {
 /// Streaming lifecycle events consumed by both the Dock panel and Launcher.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum QuaeroEvent {
-    Accepted { query_id: QuaeroQueryId },
-    SourcesStarted { query_id: QuaeroQueryId, sources: Vec<QuaeroSourceKind> },
-    Result { query_id: QuaeroQueryId, result: QuaeroSearchResult },
-    Completed { query_id: QuaeroQueryId, result_count: u16 },
-    Cancelled { query_id: QuaeroQueryId },
-    Failed { query_id: QuaeroQueryId, error: QuaeroError },
+    Accepted {
+        query_id: QuaeroQueryId,
+    },
+    SourcesStarted {
+        query_id: QuaeroQueryId,
+        sources: Vec<QuaeroSourceKind>,
+    },
+    Result {
+        query_id: QuaeroQueryId,
+        result: QuaeroSearchResult,
+    },
+    Completed {
+        query_id: QuaeroQueryId,
+        result_count: u16,
+    },
+    Cancelled {
+        query_id: QuaeroQueryId,
+    },
+    Failed {
+        query_id: QuaeroQueryId,
+        error: QuaeroError,
+    },
 }
 
 /// Search and orchestration failures surfaced without pretending that AI is online.

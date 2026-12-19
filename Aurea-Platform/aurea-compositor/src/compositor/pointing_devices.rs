@@ -19,7 +19,8 @@ impl AureaCompositor {
         physical: u32,
         pressed: bool,
     ) -> Option<u32> {
-        self.pointer_manager.resolve_button_event(device, physical, pressed)
+        self.pointer_manager
+            .resolve_button_event(device, physical, pressed)
     }
 
     /// Returns auxiliary button codes actually observed from this mouse.
@@ -36,7 +37,8 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
         physical: u32,
     ) -> bool {
-        self.pointer_manager.record_observed_auxiliary_button(device, physical)
+        self.pointer_manager
+            .record_observed_auxiliary_button(device, physical)
     }
 
     /// Returns the effective action assigned to an auxiliary mouse button.
@@ -65,8 +67,12 @@ impl AureaCompositor {
         vertical: bool,
         high_resolution: bool,
     ) -> bool {
-        self.pointer_manager
-            .record_observed_scroll_capabilities(device, horizontal, vertical, high_resolution)
+        self.pointer_manager.record_observed_scroll_capabilities(
+            device,
+            horizontal,
+            vertical,
+            high_resolution,
+        )
     }
 
     /// Registers a discovered pointing device and reconciles its per-device preferences.
@@ -77,7 +83,8 @@ impl AureaCompositor {
         let device_id = descriptor.id;
         let is_tablet = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Tablet;
         let is_touchpad = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad;
-        let is_touchscreen = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen;
+        let is_touchscreen =
+            descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen;
         let persistent_id = descriptor.persistent_id.clone();
 
         // libinput can re-announce a sysname after capability changes or
@@ -122,16 +129,24 @@ impl AureaCompositor {
             self.tablet_calibrations.set(device_id, profile);
         }
         if is_touchscreen
-            && let Some(identity) = self.pointer_manager.devices().device(device_id)
+            && let Some(identity) = self
+                .pointer_manager
+                .devices()
+                .device(device_id)
                 .and_then(|descriptor| descriptor.persistent_id.as_deref())
         {
             if let Some(profile) = self.touchscreen_calibration_store.get(identity) {
                 self.touchscreen_calibrations.set(device_id, profile);
             }
             if let Some(monitor_key) = self.touchscreen_output_store.get(identity) {
-                if let Some(output) = self.display_unit_keys.iter()
+                if let Some(output) = self
+                    .display_unit_keys
+                    .iter()
                     .find_map(|(output, key)| (key == monitor_key).then_some(*output))
-                    && self.output_manager.registry().get(output)
+                    && self
+                        .output_manager
+                        .registry()
+                        .get(output)
                         .is_some_and(|display| display.is_enabled())
                 {
                     self.touchscreen_outputs.assign(device_id, output);
@@ -147,7 +162,9 @@ impl AureaCompositor {
         {
             // A malformed persisted profile is rejected by the store loader;
             // this setter remains fallible so invalid runtime input is safe too.
-            let _ = self.interaction_engine.set_device_profile(device_id, profile);
+            let _ = self
+                .interaction_engine
+                .set_device_profile(device_id, profile);
         }
         true
     }

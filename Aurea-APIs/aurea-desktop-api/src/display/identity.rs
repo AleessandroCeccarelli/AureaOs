@@ -138,19 +138,13 @@ impl DisplayIdentityResolver {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn evidence(serial: Option<&str>, connector: &str) -> DisplayIdentityEvidence {
-        DisplayIdentityEvidence::new(
-            connector,
-            *b"ACM",
-            0x1234,
-            serial.map(str::to_owned),
-        )
-        .expect("valid test identity")
+        DisplayIdentityEvidence::new(connector, *b"ACM", 0x1234, serial.map(str::to_owned))
+            .expect("valid test identity")
     }
 
     #[test]

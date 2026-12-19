@@ -42,9 +42,9 @@ impl QuickLaunchApp {
         let id = desktop_entry_id.into();
         let valid = id.ends_with(".desktop")
             && id.len() <= 255
-            && id.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
-            });
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'));
         if !valid {
             return None;
         }

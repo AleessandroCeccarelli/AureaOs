@@ -88,4 +88,3 @@ fn replacing_an_offer_discards_queued_chunks_from_the_previous_generation() {
             | Err(std::sync::mpsc::TryRecvError::Disconnected)
     ));
 }
-

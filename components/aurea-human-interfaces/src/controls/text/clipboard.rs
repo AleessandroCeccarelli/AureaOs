@@ -74,16 +74,20 @@ impl TextClipboardActions {
     ) -> TextClipboardCommandResult {
         use aurea_desktop_api::menus::MenuCommand;
         match command {
-            MenuCommand::Undo => if buffer.undo() {
-                TextClipboardCommandResult::Applied
-            } else {
-                TextClipboardCommandResult::NoChange
-            },
-            MenuCommand::Redo => if buffer.redo() {
-                TextClipboardCommandResult::Applied
-            } else {
-                TextClipboardCommandResult::NoChange
-            },
+            MenuCommand::Undo => {
+                if buffer.undo() {
+                    TextClipboardCommandResult::Applied
+                } else {
+                    TextClipboardCommandResult::NoChange
+                }
+            }
+            MenuCommand::Redo => {
+                if buffer.redo() {
+                    TextClipboardCommandResult::Applied
+                } else {
+                    TextClipboardCommandResult::NoChange
+                }
+            }
             MenuCommand::SelectAll => {
                 if buffer.text().is_empty() {
                     TextClipboardCommandResult::NoChange
@@ -92,13 +96,16 @@ impl TextClipboardActions {
                     TextClipboardCommandResult::Applied
                 }
             }
-            MenuCommand::DeleteSelection => if buffer.delete_selection() {
-                TextClipboardCommandResult::Applied
-            } else {
-                TextClipboardCommandResult::NoChange
-            },
-            MenuCommand::Copy | MenuCommand::Cut | MenuCommand::Paste =>
-                TextClipboardCommandResult::Unsupported,
+            MenuCommand::DeleteSelection => {
+                if buffer.delete_selection() {
+                    TextClipboardCommandResult::Applied
+                } else {
+                    TextClipboardCommandResult::NoChange
+                }
+            }
+            MenuCommand::Copy | MenuCommand::Cut | MenuCommand::Paste => {
+                TextClipboardCommandResult::Unsupported
+            }
             _ => TextClipboardCommandResult::Unsupported,
         }
     }

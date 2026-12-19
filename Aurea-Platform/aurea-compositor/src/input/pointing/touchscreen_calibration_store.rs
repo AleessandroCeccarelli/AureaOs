@@ -36,7 +36,11 @@ impl Default for TouchscreenCalibrationStore {
     fn default() -> Self {
         match default_store_path() {
             Some(path) => Self::open(path),
-            None => Self { path: None, profiles: HashMap::new(), writable: true },
+            None => Self {
+                path: None,
+                profiles: HashMap::new(),
+                writable: true,
+            },
         }
     }
 }
@@ -44,14 +48,22 @@ impl Default for TouchscreenCalibrationStore {
 impl TouchscreenCalibrationStore {
     fn open(path: PathBuf) -> Self {
         match load_profiles(&path) {
-            Ok(profiles) => Self { path: Some(path), profiles, writable: true },
+            Ok(profiles) => Self {
+                path: Some(path),
+                profiles,
+                writable: true,
+            },
             Err(error) => {
                 tracing::warn!(
                     path = %path.display(),
                     %error,
                     "Touchscreen preferences opened read-only; original file will be preserved"
                 );
-                Self { path: Some(path), profiles: HashMap::new(), writable: false }
+                Self {
+                    path: Some(path),
+                    profiles: HashMap::new(),
+                    writable: false,
+                }
             }
         }
     }
@@ -74,7 +86,9 @@ impl TouchscreenCalibrationStore {
     }
 
     pub fn remove(&mut self, identity: &str) -> io::Result<bool> {
-        let Some(previous) = self.profiles.remove(identity) else { return Ok(false); };
+        let Some(previous) = self.profiles.remove(identity) else {
+            return Ok(false);
+        };
         if let Err(error) = self.persist() {
             self.profiles.insert(identity.to_string(), previous);
             return Err(error);
@@ -84,16 +98,26 @@ impl TouchscreenCalibrationStore {
 
     fn persist(&self) -> io::Result<()> {
         if !self.writable {
-            return Err(io::Error::new(io::ErrorKind::InvalidData,
-                "touchscreen preferences were not loaded safely; refusing to overwrite the original file"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "touchscreen preferences were not loaded safely; refusing to overwrite the original file",
+            ));
         }
-        let Some(path) = self.path.as_deref() else { return Ok(()); };
-        let parent = path.parent().ok_or_else(|| io::Error::new(
-            io::ErrorKind::InvalidInput, "touchscreen settings path has no parent"))?;
+        let Some(path) = self.path.as_deref() else {
+            return Ok(());
+        };
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "touchscreen settings path has no parent",
+            )
+        })?;
         fs::create_dir_all(parent)?;
         let document = StoredProfiles {
             format_version: FORMAT_VERSION,
-            devices: self.profiles.iter()
+            devices: self
+                .profiles
+                .iter()
                 .map(|(identity, profile)| (identity.clone(), profile.coefficients()))
                 .collect(),
         };
@@ -144,12 +168,25 @@ fn load_profiles(path: &Path) -> io::Result<HashMap<String, TouchscreenCalibrati
     let stored: StoredProfiles = toml::from_str(&content)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if stored.format_version != FORMAT_VERSION {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, format!(
-            "unsupported touchscreen settings format {}; expected {}", stored.format_version, FORMAT_VERSION)));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "unsupported touchscreen settings format {}; expected {}",
+                stored.format_version, FORMAT_VERSION
+            ),
+        ));
     }
-    stored.devices.into_iter().map(|(identity, coefficients)| {
-        let profile = TouchscreenCalibration::new(coefficients)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid stored touchscreen calibration"))?;
-        Ok((identity, profile))
-    }).collect()
+    stored
+        .devices
+        .into_iter()
+        .map(|(identity, coefficients)| {
+            let profile = TouchscreenCalibration::new(coefficients).map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "invalid stored touchscreen calibration",
+                )
+            })?;
+            Ok((identity, profile))
+        })
+        .collect()
 }

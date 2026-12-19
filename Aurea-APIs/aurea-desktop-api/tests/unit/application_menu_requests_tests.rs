@@ -3,10 +3,9 @@
 use aurea_desktop_api::{
     application::ApplicationId,
     application_menu_requests::{
-        ApplicationMenuBarInvocation, ApplicationMenuBarRequest,
-        ApplicationMenuBarRequestError,
+        ApplicationMenuBarInvocation, ApplicationMenuBarRequest, ApplicationMenuBarRequestError,
     },
-    menus::{ApplicationMenuBar, MenuCategory, MenuCommand, MenuContext, MenuCommandSource},
+    menus::{ApplicationMenuBar, MenuCategory, MenuCommand, MenuCommandSource, MenuContext},
 };
 
 fn app_id() -> ApplicationId {
@@ -25,12 +24,26 @@ fn accepts_standard_application_menu_bar_with_canonical_categories() {
 
     assert_eq!(request.application().as_str(), "it.aureaos.text-editor");
     assert_eq!(
-        request.menu_bar().menus().iter().map(|menu| menu.category()).collect::<Vec<_>>(),
+        request
+            .menu_bar()
+            .menus()
+            .iter()
+            .map(|menu| menu.category())
+            .collect::<Vec<_>>(),
         MenuCategory::ORDER,
     );
-    let edit = request.menu_bar().menu(MenuCategory::Edit).expect("Edit menu");
-    assert!(edit.items().any(|item| item.command == MenuCommand::Undo && item.is_enabled()));
-    assert!(edit.items().any(|item| item.command == MenuCommand::SelectAll && item.is_enabled()));
+    let edit = request
+        .menu_bar()
+        .menu(MenuCategory::Edit)
+        .expect("Edit menu");
+    assert!(
+        edit.items()
+            .any(|item| item.command == MenuCommand::Undo && item.is_enabled())
+    );
+    assert!(
+        edit.items()
+            .any(|item| item.command == MenuCommand::SelectAll && item.is_enabled())
+    );
 }
 
 #[test]
@@ -50,10 +63,14 @@ fn standard_menu_bar_keeps_unsupported_commands_visible_but_disabled() {
     )
     .expect("standard menu bar is structurally valid");
 
-    let edit = request.menu_bar().menu(MenuCategory::Edit).expect("Edit menu");
-    assert!(edit.items().any(|item| {
-        item.command == MenuCommand::Copy && !item.is_enabled()
-    }));
+    let edit = request
+        .menu_bar()
+        .menu(MenuCategory::Edit)
+        .expect("Edit menu");
+    assert!(
+        edit.items()
+            .any(|item| { item.command == MenuCommand::Copy && !item.is_enabled() })
+    );
 }
 
 #[test]

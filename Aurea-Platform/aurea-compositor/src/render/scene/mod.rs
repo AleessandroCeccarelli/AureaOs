@@ -52,7 +52,10 @@ use smithay::{
     },
 };
 
-use aurea_human_interfaces::{application_menu::ApplicationMenuBarPresentation, localization::{Locale, SettingsText}};
+use aurea_human_interfaces::{
+    application_menu::ApplicationMenuBarPresentation,
+    localization::{Locale, SettingsText},
+};
 
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
 
@@ -84,20 +87,33 @@ pub struct RenderScene<'a> {
     /// Connected pointing-device inventory captured for the Settings page.
     pub(super) pointing_devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
     /// Effective persisted pen profiles for connected tablet devices.
-    pub(super) pen_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)>,
+    pub(super) pen_settings: Vec<(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PenSettings,
+    )>,
     /// Effective per-device touchpad profiles captured for Settings.
-    pub(super) touchpad_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)>,
+    pub(super) touchpad_settings: Vec<(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::TouchpadSettings,
+    )>,
     /// Effective per-device mouse profiles captured for Settings.
-    pub(super) pointer_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)>,
+    pub(super) pointer_settings: Vec<(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PointerSettings,
+    )>,
     /// Auxiliary mouse buttons observed from real input events for this frame.
-    pub(super) observed_pointer_buttons: Vec<(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)>,
+    pub(super) observed_pointer_buttons: Vec<(
+        aurea_desktop_api::input::InputDeviceId,
+        Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>,
+    )>,
     pub(super) secret_input: Option<SecretInputSnapshot>,
     pub(super) snap_layout_selected_index: usize,
     pub(super) emoji_picker_query: String,
     pub(super) emoji_picker_category: String,
     pub(super) emoji_picker_recents: Vec<String>,
     /// Launcher clipboard-history flyout, present only while it is open.
-    pub(super) clipboard_flyout: Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot>,
+    pub(super) clipboard_flyout:
+        Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot>,
     pub(super) emoji_picker_selected_index: usize,
     pub(super) emoji_picker_selected_variant_index: usize,
     pub(super) emoji_picker_input_availability: InputMethodAvailability,

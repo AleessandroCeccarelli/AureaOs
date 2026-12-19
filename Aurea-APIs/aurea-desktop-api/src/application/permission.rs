@@ -214,7 +214,6 @@ impl From<CapabilityRequestError> for PermissionBrokerError {
     }
 }
 
-
 /// Privileged administration surface for trusted system settings only.
 /// Never expose this trait through an application IPC context.
 pub trait PermissionBrokerAdministration: Send + Sync {

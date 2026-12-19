@@ -116,10 +116,14 @@ impl ShellRuntime {
                 self.desktop.panels.close();
             }
             DesktopInteraction::ToggleDockQuickSettings => {
-                if self.desktop.panels.active() == Some(crate::desktop::DesktopPanel::DockQuickSettings) {
+                if self.desktop.panels.active()
+                    == Some(crate::desktop::DesktopPanel::DockQuickSettings)
+                {
                     self.desktop.panels.close();
                 } else {
-                    self.desktop.panels.show(crate::desktop::DesktopPanel::DockQuickSettings);
+                    self.desktop
+                        .panels
+                        .show(crate::desktop::DesktopPanel::DockQuickSettings);
                 }
             }
             DesktopInteraction::ToggleLauncher => {
@@ -134,13 +138,18 @@ impl ShellRuntime {
                     .get(index)
                     .map(|entry| entry.desktop_entry_id());
                 if let Some(desktop_id) = desktop_id {
-                    match std::process::Command::new("gtk-launch").arg(desktop_id).spawn() {
+                    match std::process::Command::new("gtk-launch")
+                        .arg(desktop_id)
+                        .spawn()
+                    {
                         Ok(mut child) => {
                             let _ = std::thread::Builder::new()
                                 .name("aurea-application-launch-reaper".to_owned())
                                 .spawn(move || {
                                     if let Err(error) = child.wait() {
-                                        eprintln!("AureaOS: unable to reap application launcher: {error}");
+                                        eprintln!(
+                                            "AureaOS: unable to reap application launcher: {error}"
+                                        );
                                     }
                                 });
                         }
@@ -154,9 +163,12 @@ impl ShellRuntime {
                 // Accept only a desktop-entry identity currently present in the
                 // Shell's discovered catalog; compositor messages are not trusted
                 // as an arbitrary command or executable path.
-                let installed = self.desktop.launcher.applications().iter().any(
-                    |application| application.desktop_entry_id() == desktop_entry_id
-                );
+                let installed = self
+                    .desktop
+                    .launcher
+                    .applications()
+                    .iter()
+                    .any(|application| application.desktop_entry_id() == desktop_entry_id);
                 if installed {
                     match std::process::Command::new("gtk-launch")
                         .arg(&desktop_entry_id)
@@ -167,7 +179,9 @@ impl ShellRuntime {
                                 .name("aurea-application-launch-reaper".to_owned())
                                 .spawn(move || {
                                     if let Err(error) = child.wait() {
-                                        eprintln!("AureaOS: unable to reap application launcher: {error}");
+                                        eprintln!(
+                                            "AureaOS: unable to reap application launcher: {error}"
+                                        );
                                     }
                                 });
                         }
@@ -176,7 +190,9 @@ impl ShellRuntime {
                         }
                     }
                 } else {
-                    eprintln!("AureaOS: refused launch for an application absent from the installed catalog");
+                    eprintln!(
+                        "AureaOS: refused launch for an application absent from the installed catalog"
+                    );
                 }
             }
             DesktopInteraction::ReplaceDockFavorite {
@@ -186,7 +202,12 @@ impl ShellRuntime {
                 if let Some(application) =
                     crate::desktop::QuickLaunchApp::installed(desktop_entry_id)
                 {
-                    if self.desktop.dock.quick_launch_mut().replace_slot(slot, application) {
+                    if self
+                        .desktop
+                        .dock
+                        .quick_launch_mut()
+                        .replace_slot(slot, application)
+                    {
                         self.publish_dock_style();
                         self.publish_dock_favorites();
                         if let Err(error) = self.persist_dock_preferences() {

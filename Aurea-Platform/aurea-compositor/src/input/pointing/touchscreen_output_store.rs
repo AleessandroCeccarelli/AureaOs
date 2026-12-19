@@ -34,7 +34,11 @@ impl Default for TouchscreenOutputStore {
     fn default() -> Self {
         match default_store_path() {
             Some(path) => Self::open(path),
-            None => Self { path: None, assignments: HashMap::new(), writable: true },
+            None => Self {
+                path: None,
+                assignments: HashMap::new(),
+                writable: true,
+            },
         }
     }
 }
@@ -42,11 +46,19 @@ impl Default for TouchscreenOutputStore {
 impl TouchscreenOutputStore {
     fn open(path: PathBuf) -> Self {
         match load(&path) {
-            Ok(assignments) => Self { path: Some(path), assignments, writable: true },
+            Ok(assignments) => Self {
+                path: Some(path),
+                assignments,
+                writable: true,
+            },
             Err(error) => {
                 tracing::warn!(path = %path.display(), %error,
                     "Touchscreen output preferences opened read-only; original file will be preserved");
-                Self { path: Some(path), assignments: HashMap::new(), writable: false }
+                Self {
+                    path: Some(path),
+                    assignments: HashMap::new(),
+                    writable: false,
+                }
             }
         }
     }
@@ -64,9 +76,14 @@ impl TouchscreenOutputStore {
 
     pub fn set(&mut self, touchscreen_key: String, monitor_key: String) -> io::Result<()> {
         if touchscreen_key.is_empty() || monitor_key.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "physical device keys cannot be empty"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "physical device keys cannot be empty",
+            ));
         }
-        let previous = self.assignments.insert(touchscreen_key.clone(), monitor_key);
+        let previous = self
+            .assignments
+            .insert(touchscreen_key.clone(), monitor_key);
         if let Err(error) = self.persist() {
             if let Some(previous) = previous {
                 self.assignments.insert(touchscreen_key, previous);
@@ -79,9 +96,12 @@ impl TouchscreenOutputStore {
     }
 
     pub fn remove(&mut self, touchscreen_key: &str) -> io::Result<bool> {
-        let Some(previous) = self.assignments.remove(touchscreen_key) else { return Ok(false); };
+        let Some(previous) = self.assignments.remove(touchscreen_key) else {
+            return Ok(false);
+        };
         if let Err(error) = self.persist() {
-            self.assignments.insert(touchscreen_key.to_owned(), previous);
+            self.assignments
+                .insert(touchscreen_key.to_owned(), previous);
             return Err(error);
         }
         Ok(true)
@@ -89,14 +109,25 @@ impl TouchscreenOutputStore {
 
     fn persist(&self) -> io::Result<()> {
         if !self.writable {
-            return Err(io::Error::new(io::ErrorKind::InvalidData,
-                "touchscreen output preferences were not loaded safely; refusing to overwrite the original file"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "touchscreen output preferences were not loaded safely; refusing to overwrite the original file",
+            ));
         }
-        let Some(path) = self.path.as_deref() else { return Ok(()); };
-        let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput,
-            "touchscreen output settings path has no parent"))?;
+        let Some(path) = self.path.as_deref() else {
+            return Ok(());
+        };
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "touchscreen output settings path has no parent",
+            )
+        })?;
         fs::create_dir_all(parent)?;
-        let document = StoredAssignments { format_version: FORMAT_VERSION, devices: self.assignments.clone() };
+        let document = StoredAssignments {
+            format_version: FORMAT_VERSION,
+            devices: self.assignments.clone(),
+        };
         let encoded = toml::to_string_pretty(&document)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         let temporary = path.with_extension("toml.tmp");
@@ -117,16 +148,20 @@ impl TouchscreenOutputStore {
         file.sync_all()?;
         drop(file);
         fs::rename(&temporary, path)?;
-        if let Ok(directory) = OpenOptions::new().read(true).open(parent) { let _ = directory.sync_all(); }
+        if let Ok(directory) = OpenOptions::new().read(true).open(parent) {
+            let _ = directory.sync_all();
+        }
         Ok(())
     }
 }
 
 fn default_store_path() -> Option<PathBuf> {
-    if let Some(config_home) = std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()) {
+    if let Some(config_home) = std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty())
+    {
         return Some(PathBuf::from(config_home).join("aureaos/input/touchscreen-outputs.toml"));
     }
-    std::env::var_os("HOME").filter(|value| !value.is_empty())
+    std::env::var_os("HOME")
+        .filter(|value| !value.is_empty())
         .map(|home| PathBuf::from(home).join(".config/aureaos/input/touchscreen-outputs.toml"))
 }
 
@@ -139,11 +174,23 @@ fn load(path: &Path) -> io::Result<HashMap<String, String>> {
     let stored: StoredAssignments = toml::from_str(&content)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if stored.format_version != FORMAT_VERSION {
-        return Err(io::Error::new(io::ErrorKind::InvalidData,
-            format!("unsupported touchscreen output settings format {}; expected {}", stored.format_version, FORMAT_VERSION)));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "unsupported touchscreen output settings format {}; expected {}",
+                stored.format_version, FORMAT_VERSION
+            ),
+        ));
     }
-    if stored.devices.iter().any(|(device, monitor)| device.is_empty() || monitor.is_empty()) {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "empty physical identity in touchscreen output settings"));
+    if stored
+        .devices
+        .iter()
+        .any(|(device, monitor)| device.is_empty() || monitor.is_empty())
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "empty physical identity in touchscreen output settings",
+        ));
     }
     Ok(stored.devices)
 }

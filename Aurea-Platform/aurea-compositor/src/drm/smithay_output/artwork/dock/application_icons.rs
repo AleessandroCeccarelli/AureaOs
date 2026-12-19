@@ -134,11 +134,12 @@ impl SmithayDrmOutput {
                 DesktopTheme::Dark => 0x4441_524b_0000_0001_u64,
             };
             let indicator_revision = app_id.bytes().fold(
-                theme_revision ^ if focused {
-                    0x464f_4355_5345_4401_u64
-                } else {
-                    0x5255_4e4e_494e_4701_u64
-                },
+                theme_revision
+                    ^ if focused {
+                        0x464f_4355_5345_4401_u64
+                    } else {
+                        0x5255_4e4e_494e_4701_u64
+                    },
                 |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3),
             );
             let indicator_key = DesktopIconTextureKey {
@@ -151,7 +152,9 @@ impl SmithayDrmOutput {
                     DesktopTheme::Light => [0, 120, 212],
                     DesktopTheme::Dark => [96, 205, 255],
                 };
-                let color = if focused { accent } else {
+                let color = if focused {
+                    accent
+                } else {
                     match scene.context_menu_theme() {
                         DesktopTheme::Light => [128, 128, 128],
                         DesktopTheme::Dark => [160, 160, 160],
@@ -168,7 +171,8 @@ impl SmithayDrmOutput {
                     pixels,
                 )
                 .map_err(|error| format!("Dock running indicator snapshot is invalid: {error}"))?;
-                self.desktop_artwork_snapshots.insert(indicator_key, Some(snapshot));
+                self.desktop_artwork_snapshots
+                    .insert(indicator_key, Some(snapshot));
             }
             if let Some(snapshot) = self
                 .desktop_artwork_snapshots
@@ -179,7 +183,8 @@ impl SmithayDrmOutput {
                 self.desktop_artwork_cache
                     .prepare(renderer, indicator_key, snapshot)
                     .map_err(|error| format!("Dock running indicator upload failed: {error}"))?;
-                let indicator_x = icon_x + (f64::from(icon_size) - f64::from(indicator_width) * scale) / 2.0;
+                let indicator_x =
+                    icon_x + (f64::from(icon_size) - f64::from(indicator_width) * scale) / 2.0;
                 let indicator_y = icon_y + f64::from(icon_size) + 2.0 * scale;
                 if let Some(element) = self.desktop_artwork_cache.render_element_with_alpha(
                     &indicator_key,
@@ -210,9 +215,9 @@ fn aaib_id_for_application_id(application_id: &str) -> Option<String> {
     };
     if aaib_id.is_empty()
         || aaib_id.len() > 255
-        || !aaib_id.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
-        })
+        || !aaib_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
     {
         return None;
     }
@@ -230,9 +235,9 @@ fn aaib_id_for_desktop_entry(desktop_entry_id: &str) -> Option<String> {
     };
     if aaib_id.is_empty()
         || aaib_id.len() > 255
-        || !aaib_id.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
-        })
+        || !aaib_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
     {
         return None;
     }

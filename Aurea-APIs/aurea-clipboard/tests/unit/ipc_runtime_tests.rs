@@ -9,10 +9,9 @@ use aurea_desktop_api::{
     application::{
         ApplicationCapability, ApplicationId, AuthenticatedApplication,
         AuthenticatedUnixCallerResolver, CapabilityRequest, IdentityResolutionError,
-        InstalledApplicationIdentity,
-        InstalledUnixApplicationResolver, PermissionBroker, PermissionBrokerError,
-        PermissionDecision, PermissionGrantId, PermissionGrantRecord, UnixPeerCredentials,
-        UnixPeerSessionProvider,
+        InstalledApplicationIdentity, InstalledUnixApplicationResolver, PermissionBroker,
+        PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
+        UnixPeerCredentials, UnixPeerSessionProvider,
     },
     clipboard::{ApplicationClipboardTextExt, ClipboardContentClassification, ClipboardProvider},
 };
@@ -20,7 +19,10 @@ use std::{
     fs,
     os::unix::fs::PermissionsExt,
     path::PathBuf,
-    sync::{Arc, atomic::{AtomicU64, Ordering}},
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 struct TestSessionProvider;
@@ -122,7 +124,7 @@ fn runtime_serves_authenticated_application_writes_and_cleans_up_socket() {
     let permissions: Arc<dyn PermissionBroker> = Arc::new(TestPermissionBroker);
 
     let runtime = ClipboardIpcRuntime::start(&socket, Arc::clone(&service), resolver, permissions)
-    .expect("IPC listener should start in a private runtime directory");
+        .expect("IPC listener should start in a private runtime directory");
 
     let application = UnixClipboardApplication::new(&socket);
     application
@@ -135,13 +137,17 @@ fn runtime_serves_authenticated_application_writes_and_cleans_up_socket() {
     let offer = ClipboardProvider::snapshot(service.as_ref())
         .offer
         .expect("the shared service should own the published offer");
-    assert!(offer
-        .mime_types()
-        .iter()
-        .any(|mime| mime.as_str() == "text/plain;charset=utf-8"));
+    assert!(
+        offer
+            .mime_types()
+            .iter()
+            .any(|mime| mime.as_str() == "text/plain;charset=utf-8")
+    );
 
     drop(application);
-    runtime.shutdown().expect("IPC listener should stop cleanly");
+    runtime
+        .shutdown()
+        .expect("IPC listener should stop cleanly");
     assert!(!socket.exists());
     fs::remove_dir_all(directory).unwrap();
 }

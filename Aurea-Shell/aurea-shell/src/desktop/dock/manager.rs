@@ -191,7 +191,6 @@ impl DockManager {
     }
 }
 
-
 impl Default for DockManager {
     fn default() -> Self {
         Self {

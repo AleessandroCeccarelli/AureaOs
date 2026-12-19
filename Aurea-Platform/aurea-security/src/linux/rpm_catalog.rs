@@ -10,10 +10,7 @@
 //! separate evidence. Signature and installer provenance verification remain
 //! mandatory before a candidate can become a trusted application.
 
-use std::{
-    path::Path,
-    sync::OnceLock,
-};
+use std::{path::Path, sync::OnceLock};
 
 use librpm::{Db, FileState, Index, PackageHeader, Tag};
 
@@ -35,7 +32,9 @@ pub enum RpmCatalogError {
 impl std::fmt::Display for RpmCatalogError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Initialization(message) => write!(formatter, "RPM initialization failed: {message}"),
+            Self::Initialization(message) => {
+                write!(formatter, "RPM initialization failed: {message}")
+            }
             Self::Database(message) => write!(formatter, "RPM database query failed: {message}"),
             Self::InvalidPath => formatter.write_str("RPM file lookup path is invalid"),
             Self::InvalidPackageMetadata => formatter.write_str("RPM package metadata is invalid"),
@@ -68,9 +67,8 @@ pub struct RpmFileOwnerCandidate {
 }
 
 fn initialize_rpm() -> Result<(), RpmCatalogError> {
-    let result = RPM_INITIALIZATION.get_or_init(|| {
-        librpm::init().map_err(|error| error.to_string())
-    });
+    let result =
+        RPM_INITIALIZATION.get_or_init(|| librpm::init().map_err(|error| error.to_string()));
     result
         .as_ref()
         .map(|_| ())
@@ -111,19 +109,12 @@ fn validate_executable_file_metadata(
     // that attribution and must not be treated as weak-but-usable evidence.
     const S_IFMT: u16 = 0o170000;
     const S_IFREG: u16 = 0o100000;
-    if size == 0
-        || mode & S_IFMT != S_IFREG
-        || mode & 0o111 == 0
-        || state != FileState::Normal
-    {
+    if size == 0 || mode & S_IFMT != S_IFREG || mode & 0o111 == 0 || state != FileState::Normal {
         return Err(RpmCatalogError::InvalidPackageMetadata);
     }
 
     let digest = digest.ok_or(RpmCatalogError::InvalidFileDigest)?;
-    if digest.is_empty()
-        || digest.len() > MAX_FILE_DIGEST_BYTES
-        || digest_algorithm <= 0
-    {
+    if digest.is_empty() || digest.len() > MAX_FILE_DIGEST_BYTES || digest_algorithm <= 0 {
         return Err(RpmCatalogError::InvalidFileDigest);
     }
 
@@ -143,13 +134,7 @@ fn candidate_from_header(
     let file_mode = file.mode();
     let digest_algorithm = files.digest_algo();
     let file_state = file.state();
-    validate_executable_file_metadata(
-        file_size,
-        file_mode,
-        digest_algorithm,
-        digest,
-        file_state,
-    )?;
+    validate_executable_file_metadata(file_size, file_mode, digest_algorithm, digest, file_state)?;
     // Avoid PackageHeader convenience accessors here: librpm.rs implements
     // several of them with expect(), which can panic on malformed database
     // headers. The catalog must convert malformed metadata into a fail-closed

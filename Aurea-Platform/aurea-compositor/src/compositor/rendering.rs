@@ -147,7 +147,10 @@ impl AureaCompositor {
     pub fn dock_animation_active(&self) -> bool {
         let now = std::time::Instant::now();
         self.dock_presentation.dock_presentation(now).active
-            || self.dock_presentation.quick_settings_presentation(now).active
+            || self
+                .dock_presentation
+                .quick_settings_presentation(now)
+                .active
     }
 
     /// Polls the asynchronous wallpaper decoder and schedules a frame when its
@@ -206,23 +209,19 @@ impl AureaCompositor {
             .desktop_interactions
             .active_locale_controller()
             .snapshot();
-        let application_menu_bar = self
-            .application_menus
-            .snapshot()
-            .request
-            .map(|request| {
-                aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation::new(
-                    request.menu_bar(),
-                    aurea_human_interfaces::localization::Locale::from_language_tag(
-                        &active_locale_tag,
-                    ),
-                )
-            });
+        let application_menu_bar = self.application_menus.snapshot().request.map(|request| {
+            aurea_human_interfaces::application_menu::ApplicationMenuBarPresentation::new(
+                request.menu_bar(),
+                aurea_human_interfaces::localization::Locale::from_language_tag(&active_locale_tag),
+            )
+        });
         RenderScene::from_window_manager(&self.window_manager)
             // Capture keyboard focus from the complete desktop scene before
             // Peek filters the rendered toplevel list to one preview target.
             .with_keyboard_focus(focused_window.as_ref())
-            .with_dock_peek(pointer_location.and_then(|location| self.dock_preview_window_at(location)))
+            .with_dock_peek(
+                pointer_location.and_then(|location| self.dock_preview_window_at(location)),
+            )
             .with_window_style({
                 use aurea_desktop_api::{
                     appearance::{ColorScheme, MotionRole},
@@ -333,7 +332,9 @@ impl AureaCompositor {
                 self.pointing_devices()
                     .devices()
                     .into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                    })
                     .map(|device| (device.id, self.pointer_settings_for(device.id)))
                     .collect(),
             )
@@ -341,15 +342,29 @@ impl AureaCompositor {
                 self.pointing_devices()
                     .devices()
                     .into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
-                    .map(|device| (device.id, self.observed_pointer_auxiliary_buttons(device.id).into_iter().map(|code| (code, self.pointer_button_mapping_action(device.id, code))).collect()))
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                    })
+                    .map(|device| {
+                        (
+                            device.id,
+                            self.observed_pointer_auxiliary_buttons(device.id)
+                                .into_iter()
+                                .map(|code| {
+                                    (code, self.pointer_button_mapping_action(device.id, code))
+                                })
+                                .collect(),
+                        )
+                    })
                     .collect(),
             )
             .with_touchpad_settings(
                 self.pointing_devices()
                     .devices()
                     .into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                    })
                     .map(|device| (device.id, self.touchpad_settings_for(device.id)))
                     .collect(),
             )
@@ -357,7 +372,9 @@ impl AureaCompositor {
                 self.pointing_devices()
                     .devices()
                     .into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Tablet)
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Tablet
+                    })
                     .filter_map(|device| {
                         self.pen_settings(device.id)
                             .map(|settings| (device.id, settings))
@@ -556,8 +573,11 @@ impl AureaCompositor {
                 aurea_desktop_api::desktop::DockPresentationMode::AutoHide => {}
             }
             let quick_settings_open = self.desktop_interactions.active_panel()
-                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::DockQuickSettings);
-            self.dock_presentation.set_quick_settings_open(quick_settings_open);
+                == Some(
+                    aurea_desktop_api::desktop_interaction::DesktopPanelKind::DockQuickSettings,
+                );
+            self.dock_presentation
+                .set_quick_settings_open(quick_settings_open);
             let quick_settings_motion = self.dock_presentation.quick_settings_presentation(now);
             let dock_motion = self.dock_presentation.dock_presentation(now);
             let dock = dock_style.presentation(output_size, dock_motion.visible);
@@ -570,7 +590,9 @@ impl AureaCompositor {
                 )
                 .with_launcher_presentation(self.dock_presentation.launcher_presentation(now))
                 .with_clipboard_flyout({
-                    let panel = self.desktop_interactions.clipboard_history_panel_controller();
+                    let panel = self
+                        .desktop_interactions
+                        .clipboard_history_panel_controller();
                     // The flyout never outlives the Launcher it is attached to.
                     if !self.dock_presentation.launcher_presentation(now).visible {
                         panel.set_open(false);

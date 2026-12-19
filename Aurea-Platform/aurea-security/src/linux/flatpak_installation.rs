@@ -80,7 +80,8 @@ fn list_trusted_directories(
         ".",
         OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY,
         Mode::empty(),
-    ).map_err(io::Error::other)?;
+    )
+    .map_err(io::Error::other)?;
     let mut directory = Dir::from_fd(duplicate).map_err(io::Error::other)?;
     let mut names = Vec::new();
     let mut scanned = 0usize;
@@ -104,9 +105,14 @@ fn list_trusted_directories(
         let child = openat(
             parent,
             name,
-            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
+            OFlag::O_RDONLY
+                | OFlag::O_CLOEXEC
+                | OFlag::O_NOFOLLOW
+                | OFlag::O_DIRECTORY
+                | OFlag::O_NONBLOCK,
             Mode::empty(),
-        ).map_err(io::Error::other)?;
+        )
+        .map_err(io::Error::other)?;
         verify_directory(&child)?;
         names.push(name.to_owned());
     }
@@ -171,7 +177,9 @@ impl SystemFlatpakInstallation {
         if !valid_application_id(application_id) {
             return Err(denied("system Flatpak application ID is invalid"));
         }
-        let application = openat(&self.applications, application_id,
+        let application = openat(
+            &self.applications,
+            application_id,
             OFlag::O_RDONLY
                 | OFlag::O_CLOEXEC
                 | OFlag::O_NOFOLLOW
@@ -189,13 +197,29 @@ impl SystemFlatpakInstallation {
         if !valid_application_id(application_id) || !valid_component(architecture, 64) {
             return Err(denied("system Flatpak reference is invalid"));
         }
-        let application = openat(&self.applications, application_id,
-            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
-            Mode::empty()).map_err(io::Error::other)?;
+        let application = openat(
+            &self.applications,
+            application_id,
+            OFlag::O_RDONLY
+                | OFlag::O_CLOEXEC
+                | OFlag::O_NOFOLLOW
+                | OFlag::O_DIRECTORY
+                | OFlag::O_NONBLOCK,
+            Mode::empty(),
+        )
+        .map_err(io::Error::other)?;
         verify_directory(&application)?;
-        let arch = openat(&application, architecture,
-            OFlag::O_RDONLY | OFlag::O_CLOEXEC | OFlag::O_NOFOLLOW | OFlag::O_DIRECTORY | OFlag::O_NONBLOCK,
-            Mode::empty()).map_err(io::Error::other)?;
+        let arch = openat(
+            &application,
+            architecture,
+            OFlag::O_RDONLY
+                | OFlag::O_CLOEXEC
+                | OFlag::O_NOFOLLOW
+                | OFlag::O_DIRECTORY
+                | OFlag::O_NONBLOCK,
+            Mode::empty(),
+        )
+        .map_err(io::Error::other)?;
         verify_directory(&arch)?;
         list_trusted_directories(&arch, |name| valid_component(name, 255))
     }

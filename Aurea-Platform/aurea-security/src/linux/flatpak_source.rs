@@ -46,23 +46,36 @@ impl SystemFlatpakDeploymentSource {
 
     /// Builds the installed-application catalog and its source from the same
     /// root-managed policy snapshot, avoiding independently supplied trust data.
-    pub fn open_system_catalog() -> io::Result<super::flatpak_deployment::FlatpakInstalledApplicationCatalog> {
+    pub fn open_system_catalog()
+    -> io::Result<super::flatpak_deployment::FlatpakInstalledApplicationCatalog> {
         let policy = load_system_flatpak_origin_policy()?;
         let source = Self::from_policy(policy.clone())?;
-        Ok(super::flatpak_deployment::FlatpakInstalledApplicationCatalog::new(
-            Box::new(source),
-            policy,
-        ))
+        Ok(
+            super::flatpak_deployment::FlatpakInstalledApplicationCatalog::new(
+                Box::new(source),
+                policy,
+            ),
+        )
     }
 
     fn from_policy(policy: super::flatpak_deployment::FlatpakOriginPolicy) -> io::Result<Self> {
         let remote_name = policy
             .approved_remote()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "Flatpak policy must contain exactly one remote"))?
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Flatpak policy must contain exactly one remote",
+                )
+            })?
             .to_owned();
         let signer_fingerprint = policy
             .approved_signer_fingerprint()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "Flatpak policy must contain exactly one signer"))?
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "Flatpak policy must contain exactly one signer",
+                )
+            })?
             .to_owned();
         let installation = open_system_flatpak_installation()?;
         Ok(Self {
@@ -79,9 +92,15 @@ impl SystemFlatpakDeploymentSource {
         if deployment.scope != FlatpakInstallationScope::System
             || deployment.application_id != deployment.metadata.application_id
             || deployment.commit.len() != 64
-            || !deployment.commit.bytes().all(|byte| byte.is_ascii_hexdigit())
+            || !deployment
+                .commit
+                .bytes()
+                .all(|byte| byte.is_ascii_hexdigit())
         {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Flatpak deployment record is invalid"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Flatpak deployment record is invalid",
+            ));
         }
         let branch = self.installation.open_branch(
             deployment.application_id.as_str(),
@@ -90,7 +109,10 @@ impl SystemFlatpakDeploymentSource {
         )?;
         let active = active_system_flatpak_commit(branch.as_fd())?;
         if active != deployment.commit.to_ascii_lowercase() {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Flatpak active deployment changed"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Flatpak active deployment changed",
+            ));
         }
         let verified = resolve_active_system_flatpak_deployment(
             branch.as_fd(),
@@ -101,9 +123,15 @@ impl SystemFlatpakDeploymentSource {
         if verified.deployment().metadata() != &deployment.metadata
             || verified.signature().commit() != active
             || verified.signature().remote_name() != self.remote_name
-            || !verified.signature().signer_fingerprint().eq_ignore_ascii_case(&self.signer_fingerprint)
+            || !verified
+                .signature()
+                .signer_fingerprint()
+                .eq_ignore_ascii_case(&self.signer_fingerprint)
         {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "Flatpak deployment identity changed"));
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "Flatpak deployment identity changed",
+            ));
         }
         Ok(verified)
     }

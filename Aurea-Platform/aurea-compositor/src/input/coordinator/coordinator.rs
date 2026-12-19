@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use super::{InteractionKey, InteractionOwner, InputSource};
+use super::{InputSource, InteractionKey, InteractionOwner};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct ActiveInteraction {

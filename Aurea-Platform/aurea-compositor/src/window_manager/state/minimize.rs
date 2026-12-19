@@ -20,13 +20,18 @@ impl WindowManager {
             return changed;
         }
 
-        let visible: Vec<WlSurface> = self.toplevels.iter().filter(|window| {
-            window.surface.alive()
-                && window.mapped
-                && !window.minimized
-                && window.workspace == self.active_workspace
-                && self.is_active_tab_member(window.surface.wl_surface())
-        }).map(|window| window.surface.wl_surface().clone()).collect();
+        let visible: Vec<WlSurface> = self
+            .toplevels
+            .iter()
+            .filter(|window| {
+                window.surface.alive()
+                    && window.mapped
+                    && !window.minimized
+                    && window.workspace == self.active_workspace
+                    && self.is_active_tab_member(window.surface.wl_surface())
+            })
+            .map(|window| window.surface.wl_surface().clone())
+            .collect();
 
         if visible.is_empty() {
             return false;

@@ -15,13 +15,18 @@ impl WindowManager {
         current: Option<&WlSurface>,
         forward: bool,
     ) -> Option<WlSurface> {
-        let visible: Vec<&WlSurface> = self.toplevels.iter().filter(|window| {
-            window.surface.alive()
-                && window.mapped
-                && !window.minimized
-                && window.workspace == self.active_workspace
-                && self.is_active_tab_member(window.surface.wl_surface())
-        }).map(|window| window.surface.wl_surface()).collect();
+        let visible: Vec<&WlSurface> = self
+            .toplevels
+            .iter()
+            .filter(|window| {
+                window.surface.alive()
+                    && window.mapped
+                    && !window.minimized
+                    && window.workspace == self.active_workspace
+                    && self.is_active_tab_member(window.surface.wl_surface())
+            })
+            .map(|window| window.surface.wl_surface())
+            .collect();
 
         if visible.is_empty() {
             return None;
@@ -30,9 +35,8 @@ impl WindowManager {
             return Some(visible[0].clone());
         }
 
-        let current_index = current.and_then(|surface| {
-            visible.iter().position(|candidate| *candidate == surface)
-        });
+        let current_index =
+            current.and_then(|surface| visible.iter().position(|candidate| *candidate == surface));
         let next_index = match (current_index, forward) {
             (Some(index), true) => (index + 1) % visible.len(),
             (Some(index), false) => (index + visible.len() - 1) % visible.len(),

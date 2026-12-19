@@ -196,5 +196,3 @@ fn profile_rejects_non_finite_or_unreachable_distance_thresholds() {
         Err(super::GestureProfileError::InvalidDistanceThreshold)
     );
 }
-
-

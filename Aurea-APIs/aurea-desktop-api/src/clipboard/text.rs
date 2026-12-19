@@ -100,9 +100,7 @@ where
     }
 
     fn request_text_paste(&self) -> Result<ClipboardReadStream, ClipboardError> {
-        let offer = self
-            .current()?
-            .ok_or(ClipboardError::ProviderUnavailable)?;
+        let offer = self.current()?.ok_or(ClipboardError::ProviderUnavailable)?;
         let mime_type = CLIPBOARD_TEXT_MIME_TYPES
             .iter()
             .find_map(|preferred| {
@@ -124,16 +122,13 @@ where
     }
 }
 
-
 /// Collects a text paste stream into UTF-8.
 ///
 /// This function blocks while receiving bounded chunks. Run it on a worker
 /// thread, then pass the returned string to the focused text control on its
 /// UI thread. The destination is updated only after the complete stream has
 /// finished and the entire payload has been validated as UTF-8.
-pub fn collect_text_paste(
-    stream: ClipboardReadStream,
-) -> Result<String, ClipboardError> {
+pub fn collect_text_paste(stream: ClipboardReadStream) -> Result<String, ClipboardError> {
     collect_text_paste_with_limits(
         stream,
         std::time::Duration::from_secs(30),
@@ -190,7 +185,8 @@ pub fn collect_text_paste_cancellable(
             }
             Ok(ClipboardTransferEvent::Failed(error)) => return Err(error),
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                if cancellation.load(std::sync::atomic::Ordering::Acquire) || stream.is_cancelled() {
+                if cancellation.load(std::sync::atomic::Ordering::Acquire) || stream.is_cancelled()
+                {
                     return Err(ClipboardError::TransferClosed);
                 }
                 if last_activity.elapsed() >= idle_timeout {
@@ -239,4 +235,3 @@ pub fn collect_text_paste_with_limits(
         }
     }
 }
- 

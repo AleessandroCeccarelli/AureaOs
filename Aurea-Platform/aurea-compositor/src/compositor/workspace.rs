@@ -46,7 +46,6 @@ impl AureaCompositor {
         true
     }
 
-
     /// Minimizes a window into the Dock's running-app state without closing it.
     pub fn minimize_window(&mut self, surface: &WlSurface) -> bool {
         if !self.window_manager.minimize_toplevel(surface) {

@@ -194,11 +194,16 @@ impl SmithayDrmOutput {
                     if dx * dx + dy * dy > radius * radius {
                         continue;
                     }
-                    let edge = y == 0 || y + 1 == well_height
+                    let edge = y == 0
+                        || y + 1 == well_height
                         || (x < well_height / 2 && dx * dx + dy * dy > (radius - 1.5).powi(2))
                         || (x + well_height / 2 >= well_width
                             && dx * dx + dy * dy > (radius - 1.5).powi(2));
-                    let inset = if scheme == ColorScheme::Light { 26_u8 } else { 22_u8 };
+                    let inset = if scheme == ColorScheme::Light {
+                        26_u8
+                    } else {
+                        22_u8
+                    };
                     let shade = if edge { 0_u8 } else { inset };
                     let offset = ((y * well_width + x) * 4) as usize;
                     for channel in 0..3 {
@@ -211,12 +216,15 @@ impl SmithayDrmOutput {
             // above this material; the tray does not reserve visible sockets.
             entry.insert(Some(
                 crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
-                    well_width, well_height, pixels,
+                    well_width,
+                    well_height,
+                    pixels,
                 )
                 .map_err(|error| format!("Dock favorite well snapshot is invalid: {error}"))?,
             ));
         }
-        let well_snapshot = self.desktop_artwork_snapshots
+        let well_snapshot = self
+            .desktop_artwork_snapshots
             .get(&well_key)
             .and_then(Option::as_ref)
             .ok_or_else(|| "Dock favorite well snapshot is unavailable".to_owned())?;

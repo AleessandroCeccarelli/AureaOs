@@ -7,8 +7,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    env,
-    fs,
+    env, fs,
     path::{Path, PathBuf},
 };
 
@@ -26,12 +25,24 @@ pub struct InstalledApplication {
 }
 
 impl InstalledApplication {
-    pub fn desktop_entry_id(&self) -> &str { &self.desktop_entry_id }
-    pub fn name(&self) -> &str { &self.name }
-    pub fn icon(&self) -> Option<&str> { self.icon.as_deref() }
-    pub fn comment(&self) -> Option<&str> { self.comment.as_deref() }
-    pub fn categories(&self) -> &[String] { &self.categories }
-    pub fn keywords(&self) -> &[String] { &self.keywords }
+    pub fn desktop_entry_id(&self) -> &str {
+        &self.desktop_entry_id
+    }
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+    pub fn icon(&self) -> Option<&str> {
+        self.icon.as_deref()
+    }
+    pub fn comment(&self) -> Option<&str> {
+        self.comment.as_deref()
+    }
+    pub fn categories(&self) -> &[String] {
+        &self.categories
+    }
+    pub fn keywords(&self) -> &[String] {
+        &self.keywords
+    }
 }
 
 /// Ordered snapshot of applications visible to the current desktop session.
@@ -57,9 +68,11 @@ impl ApplicationCatalog {
         let data_dirs = env::var_os("XDG_DATA_DIRS")
             .map(|value| value.to_string_lossy().into_owned())
             .unwrap_or_else(|| "/usr/local/share:/usr/share".to_owned());
-        roots.extend(env::split_paths(std::ffi::OsStr::new(&data_dirs))
-            .filter(|path| !path.as_os_str().is_empty())
-            .map(|path| path.join("applications")));
+        roots.extend(
+            env::split_paths(std::ffi::OsStr::new(&data_dirs))
+                .filter(|path| !path.as_os_str().is_empty())
+                .map(|path| path.join("applications")),
+        );
 
         Self::discover_from_roots(roots)
     }
@@ -73,40 +86,58 @@ impl ApplicationCatalog {
             collect_desktop_files(&root, &root, &mut files);
             files.sort();
             for path in files {
-                let Some(id) = desktop_entry_id(&root, &path) else { continue };
+                let Some(id) = desktop_entry_id(&root, &path) else {
+                    continue;
+                };
                 if !seen.insert(id.clone()) {
                     continue;
                 }
-                let Ok(metadata) = fs::metadata(&path) else { continue };
+                let Ok(metadata) = fs::metadata(&path) else {
+                    continue;
+                };
                 if metadata.len() > MAX_DESKTOP_ENTRY_BYTES {
                     continue;
                 }
-                let Ok(contents) = fs::read_to_string(&path) else { continue };
-                let Some(entry) = parse_entry(&id, &contents) else { continue };
+                let Ok(contents) = fs::read_to_string(&path) else {
+                    continue;
+                };
+                let Some(entry) = parse_entry(&id, &contents) else {
+                    continue;
+                };
                 if !entry.hidden && entry.visible && entry.launchable {
                     applications.push(entry.application);
                 }
             }
         }
         applications.sort_by(|left, right| {
-            left.name.to_lowercase().cmp(&right.name.to_lowercase())
+            left.name
+                .to_lowercase()
+                .cmp(&right.name.to_lowercase())
                 .then_with(|| left.desktop_entry_id.cmp(&right.desktop_entry_id))
         });
         Self { applications }
     }
 
-    pub fn applications(&self) -> &[InstalledApplication] { &self.applications }
+    pub fn applications(&self) -> &[InstalledApplication] {
+        &self.applications
+    }
 
     pub fn find(&self, desktop_entry_id: &str) -> Option<&InstalledApplication> {
-        self.applications.iter().find(|app| app.desktop_entry_id == desktop_entry_id)
+        self.applications
+            .iter()
+            .find(|app| app.desktop_entry_id == desktop_entry_id)
     }
 }
 
 fn collect_desktop_files(root: &Path, directory: &Path, output: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(directory) else { return };
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
     for entry in entries.flatten() {
         let path = entry.path();
-        let Ok(kind) = entry.file_type() else { continue };
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
         if kind.is_dir() {
             collect_desktop_files(root, &path, output);
         } else if kind.is_file() && path.extension().is_some_and(|ext| ext == "desktop") {
@@ -119,8 +150,12 @@ fn collect_desktop_files(root: &Path, directory: &Path, output: &mut Vec<PathBuf
 fn desktop_entry_id(root: &Path, path: &Path) -> Option<String> {
     let relative = path.strip_prefix(root).ok()?;
     let mut id = relative.to_str()?.replace(std::path::MAIN_SEPARATOR, "-");
-    if id.is_empty() || id.len() > 255 || !id.ends_with(".desktop")
-        || !id.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+    if id.is_empty()
+        || id.len() > 255
+        || !id.ends_with(".desktop")
+        || !id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
     {
         return None;
     }
@@ -138,17 +173,28 @@ fn parse_entry(id: &str, contents: &str) -> Option<ParsedApplication> {
     let mut in_main = false;
     for raw_line in contents.lines() {
         let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') { continue; }
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
         if line.starts_with('[') && line.ends_with(']') {
             parsed.section = line[1..line.len() - 1].to_owned();
             in_main = parsed.section == "Desktop Entry";
             continue;
         }
-        if !in_main { continue; }
-        let Some((key, value)) = line.split_once('=') else { continue };
+        if !in_main {
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
         let key = key.trim();
-        if key.is_empty() { continue; }
-        parsed.values.entry(key.to_owned()).or_insert_with(|| unescape_value(value));
+        if key.is_empty() {
+            continue;
+        }
+        parsed
+            .values
+            .entry(key.to_owned())
+            .or_insert_with(|| unescape_value(value));
     }
 
     let values = parsed.values;
@@ -156,22 +202,33 @@ fn parse_entry(id: &str, contents: &str) -> Option<ParsedApplication> {
         return None;
     }
     let hidden = bool_value(values.get("Hidden"));
-    let visible = !bool_value(values.get("NoDisplay"))
-        && desktop_environment_visible(&values);
-    let has_launch_action = values.get("Exec").is_some_and(|command| !command.trim().is_empty())
+    let visible = !bool_value(values.get("NoDisplay")) && desktop_environment_visible(&values);
+    let has_launch_action = values
+        .get("Exec")
+        .is_some_and(|command| !command.trim().is_empty())
         || bool_value(values.get("DBusActivatable"));
     let launchable = has_launch_action
-        && values.get("TryExec").is_none_or(|command| command_exists(command));
+        && values
+            .get("TryExec")
+            .is_none_or(|command| command_exists(command));
     let name = localized_value(&values, "Name").filter(|value| !value.trim().is_empty())?;
     let application = InstalledApplication {
         desktop_entry_id: id.to_owned(),
         name,
-        icon: values.get("Icon").filter(|value| !value.is_empty()).cloned(),
+        icon: values
+            .get("Icon")
+            .filter(|value| !value.is_empty())
+            .cloned(),
         comment: localized_value(&values, "Comment").filter(|value| !value.is_empty()),
         categories: split_list(values.get("Categories")),
         keywords: split_list(localized_value_ref(&values, "Keywords")),
     };
-    Some(ParsedApplication { application, hidden, visible, launchable })
+    Some(ParsedApplication {
+        application,
+        hidden,
+        visible,
+        launchable,
+    })
 }
 
 struct ParsedApplication {
@@ -194,18 +251,30 @@ fn localized_value_ref<'a>(values: &'a HashMap<String, String>, key: &str) -> Op
         format!("{key}[{}]", language.split('_').next().unwrap_or(language)),
         key.to_owned(),
     ];
-    candidates.iter().find_map(|candidate| values.get(candidate))
+    candidates
+        .iter()
+        .find_map(|candidate| values.get(candidate))
 }
 
 fn desktop_environment_visible(values: &HashMap<String, String>) -> bool {
     let current = env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     let desktops: Vec<&str> = current.split(':').filter(|item| !item.is_empty()).collect();
     let only = split_list(values.get("OnlyShowIn"));
-    if !only.is_empty() && !only.iter().any(|item| desktops.iter().any(|desktop| desktop.eq_ignore_ascii_case(item))) {
+    if !only.is_empty()
+        && !only.iter().any(|item| {
+            desktops
+                .iter()
+                .any(|desktop| desktop.eq_ignore_ascii_case(item))
+        })
+    {
         return false;
     }
     let excluded = split_list(values.get("NotShowIn"));
-    !excluded.iter().any(|item| desktops.iter().any(|desktop| desktop.eq_ignore_ascii_case(item)))
+    !excluded.iter().any(|item| {
+        desktops
+            .iter()
+            .any(|desktop| desktop.eq_ignore_ascii_case(item))
+    })
 }
 
 fn bool_value(value: Option<&String>) -> bool {
@@ -213,7 +282,14 @@ fn bool_value(value: Option<&String>) -> bool {
 }
 
 fn split_list(value: Option<&String>) -> Vec<String> {
-    value.map(|value| value.split(';').filter(|item| !item.is_empty()).map(str::to_owned).collect())
+    value
+        .map(|value| {
+            value
+                .split(';')
+                .filter(|item| !item.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -231,7 +307,10 @@ fn unescape_value(value: &str) -> String {
             Some('t') => output.push('\t'),
             Some('r') => output.push('\r'),
             Some('\\') => output.push('\\'),
-            Some(other) => { output.push('\\'); output.push(other); }
+            Some(other) => {
+                output.push('\\');
+                output.push(other);
+            }
             None => output.push('\\'),
         }
     }
@@ -239,7 +318,9 @@ fn unescape_value(value: &str) -> String {
 }
 
 fn command_exists(command: &str) -> bool {
-    if command.is_empty() { return false; }
+    if command.is_empty() {
+        return false;
+    }
     let path = Path::new(command);
     if path.components().count() > 1 {
         return path.is_file();

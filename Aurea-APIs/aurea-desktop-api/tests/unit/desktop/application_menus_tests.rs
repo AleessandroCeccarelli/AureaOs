@@ -22,7 +22,10 @@ fn publishes_and_clears_the_focused_application_menu() {
     let first = controller.snapshot();
     assert_eq!(first.revision, 1);
     assert_eq!(
-        first.request.as_ref().map(|request| request.application().as_str()),
+        first
+            .request
+            .as_ref()
+            .map(|request| request.application().as_str()),
         Some("it.aureaos.editor"),
     );
 
@@ -50,7 +53,10 @@ fn switching_focused_application_replaces_owner_atomically() {
     let snapshot = controller.snapshot();
     assert_eq!(snapshot.revision, 2);
     assert_eq!(
-        snapshot.request.as_ref().map(|request| request.application().as_str()),
+        snapshot
+            .request
+            .as_ref()
+            .map(|request| request.application().as_str()),
         Some("it.aureaos.terminal"),
     );
 }

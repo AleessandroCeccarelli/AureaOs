@@ -41,10 +41,9 @@ fn shell_snapshot_carries_light_and_dark_material_without_renderer_overrides() {
 
 #[test]
 fn launcher_shadow_uses_the_canonical_floating_panel_radius() {
-    let logical_radius = aurea_human_interfaces::resolve_radius(
-        aurea_human_interfaces::RadiusRole::Panel,
-    )
-    .expect("canonical floating-panel radius must resolve");
+    let logical_radius =
+        aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+            .expect("canonical floating-panel radius must resolve");
     let texture_width = 256.0_f32;
     let texture_height = 192.0_f32;
     let panel_width = 1040.0_f32;
@@ -79,14 +78,15 @@ fn shared_floating_panel_shadow_is_soft_premultiplied_and_padded() {
     assert_eq!(dark.pixels().len(), 312 * 216 * 4);
     for snapshot in [&light, &dark] {
         assert!(snapshot.pixels().chunks_exact(4).any(|pixel| pixel[3] > 0));
-        assert!(snapshot
-            .pixels()
-            .chunks_exact(4)
-            .all(|pixel| pixel[0] <= pixel[3] && pixel[1] <= pixel[3] && pixel[2] <= pixel[3]));
+        assert!(
+            snapshot
+                .pixels()
+                .chunks_exact(4)
+                .all(|pixel| pixel[0] <= pixel[3] && pixel[1] <= pixel[3] && pixel[2] <= pixel[3])
+        );
     }
     assert_ne!(light.pixels(), dark.pixels());
 }
-
 
 #[test]
 fn floating_panels_share_acrylic_and_honor_opaque_fallback() {

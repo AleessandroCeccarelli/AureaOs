@@ -52,10 +52,7 @@ impl InteractionEngine {
     /// Replaces the active gesture policy only after validating all thresholds.
     ///
     /// An invalid settings update leaves the last known-good profile active.
-    pub fn set_profile(
-        &mut self,
-        profile: GestureProfile,
-    ) -> Result<(), GestureProfileError> {
+    pub fn set_profile(&mut self, profile: GestureProfile) -> Result<(), GestureProfileError> {
         profile.validate()?;
         self.profile = profile;
         Ok(())

@@ -124,7 +124,9 @@ impl SmithayDrmOutput {
             });
         let observed_pointer_buttons_revision = format!("{:?}", scene.observed_pointer_buttons())
             .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(47).wrapping_add(u64::from(byte)));
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(47).wrapping_add(u64::from(byte))
+            });
         let pen_settings_revision = format!("{:?}", scene.pen_settings())
             .bytes()
             .fold(0_u64, |hash, byte| {
@@ -132,7 +134,9 @@ impl SmithayDrmOutput {
             });
         let touchpad_settings_revision = format!("{:?}", scene.touchpad_settings())
             .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(43).wrapping_add(u64::from(byte)));
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(43).wrapping_add(u64::from(byte))
+            });
         let locale_revision = scene
             .locale()
             .language_tag()
@@ -285,7 +289,9 @@ impl SmithayDrmOutput {
             // The 420 logical-pixel cap preserves the intended desktop scale,
             // while the 16px side gutters take priority over a fixed minimum.
             let available_width = (logical_width - 32.0).max(1.0);
-            let width = (logical_width * 0.34).clamp(1.0, 420.0).min(available_width);
+            let width = (logical_width * 0.34)
+                .clamp(1.0, 420.0)
+                .min(available_width);
             let height = width * (160.0 / 256.0);
             let dock_surface = scene.dock().map(|dock| dock.surface);
             let anchor_x = dock_surface
@@ -297,7 +303,10 @@ impl SmithayDrmOutput {
                 .unwrap_or(logical_height - 96.0);
             let y = (dock_top - height - 14.0).max(16.0);
             (
-                ((x * target.effective_scale()).round(), (y * target.effective_scale()).round()),
+                (
+                    (x * target.effective_scale()).round(),
+                    (y * target.effective_scale()).round(),
+                ),
                 (
                     (width * target.effective_scale()).round().max(1.0) as i32,
                     (height * target.effective_scale()).round().max(1.0) as i32,
@@ -377,14 +386,14 @@ impl SmithayDrmOutput {
                 // fixed reference display.
                 let logical_width = f64::from(target.width()) / scale;
                 let available_width = (logical_width - 32.0).max(1.0);
-                let panel_logical_width =
-                    (logical_width * 0.34).clamp(1.0, 420.0).min(available_width);
+                let panel_logical_width = (logical_width * 0.34)
+                    .clamp(1.0, 420.0)
+                    .min(available_width);
                 let logical_radius = aurea_human_interfaces::resolve_radius(
                     aurea_human_interfaces::RadiusRole::Panel,
                 )
                 .expect("canonical floating-panel radius token must resolve");
-                let shadow_radius =
-                    logical_radius * 256.0 / panel_logical_width as f32 + 2.0;
+                let shadow_radius = logical_radius * 256.0 / panel_logical_width as f32 + 2.0;
                 entry.insert(Some(floating_panel_shadow_snapshot(
                     256,
                     160,
@@ -425,11 +434,11 @@ impl SmithayDrmOutput {
         // snapshot contains only sharp labels and controls, so the compositor
         // can place a processed backdrop between the shadow and the content.
         if panel == DesktopPanelKind::DockQuickSettings {
-            let panel_radius = aurea_human_interfaces::resolve_radius(
-                aurea_human_interfaces::RadiusRole::Panel,
-            ).expect("canonical floating-panel radius token must resolve");
-            let backdrop_requested = !scene.reduced_transparency()
-                && self.backdrop_manager.programs().is_some();
+            let panel_radius =
+                aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+                    .expect("canonical floating-panel radius token must resolve");
+            let backdrop_requested =
+                !scene.reduced_transparency() && self.backdrop_manager.programs().is_some();
             let backdrop_processed = if backdrop_requested {
                 let bounds = (
                     render_location.0 as f32,
@@ -444,14 +453,17 @@ impl SmithayDrmOutput {
                 ) {
                     Ok(_) => true,
                     Err(error) => {
-                        eprintln!("AureaOS graphics: Quick Settings rounded Acrylic processing failed; using opaque fallback: {error}");
+                        eprintln!(
+                            "AureaOS graphics: Quick Settings rounded Acrylic processing failed; using opaque fallback: {error}"
+                        );
                         false
                     }
                 }
             } else {
                 false
             };
-            let backdrop_available = backdrop_processed && self.backdrop_manager.output_target().is_some();
+            let backdrop_available =
+                backdrop_processed && self.backdrop_manager.output_target().is_some();
             let surface_key = DesktopIconTextureKey {
                 asset_id: "system:dock-quick-settings-surface",
                 revision: theme_revision ^ if backdrop_available { 1_u64 << 58 } else { 0 },
@@ -460,15 +472,14 @@ impl SmithayDrmOutput {
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(surface_key)
             {
-                entry.insert(Some(
-                    quick_settings_surface_snapshot(
-                        scene.context_menu_theme(),
-                        scene.reduced_transparency(),
-                        backdrop_available,
-                    )?,
-                ));
+                entry.insert(Some(quick_settings_surface_snapshot(
+                    scene.context_menu_theme(),
+                    scene.reduced_transparency(),
+                    backdrop_available,
+                )?));
             }
-            let surface_snapshot = self.desktop_artwork_snapshots
+            let surface_snapshot = self
+                .desktop_artwork_snapshots
                 .get(&surface_key)
                 .and_then(Option::as_ref)
                 .ok_or_else(|| "Quick Settings surface snapshot is unavailable".to_owned())?;
@@ -555,7 +566,9 @@ impl SmithayDrmOutput {
             {
                 self.desktop_artwork_cache
                     .prepare(renderer, key, snapshot.clone())
-                    .map_err(|error| format!("Fluent System Settings symbol upload failed: {error}"))?;
+                    .map_err(|error| {
+                        format!("Fluent System Settings symbol upload failed: {error}")
+                    })?;
                 let scale = target.effective_scale();
                 let symbol_location = (
                     location.0 + f64::from(panel_width) * (24.0 / 256.0),

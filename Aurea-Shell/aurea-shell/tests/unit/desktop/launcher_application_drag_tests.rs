@@ -26,7 +26,10 @@ fn rejects_paths_whitespace_and_control_characters() {
         "org.example.Editor desktop",
         "org.example.\nEditor.desktop",
     ] {
-        assert!(LauncherApplicationDrag::begin(invalid).is_none(), "{invalid:?}");
+        assert!(
+            LauncherApplicationDrag::begin(invalid).is_none(),
+            "{invalid:?}"
+        );
     }
 }
 

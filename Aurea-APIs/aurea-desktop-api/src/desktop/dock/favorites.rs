@@ -40,8 +40,7 @@ impl DockFavoritesController {
     /// Publishes at most five valid, unique desktop-entry IDs in slot order.
     /// Invalid entries are ignored; unused positions remain empty.
     pub fn publish(&self, desktop_entry_ids: impl IntoIterator<Item = String>) -> bool {
-        let mut entries: [Option<String>; DOCK_FAVORITE_SLOT_COUNT] =
-            std::array::from_fn(|_| None);
+        let mut entries: [Option<String>; DOCK_FAVORITE_SLOT_COUNT] = std::array::from_fn(|_| None);
         let mut next = 0;
         for id in desktop_entry_ids {
             if next == DOCK_FAVORITE_SLOT_COUNT {
@@ -56,7 +55,9 @@ impl DockFavoritesController {
             next += 1;
         }
         let snapshot = DockFavoritesSnapshot { entries };
-        let mut state = self.state.write()
+        let mut state = self
+            .state
+            .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if state.1 == snapshot {
             return false;
@@ -68,7 +69,9 @@ impl DockFavoritesController {
 
     /// Returns the latest immutable favorite snapshot and its revision.
     pub fn snapshot(&self) -> (u64, DockFavoritesSnapshot) {
-        let state = self.state.read()
+        let state = self
+            .state
+            .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         (state.0, state.1.clone())
     }
@@ -77,9 +80,9 @@ impl DockFavoritesController {
         !id.is_empty()
             && id.len() <= 255
             && id.ends_with(".desktop")
-            && id.bytes().all(|byte| {
-                byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')
-            })
+            && id
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
     }
 }
 
@@ -123,11 +126,7 @@ impl DockFavoriteDrag {
 
     /// Updates the drag target after the pointer crosses the platform drag
     /// threshold. A pending press remains an ordinary click below the threshold.
-    pub fn update(
-        &mut self,
-        location: (f64, f64),
-        target_slot: Option<usize>,
-    ) -> bool {
+    pub fn update(&mut self, location: (f64, f64), target_slot: Option<usize>) -> bool {
         if !location.0.is_finite() || !location.1.is_finite() {
             self.set_target(None);
             return false;
@@ -173,8 +172,7 @@ impl DockFavoriteDrag {
         };
         let linear = (started_at.elapsed().as_secs_f32() / DURATION).clamp(0.0, 1.0);
         let eased = 1.0 - (1.0 - linear) * (1.0 - linear);
-        self.target_animation_from
-            + (self.target_animation_to - self.target_animation_from) * eased
+        self.target_animation_from + (self.target_animation_to - self.target_animation_from) * eased
     }
 
     /// Returns the application identity only for a valid release over a slot.

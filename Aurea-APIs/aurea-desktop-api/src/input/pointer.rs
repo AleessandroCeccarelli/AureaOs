@@ -95,7 +95,6 @@ pub trait PointerSettingsProvider: Send + Sync {
     fn subscribe(&self) -> Receiver<PointerSettings>;
 }
 
-
 /// User-selected action for a physical mouse button.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum PointerButtonAction {
@@ -124,7 +123,10 @@ impl PointerButtonMapping {
         if !matches!(physical_code, 0x113..=0x11f) {
             return None;
         }
-        Some(Self { physical_code, action })
+        Some(Self {
+            physical_code,
+            action,
+        })
     }
 
     pub fn physical_code(self) -> u32 {

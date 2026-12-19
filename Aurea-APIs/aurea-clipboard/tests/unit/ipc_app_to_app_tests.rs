@@ -59,7 +59,9 @@ fn independent_application_connections_share_the_same_clipboard_selection() {
 
     drop(reader);
     drop(writer);
-    runtime.shutdown().expect("Clipboard IPC should stop cleanly");
+    runtime
+        .shutdown()
+        .expect("Clipboard IPC should stop cleanly");
     assert!(!socket.exists());
     fs::remove_dir_all(directory).unwrap();
 }

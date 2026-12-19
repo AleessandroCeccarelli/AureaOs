@@ -83,7 +83,10 @@ fn light_and_dark_acrylic_keep_the_same_motion_profile_and_distinct_tints() {
 
 #[test]
 fn reduced_transparency_fallbacks_are_opaque_and_do_not_blur() {
-    for material in [BackdropMaterial::opaque_light(), BackdropMaterial::opaque_dark()] {
+    for material in [
+        BackdropMaterial::opaque_light(),
+        BackdropMaterial::opaque_dark(),
+    ] {
         assert_eq!(material.blur_radius_px(), 0.0);
         assert_eq!(material.opacity(), 1.0);
         assert_eq!(material.tint_rgba()[3], 1.0);

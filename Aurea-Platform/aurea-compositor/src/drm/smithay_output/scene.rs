@@ -6,7 +6,10 @@
 //! Shared GLES scene-element preparation for output presentation and capture.
 
 use aurea_desktop_api::display::DisplayColorAdjustment;
-use smithay::{backend::renderer::gles::GlesRenderer, utils::{Physical, Size}};
+use smithay::{
+    backend::renderer::gles::GlesRenderer,
+    utils::{Physical, Size},
+};
 
 use crate::{
     gles::native_cursor::GlesNativeCursorTexture, render::RenderScene, renderer::RenderTarget,
@@ -90,7 +93,8 @@ impl SmithayDrmOutput {
             {
                 let physical_size = Size::<i32, Physical>::from((
                     i32::try_from(output_size.0).map_err(|_| "Output width exceeds GLES bounds")?,
-                    i32::try_from(output_size.1).map_err(|_| "Output height exceeds GLES bounds")?,
+                    i32::try_from(output_size.1)
+                        .map_err(|_| "Output height exceeds GLES bounds")?,
                 ));
                 match self.capture_backdrop(
                     renderer,
@@ -104,13 +108,21 @@ impl SmithayDrmOutput {
                         // canonical corner radius are resolved in panel composition.
                     }
                     Err(error) => {
-                        eprintln!("AureaOS graphics: Quick Settings backdrop capture failed; using opaque fallback: {error}");
+                        eprintln!(
+                            "AureaOS graphics: Quick Settings backdrop capture failed; using opaque fallback: {error}"
+                        );
                     }
                 }
             }
 
             self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
-            self.prepare_snap_assist_artwork(renderer, scene, target, output_origin, &mut elements)?;
+            self.prepare_snap_assist_artwork(
+                renderer,
+                scene,
+                target,
+                output_origin,
+                &mut elements,
+            )?;
             self.prepare_workspace_transition(renderer, scene, target, &mut elements)?;
             self.prepare_workspace_osd(renderer, scene, target, &mut elements)?;
 

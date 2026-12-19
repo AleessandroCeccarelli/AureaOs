@@ -14,23 +14,23 @@ mod discovery;
 mod manager;
 #[cfg(feature = "drm")]
 mod mouse;
-mod pointer_store;
+mod pen_settings_store;
 mod pointer_button_store;
+mod pointer_store;
 mod registry;
 #[cfg(feature = "drm")]
 mod tablet;
 mod tablet_calibration;
 mod tablet_outputs;
 mod tablet_store;
-mod pen_settings_store;
 mod tablet_tools;
+mod touch_contact_tracker;
 #[cfg(feature = "drm")]
 mod touchpad;
 #[cfg(feature = "drm")]
 mod touchpad_settings;
 mod touchpad_store;
 mod touchscreen;
-mod touch_contact_tracker;
 mod touchscreen_calibration;
 mod touchscreen_calibration_store;
 mod touchscreen_output_store;
@@ -45,15 +45,15 @@ pub use device_settings::PointingDeviceSettings;
 #[cfg(feature = "drm")]
 pub(crate) use discovery::{describe, id_for};
 pub use manager::PointerManager;
-pub use pointer_store::PointerProfileStore;
+pub use pen_settings_store::PenSettingsStore;
 pub use pointer_button_store::PointerButtonMappingStore;
+pub use pointer_store::PointerProfileStore;
 pub use registry::PointingDeviceService;
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
-pub use pen_settings_store::PenSettingsStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
-pub use touchscreen::TouchscreenOutputMap;
 pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker, TouchContactUpdate};
+pub use touchscreen::TouchscreenOutputMap;
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
 };

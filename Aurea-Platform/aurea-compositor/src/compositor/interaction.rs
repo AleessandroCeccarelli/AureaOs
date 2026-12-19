@@ -32,12 +32,14 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
         profile: GestureProfile,
     ) -> bool {
-        if !self.pointer_manager.set_touchpad_gesture_profile(device, profile.clone()) {
+        if !self
+            .pointer_manager
+            .set_touchpad_gesture_profile(device, profile.clone())
+        {
             return false;
         }
         self.interaction_engine
             .set_device_profile(device, profile)
             .is_ok()
     }
-
 }

@@ -576,7 +576,11 @@ impl AureaCompositor {
                         if !dock_motion.visible {
                             return None;
                         }
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let presentation =
@@ -591,9 +595,9 @@ impl AureaCompositor {
                             .then_some(())
                     });
                 if quick_settings_hit.is_some() {
-                    let _ = self.desktop_interactions.send(
-                        DesktopInteraction::ToggleDockQuickSettings,
-                    );
+                    let _ = self
+                        .desktop_interactions
+                        .send(DesktopInteraction::ToggleDockQuickSettings);
                     self.desktop_panel_consumed_buttons.insert((device, button));
                     self.request_all_output_frames();
                     return;
@@ -609,7 +613,11 @@ impl AureaCompositor {
                         if !dock_motion.visible {
                             return None;
                         }
-                        let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                        let bounds = self
+                            .output_manager
+                            .logical_bounds(output.id())
+                            .ok()
+                            .flatten()?;
                         let origin = bounds.origin();
                         let size = bounds.size();
                         let presentation =
@@ -627,9 +635,13 @@ impl AureaCompositor {
                         )
                     });
                 if clock_hit.is_some() {
-                    if self.desktop_interactions.open_settings_section(
-                        aurea_desktop_api::desktop_interaction::SettingsSection::General,
-                    ).is_err() {
+                    if self
+                        .desktop_interactions
+                        .open_settings_section(
+                            aurea_desktop_api::desktop_interaction::SettingsSection::General,
+                        )
+                        .is_err()
+                    {
                         tracing::debug!("Shell Date & Time receiver is no longer available");
                     }
                     self.desktop_panel_consumed_buttons.insert((device, button));
@@ -661,8 +673,9 @@ impl AureaCompositor {
                     .iter()
                     .filter(|window| !window.app_id.is_empty())
                     .fold(Vec::<(String, u64, bool)>::new(), |mut entries, window| {
-                        if let Some((_, _, focused)) =
-                            entries.iter_mut().find(|(app_id, _, _)| app_id == &window.app_id)
+                        if let Some((_, _, focused)) = entries
+                            .iter_mut()
+                            .find(|(app_id, _, _)| app_id == &window.app_id)
                         {
                             *focused |= window.focused;
                         } else {
@@ -670,39 +683,43 @@ impl AureaCompositor {
                         }
                         entries
                     });
-                let running_hit = running_target
-                    .iter()
-                    .enumerate()
-                    .find_map(|(index, (_, window_id, _))| {
-                        self.output_manager
-                            .registry()
-                            .iter()
-                            .filter(|output| output.is_enabled())
-                            .find_map(|output| {
-                                if !dock_motion.visible {
-                                    return None;
-                                }
-                                let bounds = self
-                                    .output_manager
-                                    .logical_bounds(output.id())
-                                    .ok()
-                                    .flatten()?;
-                                let origin = bounds.origin();
-                                let size = bounds.size();
-                                let presentation = style
-                                    .presentation((size.width as f32, size.height as f32), true)?;
-                                let icon = presentation.running_application_icon_rect(
-                                    index,
-                                    running_target.len(),
-                                    self.dock_presentation.running_apps_scroll_offset(),
-                                )?;
-                                let local_pointer = (
-                                    (location.x - origin.x as f64) as f32,
-                                    (location.y - origin.y as f64) as f32 - dock_motion.offset_y,
-                                );
-                                icon.contains(local_pointer).then_some(*window_id)
-                            })
-                    });
+                let running_hit =
+                    running_target
+                        .iter()
+                        .enumerate()
+                        .find_map(|(index, (_, window_id, _))| {
+                            self.output_manager
+                                .registry()
+                                .iter()
+                                .filter(|output| output.is_enabled())
+                                .find_map(|output| {
+                                    if !dock_motion.visible {
+                                        return None;
+                                    }
+                                    let bounds = self
+                                        .output_manager
+                                        .logical_bounds(output.id())
+                                        .ok()
+                                        .flatten()?;
+                                    let origin = bounds.origin();
+                                    let size = bounds.size();
+                                    let presentation = style.presentation(
+                                        (size.width as f32, size.height as f32),
+                                        true,
+                                    )?;
+                                    let icon = presentation.running_application_icon_rect(
+                                        index,
+                                        running_target.len(),
+                                        self.dock_presentation.running_apps_scroll_offset(),
+                                    )?;
+                                    let local_pointer = (
+                                        (location.x - origin.x as f64) as f32,
+                                        (location.y - origin.y as f64) as f32
+                                            - dock_motion.offset_y,
+                                    );
+                                    icon.contains(local_pointer).then_some(*window_id)
+                                })
+                        });
                 if let Some(window_id) = running_hit {
                     let _ = self.activate_dock_window(window_id);
                     self.desktop_panel_consumed_buttons.insert((device, button));

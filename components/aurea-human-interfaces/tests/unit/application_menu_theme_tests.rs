@@ -50,13 +50,12 @@ fn reduced_motion_makes_all_menu_transitions_immediate() {
     assert_eq!(theme.exit_motion.unwrap().duration_ms, 0);
 }
 
-
 #[test]
 fn row_style_resolves_hover_pressed_focus_and_disabled_states() {
     use aurea_human_interfaces::MenuItemVisualState;
 
-    let theme = ApplicationMenuTheme::resolve(ColorScheme::Light, false, false, false)
-        .expect("menu theme");
+    let theme =
+        ApplicationMenuTheme::resolve(ColorScheme::Light, false, false, false).expect("menu theme");
     let normal = theme.row_style(MenuItemVisualState {
         enabled: true,
         ..MenuItemVisualState::default()

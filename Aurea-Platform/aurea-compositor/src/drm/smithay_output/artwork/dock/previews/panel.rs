@@ -34,10 +34,9 @@ impl SmithayDrmOutput {
             / f64::from(panel_width.max(1.0)))
         .round()
         .clamp(64.0, 256.0)) as u32;
-        let logical_radius = aurea_human_interfaces::resolve_radius(
-            aurea_human_interfaces::RadiusRole::Panel,
-        )
-        .expect("canonical floating-panel radius token must resolve");
+        let logical_radius =
+            aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+                .expect("canonical floating-panel radius token must resolve");
         let radius_x = logical_radius * texture_width as f32 / panel_width.max(1.0);
         let radius_y = logical_radius * texture_height as f32 / panel_height.max(1.0);
         let theme_revision = match scheme {

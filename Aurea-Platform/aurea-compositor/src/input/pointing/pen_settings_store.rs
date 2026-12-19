@@ -115,7 +115,11 @@ impl Default for PenSettingsStore {
     fn default() -> Self {
         match default_store_path() {
             Some(path) => Self::open(path),
-            None => Self { path: None, profiles: HashMap::new(), writable: true },
+            None => Self {
+                path: None,
+                profiles: HashMap::new(),
+                writable: true,
+            },
         }
     }
 }
@@ -123,11 +127,19 @@ impl Default for PenSettingsStore {
 impl PenSettingsStore {
     fn open(path: PathBuf) -> Self {
         match load_profiles(&path) {
-            Ok(profiles) => Self { path: Some(path), profiles, writable: true },
+            Ok(profiles) => Self {
+                path: Some(path),
+                profiles,
+                writable: true,
+            },
             Err(error) => {
                 tracing::warn!(path = %path.display(), %error,
                     "Pen preferences opened read-only; original file will be preserved");
-                Self { path: Some(path), profiles: HashMap::new(), writable: false }
+                Self {
+                    path: Some(path),
+                    profiles: HashMap::new(),
+                    writable: false,
+                }
             }
         }
     }
@@ -150,7 +162,9 @@ impl PenSettingsStore {
     }
 
     pub fn remove(&mut self, physical_id: &str) -> io::Result<bool> {
-        let Some(previous) = self.profiles.remove(physical_id) else { return Ok(false); };
+        let Some(previous) = self.profiles.remove(physical_id) else {
+            return Ok(false);
+        };
         if let Err(error) = self.persist() {
             self.profiles.insert(physical_id.to_owned(), previous);
             return Err(error);
@@ -160,16 +174,26 @@ impl PenSettingsStore {
 
     fn persist(&self) -> io::Result<()> {
         if !self.writable {
-            return Err(io::Error::new(io::ErrorKind::InvalidData,
-                "pen preferences could not be loaded safely; refusing to overwrite the original file"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "pen preferences could not be loaded safely; refusing to overwrite the original file",
+            ));
         }
-        let Some(path) = self.path.as_deref() else { return Ok(()); };
-        let parent = path.parent().ok_or_else(|| io::Error::new(
-            io::ErrorKind::InvalidInput, "pen settings path has no parent"))?;
+        let Some(path) = self.path.as_deref() else {
+            return Ok(());
+        };
+        let parent = path.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "pen settings path has no parent",
+            )
+        })?;
         fs::create_dir_all(parent)?;
         let document = StoredProfiles {
             format_version: FORMAT_VERSION,
-            devices: self.profiles.iter()
+            devices: self
+                .profiles
+                .iter()
                 .map(|(id, settings)| (id.clone(), (*settings).into()))
                 .collect(),
         };
@@ -220,10 +244,17 @@ fn load_profiles(path: &Path) -> io::Result<HashMap<String, PenSettings>> {
     let stored: StoredProfiles = toml::from_str(&content)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     if stored.format_version != FORMAT_VERSION {
-        return Err(io::Error::new(io::ErrorKind::InvalidData,
-            format!("unsupported pen settings format {}; expected {}", stored.format_version, FORMAT_VERSION)));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!(
+                "unsupported pen settings format {}; expected {}",
+                stored.format_version, FORMAT_VERSION
+            ),
+        ));
     }
-    stored.devices.into_iter()
+    stored
+        .devices
+        .into_iter()
         .map(|(id, profile)| Ok((id, profile.try_into()?)))
         .collect()
 }

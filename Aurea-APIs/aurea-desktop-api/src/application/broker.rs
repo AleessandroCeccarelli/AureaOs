@@ -12,10 +12,10 @@
 use std::sync::Arc;
 
 use super::{
-    ApplicationCapability, AuthenticatedApplication, CapabilityPolicy, CapabilityRequest, GrantRepository,
-    GrantRepositoryError, PermissionBroker, PermissionBrokerError, PermissionDecision,
-    PermissionGrantId, PermissionGrantRecord, PermissionScope, PolicyEvaluationError,
-    PolicyOutcome, PermissionBrokerAdministration,
+    ApplicationCapability, AuthenticatedApplication, CapabilityPolicy, CapabilityRequest,
+    GrantRepository, GrantRepositoryError, PermissionBroker, PermissionBrokerAdministration,
+    PermissionBrokerError, PermissionDecision, PermissionGrantId, PermissionGrantRecord,
+    PermissionScope, PolicyEvaluationError, PolicyOutcome,
 };
 
 /// Trusted source of wall-clock timestamps used for grant metadata.
@@ -224,7 +224,6 @@ fn map_repository_error(error: GrantRepositoryError) -> PermissionBrokerError {
     }
 }
 
-
 impl PermissionBrokerAdministration for PermissionBrokerService {
     fn list_all_grants(&self) -> Result<Vec<PermissionGrantRecord>, PermissionBrokerError> {
         self.repository.list_all().map_err(map_repository_error)
@@ -236,7 +235,8 @@ impl PermissionBrokerAdministration for PermissionBrokerService {
         grant_id: PermissionGrantId,
         expected_capability: ApplicationCapability,
     ) -> Result<(), PermissionBrokerError> {
-        let record = self.repository
+        let record = self
+            .repository
             .find_for_application(application_id, grant_id)
             .map_err(map_repository_error)?
             .ok_or(PermissionBrokerError::GrantNotFound)?;
@@ -244,7 +244,9 @@ impl PermissionBrokerAdministration for PermissionBrokerService {
             return Err(PermissionBrokerError::PermissionDenied);
         }
         let now = self.clock.now_unix_seconds()?;
-        if self.repository.revoke(application_id, grant_id, now)
+        if self
+            .repository
+            .revoke(application_id, grant_id, now)
             .map_err(map_repository_error)?
         {
             Ok(())

@@ -23,17 +23,16 @@ pub use bluetooth::{
     BluetoothPairingPromptKind, BluetoothPairingPromptState,
 };
 pub use dock::{
-    AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance, DockLayout,
-    DockDisplayScope, DockManager, DockMode, DockMotion, DockMotionFrame, DockPreviewManager, DockRect, DockSection,
-    DockState, DockWindowId, EthernetLinkSpeed, LauncherMark, NetworkStatus, QuickLaunch,
-    QuickLaunchApp, QuickSetting, QuickSettings, RunningApp, RunningAppGroup, RunningApps,
-    SystemService, SystemServiceGroups, SystemServiceKind, SystemStatus, WindowPreviewGroupRequest,
-    WindowPreviewItem, WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect,
-    WindowPreviewRequest, WindowPreviews, WirelessSignalLevel,
+    AudioStatus, BluetoothActivity, BluetoothStatus, ConnectedDevice, DockAppearance,
+    DockDisplayScope, DockLayout, DockManager, DockMode, DockMotion, DockMotionFrame,
+    DockPreviewManager, DockRect, DockSection, DockState, DockWindowId, EthernetLinkSpeed,
+    LauncherMark, NetworkStatus, QuickLaunch, QuickLaunchApp, QuickSetting, QuickSettings,
+    RunningApp, RunningAppGroup, RunningApps, SystemService, SystemServiceGroups,
+    SystemServiceKind, SystemStatus, WindowPreviewGroupRequest, WindowPreviewItem,
+    WindowPreviewMode, WindowPreviewPanelLayout, WindowPreviewRect, WindowPreviewRequest,
+    WindowPreviews, WirelessSignalLevel,
 };
-pub use launcher::{
-    LauncherApplicationDrag, LauncherQuery, LauncherSelection, LauncherState,
-};
+pub use launcher::{LauncherApplicationDrag, LauncherQuery, LauncherSelection, LauncherState};
 pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
 };

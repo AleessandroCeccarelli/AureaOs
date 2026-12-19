@@ -5,7 +5,10 @@
 
 //! Tracks direct touchscreen contact movement and tap qualification.
 
-use std::{collections::HashMap, time::{Duration, Instant}};
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 use aurea_desktop_api::input::InputDeviceId;
 
@@ -64,7 +67,8 @@ impl TouchContactTracker {
                 down_time: time,
                 moved: false,
                 long_press_reported: false,
-                long_press_deadline: Instant::now() + Duration::from_millis(u64::from(TAP_MAX_DURATION_MS) + 1),
+                long_press_deadline: Instant::now()
+                    + Duration::from_millis(u64::from(TAP_MAX_DURATION_MS) + 1),
             },
         );
         true

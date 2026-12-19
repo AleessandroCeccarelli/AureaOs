@@ -16,7 +16,11 @@ impl<'a> RenderScene<'a> {
         let Some(window_id) = window_id else {
             return self;
         };
-        if !self.toplevels.iter().any(|window| window.dock_window_id == window_id) {
+        if !self
+            .toplevels
+            .iter()
+            .any(|window| window.dock_window_id == window_id)
+        {
             return self;
         }
         self.toplevels

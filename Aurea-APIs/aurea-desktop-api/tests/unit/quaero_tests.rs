@@ -19,8 +19,14 @@ fn query_accepts_bounded_search_from_any_surface() {
 
 #[test]
 fn query_rejects_empty_control_and_oversized_input() {
-    assert_eq!(request("  ").validate(), Err(QuaeroContractError::EmptyQuery));
-    assert_eq!(request("bad\nquery").validate(), Err(QuaeroContractError::InvalidQuery));
+    assert_eq!(
+        request("  ").validate(),
+        Err(QuaeroContractError::EmptyQuery)
+    );
+    assert_eq!(
+        request("bad\nquery").validate(),
+        Err(QuaeroContractError::InvalidQuery)
+    );
     assert_eq!(
         request(&"x".repeat(MAX_QUAERO_QUERY_BYTES + 1)).validate(),
         Err(QuaeroContractError::QueryTooLong)
@@ -31,7 +37,10 @@ fn query_rejects_empty_control_and_oversized_input() {
 fn query_rejects_unbounded_result_count() {
     let mut query = request("terminal");
     query.max_results = MAX_QUAERO_RESULTS + 1;
-    assert_eq!(query.validate(), Err(QuaeroContractError::InvalidResultLimit));
+    assert_eq!(
+        query.validate(),
+        Err(QuaeroContractError::InvalidResultLimit)
+    );
 }
 
 #[test]
@@ -49,7 +58,10 @@ fn file_result_requires_selection_and_content_authorization() {
         requires_user_selection: false,
         requires_content_authorization: false,
     };
-    assert_eq!(result.validate(), Err(QuaeroContractError::FileAuthorizationRequired));
+    assert_eq!(
+        result.validate(),
+        Err(QuaeroContractError::FileAuthorizationRequired)
+    );
 }
 
 #[test]

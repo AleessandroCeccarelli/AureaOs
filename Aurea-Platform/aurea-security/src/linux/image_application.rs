@@ -20,7 +20,9 @@ use aurea_desktop_api::application::{
 };
 use sha2::{Digest, Sha256};
 
-use super::{LinuxProcessApplicationEvidence, TrustedInstalledApplicationCatalog, VerifiedSystemdUnit};
+use super::{
+    LinuxProcessApplicationEvidence, TrustedInstalledApplicationCatalog, VerifiedSystemdUnit,
+};
 
 const MANIFEST_PATH: &str = "/usr/share/aureaos/installed-applications.json";
 const MAX_MANIFEST_BYTES: u64 = 64 * 1024;
@@ -76,9 +78,9 @@ fn safe_executable_path(value: &str) -> Option<PathBuf> {
     let path = Path::new(value);
     if !path.is_absolute()
         || !path.starts_with("/usr/bin")
-        || path.components().any(|component| {
-            !matches!(component, Component::RootDir | Component::Normal(_))
-        })
+        || path
+            .components()
+            .any(|component| !matches!(component, Component::RootDir | Component::Normal(_)))
         || path.file_name().is_none()
     {
         return None;
@@ -99,10 +101,14 @@ fn read_manifest() -> io::Result<Vec<ValidatedImageApplication>> {
         || before.len() == 0
         || before.len() > MAX_MANIFEST_BYTES
     {
-        return Err(denied("AureaOS image application manifest is not a protected regular file"));
+        return Err(denied(
+            "AureaOS image application manifest is not a protected regular file",
+        ));
     }
     let mut bytes = Vec::with_capacity(before.len() as usize);
-    file.by_ref().take(MAX_MANIFEST_BYTES + 1).read_to_end(&mut bytes)?;
+    file.by_ref()
+        .take(MAX_MANIFEST_BYTES + 1)
+        .read_to_end(&mut bytes)?;
     let after = file.metadata()?;
     if bytes.is_empty()
         || bytes.len() as u64 > MAX_MANIFEST_BYTES
@@ -116,15 +122,19 @@ fn read_manifest() -> io::Result<Vec<ValidatedImageApplication>> {
         || before.mtime() != after.mtime()
         || before.ctime() != after.ctime()
     {
-        return Err(denied("AureaOS image application manifest changed during read"));
+        return Err(denied(
+            "AureaOS image application manifest changed during read",
+        ));
     }
-    let document: ManifestDocument =
-        serde_json::from_slice(&bytes).map_err(|_| denied("AureaOS image application manifest is invalid"))?;
+    let document: ManifestDocument = serde_json::from_slice(&bytes)
+        .map_err(|_| denied("AureaOS image application manifest is invalid"))?;
     if document.schema_version != 1
         || document.applications.is_empty()
         || document.applications.len() > MAX_APPLICATIONS
     {
-        return Err(denied("AureaOS image application manifest schema is unsupported"));
+        return Err(denied(
+            "AureaOS image application manifest schema is unsupported",
+        ));
     }
 
     let mut records = Vec::with_capacity(document.applications.len());
@@ -138,7 +148,9 @@ fn read_manifest() -> io::Result<Vec<ValidatedImageApplication>> {
         if records.iter().any(|existing: &ValidatedImageApplication| {
             existing.application_id == application_id || existing.executable == executable
         }) {
-            return Err(denied("AureaOS image application manifest contains duplicate records"));
+            return Err(denied(
+                "AureaOS image application manifest contains duplicate records",
+            ));
         }
         records.push(ValidatedImageApplication {
             application_id,
@@ -199,7 +211,9 @@ impl ImageInstalledApplicationCatalog {
             || before.mtime() != after.mtime()
             || before.ctime() != after.ctime()
         {
-            return Err(denied("AureaOS executable changed during identity verification"));
+            return Err(denied(
+                "AureaOS executable changed during identity verification",
+            ));
         }
         let digest: [u8; 32] = hasher.finalize().into();
         Ok(digest == record.sha256)

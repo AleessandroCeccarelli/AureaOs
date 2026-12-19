@@ -23,8 +23,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::input_method::InputMethodClient;
 use crate::dock_preferences_store::DockPreferencesStore;
+use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::text_services::{
@@ -49,8 +49,9 @@ use aurea_desktop_api::desktop_interaction::{
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
-    PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings, TouchpadSettingsController,
-    desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
+    PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings,
+    TouchpadSettingsController, desktop_pointer_behavior_channel, pointer_settings_channel,
+    touchpad_settings_channel,
 };
 
 use aurea_desktop_api::appearance::{ColorScheme, MotionRole};
@@ -117,7 +118,8 @@ pub struct ShellRuntime {
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
-    clipboard_panel: Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
+    clipboard_panel:
+        Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
     pending_history_pastes: VecDeque<(Instant, TextInsertionResponse)>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
@@ -136,20 +138,26 @@ impl ShellRuntime {
 
     /// Publishes the discovered Freedesktop applications into Launcher state.
     pub fn set_application_catalog(&mut self, catalog: crate::desktop::ApplicationCatalog) {
-        let entries = catalog.applications().iter().map(|application| {
-            aurea_desktop_api::desktop::DesktopApplication {
-                desktop_entry_id: application.desktop_entry_id().to_owned(),
-                name: application.name().to_owned(),
-                icon: application.icon().map(str::to_owned),
-                comment: application.comment().map(str::to_owned),
-                categories: application.categories().to_vec(),
-                keywords: application.keywords().to_vec(),
-            }
-        }).collect::<Vec<_>>();
+        let entries = catalog
+            .applications()
+            .iter()
+            .map(
+                |application| aurea_desktop_api::desktop::DesktopApplication {
+                    desktop_entry_id: application.desktop_entry_id().to_owned(),
+                    name: application.name().to_owned(),
+                    icon: application.icon().map(str::to_owned),
+                    comment: application.comment().map(str::to_owned),
+                    categories: application.categories().to_vec(),
+                    keywords: application.keywords().to_vec(),
+                },
+            )
+            .collect::<Vec<_>>();
         if let Some(controller) = &self.applications {
             controller.publish(entries);
         }
-        self.desktop.launcher.set_applications(catalog.applications().to_vec());
+        self.desktop
+            .launcher
+            .set_applications(catalog.applications().to_vec());
     }
 
     pub fn attach_application_catalog_controller(
@@ -424,7 +432,9 @@ impl ShellRuntime {
         if let Ok(preferences) = DockPreferencesStore::new().and_then(|store| store.load()) {
             desktop.dock.set_mode(preferences.mode);
             desktop.dock.set_display_scope(preferences.display_scope);
-            desktop.dock.set_window_previews_enabled(preferences.window_previews_enabled);
+            desktop
+                .dock
+                .set_window_previews_enabled(preferences.window_previews_enabled);
             desktop
                 .dock
                 .quick_launch_mut()

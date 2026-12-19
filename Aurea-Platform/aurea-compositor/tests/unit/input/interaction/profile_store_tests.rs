@@ -52,7 +52,11 @@ fn malformed_profile_file_is_preserved_and_opened_read_only() {
     fs::write(&path, original).unwrap();
 
     let mut store = GestureProfileStore::with_path(path.clone());
-    assert!(store.set("physical-a".into(), GestureProfile::default()).is_err());
+    assert!(
+        store
+            .set("physical-a".into(), GestureProfile::default())
+            .is_err()
+    );
     assert_eq!(store.get("physical-a"), None);
     assert_eq!(fs::read_to_string(&path).unwrap(), original);
     let _ = fs::remove_file(path);
@@ -65,7 +69,11 @@ fn future_profile_format_is_not_overwritten() {
     fs::write(&path, original).unwrap();
 
     let mut store = GestureProfileStore::with_path(path.clone());
-    assert!(store.set("physical-a".into(), GestureProfile::default()).is_err());
+    assert!(
+        store
+            .set("physical-a".into(), GestureProfile::default())
+            .is_err()
+    );
     assert_eq!(fs::read_to_string(&path).unwrap(), original);
     let _ = fs::remove_file(path);
 }

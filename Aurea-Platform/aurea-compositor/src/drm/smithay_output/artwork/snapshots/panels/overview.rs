@@ -20,10 +20,22 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
-    pub pen_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
-    pub touchpad_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
-    pub pointer_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
-    pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)],
+    pub pen_settings: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PenSettings,
+    )],
+    pub touchpad_settings: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::TouchpadSettings,
+    )],
+    pub pointer_settings: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PointerSettings,
+    )],
+    pub observed_pointer_buttons: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>,
+    )],
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub emoji_query: &'a str,
@@ -34,7 +46,6 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
     pub snap_layout_selected_index: usize,
 }
-
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
 /// remain in the regular foreground snapshot so they are never blurred.
@@ -47,14 +58,11 @@ pub(crate) fn quick_settings_surface_snapshot(
     const HEIGHT: usize = 160;
     let (fill, border) = floating_panel_material(theme, reduced_transparency);
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
-    let logical_radius = aurea_human_interfaces::resolve_radius(
-        aurea_human_interfaces::RadiusRole::Panel,
-    )
-    .expect("canonical floating-panel radius token must resolve");
+    let logical_radius =
+        aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+            .expect("canonical floating-panel radius token must resolve");
     let texture_radius = (logical_radius * WIDTH as f32 / 368.0).round() as usize;
-    fill_rounded_panel_rect(
-        &mut pixels, 8, 8, 248, 152, texture_radius + 2, border,
-    );
+    fill_rounded_panel_rect(&mut pixels, 8, 8, 248, 152, texture_radius + 2, border);
     // Keep the plate interior transparent: the compositor inserts the
     // processed backdrop here, while this texture contributes only its edge.
     fill_rounded_panel_rect(
@@ -64,7 +72,11 @@ pub(crate) fn quick_settings_surface_snapshot(
         245,
         149,
         texture_radius,
-        if backdrop_available { [0, 0, 0, 0] } else { fill },
+        if backdrop_available {
+            [0, 0, 0, 0]
+        } else {
+            fill
+        },
     );
     ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
         .map_err(|error| format!("AureaOS Quick Settings surface is invalid: {error}"))
@@ -99,7 +111,18 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, pen_settings, touchpad_settings, pointer_settings, observed_pointer_buttons, secret_input, locale);
+        return system_settings_snapshot(
+            theme,
+            settings_section,
+            bluetooth,
+            pointing_devices,
+            pen_settings,
+            touchpad_settings,
+            pointer_settings,
+            observed_pointer_buttons,
+            secret_input,
+            locale,
+        );
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
@@ -149,20 +172,15 @@ pub(crate) fn overview_panel_snapshot(
         } else {
             // The texture is displayed at roughly 368 logical pixels wide.
             // Convert the canonical 12 px panel radius to texture coordinates.
-            let logical_radius = aurea_human_interfaces::resolve_radius(
-                aurea_human_interfaces::RadiusRole::Panel,
-            )
-            .expect("canonical floating-panel radius token must resolve");
+            let logical_radius =
+                aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
+                    .expect("canonical floating-panel radius token must resolve");
             let texture_radius = (logical_radius * WIDTH as f32 / 368.0).round() as usize;
             (texture_radius + 2, texture_radius)
         };
         if panel != DesktopPanelKind::DockQuickSettings {
-            fill_rounded_panel_rect(
-                &mut pixels, 8, 8, 248, 152, outer_radius, panel_border,
-            );
-            fill_rounded_panel_rect(
-                &mut pixels, 11, 11, 245, 149, inner_radius, background,
-            );
+            fill_rounded_panel_rect(&mut pixels, 8, 8, 248, 152, outer_radius, panel_border);
+            fill_rounded_panel_rect(&mut pixels, 11, 11, 245, 149, inner_radius, background);
         }
     } else {
         let (pixel_chunks, remainder) = pixels.as_chunks_mut::<4>();
@@ -530,15 +548,7 @@ pub(crate) fn overview_panel_snapshot(
                 if top + 12 > HEIGHT - 8 {
                     break;
                 }
-                fill_rounded_panel_rect(
-                    &mut pixels,
-                    20,
-                    top,
-                    236,
-                    top + 12,
-                    4,
-                    elevated_surface,
-                );
+                fill_rounded_panel_rect(&mut pixels, 20, top, 236, top + 12, 4, elevated_surface);
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,

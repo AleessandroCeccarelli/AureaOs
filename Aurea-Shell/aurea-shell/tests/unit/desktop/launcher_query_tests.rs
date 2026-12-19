@@ -53,14 +53,20 @@ fn deleting_previous_word_clears_a_single_word() {
 fn query_is_bounded_to_the_documented_character_limit() {
     let mut query = LauncherQuery::default();
     query.insert(&"x".repeat(MAX_LAUNCHER_QUERY_CHARACTERS + 20));
-    assert_eq!(query.as_str().chars().count(), MAX_LAUNCHER_QUERY_CHARACTERS);
+    assert_eq!(
+        query.as_str().chars().count(),
+        MAX_LAUNCHER_QUERY_CHARACTERS
+    );
 }
 
 #[test]
 fn set_also_filters_controls_and_enforces_the_limit() {
     let mut query = LauncherQuery::default();
     query.set(format!("a\nb{}", "x".repeat(MAX_LAUNCHER_QUERY_CHARACTERS)));
-    assert_eq!(query.as_str().chars().count(), MAX_LAUNCHER_QUERY_CHARACTERS);
+    assert_eq!(
+        query.as_str().chars().count(),
+        MAX_LAUNCHER_QUERY_CHARACTERS
+    );
     assert!(!query.as_str().contains('\n'));
 }
 

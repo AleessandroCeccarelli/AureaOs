@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-APIs/aurea-desktop-api/src/desktop/dock_previews.rs.
-use super::{DockPreviewController, DockPreviewPanelLayout, DockPreviewSnapshot, DockPreviewWindow};
+use super::{
+    DockPreviewController, DockPreviewPanelLayout, DockPreviewSnapshot, DockPreviewWindow,
+};
 
 fn preview() -> DockPreviewSnapshot {
     DockPreviewSnapshot {
@@ -43,12 +45,18 @@ fn publish_none_clears_the_active_preview() {
 
 #[test]
 fn preview_uses_shared_motion_policy_and_reverses_without_jumping() {
-    use std::time::{Duration, Instant};
     use crate::appearance::MotionStyle;
+    use std::time::{Duration, Instant};
 
     let controller = DockPreviewController::default();
-    let entrance = MotionStyle { duration_ms: 400, easing: [0.1, 0.9, 0.2, 1.0] };
-    let exit = MotionStyle { duration_ms: 300, easing: [0.7, 0.0, 1.0, 0.5] };
+    let entrance = MotionStyle {
+        duration_ms: 400,
+        easing: [0.1, 0.9, 0.2, 1.0],
+    };
+    let exit = MotionStyle {
+        duration_ms: 300,
+        easing: [0.7, 0.0, 1.0, 0.5],
+    };
     assert!(controller.set_motion_policy(entrance, exit));
 
     let start = Instant::now();
@@ -70,7 +78,10 @@ fn reduced_motion_settles_preview_transitions_immediately() {
     use std::time::Instant;
 
     let controller = DockPreviewController::default();
-    let reduced = MotionStyle { duration_ms: 0, easing: [0.0, 0.0, 1.0, 1.0] };
+    let reduced = MotionStyle {
+        duration_ms: 0,
+        easing: [0.0, 0.0, 1.0, 1.0],
+    };
     assert!(controller.set_motion_policy(reduced, reduced));
     assert!(controller.publish(Some(preview())));
     let opened = controller.presentation(Instant::now()).unwrap();
@@ -80,7 +91,6 @@ fn reduced_motion_settles_preview_transitions_immediately() {
     assert!(controller.publish(None));
     assert!(controller.presentation(Instant::now()).is_none());
 }
-
 
 #[test]
 fn preview_layout_keeps_panel_and_cards_inside_a_standard_output() {

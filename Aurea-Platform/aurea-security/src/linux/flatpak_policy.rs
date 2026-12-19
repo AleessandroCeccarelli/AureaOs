@@ -33,7 +33,9 @@ fn verify_directory(fd: &OwnedFd) -> io::Result<()> {
         || stat.st_uid != 0
         || stat.st_mode & 0o022 != 0
     {
-        return Err(denied("Flatpak policy directory is not root-owned and protected"));
+        return Err(denied(
+            "Flatpak policy directory is not root-owned and protected",
+        ));
     }
     Ok(())
 }
@@ -46,7 +48,9 @@ fn verify_policy_file(stat: &nix::libc::stat) -> io::Result<()> {
         || stat.st_size as u64 > MAX_POLICY_BYTES
         || stat.st_nlink != 1
     {
-        return Err(denied("Flatpak policy is not a bounded, protected regular file"));
+        return Err(denied(
+            "Flatpak policy is not a bounded, protected regular file",
+        ));
     }
     Ok(())
 }
@@ -99,7 +103,9 @@ pub fn load_system_flatpak_origin_policy() -> io::Result<FlatpakOriginPolicy> {
 
     let mut file = File::from(policy_fd);
     let mut bytes = Vec::with_capacity(before.st_size as usize);
-    file.by_ref().take(MAX_POLICY_BYTES + 1).read_to_end(&mut bytes)?;
+    file.by_ref()
+        .take(MAX_POLICY_BYTES + 1)
+        .read_to_end(&mut bytes)?;
     if bytes.is_empty() || bytes.len() as u64 > MAX_POLICY_BYTES {
         return Err(denied("Flatpak policy size is invalid"));
     }
@@ -110,8 +116,7 @@ pub fn load_system_flatpak_origin_policy() -> io::Result<FlatpakOriginPolicy> {
         return Err(denied("Flatpak policy changed while being read"));
     }
 
-    let text = std::str::from_utf8(&bytes)
-        .map_err(|_| denied("Flatpak policy is not valid UTF-8"))?;
-    parse_flatpak_origin_policy(text)
-        .ok_or_else(|| denied("Flatpak policy failed strict parsing"))
+    let text =
+        std::str::from_utf8(&bytes).map_err(|_| denied("Flatpak policy is not valid UTF-8"))?;
+    parse_flatpak_origin_policy(text).ok_or_else(|| denied("Flatpak policy failed strict parsing"))
 }

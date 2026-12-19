@@ -18,8 +18,8 @@ mod wallpaper;
 
 pub use background::DesktopBackground;
 pub(crate) use icon_asset_loader::load_desktop_icon_snapshot;
-pub(crate) use icon_assets::aurea_launcher_mark_asset;
 pub(crate) use icon_assets::application_icon_asset;
+pub(crate) use icon_assets::aurea_launcher_mark_asset;
 pub(crate) use icon_assets::aurea_terminal_application_asset;
 pub(crate) use icon_assets::colosseum_launcher_relief_asset;
 pub(crate) use icon_assets::desktop_context_menu_asset;

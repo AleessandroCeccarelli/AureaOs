@@ -69,9 +69,9 @@ pub(in crate::server) fn remove_device_outputs(state: &mut WaylandState, node: D
     {
         state.error = Some(io::Error::other(error));
     }
-    state.compositor.sync_display_identity_registry(
-        &state.drm_display_identities,
-    );
+    state
+        .compositor
+        .sync_display_identity_registry(&state.drm_display_identities);
 
     // A whole DRM device may disappear while the pointer is on one of its
     // outputs. Reposition it only after every output from that device is gone.
@@ -135,9 +135,9 @@ pub(in crate::server) fn refresh_device_outputs(
         .reconcile_manager(state.compositor.output_manager())
         .map_err(io::Error::other)?;
 
-    state.compositor.sync_display_identity_registry(
-        &state.drm_display_identities,
-    );
+    state
+        .compositor
+        .sync_display_identity_registry(&state.drm_display_identities);
 
     state.compositor.center_pointer_on_primary_output();
     // Like Smithay Anvil, schedule an initial frame only after the hotplugged

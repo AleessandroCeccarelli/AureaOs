@@ -409,7 +409,6 @@ impl InstalledUnixApplicationResolver for LinuxInstalledUnixApplicationResolver 
     }
 }
 
-
 /// Combines independent trusted package catalogs for one desktop session.
 ///
 /// Every backend receives the same kernel-derived process snapshot. A backend

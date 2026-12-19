@@ -28,7 +28,11 @@ fn ownership_is_stable_until_sequence_finishes() {
         Ok(InteractionOwner::Desktop)
     );
     assert_eq!(
-        coordinator.begin(contact, InputSource::Touchscreen, InteractionOwner::Application),
+        coordinator.begin(
+            contact,
+            InputSource::Touchscreen,
+            InteractionOwner::Application
+        ),
         Err(CoordinatorError::AlreadyActive)
     );
     assert_eq!(
@@ -61,7 +65,11 @@ fn device_cancellation_preserves_other_devices() {
     let second = key(11, 0);
 
     coordinator
-        .begin(first, InputSource::Touchscreen, InteractionOwner::Application)
+        .begin(
+            first,
+            InputSource::Touchscreen,
+            InteractionOwner::Application,
+        )
         .unwrap();
     coordinator
         .begin(second, InputSource::Mouse, InteractionOwner::Desktop)

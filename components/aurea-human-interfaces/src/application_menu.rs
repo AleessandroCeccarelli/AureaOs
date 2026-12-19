@@ -9,9 +9,11 @@
 //! labels belong to application menu-bar commands and are never added to
 //! context-menu rows by this module.
 
-use crate::localization::Locale;
-use crate::menus::{MenuCategoryPresentation, MenuCommandPresentation, MenuItemLayout, MenuMetrics};
 use crate::geometry::Rect;
+use crate::localization::Locale;
+use crate::menus::{
+    MenuCategoryPresentation, MenuCommandPresentation, MenuItemLayout, MenuMetrics,
+};
 use crate::symbols::{SymbolName, SymbolVariant};
 use aurea_desktop_api::menus::{ApplicationMenu, MenuCommand, MenuCommandItem};
 
@@ -136,7 +138,6 @@ impl ApplicationMenuPresentation {
 #[path = "../tests/unit/application_menu_presentation_tests.rs"]
 mod presentation_tests;
 
-
 /// Complete, ordered presentation model for the shared application menu bar.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApplicationMenuBarPresentation {
@@ -145,10 +146,7 @@ pub struct ApplicationMenuBarPresentation {
 
 impl ApplicationMenuBarPresentation {
     /// Resolve all canonical top-level menus in API-defined order.
-    pub fn new(
-        menu_bar: &aurea_desktop_api::menus::ApplicationMenuBar,
-        locale: Locale,
-    ) -> Self {
+    pub fn new(menu_bar: &aurea_desktop_api::menus::ApplicationMenuBar, locale: Locale) -> Self {
         Self {
             menus: menu_bar
                 .menus()
@@ -165,11 +163,39 @@ const fn menu_category_label(
 ) -> &'static str {
     use aurea_desktop_api::menus::MenuCategory;
     let labels: [&'static str; 7] = match category {
-        MenuCategory::File => ["File", "File", "File", "Datei", "Fichier", "Archivo", "Ficheiro"],
-        MenuCategory::Edit => ["Modifica", "Edit", "Edit", "Bearbeiten", "Édition", "Editar", "Editar"],
-        MenuCategory::View => ["Visualizza", "View", "View", "Ansicht", "Affichage", "Ver", "Ver"],
-        MenuCategory::Navigate => ["Vai", "Navigate", "Navigate", "Navigation", "Navigation", "Navegar", "Navegar"],
-        MenuCategory::Window => ["Finestra", "Window", "Window", "Fenster", "Fenêtre", "Ventana", "Janela"],
+        MenuCategory::File => [
+            "File", "File", "File", "Datei", "Fichier", "Archivo", "Ficheiro",
+        ],
+        MenuCategory::Edit => [
+            "Modifica",
+            "Edit",
+            "Edit",
+            "Bearbeiten",
+            "Édition",
+            "Editar",
+            "Editar",
+        ],
+        MenuCategory::View => [
+            "Visualizza",
+            "View",
+            "View",
+            "Ansicht",
+            "Affichage",
+            "Ver",
+            "Ver",
+        ],
+        MenuCategory::Navigate => [
+            "Vai",
+            "Navigate",
+            "Navigate",
+            "Navigation",
+            "Navigation",
+            "Navegar",
+            "Navegar",
+        ],
+        MenuCategory::Window => [
+            "Finestra", "Window", "Window", "Fenster", "Fenêtre", "Ventana", "Janela",
+        ],
         MenuCategory::Help => ["Aiuto", "Help", "Help", "Hilfe", "Aide", "Ayuda", "Ajuda"],
     };
     let index = match locale {

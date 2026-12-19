@@ -117,8 +117,7 @@ impl WindowPreviewPanelLayout {
             return None;
         }
         let card_width = CARD_WIDTH.min(
-            (available_width - GAP * visible_count.saturating_sub(1) as f32)
-                / visible_count as f32,
+            (available_width - GAP * visible_count.saturating_sub(1) as f32) / visible_count as f32,
         );
         if card_width < MIN_CARD_WIDTH {
             return None;

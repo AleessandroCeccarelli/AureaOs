@@ -47,7 +47,13 @@ fn rejects_missing_file_digest() {
 #[test]
 fn rejects_zero_digest_algorithm() {
     assert_eq!(
-        super::validate_executable_file_metadata(128, 0o100755, 0, Some(&[1; 32]), librpm::FileState::Normal),
+        super::validate_executable_file_metadata(
+            128,
+            0o100755,
+            0,
+            Some(&[1; 32]),
+            librpm::FileState::Normal
+        ),
         Err(RpmCatalogError::InvalidFileDigest)
     );
 }
@@ -55,7 +61,13 @@ fn rejects_zero_digest_algorithm() {
 #[test]
 fn rejects_non_executable_regular_files() {
     assert_eq!(
-        super::validate_executable_file_metadata(128, 0o100644, 8, Some(&[1; 32]), librpm::FileState::Normal),
+        super::validate_executable_file_metadata(
+            128,
+            0o100644,
+            8,
+            Some(&[1; 32]),
+            librpm::FileState::Normal
+        ),
         Err(RpmCatalogError::InvalidPackageMetadata)
     );
 }
@@ -63,7 +75,13 @@ fn rejects_non_executable_regular_files() {
 #[test]
 fn rejects_non_regular_file_entries() {
     assert_eq!(
-        super::validate_executable_file_metadata(128, 0o120755, 8, Some(&[1; 32]), librpm::FileState::Normal),
+        super::validate_executable_file_metadata(
+            128,
+            0o120755,
+            8,
+            Some(&[1; 32]),
+            librpm::FileState::Normal
+        ),
         Err(RpmCatalogError::InvalidPackageMetadata)
     );
 }
@@ -71,7 +89,13 @@ fn rejects_non_regular_file_entries() {
 #[test]
 fn rejects_replaced_file_entries() {
     assert_eq!(
-        super::validate_executable_file_metadata(128, 0o100755, 8, Some(&[1; 32]), librpm::FileState::Replaced),
+        super::validate_executable_file_metadata(
+            128,
+            0o100755,
+            8,
+            Some(&[1; 32]),
+            librpm::FileState::Replaced
+        ),
         Err(RpmCatalogError::InvalidPackageMetadata)
     );
 }
@@ -79,7 +103,13 @@ fn rejects_replaced_file_entries() {
 #[test]
 fn accepts_normal_executable_with_digest_metadata() {
     assert_eq!(
-        super::validate_executable_file_metadata(128, 0o100755, 8, Some(&[1; 32]), librpm::FileState::Normal),
+        super::validate_executable_file_metadata(
+            128,
+            0o100755,
+            8,
+            Some(&[1; 32]),
+            librpm::FileState::Normal
+        ),
         Ok(())
     );
 }

@@ -15,7 +15,6 @@
 
 use serde::{Deserialize, Serialize};
 
-
 /// Opaque identifier used by the trusted Host for its active provider connection and disclosures.
 /// Ordinary application clients cannot select or switch providers.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]

@@ -281,7 +281,11 @@ impl FlatpakOriginPolicy {
     /// Returns the single configured full signing-key fingerprint.
     pub fn approved_signer_fingerprint(&self) -> Option<&str> {
         (self.approved_signer_fingerprints.len() == 1)
-            .then(|| self.approved_signer_fingerprints.first().map(String::as_str))
+            .then(|| {
+                self.approved_signer_fingerprints
+                    .first()
+                    .map(String::as_str)
+            })
             .flatten()
     }
 
@@ -334,7 +338,10 @@ pub fn parse_flatpak_origin_policy(contents: &str) -> Option<FlatpakOriginPolicy
         let (key, value) = line.split_once('=')?;
         let key = key.trim();
         let value = value.trim();
-        if value.is_empty() || value.len() > 128 || value.bytes().any(|byte| byte.is_ascii_whitespace()) {
+        if value.is_empty()
+            || value.len() > 128
+            || value.bytes().any(|byte| byte.is_ascii_whitespace())
+        {
             return None;
         }
         match key {

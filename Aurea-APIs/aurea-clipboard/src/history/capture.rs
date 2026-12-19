@@ -273,7 +273,10 @@ fn capture_request(
     let mut text_preview = None;
 
     for mime_type in CAPTURE_MIME_TYPES.iter().filter_map(|candidate| {
-        request.mime_types.iter().find(|mime| mime.as_str().eq_ignore_ascii_case(candidate))
+        request
+            .mime_types
+            .iter()
+            .find(|mime| mime.as_str().eq_ignore_ascii_case(candidate))
     }) {
         if representations.len() >= MAX_HISTORY_REPRESENTATIONS {
             break;
