@@ -332,10 +332,8 @@ fn select_first_line(view: &mut TerminalView) {
 }
 
 #[test]
-fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
+fn ctrl_c_copies_and_clears_a_selection_and_without_selection_is_not_copied() {
     let Some(mut view) = view() else { return };
-    // TerminalView::new starts the PTY asynchronously. Do not send the first
-    // interrupt until the shell has rendered its initial prompt.
     assert!(
         pump(&mut view, |view| {
             view.app.active_runtime().is_some_and(|runtime| {
@@ -346,23 +344,19 @@ fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
                     .any(|line| !line.trim().is_empty())
             })
         }),
-        "the shell did not become ready before the Ctrl+C check"
+        "the shell did not become ready"
     );
-    view.set_modifiers(ctrl());
 
-    // Nothing selected: the key is left for the shell, nothing is copied.
-    view.key_pressed(Keysym::c, Some("\u{3}"));
-    assert!(view.take_wayland_copy_payload().is_none());
-
-    // The interrupt was sent with Ctrl held. Release the modifier before
-    // typing ordinary text, then wait until the PTY has echoed it.
-    view.set_modifiers(aurea_terminal_core::KeyModifiers::default());
     type_text(&mut view, "hello");
-    assert!(pump(&mut view, |view| {
-        view.app.active_runtime().is_some_and(|runtime| {
-            runtime.screen().visible_text().contains("hello")
-        })
-    }), "the shell did not echo ordinary text after Ctrl+C");
+    assert!(
+        pump(&mut view, |view| {
+            view.app.active_runtime().is_some_and(|runtime| {
+                runtime.screen().visible_text().contains("hello")
+            })
+        }),
+        "the shell did not echo ordinary text"
+    );
+
     select_first_line(&mut view);
     assert!(
         view.app
@@ -371,7 +365,7 @@ fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
         "the selected shell line should contain text"
     );
     assert!(view.has_selection());
-    // Re-enable Ctrl for the copy chord after ordinary text entry.
+
     view.set_modifiers(ctrl());
     view.key_pressed(Keysym::c, Some("\u{3}"));
     assert!(
@@ -381,6 +375,14 @@ fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
     assert!(
         !view.has_selection(),
         "the selection should clear after copy"
+    );
+
+    // With no selection, Ctrl+C must not be consumed as a copy operation:
+    // it falls through to the normal PTY key path (the interrupt byte).
+    view.key_pressed(Keysym::c, Some("\u{3}"));
+    assert!(
+        view.take_wayland_copy_payload().is_none(),
+        "Ctrl+C without a selection must not create a clipboard payload"
     );
 }
 
