@@ -68,6 +68,7 @@ pub(crate) fn system_settings_snapshot(
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pointing_devices: &[aurea_desktop_api::input::InputDeviceDescriptor],
     pen_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
+    touchpad_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
     secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -221,6 +222,15 @@ pub(crate) fn system_settings_snapshot(
             ] {
                 if device.capabilities.supports(capability) {
                     capabilities.push(if italian { label_it } else { label_en });
+                }
+            }
+            if device.kind == InputDeviceKind::Touchpad {
+                if let Some((_, profile)) = touchpad_settings.iter().find(|(id, _)| *id == device.id) {
+                    capabilities.push(if italian {
+                        format!("Tap {} · Scroll {} · Naturale {} · Digita {}", on_off(profile.tap_to_click(), italian), on_off(profile.two_finger_scroll(), italian), on_off(profile.natural_scrolling(), italian), on_off(profile.disable_while_typing(), italian))
+                    } else {
+                        format!("Tap {} · Scroll {} · Natural {} · Typing guard {}", on_off(profile.tap_to_click(), italian), on_off(profile.two_finger_scroll(), italian), on_off(profile.natural_scrolling(), italian), on_off(profile.disable_while_typing(), italian))
+                    }.leak());
                 }
             }
             if let Some(touchpad) = device.capabilities.touchpad() {
