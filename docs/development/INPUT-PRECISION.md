@@ -136,3 +136,20 @@ This is intentionally a narrow first editable control. Barrel-button mappings,
 eraser mapping, pressure-curve editing, and dedicated Mouse/Touchpad/
 Touchscreen/Pen subpages remain outstanding. The UI must not imply that these
 controls are already configurable.
+
+
+### Additional editable pen controls — 19 December 2026
+
+The native Settings card now exposes independent click targets for the pen
+tip, the two barrel buttons, the physical eraser and the pressure response.
+Barrel-button targets are active only when the tablet reports pen buttons;
+the eraser target is active only when the eraser capability is reported.
+Each desktop action cycles through primary click, secondary click and
+disabled; no unsupported middle-click, undo or redo behavior is advertised.
+
+The pressure row cycles between three validated response presets (linear,
+soft and firm) and is available only when pressure is reported. All changes
+are persisted through the existing per-device pen profile store. These are
+preset selectors, not a free-form Bezier editor. The controls affect
+desktop-owned pen interactions; application-owned tablet protocol events
+remain native and are not rewritten.
