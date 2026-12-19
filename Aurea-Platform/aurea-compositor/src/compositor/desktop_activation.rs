@@ -73,6 +73,11 @@ impl AureaCompositor {
         &mut self,
         location: Point<f64, Logical>,
     ) -> bool {
+        // Reveal policy belongs to the shared semantic hit-test, not to the
+        // mouse-only button path. A first direct-touch or pen tap at the Dock
+        // edge must reveal and activate the Launcher in the same gesture.
+        self.update_dock_reveal(location);
+
         let now = std::time::Instant::now();
         let dock_motion = self.dock_presentation.dock_presentation(now);
         if !dock_motion.visible {
