@@ -1,8 +1,6 @@
 # Touchscreen Profiles
 
-Status: durable affine calibration implemented; monitor identity evidence is now
-registered during both cold-boot discovery and hotplug. Persistent touchscreen-
-to-monitor assignment is not yet wired.
+Status: durable touchscreen calibration and serial-qualified touchscreen-to-monitor assignment persistence are implemented in source. Hardware validation and the Settings UI remain outstanding.
 
 ## Calibration
 
@@ -60,9 +58,8 @@ connected touchscreens also reconcile against the current identity map.
 
 A manually selected monitor without trustworthy serial evidence remains a
 session-only assignment. If the touchscreen itself has no stable identity,
-its assignment also remains session-only. Until that is complete,
-touchscreen-to-output assignments remain session-only. No automatic mapping
-is inferred from connector names, model-only EDID, or runtime OutputIds.
+its assignment also remains session-only. No automatic mapping is inferred
+from connector names, model-only EDID, or runtime OutputIds.
 
 ## Verification
 
