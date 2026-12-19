@@ -22,6 +22,23 @@ impl AureaCompositor {
         self.pointer_manager.resolve_button_event(device, physical, pressed)
     }
 
+    /// Returns auxiliary button codes actually observed from this mouse.
+    pub fn observed_pointer_auxiliary_buttons(
+        &self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> Vec<u32> {
+        self.pointer_manager.observed_auxiliary_buttons(device)
+    }
+
+    /// Records a physical auxiliary mouse button after a real libinput event.
+    pub(crate) fn record_observed_pointer_auxiliary_button(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        physical: u32,
+    ) -> bool {
+        self.pointer_manager.record_observed_auxiliary_button(device, physical)
+    }
+
     /// Configures one auxiliary button on a connected mouse.
     pub fn set_pointer_button_mapping(
         &mut self,
