@@ -58,15 +58,14 @@ impl PointerManager {
             .devices
             .device(device)
             .and_then(|descriptor| descriptor.persistent_id)
-        {
-            if let Err(error) = self.persistent_button_mappings.set(
+            && let Err(error) = self.persistent_button_mappings.set(
                 identity,
                 mapping.physical_code(),
                 mapping.action(),
-            ) {
-                tracing::warn!(device_id = device.0, %error, "Could not persist mouse button mapping");
-                return false;
-            }
+            )
+        {
+            tracing::warn!(device_id = device.0, %error, "Could not persist mouse button mapping");
+            return false;
         }
         self.button_mappings
             .insert((device, mapping.physical_code()), mapping.action());
