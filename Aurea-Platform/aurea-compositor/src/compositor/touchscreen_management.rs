@@ -73,15 +73,19 @@ impl AureaCompositor {
         true
     }
 
-    /// Replaces the live set of serial-qualified monitor identities and
-    /// restores saved touchscreen assignments only when the target key is
-    /// unique among connected displays.
-    pub fn sync_display_unit_keys(
+    /// Reconciles saved touchscreen assignments against the live DRM identity registry.
+    ///
+    /// Only an exact, unique serial-qualified match is restored. Ambiguous,
+    /// model-only, and disconnected targets remain suspended for manual review.
+    #[cfg(feature = "drm")]
+    pub fn sync_display_identity_registry(
         &mut self,
-        identities: impl IntoIterator<Item = (OutputId, String)>,
+        registry: &crate::drm::identity_registry::DrmDisplayIdentityRegistry,
     ) {
+        use crate::drm::identity_registry::PersistentDisplayLookup;
+
+        let identities = registry.persistent_output_keys();
         let mut counts = std::collections::HashMap::<String, usize>::new();
-        let identities = identities.into_iter().collect::<Vec<_>>();
         for (_, key) in &identities {
             *counts.entry(key.clone()).or_default() += 1;
         }
@@ -90,32 +94,35 @@ impl AureaCompositor {
             .filter(|(_, key)| counts.get(key) == Some(&1))
             .collect();
 
-        let devices = self
+        let connected = self
             .pointer_manager
             .devices()
             .devices()
             .into_iter()
             .filter(|descriptor| descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
-            .filter_map(|descriptor| descriptor.persistent_id.clone()
-                .map(|identity| (descriptor.id, identity)))
+            .filter_map(|descriptor| descriptor.persistent_id.map(|identity| (descriptor.id, identity)))
             .collect::<Vec<_>>();
 
-        for (device, identity) in devices {
+        for (device, identity) in connected {
             let Some(monitor_key) = self.touchscreen_output_store.get(&identity) else {
                 continue;
             };
-            let Some(output) = self.display_unit_keys.iter()
-                .find_map(|(output, key)| (key == monitor_key).then_some(*output))
-            else {
-                // Missing or duplicate monitor identity: keep the preference
-                // on disk but do not redirect this touchscreen elsewhere.
-                self.touchscreen_outputs.suspend(device);
-                continue;
-            };
-            if self.output_manager.registry().get(output).is_some_and(|display| display.is_enabled()) {
-                self.touchscreen_outputs.assign(device, output);
-            } else {
-                self.touchscreen_outputs.suspend(device);
+
+            match registry.resolve_persistent_unit_key(monitor_key) {
+                PersistentDisplayLookup::Unique(output)
+                    if self.output_manager.registry().get(output)
+                        .is_some_and(|display| display.is_enabled()) =>
+                {
+                    self.touchscreen_outputs.assign(device, output);
+                }
+                PersistentDisplayLookup::Unique(_)
+                | PersistentDisplayLookup::NotFound
+                | PersistentDisplayLookup::Ambiguous
+                | PersistentDisplayLookup::NeedsReview => {
+                    // Preserve the saved preference, but never redirect a
+                    // touchscreen when the physical monitor cannot be proven.
+                    self.touchscreen_outputs.suspend(device);
+                }
             }
         }
     }
