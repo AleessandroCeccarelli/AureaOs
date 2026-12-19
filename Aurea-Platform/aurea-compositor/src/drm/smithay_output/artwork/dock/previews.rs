@@ -10,13 +10,13 @@ use super::*;
 mod cards;
 mod panel;
 
-struct DockPreviewRenderContext<'a> {
-    scene: &'a RenderScene<'_>,
-    dock: aurea_desktop_api::desktop::DockPresentation,
-    scheme: ColorScheme,
-    logical_output: (f32, f32),
-    scale: f64,
-    running_app_ids: &'a [String],
+pub(super) struct DockPreviewRenderContext<'a> {
+    pub(super) scene: &'a RenderScene<'_>,
+    pub(super) dock: aurea_desktop_api::desktop::DockPresentation,
+    pub(super) scheme: ColorScheme,
+    pub(super) logical_output: (f32, f32),
+    pub(super) scale: f64,
+    pub(super) running_app_ids: &'a [String],
 }
 
 struct DockPreviewPanelContext<'a> {
