@@ -154,6 +154,18 @@ fn run_with_shutdown_handler(
     }
     runtime.attach_text_services(text_services);
     runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
+    match crate::clipboard_history::ClipboardHistoryPreferencesStore::for_current_user()
+        .map_err(|error| error.to_string())
+        .and_then(|store| {
+            crate::clipboard_history::ClipboardHistorySession::start(
+                std::sync::Arc::clone(&clipboard_service),
+                store,
+            )
+            .map_err(|error| format!("{error:?}"))
+        }) {
+        Ok(history) => runtime.attach_clipboard_history(std::sync::Arc::new(history)),
+        Err(error) => eprintln!("AureaOS: Clipboard History unavailable: {error}"),
+    }
     match crate::clipboard_ipc::ClipboardIpcSession::start(
         std::sync::Arc::clone(&clipboard_service),
         std::sync::Arc::new(permission_consent_adapter.clone()),

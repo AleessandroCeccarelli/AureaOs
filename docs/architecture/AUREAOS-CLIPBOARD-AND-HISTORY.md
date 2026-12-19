@@ -67,7 +67,9 @@ Every application is an ordinary Clipboard client. Human Interfaces may standard
 
 AureaOS' Clipboard follows Windows 11 so people coming from other systems keep what they know: `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, the alternates `Ctrl+Insert` (copy), `Shift+Delete` (cut) and `Shift+Insert` (paste), and Cut/Copy/Paste in context menus. There is **no primary selection and no middle-button paste**: selecting text never changes the Clipboard and the compositor does not advertise `wp_primary_selection`. Text controls resolve the chords through `MenuCommand::from_key_event` and `MenuCommand::from_edit_key`. The Terminal adds Windows Terminal behaviour: plain `Ctrl+C` copies and clears the selection when text is selected and stays the shell interrupt otherwise; `Ctrl+Shift+C/V` remain as aliases.
 
-Not done yet: Clipboard History with `Win+V` (History is disabled; the shortcut and its panel belong to the Shell and need the History service first).
+Clipboard History (19 Dec 2026): the Shell (`Aurea-Shell/aurea-shell/src/clipboard_history/`) owns an opt-in, in-memory history engine; the choice is saved in `$XDG_CONFIG_HOME/aureaos/clipboard-history.conf` and defaults to off. Nothing copied is written to disk, and turning history off forgets what was kept. Because applications copy through `wl_data_device`, the compositor reads the text of a new native selection once (bounded to 1 MiB and 2 s, `server/selection_history.rs`) and hands it to the service as a history copy; selections marked by password managers (`x-kde-passwordManagerHint`) are never read. Only text is retained for now.
+
+Not done yet: the `Win+V` shortcut and its panel, a settings switch for the on/off choice, image and file entries, and persistence across restarts. The panel and shortcut live in the compositor, whose input code is being reworked and does not compile at the moment.
 
 ## Scope of the standard path
 
