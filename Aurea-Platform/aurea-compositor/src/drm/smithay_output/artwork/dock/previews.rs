@@ -11,7 +11,7 @@ mod cards;
 mod panel;
 
 struct DockPreviewRenderContext<'a> {
-    scene: &'a RenderScene<'a>,
+    scene: &'a RenderScene<'_>,
     dock: aurea_desktop_api::desktop::DockPresentation,
     scheme: ColorScheme,
     logical_output: (f32, f32),
