@@ -121,7 +121,7 @@ impl PointerButtonMapping {
     /// Creates a mapping for an auxiliary physical button.
     /// Primary, secondary, and middle physical buttons are intentionally not configurable.
     pub fn new(physical_code: u32, action: PointerButtonAction) -> Option<Self> {
-        if !matches!(physical_code, 0x112..=0x11f) {
+        if !matches!(physical_code, 0x113..=0x11f) {
             return None;
         }
         Some(Self { physical_code, action })
