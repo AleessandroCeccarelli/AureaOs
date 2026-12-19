@@ -290,6 +290,36 @@ pub(crate) fn system_settings_snapshot(
                         )?;
                         draw_bluetooth_toggle(&mut pixels, 850, top + 32, profile.tap_and_drag(), accent, border, elevated);
                     }
+                    if let Some(capabilities) = device.capabilities.touchpad() {
+                        if capabilities.flat_acceleration || capabilities.adaptive_acceleration {
+                            use aurea_desktop_api::input::TouchpadAccelerationProfile as Accel;
+                            draw_ui_text(
+                                &mut pixels, WIDTH, HEIGHT,
+                                if italian { "Accel." } else { "Accel." },
+                                390, (top + 42) as i32, 6.0, secondary,
+                            )?;
+                            let choices = [
+                                (Accel::DeviceDefault, "Auto", true),
+                                (Accel::Adaptive, "Ad", capabilities.adaptive_acceleration),
+                                (Accel::Flat, "Lin", capabilities.flat_acceleration),
+                            ];
+                            let mut x = 416;
+                            for (choice, label, supported) in choices {
+                                if !supported { continue; }
+                                let selected = profile.acceleration_profile() == choice;
+                                fill_rounded_panel_rect(
+                                    &mut pixels, x, top + 34, x + 12, top + 47, 3,
+                                    if selected { accent } else { border },
+                                );
+                                draw_ui_text(
+                                    &mut pixels, WIDTH, HEIGHT, label,
+                                    (x + 2) as i32, (top + 43) as i32, 5.0,
+                                    if selected { primary } else { secondary },
+                                )?;
+                                x += 13;
+                            }
+                        }
+                    }
                     if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.pointer_acceleration) {
                         draw_ui_text(
                             &mut pixels, WIDTH, HEIGHT,
