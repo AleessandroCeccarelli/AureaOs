@@ -185,6 +185,15 @@ impl DockPreviewController {
     /// Publishes a preview request or begins its closing transition.
     /// Empty and duplicate window IDs are removed before publication.
     pub fn publish(&self, preview: Option<DockPreviewSnapshot>) -> bool {
+        self.publish_at(preview, std::time::Instant::now())
+    }
+
+    /// Publishes against an explicit clock instant for deterministic transitions.
+    fn publish_at(
+        &self,
+        preview: Option<DockPreviewSnapshot>,
+        now: std::time::Instant,
+    ) -> bool {
         let preview = preview.and_then(|mut preview| {
             let mut ids = std::collections::HashSet::new();
             preview
@@ -212,7 +221,6 @@ impl DockPreviewController {
                 return true;
             }
         }
-        let now = std::time::Instant::now();
         let current = Self::sample_progress(&state, now);
         if let Some(snapshot) = preview {
             state.snapshot = Some(snapshot);
