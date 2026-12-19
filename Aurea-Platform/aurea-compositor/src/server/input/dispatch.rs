@@ -357,6 +357,7 @@ pub(super) fn dispatch_input_event(
             ) {
                 state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Swipe);
             }
+        }
         InputEvent::GestureSwipeUpdate { event } => {
             let mut input_device = event.device();
             if !is_registered_pointing_device(state, pointing::id_for(&input_device)) {
@@ -419,6 +420,7 @@ pub(super) fn dispatch_input_event(
             ) {
                 state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Pinch);
             }
+        }
         InputEvent::GesturePinchUpdate { event } => {
             let mut input_device = event.device();
             if !is_registered_pointing_device(state, pointing::id_for(&input_device)) {
@@ -483,6 +485,7 @@ pub(super) fn dispatch_input_event(
             ) {
                 state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Hold);
             }
+        }
         InputEvent::GestureHoldEnd { event } => {
             let mut input_device = event.device();
             if !is_registered_pointing_device(state, pointing::id_for(&input_device)) {
