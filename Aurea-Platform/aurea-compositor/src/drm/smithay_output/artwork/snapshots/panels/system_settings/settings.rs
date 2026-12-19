@@ -306,11 +306,11 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
-            if device.kind == InputDeviceKind::Mouse {
-                if let Some((_, buttons)) = observed_pointer_buttons
+            if device.kind == InputDeviceKind::Mouse
+                && let Some((_, buttons)) = observed_pointer_buttons
                     .iter()
                     .find(|(id, _)| *id == device.id)
-                {
+            {
                     let label = if italian {
                         "Pulsanti rilevati:"
                     } else {
@@ -368,7 +368,6 @@ pub(crate) fn system_settings_snapshot(
                         }
                     }
                 }
-            }
             if device.kind == InputDeviceKind::Mouse
                 && device
                     .capabilities
