@@ -108,11 +108,13 @@ impl AureaCompositor {
             else {
                 // Missing or duplicate monitor identity: keep the preference
                 // on disk but do not redirect this touchscreen elsewhere.
-                self.touchscreen_outputs.unassign(device);
+                self.touchscreen_outputs.suspend(device);
                 continue;
             };
             if self.output_manager.registry().get(output).is_some_and(|display| display.is_enabled()) {
                 self.touchscreen_outputs.assign(device, output);
+            } else {
+                self.touchscreen_outputs.suspend(device);
             }
         }
     }
