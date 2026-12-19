@@ -402,6 +402,7 @@ impl ShellRuntime {
             display_color,
             touchpad_settings,
             pointer_settings,
+            pen_settings: None,
             desktop_pointer_behavior,
             dock_presentation,
             TilingSettingsController::default(),
