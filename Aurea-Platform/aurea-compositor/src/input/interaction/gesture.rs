@@ -36,6 +36,8 @@ pub enum PointingGesture {
 pub enum PointingInteraction {
     PreviousWorkspace,
     NextWorkspace,
+    PreviousApplication,
+    NextApplication,
     Overview,
     AppExpose,
     ContextMenu,
