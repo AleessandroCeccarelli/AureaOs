@@ -258,7 +258,7 @@ fn bar_cursor_is_painted_with_the_theme_cursor_color() {
     let frame = pump_frame(&mut view);
     let color = view.painter.palette().terminal_cursor;
     let wanted = [color.blue, color.green, color.red];
-    let found = frame.chunks_exact(4).any(|pixel| pixel[..3] == wanted);
+    let found = frame.as_chunks::<4>().0.iter().any(|pixel| pixel[..3] == wanted);
     assert!(found, "no cursor pixel in the frame");
 }
 
