@@ -418,12 +418,7 @@ impl AureaCompositor {
                     // A completed pen tap uses the same desktop semantic router
                     // as mouse and direct touchscreen input. Application-owned
                     // contacts remain exclusively on the native tablet protocol.
-                    if !self.activate_launcher_at(location) {
-                        self.route_desktop_canvas_action(
-                            location,
-                            super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
-                        );
-                    }
+                    self.route_desktop_primary_activation(location);
                 }
             }
         }
