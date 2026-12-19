@@ -375,7 +375,7 @@ impl AureaCompositor {
         };
         let time = wayland_time(event.time());
 
-        Self::apply_tablet_axes(&tool, &event);
+        self.apply_tablet_axes(device_id, &tool, &event);
         tool.motion(
             location,
             self.tablet_focus(location),
@@ -412,7 +412,7 @@ impl AureaCompositor {
             self.tablet_tools
                 .update_location(device_id, &descriptor, location);
         }
-        Self::apply_tablet_axes(&tool, &event);
+        self.apply_tablet_axes(device_id, &tool, &event);
         let time = wayland_time(event.time());
         match event.tip_state() {
             smithay::backend::input::TabletToolTipState::Down => {
