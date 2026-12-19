@@ -176,6 +176,10 @@ impl AureaCompositor {
                     self.switch_application(true);
                     None
                 }
+                crate::input::interaction::PointingInteraction::ShowDesktop => {
+                    self.toggle_show_desktop();
+                    None
+                }
                 crate::input::interaction::PointingInteraction::Overview => {
                     Some(DesktopInteraction::ShowOverview)
                 }
