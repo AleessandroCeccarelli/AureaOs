@@ -123,6 +123,9 @@ impl SmithayDrmOutput {
                 hash.wrapping_mul(37).wrapping_add(u64::from(byte))
             });
         let pen_settings_revision = format!("{:?}", scene.pen_settings())
+        let touchpad_settings_revision = format!("{:?}", scene.touchpad_settings())
+            .bytes()
+            .fold(0_u64, |hash, byte| hash.wrapping_mul(43).wrapping_add(u64::from(byte)));
             .bytes()
             .fold(0_u64, |hash, byte| {
                 hash.wrapping_mul(41).wrapping_add(u64::from(byte))
@@ -185,6 +188,7 @@ impl SmithayDrmOutput {
             ^ bluetooth_revision.rotate_left(11)
             ^ pointing_devices_revision.rotate_left(7)
             ^ pen_settings_revision.rotate_left(17)
+            ^ touchpad_settings_revision.rotate_left(29)
             ^ secret_input_revision.rotate_left(23)
             ^ snap_selection_revision
             ^ (locale_revision << 32)
@@ -225,6 +229,7 @@ impl SmithayDrmOutput {
                 bluetooth: scene.bluetooth_settings(),
                 pointing_devices: scene.pointing_devices(),
                 pen_settings: scene.pen_settings(),
+                touchpad_settings: scene.touchpad_settings(),
                 secret_input: scene.secret_input(),
                 locale: scene.locale(),
                 emoji_query: scene.emoji_picker_query(),
