@@ -89,6 +89,11 @@ impl AureaCompositor {
                             let card_top = 140.0 + index as f32 * 58.0;
                             let tap_click = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
                             let tap_drag = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
+                            if tap_drag
+                                && !entry.capabilities.touchpad().is_some_and(|capabilities| capabilities.tap_and_drag)
+                            {
+                                return None;
+                            }
                             (tap_click || tap_drag).then_some((entry.id, tap_drag))
                         })
                 });
