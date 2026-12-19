@@ -62,6 +62,22 @@ fn draw_bluetooth_toggle(
     fill_rounded_panel_rect(pixels, thumb_x, y + 3, thumb_x + 14, y + 17, 7, thumb);
 }
 
+/// Compact toggle used when several independent touchpad controls share a row.
+fn draw_compact_toggle(
+    pixels: &mut [u8],
+    x: usize,
+    y: usize,
+    enabled: bool,
+    accent: [u8; 4],
+    border: [u8; 4],
+    thumb: [u8; 4],
+) {
+    let track = if enabled { accent } else { border };
+    fill_rounded_panel_rect(pixels, x, y, x + 30, y + 16, 8, track);
+    let thumb_x = if enabled { x + 17 } else { x + 3 };
+    fill_rounded_panel_rect(pixels, thumb_x, y + 3, thumb_x + 10, y + 13, 5, thumb);
+}
+
 pub(crate) fn system_settings_snapshot(
     theme: DesktopTheme,
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
@@ -233,6 +249,14 @@ pub(crate) fn system_settings_snapshot(
                             500, (top + 20) as i32, 7.0, secondary,
                         )?;
                         draw_bluetooth_toggle(&mut pixels, 650, top + 10, profile.natural_scrolling(), accent, border, elevated);
+                    }
+                    if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.two_finger_scroll) {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "2 dita" } else { "2-finger" },
+                            700, (top + 20) as i32, 6.5, secondary,
+                        )?;
+                        draw_compact_toggle(&mut pixels, 714, top + 12, profile.two_finger_scroll(), accent, border, elevated);
                     }
                     draw_ui_text(
                         &mut pixels, WIDTH, HEIGHT,
