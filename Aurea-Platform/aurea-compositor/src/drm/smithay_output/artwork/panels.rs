@@ -117,6 +117,11 @@ impl SmithayDrmOutput {
             .fold(0_u64, |hash, byte| {
                 hash.wrapping_mul(33).wrapping_add(u64::from(byte))
             });
+        let pointing_devices_revision = format!("{:?}", scene.pointing_devices())
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(37).wrapping_add(u64::from(byte))
+            });
         let locale_revision = scene
             .locale()
             .language_tag()
@@ -173,6 +178,7 @@ impl SmithayDrmOutput {
         let panel_revision = base_panel_revision
             ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
+            ^ pointing_devices_revision.rotate_left(7)
             ^ secret_input_revision.rotate_left(23)
             ^ snap_selection_revision
             ^ (locale_revision << 32)
