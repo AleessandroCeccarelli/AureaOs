@@ -5,12 +5,12 @@
 
 //! Device-independent interaction coordination.
 
-mod coordinator;
+mod engine;
 mod ownership;
 mod sequence;
 mod source;
 
-pub use coordinator::{CoordinatorError, InteractionCoordinator};
+pub use engine::{CoordinatorError, InteractionCoordinator};
 pub use ownership::InteractionOwner;
 pub use sequence::{InteractionKey, InteractionPhase};
 pub use source::InputSource;
