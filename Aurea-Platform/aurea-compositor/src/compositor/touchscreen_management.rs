@@ -94,6 +94,7 @@ impl AureaCompositor {
             .pointer_manager
             .devices()
             .devices()
+            .into_iter()
             .filter(|descriptor| descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
             .filter_map(|descriptor| descriptor.persistent_id.clone()
                 .map(|identity| (descriptor.id, identity)))
