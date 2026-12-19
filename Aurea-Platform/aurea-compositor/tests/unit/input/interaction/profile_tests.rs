@@ -141,3 +141,57 @@ fn invalid_gesture_samples_are_ignored() {
         None
     );
 }
+
+#[test]
+fn default_profile_passes_validation() {
+    assert_eq!(GestureProfile::default().validate(), Ok(()));
+}
+
+#[test]
+fn profile_rejects_zero_or_unavailable_finger_counts() {
+    let mut profile = GestureProfile::default();
+    profile.workspace_swipe_fingers = 0;
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::InvalidFingerCount)
+    );
+
+    profile.workspace_swipe_fingers = 6;
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::InvalidFingerCount)
+    );
+}
+
+#[test]
+fn profile_rejects_non_finite_or_unreachable_distance_thresholds() {
+    let mut profile = GestureProfile::default();
+    profile.horizontal_threshold = f64::NAN;
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::InvalidDistanceThreshold)
+    );
+
+    profile.horizontal_threshold = 501.0;
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::InvalidDistanceThreshold)
+    );
+}
+
+#[test]
+fn profile_rejects_invalid_pinch_sensitivity() {
+    let mut profile = GestureProfile::default();
+    profile.pinch_scale_threshold = 0.0;
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::InvalidPinchThreshold)
+    );
+
+    profile.pinch_scale_threshold = f64::INFINITY;
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::InvalidPinchThreshold)
+    );
+}
+
