@@ -102,6 +102,68 @@ impl AureaCompositor {
                             control.map(|control| (entry.id, control))
                         })
                 });
+            // Auxiliary mouse-button assignments are cycled directly on the
+            // owning device card. Each detected button occupies one equal slot.
+            let button_mapping_target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if !(426.0..914.0).contains(&x) { return None; }
+                    self.pointing_devices().devices().into_iter()
+                        .filter(|entry| matches!(
+                            entry.kind,
+                            aurea_desktop_api::input::InputDeviceKind::Mouse
+                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                        ))
+                        .enumerate()
+                        .find_map(|(index, entry)| {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
+                                return None;
+                            }
+                            let card_top = 140.0 + index as f32 * 100.0;
+                            if !(card_top + 78.0..card_top + 94.0).contains(&y) {
+                                return None;
+                            }
+                            let buttons = self.observed_pointer_auxiliary_buttons(entry.id);
+                            if buttons.is_empty() { return None; }
+                            let slot_width = 488.0 / buttons.len() as f32;
+                            let slot = (((x - 426.0) / slot_width).floor() as usize).min(buttons.len() - 1);
+                            Some((entry.id, buttons[slot]))
+                        })
+                });
+            if let Some((device_id, physical_code)) = button_mapping_target {
+                use aurea_desktop_api::input::{PointerButtonAction as Action, PointerButtonMapping};
+                let next_action = match self.pointer_button_mapping_action(device_id, physical_code) {
+                    Action::PassThrough => Action::Primary,
+                    Action::Primary => Action::Secondary,
+                    Action::Secondary => Action::Middle,
+                    Action::Middle => Action::Back,
+                    Action::Back => Action::Forward,
+                    Action::Forward => Action::Disabled,
+                    Action::Disabled => Action::PassThrough,
+                };
+                if let Some(mapping) = PointerButtonMapping::new(physical_code, next_action) {
+                    if self.set_pointer_button_mapping(device_id, mapping) {
+                        tracing::debug!(device = device_id.0, physical_code, ?next_action, "Updated auxiliary mouse button action");
+                        self.request_all_output_frames();
+                    }
+                }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return true;
+            }
             if let Some((device_id, control)) = mouse_target {
                 use aurea_desktop_api::input::{PointerAccelerationProfile as Accel, PointerSettings};
                 let current = self.pointer_settings_for(device_id);
