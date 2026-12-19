@@ -8,20 +8,34 @@
 use super::*;
 use aurea_human_interfaces::{ElevationRole, resolve_shadow};
 
+pub(super) struct DockSurfaceRenderContext {
+    pub(super) dock: aurea_desktop_api::desktop::DockPresentation,
+    pub(super) scale: f64,
+    pub(super) offset_y: f64,
+    pub(super) motion_alpha: f32,
+    pub(super) surface_rgb: [u8; 3],
+    pub(super) border_rgb: [u8; 3],
+    pub(super) surface_opacity: f32,
+    pub(super) scheme: ColorScheme,
+}
+
 impl SmithayDrmOutput {
     pub(super) fn prepare_dock_surface(
         &mut self,
         renderer: &mut GlesRenderer,
         elements: &mut Vec<AureaGlesRenderElement>,
-        dock: aurea_desktop_api::desktop::DockPresentation,
-        scale: f64,
-        offset_y: f64,
-        motion_alpha: f32,
-        surface_rgb: [u8; 3],
-        border_rgb: [u8; 3],
-        surface_opacity: f32,
-        scheme: ColorScheme,
+        context: DockSurfaceRenderContext,
     ) -> Result<(), String> {
+        let DockSurfaceRenderContext {
+            dock,
+            scale,
+            offset_y,
+            motion_alpha,
+            surface_rgb,
+            border_rgb,
+            surface_opacity,
+            scheme,
+        } = context;
         let shadow_style = resolve_shadow(ElevationRole::Dock, scheme)
             .expect("canonical Dock shadow token must resolve");
         let shadow_rgb = [
