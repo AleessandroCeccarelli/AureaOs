@@ -19,6 +19,7 @@ impl AureaCompositor {
     ) -> bool {
         let device_id = descriptor.id;
         let is_tablet = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Tablet;
+        let is_touchpad = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad;
         let persistent_id = descriptor.persistent_id.clone();
 
         // libinput can re-announce a sysname after capability changes or
@@ -62,6 +63,13 @@ impl AureaCompositor {
         {
             self.tablet_calibrations.set(device_id, profile);
         }
+        if is_touchpad
+            && let Some(profile) = self.pointer_manager.touchpad_gesture_profile(device_id)
+        {
+            // A malformed persisted profile is rejected by the store loader;
+            // this setter remains fallible so invalid runtime input is safe too.
+            let _ = self.interaction_engine.set_device_profile(device_id, profile);
+        }
         true
     }
 
@@ -80,6 +88,7 @@ impl AureaCompositor {
         // Retire every provider-owned sequence before the physical device
         // disappears, including contacts that never emitted TouchCancel.
         self.interaction_coordinator.cancel_device(device);
+        self.interaction_engine.remove_device(device);
         self.touch_contact_tracker.cancel_device(device);
         #[cfg(feature = "drm")]
         self.clear_pointing_device_state(device, time);
