@@ -53,7 +53,9 @@ and rollback on write failure.
 On cold boot and display hotplug, saved assignments are restored only when
 the remembered monitor key matches exactly one live output. Duplicate monitor
 serials are excluded from the restore map; absent monitors leave the saved
-preference intact without redirecting touch to another display. Newly
+preference intact without redirecting touch to another display. The compositor
+suspends routing for a remembered but unavailable/ambiguous target, preventing
+the single-monitor fallback from sending touches to the wrong screen. Newly
 connected touchscreens also reconcile against the current identity map.
 
 A manually selected monitor without trustworthy serial evidence remains a
