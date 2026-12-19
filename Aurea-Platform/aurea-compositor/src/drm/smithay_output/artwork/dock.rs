@@ -10,6 +10,13 @@ use aurea_desktop_api::appearance::ColorScheme;
 use super::*;
 
 mod application_icons;
+
+#[derive(Clone, Copy)]
+struct DockArtworkMotion {
+    scale: f64,
+    offset_y: f64,
+    alpha: f32,
+}
 mod previews;
 mod surface;
 mod system_area;
@@ -74,9 +81,7 @@ impl SmithayDrmOutput {
             scene,
             elements,
             dock,
-            scale,
-            offset_y,
-            motion_alpha,
+            artwork_motion,
         )?;
         self.prepare_dock_previews(
             renderer,
