@@ -137,8 +137,10 @@ fn unsupported_pinch_does_not_queue_a_desktop_action() {
 #[test]
 fn invalid_profile_update_preserves_last_known_good_policy() {
     let mut engine = InteractionEngine::new();
-    let mut invalid = GestureProfile::default();
-    invalid.horizontal_threshold = f64::NAN;
+    let invalid = GestureProfile {
+        horizontal_threshold: f64::NAN,
+        ..GestureProfile::default()
+    };
 
     assert_eq!(
         engine.set_profile(invalid),
@@ -159,8 +161,10 @@ fn touchpads_can_keep_independent_gesture_profiles() {
     let mut engine = InteractionEngine::new();
     let default_device = InputDeviceId(20);
     let customized_device = InputDeviceId(21);
-    let mut customized = GestureProfile::default();
-    customized.workspace_swipe_fingers = 4;
+    let customized = GestureProfile {
+        workspace_swipe_fingers: 4,
+        ..GestureProfile::default()
+    };
     engine
         .set_device_profile(customized_device, customized)
         .expect("valid device profile");
