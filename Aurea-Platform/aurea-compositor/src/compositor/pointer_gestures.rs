@@ -168,6 +168,14 @@ impl AureaCompositor {
                     self.switch_workspace(next);
                     None
                 }
+                crate::input::interaction::PointingInteraction::PreviousApplication => {
+                    self.switch_application(false);
+                    None
+                }
+                crate::input::interaction::PointingInteraction::NextApplication => {
+                    self.switch_application(true);
+                    None
+                }
                 crate::input::interaction::PointingInteraction::Overview => {
                     Some(DesktopInteraction::ShowOverview)
                 }
