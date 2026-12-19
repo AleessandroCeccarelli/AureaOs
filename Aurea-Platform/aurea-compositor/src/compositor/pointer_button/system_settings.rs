@@ -95,8 +95,7 @@ impl AureaCompositor {
                             let disable_typing = second_row && (130.0 * sx..180.0 * sx).contains(&x);
                             let edge_scroll = second_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
-                            let speed_down = second_row && (119.0 * sx..124.0 * sx).contains(&x);
-                            let speed_up = second_row && (134.0 * sx..139.0 * sx).contains(&x);
+                            let speed_slider = second_row && (119.0 * sx..148.0 * sx).contains(&x);
                             let caps = entry.capabilities.touchpad();
                             if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
@@ -113,16 +112,19 @@ impl AureaCompositor {
                             if tap_drag && !caps.is_some_and(|capabilities| capabilities.tap_and_drag) {
                                 return None;
                             }
-                            if (speed_down || speed_up) && !caps.is_some_and(|capabilities| capabilities.pointer_acceleration) {
+                            if speed_slider && !caps.is_some_and(|capabilities| capabilities.pointer_acceleration) {
                                 return None;
                             }
-                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || speed_down || speed_up).then_some((
+                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || speed_slider).then_some((
                                 entry.id,
-                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if speed_down { 6 } else if speed_up { 7 } else { 0 }
+                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if speed_slider { 8 } else { 0 }
                             ))
                         })
                 });
             if let Some((device_id, control)) = touchpad_target {
+                if control == 8 {
+                    self.touchpad_speed_drag = Some(device_id);
+                }
                 let current = self.touchpad_settings_for(device_id);
                 let updated = match control {
                     1 => current.with_tap_and_drag(!current.tap_and_drag()),
@@ -130,8 +132,7 @@ impl AureaCompositor {
                     3 => current.with_disable_while_typing(!current.disable_while_typing()),
                     4 => current.with_two_finger_scroll(!current.two_finger_scroll()),
                     5 => current.with_edge_scrolling(!current.edge_scrolling()),
-                    6 => current.with_pointer_speed_percent(current.pointer_speed_percent().saturating_sub(10)),
-                    7 => current.with_pointer_speed_percent(current.pointer_speed_percent().saturating_add(10)),
+                    8 => current,
                     _ => current.with_tap_to_click(!current.tap_to_click()),
                 };
                 if self.set_touchpad_device_settings(device_id, updated) {
