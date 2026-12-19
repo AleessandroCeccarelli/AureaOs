@@ -10,6 +10,50 @@ use super::*;
 mod cards;
 mod panel;
 
+struct DockPreviewRenderContext<'a> {
+    scene: &'a RenderScene<'a>,
+    dock: aurea_desktop_api::desktop::DockPresentation,
+    scheme: ColorScheme,
+    logical_output: (f32, f32),
+    scale: f64,
+    running_app_ids: &'a [String],
+}
+
+struct DockPreviewPanelContext<'a> {
+    scheme: ColorScheme,
+    x: f32,
+    y: f32,
+    width: f32,
+    height: f32,
+    motion_scale: f32,
+    scale: f64,
+    surface_rgb: [u8; 3],
+    border_rgb: [u8; 3],
+    surface_opacity: f32,
+    motion_opacity: f32,
+    text_rgb: [u8; 3],
+    header_label: &'a str,
+}
+
+struct DockPreviewCardsContext<'a> {
+    preview: &'a aurea_desktop_api::desktop::DockPreviewSnapshot,
+    surface_rgba: [u8; 4],
+    border_rgba: [u8; 4],
+    text_rgb: [u8; 3],
+    visible_ids: &'a [u64],
+    snapshots: &'a [(u64, u64, crate::render::shm_buffer::ShmBufferSnapshot)],
+    card_layout: &'a [aurea_desktop_api::desktop::DockPresentationRect],
+    panel_layout: aurea_desktop_api::desktop::DockPresentationRect,
+    layout_scale: f32,
+    panel_x: f32,
+    panel_y: f32,
+    motion_scale: f32,
+    motion_opacity: f32,
+    scale: f64,
+    scheme: ColorScheme,
+    theme_revision: u64,
+}
+
 impl SmithayDrmOutput {
     fn clear_dock_preview_artwork(&mut self) {
         self.desktop_artwork_cache
@@ -31,14 +75,10 @@ impl SmithayDrmOutput {
     pub(super) fn prepare_dock_previews(
         &mut self,
         renderer: &mut GlesRenderer,
-        scene: &RenderScene<'_>,
         elements: &mut Vec<AureaGlesRenderElement>,
-        dock: aurea_desktop_api::desktop::DockPresentation,
-        scheme: ColorScheme,
-        logical_output: (f32, f32),
-        scale: f64,
-        running_app_ids: &[String],
+        context: DockPreviewRenderContext<'_>,
     ) -> Result<(), String> {
+        let DockPreviewRenderContext { scene, dock, scheme, logical_output, scale, running_app_ids } = context;
         // Do not let previews inherit Dock-specific tint/opacity. All floating
         // panels use the same theme-aware Acrylic recipe and opaque fallback.
         let (surface, border) =
