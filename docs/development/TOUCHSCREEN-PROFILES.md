@@ -39,12 +39,20 @@ no persistent key. Before restoring any remembered assignment, the current
 outputs must be checked for duplicate unit keys. A duplicate is ambiguous and
 must require manual selection.
 
-The remaining integration work is to expose the current evidence and output
-mapping to the touchscreen assignment service, then persist the selected
-monitor key alongside the touchscreen's stable hardware identity. Until that is complete,
+The DRM identity registry now exposes a conservative live-key resolver: it
+returns a runtime OutputId only when exactly one connected output reports the
+remembered serial-qualified key, and reports duplicate matches as ambiguous.
+It also identifies outputs whose evidence is insufficient for durable mapping.
+
+The remaining integration work is to expose this resolver and output mapping
+to the touchscreen assignment service, then persist the selected monitor key
+alongside the touchscreen's stable hardware identity. Until that is complete,
 touchscreen-to-output assignments remain session-only. No automatic mapping
 is inferred from connector names, model-only EDID, or runtime OutputIds.
 
 ## Verification
 
-No build, tests, CI, ISO or hardware validation has been run for this increment.
+Source-level test cases were added for unique resolution across connector
+changes, duplicate serial ambiguity, and model-only evidence. They have not
+been executed. No build, CI, ISO or hardware validation has been run for this
+increment.
