@@ -43,10 +43,6 @@ use aurea_desktop_api::clipboard::{
     clipboard_read_stream,
 };
 
-// History vocabulary reached through `super::*` by the service test modules.
-#[cfg(test)]
-use aurea_desktop_api::clipboard::{ClipboardHistoryEntryId, ClipboardHistoryPolicy};
-
 /// Maximum concurrent clipboard reads serviced by worker threads.
 pub const MAX_ACTIVE_CLIPBOARD_TRANSFERS: usize = 8;
 
