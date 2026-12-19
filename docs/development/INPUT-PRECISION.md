@@ -216,3 +216,14 @@ against retained libinput handles, so the switch is not merely a visual state
 change. The existing per-setting apply report remains the source of truth for
 whether libinput accepted the requested configuration. Other touchpad
 preferences are still not editable from this page.
+
+
+### Touchpad tap-and-drag control in System Settings — 19 December 2026
+
+A second per-device switch now controls tap-and-drag. The control is drawn
+only when the touchpad descriptor reports tap-and-drag support, and its hit
+target repeats the same capability check before changing the profile. The
+new `with_tap_and_drag` builder updates only that preference; the existing
+compositor reconciliation path applies the resulting profile to the retained
+libinput device and records the apply report. No gesture or pointer event is
+synthesized by the Settings control.
