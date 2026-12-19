@@ -283,8 +283,12 @@ pub(crate) fn system_settings_snapshot(
             if device.capabilities.supports(Capability::PenEraser) {
                 rows.push(format!("Gomma: {}", action_label(profile.eraser_action())));
             }
-            let pressure = rows.first().map(String::as_str).unwrap_or("");
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, pressure, 500, (top + 28) as i32, 6.0, secondary)?;
+            let pressure = if device.capabilities.supports(Capability::PenPressure) {
+                format!("Curva {:.2}/{:.2} · {:.2}/{:.2}  (clicca per cambiare)", control_1[0], control_1[1], control_2[0], control_2[1])
+            } else {
+                rows.first().cloned().unwrap_or_default()
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &pressure, 500, (top + 28) as i32, 6.0, secondary)?;
             let tip = format!("Punta: {}", action_label(profile.tip_action()));
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &tip, 500, (top + 40) as i32, 6.0, primary)?;
             if device.capabilities.supports(Capability::PenButtons) {
