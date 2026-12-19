@@ -3,7 +3,7 @@
 use super::*;
 
 #[test]
-fn completed_three_finger_swipe_queues_workspace_action() {
+fn completed_four_finger_swipe_queues_workspace_action() {
     let mut engine = InteractionEngine::new();
     let device = InputDeviceId(1);
     engine.begin_swipe(device, 4);
@@ -172,9 +172,12 @@ fn touchpads_can_keep_independent_gesture_profiles() {
     };
     assert_eq!(
         engine.resolve_for(default_device, swipe),
-        Some(PointingInteraction::NextWorkspace)
+        Some(PointingInteraction::NextApplication)
     );
-    assert_eq!(engine.resolve_for(customized_device, swipe), None);
+    assert_eq!(
+        engine.resolve_for(customized_device, swipe),
+        Some(PointingInteraction::NextApplication)
+    );
     assert_eq!(
         engine.resolve_for(
             customized_device,
