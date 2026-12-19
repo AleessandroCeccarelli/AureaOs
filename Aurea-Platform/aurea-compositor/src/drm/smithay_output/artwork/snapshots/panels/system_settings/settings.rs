@@ -299,24 +299,22 @@ pub(crate) fn system_settings_snapshot(
                                 390, (top + 42) as i32, 6.0, secondary,
                             )?;
                             let choices = [
-                                (Accel::DeviceDefault, "Auto", true),
+                                (Accel::DeviceDefault, "Au", true),
                                 (Accel::Adaptive, "Ad", capabilities.adaptive_acceleration),
                                 (Accel::Flat, "Lin", capabilities.flat_acceleration),
                             ];
-                            let mut x = 416;
-                            for (choice, label, supported) in choices {
-                                if !supported { continue; }
+                            for (index, (choice, label, supported)) in choices.into_iter().enumerate() {
+                                let x = 416 + index * 13;
                                 let selected = profile.acceleration_profile() == choice;
                                 fill_rounded_panel_rect(
                                     &mut pixels, x, top + 34, x + 12, top + 47, 3,
-                                    if selected { accent } else { border },
+                                    if selected && supported { accent } else { border },
                                 );
                                 draw_ui_text(
                                     &mut pixels, WIDTH, HEIGHT, label,
                                     (x + 2) as i32, (top + 43) as i32, 5.0,
-                                    if selected { primary } else { secondary },
+                                    if supported { primary } else { secondary },
                                 )?;
-                                x += 13;
                             }
                         }
                     }
