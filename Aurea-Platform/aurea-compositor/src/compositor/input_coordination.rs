@@ -49,7 +49,7 @@ impl AureaCompositor {
         let source = match descriptor.kind {
             InputDeviceKind::Mouse => InputSource::Mouse,
             InputDeviceKind::Touchpad => InputSource::Touchpad,
-            _ => (),
+            _ => return,
         };
         let key = InteractionKey {
             device,
@@ -112,7 +112,7 @@ impl AureaCompositor {
         let source = match descriptor.kind {
             InputDeviceKind::Mouse => InputSource::Mouse,
             InputDeviceKind::Touchpad => InputSource::Touchpad,
-            _ => (),
+            _ => return,
         };
         // Keep both libinput's accelerated and raw deltas available to policy;
         // native pointer delivery continues to use the original event values.
@@ -151,7 +151,7 @@ impl AureaCompositor {
         let source = match descriptor.kind {
             InputDeviceKind::Mouse => InputSource::Mouse,
             InputDeviceKind::Touchpad => InputSource::Touchpad,
-            _ => (),
+            _ => return,
         };
         match source {
             InputSource::Mouse => {
