@@ -13,7 +13,7 @@ use std::{io, path::PathBuf};
 use super::{
     LinuxMountInfoEntry, LinuxProcessApplicationEvidence,
     flatpak_deployment::{
-        FlatpakInstallationScope, FlatpakOriginPolicy, TrustedFlatpakDeployment,
+        FlatpakInstallationScope, TrustedFlatpakDeployment,
         TrustedFlatpakDeploymentSource, VerifiedFlatpakCommitSignature,
     },
     flatpak_installation::{SystemFlatpakInstallation, open_system_flatpak_installation},
