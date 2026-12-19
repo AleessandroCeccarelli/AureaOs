@@ -133,3 +133,24 @@ fn completed_pinch_queues_overview_action() {
         Some(PointingInteraction::Overview)
     );
 }
+
+#[test]
+fn invalid_profile_update_preserves_last_known_good_policy() {
+    let mut engine = InteractionEngine::new();
+    let mut invalid = GestureProfile::default();
+    invalid.horizontal_threshold = f64::NAN;
+
+    assert_eq!(
+        engine.set_profile(invalid),
+        Err(GestureProfileError::InvalidDistanceThreshold)
+    );
+    assert_eq!(
+        engine.resolve(PointingGesture::Swipe {
+            fingers: 3,
+            delta_x: -64.0,
+            delta_y: 0.0,
+        }),
+        Some(PointingInteraction::NextWorkspace)
+    );
+}
+
