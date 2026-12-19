@@ -52,7 +52,7 @@ impl AureaCompositor {
 
     /// Sets an affine calibration profile for a connected touchscreen.
     ///
-    /// Profiles are session-scoped and keyed by the compositor's device ID.
+    /// Profiles are persisted by stable physical-device identity; runtime IDs are never stored.
     pub fn set_touchscreen_calibration(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
@@ -89,14 +89,13 @@ impl AureaCompositor {
     ) -> bool {
         let identity = self.pointer_manager.devices().device(device)
             .and_then(|descriptor| descriptor.persistent_id.as_deref());
-        let removed = self.touchscreen_calibrations.remove_device(device);
         if let Some(identity) = identity {
             if let Err(error) = self.touchscreen_calibration_store.remove(identity) {
                 tracing::warn!(device_id = device.0, %error, "Unable to remove persisted touchscreen calibration");
                 return false;
             }
         }
-        removed
+        self.touchscreen_calibrations.remove_device(device)
     }
 
     /// Removes an explicit touchscreen-to-display assignment.
