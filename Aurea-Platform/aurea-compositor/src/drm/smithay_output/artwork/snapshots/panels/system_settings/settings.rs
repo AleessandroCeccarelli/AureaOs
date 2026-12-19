@@ -200,7 +200,7 @@ pub(crate) fn system_settings_snapshot(
                 &mut pixels, WIDTH, HEIGHT, kind_label,
                 344, (top + 38) as i32, 7.0, secondary,
             )?;
-            let mut capabilities = Vec::new();
+            let mut capabilities: Vec<String> = Vec::new();
             for (capability, label_it, label_en) in [
                 (Capability::PointerMotion, "Movimento", "Motion"),
                 (Capability::PointerButtons, "Pulsanti", "Buttons"),
@@ -221,16 +221,17 @@ pub(crate) fn system_settings_snapshot(
                 (Capability::TabletPadStrips, "Strisce", "Strips"),
             ] {
                 if device.capabilities.supports(capability) {
-                    capabilities.push(if italian { label_it } else { label_en });
+                    capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
             if device.kind == InputDeviceKind::Touchpad {
                 if let Some((_, profile)) = touchpad_settings.iter().find(|(id, _)| *id == device.id) {
+                    let state = |enabled| if enabled { if italian { "Sì" } else { "On" } } else { if italian { "No" } else { "Off" } };
                     capabilities.push(if italian {
-                        format!("Tap {} · Scroll {} · Naturale {} · Digita {}", on_off(profile.tap_to_click(), italian), on_off(profile.two_finger_scroll(), italian), on_off(profile.natural_scrolling(), italian), on_off(profile.disable_while_typing(), italian))
+                        format!("Tap {} · Scroll {} · Naturale {} · Digita {}", state(profile.tap_to_click()), state(profile.two_finger_scroll()), state(profile.natural_scrolling()), state(profile.disable_while_typing()))
                     } else {
-                        format!("Tap {} · Scroll {} · Natural {} · Typing guard {}", on_off(profile.tap_to_click(), italian), on_off(profile.two_finger_scroll(), italian), on_off(profile.natural_scrolling(), italian), on_off(profile.disable_while_typing(), italian))
-                    }.leak());
+                        format!("Tap {} · Scroll {} · Natural {} · Typing guard {}", state(profile.tap_to_click()), state(profile.two_finger_scroll()), state(profile.natural_scrolling()), state(profile.disable_while_typing()))
+                    });
                 }
             }
             if let Some(touchpad) = device.capabilities.touchpad() {
