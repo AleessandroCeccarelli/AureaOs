@@ -63,14 +63,16 @@ impl SmithayDrmOutput {
         self.prepare_dock_surface(
             renderer,
             elements,
-            dock,
-            scale,
-            offset_y,
-            motion_alpha,
-            surface_rgb,
-            border_rgb,
-            surface_opacity,
-            scheme,
+            surface::DockSurfaceRenderContext {
+                dock,
+                scale,
+                offset_y,
+                motion_alpha,
+                surface_rgb,
+                border_rgb,
+                surface_opacity,
+                scheme,
+            },
         )?;
         let running_app_ids = self.prepare_dock_application_icons(
             renderer,
