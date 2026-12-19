@@ -67,10 +67,10 @@ impl AureaCompositor {
                     let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
-                    let sx = panel_width / 256.0;
-                    let sy = panel_height / 160.0;
-                    let x = (location.x - origin.x as f64) as f32 - left;
-                    let y = (location.y - origin.y as f64) as f32 - top;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
                     self.pointing_devices().devices().into_iter()
                         .filter(|entry| matches!(
                             entry.kind,
@@ -86,17 +86,17 @@ impl AureaCompositor {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
-                            let row = (card_top + 52.0) * sy <= y && y < (card_top + 74.0) * sy;
+                            let row = (card_top + 54.0..card_top + 70.0).contains(&y);
                             if !row || !entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerAcceleration) {
                                 return None;
                             }
-                            let control = if (133.0 * sx..149.5 * sx).contains(&x) {
+                            let control = if (500.0..558.0).contains(&x) {
                                 Some(0_u8)
-                            } else if (150.5 * sx..167.0 * sx).contains(&x) {
+                            } else if (564.0..622.0).contains(&x) {
                                 Some(1_u8)
-                            } else if (195.0 * sx..202.0 * sx).contains(&x) {
+                            } else if (735.0..759.0).contains(&x) {
                                 Some(2_u8)
-                            } else if (203.0 * sx..210.0 * sx).contains(&x) {
+                            } else if (765.0..789.0).contains(&x) {
                                 Some(3_u8)
                             } else { None };
                             control.map(|control| (entry.id, control))
@@ -121,6 +121,7 @@ impl AureaCompositor {
                     tracing::debug!(device = device_id.0, control, "Updated persisted mouse preference from System Settings");
                     self.request_all_output_frames();
                 }
+                return true;
             }
             // Touchpad tap-to-click is edited on its own device card.
             let touchpad_target = self.output_manager.registry().iter()
