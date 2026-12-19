@@ -39,7 +39,7 @@ fn invalid_profiles_are_rejected_without_changing_previous_values() {
     store.set("physical-a".into(), original.clone()).unwrap();
 
     let mut invalid = original.clone();
-    invalid.pinch_scale_threshold = f64::NAN;
+    invalid.horizontal_threshold = f64::NAN;
     assert!(store.set("physical-a".into(), invalid).is_err());
     assert_eq!(store.get("physical-a"), Some(original));
     let _ = fs::remove_file(path);
