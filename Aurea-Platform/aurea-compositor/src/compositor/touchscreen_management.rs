@@ -183,7 +183,7 @@ impl AureaCompositor {
             .pointer_manager
             .devices()
             .device(device)
-            .and_then(|descriptor| descriptor.persistent_id.as_deref());
+            .and_then(|descriptor| descriptor.persistent_id);
         if let Some(identity) = identity {
             if let Err(error) = self.touchscreen_calibration_store.remove(identity) {
                 tracing::warn!(device_id = device.0, %error, "Unable to remove persisted touchscreen calibration");
