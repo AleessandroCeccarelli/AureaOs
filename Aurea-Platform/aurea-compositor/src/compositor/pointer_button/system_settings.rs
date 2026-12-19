@@ -106,8 +106,8 @@ impl AureaCompositor {
                                 });
                             let speed_slider = second_row && (119.0 * sx..148.0 * sx).contains(&x);
                             let click_method_row = (card_top + 50.0) * sy <= y && y < (card_top + 74.0) * sy;
-                            let click_method_slot = if (133.0 * sx..165.0 * sx).contains(&x) {
-                                Some((((x / sx - 133.0) / 11.0).floor() as u8).min(2))
+                            let click_method_slot = if (125.0 * sx..156.0 * sx).contains(&x) {
+                                Some((((x / sx - 125.0) / 10.5).floor() as u8).min(2))
                             } else { None };
                             let click_method = click_method_row && click_method_slot.is_some()
                                 && caps.is_some_and(|capabilities| match click_method_slot.unwrap_or(0) {
