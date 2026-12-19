@@ -18,6 +18,14 @@ fn hash_text(seed: u64, text: &str) -> u64 {
     })
 }
 
+struct FlyoutElementContext<'a> {
+    renderer: &'a mut GlesRenderer,
+    theme: DesktopTheme,
+    scale: f64,
+    opacity: f32,
+    elements: &'a mut Vec<AureaGlesRenderElement>,
+}
+
 impl SmithayDrmOutput {
     /// Draws the Fluent toggle inside the Launcher panel and, while open, the
     /// flyout on its right. Everything derives from `launcher_panel` (the
@@ -37,25 +45,17 @@ impl SmithayDrmOutput {
 
         // Toggle tile + Fluent clipboard glyph at the panel's top-right.
         let toggle = layout::toggle_rect(launcher_panel);
-        self.push_flyout_tile(
+        let mut element_context = FlyoutElementContext {
             renderer,
             theme,
-            open.is_some(),
-            toggle,
             scale,
             opacity,
             elements,
-        )?;
-        self.push_flyout_symbol(
-            renderer,
-            theme,
-            SymbolName::Clipboard,
-            toggle,
-            scale,
-            opacity,
-            elements,
-        )?;
+        };
+        self.push_flyout_tile(&mut element_context, open.is_some(), toggle)?;
+        self.push_flyout_symbol(&mut element_context, SymbolName::Clipboard, toggle)?;
 
+        drop(element_context);
         let (Some(snapshot), Some(flyout)) =
             (open, layout::flyout_rect(launcher_panel, output_size))
         else {
@@ -201,29 +201,25 @@ impl SmithayDrmOutput {
         // The clear-history button: Fluent delete glyph, only while history is on.
         if snapshot.enabled {
             let clear = layout::clear_rect(flyout);
-            self.push_flyout_symbol(
+            let mut element_context = FlyoutElementContext {
                 renderer,
                 theme,
-                SymbolName::EditDelete,
-                clear,
                 scale,
                 opacity,
                 elements,
-            )?;
+            };
+            self.push_flyout_symbol(&mut element_context, SymbolName::EditDelete, clear)?;
         }
         Ok(())
     }
 
     fn push_flyout_tile(
         &mut self,
-        renderer: &mut GlesRenderer,
-        theme: DesktopTheme,
+        context: &mut FlyoutElementContext<'_>,
         active: bool,
         rect: DockPresentationRect,
-        scale: f64,
-        opacity: f32,
-        elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
+        let FlyoutElementContext { renderer, theme, scale, opacity, elements } = context;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-clipboard-tile",
             revision: u64::from(active)
@@ -266,14 +262,11 @@ impl SmithayDrmOutput {
     /// Draws a preloaded Fluent glyph centered in `rect` at 60% of its side.
     fn push_flyout_symbol(
         &mut self,
-        renderer: &mut GlesRenderer,
-        theme: DesktopTheme,
+        context: &mut FlyoutElementContext<'_>,
         symbol: SymbolName,
         rect: DockPresentationRect,
-        scale: f64,
-        opacity: f32,
-        elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
+        let FlyoutElementContext { renderer, theme, scale, opacity, elements } = context;
         let descriptor = fluent_symbol_asset(symbol, SymbolVariant::Regular, theme, scale);
         let Some(snapshot) = self
             .desktop_artwork_snapshots
