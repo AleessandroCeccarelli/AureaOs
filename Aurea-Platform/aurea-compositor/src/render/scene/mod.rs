@@ -6,6 +6,7 @@
 //! Collects mapped surfaces into a renderable scene.
 
 mod builder;
+mod clipboard_flyout;
 mod cursor;
 
 mod emoji;
@@ -95,6 +96,8 @@ pub struct RenderScene<'a> {
     pub(super) emoji_picker_query: String,
     pub(super) emoji_picker_category: String,
     pub(super) emoji_picker_recents: Vec<String>,
+    /// Launcher clipboard-history flyout, present only while it is open.
+    pub(super) clipboard_flyout: Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot>,
     pub(super) emoji_picker_selected_index: usize,
     pub(super) emoji_picker_selected_variant_index: usize,
     pub(super) emoji_picker_input_availability: InputMethodAvailability,

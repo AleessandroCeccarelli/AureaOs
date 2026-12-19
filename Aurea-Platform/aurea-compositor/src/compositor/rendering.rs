@@ -569,6 +569,14 @@ impl AureaCompositor {
                     self.dock_presentation.running_apps_scroll_offset(),
                 )
                 .with_launcher_presentation(self.dock_presentation.launcher_presentation(now))
+                .with_clipboard_flyout({
+                    let panel = self.desktop_interactions.clipboard_history_panel_controller();
+                    // The flyout never outlives the Launcher it is attached to.
+                    if !self.dock_presentation.launcher_presentation(now).visible {
+                        panel.set_open(false);
+                    }
+                    panel.is_open().then(|| panel.snapshot())
+                })
                 .with_dock_quick_settings_presentation(quick_settings_motion);
             backend.render_frame(&target, &scene)
         };

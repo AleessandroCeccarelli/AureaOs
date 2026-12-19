@@ -346,6 +346,11 @@ impl AureaCompositor {
                     .dock_presentation
                     .launcher_presentation(std::time::Instant::now());
                 if launcher_presentation.visible {
+                    if self.handle_clipboard_flyout_press(location, launcher_presentation.progress)
+                    {
+                        self.desktop_panel_consumed_buttons.insert((device, button));
+                        return;
+                    }
                     let power_action = self
                         .output_manager
                         .registry()

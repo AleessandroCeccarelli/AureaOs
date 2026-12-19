@@ -68,6 +68,7 @@ use crate::{
     window_manager::WindowManager,
 };
 
+mod clipboard_flyout_input;
 mod cursor;
 mod desktop_activation;
 mod desktop_click_tracker;

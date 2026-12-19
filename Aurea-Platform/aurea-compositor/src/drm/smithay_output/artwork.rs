@@ -30,6 +30,7 @@ mod desktop_items;
 mod desktop_overlays;
 mod dock;
 mod launcher;
+mod launcher_clipboard;
 mod panels;
 mod preload;
 

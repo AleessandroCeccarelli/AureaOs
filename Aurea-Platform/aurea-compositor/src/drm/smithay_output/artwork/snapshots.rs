@@ -370,10 +370,12 @@ pub(super) fn context_menu_geometry(
     ))
 }
 
+mod clipboard_flyout;
 mod launcher;
 mod panels;
 mod snap_assist;
 
+pub(crate) use clipboard_flyout::*;
 pub(crate) use launcher::*;
 pub(crate) use panels::*;
 pub(crate) use snap_assist::*;

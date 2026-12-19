@@ -353,6 +353,15 @@ impl SmithayDrmOutput {
                 elements.insert(0, element.into());
             }
         }
-        Ok(())
+
+        self.prepare_launcher_clipboard_artwork(
+            renderer,
+            scene,
+            animated_panel,
+            (logical_width, logical_height),
+            scale,
+            opacity,
+            elements,
+        )
     }
 }
