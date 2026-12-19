@@ -140,14 +140,12 @@ impl AureaCompositor {
                     dock.surface.y,
                     anchor_x,
                     visible_ids.len(),
-                ) {
-                    if let Some(transform) =
-                        aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
-                            active_presentation.progress,
-                        )
-                    {
-                        if let Some(panel) = transform.apply_bottom_anchored(layout.panel, anchor_x)
-                        {
+                ) && let Some(transform) =
+                    aurea_desktop_api::desktop::DockFloatingPanelTransform::from_progress(
+                        active_presentation.progress,
+                    )
+                    && let Some(panel) = transform.apply_bottom_anchored(layout.panel, anchor_x)
+                {
                             // Keep the preview alive across the exact animated
                             // panel bounds and the corridor leading back to Dock.
                             // The corridor tracks Dock's own vertical transition.
@@ -160,9 +158,6 @@ impl AureaCompositor {
                             };
                             if panel.contains(local) || bridge.contains(local) {
                                 next = Some(active.clone());
-                            }
-                        }
-                    }
                 }
             }
             break;
