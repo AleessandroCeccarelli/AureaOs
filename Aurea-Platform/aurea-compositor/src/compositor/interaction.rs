@@ -12,8 +12,14 @@ impl AureaCompositor {
         &self.interaction_engine
     }
 
-    /// Replaces the default desktop gesture bindings.
-    pub fn set_gesture_profile(&mut self, profile: GestureProfile) {
-        self.interaction_engine.set_profile(profile);
+    /// Replaces the default desktop gesture bindings after validation.
+    ///
+    /// Invalid profiles are rejected and the active known-good profile remains
+    /// unchanged.
+    pub fn set_gesture_profile(
+        &mut self,
+        profile: GestureProfile,
+    ) -> Result<(), crate::input::interaction::GestureProfileError> {
+        self.interaction_engine.set_profile(profile)
     }
 }
