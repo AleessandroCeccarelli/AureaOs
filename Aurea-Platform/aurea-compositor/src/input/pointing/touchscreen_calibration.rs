@@ -73,6 +73,8 @@ pub enum TouchscreenCalibrationError {
     NonFiniteCoefficient,
     SingularTransform,
     UnknownDevice,
+    UnstableDeviceIdentity,
+    PersistenceUnavailable,
 }
 
 /// Keeps calibration profiles isolated by physical touchscreen.
