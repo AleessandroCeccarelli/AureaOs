@@ -85,6 +85,7 @@ pub(crate) fn overview_panel_snapshot(
         pointing_devices,
         pen_settings,
         touchpad_settings,
+        pointer_settings,
         secret_input,
         locale,
         emoji_query,
@@ -96,7 +97,7 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, pen_settings, touchpad_settings, secret_input, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, pen_settings, touchpad_settings, pointer_settings, secret_input, locale);
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
