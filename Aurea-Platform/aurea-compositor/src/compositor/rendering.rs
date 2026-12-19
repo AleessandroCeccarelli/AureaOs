@@ -337,6 +337,14 @@ impl AureaCompositor {
                     .map(|device| (device.id, self.pointer_settings_for(device.id)))
                     .collect(),
             )
+            .with_observed_pointer_buttons(
+                self.pointing_devices()
+                    .devices()
+                    .into_iter()
+                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
+                    .map(|device| (device.id, self.observed_pointer_auxiliary_buttons(device.id)))
+                    .collect(),
+            )
             .with_touchpad_settings(
                 self.pointing_devices()
                     .devices()
