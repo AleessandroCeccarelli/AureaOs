@@ -204,3 +204,21 @@ Use the supplied screenshots as the hierarchy reference: calm page background, a
 The Bluetooth category uses a macOS-inspired sequence inside the AureaOS Settings shell: a master Bluetooth power control; a distinct visibility control (Visible / Hidden); an explicit nearby-device search action; then separate Known and paired devices and Nearby devices sections. Power, discoverability and scanning remain independent controls. Paired device rows expose connection, trust and Forget actions without conflating those states.
 
 Requests to access an individual Bluetooth service/profile are mediated by BlueZ Agent1 and shown as an explicit service authorization prompt with the requested UUID and Allow / Reject choices. Device pairing or trust is never a blanket grant for every service. Persistent per-service permission switches require a later service inventory and policy store; they must not be simulated using BlueZ's device-wide Trusted property.
+
+
+## 7.1 Pointing device inventory and page readiness
+
+The native Pointing page consumes the compositor's existing
+`PointingDeviceService` inventory. Its render snapshot contains connected
+device descriptors and discovered capabilities only; it must not infer
+features from a product name or vendor ID. Inventory changes invalidate the
+Settings artwork so newly connected and removed devices are reflected without
+restarting the desktop.
+
+The inventory view is a foundation, not a declaration that all settings are
+implemented. Mouse, Touchpad, Touchscreen and Pen need distinct device-focused
+pages or subpages with per-device selection. Each control must be connected to
+its owning settings API, report unavailable capabilities honestly, and persist
+only through the corresponding service. The Pen page must expose the existing
+pressure-curve and tip/barrel/eraser action settings through the live
+`PenSettingsController` before it is considered ready.
