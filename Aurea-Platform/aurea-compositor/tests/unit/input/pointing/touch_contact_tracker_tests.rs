@@ -26,8 +26,8 @@ fn movement_beyond_touch_slop_permanently_becomes_drag() {
     let contact = key(1, 11);
 
     assert!(tracker.begin(contact, (0.0, 0.0), 100));
-    assert!(tracker.update(contact, (9.0, 0.0), 120));
-    assert!(tracker.update(contact, (0.0, 0.0), 140));
+    assert_eq!(tracker.update(contact, (9.0, 0.0), 120), Some(TouchContactUpdate::Moved));
+    assert_eq!(tracker.update(contact, (0.0, 0.0), 140), Some(TouchContactUpdate::Moved));
     assert_eq!(tracker.finish(contact, 180), Some(TouchContactEnd::Moved));
 }
 
