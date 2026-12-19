@@ -136,6 +136,11 @@ impl TouchpadSettings {
         self
     }
 
+    pub const fn with_natural_scrolling(mut self, enabled: bool) -> Self {
+        self.natural_scrolling = enabled;
+        self
+    }
+
     pub const fn with_edge_scrolling(mut self, enabled: bool) -> Self {
         self.edge_scrolling = enabled;
         self
