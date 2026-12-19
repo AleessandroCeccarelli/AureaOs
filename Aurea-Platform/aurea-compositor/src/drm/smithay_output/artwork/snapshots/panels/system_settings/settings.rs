@@ -291,7 +291,7 @@ pub(crate) fn system_settings_snapshot(
                         draw_bluetooth_toggle(&mut pixels, 850, top + 32, profile.tap_and_drag(), accent, border, elevated);
                     }
                     if let Some(capabilities) = device.capabilities.touchpad() {
-                        if capabilities.flat_acceleration || capabilities.adaptive_acceleration {
+                        if capabilities.pointer_acceleration {
                             use aurea_desktop_api::input::TouchpadAccelerationProfile as Accel;
                             draw_ui_text(
                                 &mut pixels, WIDTH, HEIGHT,
@@ -304,10 +304,10 @@ pub(crate) fn system_settings_snapshot(
                                 (Accel::Flat, "Lin", capabilities.flat_acceleration),
                             ];
                             for (index, (choice, label, supported)) in choices.into_iter().enumerate() {
-                                let x = 416 + index * 13;
+                                let x = 414 + index * 11;
                                 let selected = profile.acceleration_profile() == choice;
                                 fill_rounded_panel_rect(
-                                    &mut pixels, x, top + 34, x + 12, top + 47, 3,
+                                    &mut pixels, x, top + 34, x + 10, top + 47, 3,
                                     if selected && supported { accent } else { border },
                                 );
                                 draw_ui_text(
