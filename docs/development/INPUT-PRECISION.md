@@ -309,3 +309,15 @@ choices remain visibly muted and cannot be selected. A selection updates the
 stored device-scoped TouchpadSettings profile and is applied by the existing
 live libinput reconciliation path. The speed slider remains an independent
 control. Hardware validation is pending.
+
+
+### Touchpad handedness and middle-button emulation controls — 19 December 2026
+
+The per-device Touchpad card now exposes independent controls for left-handed
+button mapping and middle-button emulation. Each control is rendered only when
+the connected touchpad reports the corresponding libinput configuration
+capability. Hit testing repeats the capability check and updates only the
+selected device's persisted TouchpadSettings profile through the existing
+compositor reconciliation path. The click-method selector and these two
+switches occupy separate hit regions aligned with their rendered controls.
+Hardware validation remains pending.
