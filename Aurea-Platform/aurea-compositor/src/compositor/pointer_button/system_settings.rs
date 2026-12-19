@@ -72,9 +72,19 @@ impl AureaCompositor {
                     let x = (location.x - origin.x as f64) as f32 - left;
                     let y = (location.y - origin.y as f64) as f32 - top;
                     self.pointing_devices().devices().into_iter()
-                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
+                        .filter(|entry| matches!(
+                            entry.kind,
+                            aurea_desktop_api::input::InputDeviceKind::Mouse
+                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                        ))
                         .enumerate()
                         .find_map(|(index, entry)| {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
+                                return None;
+                            }
                             let card_top = 140.0 + index as f32 * 100.0;
                             let row = (card_top + 52.0) * sy <= y && y < (card_top + 74.0) * sy;
                             if !row || !entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerMotion) {
