@@ -643,9 +643,9 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 ### 21.7 Punti da verificare prima di dichiarare input completo
 
-1. Verificare la semantica Smithay di `TouchHandle::motion`: `handle_touch_motion` passa nuovamente il risultato di `touchscreen_focus(location)`, mentre il commento dichiara che il contatto conserva il focus acquisito al down. Accertare se Smithay ignora il focus successivo per uno slot già attivo oppure se il codice può cambiare destinatario durante il contatto; correggere solo dopo aver verificato l'API 0.7 e aggiungere un test.
-2. Aggiungere guardie lifecycle agli eventi TabletTool per ignorare code tardive dopo hot-unplug e test di regressione.
-3. Verificare la rimozione tablet quando le capability del device sono già mutate/ritirate.
+1. La semantica di `TouchHandle::motion` è stata verificata sulla documentazione Smithay 0.7.0: il focus viene impostato soltanto da `down`; il focus passato a `motion` non cambia il destinatario del contatto e può essere usato per il drag-and-drop. Il calcolo `touchscreen_focus(location)` durante motion è quindi intenzionale e non richiede una correzione per preservare il focus.
+2. Il dispatch corrente filtra Proximity, Axis, Tip e Button degli eventi TabletTool tramite l'inventario live prima di invocarne gli handler. Rimane da verificare su hardware la sequenza di rimozione con tip/barrel button/proximity attivi.
+3. La rimozione tablet usa la classificazione del descriptor registrato prima di consultare le capability ritirate dal payload DeviceRemoved; resta da verificare la sequenza reale di hot-unplug.
 4. Verificare il routing absolute-pointer su singolo output e l'assegnazione esplicita multi-output; oggi non va assunto che una tavoletta/touchscreen si mappi automaticamente a più monitor.
 5. Verificare persistenza e riapplicazione delle preferenze dopo riavvio, distinguendo i default globali dai profili per dispositivo e senza usare sysname/eventN come identità permanente.
 6. Testare press/release, repeat, focus e cambio layout con più tastiere collegate; verificare che la rimozione di una tastiera non lasci tasti/modificatori logicamente premuti.
@@ -655,8 +655,8 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 
 | ID | Priorità | Elemento | Classificazione | Azione |
 |---|---|---|---|---|
-| AUD-026 | Alta | TabletTool events non verificano l'inventario dopo DeviceRemoved e possono ricreare stato tablet/tool | Lifecycle/hot-unplug | Filtrare Proximity/Axis/Tip/Button e aggiungere test evento tardivo |
-| AUD-027 | Media | Focus touchscreen durante motion va confrontato con la semantica TouchHandle Smithay 0.7 | Da verificare | Ispezionare API e testare contatto che attraversa superfici |
+| AUD-026 | Alta | Eventi TabletTool tardivi dopo DeviceRemoved | Filtro sorgente presente; test hardware pendente | Verificare unplug durante proximity/tip/barrel press e assenza di stato residuo |
+| AUD-027 | Media | Focus touchscreen durante motion | Risolto a livello API: Smithay 0.7 fissa il focus al down | Nessuna modifica richiesta; conservare il focus iniziale e usare il focus motion solo per DnD |
 | AUD-028 | Media | Preferenze per-device e gesture non hanno ancora persistenza hardware durevole dimostrata | Integrazione mancante | Definire identità persistente, storage e riapplicazione senza sysname |
 | AUD-029 | Alta | Tablet-pad inventariato ma senza eventi pad nel percorso Smithay 0.7 esaminato | Limite API | Non dichiarare ring/strip/pad buttons; valutare API futura o adapter separato |
 | AUD-030 | Alta | Touchscreen/absolute pointer su multi-monitor richiede assegnazione esplicita | Funzionalità parziale | Contratto UI/API di assegnazione per-device e test 1–4 output |
