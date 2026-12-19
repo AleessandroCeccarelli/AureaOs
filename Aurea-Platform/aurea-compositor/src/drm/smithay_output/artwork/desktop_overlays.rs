@@ -60,18 +60,17 @@ impl SmithayDrmOutput {
             revision: theme_revision,
             pixel_size: 1,
         };
-        if !self.desktop_artwork_snapshots.contains_key(&background_key) {
-            self.desktop_artwork_snapshots.insert(
-                background_key,
-                Some(
-                    crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
-                        1,
-                        1,
-                        surface.to_vec(),
-                    )
-                    .map_err(|error| format!("Application menu background is invalid: {error}"))?,
-                ),
-            );
+        if let std::collections::hash_map::Entry::Vacant(entry) =
+            self.desktop_artwork_snapshots.entry(background_key)
+        {
+            entry.insert(Some(
+                crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
+                    1,
+                    1,
+                    surface.to_vec(),
+                )
+                .map_err(|error| format!("Application menu background is invalid: {error}"))?,
+            ));
         }
         let background = self
             .desktop_artwork_snapshots
@@ -118,7 +117,9 @@ impl SmithayDrmOutput {
                 revision: hasher.finish(),
                 pixel_size: texture_width as u32,
             };
-            if !self.desktop_artwork_snapshots.contains_key(&key) {
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(key)
+            {
                 let mut pixels = vec![0_u8; texture_width * bar_height as usize * 4];
                 draw_ui_text(
                     &mut pixels,
@@ -136,7 +137,7 @@ impl SmithayDrmOutput {
                     pixels,
                 )
                 .map_err(|error| format!("Application menu label snapshot is invalid: {error}"))?;
-                self.desktop_artwork_snapshots.insert(key, Some(snapshot));
+                entry.insert(Some(snapshot));
             }
             let snapshot = self
                 .desktop_artwork_snapshots
