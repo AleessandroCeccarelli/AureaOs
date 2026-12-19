@@ -357,6 +357,8 @@ fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
         "the selected shell line should contain text"
     );
     assert!(view.has_selection());
+    // Re-enable Ctrl for the copy chord after ordinary text entry.
+    view.set_modifiers(ctrl());
     view.key_pressed(Keysym::c, Some("\u{3}"));
     assert!(
         view.take_wayland_copy_payload().is_some(),
