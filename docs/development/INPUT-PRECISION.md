@@ -321,3 +321,21 @@ selected device's persisted TouchpadSettings profile through the existing
 compositor reconciliation path. The click-method selector and these two
 switches occupy separate hit regions aligned with their rendered controls.
 Hardware validation remains pending.
+
+
+### Advanced touchpad tap controls in System Settings — 19 December 2026
+
+Touchpad cards now include a dedicated advanced row for the tap-button map
+(Left/Right/Middle or Left/Middle/Right) and tap-drag lock. The map is shown
+only when libinput reports at least one tap finger; drag lock additionally
+requires tap-and-drag support. The same row retains capability-gated
+left-handed mapping and middle-button emulation. The card layout was expanded
+to keep the controls separate from the click-method selector and existing
+scroll/speed controls, with matching per-device hit targets. Changes flow
+through the existing persisted TouchpadSettings profile and live compositor
+reconciliation path. Physical hardware validation remains pending.
+
+Disable-while-trackpointing remains intentionally unavailable: the pinned
+Smithay 0.7.0 / input 0.9.1 API does not expose the required setter. The UI
+must not advertise this option until the backend dependency/API path supports
+it without introducing a second incompatible input crate.
