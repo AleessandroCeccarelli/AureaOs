@@ -300,6 +300,17 @@ impl ShellRuntime {
         self.touchpad_settings.set(device, settings).is_ok()
     }
 
+    /// Requests a live per-device pen profile update.
+    pub fn set_pen_settings(
+        &self,
+        device: InputDeviceId,
+        settings: aurea_desktop_api::input::PenSettings,
+    ) -> bool {
+        self.pen_settings
+            .as_ref()
+            .is_some_and(|controller| controller.set(device, settings).is_ok())
+    }
+
     /// Requests a live profile update for one connected mouse.
     pub fn set_pointer_settings(&self, device: InputDeviceId, settings: PointerSettings) -> bool {
         self.pointer_settings.set(device, settings).is_ok()
