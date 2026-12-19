@@ -3,11 +3,11 @@
 use super::{GestureProfile, PointingGesture, PointingInteraction};
 
 #[test]
-fn horizontal_swipes_resolve_in_both_directions() {
+fn four_finger_horizontal_swipes_resolve_workspace_navigation() {
     let profile = GestureProfile::default();
     assert_eq!(
         profile.resolve(PointingGesture::Swipe {
-            fingers: 3,
+            fingers: 4,
             delta_x: -60.0,
             delta_y: 2.0,
         }),
@@ -15,7 +15,7 @@ fn horizontal_swipes_resolve_in_both_directions() {
     );
     assert_eq!(
         profile.resolve(PointingGesture::Swipe {
-            fingers: 3,
+            fingers: 4,
             delta_x: 60.0,
             delta_y: 2.0,
         }),
@@ -24,20 +24,20 @@ fn horizontal_swipes_resolve_in_both_directions() {
 }
 
 #[test]
-fn vertical_or_short_swipes_do_not_switch_workspaces() {
+fn three_finger_horizontal_swipes_do_not_switch_workspaces() {
     let profile = GestureProfile::default();
     assert_ne!(
         profile.resolve(PointingGesture::Swipe {
             fingers: 3,
-            delta_x: 10.0,
-            delta_y: 80.0,
+            delta_x: -80.0,
+            delta_y: 2.0,
         }),
         Some(PointingInteraction::NextWorkspace)
     );
     assert_eq!(
         profile.resolve(PointingGesture::Swipe {
             fingers: 3,
-            delta_x: 20.0,
+            delta_x: 80.0,
             delta_y: 1.0,
         }),
         None
