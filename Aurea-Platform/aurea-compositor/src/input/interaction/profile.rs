@@ -38,7 +38,7 @@ pub struct GestureProfile {
 impl Default for GestureProfile {
     fn default() -> Self {
         Self {
-            workspace_swipe_fingers: 3,
+            workspace_swipe_fingers: 4,
             overview_pinch_fingers: 4,
             overview_swipe_fingers: 3,
             app_expose_swipe_fingers: 3,
