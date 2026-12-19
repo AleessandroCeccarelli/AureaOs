@@ -104,7 +104,7 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
             clipboard_provider: None,
         },
-    )
+    );
     let device = InputDeviceId(42);
 
     compositor.handle_swipe_begin(device, 4, 10);
