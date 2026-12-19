@@ -19,7 +19,7 @@ use aurea_desktop_api::{
     desktop_interaction::desktop_interaction_channel,
     display::DisplayColorController,
     input::{
-        desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
+        desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel, touchpad_settings_channel,
     },
     text_services::text_insertion_channel,
 };
@@ -81,6 +81,7 @@ fn run_with_shutdown_handler(
     let tiling_settings = TilingSettingsController::default();
     let (touchpad_settings, touchpad_receiver) = touchpad_settings_channel();
     let (pointer_settings, pointer_receiver) = pointer_settings_channel();
+    let (pen_settings, pen_receiver) = pen_settings_channel();
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
     let text_services = aurea_text_services::TextServices::new();
@@ -95,6 +96,7 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
+    runtime.attach_pen_settings_controller(pen_settings);
     runtime.attach_dock_windows_controller(dock_windows.clone());
     runtime.attach_permission_consent_adapter(
         permission_consent_adapter.clone(),
@@ -201,6 +203,7 @@ fn run_with_shutdown_handler(
             interactions: interaction_sender,
             touchpad_settings: touchpad_receiver,
             pointer_settings: pointer_receiver,
+            pen_settings: pen_receiver,
             desktop_pointer_behavior: desktop_pointer_behavior_receiver,
             tiling_settings,
             text_insertion: text_insertion_receiver,
