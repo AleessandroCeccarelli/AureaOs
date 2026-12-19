@@ -205,7 +205,7 @@ impl AureaCompositor {
                         let sy = panel_height / 160.0;
                         let x = (location.x as f32 - left) / sx;
                         let y = (location.y as f32 - top) / sy;
-                        (119.0..148.0).contains(&x).then_some((output.id(), x, y))
+                        ((0.0..256.0).contains(&x) && (0.0..160.0).contains(&y)).then_some((output.id(), x, y))
                     })
                 {
                     let _ = output;
