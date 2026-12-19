@@ -56,18 +56,17 @@ impl AureaCompositor {
             sequence: u64::from(button),
         };
 
-        let sample = match source {
-            InputSource::Mouse => MouseSample::Button {
-                code: button,
-                pressed,
-            },
-            InputSource::Touchpad => TouchpadSample::Button {
-                code: button,
-                pressed,
-            },
+        match source {
+            InputSource::Mouse => {
+                let sample = MouseSample::Button { code: button, pressed };
+                tracing::trace!(device = device.0, ?sample, "Mouse provider button sample");
+            }
+            InputSource::Touchpad => {
+                let sample = TouchpadSample::Button { code: button, pressed };
+                tracing::trace!(device = device.0, ?sample, "Touchpad provider button sample");
+            }
             _ => return,
-        };
-        tracing::trace!(device = device.0, ?sample, "Pointer provider button sample");
+        }
 
         if pressed {
             let location = self
@@ -117,26 +116,30 @@ impl AureaCompositor {
         };
         // Keep both libinput's accelerated and raw deltas available to policy;
         // native pointer delivery continues to use the original event values.
-        let sample = match source {
-            InputSource::Mouse => MouseSample::Motion {
-                delta_x: delta.0,
-                delta_y: delta.1,
-            },
-            InputSource::Touchpad => TouchpadSample::PointerMotion {
-                delta_x: delta.0,
-                delta_y: delta.1,
-            },
-            _ => return,
-        };
         let active = self.interaction_coordinator.active_count();
-        tracing::trace!(
-            device = device.0,
-            ?sample,
-            raw_delta_x = unaccelerated_delta.0,
-            raw_delta_y = unaccelerated_delta.1,
-            active_sequences = active,
-            "Pointer provider motion sample"
-        );
+        match source {
+            InputSource::Mouse => {
+                let sample = MouseSample::Motion { delta_x: delta.0, delta_y: delta.1 };
+                tracing::trace!(
+                    device = device.0, ?sample,
+                    raw_delta_x = unaccelerated_delta.0,
+                    raw_delta_y = unaccelerated_delta.1,
+                    active_sequences = active,
+                    "Mouse provider motion sample"
+                );
+            }
+            InputSource::Touchpad => {
+                let sample = TouchpadSample::PointerMotion { delta_x: delta.0, delta_y: delta.1 };
+                tracing::trace!(
+                    device = device.0, ?sample,
+                    raw_delta_x = unaccelerated_delta.0,
+                    raw_delta_y = unaccelerated_delta.1,
+                    active_sequences = active,
+                    "Touchpad provider motion sample"
+                );
+            }
+            _ => return,
+        }
     }
 
     /// Identifies a scroll sample at the provider boundary without changing
@@ -150,12 +153,17 @@ impl AureaCompositor {
             InputDeviceKind::Touchpad => InputSource::Touchpad,
             _ => return,
         };
-        let sample = match source {
-            InputSource::Mouse => MouseSample::Scroll { delta_x, delta_y },
-            InputSource::Touchpad => TouchpadSample::Scroll { delta_x, delta_y },
+        match source {
+            InputSource::Mouse => {
+                let sample = MouseSample::Scroll { delta_x, delta_y };
+                tracing::trace!(device = device.0, ?sample, "Mouse provider scroll sample");
+            }
+            InputSource::Touchpad => {
+                let sample = TouchpadSample::Scroll { delta_x, delta_y };
+                tracing::trace!(device = device.0, ?sample, "Touchpad provider scroll sample");
+            }
             _ => return,
-        };
-        tracing::trace!(device = device.0, ?sample, "Pointer provider scroll sample");
+        }
     }
 
     /// Starts the proximity lifetime for one physical pen provider.
