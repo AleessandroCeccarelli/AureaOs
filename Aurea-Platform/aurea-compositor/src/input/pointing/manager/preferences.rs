@@ -203,6 +203,8 @@ impl PointerManager {
     pub fn remove_device_state(&mut self, device: InputDeviceId) {
         self.settings.remove(device);
         self.session_pens.remove(&device);
-        self.pressed_buttons.remove(&device);\n        self.button_mappings.retain(|(owner, _), _| *owner != device);\n        self.latched_button_mappings.retain(|(owner, _), _| *owner != device);
+        self.pressed_buttons.remove(&device);
+        self.button_mappings.retain(|(owner, _), _| *owner != device);
+        self.latched_button_mappings.retain(|(owner, _), _| *owner != device);
     }
 }
