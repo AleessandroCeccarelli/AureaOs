@@ -250,15 +250,19 @@ fn bar_cursor_is_painted_with_the_theme_cursor_color() {
     let Some(mut view) = view() else { return };
     // A paint test must not depend on which half of the blink interval the
     // scheduler happens to reach while the rest of the workspace is testing.
-    view.app.preferences_mut().set_cursor_style(
-        aurea_terminal_runtime::TerminalCursorStyle::Bar,
-    );
+    view.app
+        .preferences_mut()
+        .set_cursor_style(aurea_terminal_runtime::TerminalCursorStyle::Bar);
     view.app.preferences_mut().set_cursor_blink(false);
     view.restart_cursor_blink();
     let frame = pump_frame(&mut view);
     let color = view.painter.palette().terminal_cursor;
     let wanted = [color.blue, color.green, color.red];
-    let found = frame.as_chunks::<4>().0.iter().any(|pixel| pixel[..3] == wanted);
+    let found = frame
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .any(|pixel| pixel[..3] == wanted);
     assert!(found, "no cursor pixel in the frame");
 }
 

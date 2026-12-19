@@ -64,12 +64,8 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots.entry(background_key)
         {
             entry.insert(Some(
-                crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(
-                    1,
-                    1,
-                    surface.to_vec(),
-                )
-                .map_err(|error| format!("Application menu background is invalid: {error}"))?,
+                crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(1, 1, surface.to_vec())
+                    .map_err(|error| format!("Application menu background is invalid: {error}"))?,
             ));
         }
         let background = self

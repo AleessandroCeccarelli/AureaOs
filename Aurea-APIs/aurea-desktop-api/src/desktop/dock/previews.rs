@@ -189,11 +189,7 @@ impl DockPreviewController {
     }
 
     /// Publishes against an explicit clock instant for deterministic transitions.
-    fn publish_at(
-        &self,
-        preview: Option<DockPreviewSnapshot>,
-        now: std::time::Instant,
-    ) -> bool {
+    fn publish_at(&self, preview: Option<DockPreviewSnapshot>, now: std::time::Instant) -> bool {
         let preview = preview.and_then(|mut preview| {
             let mut ids = std::collections::HashSet::new();
             preview

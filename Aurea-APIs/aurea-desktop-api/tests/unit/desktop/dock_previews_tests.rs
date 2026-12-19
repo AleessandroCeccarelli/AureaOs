@@ -44,13 +44,17 @@ fn publish_none_retains_preview_until_the_close_transition_finishes() {
     assert!(controller.publish_at(Some(preview()), start));
     assert!(controller.publish_at(None, start + Duration::from_millis(400)));
 
-    let closing = controller.presentation(start + Duration::from_millis(400)).unwrap();
+    let closing = controller
+        .presentation(start + Duration::from_millis(400))
+        .unwrap();
     assert!(closing.visible);
     assert!(closing.active);
     assert_eq!(closing.progress, 1.0);
-    assert!(controller
-        .presentation(start + Duration::from_millis(551))
-        .is_none());
+    assert!(
+        controller
+            .presentation(start + Duration::from_millis(551))
+            .is_none()
+    );
 }
 
 #[test]

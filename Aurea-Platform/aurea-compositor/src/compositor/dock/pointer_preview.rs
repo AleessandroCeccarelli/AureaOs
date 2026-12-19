@@ -146,19 +146,19 @@ impl AureaCompositor {
                     )
                     && let Some(panel) = transform.apply_bottom_anchored(layout.panel, anchor_x)
                 {
-                            // Keep the preview alive across the exact animated
-                            // panel bounds and the corridor leading back to Dock.
-                            // The corridor tracks Dock's own vertical transition.
-                            let dock_top = dock.surface.y + motion.offset_y;
-                            let bridge = DockPresentationRect {
-                                x: panel.x,
-                                y: panel.y + panel.height,
-                                width: panel.width,
-                                height: (dock_top - panel.y - panel.height).max(0.0),
-                            };
-                            if panel.contains(local) || bridge.contains(local) {
-                                next = Some(active.clone());
-                            }
+                    // Keep the preview alive across the exact animated
+                    // panel bounds and the corridor leading back to Dock.
+                    // The corridor tracks Dock's own vertical transition.
+                    let dock_top = dock.surface.y + motion.offset_y;
+                    let bridge = DockPresentationRect {
+                        x: panel.x,
+                        y: panel.y + panel.height,
+                        width: panel.width,
+                        height: (dock_top - panel.y - panel.height).max(0.0),
+                    };
+                    if panel.contains(local) || bridge.contains(local) {
+                        next = Some(active.clone());
+                    }
                 }
             }
             break;

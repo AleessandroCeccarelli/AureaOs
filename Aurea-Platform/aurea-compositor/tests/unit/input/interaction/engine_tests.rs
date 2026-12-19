@@ -128,10 +128,7 @@ fn unsupported_pinch_does_not_queue_a_desktop_action() {
     engine.update_pinch(device, 0.8, 0.0);
     engine.end_pinch(device, false);
 
-    assert_eq!(
-        engine.take_pending_interaction(),
-        None
-    );
+    assert_eq!(engine.take_pending_interaction(), None);
 }
 
 #[test]

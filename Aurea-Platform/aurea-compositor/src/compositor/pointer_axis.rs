@@ -118,10 +118,10 @@ impl AureaCompositor {
                         && let Some(maximum) = dock.running_application_max_scroll(running_count)
                         && maximum > 0.0
                     {
-                                let _ = self
-                                    .dock_presentation
-                                    .scroll_running_apps_by(delta as f32, maximum);
-                                self.request_all_output_frames();
+                        let _ = self
+                            .dock_presentation
+                            .scroll_running_apps_by(delta as f32, maximum);
+                        self.request_all_output_frames();
                         return;
                     }
                 }

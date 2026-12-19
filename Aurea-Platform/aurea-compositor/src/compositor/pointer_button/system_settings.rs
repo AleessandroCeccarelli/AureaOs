@@ -195,12 +195,12 @@ impl AureaCompositor {
                 if let Some(mapping) = PointerButtonMapping::new(physical_code, next_action)
                     && self.set_pointer_button_mapping(device_id, mapping)
                 {
-                        tracing::debug!(
-                            device = device_id.0,
-                            physical_code,
-                            ?next_action,
-                            "Updated auxiliary mouse button action"
-                        );
+                    tracing::debug!(
+                        device = device_id.0,
+                        physical_code,
+                        ?next_action,
+                        "Updated auxiliary mouse button action"
+                    );
                     self.request_all_output_frames();
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
@@ -490,99 +490,99 @@ impl AureaCompositor {
                 if let Some(tablet) = tablets.get(index)
                     && let Some(profile) = self.pen_settings(tablet.id)
                 {
-                        let supports = |capability| tablet.capabilities.supports(capability);
-                        let cycle_click = |current| match current {
-                            PenButtonAction::PrimaryClick => PenButtonAction::SecondaryClick,
-                            PenButtonAction::SecondaryClick => PenButtonAction::Disabled,
-                            _ => PenButtonAction::PrimaryClick,
-                        };
-                        let (pressure_curve, tip, barrel_1, barrel_2, eraser) = match slot {
-                            0 => (
-                                profile.pressure_curve(),
-                                cycle_click(profile.tip_action()),
-                                profile.barrel_button_1(),
-                                profile.barrel_button_2(),
-                                profile.eraser_action(),
-                            ),
-                            1 if supports(Capability::PenButtons) => (
-                                profile.pressure_curve(),
-                                profile.tip_action(),
-                                cycle_click(profile.barrel_button_1()),
-                                profile.barrel_button_2(),
-                                profile.eraser_action(),
-                            ),
-                            2 if supports(Capability::PenButtons) => (
-                                profile.pressure_curve(),
-                                profile.tip_action(),
-                                profile.barrel_button_1(),
-                                cycle_click(profile.barrel_button_2()),
-                                profile.eraser_action(),
-                            ),
-                            3 if supports(Capability::PenEraser) => (
-                                profile.pressure_curve(),
-                                profile.tip_action(),
-                                profile.barrel_button_1(),
-                                profile.barrel_button_2(),
-                                cycle_click(profile.eraser_action()),
-                            ),
-                            4..=7 if supports(Capability::PenPressure) => {
-                                let (mut c1, mut c2) = profile.pressure_curve().control_points();
-                                let component = slot - 4;
-                                let original = match component {
-                                    0 => c1[0],
-                                    1 => c1[1],
-                                    2 => c2[0],
-                                    _ => c2[1],
-                                };
-                                let mut candidate = profile.pressure_curve();
-                                for step in 1..=20 {
-                                    let value =
-                                        (original + direction * step as f64 * 0.05).clamp(0.0, 1.0);
-                                    match component {
-                                        0 => c1[0] = value,
-                                        1 => c1[1] = value,
-                                        2 => c2[0] = value,
-                                        _ => c2[1] = value,
-                                    }
-                                    if let Ok(curve) = PenPressureCurve::new(c1, c2) {
-                                        candidate = curve;
-                                        break;
-                                    }
+                    let supports = |capability| tablet.capabilities.supports(capability);
+                    let cycle_click = |current| match current {
+                        PenButtonAction::PrimaryClick => PenButtonAction::SecondaryClick,
+                        PenButtonAction::SecondaryClick => PenButtonAction::Disabled,
+                        _ => PenButtonAction::PrimaryClick,
+                    };
+                    let (pressure_curve, tip, barrel_1, barrel_2, eraser) = match slot {
+                        0 => (
+                            profile.pressure_curve(),
+                            cycle_click(profile.tip_action()),
+                            profile.barrel_button_1(),
+                            profile.barrel_button_2(),
+                            profile.eraser_action(),
+                        ),
+                        1 if supports(Capability::PenButtons) => (
+                            profile.pressure_curve(),
+                            profile.tip_action(),
+                            cycle_click(profile.barrel_button_1()),
+                            profile.barrel_button_2(),
+                            profile.eraser_action(),
+                        ),
+                        2 if supports(Capability::PenButtons) => (
+                            profile.pressure_curve(),
+                            profile.tip_action(),
+                            profile.barrel_button_1(),
+                            cycle_click(profile.barrel_button_2()),
+                            profile.eraser_action(),
+                        ),
+                        3 if supports(Capability::PenEraser) => (
+                            profile.pressure_curve(),
+                            profile.tip_action(),
+                            profile.barrel_button_1(),
+                            profile.barrel_button_2(),
+                            cycle_click(profile.eraser_action()),
+                        ),
+                        4..=7 if supports(Capability::PenPressure) => {
+                            let (mut c1, mut c2) = profile.pressure_curve().control_points();
+                            let component = slot - 4;
+                            let original = match component {
+                                0 => c1[0],
+                                1 => c1[1],
+                                2 => c2[0],
+                                _ => c2[1],
+                            };
+                            let mut candidate = profile.pressure_curve();
+                            for step in 1..=20 {
+                                let value =
+                                    (original + direction * step as f64 * 0.05).clamp(0.0, 1.0);
+                                match component {
+                                    0 => c1[0] = value,
+                                    1 => c1[1] = value,
+                                    2 => c2[0] = value,
+                                    _ => c2[1] = value,
                                 }
-                                (
-                                    candidate,
-                                    profile.tip_action(),
-                                    profile.barrel_button_1(),
-                                    profile.barrel_button_2(),
-                                    profile.eraser_action(),
-                                )
+                                if let Ok(curve) = PenPressureCurve::new(c1, c2) {
+                                    candidate = curve;
+                                    break;
+                                }
                             }
-                            _ => (
-                                profile.pressure_curve(),
+                            (
+                                candidate,
                                 profile.tip_action(),
                                 profile.barrel_button_1(),
                                 profile.barrel_button_2(),
                                 profile.eraser_action(),
-                            ),
-                        };
-                        if slot == 0
-                            || (slot == 1 || slot == 2) && supports(Capability::PenButtons)
-                            || slot == 3 && supports(Capability::PenEraser)
-                            || (4..=7).contains(&slot) && supports(Capability::PenPressure)
-                        {
-                            let updated =
-                                PenSettings::new(pressure_curve, tip, barrel_1, barrel_2, eraser);
-                            if self.set_pen_settings(tablet.id, updated) {
-                                tracing::debug!(
-                                    device = tablet.id.0,
-                                    slot,
-                                    "Updated pen control from System Settings"
-                                );
-                                self.request_all_output_frames();
-                            }
+                            )
+                        }
+                        _ => (
+                            profile.pressure_curve(),
+                            profile.tip_action(),
+                            profile.barrel_button_1(),
+                            profile.barrel_button_2(),
+                            profile.eraser_action(),
+                        ),
+                    };
+                    if slot == 0
+                        || (slot == 1 || slot == 2) && supports(Capability::PenButtons)
+                        || slot == 3 && supports(Capability::PenEraser)
+                        || (4..=7).contains(&slot) && supports(Capability::PenPressure)
+                    {
+                        let updated =
+                            PenSettings::new(pressure_curve, tip, barrel_1, barrel_2, eraser);
+                        if self.set_pen_settings(tablet.id, updated) {
+                            tracing::debug!(
+                                device = tablet.id.0,
+                                slot,
+                                "Updated pen control from System Settings"
+                            );
+                            self.request_all_output_frames();
                         }
                     }
                 }
+            }
             self.desktop_panel_consumed_buttons.insert((device, button));
             return true;
         }

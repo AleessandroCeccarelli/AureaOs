@@ -58,12 +58,22 @@ impl AureaCompositor {
 
         match source {
             InputSource::Mouse => {
-                let sample = MouseSample::Button { code: button, pressed };
+                let sample = MouseSample::Button {
+                    code: button,
+                    pressed,
+                };
                 tracing::trace!(device = device.0, ?sample, "Mouse provider button sample");
             }
             InputSource::Touchpad => {
-                let sample = TouchpadSample::Button { code: button, pressed };
-                tracing::trace!(device = device.0, ?sample, "Touchpad provider button sample");
+                let sample = TouchpadSample::Button {
+                    code: button,
+                    pressed,
+                };
+                tracing::trace!(
+                    device = device.0,
+                    ?sample,
+                    "Touchpad provider button sample"
+                );
             }
             _ => (),
         }
@@ -119,9 +129,13 @@ impl AureaCompositor {
         let active = self.interaction_coordinator.active_count();
         match source {
             InputSource::Mouse => {
-                let sample = MouseSample::Motion { delta_x: delta.0, delta_y: delta.1 };
+                let sample = MouseSample::Motion {
+                    delta_x: delta.0,
+                    delta_y: delta.1,
+                };
                 tracing::trace!(
-                    device = device.0, ?sample,
+                    device = device.0,
+                    ?sample,
                     raw_delta_x = unaccelerated_delta.0,
                     raw_delta_y = unaccelerated_delta.1,
                     active_sequences = active,
@@ -129,9 +143,13 @@ impl AureaCompositor {
                 );
             }
             InputSource::Touchpad => {
-                let sample = TouchpadSample::PointerMotion { delta_x: delta.0, delta_y: delta.1 };
+                let sample = TouchpadSample::PointerMotion {
+                    delta_x: delta.0,
+                    delta_y: delta.1,
+                };
                 tracing::trace!(
-                    device = device.0, ?sample,
+                    device = device.0,
+                    ?sample,
                     raw_delta_x = unaccelerated_delta.0,
                     raw_delta_y = unaccelerated_delta.1,
                     active_sequences = active,
@@ -160,7 +178,11 @@ impl AureaCompositor {
             }
             InputSource::Touchpad => {
                 let sample = TouchpadSample::Scroll { delta_x, delta_y };
-                tracing::trace!(device = device.0, ?sample, "Touchpad provider scroll sample");
+                tracing::trace!(
+                    device = device.0,
+                    ?sample,
+                    "Touchpad provider scroll sample"
+                );
             }
             _ => (),
         }

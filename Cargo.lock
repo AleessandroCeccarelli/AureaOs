@@ -367,7 +367,6 @@ dependencies = [
 name = "aurea-terminal-app"
 version = "0.1.0"
 dependencies = [
- "aurea-desktop-api",
  "aurea-terminal-core",
  "aurea-terminal-runtime",
  "aurea-terminal-screen",
@@ -388,7 +387,6 @@ dependencies = [
 name = "aurea-terminal-runtime"
 version = "0.1.0"
 dependencies = [
- "aurea-desktop-api",
  "aurea-terminal-completion",
  "aurea-terminal-core",
  "aurea-terminal-screen",

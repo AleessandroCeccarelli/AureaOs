@@ -323,9 +323,11 @@ pub(super) fn dispatch_input_event(
                     state.compositor.request_all_output_frames();
                 }
             }
-            state
-                .compositor
-                .track_pointer_scroll(device_id, horizontal.unwrap_or(0.0), vertical.unwrap_or(0.0));
+            state.compositor.track_pointer_scroll(
+                device_id,
+                horizontal.unwrap_or(0.0),
+                vertical.unwrap_or(0.0),
+            );
             state.compositor.handle_pointer_axis(
                 horizontal,
                 vertical,
@@ -355,7 +357,9 @@ pub(super) fn dispatch_input_event(
                 event.fingers(),
                 wayland_time(event.time()),
             ) {
-                state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Swipe);
+                state
+                    .compositor
+                    .cancel_touchpad_gesture(device, TouchpadGesture::Swipe);
             }
         }
         InputEvent::GestureSwipeUpdate { event } => {
@@ -418,7 +422,9 @@ pub(super) fn dispatch_input_event(
                 event.fingers(),
                 wayland_time(event.time()),
             ) {
-                state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Pinch);
+                state
+                    .compositor
+                    .cancel_touchpad_gesture(device, TouchpadGesture::Pinch);
             }
         }
         InputEvent::GesturePinchUpdate { event } => {
@@ -483,7 +489,9 @@ pub(super) fn dispatch_input_event(
                 event.fingers(),
                 wayland_time(event.time()),
             ) {
-                state.compositor.cancel_touchpad_gesture(device, TouchpadGesture::Hold);
+                state
+                    .compositor
+                    .cancel_touchpad_gesture(device, TouchpadGesture::Hold);
             }
         }
         InputEvent::GestureHoldEnd { event } => {

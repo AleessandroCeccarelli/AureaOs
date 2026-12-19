@@ -655,11 +655,7 @@ pub(crate) fn system_settings_snapshot(
                                 secondary,
                             )?;
                             let choices = [
-                                (
-                                    Click::DeviceDefault,
-                                    "Auto",
-                                    true,
-                                ),
+                                (Click::DeviceDefault, "Auto", true),
                                 (
                                     Click::ButtonAreas,
                                     if italian { "Aree" } else { "Areas" },

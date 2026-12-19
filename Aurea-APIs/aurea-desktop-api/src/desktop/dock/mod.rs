@@ -688,11 +688,7 @@ impl DockPresentationStyle {
         // viewport. Below this width the Dock would render overlapping controls
         // and leave no usable space for running applications.
         const MIN_OUTPUT_WIDTH: f32 = 640.0;
-        if !width.is_finite()
-            || !height.is_finite()
-            || width < MIN_OUTPUT_WIDTH
-            || height <= 0.0
-        {
+        if !width.is_finite() || !height.is_finite() || width < MIN_OUTPUT_WIDTH || height <= 0.0 {
             return None;
         }
 
