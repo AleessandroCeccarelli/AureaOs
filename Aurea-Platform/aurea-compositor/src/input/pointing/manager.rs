@@ -37,7 +37,9 @@ pub struct PointerManager {
     persistent_gestures: GestureProfileStore,
     session_gestures: HashMap<InputDeviceId, GestureProfile>,
     session_pens: HashMap<InputDeviceId, PenSettings>,
-    pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,\n    button_mappings: HashMap<(InputDeviceId, u32), aurea_desktop_api::input::PointerButtonAction>,\n    latched_button_mappings: HashMap<(InputDeviceId, u32), Option<u32>>,
+    pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,
+    button_mappings: HashMap<(InputDeviceId, u32), aurea_desktop_api::input::PointerButtonAction>,
+    latched_button_mappings: HashMap<(InputDeviceId, u32), Option<u32>>,
 }
 
 mod buttons;
