@@ -285,10 +285,10 @@ pub(crate) fn system_settings_snapshot(
             }
             if device.capabilities.supports(Capability::PenPressure) {
                 let pressure_controls = [
-                    format!("P1 X {:.2}", control_1[0]),
-                    format!("P1 Y {:.2}", control_1[1]),
-                    format!("P2 X {:.2}", control_2[0]),
-                    format!("P2 Y {:.2}", control_2[1]),
+                    format!("P1 X − {:.2} +", control_1[0]),
+                    format!("P1 Y − {:.2} +", control_1[1]),
+                    format!("P2 X − {:.2} +", control_2[0]),
+                    format!("P2 Y − {:.2} +", control_2[1]),
                 ];
                 for (control_index, label) in pressure_controls.iter().enumerate() {
                     let x = [500, 660, 825, 990][control_index];
