@@ -193,35 +193,33 @@ impl AureaCompositor {
                 && self.desktop_interactions.settings_section()
                     == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
             {
-                if let Some((output, artwork_x, artwork_y)) = self
-                    .output_manager
-                    .registry()
-                    .iter()
-                    .filter(|output| output.is_enabled())
-                    .find_map(|output| {
-                        let bounds = self
-                            .output_manager
-                            .logical_bounds(output.id())
-                            .ok()
-                            .flatten()?;
-                        let origin = bounds.origin();
-                        let size = bounds.size();
-                        let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                        let panel_height =
-                            (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
-                        let left = origin.x as f32 + (size.width as f32 - panel_width) / 2.0;
-                        let top = origin.y as f32 + (size.height as f32 - panel_height) / 2.0;
-                        let sx = panel_width / 256.0;
-                        let sy = panel_height / 160.0;
-                        let x = (location.x as f32 - left) / sx;
-                        let y = (location.y as f32 - top) / sy;
-                        ((0.0..256.0).contains(&x) && (0.0..160.0).contains(&y)).then_some((
-                            output.id(),
-                            x,
-                            y,
-                        ))
-                    })
-                {
+                let settings_hit = {
+                    self.output_manager
+                        .registry()
+                        .iter()
+                        .filter(|output| output.is_enabled())
+                        .find_map(|output| {
+                            let bounds = self
+                                .output_manager
+                                .logical_bounds(output.id())
+                                .ok()
+                                .flatten()?;
+                            let origin = bounds.origin();
+                            let size = bounds.size();
+                            let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                            let panel_height =
+                                (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                            let left = origin.x as f32 + (size.width as f32 - panel_width) / 2.0;
+                            let top = origin.y as f32 + (size.height as f32 - panel_height) / 2.0;
+                            let sx = panel_width / 256.0;
+                            let sy = panel_height / 160.0;
+                            let x = (location.x as f32 - left) / sx;
+                            let y = (location.y as f32 - top) / sy;
+                            ((0.0..256.0).contains(&x) && (0.0..160.0).contains(&y))
+                                .then_some((output.id(), x, y))
+                        })
+                };
+                if let Some((output, artwork_x, artwork_y)) = settings_hit {
                     let _ = output;
                     let devices = self.pointing_devices().devices();
                     let index = devices
