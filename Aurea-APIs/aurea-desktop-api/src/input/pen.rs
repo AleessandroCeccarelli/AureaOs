@@ -107,7 +107,10 @@ impl Default for PenSettings {
             pressure_curve: PenPressureCurve::LINEAR,
             tip_action: PenButtonAction::PrimaryClick,
             barrel_button_1: PenButtonAction::SecondaryClick,
-            barrel_button_2: PenButtonAction::MiddleClick,
+            // Middle-click is retained as a configurable future action, but the
+            // desktop semantic router does not implement it yet. Keep the
+            // default inert rather than advertising an action that does nothing.
+            barrel_button_2: PenButtonAction::Disabled,
             eraser_action: PenButtonAction::Eraser,
         }
     }
