@@ -23,7 +23,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub pen_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
     pub touchpad_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
     pub pointer_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
-    pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<u32>)],
+    pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)],
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub emoji_query: &'a str,
