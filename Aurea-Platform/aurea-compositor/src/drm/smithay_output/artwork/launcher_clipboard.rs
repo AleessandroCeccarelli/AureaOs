@@ -232,7 +232,11 @@ impl SmithayDrmOutput {
         active: bool,
         rect: DockPresentationRect,
     ) -> Result<(), String> {
-        let FlyoutElementContext { renderer, theme, scale, opacity, elements } = context;
+        let renderer = &mut *context.renderer;
+        let theme = context.theme;
+        let scale = context.scale;
+        let opacity = context.opacity;
+        let elements = &mut *context.elements;
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-clipboard-tile",
             revision: u64::from(active)
@@ -279,7 +283,11 @@ impl SmithayDrmOutput {
         symbol: SymbolName,
         rect: DockPresentationRect,
     ) -> Result<(), String> {
-        let FlyoutElementContext { renderer, theme, scale, opacity, elements } = context;
+        let renderer = &mut *context.renderer;
+        let theme = context.theme;
+        let scale = context.scale;
+        let opacity = context.opacity;
+        let elements = &mut *context.elements;
         let descriptor = fluent_symbol_asset(symbol, SymbolVariant::Regular, theme, scale);
         let Some(snapshot) = self
             .desktop_artwork_snapshots
