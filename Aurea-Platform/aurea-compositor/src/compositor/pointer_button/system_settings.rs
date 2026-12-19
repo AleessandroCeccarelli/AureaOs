@@ -97,8 +97,13 @@ impl AureaCompositor {
                             let disable_typing = second_row && (155.0 * sx..180.0 * sx).contains(&x);
                             let edge_scroll = second_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
+                            let acceleration_slot = (((x / sx - 104.0) / 3.25).floor() as usize).min(2);
                             let acceleration_profile = second_row && (104.0 * sx..114.0 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| capabilities.pointer_acceleration);
+                                && caps.is_some_and(|capabilities| match acceleration_slot {
+                                    0 => capabilities.pointer_acceleration,
+                                    1 => capabilities.adaptive_acceleration,
+                                    _ => capabilities.flat_acceleration,
+                                });
                             let speed_slider = second_row && (119.0 * sx..148.0 * sx).contains(&x);
                             if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
