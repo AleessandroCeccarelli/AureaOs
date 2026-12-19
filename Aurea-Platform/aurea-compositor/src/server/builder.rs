@@ -382,8 +382,8 @@ pub(super) fn build(
         .map_err(io::Error::other)?;
 
     #[cfg(feature = "drm")]
-    state.compositor.sync_display_unit_keys(
-        state.drm_display_identities.persistent_output_keys(),
+    state.compositor.sync_display_identity_registry(
+        &state.drm_display_identities,
     );
 
     // A DRM compositor with an active display must start with a valid,
