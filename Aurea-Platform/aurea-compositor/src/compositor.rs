@@ -240,6 +240,8 @@ pub struct AureaCompositor {
     desktop_click_tracker: DesktopClickTracker,
     /// Pointer buttons consumed by compositor-owned desktop panels.
     desktop_panel_consumed_buttons: HashSet<(aurea_desktop_api::input::InputDeviceId, u32)>,
+    /// Touchpad whose pointer-speed slider currently owns a primary-button drag.
+    touchpad_speed_drag: Option<aurea_desktop_api::input::InputDeviceId>,
     /// Independent shake-detection history for each physical pointer device.
     pointer_shake: PointerShakeManager,
     cursor_locate_animation: CursorLocateAnimation,
@@ -517,6 +519,7 @@ impl AureaCompositor {
             permission_consent_revision,
             desktop_click_tracker: DesktopClickTracker::default(),
             desktop_panel_consumed_buttons: HashSet::new(),
+            touchpad_speed_drag: None,
             pointer_shake: PointerShakeManager::default(),
             cursor_locate_animation: CursorLocateAnimation::default(),
             cursor_trail: CursorTrail::default(),
