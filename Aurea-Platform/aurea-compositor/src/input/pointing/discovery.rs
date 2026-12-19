@@ -46,6 +46,9 @@ pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
     if pointer {
         capabilities.push(StandardInputCapability::PointerMotion);
         capabilities.push(StandardInputCapability::PointerButtons);
+        if device.config_accel_is_available() {
+            capabilities.push(StandardInputCapability::PointerAcceleration);
+        }
 
         if device.pointer_has_button(0x112).unwrap_or(false) {
             capabilities.push(StandardInputCapability::PointerMiddleButton);
