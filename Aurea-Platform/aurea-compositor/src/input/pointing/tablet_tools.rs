@@ -36,6 +36,8 @@ pub struct TabletToolRegistry {
     next_sequence: u64,
     /// Barrel buttons currently held by each physical tool source.
     pressed_buttons: HashMap<(InputDeviceId, TabletToolDescriptor), HashSet<u32>>,
+    /// Last calibrated desktop position reported by each active physical tool.
+    locations: HashMap<(InputDeviceId, TabletToolDescriptor), smithay::utils::Point<f64, smithay::utils::Logical>>,
 }
 
 impl TabletToolRegistry {
@@ -117,6 +119,25 @@ impl TabletToolRegistry {
         self.active.remove(tool).map(|(_, time)| time)
     }
 
+    /// Stores the last calibrated position for semantic barrel-button actions.
+    pub fn update_location(
+        &mut self,
+        device: InputDeviceId,
+        tool: &TabletToolDescriptor,
+        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+    ) {
+        self.locations.insert((device, tool.clone()), location);
+    }
+
+    /// Returns the last calibrated position for one physical tool.
+    pub fn location(
+        &self,
+        device: InputDeviceId,
+        tool: &TabletToolDescriptor,
+    ) -> Option<smithay::utils::Point<f64, smithay::utils::Logical>> {
+        self.locations.get(&(device, tool.clone())).copied()
+    }
+
     /// Records a barrel-button transition and returns whether the state changed.
     pub fn set_button_pressed(
         &mut self,
@@ -164,6 +185,7 @@ impl TabletToolRegistry {
                     .remove(&(device, descriptor.clone()))
                     .unwrap_or_default();
                 let active_time = self.deactivate(device, &descriptor);
+                self.locations.remove(&(device, descriptor.clone()));
                 let pressed_buttons = self
                     .pressed_buttons
                     .remove(&(device, descriptor.clone()))
@@ -191,6 +213,7 @@ impl TabletToolRegistry {
         self.active.clear();
         self.sequence_ids.clear();
         self.pressed_buttons.clear();
+        self.locations.clear();
         self.next_sequence = 0;
     }
 }
