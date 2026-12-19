@@ -8,6 +8,26 @@
 use super::*;
 
 impl PointerManager {
+    /// Records an auxiliary mouse button only after libinput reports it.
+    pub fn record_observed_auxiliary_button(&mut self, device: InputDeviceId, physical: u32) -> bool {
+        use aurea_desktop_api::input::InputDeviceKind;
+        if !(0x113..=0x11f).contains(&physical)
+            || !self.devices.device(device).is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+        {
+            return false;
+        }
+        self.observed_auxiliary_buttons.entry(device).or_default().insert(physical)
+    }
+
+    /// Returns auxiliary button codes observed from this connected mouse.
+    pub fn observed_auxiliary_buttons(&self, device: InputDeviceId) -> Vec<u32> {
+        let mut buttons = self.observed_auxiliary_buttons.get(&device)
+            .map(|buttons| buttons.iter().copied().collect::<Vec<_>>())
+            .unwrap_or_default();
+        buttons.sort_unstable();
+        buttons
+    }
+
     /// Sets an auxiliary button mapping for a connected mouse.
     pub fn set_button_mapping(
         &mut self,
