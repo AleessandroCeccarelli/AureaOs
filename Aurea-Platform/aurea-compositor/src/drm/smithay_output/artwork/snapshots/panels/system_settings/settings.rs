@@ -343,26 +343,6 @@ pub(crate) fn system_settings_snapshot(
                                 )?;
                             }
                         }
-                        if capabilities.left_handed {
-                            draw_ui_text(
-                                &mut pixels, WIDTH, HEIGHT,
-                                if italian { "Mancino" } else { "Left-handed" },
-                                700, (top + 67) as i32, 6.0, secondary,
-                            )?;
-                            draw_compact_toggle(
-                                &mut pixels, 770, top + 58, profile.left_handed(), accent, border, elevated,
-                            );
-                        }
-                        if capabilities.middle_button_emulation {
-                            draw_ui_text(
-                                &mut pixels, WIDTH, HEIGHT,
-                                if italian { "Clic centrale" } else { "Middle click" },
-                                850, (top + 67) as i32, 6.0, secondary,
-                            )?;
-                            draw_compact_toggle(
-                                &mut pixels, 920, top + 58, profile.middle_button_emulation(), accent, border, elevated,
-                            );
-                        }
                         if capabilities.max_tap_fingers > 0 {
                             use aurea_desktop_api::input::TouchpadTapButtonMap as TapMap;
                             draw_ui_text(
