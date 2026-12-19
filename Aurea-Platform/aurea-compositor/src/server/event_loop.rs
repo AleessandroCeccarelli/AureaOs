@@ -22,7 +22,7 @@ use aurea_desktop_api::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
-    input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
+    input::{DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand, TouchpadSettingsCommand, pen_settings_channel},
 };
 use smithay::reexports::calloop::EventLoop;
 #[cfg(feature = "drm")]
@@ -58,6 +58,7 @@ impl WaylandServer {
         let (interactions, _receiver) = desktop_interaction_channel();
         let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
+        let (_pen_controller, pen_settings) = pen_settings_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
             desktop_pointer_behavior_channel();
         #[cfg(feature = "drm")]
@@ -75,6 +76,7 @@ impl WaylandServer {
             interactions,
             touchpad_settings,
             pointer_settings,
+            pen_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
             None,
@@ -94,6 +96,7 @@ impl WaylandServer {
             interactions,
             touchpad_settings,
             pointer_settings,
+            pen_settings,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
             None,
@@ -155,6 +158,7 @@ impl WaylandServer {
         interactions: DesktopInteractionSender,
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
+        pen_settings: Receiver<PenSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
         tiling_settings: TilingSettingsController,
         text_insertion: TextInsertionReceiver,
