@@ -1061,3 +1061,8 @@ Store hardening follow-up (19 December 2026): the configuration path now resolve
 ### Observed auxiliary mouse buttons — 2026-12-19
 
 The compositor records auxiliary button codes only when a registered mouse emits a real libinput pointer-button event. The per-device list is sorted for deterministic Settings presentation and is cleared on disconnect. This avoids advertising buttons inferred from a model name or from the generic side-button capability. It is runtime observation only; persistent action mappings remain in the dedicated pointer-button store. The Settings snapshot and learn-button interaction are the next integration step.
+
+
+### Mouse button assignments in Settings — 2026-12-19
+
+The Pointing Settings snapshot now carries each connected mouse's observed auxiliary button codes together with the effective configured action. Each detected button is rendered as an aligned, individually clickable slot on its mouse card. A primary-button click cycles that slot through PassThrough, Primary, Secondary, Middle, Back, Forward, and Disabled; the selected action is persisted through the per-device mapping store when a stable hardware identity is available. The interaction consumes the click so it cannot fall through to the desktop. Devices without a stable identity retain the mapping for the current session only.
