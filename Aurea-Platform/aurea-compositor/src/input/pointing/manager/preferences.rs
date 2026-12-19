@@ -124,6 +124,49 @@ impl PointerManager {
         true
     }
 
+    /// Returns the effective gesture profile for one registered touchpad.
+    pub fn touchpad_gesture_profile(&self, device: InputDeviceId) -> Option<GestureProfile> {
+        let descriptor = self.devices.device(device)?;
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
+            return None;
+        }
+        Some(
+            self.session_gestures
+                .get(&device)
+                .cloned()
+                .unwrap_or_default(),
+        )
+    }
+
+    /// Persists a validated gesture profile for one touchpad.
+    ///
+    /// Devices without a stable physical identity keep the setting for this
+    /// session only; runtime event-node IDs are never written to disk.
+    pub fn set_touchpad_gesture_profile(
+        &mut self,
+        device: InputDeviceId,
+        profile: GestureProfile,
+    ) -> bool {
+        if profile.validate().is_err() {
+            return false;
+        }
+        let Some(descriptor) = self.devices.device(device) else {
+            return false;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
+            return false;
+        }
+        if let Some(identity) = descriptor.persistent_id.as_deref()
+            && let Err(error) = self.persistent_gestures.set(identity.to_owned(), profile.clone())
+        {
+            tracing::warn!(device_id = device.0, %error,
+                "Could not persist touchpad gesture preferences; keeping previous settings");
+            return false;
+        }
+        self.session_gestures.insert(device, profile);
+        true
+    }
+
     /// Stores the result of applying touchpad settings to hardware.
     pub fn set_touchpad_report(&self, device: InputDeviceId, report: TouchpadApplyReport) -> bool {
         self.devices.set_touchpad_report(device, report)
