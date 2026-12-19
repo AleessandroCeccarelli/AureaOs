@@ -203,8 +203,11 @@ pub(crate) fn system_settings_snapshot(
             for (capability, label_it, label_en) in [
                 (Capability::PointerMotion, "Movimento", "Motion"),
                 (Capability::PointerButtons, "Pulsanti", "Buttons"),
+                (Capability::PointerMiddleButton, "Pulsante centrale", "Middle button"),
+                (Capability::PointerSideButtons, "Pulsanti laterali", "Side buttons"),
                 (Capability::VerticalScroll, "Rotella verticale", "Vertical scroll"),
                 (Capability::HorizontalScroll, "Rotella orizzontale", "Horizontal scroll"),
+                (Capability::HighResolutionScroll, "Rotella alta risoluzione", "High-resolution scroll"),
                 (Capability::Touch, "Contatto", "Touch"),
                 (Capability::Gestures, "Gesture", "Gestures"),
                 (Capability::PenPressure, "Pressione", "Pressure"),
@@ -218,6 +221,28 @@ pub(crate) fn system_settings_snapshot(
             ] {
                 if device.capabilities.supports(capability) {
                     capabilities.push(if italian { label_it } else { label_en });
+                }
+            }
+            if let Some(touchpad) = device.capabilities.touchpad() {
+                let touchpad_features = [
+                    (touchpad.tap_to_click, if italian { "Tap" } else { "Tap-to-click" }),
+                    (touchpad.tap_and_drag, if italian { "Tap e trascina" } else { "Tap-and-drag" }),
+                    (touchpad.two_finger_scroll, if italian { "Scroll a due dita" } else { "Two-finger scroll" }),
+                    (touchpad.edge_scrolling, if italian { "Scroll dal bordo" } else { "Edge scroll" }),
+                    (touchpad.natural_scrolling, if italian { "Scroll naturale" } else { "Natural scroll" }),
+                    (touchpad.disable_while_typing, if italian { "Blocco in digitazione" } else { "Disable while typing" }),
+                    (touchpad.clickfinger, "Clickfinger"),
+                    (touchpad.button_areas, if italian { "Aree pulsanti" } else { "Button areas" }),
+                    (touchpad.middle_button_emulation, if italian { "Emulazione centrale" } else { "Middle-button emulation" }),
+                    (touchpad.gestures, if italian { "Gesture" } else { "Gestures" }),
+                ];
+                capabilities.extend(
+                    touchpad_features
+                        .into_iter()
+                        .filter_map(|(supported, label)| supported.then_some(label)),
+                );
+                if touchpad.max_tap_fingers > 0 {
+                    capabilities.push(if italian { "Tap multi-dito" } else { "Multi-finger tap" });
                 }
             }
             let capability_line = if capabilities.is_empty() {
