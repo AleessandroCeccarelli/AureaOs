@@ -325,7 +325,7 @@ pub(super) fn dispatch_input_event(
             }
             state
                 .compositor
-                .track_pointer_scroll(device_id, horizontal, vertical);
+                .track_pointer_scroll(device_id, horizontal.unwrap_or(0.0), vertical.unwrap_or(0.0));
             state.compositor.handle_pointer_axis(
                 horizontal,
                 vertical,
