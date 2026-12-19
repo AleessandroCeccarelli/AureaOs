@@ -50,9 +50,10 @@ impl AureaCompositor {
                     })
                 });
             if let Some(index) = target {
-                let tablets = self.pointing_devices().devices().into_iter()
+                let mut tablets = self.pointing_devices().devices().into_iter()
                     .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Tablet)
                     .collect::<Vec<_>>();
+                tablets.sort_by_key(|entry| entry.id.0);
                 if let Some(device) = tablets.get(index) {
                     if let Some(mut profile) = self.pen_settings(device.id) {
                         use aurea_desktop_api::input::{PenButtonAction, PenSettings};
