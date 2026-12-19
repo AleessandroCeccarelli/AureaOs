@@ -78,30 +78,34 @@ fn draw_compact_toggle(
     fill_rounded_panel_rect(pixels, thumb_x, y + 3, thumb_x + 10, y + 13, 5, thumb);
 }
 
+pub(crate) struct SystemSettingsSnapshotInput<'a> {
+    pub theme: DesktopTheme,
+    pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
+    pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
+    pub pen_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
+    pub touchpad_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
+    pub pointer_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
+    pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)],
+    pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
+    pub locale: Locale,
+}
+
 pub(crate) fn system_settings_snapshot(
-    theme: DesktopTheme,
-    section: aurea_desktop_api::desktop_interaction::SettingsSection,
-    bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
-    pointing_devices: &[aurea_desktop_api::input::InputDeviceDescriptor],
-    pen_settings: &[(
-        aurea_desktop_api::input::InputDeviceId,
-        aurea_desktop_api::input::PenSettings,
-    )],
-    touchpad_settings: &[(
-        aurea_desktop_api::input::InputDeviceId,
-        aurea_desktop_api::input::TouchpadSettings,
-    )],
-    pointer_settings: &[(
-        aurea_desktop_api::input::InputDeviceId,
-        aurea_desktop_api::input::PointerSettings,
-    )],
-    observed_pointer_buttons: &[(
-        aurea_desktop_api::input::InputDeviceId,
-        Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>,
-    )],
-    secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
-    locale: Locale,
+    input: SystemSettingsSnapshotInput<'_>,
 ) -> Result<ShmBufferSnapshot, String> {
+    let SystemSettingsSnapshotInput {
+        theme,
+        section,
+        bluetooth,
+        pointing_devices,
+        pen_settings,
+        touchpad_settings,
+        pointer_settings,
+        observed_pointer_buttons,
+        secret_input,
+        locale,
+    } = input;
     const WIDTH: usize = 960;
     const HEIGHT: usize = 600;
     const SIDEBAR: usize = 276;
