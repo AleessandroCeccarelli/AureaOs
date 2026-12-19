@@ -104,8 +104,38 @@ pub fn initialize_drm_outputs(
     device: &DrmDevice,
     manager: &mut OutputManager,
 ) -> Result<usize, DrmOutputsError> {
+    initialize_drm_outputs_with_identity(device, manager).map(|(count, _)| count)
+}
+
+/// Initializes outputs and returns the physical identity evidence collected
+/// from the same validated connector observations.
+///
+/// Keeping registration and evidence extraction on one discovery pass avoids
+/// a second EDID read and ensures the server's identity registry is populated
+/// during cold boot as well as hotplug.
+pub fn initialize_drm_outputs_with_identity(
+    device: &DrmDevice,
+    manager: &mut OutputManager,
+) -> Result<
+    (
+        usize,
+        Vec<(
+            OutputId,
+            aurea_desktop_api::display::DisplayIdentityEvidence,
+        )>,
+    ),
+    DrmOutputsError,
+> {
     let descriptors = discover_connected_outputs(device).map_err(DrmOutputsError::Discovery)?;
-    register_drm_output_descriptors(descriptors, manager)
+    let identities = descriptors
+        .iter()
+        .filter_map(|descriptor| {
+            super::identity::identity_evidence_for_output(descriptor)
+                .map(|evidence| (descriptor.id(), evidence))
+        })
+        .collect();
+    let count = register_drm_output_descriptors(descriptors, manager)?;
+    Ok((count, identities))
 }
 
 /// Registers a previously discovered descriptor set atomically.
