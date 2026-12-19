@@ -775,10 +775,7 @@ impl AureaCompositor {
                 (BTN_LEFT, None) => {
                     // The desktop canvas owns selection only when no mapped
                     // Wayland surface is under the pointer.
-                    self.route_desktop_canvas_action(
-                        location,
-                        super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
-                    );
+                    self.route_desktop_primary_activation(location);
                 }
                 (BTN_RIGHT, Some(_)) => {
                     // A window owns its own context-menu interaction. Do not
