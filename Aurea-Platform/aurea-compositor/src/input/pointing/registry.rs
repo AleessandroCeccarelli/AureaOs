@@ -154,6 +154,20 @@ impl InputDeviceProvider for PointingDeviceService {
         }
         receiver
     }
+
+    fn snapshot_and_subscribe(
+        &self,
+    ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+        let (sender, receiver) = mpsc::channel();
+        let Ok(mut state) = self.state.lock() else {
+            return (Vec::new(), receiver);
+        };
+        // Snapshot and registration share the registry lock: every mutation
+        // is therefore represented either in the snapshot or in the stream.
+        let devices = state.devices.values().cloned().collect();
+        state.subscribers.push(sender);
+        (devices, receiver)
+    }
 }
 
 fn is_pointing_device(kind: InputDeviceKind) -> bool {
