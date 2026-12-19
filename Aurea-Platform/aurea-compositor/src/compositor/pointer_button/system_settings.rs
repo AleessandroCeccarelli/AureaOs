@@ -91,12 +91,13 @@ impl AureaCompositor {
                             let second_row = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
                             let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
                             let two_finger_scroll = first_row && (180.0 * sx..210.0 * sx).contains(&x);
-                            let tap_click = first_row && (210.0 * sx..252.0 * sx).contains(&x);
-                            let disable_typing = second_row && (130.0 * sx..180.0 * sx).contains(&x);
+                            let caps = entry.capabilities.touchpad();
+                            let tap_click = first_row && (210.0 * sx..252.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| capabilities.tap_to_click);
+                            let disable_typing = second_row && (155.0 * sx..180.0 * sx).contains(&x);
                             let edge_scroll = second_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
                             let speed_slider = second_row && (119.0 * sx..148.0 * sx).contains(&x);
-                            let caps = entry.capabilities.touchpad();
                             if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
                             }
