@@ -12,6 +12,8 @@ use aurea_desktop_api::desktop::DockPresentationRect;
 use aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot;
 use aurea_desktop_api::desktop_interaction::clipboard_history_layout as layout;
 
+use aurea_human_interfaces::localization::ClipboardHistoryText;
+
 use super::*;
 
 /// Raster density relative to logical pixels.
@@ -72,30 +74,44 @@ impl Canvas {
     }
 }
 
-/// Localized flyout strings (Italian when the session locale is Italian).
-struct Strings {
-    title: &'static str,
-    empty: &'static str,
-    off: &'static str,
-    enable: &'static str,
-}
-
-fn strings(locale: Locale) -> Strings {
-    if locale.language_tag().starts_with("it") {
-        Strings {
-            title: "Cronologia appunti",
-            empty: "Nulla da mostrare. Copia del testo e comparirà qui.",
-            off: "La cronologia è disattivata. Resta solo in memoria e non viene salvata su disco.",
-            enable: "Attiva la cronologia",
-        }
+/// Greedy word wrap on character counts, at most `lines` lines.
+fn wrap(text: &str, max: usize, lines: usize) -> Vec<String> {
+    // Wide (CJK) glyphs take about twice the width of Latin ones.
+    let max = if text.chars().any(|c| c >= '\u{2E80}') {
+        max / 2
     } else {
-        Strings {
-            title: "Clipboard history",
-            empty: "Nothing to show. Copy some text and it will appear here.",
-            off: "History is off. It stays in memory only and is never written to disk.",
-            enable: "Turn on history",
+        max
+    };
+    let mut out: Vec<String> = Vec::new();
+    let mut current = String::new();
+    let words = text.split_whitespace().flat_map(|word| {
+        word.chars()
+            .collect::<Vec<_>>()
+            .chunks(max.max(1))
+            .map(|chunk| chunk.iter().collect::<String>())
+            .collect::<Vec<_>>()
+    });
+    for word in words {
+        let word = word.as_str();
+        let joined = current.chars().count() + 1 + word.chars().count();
+        if !current.is_empty() && joined > max {
+            out.push(std::mem::take(&mut current));
+        }
+        if !current.is_empty() {
+            current.push(' ');
+        }
+        current.push_str(word);
+    }
+    if !current.is_empty() {
+        out.push(current);
+    }
+    if out.len() > lines {
+        out.truncate(lines);
+        if let Some(last) = out.last_mut() {
+            *last = truncate(last, max.saturating_sub(1));
         }
     }
+    out
 }
 
 fn truncate(text: &str, max: usize) -> String {
@@ -127,13 +143,18 @@ pub(crate) fn clipboard_flyout_content_snapshot(
         width: size.0,
         height: size.1,
     };
-    let text = strings(locale);
     let field = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
     let border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
     let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
 
-    canvas.text(text.title, 16.0, 30.0, 15.0, primary)?;
+    canvas.text(
+        ClipboardHistoryText::Title.resolve(locale),
+        16.0,
+        30.0,
+        15.0,
+        primary,
+    )?;
     if snapshot.enabled {
         canvas.fill_round(layout::clear_rect(flyout), 6.0, field);
     }
@@ -164,9 +185,20 @@ pub(crate) fn clipboard_flyout_content_snapshot(
             height: 36.0,
         };
         canvas.fill_round(button, 6.0, field);
-        canvas.text(text.enable, 32.0, 143.0, 13.0, primary)?;
+        canvas.text(
+            ClipboardHistoryText::TurnOn.resolve(locale),
+            32.0,
+            143.0,
+            13.0,
+            primary,
+        )?;
     } else if snapshot.entries.is_empty() {
-        canvas.text(&truncate(text.empty, 46), 16.0, 82.0, 12.0, secondary)?;
+        for (line, text) in wrap(ClipboardHistoryText::Empty.resolve(locale), 40, 3)
+            .iter()
+            .enumerate()
+        {
+            canvas.text(text, 16.0, 76.0 + line as f32 * 17.0, 12.0, secondary)?;
+        }
     } else {
         for (index, entry) in snapshot.entries.iter().enumerate() {
             let Some(row) = layout::row_rect(flyout, index) else {

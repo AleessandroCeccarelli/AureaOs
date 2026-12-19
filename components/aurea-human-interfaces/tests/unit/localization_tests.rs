@@ -220,3 +220,32 @@ fn settings_labels_are_available_in_both_initial_languages() {
         "Sleep"
     );
 }
+
+#[test]
+fn clipboard_history_flyout_has_text_for_every_locale() {
+    use crate::localization::ClipboardHistoryText;
+    let locales = [
+        Locale::Italian,
+        Locale::EnglishUnitedStates,
+        Locale::EnglishUnitedKingdom,
+        Locale::German,
+        Locale::French,
+        Locale::Spanish,
+        Locale::Portuguese,
+        Locale::Dutch,
+        Locale::Polish,
+        Locale::Russian,
+        Locale::Japanese,
+        Locale::ChineseSimplified,
+    ];
+    for locale in locales {
+        for id in [
+            ClipboardHistoryText::Title,
+            ClipboardHistoryText::Empty,
+            ClipboardHistoryText::TurnedOff,
+            ClipboardHistoryText::TurnOn,
+        ] {
+            assert!(!id.resolve(locale).is_empty());
+        }
+    }
+}
