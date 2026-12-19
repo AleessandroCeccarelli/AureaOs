@@ -135,10 +135,10 @@ impl AureaCompositor {
                 .device(device_id)
                 .and_then(|descriptor| descriptor.persistent_id.clone())
         {
-            if let Some(profile) = self.touchscreen_calibration_store.get(identity) {
+            if let Some(profile) = self.touchscreen_calibration_store.get(&identity) {
                 self.touchscreen_calibrations.set(device_id, profile);
             }
-            if let Some(monitor_key) = self.touchscreen_output_store.get(identity) {
+            if let Some(monitor_key) = self.touchscreen_output_store.get(&identity) {
                 if let Some(output) = self
                     .display_unit_keys
                     .iter()
