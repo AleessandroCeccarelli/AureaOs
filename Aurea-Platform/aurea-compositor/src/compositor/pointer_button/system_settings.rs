@@ -18,6 +18,67 @@ impl AureaCompositor {
         // System Settings owns its controls. Snap is global; automatic
         // Tiling applies only to the currently selected virtual workspace.
         if state == ButtonState::Pressed
+            && button == BTN_LEFT
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+            && self.desktop_interactions.settings_section()
+                == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
+        {
+            // Pen-tip action is a real, per-device control. The artwork uses
+            // the same 256x160 logical coordinate space as the panel hit map.
+            let target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 256.0;
+                    let sy = panel_height / 160.0;
+                    let x = (location.x - origin.x as f64) as f32 - left;
+                    let y = (location.y - origin.y as f64) as f32 - top;
+                    if !(100.0 * sx..230.0 * sx).contains(&x) { return None; }
+                    (0..3).find_map(|index| {
+                        let card_top = 410.0 + index as f32 * 54.0;
+                        let row_y = card_top + 28.0;
+                        if (row_y - 7.0) * sy <= y && y < (row_y + 7.0) * sy {
+                            Some(index)
+                        } else { None }
+                    })
+                });
+            if let Some(index) = target {
+                let tablets = self.pointing_devices().devices().into_iter()
+                    .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Tablet)
+                    .collect::<Vec<_>>();
+                if let Some(device) = tablets.get(index) {
+                    if let Some(mut profile) = self.pen_settings(device.id) {
+                        use aurea_desktop_api::input::{PenButtonAction, PenSettings};
+                        let next_tip = match profile.tip_action() {
+                            PenButtonAction::PrimaryClick => PenButtonAction::SecondaryClick,
+                            _ => PenButtonAction::PrimaryClick,
+                        };
+                        profile = PenSettings::new(
+                            profile.pressure_curve(),
+                            next_tip,
+                            profile.barrel_button_1(),
+                            profile.barrel_button_2(),
+                            profile.eraser_action(),
+                        );
+                        if self.set_pen_settings(device.id, profile) {
+                            tracing::debug!(device = device.id.0, ?next_tip, "Updated pen tip action from System Settings");
+                            self.request_all_output_frames();
+                        }
+                    }
+                }
+            }
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            return true;
+        }
+
+        if state == ButtonState::Pressed
             && is_desktop_context_button(button)
             && self.desktop_interactions.active_panel()
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
