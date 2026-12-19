@@ -12,7 +12,26 @@ impl AureaCompositor {
         self.pointer_manager.devices()
     }
 
-    /// Resolves physical mouse buttons while preserving their mapping through release.\n    pub(crate) fn resolve_pointer_button_event(\n        &mut self,\n        device: aurea_desktop_api::input::InputDeviceId,\n        physical: u32,\n        pressed: bool,\n    ) -> Option<u32> {\n        self.pointer_manager.resolve_button_event(device, physical, pressed)\n    }\n\n    /// Configures one auxiliary button on a connected mouse.\n    pub fn set_pointer_button_mapping(\n        &mut self,\n        device: aurea_desktop_api::input::InputDeviceId,\n        mapping: aurea_desktop_api::input::PointerButtonMapping,\n    ) -> bool {\n        self.pointer_manager.set_button_mapping(device, mapping)\n    }\n\n    /// Publishes scroll features confirmed by real input events.
+    /// Resolves physical mouse buttons while preserving their mapping through release.
+    pub(crate) fn resolve_pointer_button_event(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        physical: u32,
+        pressed: bool,
+    ) -> Option<u32> {
+        self.pointer_manager.resolve_button_event(device, physical, pressed)
+    }
+
+    /// Configures one auxiliary button on a connected mouse.
+    pub fn set_pointer_button_mapping(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        mapping: aurea_desktop_api::input::PointerButtonMapping,
+    ) -> bool {
+        self.pointer_manager.set_button_mapping(device, mapping)
+    }
+
+    /// Publishes scroll features confirmed by real input events.
     pub fn record_observed_scroll_capabilities(
         &self,
         device: aurea_desktop_api::input::InputDeviceId,
