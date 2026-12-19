@@ -1057,3 +1057,7 @@ increment.
 
 
 Store hardening follow-up (19 December 2026): the configuration path now resolves directly from `XDG_CONFIG_HOME`, falling back to `~/.config`; the atomically replaced temporary file is explicitly set to mode `0600` on Unix. Loading rejects empty stable device identities and auxiliary button codes outside `0x113..=0x11f`, preserving the existing read-only-on-invalid-file behavior. Device disconnect now also clears runtime and latched mappings while retaining the persistent profile.
+
+### Observed auxiliary mouse buttons — 2026-12-19
+
+The compositor records auxiliary button codes only when a registered mouse emits a real libinput pointer-button event. The per-device list is sorted for deterministic Settings presentation and is cleared on disconnect. This avoids advertising buttons inferred from a model name or from the generic side-button capability. It is runtime observation only; persistent action mappings remain in the dedicated pointer-button store. The Settings snapshot and learn-button interaction are the next integration step.
