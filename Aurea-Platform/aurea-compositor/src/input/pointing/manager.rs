@@ -42,6 +42,7 @@ pub struct PointerManager {
     pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,
     button_mappings: HashMap<(InputDeviceId, u32), aurea_desktop_api::input::PointerButtonAction>,
     latched_button_mappings: HashMap<(InputDeviceId, u32), Option<u32>>,
+    observed_auxiliary_buttons: HashMap<InputDeviceId, HashSet<u32>>,
 }
 
 mod buttons;
