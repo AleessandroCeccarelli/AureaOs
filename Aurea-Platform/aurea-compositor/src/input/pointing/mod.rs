@@ -31,6 +31,7 @@ mod touchpad_store;
 mod touchscreen;
 mod touch_contact_tracker;
 mod touchscreen_calibration;
+mod touchscreen_calibration_store;
 mod touchscreen_slots;
 pub mod touchscreen_transform;
 mod window_management_store;
@@ -53,6 +54,7 @@ pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker, TouchConta
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
 };
+pub use touchscreen_calibration_store::TouchscreenCalibrationStore;
 pub use touchscreen_slots::TouchscreenSlotMap;
 pub use window_management_store::WindowManagementPreferencesStore;
 
