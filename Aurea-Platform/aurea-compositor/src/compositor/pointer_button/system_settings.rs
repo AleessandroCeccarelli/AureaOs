@@ -87,7 +87,7 @@ impl AureaCompositor {
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
                             let row = (card_top + 52.0) * sy <= y && y < (card_top + 74.0) * sy;
-                            if !row || !entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerMotion) {
+                            if !row || !entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerAcceleration) {
                                 return None;
                             }
                             let control = if (133.0 * sx..149.5 * sx).contains(&x) {
