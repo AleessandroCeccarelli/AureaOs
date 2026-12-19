@@ -1054,3 +1054,6 @@ but the graphical per-device controls have not yet been connected.
 
 No build, tests, CI, ISO or physical-hardware validation has been run for this
 increment.
+
+
+Store hardening follow-up (19 December 2026): the configuration path now resolves directly from `XDG_CONFIG_HOME`, falling back to `~/.config`; the atomically replaced temporary file is explicitly set to mode `0600` on Unix. Loading rejects empty stable device identities and auxiliary button codes outside `0x113..=0x11f`, preserving the existing read-only-on-invalid-file behavior. Device disconnect now also clears runtime and latched mappings while retaining the persistent profile.
