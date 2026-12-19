@@ -192,3 +192,15 @@ scrolling, typing suppression, clickfinger/button areas, middle-button
 emulation and multi-finger tap availability. These labels describe reported
 device/backend support; they do not imply that every listed preference is
 already editable in Settings.
+
+
+### Live touchpad preference snapshot in System Settings — 19 December 2026
+
+The immutable render scene now captures the effective per-device
+`TouchpadSettings` profile alongside the connected-device inventory. The
+Pointing page can therefore display the active values for tap-to-click,
+two-finger scrolling, natural scrolling and disable-while-typing from the
+same profile used by the compositor/libinput path. The artwork cache revision
+includes these profiles, so a preference update cannot leave stale values
+painted on the page. This is a read-only status presentation milestone; it
+does not yet claim that these four controls are editable in the Settings UI.
