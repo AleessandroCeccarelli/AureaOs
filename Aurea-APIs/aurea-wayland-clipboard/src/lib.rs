@@ -449,7 +449,7 @@ fn reserve_worker(
     active: &Arc<std::sync::atomic::AtomicUsize>,
 ) -> Result<WorkerReservation, TextClipboardError> {
     active
-        .fetch_update(Ordering::AcqRel, Ordering::Acquire, |current| {
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |current| {
             (current < 4).then_some(current + 1)
         })
         .map(|_| WorkerReservation {
