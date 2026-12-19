@@ -580,6 +580,8 @@ impl AureaCompositor {
                                 );
                                 self.request_all_output_frames();
                             }
+                        }
+                    }
                 }
             }
             self.desktop_panel_consumed_buttons.insert((device, button));
