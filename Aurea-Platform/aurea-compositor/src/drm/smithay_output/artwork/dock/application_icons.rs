@@ -147,7 +147,9 @@ impl SmithayDrmOutput {
                 revision: indicator_revision,
                 pixel_size: indicator_width.max(indicator_height),
             };
-            if !self.desktop_artwork_snapshots.contains_key(&indicator_key) {
+            if let std::collections::hash_map::Entry::Vacant(entry) =
+                self.desktop_artwork_snapshots.entry(indicator_key)
+            {
                 let accent = match scene.context_menu_theme() {
                     DesktopTheme::Light => [0, 120, 212],
                     DesktopTheme::Dark => [96, 205, 255],
@@ -161,7 +163,7 @@ impl SmithayDrmOutput {
                     }
                 };
                 let mut pixels = vec![0_u8; (indicator_width * indicator_height * 4) as usize];
-                for pixel in pixels.chunks_exact_mut(4) {
+                for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
                     pixel[..3].copy_from_slice(&color);
                     pixel[3] = 230;
                 }
@@ -171,8 +173,7 @@ impl SmithayDrmOutput {
                     pixels,
                 )
                 .map_err(|error| format!("Dock running indicator snapshot is invalid: {error}"))?;
-                self.desktop_artwork_snapshots
-                    .insert(indicator_key, Some(snapshot));
+                entry.insert(Some(snapshot));
             }
             if let Some(snapshot) = self
                 .desktop_artwork_snapshots
