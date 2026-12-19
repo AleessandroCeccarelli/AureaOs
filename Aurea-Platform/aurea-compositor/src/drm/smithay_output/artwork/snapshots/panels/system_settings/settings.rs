@@ -226,6 +226,14 @@ pub(crate) fn system_settings_snapshot(
             }
             if device.kind == InputDeviceKind::Touchpad {
                 if let Some((_, profile)) = touchpad_settings.iter().find(|(id, _)| *id == device.id) {
+                    if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.natural_scrolling) {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "Scorrimento naturale" } else { "Natural scrolling" },
+                            500, (top + 20) as i32, 7.0, secondary,
+                        )?;
+                        draw_bluetooth_toggle(&mut pixels, 650, top + 10, profile.natural_scrolling(), accent, border, elevated);
+                    }
                     draw_ui_text(
                         &mut pixels, WIDTH, HEIGHT,
                         if italian { "Tap al tocco" } else { "Tap to click" },
