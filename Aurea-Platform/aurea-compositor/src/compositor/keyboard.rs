@@ -631,10 +631,10 @@ impl AureaCompositor {
             0xff54 => ApplicationMenuKey::ArrowDown,
             _ => return false,
         };
-        if let Some(command) = self.application_menu_state.handle_key(key, menus) {
-            if !self.application_menus.dispatch(command) {
-                tracing::debug!(?command, "Application menu command was no longer available");
-            }
+        if let Some(command) = self.application_menu_state.handle_key(key, menus)
+            && !self.application_menus.dispatch(command)
+        {
+            tracing::debug!(?command, "Application menu command was no longer available");
         }
         self.request_all_output_frames();
         true
