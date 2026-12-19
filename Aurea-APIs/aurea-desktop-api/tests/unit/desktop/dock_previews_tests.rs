@@ -36,11 +36,21 @@ fn publish_exposes_a_deduplicated_snapshot() {
 }
 
 #[test]
-fn publish_none_clears_the_active_preview() {
+fn publish_none_retains_preview_until_the_close_transition_finishes() {
+    use std::time::{Duration, Instant};
+
     let controller = DockPreviewController::default();
-    controller.publish(Some(preview()));
-    assert!(controller.publish(None));
-    assert!(controller.snapshot().is_none());
+    let start = Instant::now();
+    assert!(controller.publish_at(Some(preview()), start));
+    assert!(controller.publish_at(None, start));
+
+    let closing = controller.presentation(start).unwrap();
+    assert!(closing.visible);
+    assert!(closing.active);
+    assert_eq!(closing.progress, 1.0);
+    assert!(controller
+        .presentation(start + Duration::from_millis(151))
+        .is_none());
 }
 
 #[test]
@@ -60,16 +70,21 @@ fn preview_uses_shared_motion_policy_and_reverses_without_jumping() {
     assert!(controller.set_motion_policy(entrance, exit));
 
     let start = Instant::now();
-    assert!(controller.publish(Some(preview())));
+    assert!(controller.publish_at(Some(preview()), start));
     let midway = start + Duration::from_millis(180);
     let before_close = controller.presentation(midway).unwrap();
     assert!(before_close.active);
     assert!(before_close.progress > 0.0 && before_close.progress < 1.0);
 
-    assert!(controller.publish(None));
+    assert!(controller.publish_at(None, midway));
     let immediately_after_close = controller.presentation(midway).unwrap();
     assert!((immediately_after_close.progress - before_close.progress).abs() < 0.0001);
     assert!(immediately_after_close.active);
+
+    assert!(controller.publish_at(Some(preview()), midway));
+    let immediately_after_reopen = controller.presentation(midway).unwrap();
+    assert!((immediately_after_reopen.progress - before_close.progress).abs() < 0.0001);
+    assert!(immediately_after_reopen.active);
 }
 
 #[test]
