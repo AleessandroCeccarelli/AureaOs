@@ -1,0 +1,47 @@
+# Touchscreen Profiles
+
+Status: durable affine calibration implemented; persistent monitor assignment
+identity policy prepared, runtime assignment persistence not yet wired.
+
+## Calibration
+
+Touchscreen calibration is stored independently from tablet calibration at:
+
+- `$XDG_CONFIG_HOME/aureaos/input/touchscreens.toml`, when XDG_CONFIG_HOME is set.
+- Otherwise `$HOME/.config/aureaos/input/touchscreens.toml`.
+
+Profiles are keyed by the stable physical input-device identity. Runtime
+InputDeviceId values and event-node names are never persisted. The six affine
+coefficients are validated for finite values and an invertible transform
+before they can be stored or restored. Writes use versioned TOML, owner-only
+permissions on Unix, temporary-file replacement and sync. A malformed or
+unsupported file is preserved read-only; failed writes do not update runtime
+calibration.
+
+A device without a reliable persistent identity remains usable with the
+identity transform, but cannot claim durable calibration.
+
+## Touchscreen-to-monitor assignment
+
+The DRM discovery path already collects validated EDID metadata and a
+canonical GPU/connector sysfs path. The server retains this evidence against
+current runtime OutputIds. OutputId itself remains transient and must never be
+serialized as a monitor preference.
+
+A new `DisplayIdentityEvidence::persistent_unit_key` helper creates a
+connector-independent key only when EDID supplies a unit serial. The key
+contains manufacturer, product code and a hex-encoded serial; connector path
+is excluded so a monitor can move between ports. Model-only evidence returns
+no persistent key. Before restoring any remembered assignment, the current
+outputs must be checked for duplicate unit keys. A duplicate is ambiguous and
+must require manual selection.
+
+The remaining integration work is to connect this evidence resolver to the
+touchscreen assignment service and persist the selected monitor key alongside
+the touchscreen's stable hardware identity. Until that is complete,
+touchscreen-to-output assignments remain session-only. No automatic mapping
+is inferred from connector names, model-only EDID, or runtime OutputIds.
+
+## Verification
+
+No build, tests, CI, ISO or hardware validation has been run for this increment.
