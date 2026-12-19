@@ -12,6 +12,18 @@ impl AureaCompositor {
         self.pointer_manager.devices()
     }
 
+    /// Publishes scroll features confirmed by real input events.
+    pub fn record_observed_scroll_capabilities(
+        &self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        horizontal: bool,
+        vertical: bool,
+        high_resolution: bool,
+    ) -> bool {
+        self.pointer_manager
+            .record_observed_scroll_capabilities(device, horizontal, vertical, high_resolution)
+    }
+
     /// Registers a discovered pointing device and reconciles its per-device preferences.
     pub(crate) fn register_pointing_device(
         &mut self,
