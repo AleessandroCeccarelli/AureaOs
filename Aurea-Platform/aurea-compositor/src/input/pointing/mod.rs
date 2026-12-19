@@ -15,6 +15,7 @@ mod manager;
 #[cfg(feature = "drm")]
 mod mouse;
 mod pointer_store;
+mod pointer_button_store;
 mod registry;
 #[cfg(feature = "drm")]
 mod tablet;
@@ -45,6 +46,7 @@ pub use device_settings::PointingDeviceSettings;
 pub(crate) use discovery::{describe, id_for};
 pub use manager::PointerManager;
 pub use pointer_store::PointerProfileStore;
+pub use pointer_button_store::PointerButtonMappingStore;
 pub use registry::PointingDeviceService;
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
