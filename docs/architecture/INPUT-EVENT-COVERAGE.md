@@ -923,3 +923,25 @@ sequence. A desktop activation is emitted only when the original owner was
 Desktop and a valid release position exists. This prevents a temporary output
 or calibration mapping failure from leaving a Wayland client with a stuck
 tablet tip. Build and hardware verification remain pending.
+
+### Shared desktop activation across pointing providers — 19 December 2026
+
+Mouse primary activation, touchscreen taps and pen tip taps now converge on
+one compositor-owned semantic entry point after each provider has established
+that the desktop canvas owns the interaction. The common path checks the
+visible Dock Launcher target first, then applies the existing desktop-canvas
+selection and double-activation policy. It does not synthesize pointer events
+or replace native wl_pointer, wl_touch or tablet-tool delivery.
+
+Mouse secondary click and touchscreen long-press continue to use the same
+desktop context-menu semantic action and layout/anchor contract. Application-
+owned touch and pen contacts remain on their native Wayland protocol paths;
+desktop actions are never duplicated for application-owned sequences.
+
+This is an incremental consistency step, not completion of the full
+four-provider coordinator migration. Pointer motion, scroll, window chrome,
+Dock hit testing, panel controls and pen barrel-button policy still have
+provider-specific routing that must be consolidated through shared semantic
+actions where their physical meaning matches. Hardware capability and native
+protocol support remain authoritative. No build, test, CI, ISO or hardware
+validation has been run for this increment.
