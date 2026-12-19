@@ -329,6 +329,17 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_pointing_devices(self.pointing_devices().devices())
+            .with_pen_settings(
+                self.pointing_devices()
+                    .devices()
+                    .into_iter()
+                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Tablet)
+                    .filter_map(|device| {
+                        self.pen_settings(device.id)
+                            .map(|settings| (device.id, settings))
+                    })
+                    .collect(),
+            )
             .with_bluetooth_settings(
                 self.desktop_interactions
                     .bluetooth_settings_controller()
