@@ -89,37 +89,25 @@ When a tablet is mapped to the full desktop, the rectangular calibration extent 
 - Device removal reuses the same cancellation path before clearing the remaining per-device settings and mappings.
 
 
-## Touchpad interaction profile — 2026-11-25
+## Historical touchpad interaction profile — 2026-11-25
 
-AureaOS adopts a macOS-inspired touchpad profile while keeping the behavior native to Linux/libinput and Wayland rather than emulating macOS drivers:
+The gesture mapping in this historical section is superseded by the
+**AureaOS touchpad gesture standard — 2026-12-19** below. Do not treat this
+older three-finger workspace mapping or four-finger Overview pinch as active
+defaults. The current policy uses four-finger horizontal workspace navigation
+and reserves three-finger horizontal swipes for application switching once
+that semantic action is integrated.
 
-- One-finger movement controls the pointer; ordinary mouse buttons and wheel events retain standard libinput semantics.
-- Two-finger scrolling is handled by the existing axis path. Natural scrolling remains a per-device preference and is applied only when the hardware/driver supports it.
-- Pinch and swipe sequences continue to be forwarded through the Wayland pointer-gestures protocol to applications that support them.
-- Three-finger horizontal swipes switch workspaces; three-finger upward swipes open AureaOS Overview. Direction and minimum-distance checks prevent short or predominantly vertical movement from accidentally switching workspaces.
-- Four-finger pinch remains an Overview shortcut as an additional gesture.
-- Tap-to-click, tap-and-drag and disable-while-typing remain per-device libinput settings, with capability-aware status reporting.
-
+Tap-to-click, tap-and-drag and disable-while-typing remain per-device
+libinput settings, with capability-aware status reporting.
 
 Mouse handling remains standards-based: left/right/middle and additional buttons where exposed, relative/absolute motion, vertical/horizontal wheel axes, acceleration profile/speed and per-device settings. Gaming-specific DPI buttons, vendor macros or aim-assist features are not assumed; those are hardware/vendor-specific and should only appear when reliably exposed by libinput.
 
 
 
-## Touchpad gesture map — 2026-11-25
+## Historical touchpad gesture map — 2026-11-25
 
-The default navigation gestures are:
-
-- **Three fingers, swipe left:** move to the next virtual desktop/workspace.
-- **Three fingers, swipe right:** move to the previous virtual desktop/workspace.
-- **Three fingers, swipe up:** request AureaOS Overview.
-- **Three fingers, swipe down:** request the App Exposé-style panel.
-- **Four fingers, pinch:** request AureaOS Overview as an alternative.
-- **Two fingers, scroll:** scroll content vertically or horizontally; it does not switch workspaces.
-
-Horizontal navigation is already resolved by `GestureProfile`: a negative accumulated horizontal delta selects `NextWorkspace`, while a positive delta selects `PreviousWorkspace`. Vertical gestures are distinguished by their dominant axis and minimum movement threshold, so an ordinary diagonal or short scroll should not trigger a desktop action.
-
-The compositor applies workspace changes directly. Overview and App Exposé are sent to the shell as semantic requests; the shell currently stores the requested panel state. The finished visual panel surfaces are a separate presentation task and are not claimed complete.\n\nGesture policy validates finger counts (1–5), finite logical-distance thresholds and finite pinch sensitivity before accepting an update. Invalid updates leave the last known-good policy active. The interaction engine supports isolated gesture profiles per physical touchpad and removes them on disconnect. Profiles are persisted in `$XDG_CONFIG_HOME/aureaos/input/gestures.toml` (or `$HOME/.config/aureaos/input/gestures.toml`) using stable physical identity, versioned TOML, owner-only permissions and atomic replacement. Devices without a stable identity retain session-only profiles. Malformed, unsupported-version or invalid stored profiles are preserved read-only; a failed write does not replace the active profile. The compositor exposes a validated per-device update operation and restores persisted profiles when touchpads register. The dedicated Settings navigation entry is registered as InProgress; the shell-side controller and graphical controls are still pending, so this is not yet a completed user-facing Settings feature.
-
+This mapping is superseded in full by the authoritative **AureaOS touchpad gesture standard — 2026-12-19** below. The older three-finger workspace and App Exposé defaults are not active policy.
 
 
 ## AureaOS touchpad gesture standard — 2026-12-19
