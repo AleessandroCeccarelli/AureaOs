@@ -249,7 +249,7 @@ pub(crate) fn system_settings_snapshot(
                     let codes = if buttons.is_empty() {
                         if italian { "premi un pulsante per rilevarlo" } else { "press a button to detect it" }.to_owned()
                     } else {
-                        buttons.iter().map(|code| format!("BTN_{code:03X}")).collect::<Vec<_>>().join(" · ")
+                        buttons.iter().map(|(code, action)| format!("BTN_{code:03X}: {}", match action { aurea_desktop_api::input::PointerButtonAction::PassThrough => "Passa", aurea_desktop_api::input::PointerButtonAction::Primary => "Sinistro", aurea_desktop_api::input::PointerButtonAction::Secondary => "Destro", aurea_desktop_api::input::PointerButtonAction::Middle => "Centrale", aurea_desktop_api::input::PointerButtonAction::Back => "Indietro", aurea_desktop_api::input::PointerButtonAction::Forward => "Avanti", aurea_desktop_api::input::PointerButtonAction::Disabled => "Disabilitato" })).collect::<Vec<_>>().join(" · ")
                     };
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, 344, (top + 84) as i32, 5.2, secondary)?;
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &codes, 426, (top + 84) as i32, 5.2, primary)?;
