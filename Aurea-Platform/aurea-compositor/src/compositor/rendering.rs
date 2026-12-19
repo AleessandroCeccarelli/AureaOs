@@ -326,6 +326,7 @@ impl AureaCompositor {
             .with_reduced_transparency(self.dock_presentation.reduced_transparency())
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
+            .with_pointing_devices(self.pointing_devices().devices())
             .with_bluetooth_settings(
                 self.desktop_interactions
                     .bluetooth_settings_controller()
