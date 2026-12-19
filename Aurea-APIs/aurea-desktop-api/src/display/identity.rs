@@ -80,11 +80,15 @@ impl DisplayIdentityEvidence {
     /// outputs before restoring a setting.
     pub fn persistent_unit_key(&self) -> Option<String> {
         let serial = self.serial.as_deref()?;
+        let serial_hex = serial
+            .as_bytes()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         Some(format!(
-            "{}:{:04x}:{}",
+            "{}:{:04x}:{serial_hex}",
             String::from_utf8_lossy(&self.manufacturer),
-            self.product_code,
-            serial
+            self.product_code
         ))
     }
 }
@@ -131,5 +135,52 @@ impl DisplayIdentityResolver {
         }
 
         DisplayIdentityMatch::Unique(*display_id)
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn evidence(serial: Option<&str>, connector: &str) -> DisplayIdentityEvidence {
+        DisplayIdentityEvidence::new(
+            connector,
+            *b"ACM",
+            0x1234,
+            serial.map(str::to_owned),
+        )
+        .expect("valid test identity")
+    }
+
+    #[test]
+    fn persistent_key_requires_unit_serial_and_ignores_connector_path() {
+        let first = evidence(Some("UNIT:01"), "/sys/gpu0#DP-1");
+        let moved = evidence(Some("UNIT:01"), "/sys/gpu0#HDMI-A-1");
+        let model_only = evidence(None, "/sys/gpu0#DP-1");
+
+        assert_eq!(first.persistent_unit_key(), moved.persistent_unit_key());
+        assert!(first.persistent_unit_key().is_some());
+        assert_eq!(model_only.persistent_unit_key(), None);
+    }
+
+    #[test]
+    fn persistent_key_encodes_serial_without_delimiter_collisions() {
+        let first = evidence(Some("A:B"), "/sys/gpu0#DP-1");
+        let second = evidence(Some("A"), "/sys/gpu0#DP-1");
+        assert_ne!(first.persistent_unit_key(), second.persistent_unit_key());
+    }
+
+    #[test]
+    fn resolver_rejects_duplicate_unit_serials() {
+        let remembered = evidence(Some("UNIT-01"), "/sys/gpu0#DP-1");
+        let current = vec![
+            (DisplayId(1), evidence(Some("UNIT-01"), "/sys/gpu0#DP-1")),
+            (DisplayId(2), evidence(Some("UNIT-01"), "/sys/gpu1#DP-1")),
+        ];
+        assert_eq!(
+            DisplayIdentityResolver::resolve(&remembered, &current),
+            DisplayIdentityMatch::Ambiguous
+        );
     }
 }
