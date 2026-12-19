@@ -131,13 +131,18 @@ parallel defaults.
 
 ### Scroll, zoom and navigation
 
+The default semantic mappings below are now connected to the compositor runtime. This is a source-level implementation record; hardware validation remains pending.
+
 - Two-finger movement: vertical or horizontal content scrolling; never desktop
   workspace navigation.
 - Two-finger pinch: application zoom through the native Wayland pointer-gesture
   path where supported by the application.
-- Three-finger swipe up: AureaOS Overview.
-- Three-finger swipe down: Show Desktop.
-- Three-finger swipe left/right: switch between open applications/windows.
+- Three-finger swipe up: AureaOS Overview (connected to the existing Shell panel).
+- Three-finger swipe down: Show Desktop; the compositor temporarily minimizes the
+  visible windows on the active workspace and restores that exact set on the next
+  invocation. This uses the existing WindowManager minimize/restore lifecycle.
+- Three-finger swipe left/right: cycle keyboard focus through visible applications
+  on the active workspace using the existing stacking order and focus path.
 - Four-finger swipe left/right: previous/next virtual workspace.
 - Rotation and any additional gesture are exposed only when the hardware,
   libinput and the application path actually provide the required data.
