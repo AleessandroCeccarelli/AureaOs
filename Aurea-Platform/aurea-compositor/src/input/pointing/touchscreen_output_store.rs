@@ -55,6 +55,13 @@ impl TouchscreenOutputStore {
         self.assignments.get(touchscreen_key).map(String::as_str)
     }
 
+    /// Iterates saved physical-device to physical-monitor assignments.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.assignments
+            .iter()
+            .map(|(device, monitor)| (device.as_str(), monitor.as_str()))
+    }
+
     pub fn set(&mut self, touchscreen_key: String, monitor_key: String) -> io::Result<()> {
         if touchscreen_key.is_empty() || monitor_key.is_empty() {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "physical device keys cannot be empty"));
