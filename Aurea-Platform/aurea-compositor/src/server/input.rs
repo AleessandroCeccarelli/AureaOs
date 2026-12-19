@@ -139,6 +139,7 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
 }
 
 /// Applies Shell pen-profile updates to the compositor's device-scoped store.
+#[cfg(feature = "drm")]
 pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
     while let Ok(command) = state.pen_settings_receiver.try_recv() {
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
