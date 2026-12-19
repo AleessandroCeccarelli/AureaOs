@@ -7,6 +7,8 @@
 
 use std::io;
 
+use aurea_desktop_api::input::InputDeviceProvider;
+
 use smithay::{
     input::pointer::{MotionEvent, PointerHandle},
     utils::{Point, SERIAL_COUNTER},
