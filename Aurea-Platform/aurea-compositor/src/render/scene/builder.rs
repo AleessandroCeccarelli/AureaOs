@@ -50,6 +50,7 @@ impl<'a> RenderScene<'a> {
             bluetooth_settings: BluetoothSettingsPresentation::default(),
             pointing_devices: Vec::new(),
             pen_settings: Vec::new(),
+            touchpad_settings: Vec::new(),
             secret_input: None,
             snap_layout_selected_index: 0,
             emoji_picker_query: String::new(),
