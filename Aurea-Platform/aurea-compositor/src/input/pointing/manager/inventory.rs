@@ -47,6 +47,10 @@ impl PointerManager {
         self.settings.remove(device);
         self.session_gestures.remove(&device);
         self.pressed_buttons.remove(&device);
+        self.button_mappings
+            .retain(|(mapped_device, _), _| *mapped_device != device);
+        self.latched_button_mappings
+            .retain(|(mapped_device, _), _| *mapped_device != device);
         self.devices.disconnect(device)
     }
 }
