@@ -221,6 +221,7 @@ pub(crate) fn system_settings_snapshot(
             for (capability, label_it, label_en) in [
                 (Capability::PointerMotion, "Movimento", "Motion"),
                 (Capability::PointerButtons, "Pulsanti", "Buttons"),
+                (Capability::PointerAcceleration, "Accelerazione", "Acceleration"),
                 (Capability::PointerMiddleButton, "Pulsante centrale", "Middle button"),
                 (Capability::PointerSideButtons, "Pulsanti laterali", "Side buttons"),
                 (Capability::VerticalScroll, "Rotella verticale", "Vertical scroll"),
@@ -241,7 +242,7 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
-            if device.kind == InputDeviceKind::Mouse {
+            if device.kind == InputDeviceKind::Mouse && device.capabilities.supports(Capability::PointerAcceleration) {
                 if let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id) {
                     use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
                     draw_ui_text(
