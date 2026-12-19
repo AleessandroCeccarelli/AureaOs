@@ -88,7 +88,7 @@ impl Default for TouchpadSettings {
             tap_and_drag: true,
             edge_scrolling: false,
             tap_drag_lock: false,
-            click_method: TouchpadClickMethod::DeviceDefault,
+            click_method: TouchpadClickMethod::Clickfinger,
             tap_button_map: TouchpadTapButtonMap::LeftRightMiddle,
             left_handed: false,
             middle_button_emulation: false,
