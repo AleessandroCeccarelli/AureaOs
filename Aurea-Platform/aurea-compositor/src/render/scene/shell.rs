@@ -213,6 +213,20 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches the connected pointing-device inventory for this frame.
+    pub fn with_pointing_devices(
+        mut self,
+        devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
+    ) -> Self {
+        self.pointing_devices = devices;
+        self
+    }
+
+    /// Returns the immutable pointing-device inventory captured for this frame.
+    pub fn pointing_devices(&self) -> &[aurea_desktop_api::input::InputDeviceDescriptor] {
+        &self.pointing_devices
+    }
+
     /// Attaches the bounded Bluetooth Settings state for this frame.
     pub fn with_bluetooth_settings(mut self, snapshot: BluetoothSettingsPresentation) -> Self {
         self.bluetooth_settings = snapshot;
