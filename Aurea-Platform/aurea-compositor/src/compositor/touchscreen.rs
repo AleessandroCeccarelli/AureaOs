@@ -267,12 +267,7 @@ impl AureaCompositor {
                 {
                     if let Some((x, y)) = origin {
                         let location = Point::from((x, y));
-                        if !self.activate_launcher_at(location) {
-                            self.route_desktop_canvas_action(
-                                location,
-                                super::desktop_activation::DesktopCanvasAction::PrimaryActivation,
-                            );
-                        }
+                        self.route_desktop_primary_activation(location);
                     }
                 }
             }
