@@ -61,6 +61,7 @@ pub(super) fn build(
     desktop_interactions: DesktopInteractionSender,
     touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
+    pen_settings_receiver: Receiver<PenSettingsCommand>,
     desktop_pointer_behavior_receiver: Receiver<DesktopPointerBehaviorCommand>,
     tiling_settings: TilingSettingsController,
     text_insertion_receiver: Option<TextInsertionReceiver>,
@@ -113,6 +114,7 @@ pub(super) fn build(
     let _ = (
         touchpad_settings_receiver,
         pointer_settings_receiver,
+        pen_settings_receiver,
         desktop_pointer_behavior_receiver,
     );
 
@@ -138,6 +140,8 @@ pub(super) fn build(
         touchpad_settings_receiver,
         #[cfg(feature = "drm")]
         pointer_settings_receiver,
+        #[cfg(feature = "drm")]
+        pen_settings_receiver,
         #[cfg(feature = "drm")]
         desktop_pointer_behavior_receiver,
         #[cfg(feature = "drm")]
