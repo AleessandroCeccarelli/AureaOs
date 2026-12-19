@@ -204,3 +204,15 @@ same profile used by the compositor/libinput path. The artwork cache revision
 includes these profiles, so a preference update cannot leave stale values
 painted on the page. This is a read-only status presentation milestone; it
 does not yet claim that these four controls are editable in the Settings UI.
+
+
+### Touchpad tap-to-click control in System Settings — 19 December 2026
+
+The Pointing page now exposes a native switch on each detected touchpad card
+for tap-to-click. The hit target is resolved against the same ordered device
+inventory used to draw the cards, then updates only that device's persisted
+profile. The compositor event loop reconciles compositor-owned profile changes
+against retained libinput handles, so the switch is not merely a visual state
+change. The existing per-setting apply report remains the source of truth for
+whether libinput accepted the requested configuration. Other touchpad
+preferences are still not editable from this page.
