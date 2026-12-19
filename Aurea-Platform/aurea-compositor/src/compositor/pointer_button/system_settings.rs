@@ -112,6 +112,62 @@ impl AureaCompositor {
                     self.request_all_output_frames();
                 }
             }
+            // Mouse acceleration and speed are edited on the owning mouse card.
+            let mouse_target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 256.0;
+                    let sy = panel_height / 160.0;
+                    let x = (location.x - origin.x as f64) as f32 - left;
+                    let y = (location.y - origin.y as f64) as f32 - top;
+                    self.pointing_devices().devices().into_iter()
+                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
+                        .enumerate()
+                        .find_map(|(index, entry)| {
+                            let card_top = 140.0 + index as f32 * 100.0;
+                            let row = (card_top + 52.0) * sy <= y && y < (card_top + 74.0) * sy;
+                            if !row || !entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerMotion) {
+                                return None;
+                            }
+                            let control = if (133.0 * sx..149.5 * sx).contains(&x) {
+                                Some(0_u8)
+                            } else if (150.5 * sx..167.0 * sx).contains(&x) {
+                                Some(1_u8)
+                            } else if (195.0 * sx..202.0 * sx).contains(&x) {
+                                Some(2_u8)
+                            } else if (203.0 * sx..210.0 * sx).contains(&x) {
+                                Some(3_u8)
+                            } else { None };
+                            control.map(|control| (entry.id, control))
+                        })
+                });
+            if let Some((device_id, control)) = mouse_target {
+                use aurea_desktop_api::input::{PointerAccelerationProfile as Accel, PointerSettings};
+                let current = self.pointer_settings_for(device_id);
+                let profile = match control {
+                    0 => Accel::Adaptive,
+                    1 => Accel::Flat,
+                    _ => current.profile(),
+                };
+                let speed = match control {
+                    2 => (current.speed() - 0.1).max(-1.0),
+                    3 => (current.speed() + 0.1).min(1.0),
+                    _ => current.speed(),
+                };
+                if let Some(updated) = PointerSettings::new(profile, speed, current.shake_to_locate())
+                    && self.set_pointer_device_settings(device_id, updated)
+                {
+                    tracing::debug!(device = device_id.0, control, "Persisted mouse preference from System Settings");
+                    self.request_all_output_frames();
+                }
+            }
             // Touchpad tap-to-click is edited on its own device card.
             let touchpad_target = self.output_manager.registry().iter()
                 .filter(|output| output.is_enabled())
