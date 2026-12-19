@@ -306,11 +306,11 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
-            if device.kind == InputDeviceKind::Mouse
-                && let Some((_, buttons)) = observed_pointer_buttons
+            if device.kind == InputDeviceKind::Mouse {
+                if let Some((_, buttons)) = observed_pointer_buttons
                     .iter()
                     .find(|(id, _)| *id == device.id)
-            {
+                {
                     let label = if italian {
                         "Pulsanti rilevati:"
                     } else {
@@ -373,8 +373,9 @@ pub(crate) fn system_settings_snapshot(
                 && device
                     .capabilities
                     .supports(Capability::PointerAcceleration)
-                && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
             {
+                if let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
+                {
                     use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
                     draw_ui_text(
                         &mut pixels,
@@ -466,10 +467,10 @@ pub(crate) fn system_settings_snapshot(
                     )?;
                 }
             }
-            if device.kind == InputDeviceKind::Touchpad
-                && let Some((_, profile)) =
+            if device.kind == InputDeviceKind::Touchpad {
+                if let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
-            {
+                {
                     if device
                         .capabilities
                         .touchpad()
