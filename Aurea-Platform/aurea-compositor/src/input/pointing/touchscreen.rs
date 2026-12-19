@@ -55,6 +55,14 @@ impl TouchscreenOutputMap {
         }
     }
 
+    /// Suspends routing while preserving the explicit assignment.
+    ///
+    /// This prevents a remembered touchscreen from falling back to another
+    /// monitor when its intended display is absent or identity-ambiguous.
+    pub fn suspend(&mut self, device: InputDeviceId) {
+        self.unavailable_devices.insert(device);
+    }
+
     /// Removes every assignment belonging to a disconnected device.
     pub fn remove_device(&mut self, device: InputDeviceId) {
         self.assignments.remove(&device);
