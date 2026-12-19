@@ -44,15 +44,29 @@ returns a runtime OutputId only when exactly one connected output reports the
 remembered serial-qualified key, and reports duplicate matches as ambiguous.
 It also identifies outputs whose evidence is insufficient for durable mapping.
 
-The remaining integration work is to expose this resolver and output mapping
-to the touchscreen assignment service, then persist the selected monitor key
-alongside the touchscreen's stable hardware identity. Until that is complete,
+The touchscreen assignment service now receives the unique serial-qualified
+monitor-key set from the DRM server. It persists assignments in
+\u0060$XDG_CONFIG_HOME/aureaos/input/touchscreen-outputs.toml\u0060 (or the
+matching \u0060$HOME/.config\u0060 path), keyed by the touchscreen's stable physical
+identity and the monitor's serial-qualified unit key. The store uses a
+versioned TOML document, restrictive file permissions, atomic replacement,
+and rollback on write failure.
+
+On cold boot and display hotplug, saved assignments are restored only when
+the remembered monitor key matches exactly one live output. Duplicate monitor
+serials are excluded from the restore map; absent monitors leave the saved
+preference intact without redirecting touch to another display. Newly
+connected touchscreens also reconcile against the current identity map.
+
+A manually selected monitor without trustworthy serial evidence remains a
+session-only assignment. If the touchscreen itself has no stable identity,
+its assignment also remains session-only. Until that is complete,
 touchscreen-to-output assignments remain session-only. No automatic mapping
 is inferred from connector names, model-only EDID, or runtime OutputIds.
 
 ## Verification
 
-Source-level test cases were added for unique resolution across connector
-changes, duplicate serial ambiguity, and model-only evidence. They have not
-been executed. No build, CI, ISO or hardware validation has been run for this
+Source-level test cases exist for unique resolution across connector changes,
+duplicate serial ambiguity, and model-only evidence. They have not been
+executed. No build, CI, ISO or hardware validation has been run for this
 increment.
