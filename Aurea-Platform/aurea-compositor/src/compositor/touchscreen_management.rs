@@ -70,6 +70,14 @@ impl AureaCompositor {
         }
 
         let calibration = TouchscreenCalibration::new(coefficients)?;
+        let identity = self.pointer_manager.devices().device(device)
+            .and_then(|descriptor| descriptor.persistent_id.as_deref())
+            .ok_or(TouchscreenCalibrationError::UnstableDeviceIdentity)?;
+        self.touchscreen_calibration_store.set(identity.to_owned(), calibration)
+            .map_err(|error| {
+                tracing::warn!(device_id = device.0, %error, "Unable to persist touchscreen calibration");
+                TouchscreenCalibrationError::PersistenceUnavailable
+            })?;
         self.touchscreen_calibrations.set(device, calibration);
         Ok(())
     }
@@ -79,7 +87,16 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
-        self.touchscreen_calibrations.remove_device(device)
+        let identity = self.pointer_manager.devices().device(device)
+            .and_then(|descriptor| descriptor.persistent_id.as_deref());
+        let removed = self.touchscreen_calibrations.remove_device(device);
+        if let Some(identity) = identity {
+            if let Err(error) = self.touchscreen_calibration_store.remove(identity) {
+                tracing::warn!(device_id = device.0, %error, "Unable to remove persisted touchscreen calibration");
+                return false;
+            }
+        }
+        removed
     }
 
     /// Removes an explicit touchscreen-to-display assignment.
