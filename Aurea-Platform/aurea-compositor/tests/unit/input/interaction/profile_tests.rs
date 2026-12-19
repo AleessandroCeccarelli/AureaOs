@@ -24,7 +24,7 @@ fn four_finger_horizontal_swipes_resolve_workspace_navigation() {
 }
 
 #[test]
-fn three_finger_horizontal_swipes_do_not_switch_workspaces() {
+fn three_finger_horizontal_swipes_switch_applications_not_workspaces() {
     let profile = GestureProfile::default();
     assert_ne!(
         profile.resolve(PointingGesture::Swipe {
@@ -40,7 +40,7 @@ fn three_finger_horizontal_swipes_do_not_switch_workspaces() {
             delta_x: 80.0,
             delta_y: 1.0,
         }),
-        None
+        Some(PointingInteraction::PreviousApplication)
     );
 }
 
