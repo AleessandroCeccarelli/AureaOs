@@ -58,6 +58,9 @@ impl AureaCompositor {
                 .desktop_panel_consumed_buttons
                 .remove(&(device, button))
         {
+            if button == BTN_LEFT && self.touchpad_speed_drag.is_some() {
+                self.touchpad_speed_drag = None;
+            }
             return;
         }
         if !seat_transition {
