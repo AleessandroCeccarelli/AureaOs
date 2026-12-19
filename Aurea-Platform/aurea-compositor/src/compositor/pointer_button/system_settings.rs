@@ -120,14 +120,14 @@ impl AureaCompositor {
                             let middle_emulation = click_method_row && (205.0 * sx..245.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
                             let advanced_row = (card_top + 76.0) * sy <= y && y < (card_top + 96.0) * sy;
-                            let tap_map_slot = if (125.0 * sx..156.0 * sx).contains(&x) {
-                                Some((((x / sx - 125.0) / 15.5).floor() as u8).min(1))
+                            let tap_map_slot = if (125.0 * sx..152.5 * sx).contains(&x) {
+                                Some(if x / sx < 137.5 { 0 } else { 1 })
                             } else { None };
                             let tap_button_map = advanced_row && tap_map_slot.is_some()
                                 && caps.is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
-                            let tap_drag_lock = advanced_row && (160.0 * sx..180.0 * sx).contains(&x)
+                            let tap_drag_lock = advanced_row && (172.0 * sx..185.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.tap_and_drag && capabilities.max_tap_fingers > 0);
-                            let advanced_left_handed = advanced_row && (185.0 * sx..205.0 * sx).contains(&x)
+                            let advanced_left_handed = advanced_row && (200.0 * sx..212.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.left_handed);
                             let advanced_middle_emulation = advanced_row && (210.0 * sx..245.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
