@@ -22,4 +22,22 @@ impl AureaCompositor {
     ) -> Result<(), crate::input::interaction::GestureProfileError> {
         self.interaction_engine.set_profile(profile)
     }
+
+    /// Persists and applies one touchpad's gesture profile.
+    ///
+    /// The pointing manager validates the device class and writes the profile
+    /// using its stable physical identity before the live engine is updated.
+    pub fn set_touchpad_gesture_profile(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        profile: GestureProfile,
+    ) -> bool {
+        if !self.pointer_manager.set_touchpad_gesture_profile(device, profile.clone()) {
+            return false;
+        }
+        self.interaction_engine
+            .set_device_profile(device, profile)
+            .is_ok()
+    }
+
 }
