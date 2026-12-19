@@ -217,6 +217,21 @@ impl ClipboardHistoryStore for VolatileClipboardHistoryStore {
         Ok(removed)
     }
 
+    fn delete(&self, entry: ClipboardHistoryEntryId) -> Result<(), ClipboardError> {
+        let mut state = self
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let removed = state
+            .entries
+            .remove(&entry.value())
+            .ok_or(ClipboardError::ProviderUnavailable)?;
+        state.retained_bytes = state
+            .retained_bytes
+            .saturating_sub(removed.metadata.content_bytes);
+        Ok(())
+    }
+
     fn clear(&self) -> Result<(), ClipboardError> {
         let mut state = self
             .state

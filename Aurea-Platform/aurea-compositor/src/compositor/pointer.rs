@@ -184,6 +184,8 @@ impl AureaCompositor {
         location: Point<f64, smithay::utils::Logical>,
         time: u32,
     ) -> bool {
+        self.update_clipboard_flyout_hover(location);
+
         // A pressed speed-slider thumb owns pointer motion until primary-button
         // release. Convert the current panel-local position to the same bounded
         // percentage used by libinput's per-device acceleration setting.

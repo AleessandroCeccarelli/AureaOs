@@ -173,6 +173,16 @@ impl SmithayDrmOutput {
             DesktopTheme::Dark => 2,
         });
         content_hash = content_hash.wrapping_mul(31).wrapping_add(u64::from(tex_h));
+        content_hash = content_hash
+            .wrapping_mul(31)
+            .wrapping_add(match snapshot.highlight {
+                None => 0,
+                Some(aurea_desktop_api::desktop_interaction::ClipboardPanelHighlight::Clear) => 1,
+                Some(aurea_desktop_api::desktop_interaction::ClipboardPanelHighlight::Enable) => 2,
+                Some(aurea_desktop_api::desktop_interaction::ClipboardPanelHighlight::Row(row)) => {
+                    3 + row as u64
+                }
+            });
         for entry in &snapshot.entries {
             content_hash = hash_text(content_hash ^ entry.id.value(), &entry.preview);
         }

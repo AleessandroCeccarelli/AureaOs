@@ -33,6 +33,14 @@ pub struct ClipboardHistoryPanelEntry {
     pub preview: String,
 }
 
+/// The control the pointer hovers or the keyboard has selected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardPanelHighlight {
+    Row(usize),
+    Clear,
+    Enable,
+}
+
 /// Frame-safe projection of the history for rendering.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ClipboardHistoryPanelSnapshot {
@@ -40,6 +48,8 @@ pub struct ClipboardHistoryPanelSnapshot {
     pub enabled: bool,
     /// Newest first.
     pub entries: Vec<ClipboardHistoryPanelEntry>,
+    /// Hovered or keyboard-selected control, always valid for `entries`.
+    pub highlight: Option<ClipboardPanelHighlight>,
 }
 
 /// User intent raised by the flyout, handled by the Shell.
@@ -55,6 +65,8 @@ pub enum ClipboardHistoryPanelRequest {
     },
     /// Remove every retained entry.
     Clear,
+    /// Remove one entry.
+    Remove(ClipboardHistoryEntryId),
     /// Turn history capture on.
     Enable,
 }
@@ -64,6 +76,7 @@ struct PanelState {
     open: bool,
     opened_at: Option<Instant>,
     snapshot: ClipboardHistoryPanelSnapshot,
+    highlight: Option<ClipboardPanelHighlight>,
     requests: VecDeque<ClipboardHistoryPanelRequest>,
 }
 
@@ -93,12 +106,57 @@ impl ClipboardHistoryPanelController {
                 preview: single_line_preview(&text),
             })
             .collect();
-        self.lock().snapshot = ClipboardHistoryPanelSnapshot { enabled, entries };
+        let mut state = self.lock();
+        state.snapshot = ClipboardHistoryPanelSnapshot {
+            enabled,
+            entries,
+            highlight: None,
+        };
+        state.highlight = clamp_highlight(state.highlight, &state.snapshot);
     }
 
     /// Returns an owned snapshot for one frame.
     pub fn snapshot(&self) -> ClipboardHistoryPanelSnapshot {
-        self.lock().snapshot.clone()
+        let state = self.lock();
+        let mut snapshot = state.snapshot.clone();
+        snapshot.highlight = clamp_highlight(state.highlight, &snapshot);
+        snapshot
+    }
+
+    /// Sets the hovered control; returns whether it changed.
+    pub fn set_highlight(&self, highlight: Option<ClipboardPanelHighlight>) -> bool {
+        let mut state = self.lock();
+        let highlight = clamp_highlight(highlight, &state.snapshot);
+        let changed = state.highlight != highlight;
+        state.highlight = highlight;
+        changed
+    }
+
+    /// Keyboard navigation: moves the selection through the rows. The first
+    /// move selects the first row (`Down`) or the last (`Up`).
+    pub fn move_highlight(&self, delta: i32) {
+        let mut state = self.lock();
+        let count = state.snapshot.entries.len();
+        if !state.snapshot.enabled || count == 0 {
+            return;
+        }
+        let next = match state.highlight {
+            Some(ClipboardPanelHighlight::Row(index)) => {
+                (index as i64 + i64::from(delta)).clamp(0, count as i64 - 1) as usize
+            }
+            _ if delta < 0 => count - 1,
+            _ => 0,
+        };
+        state.highlight = Some(ClipboardPanelHighlight::Row(next));
+    }
+
+    /// Returns the entry under the highlighted row, if a row is highlighted.
+    pub fn highlighted_entry(&self) -> Option<ClipboardHistoryEntryId> {
+        let state = self.lock();
+        match clamp_highlight(state.highlight, &state.snapshot)? {
+            ClipboardPanelHighlight::Row(index) => state.snapshot.entries.get(index).map(|e| e.id),
+            _ => None,
+        }
     }
 
     /// Returns whether the flyout is visible.
@@ -113,6 +171,7 @@ impl ClipboardHistoryPanelController {
             return;
         }
         state.open = open;
+        state.highlight = None;
         state.opened_at = open.then(Instant::now);
         if open {
             push_bounded(&mut state.requests, ClipboardHistoryPanelRequest::Refresh);
@@ -150,6 +209,24 @@ impl ClipboardHistoryPanelController {
     /// Drains queued intents, oldest first.
     pub fn take_requests(&self) -> Vec<ClipboardHistoryPanelRequest> {
         self.lock().requests.drain(..).collect()
+    }
+}
+
+fn clamp_highlight(
+    highlight: Option<ClipboardPanelHighlight>,
+    snapshot: &ClipboardHistoryPanelSnapshot,
+) -> Option<ClipboardPanelHighlight> {
+    match highlight? {
+        ClipboardPanelHighlight::Row(index)
+            if snapshot.enabled && index < snapshot.entries.len() =>
+        {
+            Some(ClipboardPanelHighlight::Row(index))
+        }
+        ClipboardPanelHighlight::Clear if snapshot.enabled => Some(ClipboardPanelHighlight::Clear),
+        ClipboardPanelHighlight::Enable if !snapshot.enabled => {
+            Some(ClipboardPanelHighlight::Enable)
+        }
+        _ => None,
     }
 }
 

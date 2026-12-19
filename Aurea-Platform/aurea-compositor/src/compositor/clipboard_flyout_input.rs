@@ -8,7 +8,9 @@
 use aurea_desktop_api::desktop_interaction::clipboard_history_layout::{
     ClipboardFlyoutHit, flyout_rect, hit_test, toggle_rect,
 };
-use aurea_desktop_api::desktop_interaction::{ClipboardHistoryPanelRequest, DesktopInteraction};
+use aurea_desktop_api::desktop_interaction::{
+    ClipboardHistoryPanelRequest, ClipboardPanelHighlight, DesktopInteraction,
+};
 use smithay::utils::{Logical, Point};
 
 use super::AureaCompositor;
@@ -40,21 +42,17 @@ impl AureaCompositor {
         sent
     }
 
-    /// Handles a primary press against the flyout toggle or the open flyout.
-    ///
-    /// Returns `true` when the press was consumed. Must only be called while
-    /// the Launcher is visible; `progress` is its sampled transition.
-    pub(crate) fn handle_clipboard_flyout_press(
-        &mut self,
+    /// Resolves what lies under `location` while the Launcher is shown.
+    fn clipboard_flyout_target(
+        &self,
         location: Point<f64, Logical>,
         launcher_progress: f32,
-    ) -> bool {
+    ) -> Option<FlyoutTarget> {
         let style = self.dock_presentation.style();
         let panel = self
             .desktop_interactions
             .clipboard_history_panel_controller();
-        let hit = self
-            .output_manager
+        self.output_manager
             .registry()
             .iter()
             .filter(|output| output.is_enabled())
@@ -75,49 +73,80 @@ impl AureaCompositor {
                     (location.y - origin.y as f64) as f32,
                 );
                 if toggle_rect(launcher).contains(point) {
-                    return Some(None);
+                    return Some(FlyoutTarget::Toggle);
+                }
+                if !panel.is_open() {
+                    return None;
                 }
                 let flyout = flyout_rect(launcher, output_size)?;
                 let snapshot = panel.snapshot();
                 hit_test(flyout, point, snapshot.enabled, snapshot.entries.len())
-                    .map(|hit| Some((hit, snapshot)))
-            });
+                    .map(FlyoutTarget::Flyout)
+            })
+    }
 
-        let consumed = match hit {
-            Some(None) => {
+    /// Follows the pointer over the open flyout so hovered controls light up.
+    pub(crate) fn update_clipboard_flyout_hover(&mut self, location: Point<f64, Logical>) {
+        let panel = self
+            .desktop_interactions
+            .clipboard_history_panel_controller();
+        if !panel.is_open() {
+            return;
+        }
+        let progress = self
+            .dock_presentation
+            .launcher_presentation(std::time::Instant::now())
+            .progress;
+        let highlight = match self.clipboard_flyout_target(location, progress) {
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Row(index))) => {
+                Some(ClipboardPanelHighlight::Row(index))
+            }
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Clear)) => {
+                Some(ClipboardPanelHighlight::Clear)
+            }
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Enable)) => {
+                Some(ClipboardPanelHighlight::Enable)
+            }
+            _ => None,
+        };
+        if panel.set_highlight(highlight) {
+            self.request_all_output_frames();
+        }
+    }
+
+    /// Handles a primary press against the flyout toggle or the open flyout.
+    ///
+    /// Returns `true` when the press was consumed. Must only be called while
+    /// the Launcher is visible; `progress` is its sampled transition.
+    pub(crate) fn handle_clipboard_flyout_press(
+        &mut self,
+        location: Point<f64, Logical>,
+        launcher_progress: f32,
+    ) -> bool {
+        let panel = self
+            .desktop_interactions
+            .clipboard_history_panel_controller();
+        let consumed = match self.clipboard_flyout_target(location, launcher_progress) {
+            Some(FlyoutTarget::Toggle) => {
                 panel.toggle();
                 true
             }
-            Some(Some((ClipboardFlyoutHit::Clear, _))) => {
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Clear)) => {
                 panel.request(ClipboardHistoryPanelRequest::Clear);
                 true
             }
-            Some(Some((ClipboardFlyoutHit::Enable, _))) => {
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Enable)) => {
                 panel.request(ClipboardHistoryPanelRequest::Enable);
                 true
             }
-            Some(Some((ClipboardFlyoutHit::Row(index), snapshot))) => {
-                if let Some(entry) = snapshot.entries.get(index) {
-                    let target = self.text_target_generation();
-                    panel.request(ClipboardHistoryPanelRequest::Paste {
-                        id: entry.id,
-                        target,
-                    });
-                    // Hand control back to the application that receives the text.
-                    panel.set_open(false);
-                    if self
-                        .desktop_interactions
-                        .send(DesktopInteraction::ToggleLauncher)
-                        .is_err()
-                    {
-                        tracing::debug!(
-                            "Shell launcher interaction receiver is no longer available"
-                        );
-                    }
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Row(index))) => {
+                let entry = panel.snapshot().entries.get(index).map(|entry| entry.id);
+                if let Some(id) = entry {
+                    self.paste_clipboard_history_entry(id);
                 }
                 true
             }
-            Some(Some((ClipboardFlyoutHit::Background, _))) => true,
+            Some(FlyoutTarget::Flyout(ClipboardFlyoutHit::Background)) => true,
             // A press elsewhere dismisses the flyout and is handled as usual.
             None => {
                 if panel.is_open() {
@@ -132,4 +161,31 @@ impl AureaCompositor {
         }
         consumed
     }
+
+    /// Pastes one entry into the focused text target, then hands control back
+    /// to the application by closing the flyout and the Launcher.
+    pub(super) fn paste_clipboard_history_entry(
+        &mut self,
+        id: aurea_desktop_api::clipboard::ClipboardHistoryEntryId,
+    ) {
+        let panel = self
+            .desktop_interactions
+            .clipboard_history_panel_controller();
+        let target = self.text_target_generation();
+        panel.request(ClipboardHistoryPanelRequest::Paste { id, target });
+        panel.set_open(false);
+        if self
+            .desktop_interactions
+            .send(DesktopInteraction::ToggleLauncher)
+            .is_err()
+        {
+            tracing::debug!("Shell launcher interaction receiver is no longer available");
+        }
+    }
+}
+
+/// What the pointer is over while the Launcher is shown.
+enum FlyoutTarget {
+    Toggle,
+    Flyout(ClipboardFlyoutHit),
 }

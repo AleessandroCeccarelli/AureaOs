@@ -75,6 +75,21 @@ impl ClipboardService {
             .read(entry, mime_type)
     }
 
+    /// Removes one history entry; the live Wayland selection is untouched.
+    pub fn delete_history_entry(
+        &self,
+        entry: ClipboardHistoryEntryId,
+    ) -> Result<(), ClipboardError> {
+        let history = self
+            .history
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        history
+            .as_ref()
+            .ok_or(ClipboardError::ProviderUnavailable)?
+            .delete(entry)
+    }
+
     /// Clears retained records only; the live Wayland selection is untouched.
     pub fn clear_history(&self) -> Result<(), ClipboardError> {
         let history = self

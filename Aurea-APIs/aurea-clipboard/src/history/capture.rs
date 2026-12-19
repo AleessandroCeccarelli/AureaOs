@@ -246,6 +246,15 @@ impl ClipboardHistoryEngine {
             .read(entry, mime_type, policy.maximum_entry_bytes)
     }
 
+    /// Removes one retained record without touching the live selection.
+    pub fn delete(&self, entry: ClipboardHistoryEntryId) -> Result<(), ClipboardError> {
+        let _commit = self
+            .commit_gate
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.store.delete(entry)
+    }
+
     /// Clears retained records without touching the live selection.
     pub fn clear(&self) -> Result<(), ClipboardError> {
         let _commit = self

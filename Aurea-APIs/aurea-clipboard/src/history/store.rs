@@ -78,6 +78,14 @@ pub trait ClipboardHistoryStore: Send + Sync {
     /// Enforce the configured count limit, retaining the newest entries.
     fn enforce_entry_limit(&self, maximum_entries: u16) -> Result<u64, ClipboardError>;
 
+    /// Remove one entry (metadata and payloads) without changing the live
+    /// selection. Backends that cannot remove a single entry report the
+    /// provider as unavailable for this operation.
+    fn delete(&self, entry: ClipboardHistoryEntryId) -> Result<(), ClipboardError> {
+        let _ = entry;
+        Err(ClipboardError::ProviderUnavailable)
+    }
+
     /// Remove all metadata and payloads without changing the live selection.
     fn clear(&self) -> Result<(), ClipboardError>;
 }

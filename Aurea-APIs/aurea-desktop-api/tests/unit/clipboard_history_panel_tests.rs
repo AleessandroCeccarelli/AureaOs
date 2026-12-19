@@ -5,6 +5,7 @@ use crate::desktop_interaction::clipboard_history_layout::{
 };
 use crate::desktop_interaction::{
     CLIPBOARD_PANEL_MAX_ENTRIES, ClipboardHistoryPanelController, ClipboardHistoryPanelRequest,
+    ClipboardPanelHighlight,
 };
 
 fn id(n: u64) -> ClipboardHistoryEntryId {
@@ -117,4 +118,40 @@ fn flyout_follows_the_launcher_visibility_with_a_short_grace_period() {
     std::thread::sleep(std::time::Duration::from_millis(800));
     c.sync_launcher_visibility(false);
     assert!(!c.is_open());
+}
+
+#[test]
+fn highlight_is_clamped_and_keyboard_navigation_walks_the_rows() {
+    let c = ClipboardHistoryPanelController::default();
+    c.publish(true, (1..=3).map(|n| (id(n), format!("v{n}"))));
+    assert!(c.set_highlight(Some(ClipboardPanelHighlight::Row(1))));
+    assert!(!c.set_highlight(Some(ClipboardPanelHighlight::Row(1))));
+    // Out-of-range rows are dropped rather than stored.
+    assert!(c.set_highlight(Some(ClipboardPanelHighlight::Row(9))));
+    assert_eq!(c.snapshot().highlight, None);
+    c.move_highlight(1);
+    assert_eq!(
+        c.snapshot().highlight,
+        Some(ClipboardPanelHighlight::Row(0))
+    );
+    c.move_highlight(1);
+    c.move_highlight(1);
+    c.move_highlight(1);
+    assert_eq!(
+        c.snapshot().highlight,
+        Some(ClipboardPanelHighlight::Row(2))
+    );
+    assert_eq!(c.highlighted_entry(), Some(id(3)));
+    c.move_highlight(-5);
+    assert_eq!(c.highlighted_entry(), Some(id(1)));
+    // A republished, shorter list drops a highlight that no longer exists.
+    c.publish(true, [(id(1), "only".to_owned())]);
+    c.set_highlight(Some(ClipboardPanelHighlight::Row(0)));
+    c.publish(true, Vec::<(ClipboardHistoryEntryId, String)>::new());
+    assert_eq!(c.snapshot().highlight, None);
+    // The call to action exists only while history is off.
+    c.publish(false, Vec::<(ClipboardHistoryEntryId, String)>::new());
+    assert!(c.set_highlight(Some(ClipboardPanelHighlight::Enable)));
+    c.set_highlight(Some(ClipboardPanelHighlight::Clear));
+    assert_eq!(c.snapshot().highlight, None);
 }

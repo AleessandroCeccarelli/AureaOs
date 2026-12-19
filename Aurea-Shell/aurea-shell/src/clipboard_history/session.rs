@@ -59,6 +59,16 @@ impl ClipboardHistorySession {
             .map_err(|error| format!("{error:?}"))
     }
 
+    /// Forgets one retained entry.
+    pub fn forget(
+        &self,
+        entry: aurea_desktop_api::clipboard::ClipboardHistoryEntryId,
+    ) -> Result<(), String> {
+        self.service
+            .delete_history_entry(entry)
+            .map_err(|error| format!("{error:?}"))
+    }
+
     pub fn enabled(&self) -> bool {
         self.current
             .lock()

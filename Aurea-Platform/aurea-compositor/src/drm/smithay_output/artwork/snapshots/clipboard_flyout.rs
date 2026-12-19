@@ -9,8 +9,10 @@
 //! same module pointer input uses, so drawing and hit testing cannot drift.
 
 use aurea_desktop_api::desktop::DockPresentationRect;
-use aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot;
 use aurea_desktop_api::desktop_interaction::clipboard_history_layout as layout;
+use aurea_desktop_api::desktop_interaction::{
+    ClipboardHistoryPanelSnapshot, ClipboardPanelHighlight,
+};
 
 use aurea_human_interfaces::localization::ClipboardHistoryText;
 
@@ -147,6 +149,9 @@ pub(crate) fn clipboard_flyout_content_snapshot(
     let border = semantic_rgba(theme, SemanticColorRole::SubtleBorder);
     let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
     let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
+    let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
+    let lit = [accent[0], accent[1], accent[2], 64];
+    let tint = |active: bool| if active { lit } else { field };
     let text = ClipboardHistoryText::TurnedOff.resolve(locale);
 
     canvas.text(
@@ -157,7 +162,11 @@ pub(crate) fn clipboard_flyout_content_snapshot(
         primary,
     )?;
     if snapshot.enabled {
-        canvas.fill_round(layout::clear_rect(flyout), 6.0, field);
+        canvas.fill_round(
+            layout::clear_rect(flyout),
+            6.0,
+            tint(snapshot.highlight == Some(ClipboardPanelHighlight::Clear)),
+        );
     }
     canvas.fill_round(
         DockPresentationRect {
@@ -185,7 +194,11 @@ pub(crate) fn clipboard_flyout_content_snapshot(
             width: size.0 - 32.0,
             height: 36.0,
         };
-        canvas.fill_round(button, 6.0, field);
+        canvas.fill_round(
+            button,
+            6.0,
+            tint(snapshot.highlight == Some(ClipboardPanelHighlight::Enable)),
+        );
         canvas.text(
             ClipboardHistoryText::TurnOn.resolve(locale),
             32.0,
@@ -205,7 +218,11 @@ pub(crate) fn clipboard_flyout_content_snapshot(
             let Some(row) = layout::row_rect(flyout, index) else {
                 break;
             };
-            canvas.fill_round(row, 6.0, field);
+            canvas.fill_round(
+                row,
+                6.0,
+                tint(snapshot.highlight == Some(ClipboardPanelHighlight::Row(index))),
+            );
             canvas.text(
                 &truncate(&entry.preview, 38),
                 row.x + 12.0,

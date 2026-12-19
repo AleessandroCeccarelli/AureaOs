@@ -149,6 +149,17 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                // The open clipboard-history flyout takes its navigation keys.
+                if state == KeyState::Pressed
+                    && compositor.handle_clipboard_flyout_key(
+                        key.modified_sym().raw(),
+                        !modifiers.ctrl && !modifiers.alt && !modifiers.logo,
+                    )
+                {
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
                 if state == KeyState::Pressed && key.modified_sym().raw() == 0xff7f {
                     num_lock_toggled = true;
                 }
