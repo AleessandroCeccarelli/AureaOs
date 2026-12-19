@@ -20,6 +20,7 @@ impl AureaCompositor {
         let device_id = descriptor.id;
         let is_tablet = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Tablet;
         let is_touchpad = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad;
+        let is_touchscreen = descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen;
         let persistent_id = descriptor.persistent_id.clone();
 
         // libinput can re-announce a sysname after capability changes or
@@ -62,6 +63,13 @@ impl AureaCompositor {
             && let Some(profile) = self.tablet_profiles.get(&identity)
         {
             self.tablet_calibrations.set(device_id, profile);
+        }
+        if is_touchscreen
+            && let Some(identity) = self.pointer_manager.devices().device(device_id)
+                .and_then(|descriptor| descriptor.persistent_id.as_deref())
+            && let Some(profile) = self.touchscreen_calibration_store.get(identity)
+        {
+            self.touchscreen_calibrations.set(device_id, profile);
         }
         if is_touchpad
             && let Some(profile) = self.pointer_manager.touchpad_gesture_profile(device_id)
