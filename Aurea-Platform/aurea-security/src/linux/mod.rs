@@ -13,12 +13,19 @@ mod flatpak_deployment;
 mod flatpak_filesystem;
 mod flatpak_installation;
 mod flatpak_ostree;
+// These verified system adapters are implemented and tested, but their runtime
+// consumer is being integrated in a later security-service milestone.
+#[allow(dead_code)]
 mod flatpak_policy;
+#[allow(dead_code)]
 mod flatpak_source;
 mod image_application;
 mod installed_application;
 mod logind_session;
 mod process_identity;
+// RPM ownership lookup is a staged adapter; provenance verification remains
+// separate and must be wired before this becomes a runtime attribution source.
+#[allow(dead_code)]
 mod rpm_catalog;
 mod rpm_provenance;
 mod rpm_provenance_ledger;
@@ -55,9 +62,6 @@ pub use flatpak_deployment::{
     VerifiedFlatpakDeployment, parse_flatpak_application_metadata, parse_flatpak_origin_policy,
 };
 
-pub use flatpak_policy::load_system_flatpak_origin_policy;
-pub use flatpak_source::SystemFlatpakDeploymentSource;
-
 pub use flatpak_installation::{
     SystemFlatpakBranchDirectory, SystemFlatpakInstallation, open_system_flatpak_installation,
 };
@@ -74,8 +78,6 @@ pub use rpm_provenance_ledger::{
     RpmProvenanceLedgerError, load_system_rpm_provenance_ledger,
     open_system_rpm_provenance_directory, parse_rpm_provenance_ledger, read_rpm_provenance_ledger,
 };
-
-pub use rpm_catalog::{RpmCatalogError, RpmFileOwnerCandidate, query_installed_file_owners};
 
 pub use rpm_provenance::{
     RpmFileIdentity, RpmInstallProvenance, RpmPackageInstance, RpmProvenancePolicy,
@@ -103,6 +105,6 @@ pub use systemd_scope::{
 };
 
 pub use flatpak_ostree::{
-    VerifiedSystemFlatpakDeployment, active_system_flatpak_commit,
-    resolve_active_system_flatpak_deployment, verify_system_flatpak_commit,
+    VerifiedSystemFlatpakDeployment, resolve_active_system_flatpak_deployment,
+    verify_system_flatpak_commit,
 };
