@@ -23,6 +23,7 @@ pub struct DesktopInteractionSender {
     active_locale: ActiveLocaleController,
     emoji_picker_search: EmojiPickerSearchController,
     emoji_picker_recents: EmojiPickerRecentsController,
+    clipboard_history_panel: ClipboardHistoryPanelController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
@@ -145,6 +146,11 @@ impl DesktopInteractionSender {
     /// Returns the shared Emoji Picker search controller.
     pub fn emoji_picker_search_controller(&self) -> EmojiPickerSearchController {
         self.emoji_picker_search.clone()
+    }
+
+    /// Returns the shared clipboard-history flyout controller.
+    pub fn clipboard_history_panel_controller(&self) -> ClipboardHistoryPanelController {
+        self.clipboard_history_panel.clone()
     }
 
     /// Returns the shared recent-emoji projection.
@@ -363,6 +369,7 @@ pub struct DesktopInteractionReceiver {
     settings_section: std::sync::Arc<std::sync::RwLock<SettingsSection>>,
     active_panel: std::sync::Arc<std::sync::RwLock<Option<DesktopPanelKind>>>,
     emoji_picker_recents: EmojiPickerRecentsController,
+    clipboard_history_panel: ClipboardHistoryPanelController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
@@ -402,6 +409,11 @@ impl DesktopInteractionReceiver {
     /// Returns the shared Shell-to-compositor power projection.
     pub fn power_confirmation_controller(&self) -> PowerConfirmationController {
         self.power_confirmation.clone()
+    }
+
+    /// Returns the shared clipboard-history flyout controller.
+    pub fn clipboard_history_panel_controller(&self) -> ClipboardHistoryPanelController {
+        self.clipboard_history_panel.clone()
     }
 
     /// Returns the shared recent-emoji projection for Shell publication.
@@ -450,6 +462,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let active_locale = ActiveLocaleController::default();
     let emoji_picker_search = EmojiPickerSearchController::default();
     let emoji_picker_recents = EmojiPickerRecentsController::default();
+    let clipboard_history_panel = ClipboardHistoryPanelController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
     let secret_input = crate::credential_interaction::SecretInputController::default();
@@ -468,6 +481,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             active_locale: active_locale.clone(),
             emoji_picker_search,
             emoji_picker_recents: emoji_picker_recents.clone(),
+            clipboard_history_panel: clipboard_history_panel.clone(),
             input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
             secret_input: secret_input.clone(),
@@ -483,6 +497,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             settings_section,
             active_panel: active_panel.clone(),
             emoji_picker_recents,
+            clipboard_history_panel,
             input_method_availability,
             bluetooth_settings,
             secret_input,

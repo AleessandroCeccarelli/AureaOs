@@ -12,9 +12,16 @@
 //!
 //! - `preferences`: the persisted on/off choice
 //! - `session`: the manager that applies it to the service
+//! - `panel_projection`: history to the Launcher flyout snapshot
+//! - `paste`: one entry back to text and to the live selection
 
+mod panel_projection;
+mod paste;
 mod preferences;
 mod session;
+
+pub use panel_projection::publish_snapshot;
+pub use paste::{entry_text, publish_as_selection};
 
 pub use preferences::{ClipboardHistoryPreferences, ClipboardHistoryPreferencesStore};
 pub use session::ClipboardHistorySession;

@@ -185,6 +185,7 @@ fn run_with_shutdown_handler(
     runtime.attach_application_menu_controller(application_menus.clone());
     let input_method_availability = interaction_receiver.input_method_availability_controller();
     runtime.attach_emoji_recents_controller(interaction_receiver.emoji_picker_recents_controller());
+    runtime.attach_clipboard_history_panel(interaction_receiver.clipboard_history_panel_controller());
     interaction_sender
         .active_locale_controller()
         .set(config.locale.language_tag());

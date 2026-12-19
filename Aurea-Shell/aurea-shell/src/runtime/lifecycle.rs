@@ -118,6 +118,7 @@ impl ShellRuntime {
             self.sync_dock_windows();
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
+            self.poll_clipboard_history_panel();
         }
 
         secret_input.discard();
@@ -361,6 +362,7 @@ impl ShellRuntime {
 
         // Dropping pending responses cancels requests that have not yet been delivered.
         self.pending_text_insertions.clear();
+        self.pending_history_pastes.clear();
         // Never carry an unanswered application permission prompt across a
         // session boundary. Dropping each response sender makes the broker
         // return Cancelled; it cannot interpret shutdown as approval.

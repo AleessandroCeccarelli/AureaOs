@@ -10,6 +10,8 @@
 
 mod bluetooth;
 mod channel;
+pub mod clipboard_history_layout;
+mod clipboard_history_panel;
 mod emoji_picker;
 mod input_method;
 mod interaction;
@@ -24,6 +26,10 @@ mod settings;
 #[path = "../tests/unit/desktop_interaction.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "../tests/unit/clipboard_history_panel_tests.rs"]
+mod clipboard_history_panel_tests;
+
 pub use crate::power::{PowerAction, PowerRequestState};
 pub use bluetooth::{
     BluetoothAdapterPresentation, BluetoothDevicePresentation, BluetoothPairingPresentationKind,
@@ -32,6 +38,10 @@ pub use bluetooth::{
 };
 pub use channel::{
     DesktopInteractionReceiver, DesktopInteractionSender, desktop_interaction_channel,
+};
+pub use clipboard_history_panel::{
+    CLIPBOARD_PANEL_MAX_ENTRIES, CLIPBOARD_PANEL_PREVIEW_CHARS, ClipboardHistoryPanelController,
+    ClipboardHistoryPanelEntry, ClipboardHistoryPanelRequest, ClipboardHistoryPanelSnapshot,
 };
 pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController};
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};

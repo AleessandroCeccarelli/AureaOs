@@ -47,6 +47,18 @@ impl ClipboardHistorySession {
         })
     }
 
+    /// The session Clipboard this history belongs to.
+    pub fn service(&self) -> &Arc<ClipboardService> {
+        &self.service
+    }
+
+    /// Forgets every retained entry; the live selection is untouched.
+    pub fn clear(&self) -> Result<(), String> {
+        self.service
+            .clear_history()
+            .map_err(|error| format!("{error:?}"))
+    }
+
     pub fn enabled(&self) -> bool {
         self.current
             .lock()

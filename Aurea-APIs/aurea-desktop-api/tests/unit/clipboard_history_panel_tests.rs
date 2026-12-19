@@ -1,0 +1,106 @@
+use crate::clipboard::ClipboardHistoryEntryId;
+use crate::desktop::DockPresentationRect;
+use crate::desktop_interaction::clipboard_history_layout::{
+    ClipboardFlyoutHit, clear_rect, flyout_rect, hit_test, row_rect, toggle_rect,
+};
+use crate::desktop_interaction::{
+    CLIPBOARD_PANEL_MAX_ENTRIES, ClipboardHistoryPanelController, ClipboardHistoryPanelRequest,
+};
+
+fn id(n: u64) -> ClipboardHistoryEntryId {
+    ClipboardHistoryEntryId::from_service(n)
+}
+
+fn panel() -> DockPresentationRect {
+    DockPresentationRect {
+        x: 100.0,
+        y: 200.0,
+        width: 640.0,
+        height: 468.0,
+    }
+}
+
+#[test]
+fn publish_bounds_and_flattens_previews() {
+    let c = ClipboardHistoryPanelController::default();
+    c.publish(
+        true,
+        (0..40).map(|n| (id(n), format!("a\nb\t{}", "x".repeat(400)))),
+    );
+    let s = c.snapshot();
+    assert!(s.enabled);
+    assert_eq!(s.entries.len(), CLIPBOARD_PANEL_MAX_ENTRIES);
+    assert!(!s.entries[0].preview.contains('\n'));
+    assert!(s.entries[0].preview.chars().count() <= 160);
+}
+
+#[test]
+fn opening_requests_refresh_once_and_requests_drain() {
+    let c = ClipboardHistoryPanelController::default();
+    assert!(c.toggle());
+    c.set_open(true);
+    c.request(ClipboardHistoryPanelRequest::Clear);
+    assert_eq!(
+        c.take_requests(),
+        vec![
+            ClipboardHistoryPanelRequest::Refresh,
+            ClipboardHistoryPanelRequest::Clear
+        ]
+    );
+    assert!(c.take_requests().is_empty());
+    assert!(!c.toggle());
+}
+
+#[test]
+fn request_queue_is_bounded() {
+    let c = ClipboardHistoryPanelController::default();
+    for _ in 0..100 {
+        c.request(ClipboardHistoryPanelRequest::Clear);
+    }
+    assert_eq!(c.take_requests().len(), 16);
+}
+
+#[test]
+fn toggle_sits_inside_panel_top_right() {
+    let t = toggle_rect(panel());
+    assert!(panel().contains((t.x, t.y)));
+    assert!(t.x + t.width <= panel().x + panel().width);
+}
+
+#[test]
+fn flyout_opens_right_or_falls_back_left() {
+    let right = flyout_rect(panel(), (1920.0, 1080.0)).unwrap();
+    assert!(right.x >= panel().x + panel().width);
+    let wide = DockPresentationRect {
+        x: 500.0,
+        ..panel()
+    };
+    let left = flyout_rect(wide, (1200.0, 1080.0)).unwrap();
+    assert!(left.x + left.width <= wide.x);
+    assert!(flyout_rect(panel(), (f32::NAN, 1080.0)).is_none());
+}
+
+#[test]
+fn hit_testing_resolves_clear_rows_and_enable() {
+    let f = flyout_rect(panel(), (1920.0, 1080.0)).unwrap();
+    let c = clear_rect(f);
+    assert_eq!(
+        hit_test(f, (c.x + 1.0, c.y + 1.0), true, 3),
+        Some(ClipboardFlyoutHit::Clear)
+    );
+    let r1 = row_rect(f, 1).unwrap();
+    assert_eq!(
+        hit_test(f, (r1.x + 2.0, r1.y + 2.0), true, 3),
+        Some(ClipboardFlyoutHit::Row(1))
+    );
+    let r5 = row_rect(f, 5).unwrap();
+    assert_eq!(
+        hit_test(f, (r5.x + 2.0, r5.y + 2.0), true, 3),
+        Some(ClipboardFlyoutHit::Background)
+    );
+    assert_eq!(
+        hit_test(f, (f.x + 10.0, f.y + 100.0), false, 0),
+        Some(ClipboardFlyoutHit::Enable)
+    );
+    assert_eq!(hit_test(f, (0.0, 0.0), true, 3), None);
+}

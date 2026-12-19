@@ -7,6 +7,7 @@
 
 mod bluetooth;
 mod clipboard;
+mod clipboard_panel;
 mod consent;
 mod interaction;
 mod lifecycle;
@@ -116,6 +117,8 @@ pub struct ShellRuntime {
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
+    clipboard_panel: Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
+    pending_history_pastes: VecDeque<(Instant, TextInsertionResponse)>,
     permission_consent: Option<crate::permission_consent::PermissionConsentController>,
     permission_consent_adapter: Option<crate::permission_consent::ShellPermissionConsent>,
     permission_consent_presentation:
@@ -484,6 +487,8 @@ impl ShellRuntime {
             clipboard_service: None,
             clipboard_ipc: None,
             clipboard_history: None,
+            clipboard_panel: None,
+            pending_history_pastes: VecDeque::new(),
             permission_consent: None,
             permission_consent_adapter: None,
             permission_consent_presentation: None,
