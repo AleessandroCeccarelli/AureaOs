@@ -241,6 +241,45 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
+            if device.kind == InputDeviceKind::Mouse {
+                if let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id) {
+                    use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
+                    draw_ui_text(
+                        &mut pixels, WIDTH, HEIGHT,
+                        if italian { "Accelerazione" } else { "Acceleration" },
+                        390, (top + 64) as i32, 6.0, secondary,
+                    )?;
+                    for (index, (choice, label)) in [
+                        (Accel::Adaptive, if italian { "Adattiva" } else { "Adaptive" }),
+                        (Accel::Flat, if italian { "Lineare" } else { "Flat" }),
+                    ].into_iter().enumerate() {
+                        let x = 500 + index * 64;
+                        let selected = profile.profile() == choice;
+                        fill_rounded_panel_rect(
+                            &mut pixels, x, top + 54, x + 58, top + 70, 4,
+                            if selected { accent } else { border },
+                        );
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT, label,
+                            (x + 5) as i32, (top + 65) as i32, 5.5, primary,
+                        )?;
+                    }
+                    draw_ui_text(
+                        &mut pixels, WIDTH, HEIGHT,
+                        if italian { "Velocità" } else { "Speed" },
+                        650, (top + 64) as i32, 6.0, secondary,
+                    )?;
+                    fill_rounded_panel_rect(&mut pixels, 735, top + 54, 759, top + 70, 4, border);
+                    fill_rounded_panel_rect(&mut pixels, 765, top + 54, 789, top + 70, 4, border);
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "−", 744, (top + 66) as i32, 8.0, primary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "+", 773, (top + 66) as i32, 8.0, primary)?;
+                    draw_ui_text(
+                        &mut pixels, WIDTH, HEIGHT,
+                        &format!("{:+}%", (profile.speed() * 100.0).round() as i32),
+                        800, (top + 64) as i32, 6.0, primary,
+                    )?;
+                }
+            }
             if device.kind == InputDeviceKind::Touchpad {
                 if let Some((_, profile)) = touchpad_settings.iter().find(|(id, _)| *id == device.id) {
                     if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.natural_scrolling) {
