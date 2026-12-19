@@ -239,3 +239,15 @@ change. The profile builder changes only the selected preference, and the
 existing compositor reconciliation path applies the complete profile to the
 retained libinput device. Devices that do not report a capability do not get
 an interactive control for it. No hardware validation has been performed.
+
+
+### Two-finger scrolling control in System Settings — 19 December 2026
+
+The Touchpad card now exposes a compact two-finger scrolling switch when the
+connected device reports libinput support for `ScrollMethod::TwoFinger`.
+The control updates only that device's preference profile and uses the
+existing libinput configuration path. Enabling two-finger scrolling clears
+the mutually exclusive edge-scrolling preference in the profile; disabling
+the setting requests `NoScroll` unless another supported scroll method is
+selected. Natural scrolling remains a separate preference. This is a
+capability-gated configuration control, not a claim of hardware validation.
