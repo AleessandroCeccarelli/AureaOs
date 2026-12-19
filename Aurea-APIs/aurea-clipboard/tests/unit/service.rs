@@ -121,23 +121,6 @@ impl ClipboardWriteSource for PartialThenFailSource {
     }
 }
 
-struct PanickingHistorySnapshotSource;
-
-impl ClipboardWriteSource for PanickingHistorySnapshotSource {
-    fn history_snapshot(&self) -> Option<Arc<dyn ClipboardWriteSource>> {
-        panic!("history snapshot failure fixture");
-    }
-
-    fn stream(
-        &self,
-        _mime_type: &ClipboardMimeType,
-        sink: ClipboardTransferSender,
-    ) -> Result<(), ClipboardError> {
-        sink.send_chunk(b"still live".to_vec())?;
-        Ok(())
-    }
-}
-
 #[path = "clients.rs"]
 mod clients;
 #[path = "offers.rs"]
