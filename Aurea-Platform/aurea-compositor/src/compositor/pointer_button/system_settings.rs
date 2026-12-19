@@ -86,7 +86,7 @@ impl AureaCompositor {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
                                 return None;
                             }
-                            let card_top = 140.0 + index as f32 * 82.0;
+                            let card_top = 140.0 + index as f32 * 100.0;
                             let first_row = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
                             let second_row = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
                             let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
@@ -119,6 +119,18 @@ impl AureaCompositor {
                                 && caps.is_some_and(|capabilities| capabilities.left_handed);
                             let middle_emulation = click_method_row && (205.0 * sx..245.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
+                            let advanced_row = (card_top + 76.0) * sy <= y && y < (card_top + 96.0) * sy;
+                            let tap_map_slot = if (125.0 * sx..156.0 * sx).contains(&x) {
+                                Some((((x / sx - 125.0) / 15.5).floor() as u8).min(1))
+                            } else { None };
+                            let tap_button_map = advanced_row && tap_map_slot.is_some()
+                                && caps.is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
+                            let tap_drag_lock = advanced_row && (160.0 * sx..180.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| capabilities.tap_and_drag && capabilities.max_tap_fingers > 0);
+                            let advanced_left_handed = advanced_row && (185.0 * sx..205.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| capabilities.left_handed);
+                            let advanced_middle_emulation = advanced_row && (210.0 * sx..245.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
                             if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
                             }
@@ -137,9 +149,9 @@ impl AureaCompositor {
                             if speed_slider && !caps.is_some_and(|capabilities| capabilities.pointer_acceleration) {
                                 return None;
                             }
-                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider || click_method || left_handed || middle_emulation).then_some((
+                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider || click_method || left_handed || middle_emulation || tap_button_map || tap_drag_lock || advanced_left_handed || advanced_middle_emulation).then_some((
                                 entry.id,
-                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else if click_method { 12 + click_method_slot.unwrap_or(0) } else if left_handed { 15 } else if middle_emulation { 16 } else { 0 }
+                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else if click_method { 12 + click_method_slot.unwrap_or(0) } else if left_handed { 15 } else if middle_emulation { 16 } else if tap_button_map { 17 + tap_map_slot.unwrap_or(0) } else if tap_drag_lock { 19 } else if advanced_left_handed { 15 } else if advanced_middle_emulation { 16 } else { 0 }
                             ))
                         })
                 });
@@ -163,6 +175,9 @@ impl AureaCompositor {
                     14 => current.with_click_method(aurea_desktop_api::input::TouchpadClickMethod::Clickfinger),
                     15 => current.with_left_handed(!current.left_handed()),
                     16 => current.with_middle_button_emulation(!current.middle_button_emulation()),
+                    17 => current.with_tap_button_map(aurea_desktop_api::input::TouchpadTapButtonMap::LeftRightMiddle),
+                    18 => current.with_tap_button_map(aurea_desktop_api::input::TouchpadTapButtonMap::LeftMiddleRight),
+                    19 => current.with_tap_drag_lock(!current.tap_drag_lock()),
                     _ => current.with_tap_to_click(!current.tap_to_click()),
                 };
                 if self.set_touchpad_device_settings(device_id, updated) {
