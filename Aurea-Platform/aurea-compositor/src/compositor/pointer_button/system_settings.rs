@@ -583,7 +583,6 @@ impl AureaCompositor {
                         }
                     }
                 }
-            }
             self.desktop_panel_consumed_buttons.insert((device, button));
             return true;
         }
