@@ -12,20 +12,13 @@ impl SmithayDrmOutput {
         &mut self,
         renderer: &mut GlesRenderer,
         elements: &mut Vec<AureaGlesRenderElement>,
-        scheme: ColorScheme,
-        panel_x: f32,
-        panel_y: f32,
-        panel_width: f32,
-        panel_height: f32,
-        motion_scale: f32,
-        scale: f64,
-        surface_rgb: [u8; 3],
-        border_rgb: [u8; 3],
-        surface_opacity: f32,
-        motion_opacity: f32,
-        text_rgb: [u8; 3],
-        header_label: &str,
+        context: DockPreviewPanelContext<'_>,
     ) -> Result<DesktopIconTextureKey, String> {
+        let DockPreviewPanelContext {
+            scheme, x: panel_x, y: panel_y, width: panel_width, height: panel_height,
+            motion_scale, scale, surface_rgb, border_rgb, surface_opacity,
+            motion_opacity, text_rgb, header_label,
+        } = context;
         // Match the artwork aspect ratio to the actual panel. A fixed 4:3
         // texture stretched across a multi-column preview panel distorts both
         // the material corners and the localized header text.
