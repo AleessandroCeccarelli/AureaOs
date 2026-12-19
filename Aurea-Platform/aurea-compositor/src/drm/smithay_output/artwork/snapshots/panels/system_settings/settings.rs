@@ -288,6 +288,28 @@ pub(crate) fn system_settings_snapshot(
                         )?;
                         draw_bluetooth_toggle(&mut pixels, 850, top + 32, profile.tap_and_drag(), accent, border, elevated);
                     }
+                    if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.pointer_acceleration) {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "Vel." } else { "Speed" },
+                            400, (top + 42) as i32, 6.5, secondary,
+                        )?;
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            "−",
+                            448, (top + 42) as i32, 9.0, primary,
+                        )?;
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            &format!("{:+}%", profile.pointer_speed_percent()),
+                            465, (top + 42) as i32, 6.5, primary,
+                        )?;
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            "+",
+                            505, (top + 42) as i32, 9.0, primary,
+                        )?;
+                    }
                 }
             }
             if device.kind == InputDeviceKind::Touchpad {
