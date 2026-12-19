@@ -77,7 +77,7 @@ fn shared_floating_panel_shadow_is_soft_premultiplied_and_padded() {
     assert_eq!(light.pixels().len(), 352 * 256 * 4);
     assert_eq!(dark.pixels().len(), 352 * 256 * 4);
     for snapshot in [&light, &dark] {
-        assert!(snapshot.pixels().chunks_exact(4).any(|pixel| pixel[3] > 0));
+        assert!(snapshot.pixels().as_chunks::<4>().0.iter().any(|pixel| pixel[3] > 0));
         assert!(
             snapshot
                 .pixels()
