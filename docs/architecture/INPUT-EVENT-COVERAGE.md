@@ -945,3 +945,33 @@ provider-specific routing that must be consolidated through shared semantic
 actions where their physical meaning matches. Hardware capability and native
 protocol support remain authoritative. No build, test, CI, ISO or hardware
 validation has been run for this increment.
+
+
+### Single-activation contract for Launcher and Dock — 19 December 2026
+
+The Launcher uses toggle semantics, not double-click semantics: one primary
+activation opens it while closed, and one further primary activation on its
+Dock mark closes it while open. The Launcher model already implements this
+open/close toggle and clears transient search state on close. The shared
+compositor Launcher hit-test now applies Dock reveal policy before checking
+its animated visible bounds, so direct touch and pen do not require a first
+"wake-up" tap followed by a second activation.
+
+Every interactive Dock target must have a single-primary-activation contract:
+one click/tap activates the target exactly once. This includes pinned app
+entries, running-app entries, window previews, Launcher, Quick Settings,
+clock/Date & Time, and other visible controls. A target must not require a
+double click, and a reveal gesture must not consume the same activation when
+the target is visibly hit-testable. Repeated press/release delivery must be
+consumed per physical sequence so one action cannot be dispatched twice.
+
+Current implementation boundary: the full Dock target routing in
+compositor/pointer_button.rs is still mouse/pointer-specific. The shared
+Launcher reveal/activation path is now used by desktop-owned touchscreen and
+pen taps, but the remaining Dock controls and app/window entries have not yet
+been migrated to shared location-based semantic routing for touch and pen.
+Do not describe all Dock controls as cross-device complete until that work is
+done. Preserve native wl_pointer, wl_touch and tablet-tool delivery to
+application surfaces; do not synthesize pointer events to fake parity.
+
+No build, tests, CI, ISO or hardware validation was run for this increment.
