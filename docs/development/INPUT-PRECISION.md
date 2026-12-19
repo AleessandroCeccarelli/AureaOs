@@ -297,3 +297,15 @@ percentage now clamps at either end of the track rather than stopping as soon
 as the pointer leaves the visible track bounds. The active drag remains limited
 to the touchpad card row and ends on primary-button release. Hardware validation
 is still pending.
+
+
+### Touchpad acceleration profile selector — 19 December 2026
+
+System Settings now exposes a compact per-touchpad acceleration selector:
+Device Default (Auto), Adaptive, and Flat. The Auto choice restores libinput's
+device default when available; Adaptive and Flat are enabled only when the
+specific device reports the corresponding acceleration profile. Unsupported
+choices remain visibly muted and cannot be selected. A selection updates the
+stored device-scoped TouchpadSettings profile and is applied by the existing
+live libinput reconciliation path. The speed slider remains an independent
+control. Hardware validation is pending.
