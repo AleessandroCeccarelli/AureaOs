@@ -443,30 +443,15 @@ impl AureaCompositor {
                     // A completed pen tap uses the same desktop semantic router
                     // as mouse and direct touchscreen input. Application-owned
                     // contacts remain exclusively on the native tablet protocol.
-                    let action = self
-                        .pointer_manager
-                        .pen_settings(device_id)
-                        .map(|settings| settings.tip_action())
-                        .unwrap_or_default();
-                    match action {
-                        aurea_desktop_api::input::PenButtonAction::PrimaryClick => {
-                            self.route_desktop_primary_activation(location);
-                        }
-                        aurea_desktop_api::input::PenButtonAction::SecondaryClick => {
-                            self.route_desktop_canvas_action(
-                                location,
-                                super::desktop_activation::DesktopCanvasAction::ContextMenu,
-                            );
-                        }
-                        // Undo/redo belong to the focused editor, and middle
-                        // click has no desktop-canvas meaning. Their native
-                        // tablet events remain available to application clients.
-                        aurea_desktop_api::input::PenButtonAction::MiddleClick
-                        | aurea_desktop_api::input::PenButtonAction::Undo
-                        | aurea_desktop_api::input::PenButtonAction::Redo
-                        | aurea_desktop_api::input::PenButtonAction::Eraser
-                        | aurea_desktop_api::input::PenButtonAction::Disabled => {}
-                    }
+                    let settings = self.pointer_manager.pen_settings(device_id).unwrap_or_default();
+                    let action = if descriptor.tool_type
+                        == smithay::backend::input::TabletToolType::Eraser
+                    {
+                        settings.eraser_action()
+                    } else {
+                        settings.tip_action()
+                    };
+                    self.apply_desktop_pen_action(action, location);
                 }
             }
         }
