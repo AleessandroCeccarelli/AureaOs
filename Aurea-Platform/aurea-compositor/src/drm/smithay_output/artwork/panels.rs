@@ -218,6 +218,7 @@ impl SmithayDrmOutput {
                 settings_section: scene.settings_section(),
                 bluetooth: scene.bluetooth_settings(),
                 pointing_devices: scene.pointing_devices(),
+                pen_settings: scene.pen_settings(),
                 secret_input: scene.secret_input(),
                 locale: scene.locale(),
                 emoji_query: scene.emoji_picker_query(),
