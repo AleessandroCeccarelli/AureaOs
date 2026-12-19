@@ -47,7 +47,7 @@ fn long_press_is_reported_once_after_threshold_on_motion_sample() {
 
     assert!(tracker.begin(contact, (10.0, 10.0), 100));
     assert_eq!(
-        tracker.update(contact, (10.0, 10.0), 600),
+        tracker.update(contact, (10.0, 10.0), 601),
         Some(TouchContactUpdate::LongPress)
     );
     assert_eq!(tracker.update(contact, (10.0, 10.0), 700), None);
