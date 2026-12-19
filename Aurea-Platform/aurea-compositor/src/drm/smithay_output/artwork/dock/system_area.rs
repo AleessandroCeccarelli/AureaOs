@@ -15,10 +15,9 @@ impl SmithayDrmOutput {
         scene: &RenderScene<'_>,
         elements: &mut Vec<AureaGlesRenderElement>,
         dock: aurea_desktop_api::desktop::DockPresentation,
-        scale: f64,
-        offset_y: f64,
-        motion_alpha: f32,
+        motion: DockArtworkMotion,
     ) -> Result<(), String> {
+        let DockArtworkMotion { scale, offset_y, alpha: motion_alpha } = motion;
         // The fixed System Area is anchored to the right reservation, never
         // positioned from the running-app collection. Its glyphs are selected
         // exclusively from the Shell-published immutable service snapshot.
