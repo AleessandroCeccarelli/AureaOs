@@ -12,7 +12,7 @@ use std::{
 };
 
 use aurea_desktop_api::input::{
-    desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
+    desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel, touchpad_settings_channel,
 };
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
@@ -22,7 +22,7 @@ use aurea_desktop_api::{
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
-    input::{DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand, TouchpadSettingsCommand, pen_settings_channel},
+    input::{DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand, TouchpadSettingsCommand},
 };
 use smithay::reexports::calloop::EventLoop;
 #[cfg(feature = "drm")]
