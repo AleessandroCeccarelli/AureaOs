@@ -201,7 +201,7 @@ mod tests {
         assert!(registry.requires_manual_identity(output));
         assert_eq!(
             registry.resolve_persistent_unit_key("ACM:1234:554e4954"),
-            PersistentDisplayLookup::NotFound
+            PersistentDisplayLookup::NeedsReview
         );
     }
 }
