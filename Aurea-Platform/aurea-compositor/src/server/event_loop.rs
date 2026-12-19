@@ -525,6 +525,7 @@ impl WaylandServer {
                 super::input::apply_pending_touchpad_settings(&mut self.state);
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_pointer_settings(&mut self.state);
+                super::input::apply_pending_pen_settings(&mut self.state);
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_desktop_pointer_behavior(&mut self.state);
 
