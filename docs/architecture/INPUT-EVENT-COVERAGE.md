@@ -1010,3 +1010,22 @@ validated connector/EDID identity with collision handling). No monitor
 assignment is inferred or persisted by this change.
 
 No build, tests, CI, ISO or hardware validation was run for this increment.
+
+
+## Mouse settings and observed scroll capabilities — 2026-12-19
+
+- Mouse acceleration and speed controls in System Settings now use the same
+  960×600 artwork coordinate space as their rendered controls. A supported
+  control click is consumed by Settings, so it cannot also activate a window
+  underneath. The duplicated mouse hit-test branch has been removed.
+- Horizontal and vertical wheel capabilities are added to a mouse descriptor
+  only after libinput emits a real event for that axis. High-resolution scroll
+  is reported only after a sub-detent or fractional v120 increment is observed.
+  Capability changes are published through the pointing-device inventory, so
+  trusted Settings clients can refresh without guessing from product names.
+- Raw auxiliary button codes remain forwarded unchanged to Wayland clients.
+  Per-button remapping and mouse-specific wheel behavior controls are still
+  outstanding; this change reports observed hardware behavior and does not
+  claim those advanced controls are implemented.
+- No build, test suite, or physical-device validation has been run for this
+  change set.
