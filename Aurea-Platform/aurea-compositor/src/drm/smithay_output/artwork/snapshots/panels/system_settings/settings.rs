@@ -232,6 +232,14 @@ pub(crate) fn system_settings_snapshot(
                         748, (top + 20) as i32, 7.0, secondary,
                     )?;
                     draw_bluetooth_toggle(&mut pixels, 850, top + 10, profile.tap_to_click(), accent, border, elevated);
+                    if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.tap_and_drag) {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "Tap e trascina" } else { "Tap-and-drag" },
+                            748, (top + 42) as i32, 7.0, secondary,
+                        )?;
+                        draw_bluetooth_toggle(&mut pixels, 850, top + 32, profile.tap_and_drag(), accent, border, elevated);
+                    }
                 }
             }
             if device.kind == InputDeviceKind::Touchpad {
