@@ -35,6 +35,7 @@ pub enum StandardInputCapability {
     ConsumerControls,
     PointerMotion,
     PointerButtons,
+    PointerAcceleration,
     PointerMiddleButton,
     PointerSideButtons,
     VerticalScroll,
