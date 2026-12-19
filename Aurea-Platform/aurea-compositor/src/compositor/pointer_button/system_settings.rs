@@ -43,8 +43,8 @@ impl AureaCompositor {
                     if !(100.0 * sx..230.0 * sx).contains(&x) { return None; }
                     (0..3).find_map(|index| {
                         let card_top = 410.0 + index as f32 * 54.0;
-                        let row_y = card_top + 28.0;
-                        if (row_y - 7.0) * sy <= y && y < (row_y + 7.0) * sy {
+                        let row_y = card_top + 40.0;
+                        if (row_y - 6.0) * sy <= y && y < (row_y + 6.0) * sy {
                             let slot = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
                             Some((index, slot))
                         } else { None }
