@@ -261,7 +261,7 @@ impl<'a> RenderScene<'a> {
     /// Returns auxiliary mouse buttons observed for this frame.
     pub fn observed_pointer_buttons(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, Vec<u32>)] {
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)] {
         &self.observed_pointer_buttons
     }
 
