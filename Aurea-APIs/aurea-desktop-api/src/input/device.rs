@@ -105,6 +105,14 @@ impl InputDeviceCapabilities {
         }
     }
 
+    /// Adds one capability confirmed by a live backend observation.
+    pub fn with_capability(mut self, capability: StandardInputCapability) -> Self {
+        if !self.capabilities.contains(&capability) {
+            self.capabilities.push(capability);
+        }
+        self
+    }
+
     /// Attaches detailed touchpad capabilities to this snapshot.
     pub fn with_touchpad(mut self, capabilities: TouchpadCapabilities) -> Self {
         self.touchpad = Some(capabilities);
