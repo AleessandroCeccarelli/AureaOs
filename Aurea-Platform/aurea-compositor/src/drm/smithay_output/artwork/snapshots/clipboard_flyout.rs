@@ -171,9 +171,9 @@ pub(crate) fn clipboard_flyout_content_snapshot(
     );
 
     if !snapshot.enabled {
-        canvas.text(&truncate(text.off, 46), 16.0, 82.0, 12.0, secondary)?;
+        canvas.text(&truncate(text, 46), 16.0, 82.0, 12.0, secondary)?;
         canvas.text(
-            &truncate(&text.off.chars().skip(46).collect::<String>(), 46),
+            &truncate(&text.chars().skip(46).collect::<String>(), 46),
             16.0,
             100.0,
             12.0,
