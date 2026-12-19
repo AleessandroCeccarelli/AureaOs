@@ -4,6 +4,22 @@ Status: implementation in progress
 Target: AureaOS 1.0 Roma  
 Backend: libinput through Smithay; Wayland seat delivery
 
+
+### System Settings device inventory — 19 December 2026
+
+The native System Settings Pointing page receives its device list from the
+compositor's existing `PointingDeviceService`. Each render frame carries an
+immutable snapshot of connected pointing devices and their discovered
+capabilities. The artwork cache revision includes that inventory, so connect,
+disconnect and capability changes invalidate the displayed page.
+
+The page currently presents detected device names, device classes and only
+capabilities reported by the descriptor. This is an inventory presentation,
+not yet the complete Mouse, Touchpad, Touchscreen and Pen settings experience:
+editable controls, per-device selection, live configuration actions and the
+dedicated Pen controls still require implementation. Do not label those
+controls as available until their service actions are connected.
+
 ## Design contract
 
 AureaOS must support ordinary desktop pointing devices and professional digitizers without applying one device class's policy to another.
