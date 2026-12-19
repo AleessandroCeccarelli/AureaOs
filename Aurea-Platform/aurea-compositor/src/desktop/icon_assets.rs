@@ -14,7 +14,7 @@ mod controls;
 mod items;
 
 pub(crate) use applications::{
-    application_icon_asset, aurea_launcher_mark_asset, aurea_terminal_application_asset,
+    application_icon_asset, aurea_launcher_mark_asset,
 };
 #[cfg(test)]
 pub(crate) use controls::{
