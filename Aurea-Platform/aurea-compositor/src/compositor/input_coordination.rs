@@ -49,7 +49,7 @@ impl AureaCompositor {
         let source = match descriptor.kind {
             InputDeviceKind::Mouse => InputSource::Mouse,
             InputDeviceKind::Touchpad => InputSource::Touchpad,
-            _ => return,
+            _ => (),
         };
         let key = InteractionKey {
             device,
@@ -65,7 +65,7 @@ impl AureaCompositor {
                 let sample = TouchpadSample::Button { code: button, pressed };
                 tracing::trace!(device = device.0, ?sample, "Touchpad provider button sample");
             }
-            _ => return,
+            _ => (),
         }
 
         if pressed {
@@ -112,7 +112,7 @@ impl AureaCompositor {
         let source = match descriptor.kind {
             InputDeviceKind::Mouse => InputSource::Mouse,
             InputDeviceKind::Touchpad => InputSource::Touchpad,
-            _ => return,
+            _ => (),
         };
         // Keep both libinput's accelerated and raw deltas available to policy;
         // native pointer delivery continues to use the original event values.
@@ -138,7 +138,7 @@ impl AureaCompositor {
                     "Touchpad provider motion sample"
                 );
             }
-            _ => return,
+            _ => (),
         }
     }
 
@@ -151,7 +151,7 @@ impl AureaCompositor {
         let source = match descriptor.kind {
             InputDeviceKind::Mouse => InputSource::Mouse,
             InputDeviceKind::Touchpad => InputSource::Touchpad,
-            _ => return,
+            _ => (),
         };
         match source {
             InputSource::Mouse => {
@@ -162,7 +162,7 @@ impl AureaCompositor {
                 let sample = TouchpadSample::Scroll { delta_x, delta_y };
                 tracing::trace!(device = device.0, ?sample, "Touchpad provider scroll sample");
             }
-            _ => return,
+            _ => (),
         }
     }
 
