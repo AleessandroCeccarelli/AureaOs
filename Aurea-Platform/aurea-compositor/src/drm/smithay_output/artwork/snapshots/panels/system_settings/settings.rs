@@ -283,9 +283,20 @@ pub(crate) fn system_settings_snapshot(
             if device.capabilities.supports(Capability::PenEraser) {
                 rows.push(format!("Gomma: {}", action_label(profile.eraser_action())));
             }
-            let detail = rows.join(" · ");
-            let detail = format!("{detail}  ·  clicca qui per cambiare l'azione della punta");
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &detail, 500, (top + 28) as i32, 6.0, secondary)?;
+            let pressure = rows.first().map(String::as_str).unwrap_or("");
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, pressure, 500, (top + 28) as i32, 6.0, secondary)?;
+            let tip = format!("Punta: {}", action_label(profile.tip_action()));
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &tip, 500, (top + 40) as i32, 6.0, primary)?;
+            if device.capabilities.supports(Capability::PenButtons) {
+                let first = format!("Laterale 1: {}", action_label(profile.barrel_button_1()));
+                let second = format!("Laterale 2: {}", action_label(profile.barrel_button_2()));
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &first, 660, (top + 40) as i32, 6.0, primary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &second, 825, (top + 40) as i32, 6.0, primary)?;
+            }
+            if device.capabilities.supports(Capability::PenEraser) {
+                let eraser = format!("Gomma: {}", action_label(profile.eraser_action()));
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &eraser, 990, (top + 40) as i32, 6.0, primary)?;
+            }
         }
     }
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
