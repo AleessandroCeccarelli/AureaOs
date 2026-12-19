@@ -44,8 +44,8 @@ It also identifies outputs whose evidence is insufficient for durable mapping.
 
 The touchscreen assignment service now receives the unique serial-qualified
 monitor-key set from the DRM server. It persists assignments in
-\u0060$XDG_CONFIG_HOME/aureaos/input/touchscreen-outputs.toml\u0060 (or the
-matching \u0060$HOME/.config\u0060 path), keyed by the touchscreen's stable physical
+`$XDG_CONFIG_HOME/aureaos/input/touchscreen-outputs.toml` (or the
+matching `$HOME/.config` path), keyed by the touchscreen's stable physical
 identity and the monitor's serial-qualified unit key. The store uses a
 versioned TOML document, restrictive file permissions, atomic replacement,
 and rollback on write failure.
