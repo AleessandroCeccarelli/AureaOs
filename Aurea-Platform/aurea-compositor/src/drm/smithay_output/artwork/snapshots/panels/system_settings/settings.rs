@@ -266,17 +266,19 @@ pub(crate) fn system_settings_snapshot(
                         )?;
                         draw_compact_toggle(&mut pixels, 714, top + 34, profile.edge_scrolling(), accent, border, elevated);
                     }
-                    draw_ui_text(
-                        &mut pixels, WIDTH, HEIGHT,
-                        if italian { "Tap al tocco" } else { "Tap to click" },
-                        748, (top + 20) as i32, 7.0, secondary,
-                    )?;
-                    draw_bluetooth_toggle(&mut pixels, 850, top + 10, profile.tap_to_click(), accent, border, elevated);
+                    if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.tap_to_click) {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "Tap al tocco" } else { "Tap to click" },
+                            748, (top + 20) as i32, 7.0, secondary,
+                        )?;
+                        draw_bluetooth_toggle(&mut pixels, 850, top + 10, profile.tap_to_click(), accent, border, elevated);
+                    }
                     if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.disable_while_typing) {
                         draw_ui_text(
                             &mut pixels, WIDTH, HEIGHT,
                             if italian { "Blocco in digitazione" } else { "Disable while typing" },
-                            500, (top + 42) as i32, 7.0, secondary,
+                            590, (top + 42) as i32, 7.0, secondary,
                         )?;
                         draw_bluetooth_toggle(&mut pixels, 650, top + 32, profile.disable_while_typing(), accent, border, elevated);
                     }
