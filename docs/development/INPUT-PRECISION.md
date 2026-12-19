@@ -121,3 +121,18 @@ This is a read-only profile presentation. Live editing controls and their
 user interaction routing are still pending; updates must use the existing
 Shell-to-compositor `PenSettingsController` and must not bypass capability
 validation or the persistent per-device store.
+
+
+### Pen tip action control in System Settings — 19 December 2026
+
+The Pointing page now has one live pen control: clicking the detail row of a
+connected tablet cycles its desktop-owned tip action between primary and
+secondary click. The handler resolves the same stable device ordering used by
+the artwork and persists the changed profile through the compositor's existing
+per-device pen settings store. It does not synthesize pointer events for
+application-owned tablet contacts.
+
+This is intentionally a narrow first editable control. Barrel-button mappings,
+eraser mapping, pressure-curve editing, and dedicated Mouse/Touchpad/
+Touchscreen/Pen subpages remain outstanding. The UI must not imply that these
+controls are already configurable.
