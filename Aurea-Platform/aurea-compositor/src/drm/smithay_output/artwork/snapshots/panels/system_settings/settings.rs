@@ -86,7 +86,7 @@ pub(crate) fn system_settings_snapshot(
     pen_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
     touchpad_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
     pointer_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
-    observed_pointer_buttons: &[(aurea_desktop_api::input::InputDeviceId, Vec<u32>)],
+    observed_pointer_buttons: &[(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)],
     secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
