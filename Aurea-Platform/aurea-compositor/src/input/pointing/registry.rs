@@ -15,7 +15,7 @@ use std::{
 
 use aurea_desktop_api::input::{
     InputDeviceDescriptor, InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider,
-    TouchpadApplyReport,
+    StandardInputCapability, TouchpadApplyReport,
 };
 
 #[derive(Default)]
@@ -83,6 +83,31 @@ impl PointingDeviceService {
         }
 
         publish(&mut state, InputDeviceEvent::Disconnected(id));
+        true
+    }
+
+    /// Adds capabilities only after the backend has observed the corresponding input.
+    pub(crate) fn add_observed_capabilities(
+        &self,
+        id: InputDeviceId,
+        capabilities: impl IntoIterator<Item = StandardInputCapability>,
+    ) -> bool {
+        let Ok(mut state) = self.state.lock() else {
+            return false;
+        };
+        let Some(descriptor) = state.devices.get_mut(&id) else {
+            return false;
+        };
+        let mut updated = descriptor.capabilities.clone();
+        for capability in capabilities {
+            updated = updated.with_capability(capability);
+        }
+        if updated == descriptor.capabilities {
+            return false;
+        }
+        descriptor.capabilities = updated;
+        let event = InputDeviceEvent::CapabilitiesChanged(descriptor.clone());
+        publish(&mut state, event);
         true
     }
 
