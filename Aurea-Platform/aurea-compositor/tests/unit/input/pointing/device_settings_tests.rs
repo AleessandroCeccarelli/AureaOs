@@ -20,6 +20,13 @@ impl InputDeviceProvider for Devices {
         let (_tx, rx) = std::sync::mpsc::channel();
         rx
     }
+    fn snapshot_and_subscribe(
+        &self,
+    ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+        let (tx, rx) = std::sync::mpsc::channel();
+        drop(tx);
+        (self.devices(), rx)
+    }
 }
 
 fn descriptor(id: u64, kind: InputDeviceKind) -> InputDeviceDescriptor {
