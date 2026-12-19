@@ -126,6 +126,11 @@ impl TouchpadSettings {
         }
     }
 
+    pub const fn with_tap_to_click(mut self, enabled: bool) -> Self {
+        self.tap_to_click = enabled;
+        self
+    }
+
     pub const fn with_edge_scrolling(mut self, enabled: bool) -> Self {
         self.edge_scrolling = enabled;
         self
