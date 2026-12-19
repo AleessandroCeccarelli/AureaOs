@@ -81,3 +81,13 @@ The live DRM identity registry distinguishes four outcomes when restoring a save
 - `NotFound`: neither an exact unit identity nor a model-only candidate is currently present.
 
 The model-only case never triggers automatic routing. Runtime output IDs and connector paths remain excluded from persisted monitor identity.
+
+The compositor's cold-boot and hotplug reconciliation now consumes these
+resolver outcomes directly. `Unique` is restored only if the output is
+still enabled; `Ambiguous`, `NeedsReview`, and `NotFound`
+suspend that touchscreen's saved route while preserving the preference on
+disk. The same reconciliation runs after a DRM device is removed, so a
+previously valid route cannot remain active against a stale output. The
+assignment store exposes only its saved physical-identity pairs to this
+resolver; transient output IDs are never written back.
+
