@@ -26,24 +26,20 @@ pub enum GestureProfileError {
 #[derive(Debug, Clone, PartialEq)]
 pub struct GestureProfile {
     pub workspace_swipe_fingers: u32,
-    pub overview_pinch_fingers: u32,
     pub overview_swipe_fingers: u32,
     pub application_swipe_fingers: u32,
     pub horizontal_threshold: f64,
     pub vertical_threshold: f64,
-    pub pinch_scale_threshold: f64,
 }
 
 impl Default for GestureProfile {
     fn default() -> Self {
         Self {
             workspace_swipe_fingers: 4,
-            overview_pinch_fingers: 4,
             overview_swipe_fingers: 3,
             application_swipe_fingers: 3,
             horizontal_threshold: 48.0,
             vertical_threshold: 48.0,
-            pinch_scale_threshold: 0.08,
         }
     }
 }
@@ -57,7 +53,6 @@ impl GestureProfile {
     pub fn validate(&self) -> Result<(), GestureProfileError> {
         let finger_counts = [
             self.workspace_swipe_fingers,
-            self.overview_pinch_fingers,
             self.overview_swipe_fingers,
             self.application_swipe_fingers,
         ];
@@ -70,11 +65,6 @@ impl GestureProfile {
             || !(4.0..=500.0).contains(&self.vertical_threshold)
         {
             return Err(GestureProfileError::InvalidDistanceThreshold);
-        }
-        if !self.pinch_scale_threshold.is_finite()
-            || !(0.01..=0.95).contains(&self.pinch_scale_threshold)
-        {
-            return Err(GestureProfileError::InvalidPinchThreshold);
         }
         Ok(())
     }
@@ -138,13 +128,6 @@ impl GestureProfile {
                 } else {
                     Some(PointingInteraction::PreviousApplication)
                 }
-            }
-            PointingGesture::Pinch { fingers, scale, .. }
-                if fingers == self.overview_pinch_fingers
-                    && scale.is_finite()
-                    && (scale - 1.0).abs() >= self.pinch_scale_threshold =>
-            {
-                Some(PointingInteraction::Overview)
             }
             _ => None,
         }
