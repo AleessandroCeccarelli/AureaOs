@@ -144,6 +144,17 @@ pub(crate) fn system_settings_snapshot(
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
         use aurea_desktop_api::input::{InputDeviceKind, StandardInputCapability as Capability};
         let italian = locale.language_tag().starts_with("it");
+        let relevant_devices = pointing_devices
+            .iter()
+            .filter(|device| matches!(
+                device.kind,
+                InputDeviceKind::Mouse
+                    | InputDeviceKind::Touchpad
+                    | InputDeviceKind::Touchscreen
+                    | InputDeviceKind::Tablet
+                    | InputDeviceKind::TabletPad
+            ))
+            .collect::<Vec<_>>();
         let heading = if italian { "Periferiche collegate" } else { "Connected devices" };
         let empty = if italian {
             "Nessun dispositivo di puntamento rilevato"
@@ -152,17 +163,17 @@ pub(crate) fn system_settings_snapshot(
         };
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 112, 12.0, primary)?;
         let summary = if italian {
-            format!("{} dispositivi rilevati", pointing_devices.len())
+            format!("{} dispositivi rilevati", relevant_devices.len())
         } else {
-            format!("{} devices detected", pointing_devices.len())
+            format!("{} devices detected", relevant_devices.len())
         };
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, &summary, 760, 112, 8.0, secondary)?;
-        if pointing_devices.is_empty() {
+        if relevant_devices.is_empty() {
             fill_rounded_panel_rect(&mut pixels, 326, 142, 914, 214, 10, border);
             fill_rounded_panel_rect(&mut pixels, 328, 144, 912, 212, 9, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 350, 184, 10.0, secondary)?;
         }
-        for (index, device) in pointing_devices.iter().take(7).enumerate() {
+        for (index, device) in relevant_devices.into_iter().take(7).enumerate() {
             let top = 140 + index * 58;
             let (kind, kind_it) = match device.kind {
                 InputDeviceKind::Mouse => ("Mouse", "Mouse"),
