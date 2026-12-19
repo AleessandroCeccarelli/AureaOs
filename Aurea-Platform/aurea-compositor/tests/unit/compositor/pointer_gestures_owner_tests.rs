@@ -93,18 +93,18 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
     let (sender, receiver) = desktop_interaction_channel();
     let mut compositor = super::AureaCompositor::new(
         &display.handle(),
-        sender,
-        aurea_desktop_api::desktop::DockPresentationController::new(),
-        aurea_desktop_api::desktop::DockWindowsController::default(),
-        aurea_desktop_api::desktop::DockPreviewController::default(),
-        aurea_desktop_api::desktop::DockSystemStatusController::default(),
-        aurea_desktop_api::desktop::DockFavoritesController::default(),
-        aurea_desktop_api::desktop::DesktopApplicationsController::default(),
         crate::CompositorSessionServices {
+            desktop_interactions: sender,
+            dock_presentation: aurea_desktop_api::desktop::DockPresentationController::new(),
+            dock_windows: aurea_desktop_api::desktop::DockWindowsController::default(),
+            dock_previews: aurea_desktop_api::desktop::DockPreviewController::default(),
+            dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController::default(),
+            dock_favorites: aurea_desktop_api::desktop::DockFavoritesController::default(),
+            applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
+            clipboard_provider: None,
         },
-        None,
-    );
+    )
     let device = InputDeviceId(42);
 
     compositor.handle_swipe_begin(device, 4, 10);
@@ -133,18 +133,18 @@ fn cancelled_three_finger_swipe_does_not_reach_shell() {
     let (sender, receiver) = desktop_interaction_channel();
     let mut compositor = super::AureaCompositor::new(
         &display.handle(),
-        sender,
-        aurea_desktop_api::desktop::DockPresentationController::new(),
-        aurea_desktop_api::desktop::DockWindowsController::default(),
-        aurea_desktop_api::desktop::DockPreviewController::default(),
-        aurea_desktop_api::desktop::DockSystemStatusController::default(),
-        aurea_desktop_api::desktop::DockFavoritesController::default(),
-        aurea_desktop_api::desktop::DesktopApplicationsController::default(),
         crate::CompositorSessionServices {
+            desktop_interactions: sender,
+            dock_presentation: aurea_desktop_api::desktop::DockPresentationController::new(),
+            dock_windows: aurea_desktop_api::desktop::DockWindowsController::default(),
+            dock_previews: aurea_desktop_api::desktop::DockPreviewController::default(),
+            dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController::default(),
+            dock_favorites: aurea_desktop_api::desktop::DockFavoritesController::default(),
+            applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
+            clipboard_provider: None,
         },
-        None,
-    );
+    )
     let device = InputDeviceId(43);
 
     compositor.handle_swipe_begin(device, 4, 20);
