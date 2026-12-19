@@ -18,6 +18,16 @@ fn hash_text(seed: u64, text: &str) -> u64 {
     })
 }
 
+pub(super) struct LauncherClipboardArtworkContext<'a, 'scene> {
+    pub(super) renderer: &'a mut GlesRenderer,
+    pub(super) scene: &'a RenderScene<'scene>,
+    pub(super) launcher_panel: DockPresentationRect,
+    pub(super) output_size: (f32, f32),
+    pub(super) scale: f64,
+    pub(super) opacity: f32,
+    pub(super) elements: &'a mut Vec<AureaGlesRenderElement>,
+}
+
 struct FlyoutElementContext<'a> {
     renderer: &'a mut GlesRenderer,
     theme: DesktopTheme,
@@ -32,14 +42,17 @@ impl SmithayDrmOutput {
     /// animated panel rectangle) so it moves with the Launcher transition.
     pub(in crate::drm::smithay_output) fn prepare_launcher_clipboard_artwork(
         &mut self,
-        renderer: &mut GlesRenderer,
-        scene: &RenderScene<'_>,
-        launcher_panel: DockPresentationRect,
-        output_size: (f32, f32),
-        scale: f64,
-        opacity: f32,
-        elements: &mut Vec<AureaGlesRenderElement>,
+        context: LauncherClipboardArtworkContext<'_, '_>,
     ) -> Result<(), String> {
+        let LauncherClipboardArtworkContext {
+            renderer,
+            scene,
+            launcher_panel,
+            output_size,
+            scale,
+            opacity,
+            elements,
+        } = context;
         let theme = scene.context_menu_theme();
         let open = scene.clipboard_flyout();
 
