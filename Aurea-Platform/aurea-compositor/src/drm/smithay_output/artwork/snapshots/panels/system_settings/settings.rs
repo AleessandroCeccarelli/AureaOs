@@ -1021,13 +1021,13 @@ pub(crate) fn system_settings_snapshot(
                 capabilities.extend(
                     touchpad_features
                         .into_iter()
-                        .filter_map(|(supported, label)| supported.then_some(label)),
+                        .filter_map(|(supported, label)| supported.then(|| label.to_owned())),
                 );
                 if touchpad.max_tap_fingers > 0 {
                     capabilities.push(if italian {
-                        "Tap multi-dito"
+                        "Tap multi-dito".to_owned()
                     } else {
-                        "Multi-finger tap"
+                        "Multi-finger tap".to_owned()
                     });
                 }
             }
