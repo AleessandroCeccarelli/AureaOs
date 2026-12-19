@@ -248,6 +248,12 @@ fn preferences_panel_edits_shared_preferences() {
 #[test]
 fn bar_cursor_is_painted_with_the_theme_cursor_color() {
     let Some(mut view) = view() else { return };
+    // A paint test must not depend on which half of the blink interval the
+    // scheduler happens to reach while the rest of the workspace is testing.
+    view.app.preferences_mut().set_cursor_style(
+        aurea_terminal_runtime::TerminalCursorStyle::Bar,
+    );
+    view.app.preferences_mut().set_cursor_blink(false);
     view.restart_cursor_blink();
     let frame = pump_frame(&mut view);
     let color = view.painter.palette().terminal_cursor;
@@ -307,7 +313,21 @@ fn ctrl() -> aurea_terminal_core::KeyModifiers {
 
 fn select_first_line(view: &mut TerminalView) {
     use aurea_terminal_screen::{SelectionPoint, TerminalSelection};
-    let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(0, 60));
+    let row = view
+        .app
+        .active_runtime()
+        .and_then(|runtime| {
+            runtime
+                .screen()
+                .visible_text()
+                .lines()
+                .position(|line| !line.trim().is_empty())
+        })
+        .expect("the shell should have rendered a non-empty line");
+    let selection = TerminalSelection::new(
+        SelectionPoint::new(row, 0),
+        SelectionPoint::new(row, usize::from(view.columns)),
+    );
     view.app.set_selection(Some(selection));
 }
 
@@ -320,14 +340,22 @@ fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
     view.key_pressed(Keysym::c, Some("\u{3}"));
     assert!(view.take_wayland_copy_payload().is_none());
 
-    // Typed text is echoed on the first row, so the selection holds text.
+    // The interrupt was sent with Ctrl held. Release the modifier before
+    // typing ordinary text, then wait until the PTY has echoed it.
+    view.set_modifiers(aurea_terminal_core::KeyModifiers::default());
     type_text(&mut view, "hello");
     assert!(pump(&mut view, |view| {
-        select_first_line(view);
+        view.app.active_runtime().is_some_and(|runtime| {
+            runtime.screen().visible_text().contains("hello")
+        })
+    }), "the shell did not echo ordinary text after Ctrl+C");
+    select_first_line(&mut view);
+    assert!(
         view.app
             .selected_text(true)
-            .is_some_and(|text| !text.trim().is_empty())
-    }));
+            .is_some_and(|text| !text.trim().is_empty()),
+        "the selected shell line should contain text"
+    );
     assert!(view.has_selection());
     view.key_pressed(Keysym::c, Some("\u{3}"));
     assert!(
