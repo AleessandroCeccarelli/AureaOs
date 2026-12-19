@@ -33,6 +33,7 @@ pub use ipc::{
     ShieldIpcClient, ShieldIpcServer, ShieldScanBroker,
 };
 pub use linux::{
+    evaluate_flatpak_display_access,
     AUDIT_EOE_MESSAGE_TYPE, AUDIT_READLOG_GROUP, ApplicationExecutable,
     ApplicationInstallManifestError, ApplicationRegistryError, ApplicationRegistryRecord,
     ApplicationRegistryStore, AuditEvent, AuditEventCorrelator, AuditEventCorrelatorConfig,
@@ -40,8 +41,8 @@ pub use linux::{
     AuditIngestionBatch, AuditNetlinkMessage, AuditNumericFields, AuditRecord, AuditRecordError,
     AuditRecordKind, AuditRecordParseError, AuditSubjectError, AuthenticatedDbusPermissionGate,
     CompositeTrustedInstalledApplicationCatalog, DbusPermissionGateError,
-    FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakInstallationScope,
-    FlatpakInstalledApplicationCatalog, FlatpakOriginPolicy, FlatpakSignatureMechanism,
+    FlatpakApplicationMetadata, FlatpakDeploymentResolver, FlatpakDisplayRejection,
+    FlatpakDisplayVerdict, FlatpakInstallationScope, FlatpakInstalledApplicationCatalog, FlatpakOriginPolicy, FlatpakSignatureMechanism,
     ImageInstalledApplicationCatalog, LinuxAuditIngestor, LinuxAuditIngestorError,
     LinuxAuditSource, LinuxAuditSourceError, LinuxInstalledUnixApplicationResolver,
     LinuxMountInfoEntry, LinuxProcessApplicationEvidence, LinuxProcessIdentityResolver,

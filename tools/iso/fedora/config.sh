@@ -20,6 +20,7 @@ SOURCE=/var/lib/aureaos-build-source
 SYSTEMD_SOURCE="$SOURCE/tools/iso/systemd/aurea-desktop.service"
 PAM_SOURCE="$SOURCE/tools/iso/pam/aurea-desktop"
 SESSION_SOURCE="$SOURCE/tools/iso/scripts/aurea-live-session"
+FLATPAK_OVERRIDE_SOURCE="$SOURCE/tools/iso/flatpak/global-overrides"
 
 fail() {
     echo "AureaOS Fedora image configuration: $*" >&2
@@ -405,6 +406,9 @@ PY
 install -D -m 0644 "$SYSTEMD_SOURCE" /usr/lib/systemd/system/aurea-desktop.service
 install -D -m 0644 "$PAM_SOURCE" /etc/pam.d/aurea-desktop
 install -D -m 0755 "$SESSION_SOURCE" /usr/libexec/aureaos/aurea-live-session
+# Wayland-only policy: Flatpak never grants X11 sockets (see BUILD-STRATEGY.md).
+[[ -s "$FLATPAK_OVERRIDE_SOURCE" ]] || fail "Flatpak Wayland-only override is missing"
+install -D -m 0644 "$FLATPAK_OVERRIDE_SOURCE" /var/lib/flatpak/overrides/global
 
 # Provide an independent, passwordless local recovery console on tty2.
 # The account is separate from the graphical user to avoid sharing its

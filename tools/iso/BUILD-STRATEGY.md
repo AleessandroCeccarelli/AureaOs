@@ -43,6 +43,11 @@ AureaOS must not ship:
 
 The native compositor and desktop session use Wayland protocols directly. Xcursor files are an asset format; build-time cursor generation does not justify shipping an X server or XWayland. Build-only utilities and their X11 client-library dependencies must be removed from the final Live root.
 
+Enforcement, in layers:
+1. The compositor is built without Smithay's `xwayland` feature, so no X client can ever connect.
+2. The image ships `/var/lib/flatpak/overrides/global` with `sockets=!x11;!fallback-x11;`, so Flatpak never gives any application a `DISPLAY`. Applications that also offer Wayland keep working natively. `validate-live-image.sh` fails the build if the override is missing or the image contains `Xwayland`/`Xorg`.
+3. `aurea_security::evaluate_flatpak_display_access` reads a Flatpak application's `[Context] sockets=` and rejects applications that need X11 (`x11` or `fallback-x11` without `wayland`). Any installer or software center must call it before installing; it is not yet wired to one because no AureaOS software center exists yet. Packages installed through RPM are not covered by this check.
+
 The host desktop environment used by the developer does not determine the target image. KIWI builds the target root from its own package description; no GNOME, KDE or Xfce desktop is installed in AureaOS.
 
 ## 4. Smithay and graphics API policy

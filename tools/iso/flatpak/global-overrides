@@ -1,0 +1,5 @@
+# AureaOS is Wayland-only: there is no X server and no XWayland. Remove the X11
+# sockets from every Flatpak application so none is ever given a DISPLAY.
+# Applications that also offer Wayland keep working natively.
+[Context]
+sockets=!x11;!fallback-x11;

@@ -10,6 +10,7 @@ mod application_registry;
 mod audit;
 mod dbus_permission_gate;
 mod flatpak_deployment;
+mod flatpak_display_policy;
 mod flatpak_filesystem;
 mod flatpak_installation;
 mod flatpak_ostree;
@@ -66,6 +67,9 @@ pub use flatpak_installation::{
     SystemFlatpakBranchDirectory, SystemFlatpakInstallation, open_system_flatpak_installation,
 };
 
+pub use flatpak_display_policy::{
+    FlatpakDisplayRejection, FlatpakDisplayVerdict, evaluate_flatpak_display_access,
+};
 pub use flatpak_filesystem::{
     SystemFlatpakDeployment, open_system_flatpak_files_directory, pin_system_flatpak_deployment,
     read_system_flatpak_deployment_metadata, validate_system_flatpak_deployment_directory,

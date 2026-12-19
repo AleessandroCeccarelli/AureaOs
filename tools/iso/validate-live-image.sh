@@ -349,6 +349,13 @@ grep -Fxq 'TTYPath=/dev/tty1' "$SESSION_UNIT" || fail "native desktop service is
 grep -Fxq 'Environment=LIBSEAT_BACKEND=logind' "$SESSION_UNIT" || fail "native desktop service does not select the logind seat backend"
 grep -Fxq 'ExecStart=/usr/libexec/aureaos/aurea-live-session' "$SESSION_UNIT" || fail "native desktop service does not start the Live session launcher"
 grep -Fxq 'Restart=no' "$SESSION_UNIT" || fail "native desktop service must not restart a failed compositor into a visible boot loop"
+for x_server in usr/bin/Xwayland usr/bin/Xorg usr/bin/X; do
+    [[ ! -e "$TEMP/rootfs/$x_server" ]] || fail "Wayland-only image must not ship an X server: $x_server"
+done
+FLATPAK_OVERRIDE="$TEMP/rootfs/var/lib/flatpak/overrides/global"
+[[ -s "$FLATPAK_OVERRIDE" ]] || fail "Flatpak Wayland-only override is missing"
+grep -Eq '^sockets=.*!x11' "$FLATPAK_OVERRIDE" || fail "Flatpak override does not remove the x11 socket"
+grep -Eq '^sockets=.*!fallback-x11' "$FLATPAK_OVERRIDE" || fail "Flatpak override does not remove the fallback-x11 socket"
 PAM_SESSION="$TEMP/rootfs/etc/pam.d/aurea-desktop"
 [[ -s "$PAM_SESSION" ]] || fail "AureaOS PAM session definition is missing"
 grep -Eq '^auth[[:space:]]+required[[:space:]]+pam_permit\.so$' "$PAM_SESSION" || fail "AureaOS PAM service does not permit the non-interactive systemd authentication phase"
