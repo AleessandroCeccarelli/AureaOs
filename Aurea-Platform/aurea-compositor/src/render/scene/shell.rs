@@ -231,6 +231,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches effective per-device touchpad profiles for Settings.
+    pub fn with_touchpad_settings(
+        mut self,
+        settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)>,
+    ) -> Self {
+        self.touchpad_settings = settings;
+        self
+    }
+
+    /// Returns effective touchpad profiles captured for this frame.
+    pub fn touchpad_settings(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)] {
+        &self.touchpad_settings
+    }
+
     /// Returns the effective pen profiles captured for this frame.
     pub fn pen_settings(
         &self,
