@@ -48,8 +48,8 @@ use aurea_desktop_api::desktop_interaction::{
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
-    PenSettings, PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings, TouchpadSettingsController,
-    desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel, touchpad_settings_channel,
+    PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings, TouchpadSettingsController,
+    desktop_pointer_behavior_channel, pointer_settings_channel, touchpad_settings_channel,
 };
 
 use aurea_desktop_api::appearance::{ColorScheme, MotionRole};
