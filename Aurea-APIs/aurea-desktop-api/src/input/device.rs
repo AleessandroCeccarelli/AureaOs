@@ -160,6 +160,15 @@ pub trait InputDeviceProvider: Send + Sync {
         None
     }
     fn subscribe(&self) -> Receiver<InputDeviceEvent>;
+    /// Atomically captures the current inventory and starts a change stream.
+    ///
+    /// Implementations must register the receiver while holding the same
+    /// synchronization boundary used to mutate the inventory. This prevents
+    /// a device connect/disconnect from being lost between an initial
+    /// `devices()` snapshot and a later `subscribe()` call.
+    fn snapshot_and_subscribe(
+        &self,
+    ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>);
 }
 
 #[cfg(test)]
