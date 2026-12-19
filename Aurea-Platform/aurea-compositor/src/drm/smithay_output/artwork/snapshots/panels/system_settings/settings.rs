@@ -464,10 +464,10 @@ pub(crate) fn system_settings_snapshot(
                         primary,
                     )?;
                 }
-            if device.kind == InputDeviceKind::Touchpad {
-                if let Some((_, profile)) =
+            if device.kind == InputDeviceKind::Touchpad
+                && let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
-                {
+            {
                     if device
                         .capabilities
                         .touchpad()
@@ -942,7 +942,6 @@ pub(crate) fn system_settings_snapshot(
                         )
                     });
                 }
-            }
             if let Some(touchpad) = device.capabilities.touchpad() {
                 let touchpad_features = [
                     (
