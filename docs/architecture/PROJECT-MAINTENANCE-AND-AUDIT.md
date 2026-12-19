@@ -681,7 +681,7 @@ L'input non è più soltanto un puntatore dimostrativo: nel compositor esistono 
 - `docs/architecture/INPUT-EVENT-COVERAGE.md`
 - `docs/product/KEYBOARD-SHORTCUT-POLICY.md`
 
-**Esito fase input:** mouse, touchpad, gesture, touchscreen, pen-tablet e scorciatoie workspace hanno percorsi sorgente reali e test mirati. È stata individuata una lacuna concreta nel filtro hot-unplug degli eventi tablet-tool; focus touchscreen durante motion richiede verifica della semantica Smithay. Tablet-pad, profili persistenti, shortcut desktop principali e superfici Overview/App Exposé restano incompleti. Nessuna modifica al codice, build, rustfmt o test eseguiti in questa fase.
+**Esito fase input (checkpoint storico, non stato corrente):** mouse, touchpad, gesture, touchscreen e pen-tablet hanno percorsi sorgente reali. Le lacune hot-unplug tablet-tool e focus touchscreen durante motion riportate qui sono state riesaminate il 19 dicembre 2026: il dispatch corrente filtra Proximity, Axis, Tip e Button verificando l'inventario live prima di chiamare Smithay; la questione TouchHandle.motion resta da verificare sulla semantica esatta di Smithay 0.7 prima di qualsiasi modifica. Tablet-pad, persistenza durevole dei profili per-device, assegnazione absolute multi-output, shortcut desktop principali e superfici Overview/App Exposé restano incompleti. Non sono stati eseguiti build o test.
 
 ## 22. Audit approfondito — Shell, finestre e desktop nativo (25 novembre 2026)
 
