@@ -38,6 +38,7 @@ enum ActiveGesture {
 #[derive(Debug, Clone, Default)]
 pub struct InteractionEngine {
     profile: GestureProfile,
+    device_profiles: HashMap<InputDeviceId, GestureProfile>,
     active: HashMap<InputDeviceId, ActiveGesture>,
     pending: VecDeque<(InputDeviceId, PointingInteraction)>,
 }
@@ -60,9 +61,29 @@ impl InteractionEngine {
         Ok(())
     }
 
-    /// Returns the current gesture policy.
+    /// Returns the current default gesture policy.
     pub fn profile(&self) -> &GestureProfile {
         &self.profile
+    }
+
+    /// Sets a validated gesture policy for one physical touchpad.
+    ///
+    /// The profile is keyed by the session device ID in memory. Durable
+    /// settings must be keyed by the descriptor's privacy-preserving physical
+    /// identity and restored by the trusted settings service after discovery.
+    pub fn set_device_profile(
+        &mut self,
+        device: InputDeviceId,
+        profile: GestureProfile,
+    ) -> Result<(), GestureProfileError> {
+        profile.validate()?;
+        self.device_profiles.insert(device, profile);
+        Ok(())
+    }
+
+    /// Returns the effective policy for a device, falling back to defaults.
+    pub fn device_profile(&self, device: InputDeviceId) -> &GestureProfile {
+        self.device_profiles.get(&device).unwrap_or(&self.profile)
     }
 
     /// Starts a swipe sequence for one physical device.
@@ -186,6 +207,7 @@ impl InteractionEngine {
     /// Clears all active sequences when a device disconnects.
     pub fn remove_device(&mut self, device: InputDeviceId) {
         self.active.remove(&device);
+        self.device_profiles.remove(&device);
         self.pending.retain(|(source, _)| *source != device);
     }
 
@@ -194,13 +216,22 @@ impl InteractionEngine {
         self.pending.pop_front().map(|(_, interaction)| interaction)
     }
 
-    /// Converts a standalone normalized gesture into a desktop intent.
+    /// Converts a standalone normalized gesture using the default policy.
     pub fn resolve(&self, gesture: PointingGesture) -> Option<PointingInteraction> {
         self.profile.resolve(gesture)
     }
 
+    /// Resolves a gesture using the physical device's policy when configured.
+    pub fn resolve_for(
+        &self,
+        device: InputDeviceId,
+        gesture: PointingGesture,
+    ) -> Option<PointingInteraction> {
+        self.device_profile(device).resolve(gesture)
+    }
+
     fn resolve_and_queue(&mut self, device: InputDeviceId, gesture: PointingGesture) {
-        if let Some(interaction) = self.resolve(gesture) {
+        if let Some(interaction) = self.resolve_for(device, gesture) {
             if self.pending.len() == MAX_PENDING_INTERACTIONS {
                 self.pending.pop_front();
             }
