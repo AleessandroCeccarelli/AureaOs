@@ -86,6 +86,7 @@ pub(crate) fn system_settings_snapshot(
     pen_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
     touchpad_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
     pointer_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
+    observed_pointer_buttons: &[(aurea_desktop_api::input::InputDeviceId, Vec<u32>)],
     secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -240,6 +241,18 @@ pub(crate) fn system_settings_snapshot(
             ] {
                 if device.capabilities.supports(capability) {
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
+                }
+            }
+            if device.kind == InputDeviceKind::Mouse {
+                if let Some((_, buttons)) = observed_pointer_buttons.iter().find(|(id, _)| *id == device.id) {
+                    let label = if italian { "Pulsanti rilevati:" } else { "Detected buttons:" };
+                    let codes = if buttons.is_empty() {
+                        if italian { "premi un pulsante per rilevarlo" } else { "press a button to detect it" }.to_owned()
+                    } else {
+                        buttons.iter().map(|code| format!("BTN_{code:03X}")).collect::<Vec<_>>().join(" · ")
+                    };
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, 344, (top + 84) as i32, 5.2, secondary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &codes, 426, (top + 84) as i32, 5.2, primary)?;
                 }
             }
             if device.kind == InputDeviceKind::Mouse && device.capabilities.supports(Capability::PointerAcceleration) {
