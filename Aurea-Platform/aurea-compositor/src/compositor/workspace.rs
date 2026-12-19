@@ -12,6 +12,19 @@ use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 use super::AureaCompositor;
 
 impl AureaCompositor {
+    /// Toggles Show Desktop while retaining an exact restore set.
+    pub fn toggle_show_desktop(&mut self) -> bool {
+        if !self.window_manager.toggle_show_desktop() {
+            return false;
+        }
+        super::tiling::retile_active_workspace(self);
+        self.reconcile_snap_assist_candidates();
+        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
     /// Cycles keyboard focus through visible applications on the active workspace.
     pub fn switch_application(&mut self, forward: bool) -> bool {
         let current = self
