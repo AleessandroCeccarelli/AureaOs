@@ -17,10 +17,9 @@ impl SmithayDrmOutput {
         scene: &RenderScene<'_>,
         elements: &mut Vec<AureaGlesRenderElement>,
         dock: aurea_desktop_api::desktop::DockPresentation,
-        scale: f64,
-        offset_y: f64,
-        motion_alpha: f32,
+        motion: DockArtworkMotion,
     ) -> Result<Vec<String>, String> {
+        let DockArtworkMotion { scale, offset_y, alpha: motion_alpha } = motion;
         let mut running_app_ids = Vec::<String>::new();
         for window in scene.dock_windows() {
             if !window.app_id.is_empty() && !running_app_ids.contains(&window.app_id) {
