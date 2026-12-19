@@ -138,6 +138,25 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
     }
 }
 
+/// Applies Shell pen-profile updates to the compositor's device-scoped store.
+pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
+    while let Ok(command) = state.pen_settings_receiver.try_recv() {
+        let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
+            tracing::debug!(device_id = command.device.0, "Ignoring pen settings for an unknown device");
+            continue;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Tablet {
+            tracing::debug!(device_id = command.device.0, "Ignoring pen settings for a non-tablet device");
+            continue;
+        }
+        if !state.compositor.set_pen_settings(command.device, command.settings) {
+            tracing::warn!(device_id = command.device.0, "Pen settings profile was rejected");
+            continue;
+        }
+        tracing::info!(device_id = command.device.0, "Applied live pen preferences");
+    }
+}
+
 /// Reapplies acceleration profiles after libseat reactivates the input session.
 /// libinput may reset device configuration while a different VT owns the seat.
 pub(super) fn reapply_pointer_acceleration(state: &mut WaylandState) {
