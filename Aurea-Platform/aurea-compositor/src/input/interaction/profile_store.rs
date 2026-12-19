@@ -192,3 +192,7 @@ fn load_profiles(path: &Path) -> io::Result<HashMap<String, GestureProfile>> {
         .map(|(identity, profile)| Ok((identity, profile.try_into()?)))
         .collect()
 }
+
+#[cfg(test)]
+#[path = "../../../tests/unit/input/interaction/profile_store_tests.rs"]
+mod tests;
