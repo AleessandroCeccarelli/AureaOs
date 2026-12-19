@@ -51,6 +51,7 @@ impl<'a> RenderScene<'a> {
             pointing_devices: Vec::new(),
             pen_settings: Vec::new(),
             touchpad_settings: Vec::new(),
+            pointer_settings: Vec::new(),
             secret_input: None,
             snap_layout_selected_index: 0,
             emoji_picker_query: String::new(),
