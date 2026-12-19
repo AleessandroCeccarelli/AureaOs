@@ -313,6 +313,7 @@ impl WaylandServer {
             interactions,
             touchpad_settings,
             pointer_settings,
+            pen_settings,
             desktop_pointer_behavior,
             tiling_settings,
             text_insertion,
