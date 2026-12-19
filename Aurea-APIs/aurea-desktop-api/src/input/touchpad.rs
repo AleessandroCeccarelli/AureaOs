@@ -131,6 +131,16 @@ impl TouchpadSettings {
         self
     }
 
+    /// Selects or disables libinput's two-finger scroll method.
+    /// Enabling it clears the mutually exclusive edge-scroll preference.
+    pub const fn with_two_finger_scroll(mut self, enabled: bool) -> Self {
+        self.two_finger_scroll = enabled;
+        if enabled {
+            self.edge_scrolling = false;
+        }
+        self
+    }
+
     pub const fn with_tap_and_drag(mut self, enabled: bool) -> Self {
         self.tap_and_drag = enabled;
         self
