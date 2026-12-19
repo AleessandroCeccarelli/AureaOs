@@ -262,3 +262,14 @@ scroll preference; selecting two-finger scrolling clears edge scrolling.
 The backend therefore receives one unambiguous libinput scroll method, while
 natural scrolling remains an independent direction preference. No hardware
 validation has been performed.
+
+
+### Touchpad pointer-speed controls in System Settings — 19 December 2026
+
+Touchpad cards now expose small decrement/increment controls for pointer speed
+when libinput reports pointer-acceleration configuration support. Each click
+changes the selected device's speed preference by ten percentage points,
+clamped by the API to the supported -100% to +100% range. The live update uses
+the existing per-device profile reconciliation and libinput configuration
+path. This control does not alter mouse speed or other touchpads. No hardware
+validation has been performed.
