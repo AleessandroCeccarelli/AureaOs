@@ -14,7 +14,7 @@ impl TerminalView {
         self.app
             .active_session_id()
             .and_then(|id| self.app.selection(id))
-            .is_some()
+            .is_some_and(|selection| !selection.is_empty())
     }
 
     /// Open the menu with its corner at the pointer, kept inside the window.

@@ -181,7 +181,6 @@ impl TerminalView {
                     self.copy_selection();
                 }
             }
-            (TerminalMouseButton::Middle, true) => self.start_paste(),
             (TerminalMouseButton::Right, true) => self.open_context_menu(x, y),
             _ => {}
         }

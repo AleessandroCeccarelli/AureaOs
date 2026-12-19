@@ -165,10 +165,20 @@ impl Default for TerminalShortcutMap {
             control: true,
             ..KeyModifiers::default()
         };
+        let shift_only = || KeyModifiers {
+            shift: true,
+            ..KeyModifiers::default()
+        };
         let bindings = [
             (C::NewTab, Ch("t".into()), ctrl_shift(true)),
             (C::CloseTab, Ch("w".into()), ctrl_shift(true)),
+            // Windows continuity: Ctrl+Insert / Shift+Insert / Ctrl+V, with the
+            // Linux terminal chords kept as aliases. Plain Ctrl+C copies only
+            // while text is selected and is handled by the frontend.
+            (C::Copy, KeyCode::Insert, ctrl()),
             (C::Copy, Ch("c".into()), ctrl_shift(true)),
+            (C::Paste, Ch("v".into()), ctrl()),
+            (C::Paste, KeyCode::Insert, shift_only()),
             (C::Paste, Ch("v".into()), ctrl_shift(true)),
             (C::Find, Ch("f".into()), ctrl_shift(true)),
             (C::ClearScrollback, Ch("k".into()), ctrl_shift(true)),

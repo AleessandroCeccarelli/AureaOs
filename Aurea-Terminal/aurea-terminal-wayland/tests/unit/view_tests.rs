@@ -297,3 +297,73 @@ fn context_menu_closes_on_escape_and_on_outside_click() {
     click(&mut view, 900.0, 600.0);
     assert!(view.dropdown.is_none());
 }
+
+fn ctrl() -> aurea_terminal_core::KeyModifiers {
+    aurea_terminal_core::KeyModifiers {
+        control: true,
+        ..Default::default()
+    }
+}
+
+fn select_first_line(view: &mut TerminalView) {
+    use aurea_terminal_screen::{SelectionPoint, TerminalSelection};
+    let selection = TerminalSelection::new(SelectionPoint::new(0, 0), SelectionPoint::new(0, 60));
+    view.app.set_selection(Some(selection));
+}
+
+#[test]
+fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
+    let Some(mut view) = view() else { return };
+    view.set_modifiers(ctrl());
+
+    // Nothing selected: the key is left for the shell, nothing is copied.
+    view.key_pressed(Keysym::c, Some("\u{3}"));
+    assert!(view.take_wayland_copy_payload().is_none());
+
+    // Typed text is echoed on the first row, so the selection holds text.
+    type_text(&mut view, "hello");
+    assert!(pump(&mut view, |view| {
+        select_first_line(view);
+        view.app
+            .selected_text(true)
+            .is_some_and(|text| !text.trim().is_empty())
+    }));
+    assert!(view.has_selection());
+    view.key_pressed(Keysym::c, Some("\u{3}"));
+    assert!(
+        view.take_wayland_copy_payload().is_some(),
+        "Ctrl+C with a selection did not copy"
+    );
+    assert!(
+        !view.has_selection(),
+        "the selection should clear after copy"
+    );
+}
+
+#[test]
+fn windows_paste_and_copy_chords_are_bound_and_the_middle_button_does_nothing() {
+    let Some(mut view) = view() else { return };
+    view.set_modifiers(ctrl());
+    view.key_pressed(Keysym::v, Some("\u{16}"));
+    assert!(view.take_wayland_paste_request(), "Ctrl+V did not paste");
+    view.cancel_wayland_paste_request();
+
+    view.set_modifiers(aurea_terminal_core::KeyModifiers {
+        shift: true,
+        ..Default::default()
+    });
+    view.key_pressed(Keysym::Insert, None);
+    assert!(
+        view.take_wayland_paste_request(),
+        "Shift+Insert did not paste"
+    );
+
+    view.set_modifiers(aurea_terminal_core::KeyModifiers::default());
+    view.pointer_moved(300.0, 300.0);
+    view.pointer_button(0, 0x112, true);
+    view.pointer_button(0, 0x112, false);
+    assert!(
+        !view.take_wayland_paste_request(),
+        "the middle button must not paste"
+    );
+}

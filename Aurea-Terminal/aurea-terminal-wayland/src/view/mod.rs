@@ -12,6 +12,7 @@
 mod appearance;
 mod commands;
 mod context_menu;
+mod copy_chord;
 mod cursor;
 mod drag;
 mod dropdown_input;

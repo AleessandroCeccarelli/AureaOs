@@ -131,3 +131,32 @@ fn unbinding_is_idempotent() {
     assert!(map.unbind(TerminalCommand::Find));
     assert!(!map.unbind(TerminalCommand::Find));
 }
+
+#[test]
+fn windows_clipboard_chords_resolve_alongside_the_linux_aliases() {
+    let map = TerminalShortcutMap::default();
+    let ctrl = KeyModifiers {
+        control: true,
+        ..KeyModifiers::default()
+    };
+    let shift = KeyModifiers {
+        shift: true,
+        ..KeyModifiers::default()
+    };
+    assert_eq!(
+        map.resolve(&KeyCode::Character("v".into()), ctrl),
+        Some(TerminalCommand::Paste)
+    );
+    assert_eq!(
+        map.resolve(&KeyCode::Insert, shift),
+        Some(TerminalCommand::Paste)
+    );
+    assert_eq!(
+        map.resolve(&KeyCode::Insert, ctrl),
+        Some(TerminalCommand::Copy)
+    );
+    assert_eq!(
+        map.resolve(&KeyCode::Character("c".into()), ctrl_shift()),
+        Some(TerminalCommand::Copy)
+    );
+}

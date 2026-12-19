@@ -31,6 +31,7 @@ pub enum DropdownEntry {
 }
 
 const PALETTE_HINT: &str = "Ctrl+Shift+P";
+const COPY_HINT: &str = "Ctrl+C";
 const PREFERENCES_HINT: &str = "Ctrl+,";
 
 /// Entries of `group`; shortcut hints come from the live shortcut map.
@@ -43,11 +44,16 @@ pub(super) fn command_entry(
     DropdownEntry::Item {
         label,
         action: DropdownAction::Command(command),
-        shortcut: shortcuts
-            .bindings()
-            .iter()
-            .find(|binding| binding.command == command)
-            .map(|binding| chord_text(&binding.chord)),
+        shortcut: match command {
+            // Shown as in Windows; the menu action works with or without a
+            // selection check, plain Ctrl+C itself is resolved by the view.
+            TerminalCommand::Copy => Some(COPY_HINT.into()),
+            _ => shortcuts
+                .bindings()
+                .iter()
+                .find(|binding| binding.command == command)
+                .map(|binding| chord_text(&binding.chord)),
+        },
     }
 }
 

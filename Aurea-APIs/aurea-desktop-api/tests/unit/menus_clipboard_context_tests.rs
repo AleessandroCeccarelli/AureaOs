@@ -202,3 +202,36 @@ fn physical_key_events_reject_unmodified_and_modified_variants_not_in_the_menu_c
         None
     );
 }
+
+#[test]
+fn windows_alternate_edit_chords_resolve_to_the_clipboard_commands() {
+    use crate::menus::{MenuCommand, MenuEditKey, MenuShortcutModifiers};
+    let ctrl = MenuShortcutModifiers {
+        control: true,
+        ..MenuShortcutModifiers::default()
+    };
+    let shift = MenuShortcutModifiers {
+        shift: true,
+        ..MenuShortcutModifiers::default()
+    };
+    assert_eq!(
+        MenuCommand::from_edit_key(MenuEditKey::Insert, ctrl),
+        Some(MenuCommand::Copy)
+    );
+    assert_eq!(
+        MenuCommand::from_edit_key(MenuEditKey::Insert, shift),
+        Some(MenuCommand::Paste)
+    );
+    assert_eq!(
+        MenuCommand::from_edit_key(MenuEditKey::Delete, shift),
+        Some(MenuCommand::Cut)
+    );
+    assert_eq!(
+        MenuCommand::from_edit_key(MenuEditKey::Delete, ctrl),
+        None
+    );
+    assert_eq!(
+        MenuCommand::from_edit_key(MenuEditKey::Insert, MenuShortcutModifiers::default()),
+        None
+    );
+}

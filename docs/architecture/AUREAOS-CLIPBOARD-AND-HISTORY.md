@@ -63,6 +63,18 @@ Clipboard History is not part of this implementation task. It remains disabled a
 
 Every application is an ordinary Clipboard client. Human Interfaces may standardize Copy, Cut and Paste command semantics, selection behavior and menu availability, but it is not a second transport or owner. Terminal receives no special Clipboard implementation or privilege; it uses the same Wayland path as every other application.
 
+## Windows 11 continuity
+
+AureaOS' Clipboard follows Windows 11 so people coming from other systems keep what they know: `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, the alternates `Ctrl+Insert` (copy), `Shift+Delete` (cut) and `Shift+Insert` (paste), and Cut/Copy/Paste in context menus. There is **no primary selection and no middle-button paste**: selecting text never changes the Clipboard and the compositor does not advertise `wp_primary_selection`. Text controls resolve the chords through `MenuCommand::from_key_event` and `MenuCommand::from_edit_key`. The Terminal adds Windows Terminal behaviour: plain `Ctrl+C` copies and clears the selection when text is selected and stays the shell interrupt otherwise; `Ctrl+Shift+C/V` remain as aliases.
+
+Not done yet: Clipboard History with `Win+V` (History is disabled; the shortcut and its panel belong to the Shell and need the History service first).
+
+## Scope of the standard path
+
+- **All Wayland applications, Flatpak included.** The Flatpak sandbox exposes the Wayland socket, so `wl_data_device` works for sandboxed and unsandboxed applications alike. The IPC socket in the runtime directory is not visible inside a sandbox and is only for applications using the AureaOS API.
+- **No X11 and no XWayland.** AureaOS is Wayland-only (`tools/iso/BUILD-STRATEGY.md`); there is no X11 selection bridge, and X11 applications are out of scope.
+- **Context menus.** Human Interfaces text controls build the shared Cut/Copy/Paste context menu (`TextEditor::context_menu_model`); the Terminal has its own right-click menu (Copy only with a selection, Paste, Find, Clear scrollback). Both reach the Clipboard only through the standard Wayland adapter.
+
 ## Verification status
 
 The provider, Shell ownership and compositor bridge are source-integrated. No build, test, CI, ISO or cross-application runtime verification has been performed in this work session. Source integration must not be reported as runtime completion.

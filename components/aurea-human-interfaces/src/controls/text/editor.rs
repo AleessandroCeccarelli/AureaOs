@@ -326,6 +326,19 @@ impl TextEditor {
         self.execute_async(command).map(Some)
     }
 
+    /// Handles Windows' alternate editing keys (Ctrl+Insert, Shift+Insert,
+    /// Shift+Delete) through the same command path as the Ctrl+C/V/X chords.
+    pub fn handle_edit_key_async(
+        &mut self,
+        key: aurea_desktop_api::menus::MenuEditKey,
+        modifiers: MenuShortcutModifiers,
+    ) -> Result<Option<TextEditorCommandResult>, TextClipboardError> {
+        let Some(command) = MenuCommand::from_edit_key(key, modifiers) else {
+            return Ok(None);
+        };
+        self.execute_async(command).map(Some)
+    }
+
     /// Requests text through the host's standard Wayland data-device adapter.
     pub fn request_paste(
         &self,

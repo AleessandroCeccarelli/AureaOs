@@ -52,7 +52,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Il modulo definisce il modello e la validazione delle preferenze. Il pannello Preferenze (`Ctrl+,`) lo modifica; il salvataggio persistente non è ancora implementato.
 
 - Catalogo semantico dei comandi per i menu File, Modifica, Vista e Ricerca, con chiavi di localizzazione invece di etichette fissate nel backend.
-- Mappa scorciatoie configurabile: Nuova scheda `Ctrl+Shift+T`, Chiudi scheda `Ctrl+Shift+W`, Copia `Ctrl+Shift+C`, Incolla `Ctrl+Shift+V`, Trova `Ctrl+Shift+F`, Pulisci scrollback `Ctrl+Shift+K`, scheda successiva `Ctrl+Tab`, precedente `Ctrl+Shift+Tab`, dimensione carattere `Ctrl++` / `Ctrl+-` / `Ctrl+0`, schermo intero `F11`.
+- Mappa scorciatoie configurabile: Nuova scheda `Ctrl+Shift+T`, Chiudi scheda `Ctrl+Shift+W`, Copia `Ctrl+C` (con una selezione; altrimenti resta l'interruzione della shell) / `Ctrl+Insert` / `Ctrl+Shift+C`, Incolla `Ctrl+V` / `Shift+Insert` / `Ctrl+Shift+V`, Trova `Ctrl+Shift+F`, Pulisci scrollback `Ctrl+Shift+K`, scheda successiva `Ctrl+Tab`, precedente `Ctrl+Shift+Tab`, dimensione carattere `Ctrl++` / `Ctrl+-` / `Ctrl+0`, schermo intero `F11`.
 - Le combinazioni vengono risolte in comandi semantici, non eseguono direttamente operazioni UI. I conflitti vengono rifiutati senza modificare la mappa precedente. Super resta riservato al desktop e `Ctrl+C` senza Shift continua a essere inviato alla shell come interruzione.
 - Il catalogo e la mappa sono componenti backend; i menu, la palette comandi e le scorciatoie della finestra li usano. Non esiste ancora una schermata per personalizzare le scorciatoie.
 
@@ -69,7 +69,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 
 1. **Schede.** Usa il pulsante rotondo "+", `Ctrl+Shift+T` oppure File ▸ New tab; cambia scheda con un clic o con `Ctrl+Tab`; chiudi con la × sulla scheda o con `Ctrl+Shift+W`.
 2. **Comandi.** Scrivi nell'area del terminale come in qualsiasi terminale Linux; la shell è la tua shell utente configurata.
-3. **Seleziona e copia.** Trascina con il mouse (doppio e triplo clic selezionano una parola e una riga); trascinando oltre il bordo la vista continua a scorrere, quindi sono possibili selezioni molto lunghe. Copia con `Ctrl+Shift+C`, incolla con `Ctrl+Shift+V` o con il tasto centrale.
+3. **Seleziona e copia.** Trascina con il mouse (doppio e triplo clic selezionano una parola e una riga); trascinando oltre il bordo la vista continua a scorrere, quindi sono possibili selezioni molto lunghe. Copia con `Ctrl+C` (copia e toglie la selezione; senza selezione interrompe il comando, come in Windows Terminal), `Ctrl+Insert` o `Ctrl+Shift+C`; incolla con `Ctrl+V`, `Shift+Insert` o `Ctrl+Shift+V`. Il tasto destro apre un menu (Copia, Incolla, Trova, Pulisci scrollback). Non esiste l'incolla con il tasto centrale, per scelta: AureaOS segue gli appunti di Windows.
 4. **Cerca e naviga.** `Ctrl+Shift+F` apre Cerca; `Ctrl+Shift+Su/Giù` salta tra i prompt; la rotella e la scrollbar scorrono lo scrollback.
 5. **Altro.** `Ctrl+Shift+P` apre la palette comandi, `Ctrl+,` le preferenze, `Ctrl`+clic apre un link.
 
@@ -110,7 +110,7 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 |---|---|
 | Nuova scheda / Chiudi scheda | `Ctrl+Shift+T` / `Ctrl+Shift+W` |
 | Scheda successiva / precedente | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
-| Copia / Incolla | `Ctrl+Shift+C` / `Ctrl+Shift+V` |
+| Copia / Incolla | `Ctrl+C` (selezione) o `Ctrl+Insert` / `Ctrl+V` o `Shift+Insert`; valgono anche `Ctrl+Shift+C` / `Ctrl+Shift+V` |
 | Cerca | `Ctrl+Shift+F` |
 | Palette comandi | `Ctrl+Shift+P` |
 | Preferenze | `Ctrl+,` |

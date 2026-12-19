@@ -267,6 +267,30 @@ impl MenuCommand {
     }
 }
 
+/// Non-character keys that carry the classic Windows editing shortcuts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MenuEditKey {
+    Insert,
+    Delete,
+}
+
+impl MenuCommand {
+    /// Windows' alternate editing chords: Ctrl+Insert copies, Shift+Insert
+    /// pastes and Shift+Delete cuts. They resolve to the same semantic
+    /// commands as Ctrl+C, Ctrl+V and Ctrl+X.
+    pub fn from_edit_key(key: MenuEditKey, modifiers: MenuShortcutModifiers) -> Option<Self> {
+        if modifiers.alt || modifiers.super_key {
+            return None;
+        }
+        match (key, modifiers.control, modifiers.shift) {
+            (MenuEditKey::Insert, true, false) => Some(Self::Copy),
+            (MenuEditKey::Insert, false, true) => Some(Self::Paste),
+            (MenuEditKey::Delete, false, true) => Some(Self::Cut),
+            _ => None,
+        }
+    }
+}
+
 /// Modifier state supplied by an application's focused-control keyboard adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct MenuShortcutModifiers {

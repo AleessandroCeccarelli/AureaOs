@@ -52,7 +52,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - This module defines the preference model and validation. The preferences panel (`Ctrl+,`) edits it; persistent storage is not implemented yet.
 
 - Semantic command catalog for File, Edit, View, and Search menus, using localization keys rather than hard-coded backend labels.
-- Configurable shortcut map: New Tab `Ctrl+Shift+T`, Close Tab `Ctrl+Shift+W`, Copy `Ctrl+Shift+C`, Paste `Ctrl+Shift+V`, Find `Ctrl+Shift+F`, Clear Scrollback `Ctrl+Shift+K`, Next Tab `Ctrl+Tab`, Previous Tab `Ctrl+Shift+Tab`, font size `Ctrl++` / `Ctrl+-` / `Ctrl+0`, and Fullscreen `F11`.
+- Configurable shortcut map: New Tab `Ctrl+Shift+T`, Close Tab `Ctrl+Shift+W`, Copy `Ctrl+C` (with a selection; otherwise it stays the shell interrupt) / `Ctrl+Insert` / `Ctrl+Shift+C`, Paste `Ctrl+V` / `Shift+Insert` / `Ctrl+Shift+V`, Find `Ctrl+Shift+F`, Clear Scrollback `Ctrl+Shift+K`, Next Tab `Ctrl+Tab`, Previous Tab `Ctrl+Shift+Tab`, font size `Ctrl++` / `Ctrl+-` / `Ctrl+0`, and Fullscreen `F11`.
 - Chords resolve to semantic commands and do not execute UI operations directly. Conflicts are rejected without changing the previous map. Super remains reserved for the desktop, and `Ctrl+C` without Shift continues to reach the shell as an interrupt.
 - The catalog and map are backend components; the window's menus, command palette and shortcuts use them. There is no shortcut customization screen yet.
 
@@ -69,7 +69,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 
 1. **Tabs.** Use the round "+" button, `Ctrl+Shift+T`, or File ▸ New tab; switch by clicking a tab or with `Ctrl+Tab`; close with the × on the tab or `Ctrl+Shift+W`.
 2. **Commands.** Type in the terminal area as in any Linux terminal; the shell is your configured user shell.
-3. **Select and copy.** Drag with the mouse (double and triple click select a word and a line); dragging past the edge keeps scrolling, so very long selections are possible. Copy with `Ctrl+Shift+C`, paste with `Ctrl+Shift+V` or the middle button.
+3. **Select and copy.** Drag with the mouse (double and triple click select a word and a line); dragging past the edge keeps scrolling, so very long selections are possible. Copy with `Ctrl+C` (it copies and clears the selection; with no selection it interrupts the command, as in Windows Terminal), `Ctrl+Insert` or `Ctrl+Shift+C`; paste with `Ctrl+V`, `Shift+Insert` or `Ctrl+Shift+V`. Right click opens a menu (Copy, Paste, Find, Clear scrollback). There is no middle-button paste, by design: AureaOS follows the Windows clipboard.
 4. **Search and navigate.** `Ctrl+Shift+F` opens Find; `Ctrl+Shift+Up/Down` jumps between prompts; the wheel and the scrollbar move through the scrollback.
 5. **Anything else.** `Ctrl+Shift+P` opens the command palette, `Ctrl+,` the preferences, `Ctrl`+click opens a link.
 
@@ -110,7 +110,7 @@ The `aurea-terminal-wayland` crate is the native Wayland client (application id 
 |---|---|
 | New tab / Close tab | `Ctrl+Shift+T` / `Ctrl+Shift+W` |
 | Next / previous tab | `Ctrl+Tab` / `Ctrl+Shift+Tab` |
-| Copy / Paste | `Ctrl+Shift+C` / `Ctrl+Shift+V` |
+| Copy / Paste | `Ctrl+C` (selection) or `Ctrl+Insert` / `Ctrl+V` or `Shift+Insert`; `Ctrl+Shift+C` / `Ctrl+Shift+V` also work |
 | Find | `Ctrl+Shift+F` |
 | Command palette | `Ctrl+Shift+P` |
 | Preferences | `Ctrl+,` |

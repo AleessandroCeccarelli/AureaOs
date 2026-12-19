@@ -64,6 +64,11 @@ impl TerminalView {
             self.open_preferences();
             return HostRequest::None;
         }
+        if let KeyInput::Key { code, modifiers } = &input
+            && self.copy_with_chord(code, *modifiers)
+        {
+            return HostRequest::None;
+        }
         self.track_password(&input);
         match input {
             KeyInput::Ignore => HostRequest::None,
