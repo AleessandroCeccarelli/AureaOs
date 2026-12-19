@@ -215,11 +215,12 @@ impl DockPreviewController {
         // group without restarting the shared motion clock. This covers both
         // content changes within one app and quick pointer transfers between
         // running apps, avoiding a close/open flicker on rapid hover changes.
-        if let Some(snapshot) = preview.as_ref() {
-            if state.to > 0.0 && state.snapshot.is_some() {
-                state.snapshot = Some(snapshot.clone());
-                return true;
-            }
+        if let Some(snapshot) = preview.as_ref()
+            && state.to > 0.0
+            && state.snapshot.is_some()
+        {
+            state.snapshot = Some(snapshot.clone());
+            return true;
         }
         let current = Self::sample_progress(&state, now);
         if let Some(snapshot) = preview {
