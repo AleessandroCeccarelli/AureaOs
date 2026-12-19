@@ -8,6 +8,28 @@
 use super::*;
 
 impl PointerManager {
+    /// Records scroll axes and high-resolution increments observed from libinput.
+    pub fn record_observed_scroll_capabilities(
+        &self,
+        device: InputDeviceId,
+        horizontal: bool,
+        vertical: bool,
+        high_resolution: bool,
+    ) -> bool {
+        use aurea_desktop_api::input::StandardInputCapability as Capability;
+        let mut observed = Vec::with_capacity(3);
+        if horizontal {
+            observed.push(Capability::HorizontalScroll);
+        }
+        if vertical {
+            observed.push(Capability::VerticalScroll);
+        }
+        if high_resolution {
+            observed.push(Capability::HighResolutionScroll);
+        }
+        self.devices.add_observed_capabilities(device, observed)
+    }
+
     /// Returns the stored per-device preference collection.
     pub fn settings(&self) -> &PointingDeviceSettings {
         &self.settings
