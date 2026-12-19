@@ -201,7 +201,7 @@ mod rounded_card_tests {
             18.0,
             [80, 120, 160, 255],
         );
-        let has_coverage_pixel = pixels.chunks_exact(4).any(|pixel| {
+        let has_coverage_pixel = pixels.as_chunks::<4>().0.iter().any(|pixel| {
             pixel[3] > 0
                 && pixel[3] < 255
                 && pixel[0] <= 80
@@ -234,12 +234,14 @@ mod thumbnail_mask_tests {
 
     #[test]
     fn rounded_thumbnail_mask_premultiplies_antialiased_edges() {
-        let pixels = vec![200_u8, 100, 50, 255].repeat(16 * 12);
+        let pixels = [200_u8, 100, 50, 255].repeat(16 * 12);
         let source = ShmBufferSnapshot::from_rgba8(16, 12, pixels).unwrap();
         let masked = rounded_thumbnail_snapshot(&source, 4.0, 4.0).unwrap();
         let edge = masked
             .pixels()
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .find(|pixel| pixel[3] > 0 && pixel[3] < 255)
             .expect("rounded corner should contain antialiased edge pixels");
         assert!(edge[0].abs_diff((200_u16 * u16::from(edge[3]) / 255) as u8) <= 1);
