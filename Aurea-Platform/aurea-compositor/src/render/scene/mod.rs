@@ -88,6 +88,8 @@ pub struct RenderScene<'a> {
     pub(super) touchpad_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)>,
     /// Effective per-device mouse profiles captured for Settings.
     pub(super) pointer_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)>,
+    /// Auxiliary mouse buttons observed from real input events for this frame.
+    pub(super) observed_pointer_buttons: Vec<(aurea_desktop_api::input::InputDeviceId, Vec<u32>)>,
     pub(super) secret_input: Option<SecretInputSnapshot>,
     pub(super) snap_layout_selected_index: usize,
     pub(super) emoji_picker_query: String,
