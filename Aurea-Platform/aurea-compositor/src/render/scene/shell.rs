@@ -240,6 +240,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches effective per-device mouse profiles for Settings.
+    pub fn with_pointer_settings(
+        mut self,
+        settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)>,
+    ) -> Self {
+        self.pointer_settings = settings;
+        self
+    }
+
+    /// Returns effective mouse profiles captured for this frame.
+    pub fn pointer_settings(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)] {
+        &self.pointer_settings
+    }
+
     /// Returns effective touchpad profiles captured for this frame.
     pub fn touchpad_settings(
         &self,
