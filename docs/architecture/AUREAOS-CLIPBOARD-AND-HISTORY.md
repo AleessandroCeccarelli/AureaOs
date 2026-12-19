@@ -63,13 +63,6 @@ Clipboard History is not part of this implementation task. It remains disabled a
 
 Every application is an ordinary Clipboard client. Human Interfaces may standardize Copy, Cut and Paste command semantics, selection behavior and menu availability, but it is not a second transport or owner. Terminal receives no special Clipboard implementation or privilege; it uses the same Wayland path as every other application.
 
-## Scope of the standard path
-
-- **All Wayland applications, Flatpak included.** The Flatpak sandbox exposes the Wayland socket, so `wl_data_device` works for sandboxed and unsandboxed applications alike. The IPC socket in the runtime directory is not visible inside a sandbox and is only for applications using the AureaOS API.
-- **No X11 and no XWayland.** AureaOS is Wayland-only (`tools/iso/BUILD-STRATEGY.md`); there is no X11 selection bridge, and X11 applications are out of scope.
-- **Primary selection** (select to copy, middle click to paste) is advertised by the compositor through `wp_primary_selection` (`server/primary_selection.rs`, 19 Dec 2026). It is a direct application-to-application transfer through Smithay and is never mirrored into `ClipboardService` or retained. The Terminal still pastes the Clipboard on middle click; moving it to the primary selection needs primary-selection support in `aurea-wayland-clipboard` and is not done.
-- **Context menus.** Human Interfaces text controls build the shared Copy/Cut/Paste context menu (`TextEditor::context_menu_model`); the Terminal has its own right-click menu (Copy only with a selection, Paste, Find, Clear scrollback). Both reach the Clipboard only through the standard Wayland adapter.
-
 ## Verification status
 
 The provider, Shell ownership and compositor bridge are source-integrated. No build, test, CI, ISO or cross-application runtime verification has been performed in this work session. Source integration must not be reported as runtime completion.

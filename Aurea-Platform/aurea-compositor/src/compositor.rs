@@ -149,7 +149,6 @@ pub struct AureaCompositor {
     trusted_input_method_client: Arc<Mutex<Option<ClientId>>>,
     _input_method_manager_state: InputMethodManagerState,
     data_device_state: smithay::wayland::selection::data_device::DataDeviceState,
-    primary_selection_state: smithay::wayland::selection::primary_selection::PrimarySelectionState,
     clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     clipboard_selection_events: Option<Receiver<ClipboardSelectionEvent>>,
     clipboard_clients: HashMap<ClientId, aurea_desktop_api::clipboard::ClipboardClientId>,
@@ -277,11 +276,6 @@ impl SeatHandler for AureaCompositor {
             seat,
             focused.and_then(|surface| surface.client()),
         );
-        smithay::wayland::selection::primary_selection::set_primary_focus(
-            &self.display_handle,
-            seat,
-            focused.and_then(|surface| surface.client()),
-        );
     }
 
     fn cursor_image(&mut self, _seat: &Seat<Self>, image: CursorImageStatus) {
@@ -396,10 +390,6 @@ impl AureaCompositor {
         let xdg_shell_state = XdgShellState::new::<Self>(display);
         let data_device_state =
             smithay::wayland::selection::data_device::DataDeviceState::new::<Self>(display);
-        let primary_selection_state =
-            smithay::wayland::selection::primary_selection::PrimarySelectionState::new::<Self>(
-                display,
-            );
         let trusted_input_method_client = Arc::new(Mutex::new(None::<ClientId>));
         let trusted_client_filter = Arc::clone(&trusted_input_method_client);
         // Only the Shell client registered through the private socket-pair may
@@ -455,7 +445,6 @@ impl AureaCompositor {
             trusted_input_method_client,
             _input_method_manager_state: input_method_manager_state,
             data_device_state,
-            primary_selection_state,
             clipboard_provider,
             clipboard_selection_events,
             clipboard_clients: HashMap::new(),

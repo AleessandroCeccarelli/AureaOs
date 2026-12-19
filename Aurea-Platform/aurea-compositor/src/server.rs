@@ -30,7 +30,6 @@ mod gles_lifecycle;
 mod input;
 
 mod output;
-mod primary_selection;
 mod resource_limits;
 mod seat;
 mod selection;

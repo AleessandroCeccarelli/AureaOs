@@ -53,13 +53,6 @@ impl AureaCompositor {
         &self.data_device_state
     }
 
-    /// Returns Smithay's primary-selection protocol state.
-    pub(crate) fn wayland_primary_selection_state(
-        &self,
-    ) -> &smithay::wayland::selection::primary_selection::PrimarySelectionState {
-        &self.primary_selection_state
-    }
-
     /// Returns the Smithay shared-memory protocol state.
     pub(crate) fn wayland_shm_state(&self) -> &ShmState {
         &self.shm_state
