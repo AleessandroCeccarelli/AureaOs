@@ -9,6 +9,19 @@ use crate::output::OutputId;
 use aurea_desktop_api::display::DisplayIdentityEvidence;
 use std::collections::HashMap;
 
+/// Result of resolving a persisted physical-monitor key against live DRM outputs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PersistentDisplayLookup {
+    /// Exactly one currently registered output has this unit identity.
+    Unique(OutputId),
+    /// No connected output currently matches the remembered key.
+    NotFound,
+    /// Multiple connected outputs report the same unit identity.
+    Ambiguous,
+    /// The current evidence does not contain a trustworthy unit serial.
+    NeedsReview,
+}
+
 /// Associates transient output IDs with current hardware evidence.
 /// OutputId is deliberately not a persistent monitor identifier.
 #[derive(Debug, Default)]
@@ -41,10 +54,103 @@ impl DrmDisplayIdentityRegistry {
     pub fn get(&self, output_id: OutputId) -> Option<&DisplayIdentityEvidence> {
         self.entries.get(&output_id)
     }
+
+    /// Resolves a persisted monitor key without relying on runtime output IDs
+    /// or connector paths. A key is accepted only when exactly one live output
+    /// reports the same serial-qualified physical identity.
+    pub fn resolve_persistent_unit_key(&self, key: &str) -> PersistentDisplayLookup {
+        let mut matches = self.entries.iter().filter(|(_, evidence)| {
+            evidence
+                .persistent_unit_key()
+                .as_deref()
+                .is_some_and(|candidate| candidate == key)
+        });
+
+        let Some((output_id, _)) = matches.next() else {
+            return PersistentDisplayLookup::NotFound;
+        };
+
+        if matches.next().is_some() {
+            return PersistentDisplayLookup::Ambiguous;
+        }
+
+        PersistentDisplayLookup::Unique(*output_id)
+    }
+
+    /// Reports whether a live output lacks serial-qualified identity evidence.
+    ///
+    /// Callers use this when the user explicitly selects a monitor: the
+    /// assignment may be kept for the current session, but must not be saved
+    /// for unattended restoration.
+    pub fn requires_manual_identity(&self, output_id: OutputId) -> bool {
+        self.entries
+            .get(&output_id)
+            .is_none_or(|evidence| evidence.persistent_unit_key().is_none())
+    }
     pub fn len(&self) -> usize {
         self.entries.len()
     }
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn evidence(serial: Option<&str>, connector: &str) -> DisplayIdentityEvidence {
+        DisplayIdentityEvidence::new(
+            connector,
+            *b"ACM",
+            0x1234,
+            serial.map(str::to_owned),
+        )
+        .expect("valid display evidence")
+    }
+
+    #[test]
+    fn persistent_key_resolves_unique_live_output_across_connector_changes() {
+        let mut registry = DrmDisplayIdentityRegistry::new();
+        let remembered = evidence(Some("UNIT-01"), "/sys/gpu0#DP-1");
+        let key = remembered.persistent_unit_key().expect("unit key");
+        registry.replace_device(
+            1,
+            [(0x0000_0001_0000_0001, evidence(Some("UNIT-01"), "/sys/gpu0#HDMI-A-1"))],
+        );
+
+        assert_eq!(
+            registry.resolve_persistent_unit_key(&key),
+            PersistentDisplayLookup::Unique(0x0000_0001_0000_0001)
+        );
+    }
+
+    #[test]
+    fn duplicate_live_unit_keys_are_ambiguous() {
+        let mut registry = DrmDisplayIdentityRegistry::new();
+        let first = evidence(Some("UNIT-01"), "/sys/gpu0#DP-1");
+        let second = evidence(Some("UNIT-01"), "/sys/gpu1#DP-1");
+        let key = first.persistent_unit_key().expect("unit key");
+        registry.replace_device(1, [(0x0000_0001_0000_0001, first)]);
+        registry.replace_device(2, [(0x0000_0002_0000_0001, second)]);
+
+        assert_eq!(
+            registry.resolve_persistent_unit_key(&key),
+            PersistentDisplayLookup::Ambiguous
+        );
+    }
+
+    #[test]
+    fn model_only_evidence_requires_manual_identity() {
+        let mut registry = DrmDisplayIdentityRegistry::new();
+        let output = 0x0000_0001_0000_0001;
+        registry.replace_device(1, [(output, evidence(None, "/sys/gpu0#DP-1"))]);
+
+        assert!(registry.requires_manual_identity(output));
+        assert_eq!(
+            registry.resolve_persistent_unit_key("ACM:1234:554e4954"),
+            PersistentDisplayLookup::NotFound
+        );
     }
 }
