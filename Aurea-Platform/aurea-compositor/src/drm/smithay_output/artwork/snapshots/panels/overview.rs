@@ -23,6 +23,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub pen_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
     pub touchpad_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
     pub pointer_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
+    pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<u32>)],
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub emoji_query: &'a str,
@@ -86,6 +87,7 @@ pub(crate) fn overview_panel_snapshot(
         pen_settings,
         touchpad_settings,
         pointer_settings,
+        observed_pointer_buttons,
         secret_input,
         locale,
         emoji_query,
@@ -97,7 +99,7 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, pen_settings, touchpad_settings, pointer_settings, secret_input, locale);
+        return system_settings_snapshot(theme, settings_section, bluetooth, pointing_devices, pen_settings, touchpad_settings, pointer_settings, observed_pointer_buttons, secret_input, locale);
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
