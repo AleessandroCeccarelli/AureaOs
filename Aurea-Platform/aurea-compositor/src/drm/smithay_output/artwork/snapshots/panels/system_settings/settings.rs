@@ -66,6 +66,7 @@ pub(crate) fn system_settings_snapshot(
     theme: DesktopTheme,
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
+    pointing_devices: &[aurea_desktop_api::input::InputDeviceDescriptor],
     secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -140,6 +141,84 @@ pub(crate) fn system_settings_snapshot(
 
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
 
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
+        use aurea_desktop_api::input::{InputDeviceKind, StandardInputCapability as Capability};
+        let italian = locale.language_tag().starts_with("it");
+        let heading = if italian { "Periferiche collegate" } else { "Connected devices" };
+        let empty = if italian {
+            "Nessun dispositivo di puntamento rilevato"
+        } else {
+            "No pointing devices detected"
+        };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 112, 12.0, primary)?;
+        let summary = if italian {
+            format!("{} dispositivi rilevati", pointing_devices.len())
+        } else {
+            format!("{} devices detected", pointing_devices.len())
+        };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &summary, 760, 112, 8.0, secondary)?;
+        if pointing_devices.is_empty() {
+            fill_rounded_panel_rect(&mut pixels, 326, 142, 914, 214, 10, border);
+            fill_rounded_panel_rect(&mut pixels, 328, 144, 912, 212, 9, elevated);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 350, 184, 10.0, secondary)?;
+        }
+        for (index, device) in pointing_devices.iter().take(7).enumerate() {
+            let top = 140 + index * 58;
+            let (kind, kind_it) = match device.kind {
+                InputDeviceKind::Mouse => ("Mouse", "Mouse"),
+                InputDeviceKind::Touchpad => ("Touchpad", "Touchpad"),
+                InputDeviceKind::Touchscreen => ("Touchscreen", "Schermo touch"),
+                InputDeviceKind::Tablet => ("Graphics tablet", "Tavoletta grafica"),
+                InputDeviceKind::TabletPad => ("Tablet controls", "Comandi tavoletta"),
+                _ => continue,
+            };
+            let kind_label = if italian { kind_it } else { kind };
+            fill_rounded_panel_rect(
+                &mut pixels, 326, top, 914, top + 50, 8, border,
+            );
+            fill_rounded_panel_rect(
+                &mut pixels, 328, top + 2, 912, top + 48, 7, elevated,
+            );
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT, &device.name,
+                344, (top + 20) as i32, 10.0, primary,
+            )?;
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT, kind_label,
+                344, (top + 38) as i32, 7.0, secondary,
+            )?;
+            let mut capabilities = Vec::new();
+            for (capability, label_it, label_en) in [
+                (Capability::PointerMotion, "Movimento", "Motion"),
+                (Capability::PointerButtons, "Pulsanti", "Buttons"),
+                (Capability::VerticalScroll, "Rotella verticale", "Vertical scroll"),
+                (Capability::HorizontalScroll, "Rotella orizzontale", "Horizontal scroll"),
+                (Capability::Touch, "Contatto", "Touch"),
+                (Capability::Gestures, "Gesture", "Gestures"),
+                (Capability::PenPressure, "Pressione", "Pressure"),
+                (Capability::PenTilt, "Inclinazione", "Tilt"),
+                (Capability::PenRotation, "Rotazione", "Rotation"),
+                (Capability::PenEraser, "Gomma", "Eraser"),
+                (Capability::PenButtons, "Pulsanti penna", "Pen buttons"),
+                (Capability::TabletPadButtons, "Tasti tavoletta", "Tablet buttons"),
+                (Capability::TabletPadRings, "Anelli", "Rings"),
+                (Capability::TabletPadStrips, "Strisce", "Strips"),
+            ] {
+                if device.capabilities.supports(capability) {
+                    capabilities.push(if italian { label_it } else { label_en });
+                }
+            }
+            let capability_line = if capabilities.is_empty() {
+                if italian { "Funzioni non dichiarate dal dispositivo" } else { "No reported capabilities" }.to_owned()
+            } else {
+                capabilities.join(" · ")
+            };
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT, &capability_line,
+                500, (top + 30) as i32, 7.0, secondary,
+            )?;
+        }
+    }
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
         use aurea_desktop_api::desktop_interaction::BluetoothPairingPresentationKind as Pairing;
         if let Some(adapter) = bluetooth.adapters.first() {
@@ -634,6 +713,7 @@ pub(crate) fn system_settings_snapshot(
         }
     }
     if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
+        && section != aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity {
         fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
         fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);
