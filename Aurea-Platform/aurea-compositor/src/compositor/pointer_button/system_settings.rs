@@ -115,10 +115,6 @@ impl AureaCompositor {
                                     1 => capabilities.button_areas,
                                     _ => capabilities.clickfinger,
                                 });
-                            let left_handed = click_method_row && (175.0 * sx..195.0 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| capabilities.left_handed);
-                            let middle_emulation = click_method_row && (205.0 * sx..245.0 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
                             let advanced_row = (card_top + 76.0) * sy <= y && y < (card_top + 96.0) * sy;
                             let tap_map_slot = if (125.0 * sx..152.5 * sx).contains(&x) {
                                 Some(if x / sx < 137.5 { 0 } else { 1 })
@@ -149,9 +145,9 @@ impl AureaCompositor {
                             if speed_slider && !caps.is_some_and(|capabilities| capabilities.pointer_acceleration) {
                                 return None;
                             }
-                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider || click_method || left_handed || middle_emulation || tap_button_map || tap_drag_lock || advanced_left_handed || advanced_middle_emulation).then_some((
+                            (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider || click_method || tap_button_map || tap_drag_lock || advanced_left_handed || advanced_middle_emulation).then_some((
                                 entry.id,
-                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else if click_method { 12 + click_method_slot.unwrap_or(0) } else if left_handed { 15 } else if middle_emulation { 16 } else if tap_button_map { 17 + tap_map_slot.unwrap_or(0) } else if tap_drag_lock { 19 } else if advanced_left_handed { 15 } else if advanced_middle_emulation { 16 } else { 0 }
+                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else if click_method { 12 + click_method_slot.unwrap_or(0) } else if tap_button_map { 17 + tap_map_slot.unwrap_or(0) } else if tap_drag_lock { 19 } else if advanced_left_handed { 15 } else if advanced_middle_emulation { 16 } else { 0 }
                             ))
                         })
                 });
