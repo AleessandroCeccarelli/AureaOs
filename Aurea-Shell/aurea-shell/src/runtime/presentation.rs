@@ -228,10 +228,10 @@ impl ShellRuntime {
             return false;
         }
         self.desktop.dock.set_window_previews_enabled(enabled);
-        if !enabled {
-            if let Some(controller) = self.dock_previews.as_ref() {
-                let _ = controller.publish(None);
-            }
+        if !enabled
+            && let Some(controller) = self.dock_previews.as_ref()
+        {
+            let _ = controller.publish(None);
         }
         true
     }
