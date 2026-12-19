@@ -31,7 +31,8 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 - Preserve absolute coordinates, pressure, distance, tilt, rotation, slider/wheel values and tool button transitions when the backend reports changes.
 - Keep pen tip and barrel-button state associated with the originating physical tablet; close proximity and synthesize releases on disconnect.
 - Keep per-tablet output assignment and calibration independent. A disconnected display must not silently redirect a tablet to another monitor.
-- The current code has per-device calibration/output mapping, a tablet-tool ownership registry and durable physical-device keyed calibration profiles. Persisting tablet-to-monitor assignment is intentionally separate because runtime output IDs are not stable physical monitor identities.
+- The current code has per-device calibration/output mapping, a tablet-tool ownership registry and durable physical-device keyed calibration profiles. Persisting tablet-to-monitor assignment remains separate because runtime output IDs are not stable physical monitor identities.
+- Touchscreen calibration and touchscreen-to-monitor assignment now have separate durable stores. Monitor restoration requires a unique EDID serial-qualified unit identity; ambiguous or missing targets suspend touch routing rather than falling back to another display.
 - Verify eraser and per-tool capabilities from the actual tablet tool descriptor before exposing them in Settings; do not guess from vendor/product strings.
 - Tablet Pad buttons, rings and strips are independent controls and must retain their physical control identity.
 - Pen pressure curves and per-tool button mappings must be device-scoped settings; do not apply a profile to a different tablet or tool.
@@ -63,8 +64,8 @@ AureaOS must support ordinary desktop pointing devices and professional digitize
 
 - Complete the full mouse path for additional buttons, horizontal/high-resolution wheels, per-device mappings and settings.
 - Complete touchpad gesture recognition, configurable gesture actions and a device-specific Settings page.
-- Complete touchscreen multi-contact lifecycle, calibration controls and display reassignment safety.
-- Complete pen and Tablet Pad settings: pressure response curve, tilt/rotation where available, eraser behavior, barrel/pad button mappings, rings/strips and per-device profiles.
+- Complete touchscreen multi-contact lifecycle edge cases and expose the existing calibration/display-assignment services through the Shell settings API. Durable monitor reassignment and missing/ambiguous-target suspension are implemented in source.
+- Complete pen and Tablet Pad settings: the per-tablet pressure response curve and durable pen profile store are implemented in source, but the settings API still needs to expose them and barrel-button/eraser action preferences are not yet applied to semantic actions. Tablet Pad buttons, rings and strips still require a verified native event path before controls can be offered.
 - Add Settings navigation and controls only when the corresponding service operations are connected; do not mark a page Ready merely because it is registered.
 - Persist tablet-to-monitor mapping only after stable physical monitor identity is available. Until then, keep it session-scoped and ask the user to select again when identity is ambiguous.
 - Perform the physical hardware acceptance pass after implementation is complete. Do not claim hardware validation from code inspection.
