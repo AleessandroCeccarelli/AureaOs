@@ -11,4 +11,4 @@ mod profile;
 
 pub use engine::InteractionEngine;
 pub use gesture::{GesturePhase, PointingGesture, PointingInteraction};
-pub use profile::{GestureBinding, GestureProfile};
+pub use profile::{GestureBinding, GestureProfile, GestureProfileError};
