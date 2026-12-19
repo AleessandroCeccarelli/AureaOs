@@ -57,15 +57,24 @@ pub(super) fn initialize_outputs(state: &mut WaylandState) -> io::Result<()> {
             let Some(device) = state.drm_devices.get(node) else {
                 continue;
             };
-            crate::drm::outputs::initialize_drm_outputs(device, state.compositor.output_manager())
+            crate::drm::outputs::initialize_drm_outputs_with_identity(
+                device,
+                state.compositor.output_manager(),
+            )
         };
 
         match output_result {
-            Ok(0) => {
+            Ok((0, identities)) => {
+                state
+                    .drm_display_identities
+                    .replace_device(node.dev_id(), identities);
                 tracing::warn!(%node, "AureaOS: no connected, usable display connectors were found");
                 state.drm_surfaces.insert(node, manager);
             }
-            Ok(_) => {
+            Ok((_, identities)) => {
+                state
+                    .drm_display_identities
+                    .replace_device(node.dev_id(), identities);
                 state.drm_surfaces.insert(node, manager);
             }
             Err(error) => {
