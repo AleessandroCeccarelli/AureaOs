@@ -192,16 +192,16 @@ impl AureaCompositor {
                     Action::Forward => Action::Disabled,
                     Action::Disabled => Action::PassThrough,
                 };
-                if let Some(mapping) = PointerButtonMapping::new(physical_code, next_action) {
-                    if self.set_pointer_button_mapping(device_id, mapping) {
+                if let Some(mapping) = PointerButtonMapping::new(physical_code, next_action)
+                    && self.set_pointer_button_mapping(device_id, mapping)
+                {
                         tracing::debug!(
                             device = device_id.0,
                             physical_code,
                             ?next_action,
                             "Updated auxiliary mouse button action"
                         );
-                        self.request_all_output_frames();
-                    }
+                    self.request_all_output_frames();
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
@@ -487,8 +487,9 @@ impl AureaCompositor {
                     .filter(|entry| entry.kind == InputDeviceKind::Tablet)
                     .collect::<Vec<_>>();
                 tablets.sort_by_key(|entry| entry.id.0);
-                if let Some(tablet) = tablets.get(index) {
-                    if let Some(profile) = self.pen_settings(tablet.id) {
+                if let Some(tablet) = tablets.get(index)
+                    && let Some(profile) = self.pen_settings(tablet.id)
+                {
                         let supports = |capability| tablet.capabilities.supports(capability);
                         let cycle_click = |current| match current {
                             PenButtonAction::PrimaryClick => PenButtonAction::SecondaryClick,
@@ -579,8 +580,6 @@ impl AureaCompositor {
                                 );
                                 self.request_all_output_frames();
                             }
-                        }
-                    }
                 }
             }
             self.desktop_panel_consumed_buttons.insert((device, button));
