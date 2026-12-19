@@ -117,7 +117,7 @@ impl AureaCompositor {
                                 });
                             let left_handed = click_method_row && (175.0 * sx..195.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.left_handed);
-                            let middle_emulation = click_method_row && (200.0 * sx..230.0 * sx).contains(&x)
+                            let middle_emulation = click_method_row && (205.0 * sx..245.0 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
                             if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
