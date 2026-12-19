@@ -246,13 +246,30 @@ pub(crate) fn system_settings_snapshot(
             if device.kind == InputDeviceKind::Mouse {
                 if let Some((_, buttons)) = observed_pointer_buttons.iter().find(|(id, _)| *id == device.id) {
                     let label = if italian { "Pulsanti rilevati:" } else { "Detected buttons:" };
-                    let codes = if buttons.is_empty() {
-                        if italian { "premi un pulsante per rilevarlo" } else { "press a button to detect it" }.to_owned()
-                    } else {
-                        buttons.iter().map(|(code, action)| format!("BTN_{code:03X}: {}", match action { aurea_desktop_api::input::PointerButtonAction::PassThrough => "Passa", aurea_desktop_api::input::PointerButtonAction::Primary => "Sinistro", aurea_desktop_api::input::PointerButtonAction::Secondary => "Destro", aurea_desktop_api::input::PointerButtonAction::Middle => "Centrale", aurea_desktop_api::input::PointerButtonAction::Back => "Indietro", aurea_desktop_api::input::PointerButtonAction::Forward => "Avanti", aurea_desktop_api::input::PointerButtonAction::Disabled => "Disabilitato" })).collect::<Vec<_>>().join(" · ")
-                    };
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, 344, (top + 84) as i32, 5.2, secondary)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &codes, 426, (top + 84) as i32, 5.2, primary)?;
+                    if buttons.is_empty() {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "premi un pulsante per rilevarlo" } else { "press a button to detect it" },
+                            426, (top + 84) as i32, 5.2, secondary,
+                        )?;
+                    } else {
+                        let slot_width = 488.0 / buttons.len() as f32;
+                        for (slot, (code, action)) in buttons.iter().enumerate() {
+                            let action_label = match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "RAW",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "SX",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "DX",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "MID",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "BACK",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "FWD",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "OFF",
+                            };
+                            let entry = format!("{:03X}>{action_label}", code);
+                            let x = 426 + (slot as f32 * slot_width).round() as usize;
+                            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry, x as i32, (top + 84) as i32, 5.2, primary)?;
+                        }
+                    }
                 }
             }
             if device.kind == InputDeviceKind::Mouse && device.capabilities.supports(Capability::PointerAcceleration) {
