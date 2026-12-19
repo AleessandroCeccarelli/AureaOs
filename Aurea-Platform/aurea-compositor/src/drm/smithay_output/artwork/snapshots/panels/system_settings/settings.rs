@@ -258,6 +258,14 @@ pub(crate) fn system_settings_snapshot(
                         )?;
                         draw_compact_toggle(&mut pixels, 714, top + 12, profile.two_finger_scroll(), accent, border, elevated);
                     }
+                    if device.capabilities.touchpad().is_some_and(|capabilities| capabilities.edge_scrolling) {
+                        draw_ui_text(
+                            &mut pixels, WIDTH, HEIGHT,
+                            if italian { "Dai bordi" } else { "Edge scroll" },
+                            700, (top + 42) as i32, 6.5, secondary,
+                        )?;
+                        draw_compact_toggle(&mut pixels, 714, top + 34, profile.edge_scrolling(), accent, border, elevated);
+                    }
                     draw_ui_text(
                         &mut pixels, WIDTH, HEIGHT,
                         if italian { "Tap al tocco" } else { "Tap to click" },
