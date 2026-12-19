@@ -227,3 +227,15 @@ new `with_tap_and_drag` builder updates only that preference; the existing
 compositor reconciliation path applies the resulting profile to the retained
 libinput device and records the apply report. No gesture or pointer event is
 synthesized by the Settings control.
+
+
+### Additional live touchpad preferences in System Settings — 19 December 2026
+
+The per-device Touchpad card now exposes capability-gated switches for
+natural scrolling and disable-while-typing, alongside the previously added
+tap-to-click and tap-and-drag controls. Both artwork and hit testing check the
+device's reported touchpad capabilities before presenting or accepting a
+change. The profile builder changes only the selected preference, and the
+existing compositor reconciliation path applies the complete profile to the
+retained libinput device. Devices that do not report a capability do not get
+an interactive control for it. No hardware validation has been performed.
