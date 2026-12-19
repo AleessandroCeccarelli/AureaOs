@@ -67,9 +67,18 @@ impl AureaCompositor {
         if is_touchscreen
             && let Some(identity) = self.pointer_manager.devices().device(device_id)
                 .and_then(|descriptor| descriptor.persistent_id.as_deref())
-            && let Some(profile) = self.touchscreen_calibration_store.get(identity)
         {
-            self.touchscreen_calibrations.set(device_id, profile);
+            if let Some(profile) = self.touchscreen_calibration_store.get(identity) {
+                self.touchscreen_calibrations.set(device_id, profile);
+            }
+            if let Some(monitor_key) = self.touchscreen_output_store.get(identity)
+                && let Some(output) = self.display_unit_keys.iter()
+                    .find_map(|(output, key)| (key == monitor_key).then_some(*output))
+                && self.output_manager.registry().get(output)
+                    .is_some_and(|display| display.is_enabled())
+            {
+                self.touchscreen_outputs.assign(device_id, output);
+            }
         }
         if is_touchpad
             && let Some(profile) = self.pointer_manager.touchpad_gesture_profile(device_id)
