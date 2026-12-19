@@ -9,7 +9,7 @@ use std::collections::{HashMap, VecDeque};
 
 use aurea_desktop_api::input::InputDeviceId;
 
-use super::{GestureProfile, PointingGesture, PointingInteraction};
+use super::{GestureProfile, GestureProfileError, PointingGesture, PointingInteraction};
 
 /// Maximum number of completed interactions waiting for the compositor.
 const MAX_PENDING_INTERACTIONS: usize = 64;
@@ -48,9 +48,16 @@ impl InteractionEngine {
         Self::default()
     }
 
-    /// Replaces the active gesture policy.
-    pub fn set_profile(&mut self, profile: GestureProfile) {
+    /// Replaces the active gesture policy only after validating all thresholds.
+    ///
+    /// An invalid settings update leaves the last known-good profile active.
+    pub fn set_profile(
+        &mut self,
+        profile: GestureProfile,
+    ) -> Result<(), GestureProfileError> {
+        profile.validate()?;
         self.profile = profile;
+        Ok(())
     }
 
     /// Returns the current gesture policy.
