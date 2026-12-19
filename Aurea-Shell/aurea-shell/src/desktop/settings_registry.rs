@@ -102,6 +102,11 @@ impl SettingsModuleRegistry {
                     Availability::InProgress,
                 ),
                 module(
+                    "pointing-touchpad-gestures",
+                    Category::Pointing,
+                    Availability::InProgress,
+                ),
+                module(
                     "pointing-graphics-tablets",
                     Category::Pointing,
                     Availability::InProgress,
