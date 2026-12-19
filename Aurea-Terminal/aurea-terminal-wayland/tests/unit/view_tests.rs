@@ -334,6 +334,20 @@ fn select_first_line(view: &mut TerminalView) {
 #[test]
 fn ctrl_c_copies_and_clears_a_selection_but_is_an_interrupt_without_one() {
     let Some(mut view) = view() else { return };
+    // TerminalView::new starts the PTY asynchronously. Do not send the first
+    // interrupt until the shell has rendered its initial prompt.
+    assert!(
+        pump(&mut view, |view| {
+            view.app.active_runtime().is_some_and(|runtime| {
+                runtime
+                    .screen()
+                    .visible_text()
+                    .lines()
+                    .any(|line| !line.trim().is_empty())
+            })
+        }),
+        "the shell did not become ready before the Ctrl+C check"
+    );
     view.set_modifiers(ctrl());
 
     // Nothing selected: the key is left for the shell, nothing is copied.
