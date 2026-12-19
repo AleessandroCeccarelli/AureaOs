@@ -381,6 +381,11 @@ pub(super) fn build(
         .reconcile_manager(state.compositor.output_manager())
         .map_err(io::Error::other)?;
 
+    #[cfg(feature = "drm")]
+    state.compositor.sync_display_unit_keys(
+        state.drm_display_identities.persistent_output_keys(),
+    );
+
     // A DRM compositor with an active display must start with a valid,
     // visible pointer location. Do not silently boot at (0, 0), which may be
     // outside a negative-origin or rearranged monitor layout.
