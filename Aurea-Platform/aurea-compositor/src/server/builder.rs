@@ -10,7 +10,7 @@ use aurea_desktop_api::{
     desktop::DockPresentationController,
     desktop_interaction::DesktopInteractionSender,
     display::DisplayColorController,
-    input::{DesktopPointerBehaviorCommand, PointerSettingsCommand, TouchpadSettingsCommand},
+    input::{DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand, TouchpadSettingsCommand},
     tiling::TilingSettingsController,
 };
 use std::{os::unix::net::UnixStream, sync::mpsc::Receiver};
