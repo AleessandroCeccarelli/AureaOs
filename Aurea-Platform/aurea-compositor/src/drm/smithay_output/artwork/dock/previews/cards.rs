@@ -31,8 +31,6 @@ fn fill_rounded_preview_card_rect(
     }
     let rx = radius_x.clamp(0.0, (right - left) as f32 / 2.0);
     let ry = radius_y.clamp(0.0, (bottom - top) as f32 / 2.0);
-    let rx2 = (rx * rx).max(f32::EPSILON);
-    let ry2 = (ry * ry).max(f32::EPSILON);
     for y in top..bottom {
         for x in left..right {
             const SAMPLES: usize = 4;
