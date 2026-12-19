@@ -36,10 +36,10 @@ impl QuickLaunch {
             } else {
                 QuickLaunchApp::installed(id)
             };
-            if let Some(app) = app {
-                if !entries.contains(&app) {
-                    entries.push(app);
-                }
+            if let Some(app) = app
+                && !entries.contains(&app)
+            {
+                entries.push(app);
             }
         }
         self.entries = entries;
