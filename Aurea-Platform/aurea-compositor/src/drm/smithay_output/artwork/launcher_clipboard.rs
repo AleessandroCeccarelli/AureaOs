@@ -69,10 +69,11 @@ impl SmithayDrmOutput {
             (flyout.width * raster) as u32,
             (flyout.height * raster) as u32,
         );
-        let radius = f32::from(
-            aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
-                .expect("canonical floating-panel radius token must resolve"),
-        ) * raster;
+        let radius = aurea_human_interfaces::resolve_radius(
+            aurea_human_interfaces::RadiusRole::Panel,
+        )
+        .expect("canonical floating-panel radius token must resolve")
+            * raster;
         let panel_key = DesktopIconTextureKey {
             asset_id: "system:aurea-clipboard-flyout-panel",
             revision: dock_surface_revision(
