@@ -51,6 +51,7 @@ impl PointerManager {
             .retain(|(mapped_device, _), _| *mapped_device != device);
         self.latched_button_mappings
             .retain(|(mapped_device, _), _| *mapped_device != device);
+        self.observed_auxiliary_buttons.remove(&device);
         self.devices.disconnect(device)
     }
 }
