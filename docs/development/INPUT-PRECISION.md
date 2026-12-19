@@ -153,3 +153,18 @@ are persisted through the existing per-device pen profile store. These are
 preset selectors, not a free-form Bezier editor. The controls affect
 desktop-owned pen interactions; application-owned tablet protocol events
 remain native and are not rewritten.
+
+
+### Direct pressure-curve coordinate editing — 19 December 2026
+
+The pressure row is now divided into four independent hit targets for the
+cubic-Bezier control-point coordinates P1.X, P1.Y, P2.X and P2.Y. A click
+advances only the selected coordinate in 0.05 increments, wrapping at the
+normalized range boundary. Each candidate is passed through
+`PenPressureCurve::new`; invalid or non-monotonic combinations are skipped,
+so the stored response remains finite, normalized and invertible.
+
+This provides direct on-device curve tuning without a separate modal or
+synthetic pointer routing. The editor remains a click-step control rather
+than a drag graph; finer continuous adjustment can be added after the native
+Settings interaction model supports pointer capture for these controls.
