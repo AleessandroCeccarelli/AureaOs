@@ -69,3 +69,15 @@ Source-level test cases exist for unique resolution across connector changes,
 duplicate serial ambiguity, and model-only evidence. They have not been
 executed. No build, CI, ISO or hardware validation has been run for this
 increment.
+
+
+### Monitor identity resolution outcomes
+
+The live DRM identity registry distinguishes four outcomes when restoring a saved touchscreen-to-monitor association:
+
+- `Unique`: exactly one connected output has the saved manufacturer/product/serial identity.
+- `Ambiguous`: more than one connected output reports the same serial-qualified identity; no automatic assignment is made.
+- `NeedsReview`: no serial-qualified match exists, but a connected output reports the same manufacturer and product without a usable serial. The user must confirm the physical monitor; model similarity is not treated as identity.
+- `NotFound`: neither an exact unit identity nor a model-only candidate is currently present.
+
+The model-only case never triggers automatic routing. Runtime output IDs and connector paths remain excluded from persisted monitor identity.
