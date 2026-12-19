@@ -26,4 +26,6 @@ pub enum ShortcutAction {
     ToggleLauncher,
     /// Toggle the system emoji picker.
     ToggleEmojiPicker,
+    /// Show the clipboard-history flyout (Windows 11 `Win+V`).
+    ShowClipboardHistory,
 }

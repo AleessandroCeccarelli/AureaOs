@@ -71,7 +71,9 @@ Clipboard History (19 Dec 2026): the Shell (`Aurea-Shell/aurea-shell/src/clipboa
 
 Launcher flyout (19 Dec 2026): a Fluent clipboard button at the top-right of the Launcher opens a Windows 11 style panel on its right with the history entries, a Fluent delete button that clears the history and, while history is off, a call to action that turns it on. Clicking an entry makes it the live selection (so `Ctrl+V` works in every Wayland client) and inserts it into the focused text target through the Shell text-insertion path, with no synthetic keys. Layers: `aurea-desktop-api` (`desktop_interaction/clipboard_history_panel.rs` controller, `clipboard_history_layout.rs` geometry and hit testing), Shell (`clipboard_history/panel_projection.rs`, `paste.rs`, `runtime/clipboard_panel.rs`), compositor (`artwork/launcher_clipboard.rs`, `snapshots/clipboard_flyout.rs`, `compositor/clipboard_flyout_input.rs`). Labels come from `ClipboardHistoryText` in Human Interfaces (12 languages).
 
-Not done yet: the `Win+V` shortcut, row hover feedback, a settings switch for the on/off choice, image and file entries, and persistence across restarts. The compositor part has not been run on a real session.
+`Win+V` (Super+V, no other modifiers) opens the Launcher with the flyout, or closes the flyout when the Launcher is already open (`ShortcutAction::ShowClipboardHistory`). The flyout never outlives the Launcher.
+
+Not done yet: row hover feedback, a settings switch for the on/off choice, image and file entries, and persistence across restarts. The compositor part has not been run on a real session.
 
 ## Scope of the standard path
 

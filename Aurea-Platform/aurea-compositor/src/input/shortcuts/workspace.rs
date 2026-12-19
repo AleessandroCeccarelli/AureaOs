@@ -46,6 +46,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ToggleEmojiPicker);
     }
 
+    // Windows 11 clipboard history. Plain Super+V only; Ctrl/Alt/Shift variants stay free.
+    if keysym == keysyms::KEY_v
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ShowClipboardHistory);
+    }
+
     // Standalone Super is resolved on key release by the keyboard input path.
     // The initial key-down is held pending so modified chords remain available.
     if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)

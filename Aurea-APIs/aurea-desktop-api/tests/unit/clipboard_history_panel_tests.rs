@@ -104,3 +104,17 @@ fn hit_testing_resolves_clear_rows_and_enable() {
     );
     assert_eq!(hit_test(f, (0.0, 0.0), true, 3), None);
 }
+
+#[test]
+fn flyout_follows_the_launcher_visibility_with_a_short_grace_period() {
+    let c = ClipboardHistoryPanelController::default();
+    c.set_open(true);
+    // Win+V opens the flyout before the Launcher has appeared.
+    c.sync_launcher_visibility(false);
+    assert!(c.is_open());
+    c.sync_launcher_visibility(true);
+    assert!(c.is_open());
+    std::thread::sleep(std::time::Duration::from_millis(800));
+    c.sync_launcher_visibility(false);
+    assert!(!c.is_open());
+}

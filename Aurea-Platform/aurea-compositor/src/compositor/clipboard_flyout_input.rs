@@ -14,6 +14,32 @@ use smithay::utils::{Logical, Point};
 use super::AureaCompositor;
 
 impl AureaCompositor {
+    /// Win+V: shows the clipboard-history flyout, opening the Launcher it
+    /// belongs to when needed, and closes it when pressed again.
+    pub(crate) fn show_clipboard_history(&mut self) -> bool {
+        let panel = self
+            .desktop_interactions
+            .clipboard_history_panel_controller();
+        let launcher_visible = self
+            .dock_presentation
+            .launcher_presentation(std::time::Instant::now())
+            .visible;
+        let sent = if launcher_visible {
+            panel.toggle();
+            true
+        } else {
+            panel.set_open(true);
+            self.desktop_interactions
+                .send(DesktopInteraction::ToggleLauncher)
+                .is_ok()
+        };
+        if !sent {
+            panel.set_open(false);
+        }
+        self.request_all_output_frames();
+        sent
+    }
+
     /// Handles a primary press against the flyout toggle or the open flyout.
     ///
     /// Returns `true` when the press was consumed. Must only be called while

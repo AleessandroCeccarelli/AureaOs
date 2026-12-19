@@ -84,7 +84,9 @@ Cronologia Clipboard (19 dic 2026): la Shell (`Aurea-Shell/aurea-shell/src/clipb
 
 Pannello nel Launcher (19 dic 2026): un pulsante Fluent in alto a destra nel Launcher apre sulla sua destra un pannello in stile Windows 11 con le voci della cronologia, un pulsante Fluent con il cestino che la svuota e, a cronologia spenta, un invito ad attivarla. Il clic su una voce la rende selezione attiva (così `Ctrl+V` funziona in ogni client Wayland) e la inserisce nel campo di testo a fuoco tramite il percorso di inserimento testo della Shell, senza tasti sintetici. I testi vengono da `ClipboardHistoryText` in Human Interfaces (12 lingue).
 
-Non ancora fatto: la scorciatoia `Win+V`, l'evidenziazione delle righe al passaggio del mouse, un interruttore nelle Impostazioni, voci di tipo immagine e file, la persistenza tra i riavvii. La parte nel compositor non è stata provata su una sessione reale.
+`Win+V` (Super+V, senza altri modificatori) apre il Launcher con il pannello, oppure chiude il pannello se il Launcher è già aperto (`ShortcutAction::ShowClipboardHistory`). Il pannello non sopravvive al Launcher.
+
+Non ancora fatto: l'evidenziazione delle righe al passaggio del mouse, un interruttore nelle Impostazioni, voci di tipo immagine e file, la persistenza tra i riavvii. La parte nel compositor non è stata provata su una sessione reale.
 
 ## Ambito del percorso standard
 

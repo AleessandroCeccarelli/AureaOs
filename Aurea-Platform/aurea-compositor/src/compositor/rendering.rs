@@ -594,9 +594,9 @@ impl AureaCompositor {
                         .desktop_interactions
                         .clipboard_history_panel_controller();
                     // The flyout never outlives the Launcher it is attached to.
-                    if !self.dock_presentation.launcher_presentation(now).visible {
-                        panel.set_open(false);
-                    }
+                    panel.sync_launcher_visibility(
+                        self.dock_presentation.launcher_presentation(now).visible,
+                    );
                     panel.is_open().then(|| panel.snapshot())
                 })
                 .with_dock_quick_settings_presentation(quick_settings_motion);

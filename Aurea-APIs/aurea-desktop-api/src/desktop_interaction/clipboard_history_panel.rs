@@ -13,6 +13,7 @@
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use crate::clipboard::ClipboardHistoryEntryId;
 
@@ -22,6 +23,8 @@ pub const CLIPBOARD_PANEL_MAX_ENTRIES: usize = 25;
 pub const CLIPBOARD_PANEL_PREVIEW_CHARS: usize = 160;
 /// Maximum queued, undrained requests.
 const MAX_PENDING_REQUESTS: usize = 16;
+/// How long an opening flyout waits for the Launcher to become visible.
+const LAUNCHER_GRACE: Duration = Duration::from_millis(750);
 
 /// One row of the flyout.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +62,7 @@ pub enum ClipboardHistoryPanelRequest {
 #[derive(Debug, Default)]
 struct PanelState {
     open: bool,
+    opened_at: Option<Instant>,
     snapshot: ClipboardHistoryPanelSnapshot,
     requests: VecDeque<ClipboardHistoryPanelRequest>,
 }
@@ -109,8 +113,25 @@ impl ClipboardHistoryPanelController {
             return;
         }
         state.open = open;
+        state.opened_at = open.then(Instant::now);
         if open {
             push_bounded(&mut state.requests, ClipboardHistoryPanelRequest::Refresh);
+        }
+    }
+
+    /// Keeps the flyout from outliving the Launcher it is attached to. A
+    /// flyout opened together with the Launcher (Win+V) is given a short
+    /// grace period while the Launcher is still appearing.
+    pub fn sync_launcher_visibility(&self, launcher_visible: bool) {
+        let mut state = self.lock();
+        if state.open
+            && !launcher_visible
+            && state
+                .opened_at
+                .is_none_or(|opened| opened.elapsed() >= LAUNCHER_GRACE)
+        {
+            state.open = false;
+            state.opened_at = None;
         }
     }
 
