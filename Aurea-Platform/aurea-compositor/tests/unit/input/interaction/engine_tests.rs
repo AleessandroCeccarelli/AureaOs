@@ -154,3 +154,55 @@ fn invalid_profile_update_preserves_last_known_good_policy() {
     );
 }
 
+#[test]
+fn touchpads_can_keep_independent_gesture_profiles() {
+    let mut engine = InteractionEngine::new();
+    let default_device = InputDeviceId(20);
+    let customized_device = InputDeviceId(21);
+    let mut customized = GestureProfile::default();
+    customized.workspace_swipe_fingers = 4;
+    engine
+        .set_device_profile(customized_device, customized)
+        .expect("valid device profile");
+
+    let swipe = PointingGesture::Swipe {
+        fingers: 3,
+        delta_x: -80.0,
+        delta_y: 0.0,
+    };
+    assert_eq!(
+        engine.resolve_for(default_device, swipe),
+        Some(PointingInteraction::NextWorkspace)
+    );
+    assert_eq!(engine.resolve_for(customized_device, swipe), None);
+    assert_eq!(
+        engine.resolve_for(
+            customized_device,
+            PointingGesture::Swipe {
+                fingers: 4,
+                delta_x: -80.0,
+                delta_y: 0.0,
+            }
+        ),
+        Some(PointingInteraction::NextWorkspace)
+    );
+}
+
+#[test]
+fn removing_touchpad_discards_its_custom_gesture_profile() {
+    let mut engine = InteractionEngine::new();
+    let device = InputDeviceId(22);
+    let mut customized = GestureProfile::default();
+    customized.workspace_swipe_fingers = 4;
+    engine
+        .set_device_profile(device, customized)
+        .expect("valid device profile");
+
+    engine.remove_device(device);
+
+    assert_eq!(
+        engine.device_profile(device).workspace_swipe_fingers,
+        GestureProfile::default().workspace_swipe_fingers
+    );
+}
+
