@@ -174,7 +174,7 @@ pub(crate) fn system_settings_snapshot(
             fill_rounded_panel_rect(&mut pixels, 328, 144, 912, 212, 9, elevated);
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, empty, 350, 184, 10.0, secondary)?;
         }
-        for (index, device) in relevant_devices.into_iter().take(7).enumerate() {
+        for (index, device) in relevant_devices.into_iter().take(4).enumerate() {
             let top = 140 + index * 58;
             let (kind, kind_it) = match device.kind {
                 InputDeviceKind::Mouse => ("Mouse", "Mouse"),
@@ -268,13 +268,19 @@ pub(crate) fn system_settings_snapshot(
             };
             let (control_1, control_2) = profile.pressure_curve().control_points();
             let curve = format!("Curva {:.2}/{:.2} · {:.2}/{:.2}", control_1[0], control_1[1], control_2[0], control_2[1]);
-            let tip = format!("Punta: {}", action_label(profile.tip_action()));
-            let barrel_1 = format!("Pulsante 1: {}", action_label(profile.barrel_button_1()));
-            let barrel_2 = format!("Pulsante 2: {}", action_label(profile.barrel_button_2()));
-            let eraser = format!("Gomma: {}", action_label(profile.eraser_action()));
-            let mut rows = vec![curve, tip, barrel_1, barrel_2, eraser];
-            if !device.capabilities.supports(Capability::PenPressure) {
-                rows[0] = if italian { "Pressione non supportata".to_owned() } else { "Pressure unsupported".to_owned() };
+            let mut rows = Vec::new();
+            if device.capabilities.supports(Capability::PenPressure) {
+                rows.push(curve);
+            } else {
+                rows.push(if italian { "Pressione non supportata".to_owned() } else { "Pressure unsupported".to_owned() });
+            }
+            rows.push(format!("Punta: {}", action_label(profile.tip_action())));
+            if device.capabilities.supports(Capability::PenButtons) {
+                rows.push(format!("Pulsante 1: {}", action_label(profile.barrel_button_1())));
+                rows.push(format!("Pulsante 2: {}", action_label(profile.barrel_button_2())));
+            }
+            if device.capabilities.supports(Capability::PenEraser) {
+                rows.push(format!("Gomma: {}", action_label(profile.eraser_action())));
             }
             let detail = rows.join(" · ");
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &detail, 500, (top + 28) as i32, 6.0, secondary)?;
