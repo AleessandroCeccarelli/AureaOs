@@ -43,6 +43,7 @@ fn bluetooth_service_label(uuid: &str) -> &'static str {
         "180f" => "Battery",
         _ => "Other service",
     }
+}
 
 /// Dedicated high-resolution canvas for the unified System Settings surface.
 /// Draws an AureaOS semantic toggle using the active Settings palette.
@@ -305,12 +306,8 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
-            if device.kind == InputDeviceKind::Mouse
-                && let Some((_, buttons)) = observed_pointer_buttons
-                    .iter()
-                    .find(|(id, _)| *id == device.id)
-            {
-                // merged guard
+            if device.kind == InputDeviceKind::Mouse {
+                if let Some((_, buttons)) = observed_pointer_buttons
                     .iter()
                     .find(|(id, _)| *id == device.id)
                 {
@@ -376,13 +373,8 @@ pub(crate) fn system_settings_snapshot(
                 && device
                     .capabilities
                     .supports(Capability::PointerAcceleration)
-                && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
             {
-                && device
-                    .capabilities
-                    .supports(Capability::PointerAcceleration)
-            {
-                // merged guard
+                if let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
                 {
                     use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
                     draw_ui_text(
@@ -474,11 +466,9 @@ pub(crate) fn system_settings_snapshot(
                         primary,
                     )?;
                 }
-            if device.kind == InputDeviceKind::Touchpad
-                && let Some((_, profile)) =
-                    touchpad_settings.iter().find(|(id, _)| *id == device.id)
-            {
-                // merged guard
+            }
+            if device.kind == InputDeviceKind::Touchpad {
+                if let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
                 {
                     if device
@@ -702,6 +692,7 @@ pub(crate) fn system_settings_snapshot(
                                     if supported { primary } else { secondary },
                                 )?;
                             }
+                        }
                         if capabilities.pointer_acceleration {
                             use aurea_desktop_api::input::TouchpadAccelerationProfile as Accel;
                             draw_ui_text(
@@ -925,11 +916,8 @@ pub(crate) fn system_settings_snapshot(
                     }
                 }
             }
-            if device.kind == InputDeviceKind::Touchpad
-                && let Some((_, profile)) =
-                    touchpad_settings.iter().find(|(id, _)| *id == device.id)
-            {
-                // merged guard
+            if device.kind == InputDeviceKind::Touchpad {
+                if let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
                 {
                     let state = |enabled| {
@@ -957,6 +945,7 @@ pub(crate) fn system_settings_snapshot(
                         )
                     });
                 }
+            }
             if let Some(touchpad) = device.capabilities.touchpad() {
                 let touchpad_features = [
                     (
