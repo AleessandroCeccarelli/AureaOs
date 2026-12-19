@@ -234,7 +234,8 @@ pub(crate) fn system_settings_snapshot(
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
         use aurea_desktop_api::input::{InputDeviceKind, PenButtonAction, StandardInputCapability as Capability};
         let italian = locale.language_tag().starts_with("it");
-        let tablets = pointing_devices.iter().filter(|device| device.kind == InputDeviceKind::Tablet).collect::<Vec<_>>();
+        let mut tablets = pointing_devices.iter().filter(|device| device.kind == InputDeviceKind::Tablet).collect::<Vec<_>>();
+        tablets.sort_by_key(|device| device.id.0);
         let pen_heading = if italian { "Configurazione penna" } else { "Pen configuration" };
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, pen_heading, 326, 390, 12.0, primary)?;
         if tablets.is_empty() {
@@ -283,6 +284,7 @@ pub(crate) fn system_settings_snapshot(
                 rows.push(format!("Gomma: {}", action_label(profile.eraser_action())));
             }
             let detail = rows.join(" · ");
+            let detail = format!("{detail}  ·  clicca qui per cambiare l'azione della punta");
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &detail, 500, (top + 28) as i32, 6.0, secondary)?;
         }
     }
