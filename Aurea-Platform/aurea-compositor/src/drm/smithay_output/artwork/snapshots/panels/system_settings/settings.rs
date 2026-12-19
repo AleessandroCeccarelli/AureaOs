@@ -372,9 +372,8 @@ pub(crate) fn system_settings_snapshot(
                 && device
                     .capabilities
                     .supports(Capability::PointerAcceleration)
+                && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
             {
-                if let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
-                {
                     use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
                     draw_ui_text(
                         &mut pixels,
@@ -465,7 +464,6 @@ pub(crate) fn system_settings_snapshot(
                         primary,
                     )?;
                 }
-            }
             if device.kind == InputDeviceKind::Touchpad {
                 if let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
