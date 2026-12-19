@@ -131,6 +131,11 @@ impl TouchpadSettings {
         self
     }
 
+    pub const fn with_tap_and_drag(mut self, enabled: bool) -> Self {
+        self.tap_and_drag = enabled;
+        self
+    }
+
     pub const fn with_edge_scrolling(mut self, enabled: bool) -> Self {
         self.edge_scrolling = enabled;
         self
