@@ -88,13 +88,15 @@ impl SmithayDrmOutput {
         )?;
         self.prepare_dock_previews(
             renderer,
-            scene,
             elements,
-            dock,
-            scheme,
-            logical_output,
-            scale,
-            &running_app_ids,
+            previews::DockPreviewRenderContext {
+                scene,
+                dock,
+                scheme,
+                logical_output,
+                scale,
+                running_app_ids: &running_app_ids,
+            },
         )?;
         Ok(())
     }
