@@ -89,6 +89,11 @@ impl Default for GestureProfileStore {
 }
 
 impl GestureProfileStore {
+    #[cfg(test)]
+    fn with_path(path: PathBuf) -> Self {
+        Self::open(path)
+    }
+
     fn open(path: PathBuf) -> Self {
         match load_profiles(&path) {
             Ok(profiles) => Self { path: Some(path), profiles, writable: true },
