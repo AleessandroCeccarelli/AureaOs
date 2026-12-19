@@ -51,7 +51,7 @@ use crate::{
     desktop::{DesktopManager, WallpaperRuntime},
     frame::FrameScheduler,
     input::{
-        coordinator::{InputSource, InteractionCoordinator, InteractionKey, InteractionOwner},
+        coordinator::InteractionCoordinator,
         cursor_animation::CursorLocateAnimation,
         cursor_trail::CursorTrail,
         interaction::{GestureProfile, InteractionEngine},
