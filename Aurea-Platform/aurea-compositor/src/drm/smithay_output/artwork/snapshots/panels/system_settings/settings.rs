@@ -306,11 +306,11 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
-            if device.kind == InputDeviceKind::Mouse {
-                if let Some((_, buttons)) = observed_pointer_buttons
+            if device.kind == InputDeviceKind::Mouse
+                && let Some((_, buttons)) = observed_pointer_buttons
                     .iter()
                     .find(|(id, _)| *id == device.id)
-                {
+            {
                     let label = if italian {
                         "Pulsanti rilevati:"
                     } else {
@@ -373,9 +373,8 @@ pub(crate) fn system_settings_snapshot(
                 && device
                     .capabilities
                     .supports(Capability::PointerAcceleration)
+                && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
             {
-                if let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
-                {
                     use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
                     draw_ui_text(
                         &mut pixels,
@@ -467,10 +466,10 @@ pub(crate) fn system_settings_snapshot(
                     )?;
                 }
             }
-            if device.kind == InputDeviceKind::Touchpad {
-                if let Some((_, profile)) =
+            if device.kind == InputDeviceKind::Touchpad
+                && let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
-                {
+            {
                     if device
                         .capabilities
                         .touchpad()
@@ -657,7 +656,7 @@ pub(crate) fn system_settings_snapshot(
                             let choices = [
                                 (
                                     Click::DeviceDefault,
-                                    if italian { "Auto" } else { "Auto" },
+                                    "Auto",
                                     true,
                                 ),
                                 (
@@ -703,7 +702,7 @@ pub(crate) fn system_settings_snapshot(
                                 &mut pixels,
                                 WIDTH,
                                 HEIGHT,
-                                if italian { "Accel." } else { "Accel." },
+                                "Accel.",
                                 390,
                                 (top + 42) as i32,
                                 6.0,
@@ -1021,7 +1020,8 @@ pub(crate) fn system_settings_snapshot(
                 capabilities.extend(
                     touchpad_features
                         .into_iter()
-                        .filter_map(|(supported, label)| supported.then(|| label.to_owned())),
+                        .filter(|(supported, _)| *supported)
+                        .map(|(_, label)| label.to_owned()),
                 );
                 if touchpad.max_tap_fingers > 0 {
                     capabilities.push(if italian {
