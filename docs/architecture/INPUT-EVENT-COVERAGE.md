@@ -147,13 +147,14 @@ The default semantic mappings below are now connected to the compositor runtime.
 - Rotation and any additional gesture are exposed only when the hardware,
   libinput and the application path actually provide the required data.
 
-The compositor currently has semantic actions for workspace navigation,
-Overview, App Exposé and context menu. Show Desktop and application switching
-still require dedicated semantic actions and Shell/window-manager integration;
-they must not be simulated by reusing an unrelated action. Until those paths
-exist, those two gestures are documented targets, not claims of implemented
-behavior. App Exposé remains an optional selectable action, not the default
-three-finger-down behavior.
+The compositor now resolves all four standard swipe actions directly:
+workspace navigation, Overview, Show Desktop and application switching.
+Application switching uses the existing WindowManager stacking order and
+keyboard-focus operation. Show Desktop uses the existing minimize/restore
+lifecycle and retains only the surfaces hidden by its own activation. App
+Exposé remains a separate panel action and is not bound to a default touchpad
+gesture. These are source-level connections; hardware behavior has not yet
+been validated.
 
 ### Settings and interaction ownership
 
