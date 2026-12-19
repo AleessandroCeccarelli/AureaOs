@@ -67,6 +67,7 @@ pub(crate) fn system_settings_snapshot(
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
     bluetooth: &aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pointing_devices: &[aurea_desktop_api::input::InputDeviceDescriptor],
+    pen_settings: &[(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
     secret_input: Option<&aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     locale: Locale,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -228,6 +229,55 @@ pub(crate) fn system_settings_snapshot(
                 &mut pixels, WIDTH, HEIGHT, &capability_line,
                 500, (top + 30) as i32, 7.0, secondary,
             )?;
+        }
+    }
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
+        use aurea_desktop_api::input::{InputDeviceKind, PenButtonAction, StandardInputCapability as Capability};
+        let italian = locale.language_tag().starts_with("it");
+        let tablets = pointing_devices.iter().filter(|device| device.kind == InputDeviceKind::Tablet).collect::<Vec<_>>();
+        let pen_heading = if italian { "Configurazione penna" } else { "Pen configuration" };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, pen_heading, 326, 390, 12.0, primary)?;
+        if tablets.is_empty() {
+            let message = if italian { "Collega una tavoletta con penna per configurarla." } else { "Connect a pen tablet to configure it." };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, message, 344, 420, 9.0, secondary)?;
+        }
+        for (index, device) in tablets.iter().take(3).enumerate() {
+            let top = 410 + index * 54;
+            fill_rounded_panel_rect(&mut pixels, 326, top, 914, top + 48, 8, border);
+            fill_rounded_panel_rect(&mut pixels, 328, top + 2, 912, top + 46, 7, elevated);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &device.name, 344, (top + 17) as i32, 9.0, primary)?;
+            let Some((_, profile)) = pen_settings.iter().find(|(id, _)| *id == device.id) else {
+                let pending = if italian { "Profilo non disponibile" } else { "Profile unavailable" };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending, 344, (top + 35) as i32, 7.0, secondary)?;
+                continue;
+            };
+            let action_label = |action: PenButtonAction| -> &'static str {
+                match (italian, action) {
+                    (_, PenButtonAction::PrimaryClick) => "Click primario",
+                    (_, PenButtonAction::SecondaryClick) => "Click secondario",
+                    (_, PenButtonAction::MiddleClick) => "Click centrale",
+                    (true, PenButtonAction::Undo) => "Annulla",
+                    (false, PenButtonAction::Undo) => "Undo",
+                    (true, PenButtonAction::Redo) => "Ripeti",
+                    (false, PenButtonAction::Redo) => "Redo",
+                    (true, PenButtonAction::Eraser) => "Gomma",
+                    (false, PenButtonAction::Eraser) => "Eraser",
+                    (true, PenButtonAction::Disabled) => "Disattivato",
+                    (false, PenButtonAction::Disabled) => "Disabled",
+                }
+            };
+            let (control_1, control_2) = profile.pressure_curve().control_points();
+            let curve = format!("Curva {:.2}/{:.2} · {:.2}/{:.2}", control_1[0], control_1[1], control_2[0], control_2[1]);
+            let tip = format!("Punta: {}", action_label(profile.tip_action()));
+            let barrel_1 = format!("Pulsante 1: {}", action_label(profile.barrel_button_1()));
+            let barrel_2 = format!("Pulsante 2: {}", action_label(profile.barrel_button_2()));
+            let eraser = format!("Gomma: {}", action_label(profile.eraser_action()));
+            let mut rows = vec![curve, tip, barrel_1, barrel_2, eraser];
+            if !device.capabilities.supports(Capability::PenPressure) {
+                rows[0] = if italian { "Pressione non supportata".to_owned() } else { "Pressure unsupported".to_owned() };
+            }
+            let detail = rows.join(" · ");
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &detail, 500, (top + 28) as i32, 6.0, secondary)?;
         }
     }
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices {
