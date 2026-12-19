@@ -118,7 +118,7 @@ The default navigation gestures are:
 
 Horizontal navigation is already resolved by `GestureProfile`: a negative accumulated horizontal delta selects `NextWorkspace`, while a positive delta selects `PreviousWorkspace`. Vertical gestures are distinguished by their dominant axis and minimum movement threshold, so an ordinary diagonal or short scroll should not trigger a desktop action.
 
-The compositor applies workspace changes directly. Overview and App Exposé are sent to the shell as semantic requests; the shell currently stores the requested panel state. The finished visual panel surfaces are a separate presentation task and are not claimed complete. User-configurable gesture counts and sensitivity remain future work.
+The compositor applies workspace changes directly. Overview and App Exposé are sent to the shell as semantic requests; the shell currently stores the requested panel state. The finished visual panel surfaces are a separate presentation task and are not claimed complete.\n\nGesture policy now validates finger counts (1–5), finite logical-distance thresholds and finite pinch sensitivity before accepting an update. Invalid updates leave the last known-good policy active. The interaction engine also supports isolated in-memory gesture profiles per physical touchpad and removes them on device disconnect; the default profile remains the fallback. Durable per-device gesture-profile storage and a Settings controller/UI are still pending, so this is not yet presented as a user-configurable Settings feature.
 
 
 
