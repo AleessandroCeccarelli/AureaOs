@@ -46,8 +46,75 @@ impl AureaCompositor {
             return false;
         }
 
+        let touchscreen_key = self
+            .pointer_manager
+            .devices()
+            .device(device)
+            .and_then(|descriptor| descriptor.persistent_id.clone());
+        let monitor_key = self.display_unit_keys.get(&output).cloned();
+
+        // Persist only when both sides have stable physical identities. If
+        // either identity is unavailable, retain a session-only assignment and
+        // remove any older durable preference so it cannot unexpectedly return.
+        if let Some(touchscreen_key) = touchscreen_key {
+            let persistence = if let Some(monitor_key) = monitor_key {
+                self.touchscreen_output_store.set(touchscreen_key, monitor_key)
+            } else {
+                self.touchscreen_output_store.remove(&touchscreen_key).map(|_| ())
+            };
+            if let Err(error) = persistence {
+                tracing::warn!(device_id = device.0, %error,
+                    "Unable to persist touchscreen-to-monitor assignment");
+                return false;
+            }
+        }
+
         self.touchscreen_outputs.assign(device, output);
         true
+    }
+
+    /// Replaces the live set of serial-qualified monitor identities and
+    /// restores saved touchscreen assignments only when the target key is
+    /// unique among connected displays.
+    pub fn sync_display_unit_keys(
+        &mut self,
+        identities: impl IntoIterator<Item = (OutputId, String)>,
+    ) {
+        let mut counts = std::collections::HashMap::<String, usize>::new();
+        let identities = identities.into_iter().collect::<Vec<_>>();
+        for (_, key) in &identities {
+            *counts.entry(key.clone()).or_default() += 1;
+        }
+        self.display_unit_keys = identities
+            .into_iter()
+            .filter(|(_, key)| counts.get(key) == Some(&1))
+            .collect();
+
+        let devices = self
+            .pointer_manager
+            .devices()
+            .iter()
+            .filter(|descriptor| descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+            .filter_map(|descriptor| descriptor.persistent_id.clone()
+                .map(|identity| (descriptor.id, identity)))
+            .collect::<Vec<_>>();
+
+        for (device, identity) in devices {
+            let Some(monitor_key) = self.touchscreen_output_store.get(&identity) else {
+                continue;
+            };
+            let Some(output) = self.display_unit_keys.iter()
+                .find_map(|(output, key)| (key == monitor_key).then_some(*output))
+            else {
+                // Missing or duplicate monitor identity: keep the preference
+                // on disk but do not redirect this touchscreen elsewhere.
+                self.touchscreen_outputs.unassign(device);
+                continue;
+            };
+            if self.output_manager.registry().get(output).is_some_and(|display| display.is_enabled()) {
+                self.touchscreen_outputs.assign(device, output);
+            }
+        }
     }
 
     /// Sets an affine calibration profile for a connected touchscreen.
@@ -103,6 +170,15 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
+        let identity = self.pointer_manager.devices().device(device)
+            .and_then(|descriptor| descriptor.persistent_id.as_deref());
+        if let Some(identity) = identity {
+            if let Err(error) = self.touchscreen_output_store.remove(identity) {
+                tracing::warn!(device_id = device.0, %error,
+                    "Unable to remove persisted touchscreen-to-monitor assignment");
+                return false;
+            }
+        }
         self.touchscreen_outputs.unassign(device)
     }
 
