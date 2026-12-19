@@ -47,14 +47,16 @@ impl AureaCompositor {
                         let pressure_row_y = card_top + 28.0;
                         if (pressure_row_y - 5.0) * sy <= y && y < (pressure_row_y + 5.0) * sy {
                             let component = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
-                            Some((index, 4 + component))
+                            let within_component = ((x / sx - 100.0) - component as f32 * 32.5) / 32.5;
+                            let direction = if within_component < 0.5 { -1.0_f64 } else { 1.0_f64 };
+                            Some((index, 4 + component, direction))
                         } else if (action_row_y - 6.0) * sy <= y && y < (action_row_y + 6.0) * sy {
                             let slot = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
-                            Some((index, slot))
+                            Some((index, slot, 1.0_f64))
                         } else { None }
                     })
                 });
-            if let Some((index, slot)) = target {
+            if let Some((index, slot, direction)) = target {
                 use aurea_desktop_api::input::{
                     InputDeviceKind, PenButtonAction, PenPressureCurve, PenSettings, StandardInputCapability as Capability,
                 };
@@ -87,7 +89,7 @@ impl AureaCompositor {
                                 let original = point[axis];
                                 let mut candidate = profile.pressure_curve();
                                 for step in 1..=20 {
-                                    point[axis] = ((original + step as f64 * 0.05) % 1.05).min(1.0);
+                                    point[axis] = (original + direction * step as f64 * 0.05).clamp(0.0, 1.0);
                                     if let Ok(curve) = PenPressureCurve::new(c1, c2) {
                                         candidate = curve;
                                         break;
