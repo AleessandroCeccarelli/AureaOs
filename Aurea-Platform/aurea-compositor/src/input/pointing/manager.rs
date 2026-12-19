@@ -7,6 +7,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::input::interaction::{GestureProfile, GestureProfileStore};
+
 use aurea_desktop_api::input::{
     InputDeviceDescriptor, InputDeviceId, InputDeviceProvider, PointerSettings,
     PenSettings, TouchpadApplyReport, TouchpadSettings,
@@ -32,6 +34,8 @@ pub struct PointerManager {
     persistent_touchpads: TouchpadProfileStore,
     persistent_pointers: PointerProfileStore,
     persistent_pens: PenSettingsStore,
+    persistent_gestures: GestureProfileStore,
+    session_gestures: HashMap<InputDeviceId, GestureProfile>,
     session_pens: HashMap<InputDeviceId, PenSettings>,
     pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,
 }
