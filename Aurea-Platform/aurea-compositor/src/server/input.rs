@@ -136,7 +136,30 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
             "Applied live touchpad settings request"
         );
     }
+    // Settings can also be changed by compositor-owned controls (without a
+    // Shell command). Reconcile retained libinput handles against the current
+    // per-device profile so those changes take effect on the physical device.
+    let device_ids = state.touchpad_devices.keys().copied().collect::<Vec<_>>();
+    for id in device_ids {
+        let settings = state.compositor.touchpad_settings_for(id);
+        if !state.applied_touchpad_settings.needs_apply(id, settings) {
+            continue;
+        }
+        let Some(device) = state.touchpad_devices.get_mut(&id) else {
+            continue;
+        };
+        let Some(report) = pointing::configure_touchpad(device, settings) else {
+            tracing::warn!(device_id = id.0, "Live touchpad configuration is unavailable");
+            continue;
+        };
+        state.compositor.record_touchpad_configuration(id, report);
+        if !report.has_failures() {
+            state.applied_touchpad_settings.mark_applied(id, settings);
+        }
+        tracing::info!(device_id = id.0, ?report, "Reconciled touchpad preferences with libinput");
+    }
 }
+
 
 /// Applies Shell pen-profile updates to the compositor's device-scoped store.
 #[cfg(feature = "drm")]
