@@ -8,6 +8,39 @@
 use super::*;
 
 impl WindowManager {
+    /// Hides all currently visible windows on the active workspace, or restores
+    /// exactly the windows hidden by the preceding Show Desktop activation.
+    pub fn toggle_show_desktop(&mut self) -> bool {
+        if !self.show_desktop_restore.is_empty() {
+            let restore = std::mem::take(&mut self.show_desktop_restore);
+            let mut changed = false;
+            for surface in restore {
+                changed |= self.restore_minimized_toplevel(&surface);
+            }
+            return changed;
+        }
+
+        let visible: Vec<WlSurface> = self.toplevels.iter().filter(|window| {
+            window.surface.alive()
+                && window.mapped
+                && !window.minimized
+                && window.workspace == self.active_workspace
+                && self.is_active_tab_member(window.surface.wl_surface())
+        }).map(|window| window.surface.wl_surface().clone()).collect();
+
+        if visible.is_empty() {
+            return false;
+        }
+        let mut hidden = Vec::with_capacity(visible.len());
+        for surface in visible {
+            if self.minimize_toplevel(&surface) {
+                hidden.push(surface);
+            }
+        }
+        self.show_desktop_restore = hidden;
+        !self.show_desktop_restore.is_empty()
+    }
+
     /// Hides a mapped window without destroying its Wayland surface.
     pub fn minimize_toplevel(&mut self, surface: &WlSurface) -> bool {
         let Some(window) = self.toplevels.iter_mut().find(|window| {
