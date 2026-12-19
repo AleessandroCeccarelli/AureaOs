@@ -226,6 +226,16 @@ pub(crate) fn system_settings_snapshot(
             }
             if device.kind == InputDeviceKind::Touchpad {
                 if let Some((_, profile)) = touchpad_settings.iter().find(|(id, _)| *id == device.id) {
+                    draw_ui_text(
+                        &mut pixels, WIDTH, HEIGHT,
+                        if italian { "Tap al tocco" } else { "Tap to click" },
+                        748, (top + 20) as i32, 7.0, secondary,
+                    )?;
+                    draw_bluetooth_toggle(&mut pixels, 850, top + 10, profile.tap_to_click(), accent, border, elevated);
+                }
+            }
+            if device.kind == InputDeviceKind::Touchpad {
+                if let Some((_, profile)) = touchpad_settings.iter().find(|(id, _)| *id == device.id) {
                     let state = |enabled| if enabled { if italian { "Sì" } else { "On" } } else { if italian { "No" } else { "Off" } };
                     capabilities.push(if italian {
                         format!("Tap {} · Scroll {} · Naturale {} · Digita {}", state(profile.tap_to_click()), state(profile.two_finger_scroll()), state(profile.natural_scrolling()), state(profile.disable_while_typing()))
