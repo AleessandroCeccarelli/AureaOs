@@ -134,7 +134,7 @@ fn downward_or_short_vertical_swipes_do_not_open_overview() {
 }
 
 #[test]
-fn four_finger_pinch_has_default_and_single_finger_hold_is_unbound() {
+fn nonstandard_pinch_and_single_finger_hold_have_no_desktop_binding() {
     let profile = GestureProfile::default();
     assert_eq!(
         profile.resolve(PointingGesture::Pinch {
@@ -142,7 +142,7 @@ fn four_finger_pinch_has_default_and_single_finger_hold_is_unbound() {
             scale: 0.8,
             rotation: 0.0,
         }),
-        Some(PointingInteraction::Overview)
+        None
     );
     assert_eq!(profile.resolve(PointingGesture::Hold { fingers: 1 }), None);
 }
