@@ -97,8 +97,8 @@ impl AureaCompositor {
                             let disable_typing = second_row && (155.0 * sx..180.0 * sx).contains(&x);
                             let edge_scroll = second_row && (180.0 * sx..210.0 * sx).contains(&x);
                             let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
-                            let acceleration_slot = (((x / sx - 104.0) / 3.25).floor() as usize).min(2);
-                            let acceleration_profile = second_row && (104.0 * sx..114.0 * sx).contains(&x)
+                            let acceleration_slot = (((x / sx - 103.5) / 2.75).floor() as usize).min(2);
+                            let acceleration_profile = second_row && (103.5 * sx..111.75 * sx).contains(&x)
                                 && caps.is_some_and(|capabilities| match acceleration_slot {
                                     0 => capabilities.pointer_acceleration,
                                     1 => capabilities.adaptive_acceleration,
@@ -125,7 +125,7 @@ impl AureaCompositor {
                             }
                             (natural_scroll || two_finger_scroll || tap_click || disable_typing || edge_scroll || tap_drag || acceleration_profile || speed_slider).then_some((
                                 entry.id,
-                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 104.0) / 3.25).floor() as u8).min(2) } else if speed_slider { 8 } else { 0 }
+                                if natural_scroll { 2_u8 } else if disable_typing { 3 } else if tap_drag { 1 } else if two_finger_scroll { 4 } else if edge_scroll { 5 } else if acceleration_profile { 9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2) } else if speed_slider { 8 } else { 0 }
                             ))
                         })
                 });
