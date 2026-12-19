@@ -185,7 +185,7 @@ impl AureaCompositor {
             .device(device)
             .and_then(|descriptor| descriptor.persistent_id);
         if let Some(identity) = identity {
-            if let Err(error) = self.touchscreen_calibration_store.remove(identity) {
+            if let Err(error) = self.touchscreen_calibration_store.remove(&identity) {
                 tracing::warn!(device_id = device.0, %error, "Unable to remove persisted touchscreen calibration");
                 return false;
             }
@@ -204,7 +204,7 @@ impl AureaCompositor {
             .device(device)
             .and_then(|descriptor| descriptor.persistent_id);
         if let Some(identity) = identity {
-            if let Err(error) = self.touchscreen_output_store.remove(identity) {
+            if let Err(error) = self.touchscreen_output_store.remove(&identity) {
                 tracing::warn!(device_id = device.0, %error,
                     "Unable to remove persisted touchscreen-to-monitor assignment");
                 return false;
