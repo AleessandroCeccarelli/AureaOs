@@ -255,23 +255,13 @@ impl SmithayDrmOutput {
         &mut self,
         renderer: &mut GlesRenderer,
         elements: &mut Vec<AureaGlesRenderElement>,
-        preview: &aurea_desktop_api::desktop::DockPreviewSnapshot,
-        surface_rgba: [u8; 4],
-        border_rgba: [u8; 4],
-        text_rgb: [u8; 3],
-        visible_ids: &[u64],
-        snapshots: &[(u64, u64, crate::render::shm_buffer::ShmBufferSnapshot)],
-        card_layout: &[aurea_desktop_api::desktop::DockPresentationRect],
-        panel_layout: aurea_desktop_api::desktop::DockPresentationRect,
-        layout_scale: f32,
-        panel_x: f32,
-        panel_y: f32,
-        motion_scale: f32,
-        motion_opacity: f32,
-        scale: f64,
-        _scheme: ColorScheme,
-        theme_revision: u64,
+        context: DockPreviewCardsContext<'_>,
     ) -> Result<Vec<DesktopIconTextureKey>, String> {
+        let DockPreviewCardsContext {
+            preview, surface_rgba, border_rgba, text_rgb, visible_ids, snapshots,
+            card_layout, panel_layout, layout_scale, panel_x, panel_y, motion_scale,
+            motion_opacity, scale, scheme, theme_revision,
+        } = context;
         let mut retained_keys = Vec::new();
         for (window_id, resting_card) in visible_ids.iter().zip(card_layout.iter()) {
             let Some(metadata) = preview
@@ -330,7 +320,7 @@ impl SmithayDrmOutput {
                     142,
                     logical_radius * 256.0 / card_width.max(1.0),
                     logical_radius * 142.0 / resting_card.height.max(1.0),
-                    match _scheme {
+                    match scheme {
                         ColorScheme::Light => DesktopTheme::Light,
                         ColorScheme::Dark => DesktopTheme::Dark,
                     },
