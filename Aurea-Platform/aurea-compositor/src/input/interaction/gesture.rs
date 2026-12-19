@@ -38,6 +38,7 @@ pub enum PointingInteraction {
     NextWorkspace,
     PreviousApplication,
     NextApplication,
+    ShowDesktop,
     Overview,
     AppExpose,
     ContextMenu,
