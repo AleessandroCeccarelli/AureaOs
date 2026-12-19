@@ -285,3 +285,15 @@ the primary-button drag and ends it on button release; updates continue through
 the existing libinput reconciliation path. The slider is shown only when the
 device reports pointer-acceleration configuration support. No hardware
 validation has been performed.
+
+
+### Touchpad control layout and capability gating — 19 December 2026
+
+The speed slider track no longer overlaps the disable-while-typing label; that
+label and its hit target have been moved to the right-hand control column.
+Tap-to-click is drawn and accepts input only when the connected touchpad reports
+that libinput exposes tap configuration. While dragging the speed slider, the
+percentage now clamps at either end of the track rather than stopping as soon
+as the pointer leaves the visible track bounds. The active drag remains limited
+to the touchpad card row and ends on primary-button release. Hardware validation
+is still pending.
