@@ -39,6 +39,15 @@ impl AureaCompositor {
         self.pointer_manager.record_observed_auxiliary_button(device, physical)
     }
 
+    /// Returns the effective action assigned to an auxiliary mouse button.
+    pub fn pointer_button_mapping_action(
+        &self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        physical: u32,
+    ) -> aurea_desktop_api::input::PointerButtonAction {
+        self.pointer_manager.button_mapping_action(device, physical)
+    }
+
     /// Configures one auxiliary button on a connected mouse.
     pub fn set_pointer_button_mapping(
         &mut self,
