@@ -266,16 +266,37 @@ pub(super) fn dispatch_input_event(
                 return;
             }
             refresh_touchpad_settings(state, &mut device);
-            state.compositor.track_pointer_scroll(
-                pointing::id_for(&device),
-                event.amount(Axis::Horizontal),
-                event.amount(Axis::Vertical),
-            );
+            let device_id = pointing::id_for(&device);
+            let horizontal = event.amount(Axis::Horizontal);
+            let vertical = event.amount(Axis::Vertical);
+            let horizontal_v120 = event.amount_v120(Axis::Horizontal);
+            let vertical_v120 = event.amount_v120(Axis::Vertical);
+            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
+                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+            }) {
+                // A sub-detent or fractional v120 increment is positive evidence
+                // of a high-resolution wheel; do not infer it from the device name.
+                let high_resolution = [horizontal_v120, vertical_v120]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| {
+                        let value = value.abs();
+                        value > f64::EPSILON
+                            && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
+                    });
+                state.compositor.record_observed_scroll_capabilities(
+                    device_id,
+                    horizontal.is_some(),
+                    vertical.is_some(),
+                    high_resolution,
+                );
+            }
+            state.compositor.track_pointer_scroll(device_id, horizontal, vertical);
             state.compositor.handle_pointer_axis(
-                event.amount(Axis::Horizontal),
-                event.amount(Axis::Vertical),
-                event.amount_v120(Axis::Horizontal),
-                event.amount_v120(Axis::Vertical),
+                horizontal,
+                vertical,
+                horizontal_v120,
+                vertical_v120,
                 event.source(),
                 event.relative_direction(Axis::Horizontal),
                 event.relative_direction(Axis::Vertical),
