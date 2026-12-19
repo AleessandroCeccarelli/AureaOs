@@ -301,7 +301,15 @@ impl SeatHandler for AureaCompositor {
 /// Keeping them together prevents the constructor from accumulating one
 /// argument for every platform capability.
 pub(crate) struct CompositorSessionServices {
+    pub desktop_interactions: DesktopInteractionSender,
+    pub dock_presentation: DockPresentationController,
+    pub dock_windows: DockWindowsController,
+    pub dock_previews: aurea_desktop_api::desktop::DockPreviewController,
+    pub dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
+    pub dock_favorites: aurea_desktop_api::desktop::DockFavoritesController,
+    pub applications: aurea_desktop_api::desktop::DesktopApplicationsController,
     pub tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
+    pub clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
 }
 
 impl AureaCompositor {
@@ -372,20 +380,22 @@ impl AureaCompositor {
 
     pub(crate) fn new(
         display: &DisplayHandle,
-        desktop_interactions: DesktopInteractionSender,
-        dock_presentation: DockPresentationController,
-        dock_windows: DockWindowsController,
-        dock_previews: aurea_desktop_api::desktop::DockPreviewController,
-        dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController,
-        dock_favorites: aurea_desktop_api::desktop::DockFavoritesController,
-        applications: aurea_desktop_api::desktop::DesktopApplicationsController,
         services: CompositorSessionServices,
-        clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
     ) -> Self {
+        let CompositorSessionServices {
+            desktop_interactions,
+            dock_presentation,
+            dock_windows,
+            dock_previews,
+            dock_system_status,
+            dock_favorites,
+            applications,
+            tiling_settings,
+            clipboard_provider,
+        } = services;
         let clipboard_selection_events = clipboard_provider
             .as_ref()
             .map(|provider| provider.subscribe_selection_events());
-        let tiling_settings = services.tiling_settings;
         let permission_consent_revision = desktop_interactions
             .permission_consent_controller()
             .revision();
