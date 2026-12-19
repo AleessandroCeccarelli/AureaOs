@@ -18,14 +18,12 @@ const PREVIEW_CARD_BOTTOM_INSET: f32 = 8.0;
 /// axes instead of stretching circular corners with the card aspect ratio.
 fn fill_rounded_preview_card_rect(
     pixels: &mut [u8],
-    left: usize,
-    top: usize,
-    right: usize,
-    bottom: usize,
-    radius_x: f32,
-    radius_y: f32,
+    rect: (usize, usize, usize, usize),
+    radii: (f32, f32),
     color: [u8; 4],
 ) {
+    let (left, top, right, bottom) = rect;
+    let (radius_x, radius_y) = radii;
     if left >= right || top >= bottom {
         return;
     }
@@ -175,12 +173,8 @@ mod rounded_card_tests {
         let mut pixels = vec![0_u8; 256 * 142 * 4];
         fill_rounded_preview_card_rect(
             &mut pixels,
-            0,
-            0,
-            256,
-            142,
-            24.0,
-            18.0,
+            (0, 0, 256, 142),
+            (24.0, 18.0),
             [80, 120, 160, 255],
         );
         let pixel = |x: usize, y: usize| &pixels[(y * 256 + x) * 4..(y * 256 + x) * 4 + 4];
@@ -193,12 +187,8 @@ mod rounded_card_tests {
         let mut pixels = vec![0_u8; 256 * 142 * 4];
         fill_rounded_preview_card_rect(
             &mut pixels,
-            0,
-            0,
-            256,
-            142,
-            24.0,
-            18.0,
+            (0, 0, 256, 142),
+            (24.0, 18.0),
             [80, 120, 160, 255],
         );
         let has_coverage_pixel = pixels.as_chunks::<4>().0.iter().any(|pixel| {
@@ -384,22 +374,22 @@ impl SmithayDrmOutput {
                 .clamp(1.0, 6.0) as usize;
                 fill_rounded_preview_card_rect(
                     &mut pixels,
-                    0,
-                    0,
-                    256,
-                    142,
-                    radius_x,
-                    radius_y,
+                    (0, 0, 256, 142),
+                    (radius_x, radius_y),
                     border_rgba,
                 );
                 fill_rounded_preview_card_rect(
                     &mut pixels,
-                    border_width,
-                    border_width,
-                    256 - border_width,
-                    142 - border_width,
-                    (radius_x - border_width as f32).max(0.0),
-                    (radius_y - border_width as f32).max(0.0),
+                    (
+                        border_width,
+                        border_width,
+                        256 - border_width,
+                        142 - border_width,
+                    ),
+                    (
+                        (radius_x - border_width as f32).max(0.0),
+                        (radius_y - border_width as f32).max(0.0),
+                    ),
                     surface_rgba,
                 );
                 // Match the Windows taskbar preview hierarchy: show the
