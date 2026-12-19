@@ -48,6 +48,15 @@ impl PointerManager {
         true
     }
 
+    /// Returns the configured action for one observed auxiliary button.
+    pub fn button_mapping_action(
+        &self,
+        device: InputDeviceId,
+        physical: u32,
+    ) -> aurea_desktop_api::input::PointerButtonAction {
+        self.button_mappings.get(&(device, physical)).copied().unwrap_or_default()
+    }
+
     /// Resolves an event and latches its mapping until the matching physical release.
     /// `None` means the configured action intentionally suppresses the event.
     pub fn resolve_button_event(&mut self, device: InputDeviceId, physical: u32, pressed: bool) -> Option<u32> {
