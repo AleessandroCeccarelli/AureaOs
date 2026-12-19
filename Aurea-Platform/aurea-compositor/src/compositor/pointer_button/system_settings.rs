@@ -83,18 +83,29 @@ impl AureaCompositor {
                         ))
                         .enumerate()
                         .find_map(|(index, entry)| {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
+                                return None;
+                            }
                             let card_top = 140.0 + index as f32 * 58.0;
-                            (entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                && (card_top + 8.0) * sy <= y
-                                && y < (card_top + 30.0) * sy)
-                                .then_some(entry.id)
+                            let tap_click = (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
+                            let tap_drag = (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
+                            (tap_click || tap_drag).then_some((entry.id, tap_drag))
                         })
                 });
-            if let Some(device_id) = touchpad_target {
+            if let Some((device_id, tap_drag)) = touchpad_target {
                 let current = self.touchpad_settings_for(device_id);
-                let updated = current.with_tap_to_click(!current.tap_to_click());
+                let updated = if tap_drag {
+                    current.with_tap_and_drag(!current.tap_and_drag())
+                } else {
+                    current.with_tap_to_click(!current.tap_to_click())
+                };
                 if self.set_touchpad_device_settings(device_id, updated) {
-                    tracing::debug!(device = device_id.0, enabled = updated.tap_to_click(), "Updated touchpad tap-to-click from System Settings");
+                    tracing::debug!(
+                        device = device_id.0,
+                        tap_and_drag = tap_drag,
+                        enabled = if tap_drag { updated.tap_and_drag() } else { updated.tap_to_click() },
+                        "Updated touchpad preference from System Settings"
+                    );
                     self.request_all_output_frames();
                 }
             }
