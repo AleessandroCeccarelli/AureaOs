@@ -8,6 +8,14 @@
 use super::super::*;
 
 impl ClipboardProvider for ClipboardService {
+    fn history_capture_enabled(&self) -> bool {
+        ClipboardService::history_capture_enabled(self)
+    }
+
+    fn record_native_text(&self, text: &str) -> Result<(), ClipboardError> {
+        ClipboardService::record_native_text(self, text)
+    }
+
     fn subscribe_selection_events(&self) -> Receiver<ClipboardSelectionEvent> {
         ClipboardService::subscribe_selection_events(self)
     }

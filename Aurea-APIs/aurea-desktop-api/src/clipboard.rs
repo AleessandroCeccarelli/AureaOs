@@ -14,6 +14,7 @@
 mod errors;
 mod limits;
 mod provider;
+mod sensitive;
 mod transfer;
 mod types;
 mod text;
@@ -34,4 +35,5 @@ pub use text::{
     collect_text_paste, collect_text_paste_cancellable, collect_text_paste_with_timeout, collect_text_paste_with_limits,
 };
 
+pub use sensitive::selection_is_sensitive;
 pub use text_backend::{TextClipboardBackend, TextClipboardError, TextPasteReceiver, TextPublishReceiver};

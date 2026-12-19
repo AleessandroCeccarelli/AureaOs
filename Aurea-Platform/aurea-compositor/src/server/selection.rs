@@ -104,12 +104,17 @@ impl SelectionHandler for AureaCompositor {
     fn new_selection(
         &mut self,
         ty: SelectionTarget,
-        _source: Option<smithay::wayland::selection::SelectionSource>,
+        source: Option<smithay::wayland::selection::SelectionSource>,
         _seat: Seat<Self>,
     ) {
         if ty == SelectionTarget::Clipboard
             && let Some(provider) = self.clipboard_provider()
         {
+            // History keeps its own copy of the text; the selection itself
+            // stays with Smithay.
+            if let Some(source) = source.as_ref() {
+                super::selection_history::capture_for_history(provider.clone(), source);
+            }
             // A native client selection has just replaced the current
             // data-device selection in Smithay. Retire any older
             // compositor-originated provider offer as well, otherwise a

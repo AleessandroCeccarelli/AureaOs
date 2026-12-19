@@ -79,6 +79,18 @@ pub trait ClipboardProvider: Send + Sync {
 
     fn snapshot(&self) -> ClipboardSnapshot;
 
+    /// Whether clipboard history currently keeps captured selections. The
+    /// compositor reads a native selection for history only when this is true.
+    fn history_capture_enabled(&self) -> bool {
+        false
+    }
+
+    /// Queues the text of a native Wayland selection as a history copy. It
+    /// never replaces or republishes the live selection.
+    fn record_native_text(&self, _text: &str) -> Result<(), ClipboardError> {
+        Err(ClipboardError::ProviderUnavailable)
+    }
+
     /// Starts an asynchronous read for a trusted in-process caller.
     fn read(
         &self,

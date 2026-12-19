@@ -33,6 +33,7 @@ mod output;
 mod resource_limits;
 mod seat;
 mod selection;
+mod selection_history;
 mod session;
 mod session_events;
 mod shm;

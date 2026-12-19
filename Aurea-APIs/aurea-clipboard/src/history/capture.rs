@@ -182,6 +182,15 @@ impl ClipboardHistoryEngine {
             })
     }
 
+    /// Whether history currently retains anything. Callers use this to skip
+    /// the cost of reading a selection that would be discarded anyway.
+    pub fn is_enabled(&self) -> bool {
+        self.policy
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .enabled
+    }
+
     /// Applies a new user policy immediately to future captures and reads.
     pub fn set_policy(&self, policy: ClipboardHistoryPolicy) -> Result<(), ClipboardError> {
         let effective = EffectiveHistoryPolicy::from_user_policy(policy);

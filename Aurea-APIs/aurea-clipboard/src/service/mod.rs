@@ -7,6 +7,7 @@
 
 mod events;
 mod history;
+mod native_history;
 mod offers;
 mod permissions;
 mod provider;
