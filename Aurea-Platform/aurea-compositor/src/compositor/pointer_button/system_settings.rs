@@ -73,24 +73,29 @@ impl AureaCompositor {
                     let y = (location.y - origin.y as f64) as f32 - top;
                     if !(210.0 * sx..252.0 * sx).contains(&x) { return None; }
                     self.pointing_devices().devices().into_iter()
-                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
+                        .filter(|entry| matches!(
+                            entry.kind,
+                            aurea_desktop_api::input::InputDeviceKind::Mouse
+                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                        ))
                         .enumerate()
-                        .find_map(|(index, _)| {
+                        .find_map(|(index, entry)| {
                             let card_top = 140.0 + index as f32 * 58.0;
-                            ((card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy).then_some(index)
+                            (entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                && (card_top + 8.0) * sy <= y
+                                && y < (card_top + 30.0) * sy)
+                                .then_some(entry.id)
                         })
                 });
-            if let Some(index) = touchpad_target {
-                let mut touchpads = self.pointing_devices().devices().into_iter()
-                    .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
-                    .collect::<Vec<_>>();
-                if let Some(touchpad) = touchpads.get(index) {
-                    let current = self.touchpad_settings_for(touchpad.id);
-                    let updated = current.with_tap_to_click(!current.tap_to_click());
-                    if self.set_touchpad_device_settings(touchpad.id, updated) {
-                        tracing::debug!(device = touchpad.id.0, enabled = updated.tap_to_click(), "Updated touchpad tap-to-click from System Settings");
-                        self.request_all_output_frames();
-                    }
+            if let Some(device_id) = touchpad_target {
+                let current = self.touchpad_settings_for(device_id);
+                let updated = current.with_tap_to_click(!current.tap_to_click());
+                if self.set_touchpad_device_settings(device_id, updated) {
+                    tracing::debug!(device = device_id.0, enabled = updated.tap_to_click(), "Updated touchpad tap-to-click from System Settings");
+                    self.request_all_output_frames();
                 }
             }
             if let Some((index, slot, direction)) = target {
