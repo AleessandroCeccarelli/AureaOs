@@ -18,10 +18,15 @@ impl PointerManager {
         }
         self.settings.reconcile_kind(id, kind);
         if let Some(identity) = persistent_id {
-            if kind == aurea_desktop_api::input::InputDeviceKind::Mouse
-                && let Some(profile) = self.persistent_pointers.get(&identity)
-            {
-                self.settings.set_pointer(&self.devices, id, profile);
+            if kind == aurea_desktop_api::input::InputDeviceKind::Mouse {
+                if let Some(profile) = self.persistent_pointers.get(&identity) {
+                    self.settings.set_pointer(&self.devices, id, profile);
+                }
+                if let Some(mappings) = self.persistent_button_mappings.get(&identity) {
+                    for (code, action) in mappings {
+                        self.button_mappings.insert((id, *code), *action);
+                    }
+                }
             }
             if kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
                 && let Some(profile) = self.persistent_touchpads.get(&identity)
