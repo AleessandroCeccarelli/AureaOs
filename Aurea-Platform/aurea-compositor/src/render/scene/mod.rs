@@ -84,6 +84,8 @@ pub struct RenderScene<'a> {
     pub(super) pointing_devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
     /// Effective persisted pen profiles for connected tablet devices.
     pub(super) pen_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)>,
+    /// Effective per-device touchpad profiles captured for Settings.
+    pub(super) touchpad_settings: Vec<(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)>,
     pub(super) secret_input: Option<SecretInputSnapshot>,
     pub(super) snap_layout_selected_index: usize,
     pub(super) emoji_picker_query: String,
