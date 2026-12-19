@@ -354,13 +354,15 @@ impl SmithayDrmOutput {
         }
 
         self.prepare_launcher_clipboard_artwork(
-            renderer,
-            scene,
-            animated_panel,
-            (logical_width, logical_height),
-            scale,
-            opacity,
-            elements,
+            launcher_clipboard::LauncherClipboardArtworkContext {
+                renderer,
+                scene,
+                launcher_panel: animated_panel,
+                output_size: (logical_width, logical_height),
+                scale,
+                opacity,
+                elements,
+            },
         )
     }
 }
