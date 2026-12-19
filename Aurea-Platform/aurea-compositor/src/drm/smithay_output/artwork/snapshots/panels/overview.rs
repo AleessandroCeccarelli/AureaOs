@@ -111,9 +111,9 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
-        return system_settings_snapshot(
+        return system_settings_snapshot(SystemSettingsSnapshotInput {
             theme,
-            settings_section,
+            section: settings_section,
             bluetooth,
             pointing_devices,
             pen_settings,
@@ -122,7 +122,7 @@ pub(crate) fn overview_panel_snapshot(
             observed_pointer_buttons,
             secret_input,
             locale,
-        );
+        });
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
