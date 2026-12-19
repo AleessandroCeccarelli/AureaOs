@@ -66,15 +66,39 @@ impl DrmDisplayIdentityRegistry {
                 .is_some_and(|candidate| candidate == key)
         });
 
-        let Some((output_id, _)) = matches.next() else {
-            return PersistentDisplayLookup::NotFound;
-        };
-
-        if matches.next().is_some() {
-            return PersistentDisplayLookup::Ambiguous;
+        if let Some((output_id, _)) = matches.next() {
+            if matches.next().is_some() {
+                return PersistentDisplayLookup::Ambiguous;
+            }
+            return PersistentDisplayLookup::Unique(*output_id);
         }
 
-        PersistentDisplayLookup::Unique(*output_id)
+        // A remembered serial-qualified key may encounter the same monitor
+        // model with no readable EDID serial (for example, a KVM or a display
+        // that suppresses serial data). That is not a match: it is a reason
+        // to ask for manual confirmation rather than silently treating the
+        // target as disconnected or selecting the model-only candidate.
+        let mut parts = key.splitn(3, ':');
+        let Some(manufacturer) = parts.next() else {
+            return PersistentDisplayLookup::NotFound;
+        };
+        let Some(product) = parts.next().and_then(|value| u16::from_str_radix(value, 16).ok()) else {
+            return PersistentDisplayLookup::NotFound;
+        };
+        if manufacturer.len() != 3 || !manufacturer.bytes().all(|byte| byte.is_ascii_uppercase()) {
+            return PersistentDisplayLookup::NotFound;
+        }
+        let manufacturer = manufacturer.as_bytes();
+        let same_model_without_serial = self.entries.values().any(|evidence| {
+            evidence.manufacturer() == [manufacturer[0], manufacturer[1], manufacturer[2]]
+                && evidence.product_code() == product
+                && evidence.persistent_unit_key().is_none()
+        });
+        if same_model_without_serial {
+            PersistentDisplayLookup::NeedsReview
+        } else {
+            PersistentDisplayLookup::NotFound
+        }
     }
 
     /// Reports whether a live output lacks serial-qualified identity evidence.
@@ -148,6 +172,20 @@ mod tests {
         assert_eq!(
             registry.resolve_persistent_unit_key(&key),
             PersistentDisplayLookup::Ambiguous
+        );
+    }
+
+    #[test]
+    fn model_only_candidate_requires_manual_review_for_saved_unit_key() {
+        let mut registry = DrmDisplayIdentityRegistry::new();
+        registry.replace_device(
+            1,
+            [(0x0000_0001_0000_0001, evidence(None, "/sys/gpu0#DP-1"))],
+        );
+
+        assert_eq!(
+            registry.resolve_persistent_unit_key("ACM:1234:554e49542d3031"),
+            PersistentDisplayLookup::NeedsReview
         );
     }
 
