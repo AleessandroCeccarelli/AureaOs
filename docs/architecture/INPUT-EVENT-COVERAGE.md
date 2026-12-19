@@ -975,3 +975,15 @@ done. Preserve native wl_pointer, wl_touch and tablet-tool delivery to
 application surfaces; do not synthesize pointer events to fake parity.
 
 No build, tests, CI, ISO or hardware validation was run for this increment.
+
+### Touchscreen focus semantics — Smithay 0.7.0 — 19 December 2026
+
+The `TouchHandle::down` call establishes the focus target for a touch slot.
+Smithay 0.7.0 explicitly documents that `TouchHandle::motion` does not update
+that focus: its focus argument is available for finding drag-and-drop targets.
+AureaOS may therefore recompute `touchscreen_focus(location)` for motion
+without transferring an active contact to the surface currently underneath
+it. Keep the original down-time focus behavior and do not remove the motion
+hit-test unless the compositor also implements an explicit drag-and-drop
+policy that needs it. This is an API-level source verification, not hardware
+validation.
