@@ -163,9 +163,9 @@ impl AureaCompositor {
             .pointer_manager
             .devices()
             .device(device)
-            .and_then(|descriptor| descriptor.persistent_id.as_deref())
+            .and_then(|descriptor| descriptor.persistent_id.clone())
             .ok_or(TouchscreenCalibrationError::UnstableDeviceIdentity)?;
-        self.touchscreen_calibration_store.set(identity.to_owned(), calibration)
+        self.touchscreen_calibration_store.set(identity, calibration)
             .map_err(|error| {
                 tracing::warn!(device_id = device.0, %error, "Unable to persist touchscreen calibration");
                 TouchscreenCalibrationError::PersistenceUnavailable
