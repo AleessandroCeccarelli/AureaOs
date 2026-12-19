@@ -158,6 +158,7 @@ impl AureaCompositor {
                             };
                             if panel.contains(local) || bridge.contains(local) {
                                 next = Some(active.clone());
+                            }
                 }
             }
             break;
