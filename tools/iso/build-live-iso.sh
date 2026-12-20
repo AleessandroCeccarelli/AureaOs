@@ -8,7 +8,7 @@ REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 readonly SCRIPT_DIR REPO_ROOT
 readonly PROFILE_SOURCE="$SCRIPT_DIR/fedora"
 OUTPUT_DIR="${OUTPUT_DIR:-$HOME/Documenti}"
-BUILD_ROOT="${BUILD_ROOT:-${TMPDIR:-/var/tmp}/aureaos-kiwi-build-$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)}"
+BUILD_ROOT="${BUILD_ROOT:-/var/tmp/aureaos-kiwi-build-$(git -C "$REPO_ROOT" rev-parse --short=12 HEAD)}"
 RESUME="${RESUME:-0}"
 
 usage() {
@@ -33,7 +33,7 @@ if (($#)); then
     case "$1" in --help|-h) usage; exit 0 ;; *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;; esac
 fi
 
-for tool in git tar realpath flock sudo dnf rpm uname sha256sum python3 find install stat awk date strings; do
+for tool in git tar realpath flock sudo dnf rpm uname sha256sum python3 find install stat awk date strings df; do
     command -v "$tool" >/dev/null 2>&1 || { echo "Required Fedora host command not found: $tool" >&2; exit 1; }
 done
 
@@ -57,7 +57,7 @@ fi
 # Install the complete, explicit host toolchain when any required executable
 # or KIWI entry point is missing. Checking only kiwi-ng was insufficient:
 # an existing partial KIWI installation could lack xorriso or unsquashfs.
-HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze qemu-system-x86_64 qemu-img)
+HOST_TOOLS=(git tar realpath flock sha256sum xorriso python3 find install stat awk date strings df unsquashfs kiwi-ng mdir lsinitrd rpm lddtree systemd-analyze qemu-system-x86_64 qemu-img)
 HOST_TOOLS_MISSING=0
 for tool in "${HOST_TOOLS[@]}"; do
     if ! command -v "$tool" >/dev/null 2>&1; then
@@ -134,6 +134,20 @@ case "$OUTPUT_DIR/" in "$REPO_ROOT/"*) echo "Output directory must be outside th
 case "$BUILD_ROOT/" in "$REPO_ROOT/"*) echo "Build directory must be outside the repository." >&2; exit 2 ;; esac
 
 mkdir -p -- "$OUTPUT_DIR" "$(dirname -- "$BUILD_ROOT")"
+# Root trees, Cargo release artifacts, the repository snapshot, and final ISO
+# validation need several gigabytes. TMPDIR may be a small tmpfs, so never use
+# it implicitly for this persistent workspace and reject undersized filesystems
+# before KIWI starts downloading packages or compiling Rust.
+BUILD_SPACE_PATH="$BUILD_ROOT"
+[[ -e "$BUILD_SPACE_PATH" ]] || BUILD_SPACE_PATH="$(dirname -- "$BUILD_ROOT")"
+AVAILABLE_BUILD_BYTES="$(df -Pk -- "$BUILD_SPACE_PATH" | awk 'NR == 2 { print $4 * 1024; exit }')"
+MIN_BUILD_BYTES=$((20 * 1024 * 1024 * 1024))
+[[ "$AVAILABLE_BUILD_BYTES" =~ ^[0-9]+$ ]] || { echo "Cannot determine available space for build workspace: $BUILD_SPACE_PATH" >&2; exit 1; }
+if ((AVAILABLE_BUILD_BYTES < MIN_BUILD_BYTES)); then
+    printf 'Build workspace filesystem has only %s bytes free; at least %s bytes are required: %s\n' \
+        "$AVAILABLE_BUILD_BYTES" "$MIN_BUILD_BYTES" "$BUILD_SPACE_PATH" >&2
+    exit 1
+fi
 exec 9>"$BUILD_ROOT.lock"
 flock -n 9 || { echo "Another AureaOS build is using $BUILD_ROOT." >&2; exit 1; }
 
@@ -223,7 +237,7 @@ else
     fi
     mkdir -p -- "$BUILD_ROOT"
 
-    SOURCE_SNAPSHOT="$(mktemp -d "${TMPDIR:-/var/tmp}/aureaos-source-$SOURCE_SHORT.XXXXXX")"
+    SOURCE_SNAPSHOT="$(mktemp -d "/var/tmp/aureaos-source-$SOURCE_SHORT.XXXXXX")"
     trap 'rm -rf -- "$SOURCE_SNAPSHOT"' EXIT
     git -C "$REPO_ROOT" archive --format=tar "$SOURCE_COMMIT" | tar -xf - -C "$SOURCE_SNAPSHOT"
 
