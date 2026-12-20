@@ -3,8 +3,8 @@
 use super::{has_pointer_side_buttons, stable_device_id, stable_hardware_identity_from_parts};
 
 #[test]
-fn recognizes_each_standard_auxiliary_or_navigation_button() {
-    for expected in [0x113, 0x114, 0x115, 0x116] {
+fn recognizes_every_supported_auxiliary_pointer_button_code() {
+    for expected in 0x113..=0x11f {
         assert!(has_pointer_side_buttons(|code| code == expected));
     }
 }
