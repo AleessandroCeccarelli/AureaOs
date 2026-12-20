@@ -292,10 +292,24 @@ pub(super) fn dispatch_input_event(
             }
             refresh_touchpad_settings(state, &mut device);
             let device_id = pointing::id_for(&device);
-            let horizontal = event.amount(Axis::Horizontal);
-            let vertical = event.amount(Axis::Vertical);
-            let horizontal_v120 = event.amount_v120(Axis::Horizontal);
-            let vertical_v120 = event.amount_v120(Axis::Vertical);
+            let mut horizontal = event.amount(Axis::Horizontal);
+            let mut vertical = event.amount(Axis::Vertical);
+            let mut horizontal_v120 = event.amount_v120(Axis::Horizontal);
+            let mut vertical_v120 = event.amount_v120(Axis::Vertical);
+            // Mouse wheel preferences are applied at the compositor boundary.
+            // Keep touchpad scrolling untouched: its gesture/axis semantics are
+            // device-specific and must not inherit mouse wheel settings.
+            if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
+                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+            }) {
+                let settings = state.compositor.pointer_settings_for(device_id);
+                let scale = settings.scroll_speed();
+                let direction = if settings.natural_scrolling() { -1.0 } else { 1.0 };
+                horizontal = horizontal.map(|value| value * scale * direction);
+                vertical = vertical.map(|value| value * scale * direction);
+                horizontal_v120 = horizontal_v120.map(|value| value * scale * direction);
+                vertical_v120 = vertical_v120.map(|value| value * scale * direction);
+            }
             if state
                 .compositor
                 .pointing_devices()
