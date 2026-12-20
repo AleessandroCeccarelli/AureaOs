@@ -127,7 +127,7 @@ impl AureaCompositor {
                                 Some(4_u8)
                             } else if scroll_row && scrolling && (524.0..546.0).contains(&x) {
                                 Some(5_u8)
-                            } else if scroll_row && scrolling && (550.0..622.0).contains(&x) {
+                            } else if scroll_row && scrolling && (720.0..752.0).contains(&x) {
                                 Some(6_u8)
                             } else if acceleration_row && acceleration && (500.0..558.0).contains(&x) {
                                 Some(0_u8)
