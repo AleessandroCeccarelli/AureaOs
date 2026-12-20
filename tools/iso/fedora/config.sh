@@ -346,7 +346,7 @@ export PATH="/usr/bin:/bin"
 command -v clang >/dev/null 2>&1 || fail "Clang driver is missing from the build root"
 CLANG_RESOURCE_DIR="$(clang -print-resource-dir)"
 [[ -s "$CLANG_RESOURCE_DIR/include/stddef.h" ]] || fail "Clang builtin headers are missing from $CLANG_RESOURCE_DIR"
-export BINDGEN_EXTRA_CLANG_ARGS="${BINDGEN_EXTRA_CLANG_ARGS:+$BINDGEN_EXTRA_CLANG_ARGS }--resource-dir=$CLANG_RESOURCE_DIR"
+export BINDGEN_EXTRA_CLANG_ARGS="${BINDGEN_EXTRA_CLANG_ARGS:+$BINDGEN_EXTRA_CLANG_ARGS }-resource-dir=$CLANG_RESOURCE_DIR"
 
 cd "$SOURCE"
 # Generate runtime assets directly; repository test suites run in CI/development,
