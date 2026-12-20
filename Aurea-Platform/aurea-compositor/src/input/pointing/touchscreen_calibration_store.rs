@@ -73,6 +73,12 @@ impl TouchscreenCalibrationStore {
     }
 
     pub fn set(&mut self, identity: String, profile: TouchscreenCalibration) -> io::Result<()> {
+        if identity.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "touchscreen physical identity cannot be empty",
+            ));
+        }
         let previous = self.profiles.insert(identity.clone(), profile);
         if let Err(error) = self.persist() {
             if let Some(previous) = previous {
@@ -174,6 +180,12 @@ fn load_profiles(path: &Path) -> io::Result<HashMap<String, TouchscreenCalibrati
                 "unsupported touchscreen settings format {}; expected {}",
                 stored.format_version, FORMAT_VERSION
             ),
+        ));
+    }
+    if stored.devices.keys().any(String::is_empty) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "empty physical identity in touchscreen calibration settings",
         ));
     }
     stored
