@@ -317,6 +317,16 @@ impl AureaCompositor {
                         previous_device,
                         pen_contact_sequence(previous_sequence),
                     );
+                    // Switching the same uniquely identified tool between
+                    // physical tablets ends the old native proximity session.
+                    // Mirror its implicit tip release in the physical registry
+                    // as well, otherwise a stale pressed state can reject the
+                    // next real Down when that tablet becomes active again.
+                    self.tablet_tools.set_tip_pressed(
+                        previous_device,
+                        &tool_descriptor,
+                        false,
+                    );
                     for button in self
                         .tablet_tools
                         .take_pressed_buttons(previous_device, &tool_descriptor)
