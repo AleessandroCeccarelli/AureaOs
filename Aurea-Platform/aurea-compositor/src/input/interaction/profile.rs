@@ -18,6 +18,7 @@ pub struct GestureBinding {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GestureProfileError {
     InvalidFingerCount,
+    ConflictingHorizontalFingerCount,
     InvalidDistanceThreshold,
 }
 
@@ -57,6 +58,11 @@ impl GestureProfile {
         ];
         if finger_counts.iter().any(|count| !(1..=5).contains(count)) {
             return Err(GestureProfileError::InvalidFingerCount);
+        }
+        // Workspace and application navigation both consume horizontal swipes;
+        // assigning them the same finger count makes the latter unreachable.
+        if self.workspace_swipe_fingers == self.application_swipe_fingers {
+            return Err(GestureProfileError::ConflictingHorizontalFingerCount);
         }
         if !self.horizontal_threshold.is_finite()
             || !self.vertical_threshold.is_finite()
