@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Native Wayland application with themed chrome, menus, command palette and find. Persistence, menu publication to the Shell and appearance integration are still open — see Status.
+> Native Wayland application with themed chrome, menus, command palette and find. Menu publication to the Shell and appearance integration are still open — see Status.
 
 ## Overview
 
@@ -49,7 +49,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 
 - Validated application preferences: font size (8–32 pt), scrollback (up to 100,000 rows), cursor shape and blink, copy-on-select, and confirmation before closing a session with running processes. Defaults are conservative and bounds are enforced before accepting changes.
 - Shared preferences can be passed to the session manager when creating a tab: the scrollback budget is captured by the new session. Later changes apply to newly created tabs and do not silently resize the memory budget of already-running tabs.
-- This module defines the preference model and validation. The preferences panel (`Ctrl+,`) edits it; persistent storage is not implemented yet.
+- This module defines the preference model and validation. The preferences panel (`Ctrl+,`) edits it; preferences are saved to `$XDG_CONFIG_HOME/aureaos/terminal.conf` (`key=value`; unknown or out-of-range entries are ignored, a damaged file means defaults).
 
 - Semantic command catalog for File, Edit, View, and Search menus, using localization keys rather than hard-coded backend labels.
 - Configurable shortcut map: New Tab `Ctrl+Shift+T`, Close Tab `Ctrl+Shift+W`, Copy `Ctrl+C` (with a selection; otherwise it stays the shell interrupt) / `Ctrl+Insert` / `Ctrl+Shift+C`, Paste `Ctrl+V` / `Shift+Insert` / `Ctrl+Shift+V`, Find `Ctrl+Shift+F`, Clear Scrollback `Ctrl+Shift+K`, Next Tab `Ctrl+Tab`, Previous Tab `Ctrl+Shift+Tab`, font size `Ctrl++` / `Ctrl+-` / `Ctrl+0`, and Fullscreen `F11`.
@@ -59,7 +59,7 @@ The architecture is modular: each component has a clear responsibility, and the 
 - A single command dispatcher provides the semantic entry point for menus, keyboard shortcuts and the future command palette. The runtime executes tab creation/closing, cyclic tab navigation, scrollback clearing and font-size changes; typed effects are returned for window-level operations owned by the graphical frontend.
 - Copy and paste commands copy the active tab selection (including selections spanning scrollback) and request paste through the standard Wayland path; pasted text reaches the PTY using bracketed paste.
 - Active output search is exposed through the dispatcher and the Screen model; the window provides the find bar with match highlighting, a counter and navigation.
-- Font commands update the shared preference model in 1 pt steps within the 8–32 pt bounds and the window applies them immediately. Persistent storage is not implemented.
+- Font commands update the shared preference model in 1 pt steps within the 8–32 pt bounds and the window applies them immediately. Changes are saved automatically.
 
 - New `aurea-terminal-app` crate: toolkit-independent controller for one Terminal window. It coordinates tabs, shortcuts, preferences, render snapshots, per-tab selection and viewport, search, and the shared Clipboard bridge. It does not own rendering or the Wayland lifecycle.
 - Paste requests are pinned to the tab that initiated them and delivered only if that session still exists, preventing text from being pasted into a different tab after focus changes.
@@ -96,7 +96,7 @@ The `aurea-terminal-wayland` crate is the native Wayland client (application id 
 - **Menus** open as dropdowns under the menu row, show shortcut hints read from the live shortcut map, and close with Esc or an outside click.
 - **Command palette** (`Ctrl+Shift+P`): fuzzy search over the semantic command catalog.
 - **Find** (`Ctrl+Shift+F`): highlights every match in the output and scrollback, with a counter and next/previous navigation.
-- **Preferences panel** (`Ctrl+,` or File ▸ Preferences): font size, cursor style, cursor blink, copy-on-select, confirmation before closing a running process. It is keyboard driven (Up/Down, Enter to change, Shift+Enter to go back, Esc to close) and edits the shared preference model; **nothing is persisted to disk yet**.
+- **Preferences panel** (`Ctrl+,` or File ▸ Preferences): font size, cursor style, cursor blink, copy-on-select, confirmation before closing a running process. It is keyboard driven (Up/Down, Enter to change, Shift+Enter to go back, Esc to close) and edits the shared preference model; every change is saved to `$XDG_CONFIG_HOME/aureaos/terminal.conf` (atomic write) and restored at the next start.
 - **Selection and scrollback.** Selection is highlighted; dragging past the top or bottom edge scrolls, so a selection can span far more than one screen. Copy and paste use only the standard Wayland data-device path owned by the system Clipboard: the Terminal is just a client of it.
 - **Password prompts.** While the shell waits for a password with echo off, one dot per typed character is drawn.
 - **Cursor.** Bar, block or underline according to the preferences, blinking while the window has focus and shown as a hollow block when it does not.
@@ -139,7 +139,7 @@ An Aurea-owned composition of HarfRust (shaping), Skrifa (font parsing and metri
 ### Not done yet
 
 - Publishing the application menu to the Shell (no transport exists yet; the canonical model is `ApplicationMenuBar::standard` in `aurea-desktop-api`).
-- Persistent preferences and a pointer-driven settings screen.
+- A pointer-driven settings screen.
 - A real appearance provider connected by the host.
 - Pointer cursor shape feedback over links, accessibility integration, window open/close transitions by the compositor.
 - Verification on a real AureaOS session and on hardware.

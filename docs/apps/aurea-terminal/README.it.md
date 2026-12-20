@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Applicazione Wayland nativa con chrome a tema, menu, palette comandi e ricerca. Persistenza, pubblicazione dei menu alla Shell e integrazione dell'aspetto sono ancora aperte — vedi Stato.
+> Applicazione Wayland nativa con chrome a tema, menu, palette comandi e ricerca. Pubblicazione dei menu alla Shell e integrazione dell'aspetto sono ancora aperte — vedi Stato.
 
 ## Presentazione
 
@@ -49,7 +49,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 
 - Preferenze applicazione validate: dimensione carattere (8–32 pt), scrollback (fino a 100.000 righe), forma e lampeggio del cursore, copia automatica alla selezione e conferma prima di chiudere una sessione con processi attivi. I valori hanno default prudenti e i limiti vengono applicati prima di accettare una modifica.
 - Le preferenze condivise possono essere passate al gestore quando si crea una scheda: il budget di scrollback viene acquisito dalla nuova sessione. Le modifiche successive valgono per le schede create in seguito; non ridimensionano silenziosamente la memoria delle schede già aperte.
-- Il modulo definisce il modello e la validazione delle preferenze. Il pannello Preferenze (`Ctrl+,`) lo modifica; il salvataggio persistente non è ancora implementato.
+- Il modulo definisce il modello e la validazione delle preferenze. Il pannello Preferenze (`Ctrl+,`) lo modifica; le preferenze sono salvate in `$XDG_CONFIG_HOME/aureaos/terminal.conf` (`chiave=valore`; voci sconosciute o fuori intervallo vengono ignorate, un file danneggiato significa valori predefiniti).
 
 - Catalogo semantico dei comandi per i menu File, Modifica, Vista e Ricerca, con chiavi di localizzazione invece di etichette fissate nel backend.
 - Mappa scorciatoie configurabile: Nuova scheda `Ctrl+Shift+T`, Chiudi scheda `Ctrl+Shift+W`, Copia `Ctrl+C` (con una selezione; altrimenti resta l'interruzione della shell) / `Ctrl+Insert` / `Ctrl+Shift+C`, Incolla `Ctrl+V` / `Shift+Insert` / `Ctrl+Shift+V`, Trova `Ctrl+Shift+F`, Pulisci scrollback `Ctrl+Shift+K`, scheda successiva `Ctrl+Tab`, precedente `Ctrl+Shift+Tab`, dimensione carattere `Ctrl++` / `Ctrl+-` / `Ctrl+0`, schermo intero `F11`.
@@ -59,7 +59,7 @@ L'architettura è modulare: ogni componente ha una responsabilità precisa e non
 - Dispatcher unico dei comandi: menu, scorciatoie e futura command palette possono usare lo stesso ingresso semantico. Il runtime esegue creazione/chiusura schede, navigazione ciclica, pulizia scrollback e variazioni della dimensione carattere; restituisce effetti tipizzati per le operazioni che appartengono alla finestra grafica.
 - I comandi copia e incolla copiano la selezione della scheda attiva (anche se include lo scrollback) e richiedono l'incolla tramite il percorso Wayland standard; il testo incollato raggiunge il PTY con bracketed paste.
 - La ricerca dell'output attivo è esposta tramite il dispatcher e il modello Screen; la finestra offre la barra di ricerca con evidenziazione delle corrispondenze, contatore e navigazione.
-- Le variazioni font aggiornano il modello delle preferenze con passi di 1 pt e limiti 8–32 pt e la finestra le applica subito. Il salvataggio persistente non è implementato.
+- Le variazioni font aggiornano il modello delle preferenze con passi di 1 pt e limiti 8–32 pt e la finestra le applica subito. Le modifiche vengono salvate automaticamente.
 
 - Nuovo crate applicativo `aurea-terminal-app`: controller indipendente dal toolkit per una finestra Terminal. Coordina schede, scorciatoie, preferenze, snapshot di rendering, selezione e viewport per scheda, ricerca e bridge Clipboard. Non possiede il rendering né il ciclo di vita Wayland.
 - Le richieste di incolla sono associate alla scheda che le ha originate e consegnate solo se quella sessione esiste ancora, evitando che il testo finisca in una scheda diversa dopo un cambio di focus.
@@ -96,7 +96,7 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 - **Menu** a tendina sotto la riga menu, con i suggerimenti delle scorciatoie letti dalla mappa reale; si chiudono con Esc o con un clic fuori.
 - **Palette comandi** (`Ctrl+Shift+P`): ricerca fuzzy sul catalogo semantico dei comandi.
 - **Cerca** (`Ctrl+Shift+F`): evidenzia ogni corrispondenza nell'output e nello scrollback, con contatore e navigazione avanti/indietro.
-- **Pannello Preferenze** (`Ctrl+,` oppure File ▸ Preferences): dimensione font, stile e lampeggio del cursore, copia alla selezione, conferma prima di chiudere un processo in esecuzione. Si usa da tastiera (Su/Giù, Invio per cambiare, Maiusc+Invio per tornare indietro, Esc per chiudere) e modifica il modello di preferenze condiviso; **per ora nulla viene salvato su disco**.
+- **Pannello Preferenze** (`Ctrl+,` oppure File ▸ Preferences): dimensione font, stile e lampeggio del cursore, copia alla selezione, conferma prima di chiudere un processo in esecuzione. Si usa da tastiera (Su/Giù, Invio per cambiare, Maiusc+Invio per tornare indietro, Esc per chiudere) e modifica il modello di preferenze condiviso; ogni modifica è salvata in `$XDG_CONFIG_HOME/aureaos/terminal.conf` (scrittura atomica) e ripristinata all'avvio successivo.
 - **Selezione e scrollback.** La selezione è evidenziata; trascinando oltre il bordo superiore o inferiore la vista scorre, così una selezione può coprire molto più di una schermata. Copia e incolla usano solo il percorso Wayland standard (data-device) gestito dalla Clipboard di sistema: il Terminale ne è soltanto un client.
 - **Password.** Quando la shell attende una password senza eco, viene disegnato un pallino per ogni carattere digitato.
 - **Cursore.** Barra, blocco o sottolineato secondo le preferenze; lampeggia quando la finestra ha il focus ed è un blocco vuoto quando non lo ha.
@@ -139,7 +139,7 @@ Una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e me
 ### Ancora da fare
 
 - Pubblicare il menu dell'applicazione alla Shell (non esiste ancora un trasporto; il modello canonico è `ApplicationMenuBar::standard` in `aurea-desktop-api`).
-- Preferenze persistenti e una schermata impostazioni usabile con il puntatore.
+- Una schermata impostazioni usabile con il puntatore.
 - Un vero provider di aspetto collegato dall'host.
 - Cursore a manina sui link, integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
 - Verifica su una sessione AureaOS reale e su hardware.

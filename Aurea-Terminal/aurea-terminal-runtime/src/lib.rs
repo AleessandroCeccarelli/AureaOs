@@ -10,6 +10,7 @@
 
 mod command_dispatch;
 mod mouse;
+mod preference_file;
 mod preferences;
 mod session_manager;
 mod shortcuts;
@@ -21,6 +22,7 @@ pub use command_dispatch::{
 
 pub use mouse::{TerminalMouseAction, TerminalMouseButton, TerminalMouseEvent, encode_mouse};
 
+pub use preference_file::{parse_preferences, render_preferences};
 pub use preferences::{
     DEFAULT_TERMINAL_SCROLLBACK_LINES, MAX_TERMINAL_FONT_SIZE_TENTHS,
     MAX_TERMINAL_SCROLLBACK_LINES, MIN_TERMINAL_FONT_SIZE_TENTHS, TerminalCursorStyle,

@@ -10,6 +10,7 @@ mod clipboard;
 mod keyboard;
 mod output;
 mod pointer;
+mod preferences_store;
 mod seat;
 mod state;
 mod window;
@@ -42,7 +43,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop: EventLoop<TerminalWindow> = EventLoop::try_new()?;
     WaylandSource::new(connection.clone(), event_queue).insert(event_loop.handle())?;
 
-    let mut view = TerminalView::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)?;
+    // Preferences saved by the user come back on the next start; a missing or
+    // damaged file means the canonical defaults.
+    let store = preferences_store::PreferencesStore::for_current_user();
+    let saved = store.as_ref().map(|store| store.load()).unwrap_or_default();
+    let mut view =
+        TerminalView::with_preferences(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, saved)?;
     // Long-running command notices go to the system service over the standard
     // session-bus interface; without a service they are silently dropped.
     view.set_notification_provider(std::sync::Arc::new(
@@ -55,6 +61,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         .handle()
         .insert_source(Timer::from_duration(POLL_INTERVAL), move |_, _, app| {
             app.tick(&tick_connection);
+            if let Some(preferences) = app.view.take_preference_change()
+                && let Some(store) = &store
+                && let Err(error) = store.save(&preferences)
+            {
+                eprintln!("Aurea Terminal: preferences not saved: {error}");
+            }
             TimeoutAction::ToDuration(POLL_INTERVAL)
         })
         .map_err(|error| format!("timer: {error}"))?;

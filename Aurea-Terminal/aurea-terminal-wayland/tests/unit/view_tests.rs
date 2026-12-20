@@ -426,3 +426,27 @@ fn windows_paste_and_copy_chords_are_bound_and_the_middle_button_does_nothing() 
         "the middle button must not paste"
     );
 }
+
+#[test]
+fn a_preference_change_is_reported_once_for_saving() {
+    let Some(mut view) = view() else { return };
+    assert!(view.take_preference_change().is_none());
+
+    view.app.preferences_mut().set_copy_on_select(true);
+
+    let changed = view.take_preference_change().expect("a change to save");
+    assert!(changed.copy_on_select());
+    assert!(view.take_preference_change().is_none());
+}
+
+#[test]
+fn saved_preferences_are_what_the_view_starts_with() {
+    let mut saved = aurea_terminal_runtime::TerminalPreferences::default();
+    saved.set_cursor_blink(false);
+    let Ok(mut view) = TerminalView::with_preferences(900, 540, saved) else {
+        return;
+    };
+    assert!(!view.app.preferences().cursor_blink());
+    // Starting from saved values is not a change to save again.
+    assert!(view.take_preference_change().is_none());
+}

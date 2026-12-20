@@ -70,9 +70,14 @@ pub struct AureaTerminalApplication {
 impl AureaTerminalApplication {
     /// Create an empty application controller with canonical preferences.
     pub fn new(size: TerminalSize) -> Self {
+        Self::with_preferences(size, TerminalPreferences::default())
+    }
+
+    /// Create an application controller starting from saved `preferences`.
+    pub fn with_preferences(size: TerminalSize, preferences: TerminalPreferences) -> Self {
         Self {
             sessions: TerminalSessionManager::new(),
-            preferences: TerminalPreferences::default(),
+            preferences,
             shortcuts: TerminalShortcutMap::default(),
             presentation: HashMap::new(),
             size,

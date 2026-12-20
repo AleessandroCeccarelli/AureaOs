@@ -20,6 +20,7 @@ mod geometry;
 mod keys;
 mod link_hover;
 mod notifications;
+mod preference_changes;
 mod overlay_input;
 mod painter;
 mod password;
@@ -101,18 +102,31 @@ pub struct TerminalView {
     cursor_epoch: std::time::Instant,
     cursor_shown: bool,
     appearance: Option<appearance::AppearanceFeed>,
+    persisted_preferences: aurea_terminal_runtime::TerminalPreferences,
 }
 
 impl TerminalView {
     /// Start the first shell sized to a `width` x `height` pixel surface.
     pub fn new(width: u32, height: u32) -> Result<Self, ViewError> {
-        let initial = aurea_terminal_runtime::TerminalPreferences::default();
+        Self::with_preferences(
+            width,
+            height,
+            aurea_terminal_runtime::TerminalPreferences::default(),
+        )
+    }
+
+    /// Like [`Self::new`], starting from the user's saved preferences.
+    pub fn with_preferences(
+        width: u32,
+        height: u32,
+        initial: aurea_terminal_runtime::TerminalPreferences,
+    ) -> Result<Self, ViewError> {
         let painter = Painter::new(initial.font_size_points()).map_err(ViewError::Font)?;
         let (grid_width, grid_height) = content_area(width, height, painter.strip_height_px(), 1);
         let geometry = geometry_for(grid_width, grid_height, painter.metrics())
             .map_err(ViewError::Geometry)?;
         let size: TerminalSize = geometry.terminal_size();
-        let mut app = AureaTerminalApplication::new(size);
+        let mut app = AureaTerminalApplication::with_preferences(size, initial.clone());
         app.start().map_err(ViewError::Application)?;
         Ok(Self {
             app,
@@ -142,6 +156,7 @@ impl TerminalView {
             cursor_epoch: std::time::Instant::now(),
             cursor_shown: true,
             appearance: None,
+            persisted_preferences: initial,
         })
     }
 
