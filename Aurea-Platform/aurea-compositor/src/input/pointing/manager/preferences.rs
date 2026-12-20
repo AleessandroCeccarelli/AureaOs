@@ -156,6 +156,12 @@ impl PointerManager {
             self.session_gestures
                 .get(&device)
                 .cloned()
+                .or_else(|| {
+                    descriptor
+                        .persistent_id
+                        .as_deref()
+                        .and_then(|identity| self.persistent_gestures.get(identity))
+                })
                 .unwrap_or_default(),
         )
     }
