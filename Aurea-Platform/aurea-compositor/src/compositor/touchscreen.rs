@@ -215,6 +215,9 @@ impl AureaCompositor {
         y: f64,
         time: u32,
     ) {
+        // A malformed motion sample must not leave the contact at an
+        // unbounded coordinate or poison gesture tracking. Keep the last
+        // valid contact position until a valid sample or release arrives.
         let Some(location) = self.touchscreen_location(device, x, y) else {
             return;
         };
