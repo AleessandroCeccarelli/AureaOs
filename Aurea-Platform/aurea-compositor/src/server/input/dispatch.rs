@@ -307,8 +307,19 @@ pub(super) fn dispatch_input_event(
                 let direction = if settings.natural_scrolling() { -1.0 } else { 1.0 };
                 horizontal = horizontal.map(|value| value * scale * direction);
                 vertical = vertical.map(|value| value * scale * direction);
-                horizontal_v120 = horizontal_v120.map(|value| value * scale * direction);
-                vertical_v120 = vertical_v120.map(|value| value * scale * direction);
+                let scale_v120 = |value: f64| {
+                    let scaled = value * scale * direction;
+                    // Smithay's v120 frame stores integer units. Preserve a
+                    // non-zero high-resolution detent when a low speed factor
+                    // would otherwise round it down to zero.
+                    if value != 0.0 && scaled.round() == 0.0 {
+                        scaled.signum()
+                    } else {
+                        scaled
+                    }
+                };
+                horizontal_v120 = horizontal_v120.map(scale_v120);
+                vertical_v120 = vertical_v120.map(scale_v120);
             }
             if state
                 .compositor
