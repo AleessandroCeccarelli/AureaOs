@@ -52,6 +52,8 @@ impl PointerSettings {
             profile,
             speed,
             shake_to_locate,
+            scroll_speed: 1.0,
+            natural_scrolling: false,
         })
     }
 
