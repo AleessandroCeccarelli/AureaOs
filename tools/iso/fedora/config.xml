@@ -152,6 +152,8 @@
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
+    <!-- bindgen needs Fedora libclang to build librpm-sys. -->
+    <package name="clang-libs"/>
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
@@ -182,6 +184,7 @@
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
+    <package name="clang-libs"/>
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
