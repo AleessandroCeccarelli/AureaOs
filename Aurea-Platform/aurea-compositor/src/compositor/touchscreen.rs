@@ -148,6 +148,17 @@ impl AureaCompositor {
         let Some(location) = self.touchscreen_location(device, x, y) else {
             return;
         };
+        // A physical slot represents one active contact. A duplicate Down
+        // must not reuse its seat slot: forwarding a second wl_touch.down for
+        // the same slot would corrupt the client's contact lifecycle.
+        if self.touchscreen_slots.get(device, physical_slot).is_some() {
+            tracing::warn!(
+                device = device.0,
+                ?physical_slot,
+                "Ignoring duplicate touchscreen down for an active slot"
+            );
+            return;
+        }
         let Some(slot) = self.touchscreen_slots.acquire(device, physical_slot) else {
             return;
         };
