@@ -210,6 +210,7 @@ impl PointerManager {
     /// Clears preferences and button state associated with a disconnected device.
     pub fn remove_device_state(&mut self, device: InputDeviceId) {
         self.settings.remove(device);
+        self.session_gestures.remove(&device);
         self.session_pens.remove(&device);
         self.pressed_buttons.remove(&device);
         self.button_mappings
