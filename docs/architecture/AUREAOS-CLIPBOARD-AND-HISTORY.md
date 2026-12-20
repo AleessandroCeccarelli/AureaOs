@@ -73,7 +73,9 @@ Launcher flyout (19 Dec 2026): a Fluent clipboard button at the top-right of the
 
 `Win+V` (Super+V, no other modifiers) opens the Launcher with the flyout, or closes the flyout when the Launcher is already open (`ShortcutAction::ShowClipboardHistory`). The flyout never outlives the Launcher.
 
-Not done yet: row hover feedback, a settings switch for the on/off choice, image and file entries, and persistence across restarts. The compositor part has not been run on a real session.
+Keyboard and pointer share one highlight: hovering a row or the delete button lights it, and with the flyout open `Up`/`Down` move the selection, `Enter` pastes (or activates the selected button), `Delete` removes the selected entry and `Esc` closes the flyout first. The on/off choice is also a switch in Settings > Privacy & security (`clipboard_history_layout::settings_row_rect`, `system_settings/clipboard_privacy.rs`).
+
+Not done yet: image and file entries, and persistence across restarts. The compositor part has not been run on a real session.
 
 ## Scope of the standard path
 

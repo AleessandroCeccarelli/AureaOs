@@ -86,7 +86,9 @@ Pannello nel Launcher (19 dic 2026): un pulsante Fluent in alto a destra nel Lau
 
 `Win+V` (Super+V, senza altri modificatori) apre il Launcher con il pannello, oppure chiude il pannello se il Launcher è già aperto (`ShortcutAction::ShowClipboardHistory`). Il pannello non sopravvive al Launcher.
 
-Non ancora fatto: l'evidenziazione delle righe al passaggio del mouse, un interruttore nelle Impostazioni, voci di tipo immagine e file, la persistenza tra i riavvii. La parte nel compositor non è stata provata su una sessione reale.
+Mouse e tastiera condividono la stessa evidenziazione: passando su una riga o sul cestino si illumina e, con il pannello aperto, `Su`/`Giù` spostano la selezione, `Invio` incolla (o attiva il pulsante selezionato), `Canc` rimuove la voce selezionata ed `Esc` chiude prima il pannello. La scelta acceso/spento è anche un interruttore in Impostazioni > Privacy e sicurezza.
+
+Non ancora fatto: voci di tipo immagine e file, la persistenza tra i riavvii. La parte nel compositor non è stata provata su una sessione reale.
 
 ## Ambito del percorso standard
 
