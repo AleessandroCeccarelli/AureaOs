@@ -169,6 +169,22 @@ fn disconnect_removes_inventory_and_all_per_device_state() {
 }
 
 #[test]
+fn disconnect_clears_physical_button_aggregation_even_without_release_drain() {
+    let mut manager = PointerManager::new();
+    let mouse = InputDeviceId(41);
+    assert!(manager.connect(descriptor(41, InputDeviceKind::Mouse)));
+    assert!(manager.update_physical_button(mouse, 0x113, 0x110, true));
+
+    // A direct manager disconnect must not leave a phantom seat-button hold.
+    assert!(manager.disconnect(mouse));
+    assert!(manager.physical_pressed_buttons.is_empty());
+
+    assert!(manager.connect(descriptor(41, InputDeviceKind::Mouse)));
+    assert!(manager.update_physical_button(mouse, 0x113, 0x110, true));
+    assert!(manager.update_physical_button(mouse, 0x113, 0x110, false));
+}
+
+#[test]
 fn reconnecting_same_id_after_disconnect_starts_with_clean_runtime_state() {
     let mut manager = PointerManager::new();
     let device = InputDeviceId(15);
