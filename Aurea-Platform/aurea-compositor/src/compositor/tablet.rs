@@ -376,11 +376,6 @@ impl AureaCompositor {
         }
         let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
         self.update_pen_proximity(device_id, sequence);
-        let Some(location) = self.tablet_location(&event) else {
-            return;
-        };
-        self.tablet_tools
-            .update_location(device_id, &tool_descriptor, location);
         let tablet_descriptor = TabletDescriptor::from(&event.device());
         let Some(tablet) = self.seat.tablet_seat().get_tablet(&tablet_descriptor) else {
             return;
@@ -390,7 +385,18 @@ impl AureaCompositor {
         };
         let time = wayland_time(event.time());
 
+        // Pressure, distance, tilt, rotation, slider and wheel are independent
+        // of desktop output mapping. Deliver valid axis samples even while
+        // calibration/output geometry is temporarily unavailable.
         self.apply_tablet_axes(device_id, &tool, &event);
+
+        let Some(location) = self.tablet_location(&event) else {
+            self.tablet_tools
+                .update_time(device_id, &tool_descriptor, time);
+            return;
+        };
+        self.tablet_tools
+            .update_location(device_id, &tool_descriptor, location);
         tool.motion(
             location,
             self.tablet_focus(location),
