@@ -97,10 +97,11 @@ impl AureaCompositor {
             .device(device_id)
             .is_some_and(|current| {
                 current.kind != descriptor.kind
-                    || matches!(
-                        (&current.persistent_id, &descriptor.persistent_id),
-                        (Some(previous), Some(next)) if previous != next
-                    )
+                    // A transition between a stable identity and no stable
+                    // identity is also a lifecycle boundary. Keeping runtime
+                    // calibration or output routing in that case could apply
+                    // a previous device's profile to an unverified device.
+                    || current.persistent_id != descriptor.persistent_id
                     || matches!(
                         (current.vendor_id, descriptor.vendor_id),
                         (Some(previous), Some(next)) if previous != next
