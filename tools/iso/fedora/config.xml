@@ -187,6 +187,7 @@
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
     <package name="clang-libs"/>
+    <package name="rpm-devel"/>
     <package name="python3"/>
     <package name="librsvg2-tools"/>
     <package name="xcursorgen"/>
