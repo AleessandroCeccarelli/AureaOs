@@ -159,38 +159,49 @@ impl AureaCompositor {
         // Determine the target once: both ownership and the initial native
         // wl_touch focus are fixed from the same hit-test result.
         let focus = self.touchscreen_focus(location);
-        if let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) {
-            let owner = if focus.is_some() {
-                InteractionOwner::Application
-            } else {
-                InteractionOwner::Desktop
-            };
-            let key = InteractionKey { device, sequence };
-            if let Err(error) =
-                self.interaction_coordinator
-                    .begin(key, InputSource::Touchscreen, owner)
-            {
-                tracing::warn!(
-                    ?error,
-                    device = device.0,
-                    sequence,
-                    "Could not claim touchscreen contact"
-                );
-            } else if !self
-                .touch_contact_tracker
-                .begin(key, (location.x, location.y), time)
-            {
-                // Keep coordinator and recognizer state transactional: a
-                // contact must never remain claimed without a tracker entry.
-                let _ = self
-                    .interaction_coordinator
-                    .finish(key, InputSource::Touchscreen);
-                tracing::warn!(
-                    device = device.0,
-                    sequence,
-                    "Could not start touchscreen contact tracking"
-                );
-            }
+        let Some(sequence) = self.touchscreen_slots.sequence(device, physical_slot) else {
+            self.touchscreen_slots.release(device, physical_slot);
+            tracing::warn!(
+                device = device.0,
+                "Allocated touchscreen slot has no interaction sequence"
+            );
+            return;
+        };
+        let owner = if focus.is_some() {
+            InteractionOwner::Application
+        } else {
+            InteractionOwner::Desktop
+        };
+        let key = InteractionKey { device, sequence };
+        if let Err(error) =
+            self.interaction_coordinator
+                .begin(key, InputSource::Touchscreen, owner)
+        {
+            self.touchscreen_slots.release(device, physical_slot);
+            tracing::warn!(
+                ?error,
+                device = device.0,
+                sequence,
+                "Could not claim touchscreen contact; rejecting down event"
+            );
+            return;
+        }
+        if !self
+            .touch_contact_tracker
+            .begin(key, (location.x, location.y), time)
+        {
+            // Keep coordinator, slot map and recognizer state transactional:
+            // reject the native down if any layer cannot claim the contact.
+            let _ = self
+                .interaction_coordinator
+                .finish(key, InputSource::Touchscreen);
+            self.touchscreen_slots.release(device, physical_slot);
+            tracing::warn!(
+                device = device.0,
+                sequence,
+                "Could not start touchscreen contact tracking; rejecting down event"
+            );
+            return;
         }
 
         touch.down(
