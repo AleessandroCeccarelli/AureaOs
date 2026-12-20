@@ -340,6 +340,14 @@ export CARGO_BUILD_JOBS=1
 export CARGO_INCREMENTAL=0
 export PATH="/usr/bin:/bin"
 
+# librpm-sys invokes bindgen through libclang. Fedora keeps Clang's builtin
+# headers in a versioned resource directory; pass the path reported by the
+# matching Clang driver explicitly so bindgen can resolve stddef.h and friends.
+command -v clang >/dev/null 2>&1 || fail "Clang driver is missing from the build root"
+CLANG_RESOURCE_DIR="$(clang -print-resource-dir)"
+[[ -s "$CLANG_RESOURCE_DIR/include/stddef.h" ]] || fail "Clang builtin headers are missing from $CLANG_RESOURCE_DIR"
+export BINDGEN_EXTRA_CLANG_ARGS="${BINDGEN_EXTRA_CLANG_ARGS:+$BINDGEN_EXTRA_CLANG_ARGS }--resource-dir=$CLANG_RESOURCE_DIR"
+
 cd "$SOURCE"
 # Generate runtime assets directly; repository test suites run in CI/development,
 # never as part of the production ISO assembly pipeline.

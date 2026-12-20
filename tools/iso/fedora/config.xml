@@ -153,6 +153,7 @@
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
     <!-- bindgen needs Fedora libclang to build librpm-sys. -->
+    <package name="clang"/>
     <package name="clang-libs"/>
     <!-- libclang needs Clang builtin headers such as stddef.h for bindgen. -->
     <package name="clang-resource-filesystem"/>
@@ -188,6 +189,7 @@
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
+    <package name="clang"/>
     <package name="clang-libs"/>
     <package name="clang-resource-filesystem"/>
     <package name="rpm-devel"/>
