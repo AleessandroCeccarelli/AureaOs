@@ -298,6 +298,13 @@ pub(super) fn dispatch_input_event(
             let mut vertical_v120 = event.amount_v120(Axis::Vertical);
             let mut horizontal_direction = event.relative_direction(Axis::Horizontal);
             let mut vertical_direction = event.relative_direction(Axis::Vertical);
+            // Provider observation records the physical libinput sample before
+            // per-mouse speed/natural-scroll policy transforms client delivery.
+            state.compositor.track_pointer_scroll(
+                device_id,
+                horizontal.unwrap_or(0.0),
+                vertical.unwrap_or(0.0),
+            );
             // Detect hardware resolution from the raw libinput increment, before
             // user speed preferences scale the values sent to Wayland clients.
             let high_resolution = [horizontal_v120, vertical_v120]
@@ -358,11 +365,6 @@ pub(super) fn dispatch_input_event(
                     state.compositor.request_all_output_frames();
                 }
             }
-            state.compositor.track_pointer_scroll(
-                device_id,
-                horizontal.unwrap_or(0.0),
-                vertical.unwrap_or(0.0),
-            );
             state.compositor.handle_pointer_axis(
                 horizontal,
                 vertical,
