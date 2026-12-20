@@ -583,13 +583,32 @@ impl AureaCompositor {
                             },
                             crate::input::coordinator::InputSource::Pen,
                         )
-                        .unwrap_or(crate::input::coordinator::InteractionOwner::System);
-                    self.begin_pen_contact(device_id, button_sequence, tip_owner);
+                        .ok();
+                    // A barrel button pressed during tip contact inherits the
+                    // frozen tip owner. While hovering, resolve the current pen
+                    // location instead: desktop mappings such as right-click
+                    // must work without pressing the tip first, while an app
+                    // under the pen continues to receive only native tablet events.
+                    let owner = tip_owner.or_else(|| {
+                        self.tablet_tools
+                            .location(device_id, &descriptor)
+                            .map(|location| {
+                                let scene = crate::render::RenderScene::from_window_manager(
+                                    &self.window_manager,
+                                );
+                                if scene.surface_under(location).is_some() {
+                                    crate::input::coordinator::InteractionOwner::Application
+                                } else {
+                                    crate::input::coordinator::InteractionOwner::Desktop
+                                }
+                            })
+                    }).unwrap_or(crate::input::coordinator::InteractionOwner::System);
+                    self.begin_pen_contact(device_id, button_sequence, owner);
 
                     // Linux input-event-codes: BTN_STYLUS (0x14b) and
                     // BTN_STYLUS2 (0x14c) are the two standard barrel buttons.
                     // Keep the native tablet-tool button event below untouched.
-                    if tip_owner == crate::input::coordinator::InteractionOwner::Desktop {
+                    if owner == crate::input::coordinator::InteractionOwner::Desktop {
                         let settings = self
                             .pointer_manager
                             .pen_settings(device_id)
