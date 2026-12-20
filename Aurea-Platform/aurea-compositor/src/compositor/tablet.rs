@@ -351,6 +351,10 @@ impl AureaCompositor {
                     tool.proximity_out(time);
                 }
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                // Proximity-out implicitly releases a held tip at the protocol
+                // layer; mirror that transition in the physical registry.
+                self.tablet_tools
+                    .set_tip_pressed(device_id, &tool_descriptor, false);
                 self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
                 for button in self
                     .tablet_tools
@@ -437,6 +441,14 @@ impl AureaCompositor {
         let time = wayland_time(event.time());
         match event.tip_state() {
             smithay::backend::input::TabletToolTipState::Down => {
+                // A duplicated physical Down must not create a second semantic
+                // contact or send another native tip-down transition.
+                if !self
+                    .tablet_tools
+                    .set_tip_pressed(device_id, &descriptor, true)
+                {
+                    return;
+                }
                 // Freeze the semantic owner at physical tip-down. If no valid
                 // mapped position exists, keep policy neutral but still deliver
                 // the native Wayland tablet event.
@@ -455,6 +467,14 @@ impl AureaCompositor {
                 tool.tip_down(SERIAL_COUNTER.next_serial(), time);
             }
             smithay::backend::input::TabletToolTipState::Up => {
+                // Ignore an unmatched or duplicate Up; only a held physical
+                // tip can close the native and semantic contact.
+                if !self
+                    .tablet_tools
+                    .set_tip_pressed(device_id, &descriptor, false)
+                {
+                    return;
+                }
                 // Always release the native contact before attempting optional
                 // semantic routing; protocol state must not depend on hit-testing.
                 tool.tip_up(time);
