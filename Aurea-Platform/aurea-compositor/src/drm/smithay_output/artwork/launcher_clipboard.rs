@@ -18,7 +18,7 @@ fn hash_text(seed: u64, text: &str) -> u64 {
     })
 }
 
-pub(super) struct LauncherClipboardArtworkContext<'a, 'scene> {
+pub(in crate::drm::smithay_output) struct LauncherClipboardArtworkContext<'a, 'scene> {
     pub(super) renderer: &'a mut GlesRenderer,
     pub(super) scene: &'a RenderScene<'scene>,
     pub(super) launcher_panel: DockPresentationRect,
