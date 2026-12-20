@@ -60,12 +60,21 @@ impl TouchContactTracker {
         if !location.0.is_finite() || !location.1.is_finite() || self.active.contains_key(&key) {
             return false;
         }
+        // A desktop tap is a single-contact gesture. Once contacts overlap,
+        // none of the participating fingers may later be reinterpreted as an
+        // independent click when another finger is lifted first.
+        let multi_contact = !self.active.is_empty();
+        if multi_contact {
+            for contact in self.active.values_mut() {
+                contact.moved = true;
+            }
+        }
         self.active.insert(
             key,
             Contact {
                 origin: location,
                 down_time: time,
-                moved: false,
+                moved: multi_contact,
                 long_press_reported: false,
                 long_press_deadline: Instant::now()
                     + Duration::from_millis(u64::from(TAP_MAX_DURATION_MS) + 1),
