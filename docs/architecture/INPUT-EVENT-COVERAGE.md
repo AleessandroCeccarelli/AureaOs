@@ -1066,3 +1066,23 @@ The compositor records auxiliary button codes only when a registered mouse emits
 ### Mouse button assignments in Settings — 2026-12-19
 
 The Pointing Settings snapshot now carries each connected mouse's observed auxiliary button codes together with the effective configured action. Each detected button is rendered as an aligned, individually clickable slot on its mouse card. A primary-button click cycles that slot through PassThrough, Primary, Secondary, Middle, Back, Forward, and Disabled; the selected action is persisted through the per-device mapping store when a stable hardware identity is available. The interaction consumes the click so it cannot fall through to the desktop. Devices without a stable identity retain the mapping for the current session only.
+
+
+### Aggregated remapped mouse-button lifetimes — 2026-12-20
+
+Mapped pointer delivery now preserves both identities through the compositor:
+the physical button code from libinput and the logical button selected by the
+per-device mapping. Seat state is aggregated by physical source rather than
+only by logical button. If two physical buttons (or buttons on two mice) map
+to the same logical action, the first press is delivered once and the logical
+release is delayed until the final physical source releases it. Disconnect
+removes that device's physical contributions and synthesizes a logical release
+only when no other device still holds the same action.
+
+The mapping remains latched from physical press through its matching release;
+changing a setting mid-press cannot change the release identity. Disabled
+buttons remain suppressed. This change does not alter native pass-through
+button codes or intercept auxiliary buttons in desktop chrome.
+
+No build, tests, CI, ISO or physical-hardware validation was run for this
+increment.
