@@ -114,28 +114,29 @@ impl AureaCompositor {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
-                            let row = (card_top + 54.0..card_top + 70.0).contains(&y);
+                            let acceleration_row = (card_top + 54.0..card_top + 70.0).contains(&y);
+                            let scroll_row = (card_top + 30.0..card_top + 46.0).contains(&y);
                             let acceleration = entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerAcceleration);
                             let scrolling = entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::VerticalScroll)
                                 || entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::HorizontalScroll)
                                 || entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::HighResolutionScroll);
-                            if !row || (!acceleration && !scrolling) {
+                            if (!acceleration_row && !scroll_row) || (!acceleration && !scrolling) {
                                 return None;
                             }
-                            let control = if acceleration && (500.0..558.0).contains(&x) {
-                                Some(0_u8)
-                            } else if acceleration && (564.0..622.0).contains(&x) {
-                                Some(1_u8)
-                            } else if acceleration && (735.0..759.0).contains(&x) {
-                                Some(2_u8)
-                            } else if acceleration && (765.0..789.0).contains(&x) {
-                                Some(3_u8)
-                            } else if scrolling && (800.0..822.0).contains(&x) {
+                            let control = if scroll_row && scrolling && (500.0..522.0).contains(&x) {
                                 Some(4_u8)
-                            } else if scrolling && (824.0..846.0).contains(&x) {
+                            } else if scroll_row && scrolling && (524.0..546.0).contains(&x) {
                                 Some(5_u8)
-                            } else if scrolling && (850.0..914.0).contains(&x) {
+                            } else if scroll_row && scrolling && (550.0..622.0).contains(&x) {
                                 Some(6_u8)
+                            } else if acceleration_row && acceleration && (500.0..558.0).contains(&x) {
+                                Some(0_u8)
+                            } else if acceleration_row && acceleration && (564.0..622.0).contains(&x) {
+                                Some(1_u8)
+                            } else if acceleration_row && acceleration && (735.0..759.0).contains(&x) {
+                                Some(2_u8)
+                            } else if acceleration_row && acceleration && (765.0..789.0).contains(&x) {
+                                Some(3_u8)
                             } else { None };
                             control.map(|control| (entry.id, control))
                         })
