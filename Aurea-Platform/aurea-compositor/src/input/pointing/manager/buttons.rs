@@ -149,19 +149,50 @@ impl PointerManager {
         }
     }
 
+    /// Tracks a mapped logical button by its originating physical button.
+    /// Multiple physical buttons may share one logical seat button; only the
+    /// first press and final release are emitted to Wayland.
+    pub fn update_physical_button(
+        &mut self,
+        device: InputDeviceId,
+        physical: u32,
+        logical: u32,
+        pressed: bool,
+    ) -> bool {
+        let was_held = self.physical_pressed_buttons.values().any(|button| *button == logical)
+            || self.pressed_buttons.values().any(|buttons| buttons.contains(&logical));
+        let key = (device, physical);
+        if pressed {
+            if self.physical_pressed_buttons.contains_key(&key) {
+                return false;
+            }
+            self.physical_pressed_buttons.insert(key, logical);
+            !was_held
+        } else {
+            let Some(previous) = self.physical_pressed_buttons.remove(&key) else {
+                return false;
+            };
+            previous == logical
+                && !self.physical_pressed_buttons.values().any(|button| *button == previous)
+                && !self.pressed_buttons.values().any(|buttons| buttons.contains(&previous))
+        }
+    }
+
     /// Removes a device's held buttons and returns only seat buttons no other
     /// connected device still holds.
     pub fn take_buttons_released_by_device(&mut self, device: InputDeviceId) -> Vec<u32> {
-        let removed = self.pressed_buttons.remove(&device).unwrap_or_default();
-        let mut released = removed
-            .into_iter()
-            .filter(|button| {
-                !self
-                    .pressed_buttons
-                    .values()
-                    .any(|buttons| buttons.contains(button))
-            })
-            .collect::<Vec<_>>();
+        let mut removed = self.pressed_buttons.remove(&device).unwrap_or_default();
+        let physical = self.physical_pressed_buttons.keys()
+            .filter(|(owner, _)| *owner == device).copied().collect::<Vec<_>>();
+        for key in physical {
+            if let Some(button) = self.physical_pressed_buttons.remove(&key) {
+                removed.insert(button);
+            }
+        }
+        let mut released = removed.into_iter().filter(|button| {
+            !self.pressed_buttons.values().any(|buttons| buttons.contains(button))
+                && !self.physical_pressed_buttons.values().any(|held| held == button)
+        }).collect::<Vec<_>>();
         released.sort_unstable();
         released
     }
