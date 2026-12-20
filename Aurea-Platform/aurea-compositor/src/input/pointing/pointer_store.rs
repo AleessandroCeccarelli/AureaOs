@@ -17,6 +17,8 @@ use serde::{Deserialize, Serialize};
 
 const FORMAT_VERSION: u32 = 1;
 
+fn default_scroll_speed() -> f64 { 1.0 }
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum StoredAccelerationProfile {
@@ -29,6 +31,10 @@ struct StoredPointerSettings {
     profile: StoredAccelerationProfile,
     speed: f64,
     shake_to_locate: bool,
+    #[serde(default = "default_scroll_speed")]
+    scroll_speed: f64,
+    #[serde(default)]
+    natural_scrolling: bool,
 }
 
 impl From<PointerSettings> for StoredPointerSettings {
@@ -40,6 +46,8 @@ impl From<PointerSettings> for StoredPointerSettings {
             },
             speed: settings.speed(),
             shake_to_locate: settings.shake_to_locate(),
+            scroll_speed: settings.scroll_speed(),
+            natural_scrolling: settings.natural_scrolling(),
         }
     }
 }
@@ -52,9 +60,9 @@ impl TryFrom<StoredPointerSettings> for PointerSettings {
             StoredAccelerationProfile::Adaptive => PointerAccelerationProfile::Adaptive,
             StoredAccelerationProfile::Flat => PointerAccelerationProfile::Flat,
         };
-        PointerSettings::new(profile, settings.speed, settings.shake_to_locate).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid stored pointer speed")
-        })
+        PointerSettings::new(profile, settings.speed, settings.shake_to_locate)
+            .and_then(|pointer| pointer.with_scroll(settings.scroll_speed, settings.natural_scrolling))
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid stored pointer preferences"))
     }
 }
 
