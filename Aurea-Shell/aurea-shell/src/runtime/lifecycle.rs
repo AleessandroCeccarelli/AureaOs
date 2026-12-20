@@ -119,6 +119,7 @@ impl ShellRuntime {
             self.publish_dock_system_status();
             self.poll_text_insertion_results();
             self.poll_clipboard_history_panel();
+            self.expire_notifications();
         }
 
         secret_input.discard();

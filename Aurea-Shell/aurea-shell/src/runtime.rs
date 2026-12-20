@@ -8,6 +8,7 @@
 mod bluetooth;
 mod clipboard;
 mod clipboard_panel;
+mod notifications;
 mod consent;
 mod interaction;
 mod lifecycle;
@@ -117,6 +118,8 @@ pub struct ShellRuntime {
     text_services: TextServices,
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
+    notifications: Option<Arc<aurea_notifications::NotificationManager>>,
+    notification_bus: Option<crate::notification_bus::NotificationBusSession>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
     clipboard_panel:
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
@@ -495,6 +498,8 @@ impl ShellRuntime {
             text_services: TextServices::new(),
             clipboard_service: None,
             clipboard_ipc: None,
+            notifications: None,
+            notification_bus: None,
             clipboard_history: None,
             clipboard_panel: None,
             pending_history_pastes: VecDeque::new(),

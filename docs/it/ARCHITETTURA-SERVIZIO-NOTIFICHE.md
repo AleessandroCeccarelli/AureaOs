@@ -36,9 +36,19 @@ I contratti (richiesta, urgenza, categoria, durata, azioni, politica di consegna
 - **Lock.** Le modifiche di stato avvengono sotto un solo lock; sink e sottoscrittori degli eventi vengono chiamati dopo il rilascio.
 - **Autorizzazione.** L'adattatore del permission broker `AuthorizedNotificationProvider` esiste già in `aurea-desktop-api`; collegare un chiamante autenticato a un `ScopedNotifier` spetta al futuro trasporto.
 
+## Trasporto (implementato)
+
+La Shell possiede un `NotificationManager` per sessione e lo espone sul D-Bus di sessione come standard `org.freedesktop.Notifications` (spec 1.2): tutte le app, Flatpak incluse, notificano sul canale Linux usuale. Modulo: `aurea-shell/src/notification_bus/`.
+
+- **Mappatura.** `Notify` diventa una `NotificationRequest`: markup rimosso, titolo ≤ 256 e corpo ≤ 2048 caratteri, al massimo 4 azioni con etichetta, `urgency=2` ridotta a Normale per le app, categoria mappata solo su Communication/Download/General, timeout mappato in durata.
+- **Identità.** Il mittente è risolto dalla connessione al bus tramite il resolver di `aurea-security`; se non verificabile, la chiamata usa un'identità condivisa «non verificata» con un proprio limite di frequenza.
+- **Id.** Gli id numerici freedesktop sono legati al proprietario: solo lui può sostituire o chiudere la notifica.
+- **Segnali.** `NotificationClosed` (1 scaduta, 2 chiusa) e `ActionInvoked` sono emessi dagli eventi di ciclo di vita.
+- **Capacità.** Solo `body` e `actions`.
+
 ## Non ancora implementato
 
-Trasporto D-Bus e collegamento dell'autenticazione del chiamante, sink di presentazione nella Shell/OSD, interfaccia del centro notifiche, cronologia durevole, pianificazione delle ore silenziose, localizzazione dei testi e raggruppamento. Il servizio è in-process e la cronologia vive solo in memoria.
+Sink di presentazione nella Shell/OSD, interfaccia del centro notifiche, cronologia durevole, pianificazione delle ore silenziose, localizzazione dei testi e raggruppamento. Le notifiche sono ricevute e conservate ma **non ancora mostrate**: il sink di presentazione è ancora nullo. La cronologia vive solo in memoria.
 
 ## Primo produttore: Aurea Terminal
 
@@ -46,4 +56,4 @@ Aurea Terminal segnala i comandi durati 10 secondi o più e terminati mentre la 
 
 ## Roadmap
 
-Si completa prima il blocco Terminale; poi riprende il blocco delle notifiche di sistema con trasporto, collegamento dell'autenticazione, sink della Shell e centro notifiche.
+Si completa prima il blocco Terminale; poi riprende il blocco delle notifiche di sistema: il trasporto è fatto; seguono il sink di presentazione (toast/OSD) e il centro notifiche.

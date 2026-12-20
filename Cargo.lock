@@ -327,6 +327,7 @@ dependencies = [
  "aurea-clipboard",
  "aurea-desktop-api",
  "aurea-human-interfaces",
+ "aurea-notifications",
  "aurea-power-manager",
  "aurea-security",
  "aurea-storage",
@@ -337,6 +338,7 @@ dependencies = [
  "libc",
  "wayland-client",
  "wayland-protocols-misc",
+ "zbus",
  "zeroize",
 ]
 

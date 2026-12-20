@@ -36,9 +36,19 @@ The contracts (request, urgency, category, lifetime, actions, delivery policy, l
 - **Locking.** State changes happen under one lock; the sink and event subscribers are called after it is released.
 - **Authorization.** The permission broker adapter `AuthorizedNotificationProvider` already exists in `aurea-desktop-api`; binding an authenticated caller to a `ScopedNotifier` belongs to the future transport.
 
+## Transport (implemented)
+
+The Shell owns one `NotificationManager` per session and exposes it on the session D-Bus as the standard `org.freedesktop.Notifications` (spec 1.2), so every application, Flatpak included, notifies through the usual Linux channel. Module: `aurea-shell/src/notification_bus/`.
+
+- **Mapping.** `Notify` is translated into a `NotificationRequest`: markup stripped, title ≤ 256 and body ≤ 2048 characters, at most 4 labeled actions, `urgency=2` downgraded to Normal for apps, category hint mapped only to Communication/Download/General, timeout mapped to a lifetime.
+- **Identity.** The sender is resolved from the bus connection through the Linux session-bus caller resolver of `aurea-security`; if it cannot be verified the call is served under a shared "unverified" identity with its own rate limit.
+- **Ids.** Numeric freedesktop ids are bound to their owner: only the owner can replace or close a notification.
+- **Signals.** `NotificationClosed` (1 expired, 2 dismissed) and `ActionInvoked` are emitted from lifecycle events.
+- **Capabilities.** `body` and `actions` only.
+
 ## Not implemented yet
 
-D-Bus transport and caller authentication wiring, the Shell/OSD presentation sink, the notification center UI, durable history, quiet-hours scheduling, localization of notification text and grouping. The service is in-process and its history lives in memory only.
+The Shell/OSD presentation sink, the notification center UI, durable history, quiet-hours scheduling, localization of notification text and grouping. Notifications are received and stored but **not displayed yet**: the presentation sink is still a null sink. History lives in memory only.
 
 ## First producer: Aurea Terminal
 
@@ -46,4 +56,4 @@ Aurea Terminal reports commands that ran 10 seconds or longer and ended while it
 
 ## Roadmap
 
-The Terminal block is completed first; the system notification block then resumes with the transport, authentication binding, Shell sink and notification center.
+The Terminal block is completed first; the system notification block then resumes: the transport is done; the presentation sink (toasts/OSD) and the notification center are next.

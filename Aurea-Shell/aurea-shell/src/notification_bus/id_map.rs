@@ -50,6 +50,20 @@ impl IdMap {
         numeric
     }
 
+    /// Re-registers `id` under an existing numeric id (the `replaces_id` rule:
+    /// a replacing notification keeps its number).
+    pub fn rebind(&mut self, numeric: u32, id: NotificationId, owner: &str) {
+        self.forget(numeric);
+        self.by_id.insert(id.as_str().to_owned(), numeric);
+        self.entries.insert(
+            numeric,
+            Entry {
+                id,
+                owner: owner.to_owned(),
+            },
+        );
+    }
+
     fn allocate(&mut self) -> u32 {
         loop {
             // 0 is reserved by the protocol ("no notification").

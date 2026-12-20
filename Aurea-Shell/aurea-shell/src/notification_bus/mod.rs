@@ -12,6 +12,18 @@
 //!
 //! - `request_mapping`: pure translation of a `Notify` call into AureaOS types
 //! - `id_map`: numeric freedesktop ids and per-producer ownership
+//! - `caller`: bus sender to verified application (or the shared unverified identity)
+//! - `platform`: the production caller resolver and its fallback
+//! - `interface`: the `Notify`, `CloseNotification`, `GetCapabilities` methods
+//! - `signals`: lifecycle events to `NotificationClosed` / `ActionInvoked`
+//! - `session`: owns the bus name and runs the signal worker
 
+pub mod caller;
 pub mod id_map;
+mod interface;
+pub mod platform;
 pub mod request_mapping;
+mod session;
+mod signals;
+
+pub use session::NotificationBusSession;

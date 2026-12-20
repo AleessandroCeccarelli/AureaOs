@@ -173,6 +173,22 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Clipboard application endpoint unavailable: {error}");
         }
     }
+    // System notifications: one manager per session, reachable by every
+    // application through org.freedesktop.Notifications on the session bus.
+    {
+        let manager = std::sync::Arc::new(aurea_notifications::NotificationManager::default());
+        let bus = match crate::notification_bus::NotificationBusSession::start(
+            std::sync::Arc::clone(&manager),
+            crate::notification_bus::platform::platform_caller_resolver(),
+        ) {
+            Ok(session) => Some(session),
+            Err(error) => {
+                eprintln!("AureaOS: notification service unavailable on the session bus: {error}");
+                None
+            }
+        };
+        runtime.attach_notification_service(manager, bus);
+    }
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
