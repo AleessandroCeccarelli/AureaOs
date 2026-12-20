@@ -6,6 +6,7 @@
 
 [workspace]
 members = [
+    "Aurea-APIs/aurea-appearance-client",
     "Aurea-APIs/aurea-capture",
     "Aurea-APIs/aurea-color",
     "Aurea-APIs/aurea-desktop-api",

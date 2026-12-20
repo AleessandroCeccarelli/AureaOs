@@ -17,6 +17,7 @@ aurea-terminal-screen = { path = "../aurea-terminal-screen" }
 aurea-terminal-runtime = { path = "../aurea-terminal-runtime" }
 aurea-terminal-app = { path = "../aurea-terminal-app" }
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-appearance-client = { path = "../../Aurea-APIs/aurea-appearance-client" }
 aurea-notification-client = { path = "../../Aurea-APIs/aurea-notification-client" }
 aurea-wayland-clipboard = { path = "../../Aurea-APIs/aurea-wayland-clipboard" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }

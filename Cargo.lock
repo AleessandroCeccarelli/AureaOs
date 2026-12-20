@@ -198,6 +198,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "628d228f918ac3b82fe590352cc719d30664a0c13ca3a60266fe02c7132d480a"
 
 [[package]]
+name = "aurea-appearance-client"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "zbus",
+]
+
+[[package]]
 name = "aurea-capture"
 version = "0.1.0"
 
@@ -423,6 +431,7 @@ dependencies = [
 name = "aurea-terminal-wayland"
 version = "0.1.0"
 dependencies = [
+ "aurea-appearance-client",
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-notification-client",

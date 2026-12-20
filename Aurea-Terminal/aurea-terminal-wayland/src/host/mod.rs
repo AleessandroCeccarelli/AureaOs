@@ -49,6 +49,11 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let saved = store.as_ref().map(|store| store.load()).unwrap_or_default();
     let mut view =
         TerminalView::with_preferences(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT, saved)?;
+    // The window follows the system Light/Dark choice published through the
+    // standard XDG Settings portal; without it the window stays light.
+    view.set_appearance_provider(std::sync::Arc::new(
+        aurea_appearance_client::PortalAppearanceProvider::session(),
+    ));
     // Long-running command notices go to the system service over the standard
     // session-bus interface; without a service they are silently dropped.
     view.set_notification_provider(std::sync::Arc::new(
