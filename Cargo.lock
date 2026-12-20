@@ -287,6 +287,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-notification-client"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "zbus",
+]
+
+[[package]]
 name = "aurea-notifications"
 version = "0.1.0"
 dependencies = [
@@ -417,6 +425,7 @@ version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
  "aurea-human-interfaces",
+ "aurea-notification-client",
  "aurea-terminal-app",
  "aurea-terminal-core",
  "aurea-terminal-runtime",

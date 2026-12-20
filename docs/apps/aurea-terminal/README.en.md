@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Native Wayland application with themed chrome, menus, command palette and find. Persistence, menu publication to the Shell and notification/appearance integration are still open — see Status.
+> Native Wayland application with themed chrome, menus, command palette and find. Persistence, menu publication to the Shell and appearance integration are still open — see Status.
 
 ## Overview
 
@@ -102,7 +102,7 @@ The `aurea-terminal-wayland` crate is the native Wayland client (application id 
 - **Cursor.** Bar, block or underline according to the preferences, blinking while the window has focus and shown as a hollow block when it does not.
 - **Links.** URLs (`http`, `https`, `file`, `mailto`) in the output are underlined while `Ctrl` is held over them, and `Ctrl`+click opens them with the desktop default handler. OSC 8 hyperlink metadata is parsed but is not turned into clickable regions yet.
 - **Prompt navigation.** With shell integration marks (OSC 133;A), `Ctrl+Shift+Up` / `Ctrl+Shift+Down` (or View ▸ Previous/Next prompt) jump between prompts in the scrollback. Shells that do not emit the mark simply have nothing to jump to.
-- **Long-command notification.** With shell marks 133;C/D, a command that ran 10 seconds or more and ended while the window or tab was not being watched is reported through the shared `NotificationProvider` contract ("Command finished", or "Command failed" with the exit status). **No notification provider is connected yet**, so nothing is shown until the system notification service is reachable. See [Aurea Notification Service](../../architecture/AUREA-NOTIFICATION-SERVICE.md).
+- **Long-command notification.** With shell marks 133;C/D, a command that ran 10 seconds or more and ended while the window or tab was not being watched is reported through the shared `NotificationProvider` contract ("Command finished", or "Command failed" with the exit status). The host connects the shared `aurea-notification-client` (standard `org.freedesktop.Notifications` on the session bus); the notice reaches the system service, which **does not display notifications yet** (presentation sink pending). See [Aurea Notification Service](../../architecture/AUREA-NOTIFICATION-SERVICE.md).
 
 ### Keyboard shortcuts
 
@@ -139,7 +139,7 @@ An Aurea-owned composition of HarfRust (shaping), Skrifa (font parsing and metri
 - Publishing the application menu to the Shell (no transport exists yet; the canonical model is `ApplicationMenuBar::standard` in `aurea-desktop-api`).
 - Localization of command and menu labels (currently fixed English; only localization keys exist in the backend).
 - Persistent preferences and a pointer-driven settings screen.
-- A real appearance provider and a notification provider connected by the host.
+- A real appearance provider connected by the host.
 - Pointer cursor shape feedback over links, accessibility integration, window open/close transitions by the compositor.
 - Verification on a real AureaOS session and on hardware.
 

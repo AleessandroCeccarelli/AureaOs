@@ -42,7 +42,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut event_loop: EventLoop<TerminalWindow> = EventLoop::try_new()?;
     WaylandSource::new(connection.clone(), event_queue).insert(event_loop.handle())?;
 
-    let view = TerminalView::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)?;
+    let mut view = TerminalView::new(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)?;
+    // Long-running command notices go to the system service over the standard
+    // session-bus interface; without a service they are silently dropped.
+    view.set_notification_provider(std::sync::Arc::new(
+        aurea_notification_client::FreedesktopNotificationProvider::session("Aurea Terminal"),
+    ));
     let mut app = TerminalWindow::new(&globals, &qh, event_loop.handle(), view)?;
 
     let tick_connection = connection.clone();

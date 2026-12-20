@@ -102,7 +102,7 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 - **Cursore.** Barra, blocco o sottolineato secondo le preferenze; lampeggia quando la finestra ha il focus ed è un blocco vuoto quando non lo ha.
 - **Link.** Gli URL (`http`, `https`, `file`, `mailto`) nell'output vengono sottolineati tenendo premuto `Ctrl` sopra di essi e `Ctrl`+clic li apre con il gestore predefinito del desktop. I metadati OSC 8 sono letti ma non diventano ancora aree cliccabili.
 - **Navigazione tra i prompt.** Con i marcatori di integrazione shell (OSC 133;A), `Ctrl+Shift+Su` / `Ctrl+Shift+Giù` (o Vista ▸ Previous/Next prompt) saltano tra i prompt nello scrollback. Una shell che non emette il marcatore non ha nulla a cui saltare.
-- **Notifica di comando lungo.** Con i marcatori 133;C/D, un comando durato 10 secondi o più e terminato mentre la finestra o la scheda non erano osservate viene segnalato tramite il contratto condiviso `NotificationProvider` ("Command finished", oppure "Command failed" con lo stato di uscita). **Nessun provider di notifiche è ancora collegato**, quindi non compare nulla finché il servizio di notifiche di sistema non è raggiungibile. Vedi [Servizio notifiche AureaOS](../../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md).
+- **Notifica di comando lungo.** Con i marcatori 133;C/D, un comando durato 10 secondi o più e terminato mentre la finestra o la scheda non erano osservate viene segnalato tramite il contratto condiviso `NotificationProvider` ("Command finished", oppure "Command failed" con lo stato di uscita). L'host collega il crate condiviso `aurea-notification-client` (standard `org.freedesktop.Notifications` sul bus di sessione); la notifica arriva al servizio di sistema, che però **non mostra ancora le notifiche** (sink di presentazione in arrivo). Vedi [Servizio notifiche AureaOS](../../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md).
 
 ### Scorciatoie da tastiera
 
@@ -139,7 +139,7 @@ Una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e me
 - Pubblicare il menu dell'applicazione alla Shell (non esiste ancora un trasporto; il modello canonico è `ApplicationMenuBar::standard` in `aurea-desktop-api`).
 - Localizzazione delle etichette di comandi e menu (oggi fisse in inglese; nel backend esistono solo le chiavi di localizzazione).
 - Preferenze persistenti e una schermata impostazioni usabile con il puntatore.
-- Un vero provider di aspetto e un provider di notifiche collegati dall'host.
+- Un vero provider di aspetto collegato dall'host.
 - Cursore a manina sui link, integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
 - Verifica su una sessione AureaOS reale e su hardware.
 
