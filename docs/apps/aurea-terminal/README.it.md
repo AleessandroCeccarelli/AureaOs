@@ -88,7 +88,7 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 - **Barra del titolo del compositor.** La barra del titolo e i tre controlli finestra restano al compositor (decorazioni lato server). L'applicazione disegna tutto ciò che sta sotto.
 - **Chrome nell'area client (due righe).** Una riga menu (File, Edit, View, Tabs, Help e un pulsante rotondo "nuova scheda") e una riga schede (icona di Aurea Terminal, titolo, pulsante di chiusura; la scheda attiva ha gli angoli superiori arrotondati e una sottolineatura d'accento). I colori arrivano dai token di Human Interfaces tramite `TerminalPalette`; i simboli sono le icone Fluent di `Aurea-Design`, rasterizzate da SVG. Per l'interfaccia si usa il font proporzionale di sistema, per la griglia del terminale un font a spaziatura fissa.
 - **Area del terminale.** Scura, con margine interno e una scrollbar sottile.
-- **Aspetto.** Palette chiara e scura. Se l'host fornisce un `AppearanceProvider` la finestra segue lo schema di sistema; **l'host non collega ancora nessun provider, quindi la finestra resta chiara**.
+- **Aspetto.** Palette chiara e scura. L'host collega `aurea-appearance-client`, che segue il portale XDG Settings (`org.freedesktop.appearance` `color-scheme`/`contrast`, lo stesso canale di GTK, Qt e Flatpak) e riprova finché compare. **AureaOS non pubblica ancora questa impostazione sul portale, quindi la finestra resta chiara finché non lo farà la Shell.**
 - **HiDPI.** Scala intera dell'output: chrome, icone, font, overlay e griglia sono disegnati alla risoluzione del dispositivo e la scala del buffer è impostata sulla superficie, così il compositor non ingrandisce l'immagine.
 
 ### Interazione
@@ -140,7 +140,7 @@ Una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e me
 
 - Pubblicare il menu dell'applicazione alla Shell (non esiste ancora un trasporto; il modello canonico è `ApplicationMenuBar::standard` in `aurea-desktop-api`).
 - Una schermata impostazioni usabile con il puntatore.
-- Un vero provider di aspetto collegato dall'host.
+- Il lato Shell del canale di aspetto: un backend del portale Settings che pubblichi la scelta chiaro/scuro della sessione (il controller di aspetto della Shell non è ancora alimentato dal tema delle Impostazioni).
 - Cursore a manina sui link, integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
 - Verifica su una sessione AureaOS reale e su hardware.
 

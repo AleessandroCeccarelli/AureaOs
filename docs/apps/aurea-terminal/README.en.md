@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Native Wayland application with themed chrome, menus, command palette and find. Menu publication to the Shell and appearance integration are still open — see Status.
+> Native Wayland application with themed chrome, menus, command palette and find. Menu publication to the Shell and the Shell side of appearance publication are still open — see Status.
 
 ## Overview
 
@@ -88,7 +88,7 @@ The `aurea-terminal-wayland` crate is the native Wayland client (application id 
 - **Compositor-owned title bar.** The title bar and its three window controls stay with the compositor (server-side decorations). The application draws everything below it.
 - **Client-area chrome (two rows).** A menu row (File, Edit, View, Tabs, Help and a round "new tab" button) and a tab row (Aurea Terminal icon, title, close button; the active tab has rounded top corners and an accent underline). Colors come from the Human Interfaces tokens through `TerminalPalette`; symbols are the Fluent icons shipped in `Aurea-Design`, rasterized from SVG. The proportional system font is used for the interface, a monospace font for the terminal grid.
 - **Terminal area.** Dark, with inner padding and a thin scrollbar.
-- **Appearance.** Light and dark palettes. When the host supplies an `AppearanceProvider` the window follows the system scheme; **no provider is connected by the host yet, so the window stays light**.
+- **Appearance.** Light and dark palettes. The host connects `aurea-appearance-client`, which follows the XDG Settings portal (`org.freedesktop.appearance` `color-scheme`/`contrast`, the same channel GTK, Qt and Flatpak apps use) and retries until it appears. **AureaOS does not publish that portal setting yet, so the window stays light until the Shell does.**
 - **HiDPI.** Integer output scale: chrome, icons, fonts, overlays and the grid are rendered at device resolution and the buffer scale is set on the surface, so the compositor does not upscale.
 
 ### Interaction
@@ -140,7 +140,7 @@ An Aurea-owned composition of HarfRust (shaping), Skrifa (font parsing and metri
 
 - Publishing the application menu to the Shell (no transport exists yet; the canonical model is `ApplicationMenuBar::standard` in `aurea-desktop-api`).
 - A pointer-driven settings screen.
-- A real appearance provider connected by the host.
+- The Shell side of the appearance channel: a portal Settings backend publishing the session's Light/Dark choice (the Shell's appearance controller is not yet fed by the Settings theme).
 - Pointer cursor shape feedback over links, accessibility integration, window open/close transitions by the compositor.
 - Verification on a real AureaOS session and on hardware.
 
