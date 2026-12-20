@@ -214,6 +214,9 @@ impl AureaCompositor {
         fingers: u32,
         time: u32,
     ) -> bool {
+        if fingers == 0 {
+            return false;
+        }
         if !self
             .pointer_gesture_owner
             .begin(device, PointerGestureKind::Swipe)
@@ -305,6 +308,9 @@ impl AureaCompositor {
         fingers: u32,
         time: u32,
     ) -> bool {
+        if fingers == 0 {
+            return false;
+        }
         if !self
             .pointer_gesture_owner
             .begin(device, PointerGestureKind::Pinch)
@@ -405,6 +411,9 @@ impl AureaCompositor {
         fingers: u32,
         time: u32,
     ) -> bool {
+        if fingers == 0 {
+            return false;
+        }
         if !self
             .pointer_gesture_owner
             .begin(device, PointerGestureKind::Hold)
