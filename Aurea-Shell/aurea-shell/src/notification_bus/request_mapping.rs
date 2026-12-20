@@ -100,7 +100,8 @@ fn category(hint: Option<&str>) -> NotificationCategory {
 
 fn map_actions(actions: &[String]) -> Vec<NotificationAction> {
     let mut mapped: Vec<NotificationAction> = Vec::new();
-    for pair in actions.chunks_exact(2) {
+    let (pairs, _) = actions.as_chunks::<2>();
+    for pair in pairs {
         if mapped.len() >= MAX_NOTIFICATION_ACTIONS {
             break;
         }
