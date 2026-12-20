@@ -562,8 +562,7 @@ impl AureaCompositor {
         let button_sequence = pen_button_sequence(sequence, button);
         match event.button_state() {
             smithay::backend::input::ButtonState::Pressed => {
-                {
-                    // A barrel button pressed during tip contact inherits that
+                // A barrel button pressed during tip contact inherits that
                     // contact's frozen target. Hover-button actions remain system-owned.
                     let tip_owner = self
                         .interaction_coordinator
@@ -595,7 +594,6 @@ impl AureaCompositor {
                         {
                             self.apply_desktop_pen_action(action, location);
                         }
-                    }
                 }
             }
             smithay::backend::input::ButtonState::Released => {
