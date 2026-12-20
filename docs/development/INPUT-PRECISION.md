@@ -392,7 +392,15 @@ thumb-wheel: libinput exposes the resulting axis motion, but this event path
 does not reliably identify whether it came from a tilt wheel, a thumb wheel,
 or another horizontal scrolling control. Settings must therefore describe the
 observed horizontal scroll axis, not invent a hardware-specific wheel label.
-Per-device scroll direction/speed controls and any vendor-specific wheel
-features remain outstanding until their backend support and persistence path
-are implemented. No build, test suite, or physical-hardware validation has
-been run for this milestone.
+Per-device mouse wheel preferences are now part of the durable
+PointerSettings profile: scroll speed is bounded to 0.25x–4.0x and natural
+scrolling is independently selectable. The profile store keeps the original
+format version and supplies defaults when loading older entries, so existing
+pointer profiles remain readable. System Settings exposes the controls only
+for mice whose real event history has confirmed a vertical, horizontal or
+high-resolution scroll axis. The compositor applies speed and direction to
+both continuous axis amounts and v120 increments before routing the event;
+touchpad axis events are deliberately left unchanged. The controls update the
+same per-device profile used by the event path and persist by stable physical
+identity. Hardware validation remains pending; no build or test suite was run
+for this milestone.
