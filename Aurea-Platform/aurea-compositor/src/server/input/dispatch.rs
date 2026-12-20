@@ -298,6 +298,16 @@ pub(super) fn dispatch_input_event(
             let mut vertical_v120 = event.amount_v120(Axis::Vertical);
             let mut horizontal_direction = event.relative_direction(Axis::Horizontal);
             let mut vertical_direction = event.relative_direction(Axis::Vertical);
+            // Detect hardware resolution from the raw libinput increment, before
+            // user speed preferences scale the values sent to Wayland clients.
+            let high_resolution = [horizontal_v120, vertical_v120]
+                .into_iter()
+                .flatten()
+                .any(|value| {
+                    let value = value.abs();
+                    value > f64::EPSILON
+                        && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
+                });
             // Mouse wheel preferences are applied at the compositor boundary.
             // Keep touchpad scrolling untouched: its gesture/axis semantics are
             // device-specific and must not inherit mouse wheel settings.
@@ -339,17 +349,6 @@ pub(super) fn dispatch_input_event(
                     descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
                 })
             {
-                // A sub-detent or fractional v120 increment is positive evidence
-                // of a high-resolution wheel; do not infer it from the device name.
-                let high_resolution =
-                    [horizontal_v120, vertical_v120]
-                        .into_iter()
-                        .flatten()
-                        .any(|value| {
-                            let value = value.abs();
-                            value > f64::EPSILON
-                                && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
-                        });
                 if state.compositor.record_observed_scroll_capabilities(
                     device_id,
                     horizontal.is_some(),
