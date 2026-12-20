@@ -75,7 +75,7 @@ impl TouchscreenOutputStore {
     }
 
     pub fn set(&mut self, touchscreen_key: String, monitor_key: String) -> io::Result<()> {
-        if touchscreen_key.is_empty() || monitor_key.is_empty() {
+        if touchscreen_key.trim().is_empty() || monitor_key.trim().is_empty() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "physical device keys cannot be empty",
@@ -185,7 +185,7 @@ fn load(path: &Path) -> io::Result<HashMap<String, String>> {
     if stored
         .devices
         .iter()
-        .any(|(device, monitor)| device.is_empty() || monitor.is_empty())
+        .any(|(device, monitor)| device.trim().is_empty() || monitor.trim().is_empty())
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
