@@ -53,8 +53,8 @@ pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
         if device.pointer_has_button(0x112).unwrap_or(false) {
             capabilities.push(StandardInputCapability::PointerMiddleButton);
         }
-        // Linux input codes: BTN_SIDE, BTN_EXTRA, BTN_FORWARD, BTN_BACK.
-        // Report navigation buttons as part of the side-button capability too.
+        // Linux auxiliary/navigation button codes BTN_SIDE through BTN_TRIGGER_HAPPY6.
+        // Include extended physical mouse buttons in the advertised capability.
         if has_pointer_side_buttons(|code| device.pointer_has_button(code).unwrap_or(false)) {
             capabilities.push(StandardInputCapability::PointerSideButtons);
         }
@@ -88,7 +88,7 @@ pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
 /// Checks Linux auxiliary and navigation button codes without assuming a layout.
 fn has_pointer_side_buttons(mut supports: impl FnMut(u32) -> bool) -> bool {
     // BTN_SIDE, BTN_EXTRA, BTN_FORWARD, BTN_BACK.
-    [0x113, 0x114, 0x115, 0x116].into_iter().any(&mut supports)
+    (0x113..=0x11f).any(&mut supports)
 }
 
 fn nonzero_id(value: u32) -> Option<u16> {
