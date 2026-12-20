@@ -211,6 +211,7 @@ impl TabletToolRegistry {
                     .unwrap_or_default()
                     .into_iter()
                     .collect();
+                self.pressed_tips.remove(&(device, descriptor.clone()));
                 let still_owned = self
                     .owners
                     .values()
