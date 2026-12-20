@@ -29,10 +29,13 @@ impl TouchscreenSlotMap {
         Self::default()
     }
 
-    /// Returns the existing seat slot or allocates a new one.
+    /// Allocates a seat slot for a new physical contact.
+    ///
+    /// An already active physical slot is rejected: a second Down must never
+    /// reuse the first contact's Wayland slot.
     pub fn acquire(&mut self, device: InputDeviceId, slot: TouchSlot) -> Option<TouchSlot> {
-        if let Some(id) = self.active.get(&(device, slot)) {
-            return Some(TouchSlot::from(Some(*id)));
+        if self.active.contains_key(&(device, slot)) {
+            return None;
         }
 
         let id = match self.free_slots.pop() {
