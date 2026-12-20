@@ -16,6 +16,9 @@ mod emoji_picker;
 mod input_method;
 mod interaction;
 mod locale;
+pub mod notification_toast_layout;
+mod notification_toasts;
+pub mod osd;
 mod panel;
 mod permission;
 mod power;
@@ -29,6 +32,14 @@ mod tests;
 #[cfg(test)]
 #[path = "../tests/unit/clipboard_history_panel_tests.rs"]
 mod clipboard_history_panel_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/notification_toast_tests.rs"]
+mod notification_toast_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/osd_tests.rs"]
+mod osd_tests;
 
 pub use crate::power::{PowerAction, PowerRequestState};
 pub use bluetooth::{
@@ -48,6 +59,11 @@ pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
+pub use notification_toasts::{
+    NotificationToastController, TOAST_APP_NAME_CHARS, TOAST_BODY_CHARS, TOAST_MAX_ENTRIES,
+    TOAST_TITLE_CHARS, ToastEntry, ToastHover, ToastRequest, ToastSnapshot,
+};
+pub use osd::{OSD_FADE_FOR, OSD_VISIBLE_FOR, OsdController, OsdEvent, OsdKind, OsdSnapshot};
 pub use panel::DesktopPanelKind;
 pub use permission::{PermissionConsentController, PermissionConsentPresentation};
 pub use power::{PowerConfirmationController, PowerConfirmationPresentation};

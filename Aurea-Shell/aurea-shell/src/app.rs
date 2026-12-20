@@ -173,10 +173,28 @@ fn run_with_shutdown_handler(
             eprintln!("AureaOS: Clipboard application endpoint unavailable: {error}");
         }
     }
+    let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
+    runtime.attach_text_insertion_controller(text_insertion_controller);
+    let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
+    runtime.attach_permission_consent_presentation_controller(
+        interaction_receiver.permission_consent_controller(),
+    );
     // System notifications: one manager per session, reachable by every
-    // application through org.freedesktop.Notifications on the session bus.
+    // application through org.freedesktop.Notifications on the session bus and
+    // shown as toasts on the right of the screen by the compositor.
     {
-        let manager = std::sync::Arc::new(aurea_notifications::NotificationManager::default());
+        let toasts = interaction_receiver.notification_toast_controller();
+        let sink = std::sync::Arc::new(crate::notification_toasts::ToastSink::new(
+            toasts.clone(),
+            std::sync::Arc::new(crate::notification_toasts::CatalogApplicationNames::new(
+                applications.clone(),
+            )),
+        ));
+        let manager = std::sync::Arc::new(aurea_notifications::NotificationManager::new(
+            aurea_notifications::NotificationConfig::default(),
+            sink,
+            std::sync::Arc::new(aurea_notifications::SystemClock),
+        ));
         let bus = match crate::notification_bus::NotificationBusSession::start(
             std::sync::Arc::clone(&manager),
             crate::notification_bus::platform::platform_caller_resolver(),
@@ -187,14 +205,8 @@ fn run_with_shutdown_handler(
                 None
             }
         };
-        runtime.attach_notification_service(manager, bus);
+        runtime.attach_notification_service(manager, toasts, bus);
     }
-    let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
-    runtime.attach_text_insertion_controller(text_insertion_controller);
-    let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
-    runtime.attach_permission_consent_presentation_controller(
-        interaction_receiver.permission_consent_controller(),
-    );
     let application_menus = interaction_sender.application_menu_controller();
     runtime.attach_application_menu_controller(application_menus.clone());
     let input_method_availability = interaction_receiver.input_method_availability_controller();

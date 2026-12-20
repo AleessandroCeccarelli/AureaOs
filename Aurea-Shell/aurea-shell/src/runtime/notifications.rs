@@ -14,9 +14,11 @@ impl ShellRuntime {
     pub(crate) fn attach_notification_service(
         &mut self,
         manager: Arc<NotificationManager>,
+        toasts: aurea_desktop_api::desktop_interaction::NotificationToastController,
         bus: Option<NotificationBusSession>,
     ) {
         self.notifications = Some(manager);
+        self.notification_toasts = Some(toasts);
         self.notification_bus = bus;
     }
 
@@ -27,8 +29,12 @@ impl ShellRuntime {
 
     /// Retires notifications whose on-screen time is over.
     pub(super) fn expire_notifications(&self) {
-        if let Some(manager) = &self.notifications {
-            manager.expire_due();
+        let Some(manager) = &self.notifications else {
+            return;
+        };
+        manager.expire_due();
+        if let Some(toasts) = &self.notification_toasts {
+            crate::notification_toasts::apply_toast_requests(toasts, manager);
         }
     }
 }

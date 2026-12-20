@@ -119,6 +119,7 @@ pub struct ShellRuntime {
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     notifications: Option<Arc<aurea_notifications::NotificationManager>>,
+    notification_toasts: Option<aurea_desktop_api::desktop_interaction::NotificationToastController>,
     notification_bus: Option<crate::notification_bus::NotificationBusSession>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
     clipboard_panel:
@@ -499,6 +500,7 @@ impl ShellRuntime {
             clipboard_service: None,
             clipboard_ipc: None,
             notifications: None,
+            notification_toasts: None,
             notification_bus: None,
             clipboard_history: None,
             clipboard_panel: None,
