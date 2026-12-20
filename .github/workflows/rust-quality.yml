@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -33,7 +36,7 @@ jobs:
       - name: Check out AureaOS branch
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
 
       - name: Format font cache and resolve MSRV-compatible dependencies
         run: |
@@ -71,7 +74,7 @@ jobs:
       - name: Check out AureaOS branch
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
 
       - name: Download prepared workspace metadata
         uses: actions/download-artifact@v8
@@ -101,7 +104,7 @@ jobs:
       - name: Check out AureaOS branch
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
 
       - name: Download prepared workspace metadata
         uses: actions/download-artifact@v8
@@ -131,7 +134,7 @@ jobs:
       - name: Check out AureaOS branch
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
 
       - name: Download prepared workspace metadata
         uses: actions/download-artifact@v8
