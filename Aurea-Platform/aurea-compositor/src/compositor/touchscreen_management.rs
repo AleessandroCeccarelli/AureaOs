@@ -179,11 +179,13 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
-        let identity = self
-            .pointer_manager
-            .devices()
-            .device(device)
-            .and_then(|descriptor| descriptor.persistent_id);
+        let Some(descriptor) = self.pointer_manager.devices().device(device) else {
+            return false;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
+            return false;
+        }
+        let identity = descriptor.persistent_id;
         if let Some(identity) = identity
             && let Err(error) = self.touchscreen_calibration_store.remove(&identity)
         {
@@ -198,11 +200,13 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
-        let identity = self
-            .pointer_manager
-            .devices()
-            .device(device)
-            .and_then(|descriptor| descriptor.persistent_id);
+        let Some(descriptor) = self.pointer_manager.devices().device(device) else {
+            return false;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
+            return false;
+        }
+        let identity = descriptor.persistent_id;
         if let Some(identity) = identity
             && let Err(error) = self.touchscreen_output_store.remove(&identity)
         {
