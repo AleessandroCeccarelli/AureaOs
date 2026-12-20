@@ -8,6 +8,7 @@
 pub mod app;
 pub mod clipboard_history;
 pub mod clipboard_ipc;
+pub mod notification_bus;
 pub mod config;
 pub mod desktop;
 pub mod dispatcher;
