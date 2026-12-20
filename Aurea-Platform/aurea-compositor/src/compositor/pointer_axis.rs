@@ -55,7 +55,8 @@ impl AureaCompositor {
             .or_else(|| finite_axis_value(vertical).filter(|value| *value != 0.0))
             .or_else(|| {
                 axis_v120_value(horizontal_v120)
-                    .or_else(|| axis_v120_value(vertical_v120))
+                    .filter(|value| *value != 0)
+                    .or_else(|| axis_v120_value(vertical_v120).filter(|value| *value != 0))
                     .map(|value| f64::from(value) / 120.0 * 48.0)
             });
         if let Some(delta) = scroll_delta.filter(|delta| *delta != 0.0) {
