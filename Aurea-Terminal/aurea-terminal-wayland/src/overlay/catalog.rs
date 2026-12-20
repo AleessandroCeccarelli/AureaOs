@@ -5,6 +5,8 @@
 
 //! Command palette entries derived from the canonical Terminal command catalog.
 
+use crate::labels::text;
+use aurea_human_interfaces::localization::TerminalText as T;
 use aurea_terminal_runtime::{TERMINAL_COMMANDS, TerminalCommand, TerminalMenuGroup};
 
 /// One row of the command palette.
@@ -17,27 +19,27 @@ pub struct PaletteEntry {
 
 fn label(command: TerminalCommand) -> &'static str {
     match command {
-        TerminalCommand::NewTab => "New tab",
-        TerminalCommand::CloseTab => "Close tab",
-        TerminalCommand::NextTab => "Next tab",
-        TerminalCommand::PreviousTab => "Previous tab",
-        TerminalCommand::Copy => "Copy",
-        TerminalCommand::Paste => "Paste",
-        TerminalCommand::Find => "Find in output",
-        TerminalCommand::ClearScrollback => "Clear scrollback",
-        TerminalCommand::IncreaseFontSize => "Increase font size",
-        TerminalCommand::DecreaseFontSize => "Decrease font size",
-        TerminalCommand::ResetFontSize => "Reset font size",
-        TerminalCommand::ToggleFullscreen => "Toggle full screen",
+        TerminalCommand::NewTab => text(T::NewTab),
+        TerminalCommand::CloseTab => text(T::CloseTab),
+        TerminalCommand::NextTab => text(T::NextTab),
+        TerminalCommand::PreviousTab => text(T::PreviousTab),
+        TerminalCommand::Copy => text(T::Copy),
+        TerminalCommand::Paste => text(T::Paste),
+        TerminalCommand::Find => text(T::FindInOutput),
+        TerminalCommand::ClearScrollback => text(T::ClearScrollback),
+        TerminalCommand::IncreaseFontSize => text(T::IncreaseFontSize),
+        TerminalCommand::DecreaseFontSize => text(T::DecreaseFontSize),
+        TerminalCommand::ResetFontSize => text(T::ResetFontSize),
+        TerminalCommand::ToggleFullscreen => text(T::ToggleFullscreen),
     }
 }
 
 fn group(group: TerminalMenuGroup) -> &'static str {
     match group {
-        TerminalMenuGroup::File => "File",
-        TerminalMenuGroup::Edit => "Edit",
-        TerminalMenuGroup::View => "View",
-        TerminalMenuGroup::Search => "Search",
+        TerminalMenuGroup::File => text(T::MenuFile),
+        TerminalMenuGroup::Edit => text(T::MenuEdit),
+        TerminalMenuGroup::View => text(T::MenuView),
+        TerminalMenuGroup::Search => text(T::MenuSearch),
     }
 }
 

@@ -6,6 +6,8 @@
 //! Menu row placement in pixels, independent from drawing.
 
 use crate::MenuGroup;
+use crate::labels::text;
+use aurea_human_interfaces::localization::TerminalText as T;
 
 const LEFT_MARGIN: f32 = 12.0;
 const ITEM_PADDING: f32 = 14.0;
@@ -16,11 +18,11 @@ pub const NEW_TAB_RADIUS: f32 = 16.0;
 /// Label shown for a menu group.
 pub fn group_label(group: MenuGroup) -> &'static str {
     match group {
-        MenuGroup::File => "File",
-        MenuGroup::Edit => "Edit",
-        MenuGroup::View => "View",
-        MenuGroup::Tabs => "Tabs",
-        MenuGroup::Help => "Help",
+        MenuGroup::File => text(T::MenuFile),
+        MenuGroup::Edit => text(T::MenuEdit),
+        MenuGroup::View => text(T::MenuView),
+        MenuGroup::Tabs => text(T::MenuTabs),
+        MenuGroup::Help => text(T::MenuHelp),
     }
 }
 

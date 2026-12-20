@@ -322,7 +322,13 @@ impl TerminalView {
                 title: tab
                     .title
                     .filter(|title| !title.is_empty())
-                    .unwrap_or_else(|| format!("Terminal {}", index + 1)),
+                    .unwrap_or_else(|| format!(
+                        "{} {}",
+                        crate::labels::text(
+                            aurea_human_interfaces::localization::TerminalText::TerminalName
+                        ),
+                        index + 1
+                    )),
                 active: tab.is_active,
             })
             .collect()

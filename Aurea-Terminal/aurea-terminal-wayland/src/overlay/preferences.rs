@@ -7,6 +7,8 @@
 //! current value reads. The panel never stores settings; it edits the shared
 //! [`TerminalPreferences`] and shows a refreshed copy of the lines.
 
+use crate::labels::text;
+use aurea_human_interfaces::localization::TerminalText as T;
 use aurea_terminal_runtime::{TerminalCursorStyle, TerminalPreferences};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,25 +29,25 @@ pub const PREFERENCE_ROWS: [PreferenceRow; 5] = [
 ];
 
 impl PreferenceRow {
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::FontSize => "Font size",
-            Self::CursorStyle => "Cursor style",
-            Self::CursorBlink => "Blinking cursor",
-            Self::CopyOnSelect => "Copy on select",
-            Self::ConfirmClose => "Confirm closing a running process",
+            Self::FontSize => text(T::FontSize),
+            Self::CursorStyle => text(T::CursorStyle),
+            Self::CursorBlink => text(T::CursorBlink),
+            Self::CopyOnSelect => text(T::CopyOnSelect),
+            Self::ConfirmClose => text(T::ConfirmClose),
         }
     }
 
     /// Current value as the panel shows it.
     pub fn value(self, preferences: &TerminalPreferences) -> String {
-        let on_off = |value: bool| if value { "On" } else { "Off" }.to_owned();
+        let on_off = |value: bool| if value { text(T::On) } else { text(T::Off) }.to_owned();
         match self {
             Self::FontSize => format!("{:.1} pt", preferences.font_size_points()),
             Self::CursorStyle => match preferences.cursor_style() {
-                TerminalCursorStyle::Bar => "Bar",
-                TerminalCursorStyle::Block => "Block",
-                TerminalCursorStyle::Underline => "Underline",
+                TerminalCursorStyle::Bar => text(T::CursorBar),
+                TerminalCursorStyle::Block => text(T::CursorBlock),
+                TerminalCursorStyle::Underline => text(T::CursorUnderline),
             }
             .to_owned(),
             Self::CursorBlink => on_off(preferences.cursor_blink()),

@@ -11,6 +11,8 @@ use crate::chrome::{
     CARD_RADIUS, CHROME_HEIGHT, Canvas, ChromeIcon, IconCache, draw_icon, flatten, paint_card,
 };
 use crate::font_backend::UiFont;
+use crate::labels::text;
+use aurea_human_interfaces::localization::TerminalText as T;
 
 const INPUT_HEIGHT: u32 = 52;
 const ROW_HEIGHT: u32 = 38;
@@ -115,7 +117,7 @@ fn palette_card(ctx: &mut Ctx<'_>, state: &PaletteState, (width, _height): (u32,
         ctx,
         (x + 48, y, INPUT_HEIGHT),
         state.query(),
-        "Type a command",
+        text(T::TypeCommand),
     );
     let divider = flatten(ctx.palette.border, ctx.palette.tab_active);
     ctx.canvas
@@ -129,7 +131,7 @@ fn palette_card(ctx: &mut Ctx<'_>, state: &PaletteState, (width, _height): (u32,
             ctx.canvas.bytes,
             width,
             ((x + 20) as f32, baseline),
-            "No matching command",
+            text(T::NoMatchingCommand),
             color,
         );
         return;
@@ -188,7 +190,12 @@ fn find_bar(ctx: &mut Ctx<'_>, state: &FindState, width: u32) {
         (x + 14, y + (bar_h - SEARCH_ICON_PX) / 2),
         ctx.palette.text_secondary,
     );
-    input_line(ctx, (x + 42, y, bar_h), state.query(), "Find in output");
+    input_line(
+        ctx,
+        (x + 42, y, bar_h),
+        state.query(),
+        text(T::FindInOutput),
+    );
     let counter = state.counter();
     if !counter.is_empty() {
         let baseline = text_baseline(ctx, y, bar_h);
@@ -214,7 +221,7 @@ fn preferences_card(ctx: &mut Ctx<'_>, state: &PreferencesState, width: u32) {
         ctx.canvas.bytes,
         screen_width,
         ((x + 24) as f32, baseline),
-        "Preferences",
+        text(T::Preferences),
         primary,
     );
     let divider = flatten(ctx.palette.border, ctx.palette.tab_active);

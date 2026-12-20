@@ -70,7 +70,12 @@ impl TerminalWindow {
                 Ok(clipboard) => (Some(clipboard), None),
                 Err(error) => (
                     None,
-                    Some(format!("Wayland clipboard unavailable: {error}")),
+                    Some(format!(
+                        "{}: {error}",
+                        crate::labels::text(
+                            aurea_human_interfaces::localization::TerminalText::ClipboardUnavailable
+                        )
+                    )),
                 ),
             };
         let xdg_shell = XdgShell::bind(globals, qh)?;
@@ -138,11 +143,17 @@ impl TerminalWindow {
             if paste_requested {
                 self.view.cancel_wayland_paste_request();
             }
-            let operation = if paste_requested { "paste" } else { "copy" };
-            let reason = self
-                .clipboard_bind_error
-                .clone()
-                .unwrap_or_else(|| "Wayland clipboard is unavailable".into());
+            let operation = crate::labels::text(if paste_requested {
+                aurea_human_interfaces::localization::TerminalText::Paste
+            } else {
+                aurea_human_interfaces::localization::TerminalText::Copy
+            });
+            let reason = self.clipboard_bind_error.clone().unwrap_or_else(|| {
+                crate::labels::text(
+                    aurea_human_interfaces::localization::TerminalText::ClipboardUnavailable,
+                )
+                .into()
+            });
             self.view
                 .set_external_clipboard_error(format!("{operation}: {reason}"));
         }

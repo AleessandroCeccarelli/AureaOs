@@ -57,7 +57,15 @@ impl TerminalView {
             .tab_specs()
             .into_iter()
             .find(|tab| tab.id == id)
-            .map_or_else(|| "Terminal".to_owned(), |tab| tab.title);
+            .map_or_else(
+                || {
+                    crate::labels::text(
+                        aurea_human_interfaces::localization::TerminalText::TerminalName,
+                    )
+                    .to_owned()
+                },
+                |tab| tab.title,
+            );
         let Some(request) = command_finished_request(&title, report) else {
             return;
         };

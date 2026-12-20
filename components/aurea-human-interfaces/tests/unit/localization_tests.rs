@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-human-interfaces/src/localization.rs.
-use super::{Locale, SettingsText};
+use super::{Locale, SettingsText, TerminalText};
 
 #[test]
 fn regional_language_tags_resolve_to_supported_languages() {
@@ -248,4 +248,39 @@ fn clipboard_history_flyout_has_text_for_every_locale() {
             assert!(!id.resolve(locale).is_empty());
         }
     }
+}
+
+#[test]
+fn terminal_text_is_complete_and_keeps_its_placeholders() {
+    for locale in Locale::SUPPORTED {
+        for id in TerminalText::ALL {
+            assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
+        }
+        for placeholder in ["{tab}", "{time}"] {
+            assert!(
+                TerminalText::FinishedBody
+                    .resolve(locale)
+                    .contains(placeholder)
+            );
+            assert!(
+                TerminalText::FailedBody
+                    .resolve(locale)
+                    .contains(placeholder)
+            );
+        }
+        assert!(TerminalText::FailedBody.resolve(locale).contains("{code}"));
+    }
+    assert_eq!(
+        TerminalText::NewTab.resolve(Locale::Italian),
+        "Nuova scheda"
+    );
+    assert_eq!(
+        TerminalText::NewTab.resolve(Locale::EnglishUnitedKingdom),
+        TerminalText::NewTab.resolve(Locale::EnglishUnitedStates)
+    );
+    // A locale without a catalog yet falls back to English, never to nothing.
+    assert_eq!(
+        TerminalText::Copy.resolve(Locale::Japanese),
+        TerminalText::Copy.resolve(Locale::EnglishUnitedStates)
+    );
 }

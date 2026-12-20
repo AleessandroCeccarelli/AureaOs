@@ -8,8 +8,10 @@
 use std::time::Duration;
 
 use aurea_desktop_api::notifications::{NotificationRequest, NotificationUrgency};
+use aurea_human_interfaces::localization::TerminalText as T;
 
 use super::CommandReport;
+use crate::labels::text;
 
 /// `45s`, `3m 05s`, `1h 02m`.
 pub fn format_duration(duration: Duration) -> String {
@@ -21,6 +23,16 @@ pub fn format_duration(duration: Duration) -> String {
     }
 }
 
+/// Fills a catalog template; the tab title is user data and goes in last so
+/// a title containing `{time}` is never expanded.
+fn fill(template: &str, tab: &str, time: &str, code: Option<i32>) -> String {
+    let mut out = template.replace("{time}", time);
+    if let Some(code) = code {
+        out = out.replace("{code}", &code.to_string());
+    }
+    out.replace("{tab}", tab)
+}
+
 /// The notification for `report`; failures are more urgent than successes.
 pub fn command_finished_request(
     tab_title: &str,
@@ -29,13 +41,13 @@ pub fn command_finished_request(
     let took = format_duration(report.duration);
     let (title, body, urgency) = match report.exit_code {
         Some(0) | None => (
-            "Command finished",
-            format!("{tab_title} · took {took}"),
+            text(T::CommandFinished),
+            fill(text(T::FinishedBody), tab_title, &took, None),
             NotificationUrgency::Low,
         ),
         Some(code) => (
-            "Command failed",
-            format!("{tab_title} · exit status {code} after {took}"),
+            text(T::CommandFailed),
+            fill(text(T::FailedBody), tab_title, &took, Some(code)),
             NotificationUrgency::Normal,
         ),
     };

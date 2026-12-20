@@ -6,6 +6,8 @@
 //! What each menu group contains. Terminal commands run through the same
 //! dispatcher as shortcuts and the palette; nothing here executes anything.
 
+use crate::labels::text;
+use aurea_human_interfaces::localization::TerminalText as T;
 use aurea_terminal_runtime::{TerminalCommand, TerminalShortcutMap};
 
 use super::shortcut_text::chord_text;
@@ -63,46 +65,46 @@ pub fn entries_for(group: MenuGroup, shortcuts: &TerminalShortcutMap) -> Vec<Dro
     let separator = || DropdownEntry::Separator;
     match group {
         MenuGroup::File => vec![
-            command("New tab", C::NewTab),
-            command("Close tab", C::CloseTab),
+            command(text(T::NewTab), C::NewTab),
+            command(text(T::CloseTab), C::CloseTab),
             separator(),
             DropdownEntry::Item {
-                label: "Preferences",
+                label: text(T::Preferences),
                 action: DropdownAction::OpenPreferences,
                 shortcut: Some(PREFERENCES_HINT.into()),
             },
         ],
         MenuGroup::Edit => vec![
-            command("Copy", C::Copy),
-            command("Paste", C::Paste),
+            command(text(T::Copy), C::Copy),
+            command(text(T::Paste), C::Paste),
             separator(),
-            command("Find in output", C::Find),
+            command(text(T::FindInOutput), C::Find),
         ],
         MenuGroup::View => vec![
-            command("Increase font size", C::IncreaseFontSize),
-            command("Decrease font size", C::DecreaseFontSize),
-            command("Reset font size", C::ResetFontSize),
+            command(text(T::IncreaseFontSize), C::IncreaseFontSize),
+            command(text(T::DecreaseFontSize), C::DecreaseFontSize),
+            command(text(T::ResetFontSize), C::ResetFontSize),
             separator(),
             DropdownEntry::Item {
-                label: "Previous prompt",
+                label: text(T::PreviousPrompt),
                 action: DropdownAction::JumpPrompt(false),
                 shortcut: Some("Ctrl+Shift+Up".into()),
             },
             DropdownEntry::Item {
-                label: "Next prompt",
+                label: text(T::NextPrompt),
                 action: DropdownAction::JumpPrompt(true),
                 shortcut: Some("Ctrl+Shift+Down".into()),
             },
             separator(),
-            command("Clear scrollback", C::ClearScrollback),
-            command("Toggle full screen", C::ToggleFullscreen),
+            command(text(T::ClearScrollback), C::ClearScrollback),
+            command(text(T::ToggleFullscreen), C::ToggleFullscreen),
         ],
         MenuGroup::Tabs => vec![
-            command("Next tab", C::NextTab),
-            command("Previous tab", C::PreviousTab),
+            command(text(T::NextTab), C::NextTab),
+            command(text(T::PreviousTab), C::PreviousTab),
         ],
         MenuGroup::Help => vec![DropdownEntry::Item {
-            label: "Command palette",
+            label: text(T::CommandPalette),
             action: DropdownAction::OpenPalette,
             shortcut: Some(PALETTE_HINT.into()),
         }],

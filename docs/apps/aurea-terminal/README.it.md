@@ -104,6 +104,8 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 - **Navigazione tra i prompt.** Con i marcatori di integrazione shell (OSC 133;A), `Ctrl+Shift+Su` / `Ctrl+Shift+Giù` (o Vista ▸ Previous/Next prompt) saltano tra i prompt nello scrollback. Una shell che non emette il marcatore non ha nulla a cui saltare.
 - **Notifica di comando lungo.** Con i marcatori 133;C/D, un comando durato 10 secondi o più e terminato mentre la finestra o la scheda non erano osservate viene segnalato tramite il contratto condiviso `NotificationProvider` ("Command finished", oppure "Command failed" con lo stato di uscita). L'host collega il crate condiviso `aurea-notification-client` (standard `org.freedesktop.Notifications` sul bus di sessione); la notifica arriva al servizio di sistema, che però **non mostra ancora le notifiche** (sink di presentazione in arrivo). Vedi [Servizio notifiche AureaOS](../../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md).
 
+- **Lingua.** Menu, palette comandi, preferenze, segnaposto di ricerca/palette e notifica di comando lungo usano il catalogo condiviso di AureaOS (`TerminalText` in `aurea-human-interfaces`) nella lingua della sessione (`LC_ALL`/`LC_MESSAGES`/`LANG`): italiano, inglese, tedesco, francese, spagnolo, portoghese; le altre lingue ricadono sull'inglese. I nomi dei tasti nelle scorciatoie restano invariati.
+
 ### Scorciatoie da tastiera
 
 | Azione | Scorciatoia |
@@ -137,7 +139,6 @@ Una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e me
 ### Ancora da fare
 
 - Pubblicare il menu dell'applicazione alla Shell (non esiste ancora un trasporto; il modello canonico è `ApplicationMenuBar::standard` in `aurea-desktop-api`).
-- Localizzazione delle etichette di comandi e menu (oggi fisse in inglese; nel backend esistono solo le chiavi di localizzazione).
 - Preferenze persistenti e una schermata impostazioni usabile con il puntatore.
 - Un vero provider di aspetto collegato dall'host.
 - Cursore a manina sui link, integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
