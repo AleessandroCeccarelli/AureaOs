@@ -69,22 +69,20 @@ def build_one(manifest_path: Path, output_root: Path) -> Path:
 
     source_root = manifest_path.parent.resolve()
     output_root.mkdir(parents=True, exist_ok=True)
-    stage: Path | None = None
-    try:
-        with tempfile.TemporaryDirectory(prefix=".aaib-", dir=output_root) as temporary:
-            stage = Path(temporary) / desktop_id
-            stage.mkdir()
-            shutil.copyfile(
-                source_root / data["variants"]["light"], stage / "light.svg"
-            )
-            shutil.copyfile(
-                source_root / data["variants"]["dark"], stage / "dark.svg"
-            )
-            (stage / "icon.toml").write_text(
-                render_package_manifest(data), encoding="utf-8"
-            )
-            # Publish the complete bundle in one same-filesystem rename.
-            os.replace(stage, target)
+    with tempfile.TemporaryDirectory(prefix=".aaib-", dir=output_root) as temporary:
+        stage = Path(temporary) / desktop_id
+        stage.mkdir()
+        shutil.copyfile(
+            source_root / data["variants"]["light"], stage / "light.svg"
+        )
+        shutil.copyfile(
+            source_root / data["variants"]["dark"], stage / "dark.svg"
+        )
+        (stage / "icon.toml").write_text(
+            render_package_manifest(data), encoding="utf-8"
+        )
+        # Publish the complete bundle in one same-filesystem rename.
+        os.replace(stage, target)
     return target
 
 
