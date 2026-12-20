@@ -399,8 +399,11 @@ format version and supplies defaults when loading older entries, so existing
 pointer profiles remain readable. System Settings exposes the controls only
 for mice whose real event history has confirmed a vertical, horizontal or
 high-resolution scroll axis. The compositor applies speed and direction to
-both continuous axis amounts and v120 increments before routing the event;
-touchpad axis events are deliberately left unchanged. The controls update the
+both continuous axis amounts and v120 increments before routing the event.
+When natural scrolling is enabled it also inverts Smithay's per-axis
+`AxisRelativeDirection` metadata (Identical/Inverted), so Wayland clients
+receive direction metadata consistent with the transformed values. Touchpad
+axis events are deliberately left unchanged. The controls update the
 same per-device profile used by the event path and persist by stable physical
 identity. Hardware validation remains pending; no build or test suite was run
 for this milestone.
