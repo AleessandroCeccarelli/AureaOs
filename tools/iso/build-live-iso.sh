@@ -105,6 +105,15 @@ if [[ "$SOURCE_BRANCH" != "main" ]]; then
 fi
 SOURCE_REMOTE="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
 
+# `git archive` does not materialize gitlinks (submodules). Refuse to produce
+# an image that claims to contain the complete repository while silently
+# omitting a submodule's working tree.
+if git -C "$REPO_ROOT" ls-files --stage | awk '$1 == "160000" { found = 1 } END { exit !found }'; then
+    echo "The repository contains Git submodules; git archive would omit their contents from the Live image." >&2
+    echo "Vendor the required source into the repository before building the complete-source ISO." >&2
+    exit 1
+fi
+
 
 [[ -d "$PROFILE_SOURCE" ]] || { echo "Fedora KIWI profile is missing: $PROFILE_SOURCE" >&2; exit 1; }
 [[ -s "$PROFILE_SOURCE/config.xml" && -s "$PROFILE_SOURCE/config.sh" ]] || {
@@ -235,7 +244,7 @@ else
     install -d -m 0755 "$DESCRIPTION/root/usr/share/aureaos"
     (
         cd "$SOURCE_SNAPSHOT"
-        find . -type f -print0 | sort -z | xargs -0 -r sha256sum
+        find . \( -type f -o -type l \) -print0 | sort -z | xargs -0 -r sha256sum
     ) > "$DESCRIPTION/root/usr/share/aureaos/source-snapshot.sha256"
     [[ -s "$DESCRIPTION/root/usr/share/aureaos/source-snapshot.sha256" ]] || {
         echo "The clean AureaOS Git archive produced an empty source checksum manifest." >&2
