@@ -340,6 +340,14 @@ export CARGO_BUILD_JOBS=1
 export CARGO_INCREMENTAL=0
 export PATH="/usr/bin:/bin"
 
+# Aurea Shield's Flatpak source verifier uses the official libostree bindings.
+# Check the Fedora development metadata now so Cargo does not spend minutes
+# compiling unrelated crates before reporting a missing ostree-1.pc.
+for ostree_package in ostree-libs ostree-devel; do
+    rpm -q "$ostree_package" >/dev/null 2>&1 || fail "required Fedora libostree package is missing: $ostree_package"
+done
+pkg-config --exists 'ostree-1 >= 2025.2' || fail "Fedora libostree development metadata is missing or older than 2025.2"
+
 # librpm-sys invokes bindgen through libclang. Fedora keeps Clang's builtin
 # headers in a versioned resource directory; pass the path reported by the
 # matching Clang driver explicitly so bindgen can resolve stddef.h and friends.

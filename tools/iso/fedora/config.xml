@@ -52,6 +52,8 @@
     <package name="bash"/>
     <package name="dnf5"/>
     <package name="flatpak"/>
+    <!-- Aurea Shield's desktop dependency links to libostree at runtime. -->
+    <package name="ostree-libs"/>
     <!-- Generic logo provider satisfies Fedora system-logos dependencies without Fedora trademarks. -->
     <package name="generic-logos"/>
     <package name="generic-release"/>
@@ -152,6 +154,8 @@
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
+    <!-- Aurea Shield uses libostree; retain its runtime library and remove only headers after compiling. -->
+    <package name="ostree-devel"/>
     <!-- bindgen needs Fedora libclang to build librpm-sys. -->
     <package name="clang"/>
     <package name="clang-libs"/>
@@ -189,6 +193,7 @@
     <package name="wayland-devel"/>
     <package name="wayland-protocols-devel"/>
     <package name="systemd-devel"/>
+    <package name="ostree-devel"/>
     <package name="clang"/>
     <package name="clang-libs"/>
     <package name="clang-resource-filesystem"/>
