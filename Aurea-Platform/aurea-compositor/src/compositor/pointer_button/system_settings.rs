@@ -115,17 +115,27 @@ impl AureaCompositor {
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
                             let row = (card_top + 54.0..card_top + 70.0).contains(&y);
-                            if !row || !entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerAcceleration) {
+                            let acceleration = entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::PointerAcceleration);
+                            let scrolling = entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::VerticalScroll)
+                                || entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::HorizontalScroll)
+                                || entry.capabilities.supports(aurea_desktop_api::input::StandardInputCapability::HighResolutionScroll);
+                            if !row || (!acceleration && !scrolling) {
                                 return None;
                             }
-                            let control = if (500.0..558.0).contains(&x) {
+                            let control = if acceleration && (500.0..558.0).contains(&x) {
                                 Some(0_u8)
-                            } else if (564.0..622.0).contains(&x) {
+                            } else if acceleration && (564.0..622.0).contains(&x) {
                                 Some(1_u8)
-                            } else if (735.0..759.0).contains(&x) {
+                            } else if acceleration && (735.0..759.0).contains(&x) {
                                 Some(2_u8)
-                            } else if (765.0..789.0).contains(&x) {
+                            } else if acceleration && (765.0..789.0).contains(&x) {
                                 Some(3_u8)
+                            } else if scrolling && (800.0..822.0).contains(&x) {
+                                Some(4_u8)
+                            } else if scrolling && (824.0..846.0).contains(&x) {
+                                Some(5_u8)
+                            } else if scrolling && (850.0..914.0).contains(&x) {
+                                Some(6_u8)
                             } else { None };
                             control.map(|control| (entry.id, control))
                         })
@@ -232,8 +242,19 @@ impl AureaCompositor {
                     3 => (current.speed() + 0.1).min(1.0),
                     _ => current.speed(),
                 };
+                let scroll_speed = match control {
+                    4 => (current.scroll_speed() - 0.25).max(0.25),
+                    5 => (current.scroll_speed() + 0.25).min(4.0),
+                    _ => current.scroll_speed(),
+                };
+                let natural = if control == 6 {
+                    !current.natural_scrolling()
+                } else {
+                    current.natural_scrolling()
+                };
                 if let Some(updated) =
                     PointerSettings::new(profile, speed, current.shake_to_locate())
+                        .and_then(|settings| settings.with_scroll(scroll_speed, natural))
                     && self.set_pointer_device_settings(device_id, updated)
                 {
                     tracing::debug!(
