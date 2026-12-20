@@ -341,36 +341,28 @@ impl AureaCompositor {
         self.request_all_output_frames();
     }
 
-    /// Ends only the contacts owned by a device that reports cancellation.
+    /// Cancels the aggregated Wayland touch sequence when an active device
+    /// reports cancellation.
     ///
-    /// Wayland's wl_touch.cancel and Smithay 0.7's TouchHandle::cancel operate
-    /// on the entire seat, not one physical touchscreen. To preserve contacts
-    /// from other active devices, synthesize per-contact up events for this
-    /// device instead of cancelling the shared seat sequence.
+    /// Smithay 0.7 exposes seat-wide cancellation only. If this device has no
+    /// active contact, ignore the late cancel; otherwise cancel the whole seat
+    /// and clear every device's slot and interaction state together.
     pub fn handle_touch_cancel(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
-        time: u32,
+        _time: u32,
     ) {
-        self.interaction_coordinator.cancel_device(device);
-        self.touch_contact_tracker.cancel_device(device);
         let cancelled_device_slots = self.touchscreen_slots.remove_device(device);
         if cancelled_device_slots.is_empty() {
             return;
         }
 
+        self.touchscreen_slots.clear_all();
+        self.interaction_coordinator.cancel_all();
+        self.touch_contact_tracker.cancel_all();
+
         if let Some(touch) = self.touch.clone() {
-            for slot in cancelled_device_slots {
-                touch.up(
-                    self,
-                    &UpEvent {
-                        slot,
-                        serial: SERIAL_COUNTER.next_serial(),
-                        time,
-                    },
-                );
-            }
-            touch.frame(self);
+            touch.cancel(self);
             self.request_all_output_frames();
         }
     }
