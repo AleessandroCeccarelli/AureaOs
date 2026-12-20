@@ -317,6 +317,16 @@ impl AureaCompositor {
                         previous_device,
                         pen_contact_sequence(previous_sequence),
                     );
+                    // Switching the same uniquely identified tool between
+                    // physical tablets ends the old native proximity session.
+                    // Mirror its implicit tip release in the physical registry
+                    // as well, otherwise a stale pressed state can reject the
+                    // next real Down when that tablet becomes active again.
+                    self.tablet_tools.set_tip_pressed(
+                        previous_device,
+                        &tool_descriptor,
+                        false,
+                    );
                     for button in self
                         .tablet_tools
                         .take_pressed_buttons(previous_device, &tool_descriptor)
@@ -351,6 +361,10 @@ impl AureaCompositor {
                     tool.proximity_out(time);
                 }
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                // Proximity-out implicitly releases a held tip at the protocol
+                // layer; mirror that transition in the physical registry.
+                self.tablet_tools
+                    .set_tip_pressed(device_id, &tool_descriptor, false);
                 self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
                 for button in self
                     .tablet_tools
@@ -376,11 +390,6 @@ impl AureaCompositor {
         }
         let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
         self.update_pen_proximity(device_id, sequence);
-        let Some(location) = self.tablet_location(&event) else {
-            return;
-        };
-        self.tablet_tools
-            .update_location(device_id, &tool_descriptor, location);
         let tablet_descriptor = TabletDescriptor::from(&event.device());
         let Some(tablet) = self.seat.tablet_seat().get_tablet(&tablet_descriptor) else {
             return;
@@ -390,7 +399,18 @@ impl AureaCompositor {
         };
         let time = wayland_time(event.time());
 
+        // Pressure, distance, tilt, rotation, slider and wheel are independent
+        // of desktop output mapping. Deliver valid axis samples even while
+        // calibration/output geometry is temporarily unavailable.
         self.apply_tablet_axes(device_id, &tool, &event);
+
+        let Some(location) = self.tablet_location(&event) else {
+            self.tablet_tools
+                .update_time(device_id, &tool_descriptor, time);
+            return;
+        };
+        self.tablet_tools
+            .update_location(device_id, &tool_descriptor, location);
         tool.motion(
             location,
             self.tablet_focus(location),
@@ -431,6 +451,14 @@ impl AureaCompositor {
         let time = wayland_time(event.time());
         match event.tip_state() {
             smithay::backend::input::TabletToolTipState::Down => {
+                // A duplicated physical Down must not create a second semantic
+                // contact or send another native tip-down transition.
+                if !self
+                    .tablet_tools
+                    .set_tip_pressed(device_id, &descriptor, true)
+                {
+                    return;
+                }
                 // Freeze the semantic owner at physical tip-down. If no valid
                 // mapped position exists, keep policy neutral but still deliver
                 // the native Wayland tablet event.
@@ -449,6 +477,14 @@ impl AureaCompositor {
                 tool.tip_down(SERIAL_COUNTER.next_serial(), time);
             }
             smithay::backend::input::TabletToolTipState::Up => {
+                // Ignore an unmatched or duplicate Up; only a held physical
+                // tip can close the native and semantic contact.
+                if !self
+                    .tablet_tools
+                    .set_tip_pressed(device_id, &descriptor, false)
+                {
+                    return;
+                }
                 // Always release the native contact before attempting optional
                 // semantic routing; protocol state must not depend on hit-testing.
                 tool.tip_up(time);
@@ -525,14 +561,18 @@ impl AureaCompositor {
 
         let button = event.button();
         let pressed = event.button_state() == smithay::backend::input::ButtonState::Pressed;
+        // Only forward real physical transitions. Duplicate presses and
+        // unmatched releases must not reach Wayland clients as extra clicks.
+        if !self
+            .tablet_tools
+            .set_button_pressed(device_id, &descriptor, button, pressed)
+        {
+            return;
+        }
         let button_sequence = pen_button_sequence(sequence, button);
         match event.button_state() {
             smithay::backend::input::ButtonState::Pressed => {
-                if self
-                    .tablet_tools
-                    .set_button_pressed(device_id, &descriptor, button, true)
-                {
-                    // A barrel button pressed during tip contact inherits that
+                // A barrel button pressed during tip contact inherits that
                     // contact's frozen target. Hover-button actions remain system-owned.
                     let tip_owner = self
                         .interaction_coordinator
@@ -543,13 +583,32 @@ impl AureaCompositor {
                             },
                             crate::input::coordinator::InputSource::Pen,
                         )
-                        .unwrap_or(crate::input::coordinator::InteractionOwner::System);
-                    self.begin_pen_contact(device_id, button_sequence, tip_owner);
+                        .ok();
+                    // A barrel button pressed during tip contact inherits the
+                    // frozen tip owner. While hovering, resolve the current pen
+                    // location instead: desktop mappings such as right-click
+                    // must work without pressing the tip first, while an app
+                    // under the pen continues to receive only native tablet events.
+                    let owner = tip_owner.or_else(|| {
+                        self.tablet_tools
+                            .location(device_id, &descriptor)
+                            .map(|location| {
+                                let scene = crate::render::RenderScene::from_window_manager(
+                                    &self.window_manager,
+                                );
+                                if scene.surface_under(location).is_some() {
+                                    crate::input::coordinator::InteractionOwner::Application
+                                } else {
+                                    crate::input::coordinator::InteractionOwner::Desktop
+                                }
+                            })
+                    }).unwrap_or(crate::input::coordinator::InteractionOwner::System);
+                    self.begin_pen_contact(device_id, button_sequence, owner);
 
                     // Linux input-event-codes: BTN_STYLUS (0x14b) and
                     // BTN_STYLUS2 (0x14c) are the two standard barrel buttons.
                     // Keep the native tablet-tool button event below untouched.
-                    if tip_owner == crate::input::coordinator::InteractionOwner::Desktop {
+                    if owner == crate::input::coordinator::InteractionOwner::Desktop {
                         let settings = self
                             .pointer_manager
                             .pen_settings(device_id)
@@ -564,16 +623,10 @@ impl AureaCompositor {
                         {
                             self.apply_desktop_pen_action(action, location);
                         }
-                    }
                 }
             }
             smithay::backend::input::ButtonState::Released => {
-                if self
-                    .tablet_tools
-                    .set_button_pressed(device_id, &descriptor, button, false)
-                {
-                    self.finish_pen_contact(device_id, button_sequence);
-                }
+                self.finish_pen_contact(device_id, button_sequence);
             }
         }
         tracing::trace!(

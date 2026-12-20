@@ -92,6 +92,33 @@ fn barrel_button_state_is_idempotent_and_independent_per_button() {
 }
 
 #[test]
+fn pen_tip_state_rejects_duplicate_down_and_unmatched_up() {
+    let mut registry = TabletToolRegistry::default();
+    let device = InputDeviceId(11);
+    let pen = tool(70);
+
+    assert!(!registry.set_tip_pressed(device, &pen, false));
+    assert!(registry.set_tip_pressed(device, &pen, true));
+    assert!(!registry.set_tip_pressed(device, &pen, true));
+    assert!(registry.set_tip_pressed(device, &pen, false));
+    assert!(!registry.set_tip_pressed(device, &pen, false));
+}
+
+#[test]
+fn removing_tablet_clears_its_held_tip_state() {
+    let mut registry = TabletToolRegistry::default();
+    let device = InputDeviceId(12);
+    let pen = tool(80);
+
+    registry.activate(device, pen.clone(), 800);
+    assert!(registry.set_tip_pressed(device, &pen, true));
+    let removed = registry.remove_device(device);
+
+    assert_eq!(removed.len(), 1);
+    assert!(!registry.set_tip_pressed(device, &pen, false));
+}
+
+#[test]
 fn removing_tablet_returns_held_barrel_buttons_for_coordinator_cleanup() {
     let mut registry = TabletToolRegistry::default();
     let device = InputDeviceId(10);

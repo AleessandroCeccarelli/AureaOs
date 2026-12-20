@@ -65,17 +65,9 @@ pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
     if device.has_capability(DeviceCapability::Gesture) {
         capabilities.push(StandardInputCapability::Gestures);
     }
-    if device.has_capability(DeviceCapability::TabletPad) {
-        if device.tablet_pad_number_of_buttons() > 0 {
-            capabilities.push(StandardInputCapability::TabletPadButtons);
-        }
-        if device.tablet_pad_number_of_rings() > 0 {
-            capabilities.push(StandardInputCapability::TabletPadRings);
-        }
-        if device.tablet_pad_number_of_strips() > 0 {
-            capabilities.push(StandardInputCapability::TabletPadStrips);
-        }
-    }
+    // Smithay 0.7 exposes tablet-pad hardware counts but no pad event
+    // variant/trait. Do not publish buttons, rings or strips as usable
+    // capabilities until AureaOS has a verified event-delivery path.
 
     let mut capabilities = InputDeviceCapabilities::new(capabilities);
     if kind == InputDeviceKind::Touchpad {

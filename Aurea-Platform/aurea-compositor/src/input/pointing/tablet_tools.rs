@@ -36,6 +36,8 @@ pub struct TabletToolRegistry {
     next_sequence: u64,
     /// Barrel buttons currently held by each physical tool source.
     pressed_buttons: HashMap<(InputDeviceId, TabletToolDescriptor), HashSet<u32>>,
+    /// Whether the pen tip is physically held for each tool source.
+    pressed_tips: HashSet<(InputDeviceId, TabletToolDescriptor)>,
     /// Last calibrated desktop position reported by each active physical tool.
     locations: HashMap<
         (InputDeviceId, TabletToolDescriptor),
@@ -137,6 +139,24 @@ impl TabletToolRegistry {
         self.locations.get(&(device, tool.clone())).copied()
     }
 
+    /// Records a pen-tip transition and returns whether the state changed.
+    ///
+    /// Duplicate Down/Up events are ignored so native protocol state and
+    /// semantic contact ownership cannot be opened or closed twice.
+    pub fn set_tip_pressed(
+        &mut self,
+        device: InputDeviceId,
+        tool: &TabletToolDescriptor,
+        pressed: bool,
+    ) -> bool {
+        let key = (device, tool.clone());
+        if pressed {
+            self.pressed_tips.insert(key)
+        } else {
+            self.pressed_tips.remove(&key)
+        }
+    }
+
     /// Records a barrel-button transition and returns whether the state changed.
     pub fn set_button_pressed(
         &mut self,
@@ -191,6 +211,7 @@ impl TabletToolRegistry {
                     .unwrap_or_default()
                     .into_iter()
                     .collect();
+                self.pressed_tips.remove(&(device, descriptor.clone()));
                 let still_owned = self
                     .owners
                     .values()
@@ -212,6 +233,7 @@ impl TabletToolRegistry {
         self.active.clear();
         self.sequence_ids.clear();
         self.pressed_buttons.clear();
+        self.pressed_tips.clear();
         self.locations.clear();
         self.next_sequence = 0;
     }
