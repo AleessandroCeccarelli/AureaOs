@@ -43,7 +43,9 @@ fn the_table_is_bounded_and_drops_the_oldest() {
 
 #[test]
 fn numeric_ids_wrap_without_returning_zero() {
-    let mut map = IdMap::default();
-    map.next = u32::MAX;
+    let mut map = IdMap {
+        next: u32::MAX,
+        ..IdMap::default()
+    };
     assert_eq!(map.assign(id("n-1"), "app"), 1);
 }
