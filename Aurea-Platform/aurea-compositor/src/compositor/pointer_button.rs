@@ -47,13 +47,17 @@ impl AureaCompositor {
     pub fn handle_pointer_button(
         &mut self,
         device: InputDeviceId,
+        physical_button: u32,
         button: u32,
         state: ButtonState,
         time: u32,
     ) {
-        let seat_transition =
-            self.pointer_manager
-                .update_button(device, button, state == ButtonState::Pressed);
+        let seat_transition = self.pointer_manager.update_physical_button(
+            device,
+            physical_button,
+            button,
+            state == ButtonState::Pressed,
+        );
         if state == ButtonState::Released
             && self
                 .desktop_panel_consumed_buttons
