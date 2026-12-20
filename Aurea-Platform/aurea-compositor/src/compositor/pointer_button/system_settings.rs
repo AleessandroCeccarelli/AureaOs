@@ -15,6 +15,13 @@ impl AureaCompositor {
         state: ButtonState,
         location: smithay::utils::Point<f64, smithay::utils::Logical>,
     ) -> bool {
+        if state == ButtonState::Pressed
+            && button == BTN_LEFT
+            && self.handle_clipboard_setting_press(location)
+        {
+            return true;
+        }
+
         // System Settings owns its controls. Snap is global; automatic
         // Tiling applies only to the currently selected virtual workspace.
         if state == ButtonState::Pressed

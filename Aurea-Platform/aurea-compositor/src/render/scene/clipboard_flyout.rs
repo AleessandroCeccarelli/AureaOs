@@ -16,6 +16,17 @@ impl RenderScene<'_> {
         self
     }
 
+    /// Records whether clipboard history is on.
+    pub fn with_clipboard_history_enabled(mut self, enabled: bool) -> Self {
+        self.clipboard_history_enabled = enabled;
+        self
+    }
+
+    /// Returns whether clipboard history is on.
+    pub fn clipboard_history_enabled(&self) -> bool {
+        self.clipboard_history_enabled
+    }
+
     /// Returns the open flyout's projection, if any.
     pub fn clipboard_flyout(&self) -> Option<&ClipboardHistoryPanelSnapshot> {
         self.clipboard_flyout.as_ref()

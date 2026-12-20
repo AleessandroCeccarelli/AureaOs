@@ -45,6 +45,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub emoji_selected_variant_index: usize,
     pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
     pub snap_layout_selected_index: usize,
+    pub clipboard_history_enabled: bool,
 }
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
@@ -109,6 +110,7 @@ pub(crate) fn overview_panel_snapshot(
         emoji_selected_variant_index,
         input_availability,
         snap_layout_selected_index,
+        clipboard_history_enabled,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(SystemSettingsSnapshotInput {
@@ -122,6 +124,7 @@ pub(crate) fn overview_panel_snapshot(
             observed_pointer_buttons,
             secret_input,
             locale,
+            clipboard_history_enabled,
         });
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {

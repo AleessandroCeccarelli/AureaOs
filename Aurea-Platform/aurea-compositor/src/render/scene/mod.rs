@@ -111,6 +111,8 @@ pub struct RenderScene<'a> {
     pub(super) emoji_picker_query: String,
     pub(super) emoji_picker_category: String,
     pub(super) emoji_picker_recents: Vec<String>,
+    /// Whether clipboard history is on (Privacy settings row).
+    pub(super) clipboard_history_enabled: bool,
     /// Launcher clipboard-history flyout, present only while it is open.
     pub(super) clipboard_flyout:
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot>,

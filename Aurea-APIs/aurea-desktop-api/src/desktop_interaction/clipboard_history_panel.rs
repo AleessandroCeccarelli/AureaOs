@@ -69,6 +69,8 @@ pub enum ClipboardHistoryPanelRequest {
     Remove(ClipboardHistoryEntryId),
     /// Turn history capture on.
     Enable,
+    /// Turn history capture off and forget what was kept.
+    Disable,
 }
 
 #[derive(Debug, Default)]

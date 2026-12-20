@@ -54,6 +54,11 @@ impl ShellRuntime {
                         eprintln!("AureaOS: clipboard history entry could not be removed: {error}");
                     }
                 }
+                ClipboardHistoryPanelRequest::Disable => {
+                    if let Err(error) = history.set_enabled(false) {
+                        eprintln!("AureaOS: clipboard history could not be disabled: {error}");
+                    }
+                }
                 ClipboardHistoryPanelRequest::Enable => {
                     if let Err(error) = history.set_enabled(true) {
                         eprintln!("AureaOS: clipboard history could not be enabled: {error}");

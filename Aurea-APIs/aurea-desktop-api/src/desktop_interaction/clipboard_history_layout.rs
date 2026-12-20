@@ -70,6 +70,17 @@ pub fn flyout_rect(
     rect.is_valid().then_some(rect)
 }
 
+/// Clipboard-history row on the Privacy settings page, in the 960x600
+/// coordinate space of the System Settings artwork.
+pub fn settings_row_rect() -> DockPresentationRect {
+    DockPresentationRect {
+        x: 324.0,
+        y: 104.0,
+        width: 592.0,
+        height: 72.0,
+    }
+}
+
 /// "Clear history" button inside the flyout header.
 pub fn clear_rect(flyout: DockPresentationRect) -> DockPresentationRect {
     DockPresentationRect {

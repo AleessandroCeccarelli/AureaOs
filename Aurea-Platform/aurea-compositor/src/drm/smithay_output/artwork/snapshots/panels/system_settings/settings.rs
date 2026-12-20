@@ -89,6 +89,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)],
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
+    pub clipboard_history_enabled: bool,
 }
 
 pub(crate) fn system_settings_snapshot(
@@ -105,6 +106,7 @@ pub(crate) fn system_settings_snapshot(
         observed_pointer_buttons,
         secret_input,
         locale,
+        clipboard_history_enabled,
     } = input;
     const WIDTH: usize = 960;
     const HEIGHT: usize = 600;
@@ -1738,6 +1740,14 @@ if device.kind == InputDeviceKind::Touchpad && let Some((_, profile)) =
                 )?;
             }
         }
+    }
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity {
+        super::clipboard_privacy::draw_clipboard_history_row(
+            &mut pixels,
+            theme,
+            locale,
+            clipboard_history_enabled,
+        )?;
     }
     if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::Pointing

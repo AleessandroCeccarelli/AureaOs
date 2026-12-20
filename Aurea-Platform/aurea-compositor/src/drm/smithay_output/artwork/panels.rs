@@ -191,6 +191,7 @@ impl SmithayDrmOutput {
             DesktopTheme::Dark => 0,
         } ^ ((scene.reduced_transparency() as u64) << 59);
         let panel_revision = base_panel_revision
+            ^ u64::from(scene.clipboard_history_enabled()).rotate_left(37)
             ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ pointing_devices_revision.rotate_left(7)
@@ -249,6 +250,7 @@ impl SmithayDrmOutput {
                 emoji_selected_variant_index: scene.emoji_picker_selected_variant_index(),
                 input_availability,
                 snap_layout_selected_index: scene.snap_layout_selected_index(),
+                clipboard_history_enabled: scene.clipboard_history_enabled(),
             })?));
         }
         let panel_snapshot = self

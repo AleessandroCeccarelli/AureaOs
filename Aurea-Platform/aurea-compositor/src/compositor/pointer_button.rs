@@ -33,6 +33,7 @@ fn is_desktop_context_button(button: u32) -> bool {
 // intercepted by desktop chrome: they are delivered unchanged to Wayland clients.
 
 mod context_menu;
+mod clipboard_setting;
 mod emoji_picker;
 mod permission_consent;
 mod power_confirmation;

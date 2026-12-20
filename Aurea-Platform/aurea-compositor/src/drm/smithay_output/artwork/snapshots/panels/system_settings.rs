@@ -20,6 +20,7 @@ pub(crate) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
         .map_err(|error| format!("AureaOS panel dimmer is invalid: {error}"))
 }
 
+mod clipboard_privacy;
 mod context_menu;
 mod power_labels;
 mod settings;

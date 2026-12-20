@@ -59,6 +59,7 @@ impl<'a> RenderScene<'a> {
             emoji_picker_category: "all".to_owned(),
             emoji_picker_recents: Vec::new(),
             clipboard_flyout: None,
+            clipboard_history_enabled: false,
             emoji_picker_selected_index: 0,
             emoji_picker_selected_variant_index: 0,
             emoji_picker_input_availability: InputMethodAvailability::Unavailable,

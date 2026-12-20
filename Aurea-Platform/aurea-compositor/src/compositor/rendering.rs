@@ -589,6 +589,12 @@ impl AureaCompositor {
                     self.dock_presentation.running_apps_scroll_offset(),
                 )
                 .with_launcher_presentation(self.dock_presentation.launcher_presentation(now))
+                .with_clipboard_history_enabled(
+                    self.desktop_interactions
+                        .clipboard_history_panel_controller()
+                        .snapshot()
+                        .enabled,
+                )
                 .with_clipboard_flyout({
                     let panel = self
                         .desktop_interactions
