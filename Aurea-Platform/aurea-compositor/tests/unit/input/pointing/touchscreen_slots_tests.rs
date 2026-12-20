@@ -18,13 +18,15 @@ fn identical_physical_slots_from_different_devices_are_distinct() {
 }
 
 #[test]
-fn repeated_acquisition_keeps_the_same_wayland_slot() {
+fn duplicate_acquisition_is_rejected_without_changing_the_active_slot() {
     let mut slots = TouchscreenSlotMap::new();
+    let device = InputDeviceId(1);
+    let physical = slot(4);
 
-    let first = slots.acquire(InputDeviceId(1), slot(4)).unwrap();
-    let second = slots.acquire(InputDeviceId(1), slot(4)).unwrap();
+    let first = slots.acquire(device, physical).unwrap();
 
-    assert_eq!(first, second);
+    assert_eq!(slots.acquire(device, physical), None);
+    assert_eq!(slots.get(device, physical), Some(first));
     assert_eq!(slots.active_count(), 1);
 }
 
