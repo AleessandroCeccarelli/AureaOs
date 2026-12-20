@@ -484,6 +484,37 @@ pub(crate) fn system_settings_snapshot(
                 )?;
             }
 
+            if device.kind == InputDeviceKind::Mouse
+                && (device.capabilities.supports(Capability::VerticalScroll)
+                    || device.capabilities.supports(Capability::HorizontalScroll)
+                    || device.capabilities.supports(Capability::HighResolutionScroll))
+                && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
+            {
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT,
+                    if italian { "Rotella" } else { "Wheel" },
+                    390, (top + 40) as i32, 6.0, secondary,
+                )?;
+                fill_rounded_panel_rect(&mut pixels, 500, top + 30, 522, top + 46, 4, border);
+                fill_rounded_panel_rect(&mut pixels, 524, top + 30, 546, top + 46, 4, border);
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "−", 507, (top + 42) as i32, 8.0, primary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "+", 531, (top + 42) as i32, 8.0, primary)?;
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT,
+                    &format!("{:.2}x", profile.scroll_speed()),
+                    570, (top + 40) as i32, 6.0, primary,
+                )?;
+                let natural_label = if italian { "Naturale" } else { "Natural" };
+                draw_ui_text(
+                    &mut pixels, WIDTH, HEIGHT, natural_label,
+                    650, (top + 40) as i32, 6.0, secondary,
+                )?;
+                draw_compact_toggle(
+                    &mut pixels, 720, top + 32, profile.natural_scrolling(),
+                    accent, border, elevated,
+                );
+            }
+
             if device.kind == InputDeviceKind::Touchpad
                 && let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
