@@ -223,19 +223,34 @@ impl AureaCompositor {
             }
         }
         if event.distance_has_changed() {
-            tool.distance(event.distance());
+            let distance = event.distance();
+            if distance.is_finite() {
+                tool.distance(distance.clamp(0.0, 1.0));
+            }
         }
         if event.tilt_has_changed() {
-            tool.tilt(event.tilt());
+            let (x, y) = event.tilt();
+            if x.is_finite() && y.is_finite() {
+                tool.tilt((x.clamp(-90.0, 90.0), y.clamp(-90.0, 90.0)));
+            }
         }
         if event.rotation_has_changed() {
-            tool.rotation(event.rotation());
+            let rotation = event.rotation();
+            if rotation.is_finite() {
+                tool.rotation(rotation.rem_euclid(360.0));
+            }
         }
         if event.slider_has_changed() {
-            tool.slider_position(event.slider_position());
+            let position = event.slider_position();
+            if position.is_finite() {
+                tool.slider_position(position.clamp(-1.0, 1.0));
+            }
         }
         if event.wheel_has_changed() {
-            tool.wheel(event.wheel_delta(), event.wheel_delta_discrete());
+            let delta = event.wheel_delta();
+            if delta.is_finite() {
+                tool.wheel(delta, event.wheel_delta_discrete());
+            }
         }
     }
 
