@@ -379,10 +379,7 @@ impl AureaCompositor {
         );
     }
 
-    pub(crate) fn new(
-        display: &DisplayHandle,
-        services: CompositorSessionServices,
-    ) -> Self {
+    pub(crate) fn new(display: &DisplayHandle, services: CompositorSessionServices) -> Self {
         let CompositorSessionServices {
             desktop_interactions,
             dock_presentation,

@@ -41,7 +41,8 @@ pub use channel::{
 };
 pub use clipboard_history_panel::{
     CLIPBOARD_PANEL_MAX_ENTRIES, CLIPBOARD_PANEL_PREVIEW_CHARS, ClipboardHistoryPanelController,
-    ClipboardHistoryPanelEntry, ClipboardPanelHighlight, ClipboardHistoryPanelRequest, ClipboardHistoryPanelSnapshot,
+    ClipboardHistoryPanelEntry, ClipboardHistoryPanelRequest, ClipboardHistoryPanelSnapshot,
+    ClipboardPanelHighlight,
 };
 pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController};
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};

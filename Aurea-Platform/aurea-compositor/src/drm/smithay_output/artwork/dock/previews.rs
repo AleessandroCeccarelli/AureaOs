@@ -78,7 +78,14 @@ impl SmithayDrmOutput {
         elements: &mut Vec<AureaGlesRenderElement>,
         context: DockPreviewRenderContext<'_, '_>,
     ) -> Result<(), String> {
-        let DockPreviewRenderContext { scene, dock, scheme, logical_output, scale, running_app_ids } = context;
+        let DockPreviewRenderContext {
+            scene,
+            dock,
+            scheme,
+            logical_output,
+            scale,
+            running_app_ids,
+        } = context;
         // Do not let previews inherit Dock-specific tint/opacity. All floating
         // panels use the same theme-aware Acrylic recipe and opaque fallback.
         let (surface, border) =

@@ -17,7 +17,11 @@ impl SmithayDrmOutput {
         dock: aurea_desktop_api::desktop::DockPresentation,
         motion: DockArtworkMotion,
     ) -> Result<(), String> {
-        let DockArtworkMotion { scale, offset_y, alpha: motion_alpha } = motion;
+        let DockArtworkMotion {
+            scale,
+            offset_y,
+            alpha: motion_alpha,
+        } = motion;
         // The fixed System Area is anchored to the right reservation, never
         // positioned from the running-app collection. Its glyphs are selected
         // exclusively from the Shell-published immutable service snapshot.

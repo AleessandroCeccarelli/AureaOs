@@ -15,9 +15,19 @@ impl SmithayDrmOutput {
         context: DockPreviewPanelContext<'_>,
     ) -> Result<DesktopIconTextureKey, String> {
         let DockPreviewPanelContext {
-            scheme, x: panel_x, y: panel_y, width: panel_width, height: panel_height,
-            motion_scale, scale, surface_rgb, border_rgb, surface_opacity,
-            motion_opacity, text_rgb, header_label,
+            scheme,
+            x: panel_x,
+            y: panel_y,
+            width: panel_width,
+            height: panel_height,
+            motion_scale,
+            scale,
+            surface_rgb,
+            border_rgb,
+            surface_opacity,
+            motion_opacity,
+            text_rgb,
+            header_label,
         } = context;
         // Match the artwork aspect ratio to the actual panel. A fixed 4:3
         // texture stretched across a multi-column preview panel distorts both

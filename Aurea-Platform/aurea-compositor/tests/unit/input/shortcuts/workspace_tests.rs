@@ -113,7 +113,16 @@ fn super_v_opens_clipboard_history_and_modified_variants_stay_free() {
         resolve(keysyms::KEY_v, modifiers(true, false, false, false)),
         Some(ShortcutAction::ShowClipboardHistory)
     );
-    assert_eq!(resolve(keysyms::KEY_v, modifiers(false, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_v, modifiers(true, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_v, modifiers(true, false, false, true)), None);
+    assert_eq!(
+        resolve(keysyms::KEY_v, modifiers(false, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_v, modifiers(true, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_v, modifiers(true, false, false, true)),
+        None
+    );
 }

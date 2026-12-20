@@ -8,11 +8,11 @@
 mod bluetooth;
 mod clipboard;
 mod clipboard_panel;
-mod notifications;
 mod consent;
 mod interaction;
 mod lifecycle;
 mod network;
+mod notifications;
 mod power;
 mod preferences;
 mod presentation;

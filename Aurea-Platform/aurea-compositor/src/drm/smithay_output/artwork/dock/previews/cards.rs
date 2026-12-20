@@ -258,9 +258,22 @@ impl SmithayDrmOutput {
         context: DockPreviewCardsContext<'_>,
     ) -> Result<Vec<DesktopIconTextureKey>, String> {
         let DockPreviewCardsContext {
-            preview, surface_rgba, border_rgba, text_rgb, visible_ids, snapshots,
-            card_layout, panel_layout, layout_scale, panel_x, panel_y, motion_scale,
-            motion_opacity, scale, scheme, theme_revision,
+            preview,
+            surface_rgba,
+            border_rgba,
+            text_rgb,
+            visible_ids,
+            snapshots,
+            card_layout,
+            panel_layout,
+            layout_scale,
+            panel_x,
+            panel_y,
+            motion_scale,
+            motion_opacity,
+            scale,
+            scheme,
+            theme_revision,
         } = context;
         let mut retained_keys = Vec::new();
         for (window_id, resting_card) in visible_ids.iter().zip(card_layout.iter()) {

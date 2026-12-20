@@ -83,10 +83,22 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
-    pub pen_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PenSettings)],
-    pub touchpad_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::TouchpadSettings)],
-    pub pointer_settings: &'a [(aurea_desktop_api::input::InputDeviceId, aurea_desktop_api::input::PointerSettings)],
-    pub observed_pointer_buttons: &'a [(aurea_desktop_api::input::InputDeviceId, Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>)],
+    pub pen_settings: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PenSettings,
+    )],
+    pub touchpad_settings: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::TouchpadSettings,
+    )],
+    pub pointer_settings: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::PointerSettings,
+    )],
+    pub observed_pointer_buttons: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        Vec<(u32, aurea_desktop_api::input::PointerButtonAction)>,
+    )],
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub clipboard_history_enabled: bool,
@@ -312,637 +324,632 @@ pub(crate) fn system_settings_snapshot(
                     capabilities.push((if italian { label_it } else { label_en }).to_owned());
                 }
             }
-if device.kind == InputDeviceKind::Mouse && let Some((_, buttons)) = observed_pointer_buttons
+            if device.kind == InputDeviceKind::Mouse
+                && let Some((_, buttons)) = observed_pointer_buttons
                     .iter()
-                    .find(|(id, _)| *id == device.id) {
-                    let label = if italian {
-                        "Pulsanti rilevati:"
-                    } else {
-                        "Detected buttons:"
-                    };
-                    draw_ui_text(
-                        &mut pixels,
-                        WIDTH,
-                        HEIGHT,
-                        label,
-                        344,
-                        (top + 84) as i32,
-                        5.2,
-                        secondary,
-                    )?;
-                    if buttons.is_empty() {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian {
-                                "premi un pulsante per rilevarlo"
-                            } else {
-                                "press a button to detect it"
-                            },
-                            426,
-                            (top + 84) as i32,
-                            5.2,
-                            secondary,
-                        )?;
-                    } else {
-                        let slot_width = 488.0 / buttons.len() as f32;
-                        for (slot, (code, action)) in buttons.iter().enumerate() {
-                            let action_label = match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "RAW",
-                                aurea_desktop_api::input::PointerButtonAction::Primary => "SX",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "DX",
-                                aurea_desktop_api::input::PointerButtonAction::Middle => "MID",
-                                aurea_desktop_api::input::PointerButtonAction::Back => "BACK",
-                                aurea_desktop_api::input::PointerButtonAction::Forward => "FWD",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "OFF",
-                            };
-                            let entry = format!("{:03X}>{action_label}", code);
-                            let x = 426 + (slot as f32 * slot_width).round() as usize;
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                &entry,
-                                x as i32,
-                                (top + 84) as i32,
-                                5.2,
-                                primary,
-                            )?;
-                        }
-                    }
-                }
-            
-if device.kind == InputDeviceKind::Mouse
-                && device
-                    .capabilities
-                    .supports(Capability::PointerAcceleration) && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id) {
-                    use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
+                    .find(|(id, _)| *id == device.id)
+            {
+                let label = if italian {
+                    "Pulsanti rilevati:"
+                } else {
+                    "Detected buttons:"
+                };
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    label,
+                    344,
+                    (top + 84) as i32,
+                    5.2,
+                    secondary,
+                )?;
+                if buttons.is_empty() {
                     draw_ui_text(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
                         if italian {
-                            "Accelerazione"
+                            "premi un pulsante per rilevarlo"
                         } else {
-                            "Acceleration"
+                            "press a button to detect it"
                         },
-                        390,
-                        (top + 64) as i32,
-                        6.0,
+                        426,
+                        (top + 84) as i32,
+                        5.2,
                         secondary,
                     )?;
-                    for (index, (choice, label)) in [
-                        (
-                            Accel::Adaptive,
-                            if italian { "Adattiva" } else { "Adaptive" },
-                        ),
-                        (Accel::Flat, if italian { "Lineare" } else { "Flat" }),
-                    ]
-                    .into_iter()
-                    .enumerate()
-                    {
-                        let x = 500 + index * 64;
-                        let selected = profile.profile() == choice;
-                        fill_rounded_panel_rect(
-                            &mut pixels,
-                            x,
-                            top + 54,
-                            x + 58,
-                            top + 70,
-                            4,
-                            if selected { accent } else { border },
-                        );
+                } else {
+                    let slot_width = 488.0 / buttons.len() as f32;
+                    for (slot, (code, action)) in buttons.iter().enumerate() {
+                        let action_label = match action {
+                            aurea_desktop_api::input::PointerButtonAction::PassThrough => "RAW",
+                            aurea_desktop_api::input::PointerButtonAction::Primary => "SX",
+                            aurea_desktop_api::input::PointerButtonAction::Secondary => "DX",
+                            aurea_desktop_api::input::PointerButtonAction::Middle => "MID",
+                            aurea_desktop_api::input::PointerButtonAction::Back => "BACK",
+                            aurea_desktop_api::input::PointerButtonAction::Forward => "FWD",
+                            aurea_desktop_api::input::PointerButtonAction::Disabled => "OFF",
+                        };
+                        let entry = format!("{:03X}>{action_label}", code);
+                        let x = 426 + (slot as f32 * slot_width).round() as usize;
                         draw_ui_text(
                             &mut pixels,
                             WIDTH,
                             HEIGHT,
-                            label,
-                            (x + 5) as i32,
-                            (top + 65) as i32,
-                            5.5,
+                            &entry,
+                            x as i32,
+                            (top + 84) as i32,
+                            5.2,
                             primary,
                         )?;
                     }
+                }
+            }
+
+            if device.kind == InputDeviceKind::Mouse
+                && device
+                    .capabilities
+                    .supports(Capability::PointerAcceleration)
+                && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
+            {
+                use aurea_desktop_api::input::PointerAccelerationProfile as Accel;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian {
+                        "Accelerazione"
+                    } else {
+                        "Acceleration"
+                    },
+                    390,
+                    (top + 64) as i32,
+                    6.0,
+                    secondary,
+                )?;
+                for (index, (choice, label)) in [
+                    (
+                        Accel::Adaptive,
+                        if italian { "Adattiva" } else { "Adaptive" },
+                    ),
+                    (Accel::Flat, if italian { "Lineare" } else { "Flat" }),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let x = 500 + index * 64;
+                    let selected = profile.profile() == choice;
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        x,
+                        top + 54,
+                        x + 58,
+                        top + 70,
+                        4,
+                        if selected { accent } else { border },
+                    );
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        label,
+                        (x + 5) as i32,
+                        (top + 65) as i32,
+                        5.5,
+                        primary,
+                    )?;
+                }
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian { "Velocità" } else { "Speed" },
+                    650,
+                    (top + 64) as i32,
+                    6.0,
+                    secondary,
+                )?;
+                fill_rounded_panel_rect(&mut pixels, 735, top + 54, 759, top + 70, 4, border);
+                fill_rounded_panel_rect(&mut pixels, 765, top + 54, 789, top + 70, 4, border);
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "−",
+                    744,
+                    (top + 66) as i32,
+                    8.0,
+                    primary,
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "+",
+                    773,
+                    (top + 66) as i32,
+                    8.0,
+                    primary,
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &format!("{:+}%", (profile.speed() * 100.0).round() as i32),
+                    800,
+                    (top + 64) as i32,
+                    6.0,
+                    primary,
+                )?;
+            }
+
+            if device.kind == InputDeviceKind::Touchpad
+                && let Some((_, profile)) =
+                    touchpad_settings.iter().find(|(id, _)| *id == device.id)
+            {
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.natural_scrolling)
+                {
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian {
+                            "Scorrimento naturale"
+                        } else {
+                            "Natural scrolling"
+                        },
+                        500,
+                        (top + 20) as i32,
+                        7.0,
+                        secondary,
+                    )?;
+                    draw_bluetooth_toggle(
+                        &mut pixels,
+                        650,
+                        top + 10,
+                        profile.natural_scrolling(),
+                        accent,
+                        border,
+                        elevated,
+                    );
+                }
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.two_finger_scroll)
+                {
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian { "2 dita" } else { "2-finger" },
+                        700,
+                        (top + 20) as i32,
+                        6.5,
+                        secondary,
+                    )?;
+                    draw_compact_toggle(
+                        &mut pixels,
+                        714,
+                        top + 12,
+                        profile.two_finger_scroll(),
+                        accent,
+                        border,
+                        elevated,
+                    );
+                }
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.edge_scrolling)
+                {
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian { "Dai bordi" } else { "Edge scroll" },
+                        700,
+                        (top + 42) as i32,
+                        6.5,
+                        secondary,
+                    )?;
+                    draw_compact_toggle(
+                        &mut pixels,
+                        714,
+                        top + 34,
+                        profile.edge_scrolling(),
+                        accent,
+                        border,
+                        elevated,
+                    );
+                }
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.tap_to_click)
+                {
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian {
+                            "Tap al tocco"
+                        } else {
+                            "Tap to click"
+                        },
+                        748,
+                        (top + 20) as i32,
+                        7.0,
+                        secondary,
+                    )?;
+                    draw_bluetooth_toggle(
+                        &mut pixels,
+                        850,
+                        top + 10,
+                        profile.tap_to_click(),
+                        accent,
+                        border,
+                        elevated,
+                    );
+                }
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.disable_while_typing)
+                {
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian {
+                            "Blocco in digitazione"
+                        } else {
+                            "Disable while typing"
+                        },
+                        590,
+                        (top + 42) as i32,
+                        7.0,
+                        secondary,
+                    )?;
+                    draw_bluetooth_toggle(
+                        &mut pixels,
+                        650,
+                        top + 32,
+                        profile.disable_while_typing(),
+                        accent,
+                        border,
+                        elevated,
+                    );
+                }
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.tap_and_drag)
+                {
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian {
+                            "Tap e trascina"
+                        } else {
+                            "Tap-and-drag"
+                        },
+                        748,
+                        (top + 42) as i32,
+                        7.0,
+                        secondary,
+                    )?;
+                    draw_bluetooth_toggle(
+                        &mut pixels,
+                        850,
+                        top + 32,
+                        profile.tap_and_drag(),
+                        accent,
+                        border,
+                        elevated,
+                    );
+                }
+                if let Some(capabilities) = device.capabilities.touchpad() {
+                    if capabilities.button_areas || capabilities.clickfinger {
+                        use aurea_desktop_api::input::TouchpadClickMethod as Click;
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            if italian {
+                                "Metodo di clic"
+                            } else {
+                                "Click method"
+                            },
+                            390,
+                            (top + 66) as i32,
+                            6.5,
+                            secondary,
+                        )?;
+                        let choices = [
+                            (Click::DeviceDefault, "Auto", true),
+                            (
+                                Click::ButtonAreas,
+                                if italian { "Aree" } else { "Areas" },
+                                capabilities.button_areas,
+                            ),
+                            (Click::Clickfinger, "Finger", capabilities.clickfinger),
+                        ];
+                        for (index, (choice, label, supported)) in choices.into_iter().enumerate() {
+                            let x = 500 + index * 42;
+                            let selected = profile.click_method() == choice;
+                            fill_rounded_panel_rect(
+                                &mut pixels,
+                                x,
+                                top + 56,
+                                x + 38,
+                                top + 72,
+                                4,
+                                if selected && supported {
+                                    accent
+                                } else {
+                                    border
+                                },
+                            );
+                            draw_ui_text(
+                                &mut pixels,
+                                WIDTH,
+                                HEIGHT,
+                                label,
+                                (x + 4) as i32,
+                                (top + 67) as i32,
+                                6.0,
+                                if supported { primary } else { secondary },
+                            )?;
+                        }
+                    }
+                    if capabilities.pointer_acceleration {
+                        use aurea_desktop_api::input::TouchpadAccelerationProfile as Accel;
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            "Accel.",
+                            390,
+                            (top + 42) as i32,
+                            6.0,
+                            secondary,
+                        )?;
+                        let choices = [
+                            (Accel::DeviceDefault, "Au", true),
+                            (Accel::Adaptive, "Ad", capabilities.adaptive_acceleration),
+                            (Accel::Flat, "Lin", capabilities.flat_acceleration),
+                        ];
+                        for (index, (choice, label, supported)) in choices.into_iter().enumerate() {
+                            let x = 414 + index * 11;
+                            let selected = profile.acceleration_profile() == choice;
+                            fill_rounded_panel_rect(
+                                &mut pixels,
+                                x,
+                                top + 34,
+                                x + 10,
+                                top + 47,
+                                3,
+                                if selected && supported {
+                                    accent
+                                } else {
+                                    border
+                                },
+                            );
+                            draw_ui_text(
+                                &mut pixels,
+                                WIDTH,
+                                HEIGHT,
+                                label,
+                                (x + 2) as i32,
+                                (top + 43) as i32,
+                                5.0,
+                                if supported { primary } else { secondary },
+                            )?;
+                        }
+                    }
+                    if capabilities.max_tap_fingers > 0 {
+                        use aurea_desktop_api::input::TouchpadTapButtonMap as TapMap;
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            if italian {
+                                "Mappa tocchi"
+                            } else {
+                                "Tap mapping"
+                            },
+                            390,
+                            (top + 87) as i32,
+                            6.0,
+                            secondary,
+                        )?;
+                        for (index, (choice, label)) in [
+                            (TapMap::LeftRightMiddle, "L-R-M"),
+                            (TapMap::LeftMiddleRight, "L-M-R"),
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        {
+                            let x = 500 + index * 52;
+                            let selected = profile.tap_button_map() == choice;
+                            fill_rounded_panel_rect(
+                                &mut pixels,
+                                x,
+                                top + 76,
+                                x + 46,
+                                top + 92,
+                                4,
+                                if selected { accent } else { border },
+                            );
+                            draw_ui_text(
+                                &mut pixels,
+                                WIDTH,
+                                HEIGHT,
+                                label,
+                                (x + 5) as i32,
+                                (top + 87) as i32,
+                                5.5,
+                                primary,
+                            )?;
+                        }
+                    }
+                    if capabilities.tap_and_drag && capabilities.max_tap_fingers > 0 {
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            if italian {
+                                "Blocco trascinamento"
+                            } else {
+                                "Drag lock"
+                            },
+                            600,
+                            (top + 87) as i32,
+                            6.0,
+                            secondary,
+                        )?;
+                        draw_compact_toggle(
+                            &mut pixels,
+                            700,
+                            top + 78,
+                            profile.tap_drag_lock(),
+                            accent,
+                            border,
+                            elevated,
+                        );
+                    }
+                    if capabilities.left_handed {
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            if italian { "Mancino" } else { "Left-handed" },
+                            750,
+                            (top + 87) as i32,
+                            5.5,
+                            secondary,
+                        )?;
+                        draw_compact_toggle(
+                            &mut pixels,
+                            810,
+                            top + 78,
+                            profile.left_handed(),
+                            accent,
+                            border,
+                            elevated,
+                        );
+                    }
+                    if capabilities.middle_button_emulation {
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            if italian {
+                                "Clic centrale"
+                            } else {
+                                "Middle click"
+                            },
+                            840,
+                            (top + 87) as i32,
+                            5.5,
+                            secondary,
+                        )?;
+                        draw_compact_toggle(
+                            &mut pixels,
+                            910,
+                            top + 78,
+                            profile.middle_button_emulation(),
+                            accent,
+                            border,
+                            elevated,
+                        );
+                    }
+                }
+                if device
+                    .capabilities
+                    .touchpad()
+                    .is_some_and(|capabilities| capabilities.pointer_acceleration)
+                {
                     draw_ui_text(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
                         if italian { "Velocità" } else { "Speed" },
-                        650,
-                        (top + 64) as i32,
-                        6.0,
+                        390,
+                        (top + 42) as i32,
+                        6.5,
                         secondary,
                     )?;
-                    fill_rounded_panel_rect(&mut pixels, 735, top + 54, 759, top + 70, 4, border);
-                    fill_rounded_panel_rect(&mut pixels, 765, top + 54, 789, top + 70, 4, border);
+                    fill_rounded_panel_rect(&mut pixels, 450, top + 37, 550, top + 43, 3, border);
+                    let normalized = (f32::from(profile.pointer_speed_percent()) + 100.0) / 200.0;
+                    let thumb_x = 450 + (normalized * 100.0).round() as usize;
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        450,
+                        top + 37,
+                        thumb_x.max(450),
+                        top + 43,
+                        3,
+                        accent,
+                    );
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        thumb_x.saturating_sub(4),
+                        top + 33,
+                        thumb_x + 4,
+                        top + 47,
+                        4,
+                        elevated,
+                    );
                     draw_ui_text(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        "−",
-                        744,
-                        (top + 66) as i32,
-                        8.0,
-                        primary,
-                    )?;
-                    draw_ui_text(
-                        &mut pixels,
-                        WIDTH,
-                        HEIGHT,
-                        "+",
-                        773,
-                        (top + 66) as i32,
-                        8.0,
-                        primary,
-                    )?;
-                    draw_ui_text(
-                        &mut pixels,
-                        WIDTH,
-                        HEIGHT,
-                        &format!("{:+}%", (profile.speed() * 100.0).round() as i32),
-                        800,
-                        (top + 64) as i32,
-                        6.0,
+                        &format!("{:+}%", profile.pointer_speed_percent()),
+                        560,
+                        (top + 42) as i32,
+                        6.5,
                         primary,
                     )?;
                 }
-            
-if device.kind == InputDeviceKind::Touchpad && let Some((_, profile)) =
-                    touchpad_settings.iter().find(|(id, _)| *id == device.id) {
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.natural_scrolling)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian {
-                                "Scorrimento naturale"
-                            } else {
-                                "Natural scrolling"
-                            },
-                            500,
-                            (top + 20) as i32,
-                            7.0,
-                            secondary,
-                        )?;
-                        draw_bluetooth_toggle(
-                            &mut pixels,
-                            650,
-                            top + 10,
-                            profile.natural_scrolling(),
-                            accent,
-                            border,
-                            elevated,
-                        );
-                    }
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.two_finger_scroll)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian { "2 dita" } else { "2-finger" },
-                            700,
-                            (top + 20) as i32,
-                            6.5,
-                            secondary,
-                        )?;
-                        draw_compact_toggle(
-                            &mut pixels,
-                            714,
-                            top + 12,
-                            profile.two_finger_scroll(),
-                            accent,
-                            border,
-                            elevated,
-                        );
-                    }
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.edge_scrolling)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian { "Dai bordi" } else { "Edge scroll" },
-                            700,
-                            (top + 42) as i32,
-                            6.5,
-                            secondary,
-                        )?;
-                        draw_compact_toggle(
-                            &mut pixels,
-                            714,
-                            top + 34,
-                            profile.edge_scrolling(),
-                            accent,
-                            border,
-                            elevated,
-                        );
-                    }
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.tap_to_click)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian {
-                                "Tap al tocco"
-                            } else {
-                                "Tap to click"
-                            },
-                            748,
-                            (top + 20) as i32,
-                            7.0,
-                            secondary,
-                        )?;
-                        draw_bluetooth_toggle(
-                            &mut pixels,
-                            850,
-                            top + 10,
-                            profile.tap_to_click(),
-                            accent,
-                            border,
-                            elevated,
-                        );
-                    }
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.disable_while_typing)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian {
-                                "Blocco in digitazione"
-                            } else {
-                                "Disable while typing"
-                            },
-                            590,
-                            (top + 42) as i32,
-                            7.0,
-                            secondary,
-                        )?;
-                        draw_bluetooth_toggle(
-                            &mut pixels,
-                            650,
-                            top + 32,
-                            profile.disable_while_typing(),
-                            accent,
-                            border,
-                            elevated,
-                        );
-                    }
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.tap_and_drag)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian {
-                                "Tap e trascina"
-                            } else {
-                                "Tap-and-drag"
-                            },
-                            748,
-                            (top + 42) as i32,
-                            7.0,
-                            secondary,
-                        )?;
-                        draw_bluetooth_toggle(
-                            &mut pixels,
-                            850,
-                            top + 32,
-                            profile.tap_and_drag(),
-                            accent,
-                            border,
-                            elevated,
-                        );
-                    }
-                    if let Some(capabilities) = device.capabilities.touchpad() {
-                        if capabilities.button_areas || capabilities.clickfinger {
-                            use aurea_desktop_api::input::TouchpadClickMethod as Click;
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                if italian {
-                                    "Metodo di clic"
-                                } else {
-                                    "Click method"
-                                },
-                                390,
-                                (top + 66) as i32,
-                                6.5,
-                                secondary,
-                            )?;
-                            let choices = [
-                                (Click::DeviceDefault, "Auto", true),
-                                (
-                                    Click::ButtonAreas,
-                                    if italian { "Aree" } else { "Areas" },
-                                    capabilities.button_areas,
-                                ),
-                                (Click::Clickfinger, "Finger", capabilities.clickfinger),
-                            ];
-                            for (index, (choice, label, supported)) in
-                                choices.into_iter().enumerate()
-                            {
-                                let x = 500 + index * 42;
-                                let selected = profile.click_method() == choice;
-                                fill_rounded_panel_rect(
-                                    &mut pixels,
-                                    x,
-                                    top + 56,
-                                    x + 38,
-                                    top + 72,
-                                    4,
-                                    if selected && supported {
-                                        accent
-                                    } else {
-                                        border
-                                    },
-                                );
-                                draw_ui_text(
-                                    &mut pixels,
-                                    WIDTH,
-                                    HEIGHT,
-                                    label,
-                                    (x + 4) as i32,
-                                    (top + 67) as i32,
-                                    6.0,
-                                    if supported { primary } else { secondary },
-                                )?;
-                            }
-                        }
-                        if capabilities.pointer_acceleration {
-                            use aurea_desktop_api::input::TouchpadAccelerationProfile as Accel;
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                "Accel.",
-                                390,
-                                (top + 42) as i32,
-                                6.0,
-                                secondary,
-                            )?;
-                            let choices = [
-                                (Accel::DeviceDefault, "Au", true),
-                                (Accel::Adaptive, "Ad", capabilities.adaptive_acceleration),
-                                (Accel::Flat, "Lin", capabilities.flat_acceleration),
-                            ];
-                            for (index, (choice, label, supported)) in
-                                choices.into_iter().enumerate()
-                            {
-                                let x = 414 + index * 11;
-                                let selected = profile.acceleration_profile() == choice;
-                                fill_rounded_panel_rect(
-                                    &mut pixels,
-                                    x,
-                                    top + 34,
-                                    x + 10,
-                                    top + 47,
-                                    3,
-                                    if selected && supported {
-                                        accent
-                                    } else {
-                                        border
-                                    },
-                                );
-                                draw_ui_text(
-                                    &mut pixels,
-                                    WIDTH,
-                                    HEIGHT,
-                                    label,
-                                    (x + 2) as i32,
-                                    (top + 43) as i32,
-                                    5.0,
-                                    if supported { primary } else { secondary },
-                                )?;
-                            }
-                        }
-                        if capabilities.max_tap_fingers > 0 {
-                            use aurea_desktop_api::input::TouchpadTapButtonMap as TapMap;
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                if italian {
-                                    "Mappa tocchi"
-                                } else {
-                                    "Tap mapping"
-                                },
-                                390,
-                                (top + 87) as i32,
-                                6.0,
-                                secondary,
-                            )?;
-                            for (index, (choice, label)) in [
-                                (TapMap::LeftRightMiddle, "L-R-M"),
-                                (TapMap::LeftMiddleRight, "L-M-R"),
-                            ]
-                            .into_iter()
-                            .enumerate()
-                            {
-                                let x = 500 + index * 52;
-                                let selected = profile.tap_button_map() == choice;
-                                fill_rounded_panel_rect(
-                                    &mut pixels,
-                                    x,
-                                    top + 76,
-                                    x + 46,
-                                    top + 92,
-                                    4,
-                                    if selected { accent } else { border },
-                                );
-                                draw_ui_text(
-                                    &mut pixels,
-                                    WIDTH,
-                                    HEIGHT,
-                                    label,
-                                    (x + 5) as i32,
-                                    (top + 87) as i32,
-                                    5.5,
-                                    primary,
-                                )?;
-                            }
-                        }
-                        if capabilities.tap_and_drag && capabilities.max_tap_fingers > 0 {
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                if italian {
-                                    "Blocco trascinamento"
-                                } else {
-                                    "Drag lock"
-                                },
-                                600,
-                                (top + 87) as i32,
-                                6.0,
-                                secondary,
-                            )?;
-                            draw_compact_toggle(
-                                &mut pixels,
-                                700,
-                                top + 78,
-                                profile.tap_drag_lock(),
-                                accent,
-                                border,
-                                elevated,
-                            );
-                        }
-                        if capabilities.left_handed {
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                if italian { "Mancino" } else { "Left-handed" },
-                                750,
-                                (top + 87) as i32,
-                                5.5,
-                                secondary,
-                            )?;
-                            draw_compact_toggle(
-                                &mut pixels,
-                                810,
-                                top + 78,
-                                profile.left_handed(),
-                                accent,
-                                border,
-                                elevated,
-                            );
-                        }
-                        if capabilities.middle_button_emulation {
-                            draw_ui_text(
-                                &mut pixels,
-                                WIDTH,
-                                HEIGHT,
-                                if italian {
-                                    "Clic centrale"
-                                } else {
-                                    "Middle click"
-                                },
-                                840,
-                                (top + 87) as i32,
-                                5.5,
-                                secondary,
-                            )?;
-                            draw_compact_toggle(
-                                &mut pixels,
-                                910,
-                                top + 78,
-                                profile.middle_button_emulation(),
-                                accent,
-                                border,
-                                elevated,
-                            );
-                        }
-                    }
-                    if device
-                        .capabilities
-                        .touchpad()
-                        .is_some_and(|capabilities| capabilities.pointer_acceleration)
-                    {
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            if italian { "Velocità" } else { "Speed" },
-                            390,
-                            (top + 42) as i32,
-                            6.5,
-                            secondary,
-                        )?;
-                        fill_rounded_panel_rect(
-                            &mut pixels,
-                            450,
-                            top + 37,
-                            550,
-                            top + 43,
-                            3,
-                            border,
-                        );
-                        let normalized =
-                            (f32::from(profile.pointer_speed_percent()) + 100.0) / 200.0;
-                        let thumb_x = 450 + (normalized * 100.0).round() as usize;
-                        fill_rounded_panel_rect(
-                            &mut pixels,
-                            450,
-                            top + 37,
-                            thumb_x.max(450),
-                            top + 43,
-                            3,
-                            accent,
-                        );
-                        fill_rounded_panel_rect(
-                            &mut pixels,
-                            thumb_x.saturating_sub(4),
-                            top + 33,
-                            thumb_x + 4,
-                            top + 47,
-                            4,
-                            elevated,
-                        );
-                        draw_ui_text(
-                            &mut pixels,
-                            WIDTH,
-                            HEIGHT,
-                            &format!("{:+}%", profile.pointer_speed_percent()),
-                            560,
-                            (top + 42) as i32,
-                            6.5,
-                            primary,
-                        )?;
-                    }
-                }
-            
-if device.kind == InputDeviceKind::Touchpad && let Some((_, profile)) =
-                    touchpad_settings.iter().find(|(id, _)| *id == device.id) {
-                    let state = |enabled| {
-                        if enabled {
-                            if italian { "Sì" } else { "On" }
-                        } else {
-                            if italian { "No" } else { "Off" }
-                        }
-                    };
-                    capabilities.push(if italian {
-                        format!(
-                            "Tap {} · Scroll {} · Naturale {} · Digita {}",
-                            state(profile.tap_to_click()),
-                            state(profile.two_finger_scroll()),
-                            state(profile.natural_scrolling()),
-                            state(profile.disable_while_typing())
-                        )
+            }
+
+            if device.kind == InputDeviceKind::Touchpad
+                && let Some((_, profile)) =
+                    touchpad_settings.iter().find(|(id, _)| *id == device.id)
+            {
+                let state = |enabled| {
+                    if enabled {
+                        if italian { "Sì" } else { "On" }
                     } else {
-                        format!(
-                            "Tap {} · Scroll {} · Natural {} · Typing guard {}",
-                            state(profile.tap_to_click()),
-                            state(profile.two_finger_scroll()),
-                            state(profile.natural_scrolling()),
-                            state(profile.disable_while_typing())
-                        )
-                    });
-                }
-            
+                        if italian { "No" } else { "Off" }
+                    }
+                };
+                capabilities.push(if italian {
+                    format!(
+                        "Tap {} · Scroll {} · Naturale {} · Digita {}",
+                        state(profile.tap_to_click()),
+                        state(profile.two_finger_scroll()),
+                        state(profile.natural_scrolling()),
+                        state(profile.disable_while_typing())
+                    )
+                } else {
+                    format!(
+                        "Tap {} · Scroll {} · Natural {} · Typing guard {}",
+                        state(profile.tap_to_click()),
+                        state(profile.two_finger_scroll()),
+                        state(profile.natural_scrolling()),
+                        state(profile.disable_while_typing())
+                    )
+                });
+            }
+
             if let Some(touchpad) = device.capabilities.touchpad() {
                 let touchpad_features = [
                     (

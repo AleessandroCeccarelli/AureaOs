@@ -8,7 +8,6 @@
 pub mod app;
 pub mod clipboard_history;
 pub mod clipboard_ipc;
-pub mod notification_bus;
 pub mod config;
 pub mod desktop;
 pub mod dispatcher;
@@ -18,6 +17,7 @@ pub mod event;
 pub mod event_bus;
 mod input_method;
 pub mod locale_preferences_store;
+pub mod notification_bus;
 pub mod permission_consent;
 pub mod runtime;
 pub mod session;

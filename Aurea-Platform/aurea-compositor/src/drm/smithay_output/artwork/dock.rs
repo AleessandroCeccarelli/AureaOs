@@ -74,20 +74,9 @@ impl SmithayDrmOutput {
                 scheme,
             },
         )?;
-        let running_app_ids = self.prepare_dock_application_icons(
-            renderer,
-            scene,
-            elements,
-            dock,
-            artwork_motion,
-        )?;
-        self.prepare_dock_system_area(
-            renderer,
-            scene,
-            elements,
-            dock,
-            artwork_motion,
-        )?;
+        let running_app_ids =
+            self.prepare_dock_application_icons(renderer, scene, elements, dock, artwork_motion)?;
+        self.prepare_dock_system_area(renderer, scene, elements, dock, artwork_motion)?;
         self.prepare_dock_previews(
             renderer,
             elements,
