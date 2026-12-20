@@ -524,6 +524,11 @@ impl AureaCompositor {
                     && let Some(profile) = self.pen_settings(tablet.id)
                 {
                     let supports = |capability| tablet.capabilities.supports(capability);
+                    // Keep the settings cycle limited to actions that the
+                    // compositor can actually execute for desktop-owned pen input.
+                    // Middle-click and editing shortcuts are intentionally excluded:
+                    // they need a focused-application routing contract, not a global
+                    // synthetic pointer or keyboard event.
                     let cycle_click = |current| match current {
                         PenButtonAction::PrimaryClick => PenButtonAction::SecondaryClick,
                         PenButtonAction::SecondaryClick => PenButtonAction::Disabled,
