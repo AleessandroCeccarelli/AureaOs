@@ -22,6 +22,8 @@ pub struct PointerSettings {
     profile: PointerAccelerationProfile,
     speed: f64,
     shake_to_locate: bool,
+    scroll_speed: f64,
+    natural_scrolling: bool,
 }
 
 impl Default for PointerSettings {
@@ -30,6 +32,8 @@ impl Default for PointerSettings {
             profile: PointerAccelerationProfile::Adaptive,
             speed: 0.0,
             shake_to_locate: true,
+            scroll_speed: 1.0,
+            natural_scrolling: false,
         }
     }
 }
@@ -50,6 +54,18 @@ impl PointerSettings {
             shake_to_locate,
         })
     }
+
+    /// Returns a copy of the preferences with validated wheel behavior.
+    pub fn with_scroll(self, speed: f64, natural_scrolling: bool) -> Option<Self> {
+        if !speed.is_finite() || !(0.25..=4.0).contains(&speed) {
+            return None;
+        }
+        Some(Self { scroll_speed: speed, natural_scrolling, ..self })
+    }
+
+    pub fn scroll_speed(self) -> f64 { self.scroll_speed }
+
+    pub fn natural_scrolling(self) -> bool { self.natural_scrolling }
 
     pub fn profile(self) -> PointerAccelerationProfile {
         self.profile
