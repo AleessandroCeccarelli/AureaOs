@@ -7,7 +7,7 @@
 
 use smithay::backend::{
     input::{
-        AbsolutePositionEvent, Axis, Event, GestureBeginEvent, GestureEndEvent,
+        AbsolutePositionEvent, Axis, AxisRelativeDirection, Event, GestureBeginEvent, GestureEndEvent,
         GesturePinchUpdateEvent as BackendPinchUpdateEvent,
         GestureSwipeUpdateEvent as BackendSwipeUpdateEvent, InputEvent, KeyboardKeyEvent,
         PointerAxisEvent, PointerButtonEvent, PointerMotionEvent, SwitchToggleEvent, TouchEvent,
@@ -296,6 +296,8 @@ pub(super) fn dispatch_input_event(
             let mut vertical = event.amount(Axis::Vertical);
             let mut horizontal_v120 = event.amount_v120(Axis::Horizontal);
             let mut vertical_v120 = event.amount_v120(Axis::Vertical);
+            let mut horizontal_direction = event.relative_direction(Axis::Horizontal);
+            let mut vertical_direction = event.relative_direction(Axis::Vertical);
             // Mouse wheel preferences are applied at the compositor boundary.
             // Keep touchpad scrolling untouched: its gesture/axis semantics are
             // device-specific and must not inherit mouse wheel settings.
@@ -305,6 +307,14 @@ pub(super) fn dispatch_input_event(
                 let settings = state.compositor.pointer_settings_for(device_id);
                 let scale = settings.scroll_speed();
                 let direction = if settings.natural_scrolling() { -1.0 } else { 1.0 };
+                if settings.natural_scrolling() {
+                    let invert = |direction| match direction {
+                        AxisRelativeDirection::Identical => AxisRelativeDirection::Inverted,
+                        AxisRelativeDirection::Inverted => AxisRelativeDirection::Identical,
+                    };
+                    horizontal_direction = invert(horizontal_direction);
+                    vertical_direction = invert(vertical_direction);
+                }
                 horizontal = horizontal.map(|value| value * scale * direction);
                 vertical = vertical.map(|value| value * scale * direction);
                 let scale_v120 = |value: f64| {
@@ -360,8 +370,8 @@ pub(super) fn dispatch_input_event(
                 horizontal_v120,
                 vertical_v120,
                 event.source(),
-                event.relative_direction(Axis::Horizontal),
-                event.relative_direction(Axis::Vertical),
+                horizontal_direction,
+                vertical_direction,
                 wayland_time(event.time()),
             );
         }
