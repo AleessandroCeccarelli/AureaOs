@@ -1180,7 +1180,7 @@ pub(crate) fn system_settings_snapshot(
                     format!("P2 Y − {:.2} +", control_2[1]),
                 ];
                 for (control_index, label) in pressure_controls.iter().enumerate() {
-                    let x = [500, 660, 825, 990][control_index];
+                    let x = [480, 590, 700, 810][control_index];
                     draw_ui_text(
                         &mut pixels,
                         WIDTH,
@@ -1199,7 +1199,7 @@ pub(crate) fn system_settings_snapshot(
                     WIDTH,
                     HEIGHT,
                     &pressure,
-                    500,
+                    480,
                     (top + 28) as i32,
                     6.0,
                     secondary,
@@ -1211,7 +1211,7 @@ pub(crate) fn system_settings_snapshot(
                 WIDTH,
                 HEIGHT,
                 &tip,
-                500,
+                480,
                 (top + 40) as i32,
                 6.0,
                 primary,
@@ -1224,7 +1224,7 @@ pub(crate) fn system_settings_snapshot(
                     WIDTH,
                     HEIGHT,
                     &first,
-                    660,
+                    590,
                     (top + 40) as i32,
                     6.0,
                     primary,
@@ -1234,7 +1234,7 @@ pub(crate) fn system_settings_snapshot(
                     WIDTH,
                     HEIGHT,
                     &second,
-                    825,
+                    700,
                     (top + 40) as i32,
                     6.0,
                     primary,
@@ -1247,7 +1247,7 @@ pub(crate) fn system_settings_snapshot(
                     WIDTH,
                     HEIGHT,
                     &eraser,
-                    990,
+                    810,
                     (top + 40) as i32,
                     6.0,
                     primary,
