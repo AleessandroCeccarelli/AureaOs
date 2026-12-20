@@ -3,11 +3,14 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Wayland seat and pointer-gesture protocol delegation.
+//! Wayland seat, pointer-gesture and cursor-shape protocol delegation.
 
 use crate::AureaCompositor;
-use smithay::{delegate_pointer_gestures, delegate_seat, delegate_tablet_manager};
+use smithay::{
+    delegate_cursor_shape, delegate_pointer_gestures, delegate_seat, delegate_tablet_manager,
+};
 
 delegate_seat!(AureaCompositor);
 delegate_pointer_gestures!(AureaCompositor);
 delegate_tablet_manager!(AureaCompositor);
+delegate_cursor_shape!(AureaCompositor);

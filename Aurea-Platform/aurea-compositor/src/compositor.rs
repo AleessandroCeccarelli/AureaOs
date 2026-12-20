@@ -211,6 +211,9 @@ pub struct AureaCompositor {
     cursor_image: CursorImageStatus,
     pointer_settings: PointerSettings,
     _pointer_gestures_state: smithay::wayland::pointer_gestures::PointerGesturesState,
+    /// Lets clients ask for a cursor by name (`wp_cursor_shape_v1`); the
+    /// request lands in `cursor_image` as `CursorImageStatus::Named`.
+    _cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
     _tablet_manager_state: TabletManagerState,
     pointer_manager: PointerManager,
     touchscreen_outputs: TouchscreenOutputMap,
@@ -424,6 +427,8 @@ impl AureaCompositor {
         let pointer_gestures_state =
             smithay::wayland::pointer_gestures::PointerGesturesState::new::<Self>(display);
         let tablet_manager_state = TabletManagerState::new::<Self>(display);
+        let cursor_shape_state =
+            smithay::wayland::cursor_shape::CursorShapeManagerState::new::<Self>(display);
         let window_management_store = WindowManagementPreferencesStore::default();
         let stored_window_preferences = window_management_store.preferences();
         let shared_window_preferences = tiling_settings.window_management();
@@ -504,6 +509,7 @@ impl AureaCompositor {
             cursor_image: CursorImageStatus::default_named(),
             pointer_settings: PointerSettings::default(),
             _pointer_gestures_state: pointer_gestures_state,
+            _cursor_shape_state: cursor_shape_state,
             _tablet_manager_state: tablet_manager_state,
             pointer_manager: PointerManager::new(),
             touchscreen_outputs: TouchscreenOutputMap::new(),
