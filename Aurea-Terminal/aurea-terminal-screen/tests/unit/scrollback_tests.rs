@@ -11,6 +11,7 @@ fn line(value: &str) -> Vec<Cell> {
             width: CellWidth::Single,
             attributes: CellAttributes::default(),
             prompt_start: false,
+            link: None,
         })
         .collect()
 }

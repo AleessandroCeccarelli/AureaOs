@@ -13,7 +13,8 @@ const MAX_HYPERLINK_BYTES: usize = 2048;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hyperlink {
     pub id: Option<String>,
-    pub uri: String,
+    /// Shared so every cell printed under this link can carry it cheaply.
+    pub uri: std::sync::Arc<str>,
 }
 
 /// Window and shell metadata advertised by the running terminal application.
@@ -98,7 +99,10 @@ impl TerminalMetadata {
             .and_then(|value| std::str::from_utf8(value).ok())
             .and_then(|value| value.strip_prefix("id="))
             .map(|value| sanitize(value.as_bytes(), 128));
-        self.active_hyperlink = Some(Hyperlink { id, uri });
+        self.active_hyperlink = Some(Hyperlink {
+            id,
+            uri: uri.into(),
+        });
     }
 }
 

@@ -55,6 +55,7 @@ pub struct TerminalWindow {
     pub(super) clipboard: Option<super::clipboard::WaylandClipboard>,
     clipboard_bind_error: Option<String>,
     pub(super) last_input_serial: Option<u32>,
+    pub(super) link_cursor: super::link_cursor::LinkCursor,
 }
 
 impl TerminalWindow {
@@ -113,6 +114,7 @@ impl TerminalWindow {
             clipboard,
             clipboard_bind_error,
             last_input_serial: None,
+            link_cursor: super::link_cursor::LinkCursor::bind(globals, qh),
         })
     }
 
@@ -122,6 +124,7 @@ impl TerminalWindow {
             clipboard.dispatch_commands(&self.qh, connection, &mut self.last_input_serial);
         }
         let request = self.view.poll();
+        self.link_cursor.sync(self.view.pointer_over_link());
         let copy_payload = self.view.take_wayland_copy_payload();
         let had_copy_payload = copy_payload.is_some();
         let paste_requested = self.view.take_wayland_paste_request();

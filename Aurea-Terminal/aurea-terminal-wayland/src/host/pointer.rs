@@ -28,10 +28,14 @@ impl PointerHandler for TerminalWindow {
             }
             let (x, y) = event.position;
             match event.kind {
-                PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => {
+                PointerEventKind::Enter { serial } => {
+                    self.link_cursor.entered(serial);
                     self.view.pointer_moved(x, y);
                 }
-                PointerEventKind::Leave { .. } => {}
+                PointerEventKind::Motion { .. } => {
+                    self.view.pointer_moved(x, y);
+                }
+                PointerEventKind::Leave { .. } => self.link_cursor.left(),
                 PointerEventKind::Press {
                     time,
                     button,
@@ -54,6 +58,7 @@ impl PointerHandler for TerminalWindow {
                 }
             }
         }
+        self.link_cursor.sync(self.view.pointer_over_link());
         self.redraw_if_needed();
     }
 }

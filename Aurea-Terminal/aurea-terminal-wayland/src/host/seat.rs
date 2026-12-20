@@ -49,6 +49,7 @@ impl SeatHandler for TerminalWindow {
             && self.pointer.is_none()
             && let Ok(pointer) = self.seat_state.get_pointer(qh, &seat)
         {
+            self.link_cursor.attach(&pointer, qh);
             self.pointer = Some(pointer);
         }
     }
@@ -68,6 +69,7 @@ impl SeatHandler for TerminalWindow {
         if capability == Capability::Pointer
             && let Some(pointer) = self.pointer.take()
         {
+            self.link_cursor.detach();
             pointer.release();
         }
     }

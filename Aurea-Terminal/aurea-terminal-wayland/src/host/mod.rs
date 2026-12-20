@@ -8,6 +8,7 @@
 
 mod clipboard;
 mod keyboard;
+mod link_cursor;
 mod output;
 mod pointer;
 mod preferences_store;

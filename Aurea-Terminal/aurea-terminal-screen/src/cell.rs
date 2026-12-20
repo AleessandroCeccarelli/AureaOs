@@ -23,6 +23,9 @@ pub struct Cell {
     pub attributes: CellAttributes,
     /// First cell of a shell prompt (OSC 133;A); used to jump between prompts.
     pub prompt_start: bool,
+    /// Target of an OSC 8 hyperlink this cell was printed under. The UI opens
+    /// it only on an explicit user action, never automatically.
+    pub link: Option<std::sync::Arc<str>>,
 }
 
 impl Cell {
@@ -32,6 +35,7 @@ impl Cell {
             width: CellWidth::Single,
             attributes,
             prompt_start: false,
+            link: None,
         }
     }
 
@@ -41,6 +45,7 @@ impl Cell {
             width: CellWidth::Continuation,
             attributes,
             prompt_start: false,
+            link: None,
         }
     }
 }

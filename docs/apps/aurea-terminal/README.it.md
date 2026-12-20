@@ -100,7 +100,7 @@ Il crate `aurea-terminal-wayland` è il client Wayland nativo (application id `o
 - **Selezione e scrollback.** La selezione è evidenziata; trascinando oltre il bordo superiore o inferiore la vista scorre, così una selezione può coprire molto più di una schermata. Copia e incolla usano solo il percorso Wayland standard (data-device) gestito dalla Clipboard di sistema: il Terminale ne è soltanto un client.
 - **Password.** Quando la shell attende una password senza eco, viene disegnato un pallino per ogni carattere digitato.
 - **Cursore.** Barra, blocco o sottolineato secondo le preferenze; lampeggia quando la finestra ha il focus ed è un blocco vuoto quando non lo ha.
-- **Link.** Gli URL (`http`, `https`, `file`, `mailto`) nell'output vengono sottolineati tenendo premuto `Ctrl` sopra di essi e `Ctrl`+clic li apre con il gestore predefinito del desktop. I metadati OSC 8 sono letti ma non diventano ancora aree cliccabili.
+- **Link.** Gli URL (`http`, `https`, `file`, `mailto`) nell'output vengono sottolineati tenendo premuto `Ctrl` sopra di essi e `Ctrl`+clic li apre con il gestore predefinito del desktop. I link dichiarati dalle applicazioni con OSC 8 (`ls --hyperlink`, `gcc`, `rg`…) coprono l'intera etichetta e prevalgono su un URL scritto nel testo; sono accettati solo destinazioni `http`, `https`, `file` e `mailto` e nulla si apre senza un `Ctrl`+clic esplicito. Poiché l'etichetta può differire dalla destinazione, un link OSC 8 va trattato come un link in un messaggio. Con un link sotto il puntatore e `Ctrl` premuto viene richiesto il cursore a manina tramite `wp_cursor_shape_v1`; un compositor senza quel protocollo mantiene il proprio cursore (il compositor di AureaOS non lo offre ancora).
 - **Navigazione tra i prompt.** Con i marcatori di integrazione shell (OSC 133;A), `Ctrl+Shift+Su` / `Ctrl+Shift+Giù` (o Vista ▸ Previous/Next prompt) saltano tra i prompt nello scrollback. Una shell che non emette il marcatore non ha nulla a cui saltare.
 - **Notifica di comando lungo.** Con i marcatori 133;C/D, un comando durato 10 secondi o più e terminato mentre la finestra o la scheda non erano osservate viene segnalato tramite il contratto condiviso `NotificationProvider` ("Command finished", oppure "Command failed" con lo stato di uscita). L'host collega il crate condiviso `aurea-notification-client` (standard `org.freedesktop.Notifications` sul bus di sessione); la notifica arriva al servizio di sistema, che però **non mostra ancora le notifiche** (sink di presentazione in arrivo). Vedi [Servizio notifiche AureaOS](../../it/ARCHITETTURA-SERVIZIO-NOTIFICHE.md).
 
@@ -141,7 +141,7 @@ Una composizione di proprietà Aurea di HarfRust (shaping), Skrifa (parsing e me
 - Pubblicare il menu dell'applicazione alla Shell (non esiste ancora un trasporto; il modello canonico è `ApplicationMenuBar::standard` in `aurea-desktop-api`).
 - Una schermata impostazioni usabile con il puntatore.
 - Il lato Shell del canale di aspetto: un backend del portale Settings che pubblichi la scelta chiaro/scuro della sessione (il controller di aspetto della Shell non è ancora alimentato dal tema delle Impostazioni).
-- Cursore a manina sui link, integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
+- Integrazione con l'accessibilità, transizioni di apertura/chiusura finestra da parte del compositor.
 - Verifica su una sessione AureaOS reale e su hardware.
 
 ## Stato e verifiche

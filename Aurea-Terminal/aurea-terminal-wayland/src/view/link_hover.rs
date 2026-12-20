@@ -31,6 +31,12 @@ impl TerminalView {
         link_at(row.cells(), cell.column).map(|span| (cell.row, span))
     }
 
+    /// Whether the pointer is over a link that Ctrl+click would open, so the
+    /// host can show the hand cursor.
+    pub fn pointer_over_link(&self) -> bool {
+        self.hovered_link().is_some()
+    }
+
     pub(super) fn paint_link_underline(&self, bytes: &mut [u8], color: Color) {
         let Some((row, span)) = self.hovered_link() else {
             return;

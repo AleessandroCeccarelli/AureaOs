@@ -230,6 +230,10 @@ impl TerminalScreen {
         {
             self.grid.insert_chars(width);
         }
+        self.grid.active_link = self
+            .metadata
+            .active_hyperlink()
+            .map(|hyperlink| hyperlink.uri.clone());
         self.grid.write_char(character);
     }
 }
@@ -249,3 +253,7 @@ mod modes_tests;
 #[cfg(test)]
 #[path = "../tests/unit/screen_reports_tests.rs"]
 mod reports_tests;
+
+#[cfg(test)]
+#[path = "../tests/unit/screen_hyperlink_tests.rs"]
+mod hyperlink_tests;

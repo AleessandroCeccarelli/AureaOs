@@ -5,7 +5,7 @@
 
 //! Finds web and file URLs in one row of terminal cells.
 
-use aurea_terminal_screen::Cell;
+use aurea_terminal_screen::{Cell, CellWidth};
 
 const SCHEMES: [&str; 4] = ["https://", "http://", "file://", "mailto:"];
 
@@ -40,8 +40,43 @@ fn row_chars(cells: &[Cell]) -> Vec<(char, usize)> {
     chars
 }
 
-/// The URL under `column`, if any.
+/// The OSC 8 target of the cell at `column`; the second half of a wide
+/// character belongs to the cell before it.
+fn osc8_target(cells: &[Cell], column: usize) -> Option<&str> {
+    let cell = cells.get(column)?;
+    if cell.width == CellWidth::Continuation {
+        return cells.get(column.checked_sub(1)?)?.link.as_deref();
+    }
+    cell.link.as_deref()
+}
+
+/// The explicit OSC 8 link under `column`: the run of neighbouring cells
+/// that share the same target.
+fn osc8_link_at(cells: &[Cell], column: usize) -> Option<LinkSpan> {
+    let target = osc8_target(cells, column)?;
+    let mut start = column;
+    while start > 0 && osc8_target(cells, start - 1) == Some(target) {
+        start -= 1;
+    }
+    let mut end = column + 1;
+    while end < cells.len() && osc8_target(cells, end) == Some(target) {
+        end += 1;
+    }
+    Some(LinkSpan {
+        start,
+        end,
+        url: target.to_owned(),
+    })
+}
+
+/// The link under `column`, if any. A link the application declared with
+/// OSC 8 wins over one guessed from the visible text.
 pub fn link_at(cells: &[Cell], column: usize) -> Option<LinkSpan> {
+    osc8_link_at(cells, column).or_else(|| guessed_link_at(cells, column))
+}
+
+/// The URL under `column` found by reading the row's text.
+fn guessed_link_at(cells: &[Cell], column: usize) -> Option<LinkSpan> {
     let chars = row_chars(cells);
     let text: Vec<char> = chars.iter().map(|&(character, _)| character).collect();
     let mut index = 0;
