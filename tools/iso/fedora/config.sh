@@ -88,8 +88,10 @@ done
 for graphics_package in libdrm mesa-libgbm mesa-libEGL libglvnd-egl libglvnd-gles mesa-dri-drivers; do
     rpm -q "$graphics_package" >/dev/null 2>&1 || fail "required Fedora graphics runtime package is missing: $graphics_package"
 done
+ldconfig
+GRAPHICS_LIBRARIES="$(ldconfig -p)"
 for graphics_soname in libEGL.so.1 libGLESv2.so.2 libgbm.so.1 libdrm.so.2; do
-    ldconfig -p | grep -Fq "$graphics_soname" || fail "required graphics runtime library is not registered: $graphics_soname"
+    grep -F "$graphics_soname" <<< "$GRAPHICS_LIBRARIES" >/dev/null || fail "required graphics runtime library is not registered: $graphics_soname"
 done
 
 # Use Fedora's official repositories only. AureaOS owns the integration
