@@ -13,7 +13,7 @@ description = "Shared contracts between AureaOS desktop components"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-unicode-segmentation = "=1.13.3"
+unicode-segmentation = "=1.14.0"
 aurea-capture = { path = "../aurea-capture" }
 serde = { version = "1", features = ["derive"] }
 zeroize = "1"
