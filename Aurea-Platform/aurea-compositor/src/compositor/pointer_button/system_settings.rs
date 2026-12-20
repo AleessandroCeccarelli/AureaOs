@@ -51,29 +51,33 @@ impl AureaCompositor {
                         (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
-                    let sx = panel_width / 256.0;
-                    let sy = panel_height / 160.0;
-                    let x = (location.x - origin.x as f64) as f32 - left;
-                    let y = (location.y - origin.y as f64) as f32 - top;
-                    if !(100.0 * sx..230.0 * sx).contains(&x) {
+                    // The artwork is rendered on a 960x600 canvas. Keep hit
+                    // testing in that same coordinate space so pen controls remain
+                    // aligned at every output size and scale factor.
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    const CONTROL_LEFTS: [f32; 4] = [470.0, 580.0, 690.0, 800.0];
+                    if !(470.0..910.0).contains(&x) {
                         return None;
                     }
                     (0..3).find_map(|index| {
                         let card_top = 410.0 + index as f32 * 54.0;
                         let action_row_y = card_top + 40.0;
                         let pressure_row_y = card_top + 28.0;
-                        if (pressure_row_y - 5.0) * sy <= y && y < (pressure_row_y + 5.0) * sy {
-                            let component = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
-                            let within_component =
-                                ((x / sx - 100.0) - component as f32 * 32.5) / 32.5;
+                        let slot = CONTROL_LEFTS
+                            .iter()
+                            .position(|left| (*left..*left + 110.0).contains(&x))?;
+                        if (pressure_row_y - 5.0..pressure_row_y + 5.0).contains(&y) {
+                            let within_component = (x - CONTROL_LEFTS[slot]) / 110.0;
                             let direction = if within_component < 0.5 {
                                 -1.0_f64
                             } else {
                                 1.0_f64
                             };
-                            Some((index, 4 + component, direction))
-                        } else if (action_row_y - 6.0) * sy <= y && y < (action_row_y + 6.0) * sy {
-                            let slot = (((x / sx - 100.0) / 32.5).floor() as usize).min(3);
+                            Some((index, 4 + slot, direction))
+                        } else if (action_row_y - 6.0..action_row_y + 6.0).contains(&y) {
                             Some((index, slot, 1.0_f64))
                         } else {
                             None
