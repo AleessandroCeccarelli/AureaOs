@@ -184,6 +184,19 @@ fn profile_rejects_zero_or_unavailable_finger_counts() {
 }
 
 #[test]
+fn profile_rejects_conflicting_horizontal_gesture_finger_counts() {
+    let profile = GestureProfile {
+        workspace_swipe_fingers: 3,
+        application_swipe_fingers: 3,
+        ..GestureProfile::default()
+    };
+    assert_eq!(
+        profile.validate(),
+        Err(super::GestureProfileError::ConflictingHorizontalFingerCount)
+    );
+}
+
+#[test]
 fn profile_rejects_non_finite_or_unreachable_distance_thresholds() {
     let mut profile = GestureProfile {
         horizontal_threshold: f64::NAN,
