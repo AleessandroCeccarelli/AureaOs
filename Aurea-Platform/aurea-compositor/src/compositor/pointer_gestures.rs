@@ -340,6 +340,7 @@ impl AureaCompositor {
         if !delta_x.is_finite()
             || !delta_y.is_finite()
             || !scale.is_finite()
+            || scale <= 0.0
             || !rotation.is_finite()
         {
             return;
