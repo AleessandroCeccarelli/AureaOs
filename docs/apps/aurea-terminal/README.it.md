@@ -1,6 +1,6 @@
 # Aurea Terminal
 
-> Applicazione Wayland nativa con chrome a tema, menu, palette comandi e ricerca. Pubblicazione dei menu alla Shell e integrazione dell'aspetto sono ancora aperte — vedi Stato.
+> Applicazione Wayland nativa con chrome a tema, menu, palette comandi e ricerca. Pubblicazione dei menu alla Shell e il lato Shell della pubblicazione dell'aspetto sono ancora aperti — vedi Stato.
 
 ## Presentazione
 
