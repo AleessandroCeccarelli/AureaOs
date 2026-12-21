@@ -61,7 +61,7 @@ use crate::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
             TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchContactTracker,
             TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
-            TouchscreenCalibrationStore, TouchscreenOutputMap, TouchscreenOutputStore,
+            TouchscreenCalibrationStore, TouchscreenCalibrationSessions, TouchscreenOutputMap, TouchscreenOutputStore,
             TouchscreenSlotMap, WindowManagementPreferencesStore,
         },
     },
@@ -111,6 +111,7 @@ mod tablet_output_mapping;
 mod text_focus;
 pub(crate) mod tiling;
 mod touchscreen;
+mod touchscreen_calibration;
 mod touchscreen_management;
 mod window_move_grab;
 pub(crate) mod window_placement;
@@ -228,6 +229,7 @@ pub struct AureaCompositor {
     tablet_profiles: TabletProfileStore,
     touchscreen_calibrations: TouchscreenCalibrationMap,
     touchscreen_calibration_store: TouchscreenCalibrationStore,
+    touchscreen_calibration_sessions: TouchscreenCalibrationSessions,
     touchscreen_slots: TouchscreenSlotMap,
     /// Per-contact tap/drag qualification for native touchscreen sequences.
     touch_contact_tracker: TouchContactTracker,
@@ -522,6 +524,7 @@ impl AureaCompositor {
             tablet_profiles: TabletProfileStore::default(),
             touchscreen_calibrations: TouchscreenCalibrationMap::default(),
             touchscreen_calibration_store: TouchscreenCalibrationStore::default(),
+            touchscreen_calibration_sessions: TouchscreenCalibrationSessions::default(),
             touchscreen_slots: TouchscreenSlotMap::new(),
             touch_contact_tracker: TouchContactTracker::new(),
             interaction_coordinator: InteractionCoordinator::new(),
