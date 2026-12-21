@@ -1136,6 +1136,36 @@ pub(crate) fn system_settings_snapshot(
                 secondary,
             )?;
 
+            if device.kind == InputDeviceKind::Touchscreen {
+                let assigned_output = touchscreen_output_assignments
+                    .iter()
+                    .find(|(id, _)| *id == device.id)
+                    .and_then(|(_, output_id)| *output_id);
+                let assigned_name = assigned_output
+                    .and_then(|output_id| touchscreen_output_choices.iter()
+                        .find(|(choice_id, _)| *choice_id == output_id)
+                        .map(|(_, name)| name.as_str()));
+                let assignment_label = match assigned_name {
+                    Some(name) => format!("{}: {}", if italian { "Schermo" } else { "Display" }, name),
+                    None if assigned_output.is_some() => {
+                        if italian { "Schermo: non disponibile".to_owned() } else { "Display: unavailable".to_owned() }
+                    }
+                    None => {
+                        if italian { "Schermo: non assegnato".to_owned() } else { "Display: not assigned".to_owned() }
+                    }
+                };
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &assignment_label,
+                    344,
+                    (top + 44) as i32,
+                    5.2,
+                    secondary,
+                )?;
+            }
+
             // Compact display assignment choices are shown only on touchscreen cards.
             // Their horizontal bounds are mirrored by the compositor hit map.
             if device.kind == InputDeviceKind::Touchscreen && !touchscreen_output_choices.is_empty() {
