@@ -149,3 +149,8 @@ foundation only: it does not yet collect touch events, show calibration
 targets, preview a candidate, or persist a profile before explicit user
 confirmation. The existing active calibration remains unchanged until the
 future Settings flow calls the compositor's persistence method.
+
+
+## Guided calibration capture session — 21 December 2026
+
+Added a compositor-side, per-device capture-session primitive for the guided touchscreen calibration flow. It presents a balanced five-target pattern (four inset corners and centre), accepts normalized measurements in order, and produces a provisional least-squares candidate only after all targets are captured. Candidate inspection and confirmation are separate operations; confirmation returns the candidate for the existing validated persistence path, while cancellation or device removal discards the session. A session never mutates the active calibration map or persistent profile by itself. This is the capture/state-machine foundation only: physical touch-event interception, target presentation, preview UI, and end-to-end Shell/controller wiring remain to be integrated. Tests were added but not run.
