@@ -107,8 +107,18 @@ impl TouchscreenCalibrationSessions {
             return Ok(None);
         }
 
-        let candidate = TouchscreenCalibration::fit_from_samples(&session.samples)
-            .map_err(TouchscreenCalibrationSessionError::Fit)?;
+        let candidate = match TouchscreenCalibration::fit_from_samples(&session.samples) {
+            Ok(candidate) => candidate,
+            Err(error) => {
+                // A failed fit must not strand the session at five samples with
+                // no candidate and no remaining target. Discard the invalid
+                // capture so the guided flow can restart cleanly.
+                session.samples.clear();
+                session.candidate = None;
+                session.active_contact = None;
+                return Err(TouchscreenCalibrationSessionError::Fit(error));
+            }
+        };
         session.candidate = Some(candidate);
         Ok(Some(candidate))
     }
