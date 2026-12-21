@@ -153,20 +153,14 @@ impl AureaCompositor {
                 return;
             };
             let owns_contact = self.touchscreen_calibration_sessions
-                .begin_contact(device, physical_slot)
-                .unwrap_or(false);
-            if owns_contact {
-                let max_x = f64::from(width.saturating_sub(1).max(1));
-                let max_y = f64::from(height.saturating_sub(1).max(1));
-                if let Err(error) = self.record_touchscreen_calibration_sample(
+                .begin_contact(
                     device,
+                    physical_slot,
                     (x / max_x).clamp(0.0, 1.0),
                     (y / max_y).clamp(0.0, 1.0),
-                ) {
-                    self.touchscreen_calibration_sessions.cancel_active_contact(device);
-                    tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration sample rejected");
-                }
-            }
+                )
+                .unwrap_or(false);
+            let _ = owns_contact;
             self.request_all_output_frames();
             return;
         }
@@ -327,7 +321,15 @@ impl AureaCompositor {
         time: u32,
     ) {
         if self.touchscreen_calibration_sessions.is_active(device) {
-            self.touchscreen_calibration_sessions.end_contact(device, physical_slot);
+            if let Some((measured_x, measured_y)) =
+                self.touchscreen_calibration_sessions.end_contact(device, physical_slot)
+                && let Err(error) = self.record_touchscreen_calibration_sample(
+                    device, measured_x, measured_y,
+                )
+            {
+                tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration sample rejected on release");
+            }
+            self.request_all_output_frames();
             return;
         }
         let sequence = self.touchscreen_slots.sequence(device, physical_slot);
