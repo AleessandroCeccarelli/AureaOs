@@ -520,6 +520,38 @@ pub(crate) fn system_settings_snapshot(
             }
 
             if device.kind == InputDeviceKind::Touchpad
+                && let Some((_, gesture_profile)) = touchpad_gesture_profiles
+                    .iter()
+                    .find(|(id, _)| *id == device.id)
+            {
+                let gesture_summary = if italian {
+                    format!(
+                        "Workspace {} dita · App {} dita · soglia {} px",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold.round() as u32
+                    )
+                } else {
+                    format!(
+                        "Workspace {} fingers · Apps {} fingers · threshold {} px",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold.round() as u32
+                    )
+                };
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &gesture_summary,
+                    390,
+                    (top + 86) as i32,
+                    5.8,
+                    secondary,
+                )?;
+            }
+
+            if device.kind == InputDeviceKind::Touchpad
                 && let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
             {
