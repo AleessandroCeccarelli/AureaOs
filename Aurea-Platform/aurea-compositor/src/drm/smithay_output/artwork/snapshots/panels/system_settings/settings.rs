@@ -118,6 +118,7 @@ pub(crate) fn system_settings_snapshot(
         pointing_devices,
         pen_settings,
         touchpad_settings,
+        touchpad_gesture_profiles,
         pointer_settings,
         observed_pointer_buttons,
         secret_input,
