@@ -26,6 +26,7 @@ drm = [
     "smithay/backend_gbm",
     "smithay/backend_libinput",
     "dep:udev",
+    "dep:libloading",
     "smithay/backend_udev",
     "smithay/backend_session_libseat",
     "gles",
@@ -47,6 +48,7 @@ sha2 = "0.11"
 toml = "1.2"
 serde = { version = "1", features = ["derive"] }
 udev = { version = "0.9", optional = true }
+libloading = { version = "0.8", optional = true }
 libc = "0.2"
 
 [dependencies.smithay]
