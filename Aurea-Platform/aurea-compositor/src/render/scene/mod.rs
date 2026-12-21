@@ -91,7 +91,7 @@ pub struct RenderScene<'a> {
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PenSettings,
     )>,
-    /// Effective per-device touchpad profiles captured for Settings.
+    /// Effective per-device touchpad gesture profiles captured for Settings.\n    pub(super) touchpad_gesture_profiles: Vec<(\n        aurea_desktop_api::input::InputDeviceId,\n        aurea_desktop_api::input::GestureProfile,\n    )>,\n    /// Effective per-device touchpad profiles captured for Settings.
     pub(super) touchpad_settings: Vec<(
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::TouchpadSettings,
