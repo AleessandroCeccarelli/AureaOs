@@ -371,6 +371,17 @@ impl<'a> RenderScene<'a> {
         &self.pointing_devices
     }
 
+    /// Attaches connected, enabled display outputs for touchscreen assignment.
+    pub fn with_touchscreen_output_choices(mut self, outputs: Vec<(u128, String)>) -> Self {
+        self.touchscreen_output_choices = outputs;
+        self
+    }
+
+    /// Returns the connected, enabled display outputs available for assignment.
+    pub fn touchscreen_output_choices(&self) -> &[(u128, String)] {
+        &self.touchscreen_output_choices
+    }
+
     /// Attaches the bounded Bluetooth Settings state for this frame.
     pub fn with_bluetooth_settings(mut self, snapshot: BluetoothSettingsPresentation) -> Self {
         self.bluetooth_settings = snapshot;
