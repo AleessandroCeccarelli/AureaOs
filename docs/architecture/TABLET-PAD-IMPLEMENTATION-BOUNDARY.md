@@ -135,3 +135,18 @@ The first Smithay patch can be limited to the backend abstraction and libinput a
 AureaOS must extend its neutral pad sample vocabulary to represent the real key event separately from a sequential pad button, and preserve the mode carried by pad events. Ring and strip samples must also preserve source/termination semantics (including the libinput terminating value) instead of silently clamping or converting it into an ordinary position. Device/group topology must come from libinput's reported mode-group metadata, not guessed counts or product-name heuristics.
 
 This is a source/dependency audit only. No source code was changed in the Smithay fork and no build or test was run.
+
+
+## 9. AureaOS neutral sample contract added
+
+The provider vocabulary in `Aurea-Platform/aurea-compositor/src/input/providers/pen.rs` now distinguishes:
+
+- Sequential physical pad buttons from semantic Linux input keys.
+- Ring and strip source (`Unknown` / `Finger`).
+- Mode-group index and event-time mode for each control event.
+- Original microsecond event timestamp.
+- The raw ring/strip position, including libinput's `-1.0` interaction-termination value. Consumers must not clamp this sentinel.
+
+This is an AureaOS-owned, backend-neutral contract. It contains no Smithay or libinput types. It is intentionally only the semantic model: no backend event reaches it yet, and no Wayland pad resource is advertised yet.
+
+The exact `input 0.9.1` binding source confirms that the Key event is gated by `libinput_1_15` (which is included by Smithay's enabled `libinput_1_19` feature), while Dial is gated by `libinput_1_26`. Button, Ring and Strip are available in the base tablet-pad event enum. This clarifies the earlier wording: it is the enabled feature chain, not a new 1.19-only key API, that makes Key available.
