@@ -84,7 +84,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
     pub touchscreen_output_choices: &'a [(u128, String)],
-    pub touchscreen_output_assignments: &'a [(aurea_desktop_api::input::InputDeviceId, Option<u128>)],
+    pub touchscreen_output_assignments: &'a [(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)],
     pub touchscreen_calibrations: &'a [(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)],
     pub pen_settings: &'a [(
         aurea_desktop_api::input::InputDeviceId,
