@@ -525,31 +525,18 @@ pub(crate) fn system_settings_snapshot(
                     .iter()
                     .find(|(id, _)| *id == device.id)
             {
-                let gesture_summary = if italian {
-                    format!(
-                        "Workspace {} dita · App {} dita · soglia {} px",
-                        gesture_profile.workspace_swipe_fingers,
-                        gesture_profile.application_swipe_fingers,
-                        gesture_profile.horizontal_threshold.round() as u32
-                    )
-                } else {
-                    format!(
-                        "Workspace {} fingers · Apps {} fingers · threshold {} px",
-                        gesture_profile.workspace_swipe_fingers,
-                        gesture_profile.application_swipe_fingers,
-                        gesture_profile.horizontal_threshold.round() as u32
-                    )
-                };
-                draw_ui_text(
-                    &mut pixels,
-                    WIDTH,
-                    HEIGHT,
-                    &gesture_summary,
-                    390,
-                    (top + 86) as i32,
-                    5.8,
-                    secondary,
-                )?;
+                let gesture_controls = [
+                    (390_usize, "WS", gesture_profile.workspace_swipe_fingers.to_string()),
+                    (500_usize, if italian { "Vista" } else { "Overview" }, gesture_profile.overview_swipe_fingers.to_string()),
+                    (610_usize, if italian { "App" } else { "Apps" }, gesture_profile.application_swipe_fingers.to_string()),
+                    (720_usize, "H px", format!("{:.0}", gesture_profile.horizontal_threshold)),
+                    (830_usize, "V px", format!("{:.0}", gesture_profile.vertical_threshold)),
+                ];
+                for (x, label, value) in gesture_controls {
+                    fill_rounded_panel_rect(&mut pixels, x, top + 76, x + 96, top + 93, 4, border);
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, (x + 5) as i32, (top + 84) as i32, 5.0, secondary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &value, (x + 68) as i32, (top + 84) as i32, 6.0, primary)?;
+                }
             }
 
             if device.kind == InputDeviceKind::Touchpad
