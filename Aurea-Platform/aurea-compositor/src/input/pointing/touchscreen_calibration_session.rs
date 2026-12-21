@@ -36,7 +36,7 @@ pub enum TouchscreenCalibrationSessionError {
 struct Session {
     samples: Vec<(f64, f64, f64, f64)>,
     candidate: Option<TouchscreenCalibration>,
-    active_contact: Option<TouchSlot>,
+    active_contact: Option<(TouchSlot, f64, f64)>,
 }
 
 /// Owns provisional calibration captures without changing active profiles.
@@ -170,6 +170,8 @@ impl TouchscreenCalibrationSessions {
         &mut self,
         device: InputDeviceId,
         slot: TouchSlot,
+        measured_x: f64,
+        measured_y: f64,
     ) -> Result<bool, TouchscreenCalibrationSessionError> {
         let session = self.sessions.get_mut(&device).ok_or(
             TouchscreenCalibrationSessionError::NotActive,
@@ -177,20 +179,29 @@ impl TouchscreenCalibrationSessions {
         if session.active_contact.is_some() {
             return Ok(false);
         }
-        session.active_contact = Some(slot);
+        if !measured_x.is_finite() || !measured_y.is_finite()
+            || !(0.0..=1.0).contains(&measured_x)
+            || !(0.0..=1.0).contains(&measured_y)
+        {
+            return Err(TouchscreenCalibrationSessionError::InvalidMeasurement);
+        }
+        session.active_contact = Some((slot, measured_x, measured_y));
         Ok(true)
     }
 
     /// Releases the contact that owns the current guided target.
-    pub fn end_contact(&mut self, device: InputDeviceId, slot: TouchSlot) -> bool {
-        let Some(session) = self.sessions.get_mut(&device) else {
-            return false;
-        };
-        if session.active_contact != Some(slot) {
-            return false;
+    pub fn end_contact(
+        &mut self,
+        device: InputDeviceId,
+        slot: TouchSlot,
+    ) -> Option<(f64, f64)> {
+        let session = self.sessions.get_mut(&device)?;
+        let (owner, x, y) = session.active_contact.take()?;
+        if owner != slot {
+            session.active_contact = Some((owner, x, y));
+            return None;
         }
-        session.active_contact = None;
-        true
+        Some((x, y))
     }
 
     /// Cancels an interrupted physical contact without advancing the target.
