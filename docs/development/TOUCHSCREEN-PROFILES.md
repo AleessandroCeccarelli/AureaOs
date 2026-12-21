@@ -1,6 +1,6 @@
 # Touchscreen Profiles
 
-Status: durable touchscreen calibration and serial-qualified touchscreen-to-monitor assignment persistence are implemented in source. Hardware validation and the Settings UI remain outstanding.
+Status: durable touchscreen calibration and serial-qualified touchscreen-to-monitor assignment persistence are implemented in source. The guided calibration flow is wired into the compositor and Settings artwork: it displays the five-point progress map, captures a contact on release, supports cancellation and confirmation, and discards provisional sessions when the assigned monitor disconnects. Hardware validation and the complete Settings experience (including explicit touchscreen-to-monitor selection and candidate-result review) remain outstanding.
 
 ## Calibration
 
@@ -19,6 +19,16 @@ calibration.
 
 A device without a reliable persistent identity remains usable with the
 identity transform, but cannot claim durable calibration.
+
+
+The guided calibration session is provisional. It collects five normalized
+raw-device measurements, one for each displayed target. A contact is accepted
+on release; an interrupted or cancelled contact does not advance the sequence.
+The affine candidate is held separately from the active profile and is only
+persisted through the validated profile path after explicit confirmation.
+Disconnecting the assigned monitor discards the in-progress session. This
+source-level flow still requires physical verification, particularly on rotated
+outputs and devices with unusual touch coordinate ranges.
 
 ## Touchscreen-to-monitor assignment
 
