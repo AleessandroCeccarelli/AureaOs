@@ -91,3 +91,36 @@ previously valid route cannot remain active against a stale output. The
 assignment store exposes only its saved physical-identity pairs to this
 resolver; transient output IDs are never written back.
 
+
+
+## Settings integration boundary — 21 December 2026
+
+The touchscreen command path is already connected end to end at the source
+boundary: the Shell creates and attaches the existing
+`TouchscreenController`; the compositor receives its command channel and
+drains calibration, reset, output-assignment and unassignment requests from
+the Calloop event loop. The compositor resolves shared `DisplayId` values
+against its live display inventory and converts them to private runtime
+`OutputId` values internally. Device-kind, connection and enabled-output
+validation remain compositor-owned.
+
+This means the next Settings increment must reuse the existing controller
+methods. It must not add another touchscreen command channel, persist runtime
+IDs in the Shell, or move calibration/output policy into the renderer.
+
+The current native Pointing page shows touchscreen inventory and reported
+capabilities, but it does not yet expose:
+- the selected physical monitor and an explicit monitor selector;
+- the effective calibration state and a reset action;
+- a guided calibration interaction with preview, confirmation and cancel;
+- clear unavailable/ambiguous-monitor and persistence-error feedback.
+
+The guided flow must collect calibration points without changing the active
+profile until the candidate affine transform has been validated and the user
+confirms it. Cancel must leave the previous profile untouched. Monitor
+selection must list only currently connected, enabled outputs and must never
+silently choose a replacement when a remembered physical identity is
+ambiguous or unavailable.
+
+No build, tests, CI, ISO or hardware validation was run for this documentation
+update.
