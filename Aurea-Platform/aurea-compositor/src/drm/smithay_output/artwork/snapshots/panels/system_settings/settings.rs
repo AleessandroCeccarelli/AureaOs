@@ -526,16 +526,16 @@ pub(crate) fn system_settings_snapshot(
                     .find(|(id, _)| *id == device.id)
             {
                 let gesture_controls = [
-                    (390_usize, "WS", gesture_profile.workspace_swipe_fingers.to_string()),
-                    (500_usize, if italian { "Vista" } else { "Overview" }, gesture_profile.overview_swipe_fingers.to_string()),
-                    (610_usize, if italian { "App" } else { "Apps" }, gesture_profile.application_swipe_fingers.to_string()),
-                    (720_usize, "H px", format!("{:.0}", gesture_profile.horizontal_threshold)),
-                    (830_usize, "V px", format!("{:.0}", gesture_profile.vertical_threshold)),
+                    (390_usize, 78_usize, "WS", gesture_profile.workspace_swipe_fingers.to_string()),
+                    (575, 70, "OV", gesture_profile.overview_swipe_fingers.to_string()),
+                    (697, 52, "APP", gesture_profile.application_swipe_fingers.to_string()),
+                    (797, 54, "H", format!("{:.0}", gesture_profile.horizontal_threshold)),
+                    (884, 48, "V", format!("{:.0}", gesture_profile.vertical_threshold)),
                 ];
-                for (x, label, value) in gesture_controls {
-                    fill_rounded_panel_rect(&mut pixels, x, top + 76, x + 96, top + 93, 4, border);
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, (x + 5) as i32, (top + 84) as i32, 5.0, secondary)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &value, (x + 68) as i32, (top + 84) as i32, 6.0, primary)?;
+                for (x, width, label, value) in gesture_controls {
+                    fill_rounded_panel_rect(&mut pixels, x, top + 76, x + width, top + 93, 4, border);
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, (x + 3) as i32, (top + 84) as i32, 4.5, secondary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &value, (x + width - 15) as i32, (top + 84) as i32, 5.0, primary)?;
                 }
             }
 
