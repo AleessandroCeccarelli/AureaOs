@@ -202,6 +202,28 @@ pub(super) fn apply_pending_touchscreen_commands(state: &mut WaylandState) {
                     tracing::warn!(device_id = device.0, %error, "Touchscreen calibration request was rejected");
                 } else { tracing::info!(device_id = device.0, "Applied touchscreen calibration"); }
             }
+
+            TouchscreenCommand::BeginGuidedCalibration { device } => {
+                if let Err(error) = state.compositor.begin_touchscreen_calibration(device) {
+                    tracing::warn!(device_id = device.0, ?error, "Guided touchscreen calibration could not start");
+                } else {
+                    tracing::info!(device_id = device.0, "Guided touchscreen calibration started");
+                }
+            }
+            TouchscreenCommand::ConfirmGuidedCalibration { device } => {
+                if let Err(error) = state.compositor.confirm_touchscreen_calibration(device) {
+                    tracing::warn!(device_id = device.0, ?error, "Guided touchscreen calibration confirmation failed");
+                } else {
+                    tracing::info!(device_id = device.0, "Guided touchscreen calibration saved");
+                }
+            }
+            TouchscreenCommand::CancelGuidedCalibration { device } => {
+                if state.compositor.cancel_touchscreen_calibration(device) {
+                    tracing::info!(device_id = device.0, "Guided touchscreen calibration cancelled");
+                } else {
+                    tracing::debug!(device_id = device.0, "No guided touchscreen calibration session to cancel");
+                }
+            }
             TouchscreenCommand::ResetCalibration { device } => {
                 if !state.compositor.reset_touchscreen_calibration(device) {
                     tracing::warn!(device_id = device.0, "Touchscreen calibration reset was rejected");
