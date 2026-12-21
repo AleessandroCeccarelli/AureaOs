@@ -110,9 +110,6 @@ impl AureaCompositor {
                     }
                     let slot_width = 146.0 / choices.len() as f32;
                     let slot = (((x - 344.0) / slot_width).floor() as usize).min(choices.len() - 1);
-                    if !(196.0..222.0).contains(&y) {
-                        return None;
-                    }
                     let touchscreen = self.pointing_devices().devices().into_iter()
                         .filter(|entry| matches!(
                             entry.kind,
