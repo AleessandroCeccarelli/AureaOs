@@ -358,7 +358,7 @@ impl AureaCompositor {
                     })
                     .collect(),
             )
-            .with_touchpad_settings(
+            .with_touchpad_gesture_profiles(\n                self.pointing_devices()\n                    .devices()\n                    .into_iter()\n                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)\n                    .filter_map(|device| self.touchpad_gesture_profile(device.id).map(|profile| (device.id, profile)))\n                    .collect(),\n            )\n            .with_touchpad_settings(
                 self.pointing_devices()
                     .devices()
                     .into_iter()
