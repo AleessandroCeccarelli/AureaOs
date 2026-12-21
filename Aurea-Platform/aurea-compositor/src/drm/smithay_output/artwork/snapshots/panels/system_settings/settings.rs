@@ -1143,6 +1143,46 @@ pub(crate) fn system_settings_snapshot(
                 secondary,
             )?;
 
+            // libwacom facts are descriptive model metadata, never live
+            // capability flags. Keep the line compact and show only fields
+            // actually present in the Fedora model database.
+            if matches!(device.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
+                if let Some(model) = device.tablet_model.as_ref() {
+                    let mut details = Vec::new();
+                    if let Some(name) = model.model_name.as_deref() {
+                        details.push(name.to_owned());
+                    }
+                    if let (Some(width), Some(height)) = (model.width_mm, model.height_mm) {
+                        details.push(format!("{} × {} mm", width, height));
+                    }
+                    if let Some(buttons) = model.button_count {
+                        details.push(format!("{} {}", buttons, if italian { "pulsanti" } else { "buttons" }));
+                    }
+                    if let Some(rings) = model.ring_count.filter(|count| *count > 0) {
+                        details.push(format!("{} {}", rings, if italian { "anelli" } else { "rings" }));
+                    }
+                    if let Some(strips) = model.strip_count.filter(|count| *count > 0) {
+                        details.push(format!("{} {}", strips, if italian { "strisce" } else { "strips" }));
+                    }
+                    if let Some(dials) = model.dial_count.filter(|count| *count > 0) {
+                        details.push(format!("{} dial", dials));
+                    }
+                    if !details.is_empty() {
+                        let label = details.join(" · ");
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            &label,
+                            500,
+                            (top + 48) as i32,
+                            5.8,
+                            secondary,
+                        )?;
+                    }
+                }
+            }
+
             if device.kind == InputDeviceKind::Touchscreen {
                 let (assigned_output, unavailable) = touchscreen_output_assignments
                     .iter()
