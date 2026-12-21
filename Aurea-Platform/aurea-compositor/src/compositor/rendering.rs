@@ -328,6 +328,14 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_pointing_devices(self.pointing_devices().devices())
+            .with_touchscreen_all_output_choices({
+                let mut outputs = self.output_manager.registry().iter()
+                    .filter(|output| output.is_enabled())
+                    .map(|output| (output.id(), output.name().to_owned()))
+                    .collect::<Vec<_>>();
+                outputs.sort_by_key(|(output_id, _)| *output_id);
+                outputs
+            })
             .with_touchscreen_output_choices({
                 let mut choices = self.output_manager.registry().iter()
                     .filter(|output| output.is_enabled())
