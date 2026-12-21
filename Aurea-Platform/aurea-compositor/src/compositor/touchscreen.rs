@@ -167,6 +167,7 @@ impl AureaCompositor {
                     tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration sample rejected");
                 }
             }
+            self.request_all_output_frames();
             return;
         }
         let Some(location) = self.touchscreen_location(device, x, y) else {
