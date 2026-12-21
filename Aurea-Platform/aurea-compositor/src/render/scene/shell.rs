@@ -393,6 +393,17 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches the complete output inventory for resolving existing assignments.
+    pub fn with_touchscreen_all_output_choices(mut self, outputs: Vec<(u128, String)>) -> Self {
+        self.touchscreen_all_output_choices = outputs;
+        self
+    }
+
+    /// Returns every connected, enabled output, including outputs on other pages.
+    pub fn touchscreen_all_output_choices(&self) -> &[(u128, String)] {
+        &self.touchscreen_all_output_choices
+    }
+
     /// Returns the connected, enabled display outputs available for assignment.
     pub fn touchscreen_output_choices(&self) -> &[(u128, String)] {
         &self.touchscreen_output_choices
