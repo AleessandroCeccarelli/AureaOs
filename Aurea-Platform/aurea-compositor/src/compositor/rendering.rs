@@ -339,6 +339,18 @@ impl AureaCompositor {
                     })
                     .collect(),
             )
+            .with_touchscreen_calibration_output_origins(
+                self.pointing_devices().devices().into_iter()
+                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+                    .filter(|device| self.touchscreen_calibration_progress(device.id).is_ok())
+                    .filter_map(|device| {
+                        let output = self.touchscreen_output(device.id)?;
+                        let bounds = self.output_manager.logical_bounds(output).ok()??;
+                        let origin = bounds.origin();
+                        Some((device.id, origin.x, origin.y))
+                    })
+                    .collect(),
+            )
             .with_pointer_settings(
                 self.pointing_devices()
                     .devices()
