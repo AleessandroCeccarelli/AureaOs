@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/interaction/profile.rs.
-use super::{GestureProfile, PointingGesture, PointingInteraction};
+use super::{GestureProfile, PointingGesture, PointingInteraction, resolve_gesture_profile};
 
 #[test]
 fn four_finger_horizontal_swipes_resolve_workspace_navigation() {
