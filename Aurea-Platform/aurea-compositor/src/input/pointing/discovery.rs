@@ -92,7 +92,12 @@ pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
         vendor_id: nonzero_id(device.id_vendor()),
         product_id: nonzero_id(device.id_product()),
         persistent_id: stable_hardware_identity(device),
-        tablet_model: None,
+        tablet_model: if matches!(kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
+            device_node_path(device)
+                .and_then(|path| super::libwacom::metadata_for_path(&path))
+        } else {
+            None
+        },
         kind,
         capabilities,
     })
