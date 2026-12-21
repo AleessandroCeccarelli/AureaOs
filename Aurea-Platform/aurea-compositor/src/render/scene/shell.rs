@@ -236,7 +236,7 @@ impl<'a> RenderScene<'a> {
     /// Attaches the logical output origin for each active touchscreen calibration.
     pub fn with_touchscreen_calibration_output_origins(
         mut self,
-        origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32)>,
+        origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32, smithay::utils::Transform)>,
     ) -> Self {
         self.touchscreen_calibration_output_origins = origins;
         self
@@ -245,7 +245,7 @@ impl<'a> RenderScene<'a> {
     /// Returns output origins owning active touchscreen calibration sessions.
     pub fn touchscreen_calibration_output_origins(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, i32, i32)] {
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, i32, i32, smithay::utils::Transform)] {
         &self.touchscreen_calibration_output_origins
     }
 
