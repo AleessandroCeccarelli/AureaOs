@@ -145,6 +145,48 @@ impl TouchscreenCalibrationSessions {
         self.sessions.remove(&device).is_some()
     }
 
+    /// Reports whether a guided capture currently owns this touchscreen.
+    pub fn is_active(&self, device: InputDeviceId) -> bool {
+        self.sessions.contains_key(&device)
+    }
+
+    /// Claims the first physical contact for the current calibration target.
+    /// Additional simultaneous contacts are rejected until the owner releases.
+    pub fn begin_contact(
+        &mut self,
+        device: InputDeviceId,
+        slot: TouchSlot,
+    ) -> Result<bool, TouchscreenCalibrationSessionError> {
+        let session = self.sessions.get_mut(&device).ok_or(
+            TouchscreenCalibrationSessionError::NotActive,
+        )?;
+        if session.active_contact.is_some() {
+            return Ok(false);
+        }
+        session.active_contact = Some(slot);
+        Ok(true)
+    }
+
+    /// Releases the contact that owns the current guided target.
+    pub fn end_contact(&mut self, device: InputDeviceId, slot: TouchSlot) -> bool {
+        let Some(session) = self.sessions.get_mut(&device) else {
+            return false;
+        };
+        if session.active_contact != Some(slot) {
+            return false;
+        }
+        session.active_contact = None;
+        true
+    }
+
+    /// Cancels an interrupted physical contact without advancing the target.
+    pub fn cancel_active_contact(&mut self, device: InputDeviceId) -> bool {
+        let Some(session) = self.sessions.get_mut(&device) else {
+            return false;
+        };
+        session.active_contact.take().is_some()
+    }
+
     /// Drops a disconnected device's capture without affecting other devices.
     pub fn remove_device(&mut self, device: InputDeviceId) -> bool {
         self.cancel(device)
