@@ -1180,6 +1180,31 @@ pub(crate) fn system_settings_snapshot(
                             secondary,
                         )?;
                     }
+                    let mut traits = Vec::new();
+                    if model.has_stylus == Some(true) {
+                        traits.push(if italian { "Penna" } else { "Stylus" });
+                    }
+                    if model.has_touch == Some(true) {
+                        traits.push(if italian { "Superficie touch" } else { "Touch surface" });
+                    }
+                    if model.reversible == Some(true) {
+                        traits.push(if italian { "Reversibile" } else { "Reversible" });
+                    }
+                    if model.key_count.is_some_and(|count| count > 0) {
+                        traits.push(if italian { "Tasti fisici" } else { "Physical keys" });
+                    }
+                    if !traits.is_empty() {
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            &traits.join(" · "),
+                            500,
+                            (top + 60) as i32,
+                            5.8,
+                            secondary,
+                        )?;
+                    }
                 }
             }
 
