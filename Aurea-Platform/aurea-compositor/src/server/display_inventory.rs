@@ -206,7 +206,6 @@ impl DisplayInventory {
         self.outputs.get(&output_id).map(|display| display.id)
     }
 
-    #[cfg(test)]
     pub(super) fn output_id(&self, display_id: DisplayId) -> Option<OutputId> {
         self.outputs
             .iter()
