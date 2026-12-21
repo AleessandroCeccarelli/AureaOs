@@ -328,6 +328,12 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_pointing_devices(self.pointing_devices().devices())
+            .with_touchscreen_output_choices(
+                self.output_manager.registry().iter()
+                    .filter(|output| output.is_enabled())
+                    .map(|output| (output.id(), output.name().to_owned()))
+                    .collect(),
+            )
             .with_touchscreen_calibrations(
                 self.pointing_devices().devices().into_iter()
                     .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
