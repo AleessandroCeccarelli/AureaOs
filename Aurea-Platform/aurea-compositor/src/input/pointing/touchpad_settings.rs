@@ -71,7 +71,12 @@ pub(super) fn apply(
     } else {
         ScrollMethod::NoScroll
     };
-    let selected_scroll_status = if scroll_methods.contains(&requested_scroll_method) {
+    // NoScroll is a disable operation, not a hardware scrolling
+    // capability. Always ask libinput to apply it and report its real result;
+    // only positive scrolling modes are gated by the advertised method list.
+    let selected_scroll_status = if requested_scroll_method == ScrollMethod::NoScroll
+        || scroll_methods.contains(&requested_scroll_method)
+    {
         status(device.config_scroll_set_method(requested_scroll_method))
     } else {
         TouchpadSettingStatus::Unsupported
