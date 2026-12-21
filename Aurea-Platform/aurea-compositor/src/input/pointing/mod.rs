@@ -14,6 +14,8 @@ mod discovery;
 mod manager;
 #[cfg(feature = "drm")]
 mod mouse;
+#[cfg(feature = "drm")]
+mod libwacom;
 mod pen_settings_store;
 mod pointer_button_store;
 mod pointer_store;
