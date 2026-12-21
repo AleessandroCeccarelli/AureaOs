@@ -68,6 +68,7 @@ impl AureaCompositor {
         self.tablet_outputs.remove_device(device);
         self.tablet_calibrations.remove_device(device);
         self.touchscreen_calibrations.remove_device(device);
+        self.touchscreen_calibration_sessions.remove_device(device);
         self.touchscreen_slots.remove_device(device);
         self.pointer_manager.remove_device_state(device);
     }
