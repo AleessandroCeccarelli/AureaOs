@@ -208,9 +208,13 @@ pub(super) fn apply_pending_touchscreen_commands(state: &mut WaylandState) {
                 } else { tracing::info!(device_id = device.0, "Reset touchscreen calibration"); }
             }
             TouchscreenCommand::AssignOutput { device, output } => {
-                if !state.compositor.assign_touchscreen_output(device, output) {
-                    tracing::warn!(device_id = device.0, output_id = output, "Touchscreen output assignment was rejected");
-                } else { tracing::info!(device_id = device.0, output_id = output, "Assigned touchscreen output"); }
+                let Some(output_id) = state.display_inventory.output_id(output) else {
+                    tracing::warn!(device_id = device.0, display_id = output.0, "Ignoring touchscreen assignment to an unknown display");
+                    continue;
+                };
+                if !state.compositor.assign_touchscreen_output(device, output_id) {
+                    tracing::warn!(device_id = device.0, display_id = output.0, "Touchscreen output assignment was rejected");
+                } else { tracing::info!(device_id = device.0, display_id = output.0, "Assigned touchscreen output"); }
             }
             TouchscreenCommand::UnassignOutput { device } => {
                 if !state.compositor.unassign_touchscreen_output(device) {
