@@ -94,6 +94,11 @@ impl PointerManager {
     ) -> Option<u32> {
         let key = (device, physical);
         if pressed {
+            // A repeated press must not change the logical button halfway
+            // through a physical hold if settings are updated in the meantime.
+            if let Some(mapped) = self.latched_button_mappings.get(&key) {
+                return *mapped;
+            }
             let action = self.button_mappings.get(&key).copied().unwrap_or_default();
             let mapped = match action {
                 aurea_desktop_api::input::PointerButtonAction::PassThrough => Some(physical),
@@ -107,9 +112,9 @@ impl PointerManager {
             self.latched_button_mappings.insert(key, mapped);
             mapped
         } else {
-            self.latched_button_mappings
-                .remove(&key)
-                .unwrap_or(Some(physical))
+            // Only release a button whose press was observed and latched.
+            // An unmatched release must never synthesize a seat event.
+            self.latched_button_mappings.remove(&key).flatten()
         }
     }
 
