@@ -84,6 +84,44 @@ impl AureaCompositor {
                         }
                     })
                 });
+            // A touchscreen's reset action uses the same ordered device inventory
+            // and 960x600 artwork coordinates as its rendered card.
+            let touchscreen_reset_target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if !(812.0..930.0).contains(&x) {
+                        return None;
+                    }
+                    self.pointing_devices().devices().into_iter()
+                        .filter(|entry| matches!(
+                            entry.kind,
+                            aurea_desktop_api::input::InputDeviceKind::Mouse
+                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                        ))
+                        .enumerate()
+                        .find_map(|(index, entry)| {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
+                                return None;
+                            }
+                            let card_top = 140.0 + index as f32 * 100.0;
+                            ((card_top + 56.0..card_top + 82.0).contains(&y))
+                                .then_some(entry.id)
+                        })
+                });
             // Mouse acceleration and speed are edited on the owning mouse card.
             let mouse_target = self.output_manager.registry().iter()
                 .filter(|output| output.is_enabled())
@@ -226,6 +264,22 @@ impl AureaCompositor {
                         "Updated auxiliary mouse button action"
                     );
                     self.request_all_output_frames();
+                }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return true;
+            }
+            if let Some(device_id) = touchscreen_reset_target {
+                if self.reset_touchscreen_calibration(device_id) {
+                    tracing::info!(
+                        device_id = device_id.0,
+                        "Reset touchscreen calibration from System Settings"
+                    );
+                    self.request_all_output_frames();
+                } else {
+                    tracing::warn!(
+                        device_id = device_id.0,
+                        "Touchscreen calibration reset was rejected"
+                    );
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
