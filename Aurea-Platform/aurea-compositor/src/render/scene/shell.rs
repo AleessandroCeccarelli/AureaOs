@@ -236,7 +236,29 @@ impl<'a> RenderScene<'a> {
         self
     }
 
-    /// Attaches effective per-device touchpad gesture profiles for Settings.\n    pub fn with_touchpad_gesture_profiles(\n        mut self,\n        profiles: Vec<(\n            aurea_desktop_api::input::InputDeviceId,\n            aurea_desktop_api::input::GestureProfile,\n        )>,\n    ) -> Self {\n        self.touchpad_gesture_profiles = profiles;\n        self\n    }\n\n    /// Returns effective touchpad gesture profiles captured for this frame.\n    pub fn touchpad_gesture_profiles(\n        &self,\n    ) -> &[(\n        aurea_desktop_api::input::InputDeviceId,\n        aurea_desktop_api::input::GestureProfile,\n    )] {\n        &self.touchpad_gesture_profiles\n    }\n\n    /// Attaches effective per-device touchpad profiles for Settings.
+    /// Attaches effective per-device touchpad gesture profiles for Settings.
+    pub fn with_touchpad_gesture_profiles(
+        mut self,
+        profiles: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            aurea_desktop_api::input::GestureProfile,
+        )>,
+    ) -> Self {
+        self.touchpad_gesture_profiles = profiles;
+        self
+    }
+
+    /// Returns effective touchpad gesture profiles captured for this frame.
+    pub fn touchpad_gesture_profiles(
+        &self,
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::GestureProfile,
+    )] {
+        &self.touchpad_gesture_profiles
+    }
+
+    /// Attaches effective per-device touchpad profiles for Settings.
     pub fn with_touchpad_settings(
         mut self,
         settings: Vec<(
