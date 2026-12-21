@@ -17,16 +17,19 @@ pub struct GestureBinding {
 }
 
 /// Resolves a completed gesture into a desktop-level semantic action.
-pub(crate) fn resolve_gesture_profile(profile: &aurea_desktop_api::input::GestureProfile, gesture: PointingGesture) -> Option<PointingInteraction> {
+pub(crate) fn resolve_gesture_profile(
+    profile: &GestureProfile,
+    gesture: PointingGesture,
+) -> Option<PointingInteraction> {
         match gesture {
             PointingGesture::Swipe {
                 fingers,
                 delta_x,
                 delta_y,
-            } if fingers == self.workspace_swipe_fingers
+            } if fingers == profile.workspace_swipe_fingers
                 && delta_x.is_finite()
                 && delta_y.is_finite()
-                && delta_x.abs() >= self.horizontal_threshold
+                && delta_x.abs() >= profile.horizontal_threshold
                 && delta_x.abs() > delta_y.abs() =>
             {
                 if delta_x.is_sign_negative() {
@@ -39,10 +42,10 @@ pub(crate) fn resolve_gesture_profile(profile: &aurea_desktop_api::input::Gestur
                 fingers,
                 delta_x,
                 delta_y,
-            } if fingers == self.overview_swipe_fingers
+            } if fingers == profile.overview_swipe_fingers
                 && delta_x.is_finite()
                 && delta_y.is_finite()
-                && delta_y.abs() >= self.vertical_threshold
+                && delta_y.abs() >= profile.vertical_threshold
                 && delta_y.abs() > delta_x.abs()
                 && delta_y.is_sign_negative() =>
             {
@@ -52,10 +55,10 @@ pub(crate) fn resolve_gesture_profile(profile: &aurea_desktop_api::input::Gestur
                 fingers,
                 delta_x,
                 delta_y,
-            } if fingers == self.overview_swipe_fingers
+            } if fingers == profile.overview_swipe_fingers
                 && delta_x.is_finite()
                 && delta_y.is_finite()
-                && delta_y >= self.vertical_threshold
+                && delta_y >= profile.vertical_threshold
                 && delta_y.abs() > delta_x.abs() =>
             {
                 Some(PointingInteraction::ShowDesktop)
@@ -64,10 +67,10 @@ pub(crate) fn resolve_gesture_profile(profile: &aurea_desktop_api::input::Gestur
                 fingers,
                 delta_x,
                 delta_y,
-            } if fingers == self.application_swipe_fingers
+            } if fingers == profile.application_swipe_fingers
                 && delta_x.is_finite()
                 && delta_y.is_finite()
-                && delta_x.abs() >= self.horizontal_threshold
+                && delta_x.abs() >= profile.horizontal_threshold
                 && delta_x.abs() > delta_y.abs() =>
             {
                 if delta_x.is_sign_negative() {
@@ -78,7 +81,6 @@ pub(crate) fn resolve_gesture_profile(profile: &aurea_desktop_api::input::Gestur
             }
             _ => None,
         }
-
 }
 
 #[cfg(test)]
