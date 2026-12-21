@@ -525,18 +525,22 @@ pub(crate) fn system_settings_snapshot(
                     .iter()
                     .find(|(id, _)| *id == device.id)
             {
-                let gesture_controls = [
-                    (390_usize, 78_usize, "WS", gesture_profile.workspace_swipe_fingers.to_string()),
-                    (575, 70, "OV", gesture_profile.overview_swipe_fingers.to_string()),
-                    (697, 52, "APP", gesture_profile.application_swipe_fingers.to_string()),
-                    (797, 54, "H", format!("{:.0}", gesture_profile.horizontal_threshold)),
-                    (884, 48, "V", format!("{:.0}", gesture_profile.vertical_threshold)),
-                ];
-                for (x, width, label, value) in gesture_controls {
-                    fill_rounded_panel_rect(&mut pixels, x, top + 76, x + width, top + 93, 4, border);
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, (x + 3) as i32, (top + 84) as i32, 4.5, secondary)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &value, (x + width - 15) as i32, (top + 84) as i32, 5.0, primary)?;
-                }
+                let gesture_summary = if italian {
+                    format!("Gesture: WS {} · Vista {} · App {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold)
+                } else {
+                    format!("Gestures: WS {} · Overview {} · Apps {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold)
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &gesture_summary, 390, (top + 48) as i32, 5.0, secondary)?;
             }
 
             if device.kind == InputDeviceKind::Touchpad
