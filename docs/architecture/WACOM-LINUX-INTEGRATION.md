@@ -116,3 +116,38 @@ The provenance and safe-import rules are maintained in
 No hardware support claim is complete until the corresponding physical device
 has been tested. Do not run builds or tests until the video block is complete,
 as required by the current development sequence.
+
+## Fedora 45 API and packaging decision
+
+The Fedora 45 package metadata currently identifies libwacom 2.19.0-2.fc45,
+with the runtime shared object ABI `libwacom.so.9`. The development package
+provides `libwacom.h`, `libwacom.so` and `pkgconfig(libwacom)`; the runtime
+package depends on `libwacom-data`. The upstream project documents the
+library under the HPND license, matching Fedora's package metadata.
+
+References:
+
+- Fedora 45 libwacom: https://packages.fedoraproject.org/pkgs/libwacom/libwacom/fedora-45.html
+- Fedora 45 libwacom-devel: https://packages.fedoraproject.org/pkgs/libwacom/libwacom-devel/fedora-45.html
+- Upstream API: https://linuxwacom.github.io/libwacom/libwacom_8h.html
+- Upstream device API: https://linuxwacom.github.io/libwacom/group__devices.html
+
+The upstream API supports database creation/destruction, device lookup by
+input-event path or vendor/product ID, and read-only getters for model name,
+physical dimensions, touch/stylus presence, button/key counts and strips.
+Prefer lookup by the actual `/dev/input/event*` path when the backend can
+provide that exact node: this lets libwacom apply its bus-aware match rules.
+Do not use name-only matching. If only vendor/product IDs are available,
+record that the lookup is less specific and never infer bus-specific features.
+
+The runtime and data packages are distinct from the development package.
+AureaOS image packaging should therefore treat the runtime library and its
+database as one optional runtime capability; `libwacom-devel` is a build-time
+requirement only when the adapter is compiled. The adapter must report
+metadata unavailable if the library or database is absent, rather than
+failing compositor startup.
+
+The ABI is confirmed at the Fedora package level, but the Rust FFI boundary,
+exact event-node access from the pinned Smithay/libinput version, ownership
+and error cleanup still require implementation review. No adapter or runtime
+dependency is claimed to be integrated yet.
