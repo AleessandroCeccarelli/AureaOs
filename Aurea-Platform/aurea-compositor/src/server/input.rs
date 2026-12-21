@@ -187,6 +187,40 @@ pub(super) fn apply_pending_touchpad_gesture_profiles(state: &mut WaylandState) 
     }
 }
 
+/// Applies Shell touchscreen operations to the compositor's device-scoped services.
+#[cfg(feature = "drm")]
+pub(super) fn apply_pending_touchscreen_commands(state: &mut WaylandState) {
+    while let Ok(command) = state.touchscreen_receiver.try_recv() {
+        use aurea_desktop_api::input::{InputDeviceKind, TouchscreenCommand};
+        match command {
+            TouchscreenCommand::SetCalibration { device, coefficients } => {
+                if !state.compositor.pointing_devices().device(device).is_some_and(|d| d.kind == InputDeviceKind::Touchscreen) {
+                    tracing::debug!(device_id = device.0, "Ignoring calibration for a non-touchscreen or disconnected device");
+                    continue;
+                }
+                if let Err(error) = state.compositor.set_touchscreen_calibration(device, coefficients) {
+                    tracing::warn!(device_id = device.0, %error, "Touchscreen calibration request was rejected");
+                } else { tracing::info!(device_id = device.0, "Applied touchscreen calibration"); }
+            }
+            TouchscreenCommand::ResetCalibration { device } => {
+                if !state.compositor.reset_touchscreen_calibration(device) {
+                    tracing::warn!(device_id = device.0, "Touchscreen calibration reset was rejected");
+                } else { tracing::info!(device_id = device.0, "Reset touchscreen calibration"); }
+            }
+            TouchscreenCommand::AssignOutput { device, output } => {
+                if !state.compositor.assign_touchscreen_output(device, output) {
+                    tracing::warn!(device_id = device.0, output_id = output, "Touchscreen output assignment was rejected");
+                } else { tracing::info!(device_id = device.0, output_id = output, "Assigned touchscreen output"); }
+            }
+            TouchscreenCommand::UnassignOutput { device } => {
+                if !state.compositor.unassign_touchscreen_output(device) {
+                    tracing::warn!(device_id = device.0, "Touchscreen output unassignment was rejected");
+                } else { tracing::info!(device_id = device.0, "Removed touchscreen output assignment"); }
+            }
+        }
+    }
+}
+
 /// Applies Shell pen-profile updates to the compositor's device-scoped store.
 #[cfg(feature = "drm")]
 pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
