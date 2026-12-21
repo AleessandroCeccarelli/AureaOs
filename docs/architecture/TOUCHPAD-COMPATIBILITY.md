@@ -203,7 +203,7 @@ Other source-audit findings:
 - Touchpad configuration is applied capability-by-capability and reports Applied, Unsupported or Failed. Saved profiles are restored on discovery and session activation; mouse acceleration is likewise reapplied on activation.
 - Device removal and device-class changes clear device-scoped settings, held buttons, gesture ownership and transient pointing state.
 
-Scope decision: Wacom pen/tablet and Tablet Pad remain deferred as previously agreed. Settings-page presentation of pointer speed, double-click interval and touchpad controls is a separate shell/UI task; the compositor-side settings and persistence contracts are present. Overview/App Exposé visual presentation is also a desktop renderer task, not a missing mouse/touchpad event route.
+The historical scope decision below is superseded by the current input implementation: Wacom/pen tablet-tool events are now routed through Smithay's Wayland tablet seat, with per-device pressure profiles, calibration/output mapping, tip and barrel handling. This does not imply Tablet Pad support: the pinned Smithay 0.7 input event path does not expose pad buttons, rings or strips, so those controls must remain unavailable until a supported native event path exists. Touchpad settings and gesture policy remain separate from tablet-tool handling.
 
 
 
@@ -293,8 +293,10 @@ for Wayland correctness (for example, button release and gesture cancellation),
 but do not duplicate libinput's device-processing logic.
 
 The mouse/touchpad backend is limited to this integration boundary. Settings UI
-and shell presentation are separate product work; Wacom/tablet support remains
-deferred.
+and shell presentation are separate product work. Wacom pen/tablet-tool handling
+is implemented in the compositor as a separate native Wayland path; Tablet Pad
+buttons, rings and strips remain unsupported by the pinned Smithay 0.7 input
+backend and must not be advertised as working.
 
 ## Focused code audit — 26 November 2026
 
