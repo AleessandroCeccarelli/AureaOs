@@ -87,7 +87,11 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PenSettings,
     )],
-    pub touchpad_gesture_profiles: &'a [(\n        aurea_desktop_api::input::InputDeviceId,\n        aurea_desktop_api::input::GestureProfile,\n    )],\n    pub touchpad_settings: &'a [(
+    pub touchpad_gesture_profiles: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::GestureProfile,
+    )],
+    pub touchpad_settings: &'a [(
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::TouchpadSettings,
     )],
