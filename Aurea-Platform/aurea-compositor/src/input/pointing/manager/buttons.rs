@@ -51,7 +51,13 @@ impl PointerManager {
             .devices
             .device(device)
             .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+            || !self
+                .observed_auxiliary_buttons
+                .get(&device)
+                .is_some_and(|buttons| buttons.contains(&mapping.physical_code()))
         {
+            // Settings may configure only controls this physical mouse has
+            // actually reported; never persist guessed/vendor-specific codes.
             return false;
         }
         if let Some(identity) = self
