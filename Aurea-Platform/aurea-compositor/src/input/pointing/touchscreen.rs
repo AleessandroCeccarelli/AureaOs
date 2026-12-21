@@ -42,6 +42,19 @@ impl TouchscreenOutputMap {
         self.assignments.remove(&device).is_some()
     }
 
+    /// Returns devices explicitly assigned to an output.
+    ///
+    /// The snapshot lets the compositor cancel output-bound interactions
+    /// before the assignment is marked unavailable.
+    pub fn devices_assigned_to(
+        &self,
+        output: OutputId,
+    ) -> impl Iterator<Item = InputDeviceId> + '_ {
+        self.assignments.iter().filter_map(move |(device, assigned)| {
+            (*assigned == output).then_some(*device)
+        })
+    }
+
     /// Marks devices assigned to a disconnected display as unavailable.
     ///
     /// The stale target is retained so a later single-output configuration
