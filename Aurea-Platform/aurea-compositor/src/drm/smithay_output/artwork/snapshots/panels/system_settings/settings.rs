@@ -1153,7 +1153,39 @@ pub(crate) fn system_settings_snapshot(
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &progress_label, 500, (top + 50) as i32, 6.0, accent_rgb)?;
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &status, 500, (top + 62) as i32, 5.2, secondary)?;
                 }
-                // Reset remains available alongside the guided-calibration status.
+                // One state-aware control: start, cancel while capturing, confirm when ready.
+                let calibration_active = touchscreen_calibrations.iter()
+                    .any(|(id, _, _, _)| *id == device.id);
+                let candidate_ready = touchscreen_calibrations.iter()
+                    .any(|(id, _, _, ready)| *id == device.id && *ready);
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    680,
+                    top + 56,
+                    800,
+                    top + 82,
+                    6,
+                    accent,
+                );
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if candidate_ready {
+                        if italian { "Conferma" } else { "Confirm" }
+                    } else if calibration_active {
+                        if italian { "Annulla" } else { "Cancel" }
+                    } else if italian {
+                        "Calibra"
+                    } else {
+                        "Calibrate"
+                    },
+                    704,
+                    (top + 73) as i32,
+                    6.0,
+                    [255, 255, 255],
+                )?;
+                // Reset remains available as a separate action.
 
                 fill_rounded_panel_rect(
                     &mut pixels,
