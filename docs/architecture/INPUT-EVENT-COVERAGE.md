@@ -1003,11 +1003,22 @@ state. If the backend cannot provide a stable identity, or the preferences
 file cannot be safely loaded or written, the operation fails rather than
 pretending the setting is durable.
 
-Touchscreen-to-monitor assignment remains session-only. OutputId is a runtime
-DRM topology identifier, not a persistent physical-monitor identity; durable
-mapping must wait for a verified stable monitor identity (for example, a
-validated connector/EDID identity with collision handling). No monitor
-assignment is inferred or persisted by this change.
+Touchscreen-to-monitor assignment is persisted only when both the
+touchscreen and monitor have verified stable physical identities. The Shell
+controller accepts the shared runtime DisplayId, and the compositor resolves
+it through the live display inventory before applying the assignment; the
+compositor's private OutputId never crosses the shared API boundary. When
+stable identity evidence is unavailable, the assignment is session-only and
+any older durable preference for that touchscreen is removed rather than
+silently restored later. Ambiguous monitor identity never triggers automatic
+rerouting.
+
+The Shell-to-compositor command channel now carries calibration, reset,
+monitor assignment and unassignment requests into the Calloop event loop.
+The compositor validates the connected device kind and target output before
+applying them. The System Settings UI does not yet expose these operations:
+device-specific calibration/assignment status, monitor choices and the
+guided calibration flow remain outstanding.
 
 No build, tests, CI, ISO or hardware validation was run for this increment.
 
