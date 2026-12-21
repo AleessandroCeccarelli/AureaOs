@@ -131,3 +131,21 @@ ambiguous or unavailable.
 
 No build, tests, CI, ISO or hardware validation was run for this documentation
 update.
+
+
+## Calibration fitting primitive — 21 December 2026
+
+The compositor now exposes `TouchscreenCalibration::fit_from_samples`, a
+least-squares affine fit for normalized measured/target coordinate pairs.
+Three non-collinear points are the mathematical minimum; additional samples
+reduce measurement noise. Inputs must be finite and normalized to the unit
+square. The resulting six coefficients pass through the existing determinant
+and finite-value validation before a profile can be used.
+
+Unit coverage has been added for recovery of a known transform from five
+targets, insufficient samples, collinear samples and invalid coordinates.
+These tests have been authored but not executed. This is the numerical
+foundation only: it does not yet collect touch events, show calibration
+targets, preview a candidate, or persist a profile before explicit user
+confirmation. The existing active calibration remains unchanged until the
+future Settings flow calls the compositor's persistence method.
