@@ -192,7 +192,11 @@ impl AureaCompositor {
             tracing::warn!(device_id = device.0, %error, "Unable to remove persisted touchscreen calibration");
             return false;
         }
-        self.touchscreen_calibrations.remove_device(device)
+        // Reset is idempotent: a valid touchscreen already using the
+        // identity transform is successfully reset even when no override
+        // profile existed in the runtime map.
+        self.touchscreen_calibrations.remove_device(device);
+        true
     }
 
     /// Removes an explicit touchscreen-to-display assignment.
