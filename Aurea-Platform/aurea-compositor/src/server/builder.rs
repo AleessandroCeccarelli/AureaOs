@@ -12,7 +12,7 @@ use aurea_desktop_api::{
     display::DisplayColorController,
     input::{
         DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
-        TouchpadSettingsCommand, TouchpadGestureProfileCommand,
+        TouchpadSettingsCommand, TouchpadGestureProfileCommand, TouchscreenCommand,
     },
     tiling::TilingSettingsController,
 };
@@ -66,6 +66,7 @@ pub(super) fn build(
     touchpad_gesture_profiles_receiver: Receiver<TouchpadGestureProfileCommand>,
     pointer_settings_receiver: Receiver<PointerSettingsCommand>,
     pen_settings_receiver: Receiver<PenSettingsCommand>,
+    touchscreen_receiver: Receiver<TouchscreenCommand>,
     desktop_pointer_behavior_receiver: Receiver<DesktopPointerBehaviorCommand>,
     tiling_settings: TilingSettingsController,
     text_insertion_receiver: Option<TextInsertionReceiver>,
@@ -122,6 +123,7 @@ pub(super) fn build(
         touchpad_gesture_profiles_receiver,
         pointer_settings_receiver,
         pen_settings_receiver,
+        touchscreen_receiver,
         desktop_pointer_behavior_receiver,
     );
 
@@ -151,6 +153,8 @@ pub(super) fn build(
         pointer_settings_receiver,
         #[cfg(feature = "drm")]
         pen_settings_receiver,
+        #[cfg(feature = "drm")]
+        touchscreen_receiver,
         #[cfg(feature = "drm")]
         desktop_pointer_behavior_receiver,
         #[cfg(feature = "drm")]
