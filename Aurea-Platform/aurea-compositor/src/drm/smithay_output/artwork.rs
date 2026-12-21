@@ -32,6 +32,7 @@ mod dock;
 mod launcher;
 mod launcher_clipboard;
 mod panels;
+mod touchscreen_calibration;
 mod preload;
 
 mod snapshots;
