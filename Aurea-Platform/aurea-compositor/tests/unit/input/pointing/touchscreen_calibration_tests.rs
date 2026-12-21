@@ -87,3 +87,58 @@ fn disconnect_removes_only_the_matching_profile() {
         [1.0, 0.0, 0.1, 0.0, 1.0, 0.0]
     );
 }
+
+
+#[test]
+fn least_squares_fit_recovers_affine_transform_from_five_targets() {
+    // Measured points map to target points through:
+    // tx = 0.9*x + 0.05*y + 0.02
+    // ty = 0.04*x + 0.92*y + 0.02
+    let samples = [
+        (0.0, 0.0, 0.02, 0.02),
+        (1.0, 0.0, 0.92, 0.06),
+        (0.0, 1.0, 0.07, 0.94),
+        (1.0, 1.0, 0.97, 0.98),
+        (0.5, 0.5, 0.495, 0.50),
+    ];
+    let calibration = TouchscreenCalibration::fit_from_samples(&samples).unwrap();
+
+    let (x, y) = calibration.apply(0.25, 0.75).unwrap();
+    assert!((x - 0.2825).abs() < 1.0e-9);
+    assert!((y - 0.72).abs() < 1.0e-9);
+}
+
+#[test]
+fn affine_fit_rejects_too_few_targets() {
+    assert_eq!(
+        TouchscreenCalibration::fit_from_samples(&[
+            (0.0, 0.0, 0.0, 0.0),
+            (1.0, 0.0, 1.0, 0.0),
+        ]),
+        Err(TouchscreenCalibrationError::InsufficientSamples)
+    );
+}
+
+#[test]
+fn affine_fit_rejects_collinear_measurements() {
+    assert_eq!(
+        TouchscreenCalibration::fit_from_samples(&[
+            (0.0, 0.0, 0.0, 0.0),
+            (0.5, 0.5, 0.5, 0.5),
+            (1.0, 1.0, 1.0, 1.0),
+        ]),
+        Err(TouchscreenCalibrationError::SingularTransform)
+    );
+}
+
+#[test]
+fn affine_fit_rejects_out_of_range_or_non_finite_samples() {
+    assert_eq!(
+        TouchscreenCalibration::fit_from_samples(&[
+            (0.0, 0.0, 0.0, 0.0),
+            (1.0, 0.0, 1.0, 0.0),
+            (0.0, f64::NAN, 0.0, 1.0),
+        ]),
+        Err(TouchscreenCalibrationError::InvalidSample)
+    );
+}
