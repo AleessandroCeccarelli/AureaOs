@@ -139,6 +139,14 @@ impl TabletToolRegistry {
         self.locations.get(&(device, tool.clone())).copied()
     }
 
+    /// Invalidates the cached desktop position when output mapping is unavailable.
+    ///
+    /// A later barrel-button event must never act on an older position after
+    /// calibration or monitor geometry temporarily stops producing coordinates.
+    pub fn clear_location(&mut self, device: InputDeviceId, tool: &TabletToolDescriptor) {
+        self.locations.remove(&(device, tool.clone()));
+    }
+
     /// Records a pen-tip transition and returns whether the state changed.
     ///
     /// Duplicate Down/Up events are ignored so native protocol state and
