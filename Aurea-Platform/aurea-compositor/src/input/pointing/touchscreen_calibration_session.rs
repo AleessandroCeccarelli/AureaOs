@@ -26,6 +26,7 @@ pub enum TouchscreenCalibrationSessionError {
     NotActive,
     InvalidMeasurement,
     CaptureComplete,
+    NotReady,
     Fit(TouchscreenCalibrationError),
 }
 
@@ -129,7 +130,7 @@ impl TouchscreenCalibrationSessions {
             TouchscreenCalibrationSessionError::NotActive,
         )?;
         let candidate = session.candidate.ok_or(
-            TouchscreenCalibrationSessionError::CaptureComplete,
+            TouchscreenCalibrationSessionError::NotReady,
         )?;
         self.sessions.remove(&device);
         Ok(candidate)
