@@ -347,7 +347,7 @@ impl AureaCompositor {
                         let output = self.touchscreen_output(device.id)?;
                         let bounds = self.output_manager.logical_bounds(output).ok()??;
                         let origin = bounds.origin();
-                        Some((device.id, origin.x, origin.y))
+                        Some((device.id, origin.x, origin.y, self.output_manager.registry().get(output)?.transform()))
                     })
                     .collect(),
             )
