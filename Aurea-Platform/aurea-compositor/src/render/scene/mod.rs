@@ -89,6 +89,8 @@ pub struct RenderScene<'a> {
     pub(super) pointing_devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
     /// Connected and enabled display outputs available for touchscreen assignment.
     pub(super) touchscreen_output_choices: Vec<(u128, String)>,
+    /// Current page and total pages in the touchscreen display selector.
+    pub(super) touchscreen_output_page: (usize, usize),
     /// Currently resolved display assignment for each connected touchscreen.
     pub(super) touchscreen_output_assignments: Vec<(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)>,
     /// Live guided touchscreen calibration state: device, accepted samples, next target, candidate ready.
