@@ -115,3 +115,23 @@ AureaOS source files listed in section 2 are the inspected main-branch files. Th
 - `src/wayland/tablet_manager/mod.rs`
 
 The protocol lifecycle must follow the versioned Wayland tablet-v2 specification and the exact protocol bindings used by the fork. This design does not assume that upstream Smithay already implements pad support.
+
+
+## 8. Verified backend dependency capability (follow-up audit)
+
+The exact dependency chain has now been checked against AureaOS `Cargo.lock` and the Smithay fork manifest:
+
+- AureaOS resolves `input = 0.9.1`.
+- Smithay declares `input = 0.9.0` with `default-features = false` and feature `libinput_1_19`; Cargo resolves the compatible locked 0.9.1 release.
+- The `libinput_1_19` feature includes the earlier `libinput_1_15` feature, which gates the tablet-pad event family in the Rust bindings.
+- The resolved binding family includes pad Button, Ring, Strip and Key events. Dial is gated by libinput 1.26 in newer bindings and is not part of this pinned 1.19 integration.
+- The pinned Smithay fork already maps `DeviceCapability::TabletPad`, but its `InputBackend` trait has no associated pad event types, its normalized `InputEvent` enum has no pad variants, and its libinput event loop matches `libinput::Event::Tablet` only. It never dispatches `libinput::Event::TabletPad`.
+- The existing Wayland protocol dependency resolves to `wayland-protocols 0.32.13`; its server bindings include the tablet-v2 pad, group, ring, strip and dial resources. The protocol bindings are therefore available without introducing another Wayland dependency.
+
+### Consequence for the patch
+
+The first Smithay patch can be limited to the backend abstraction and libinput adapter for the API actually enabled by the pinned dependency: button, ring, strip and key. Do not add a dial backend event to this revision. The Wayland pad implementation must still be a separate, complete follow-up in the existing tablet manager; protocol bindings being generated does not mean Smithay already manages those resources.
+
+AureaOS must extend its neutral pad sample vocabulary to represent the real key event separately from a sequential pad button, and preserve the mode carried by pad events. Ring and strip samples must also preserve source/termination semantics (including the libinput terminating value) instead of silently clamping or converting it into an ordinary position. Device/group topology must come from libinput's reported mode-group metadata, not guessed counts or product-name heuristics.
+
+This is a source/dependency audit only. No source code was changed in the Smithay fork and no build or test was run.
