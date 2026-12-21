@@ -168,6 +168,27 @@ impl ShellRuntime {
         self.touchscreen.as_ref().is_some_and(|controller| controller.set_calibration(device, coefficients).is_ok())
     }
 
+    /// Starts guided five-point calibration for one connected touchscreen.
+    pub fn begin_touchscreen_guided_calibration(&self, device: InputDeviceId) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| {
+            controller.begin_guided_calibration(device).is_ok()
+        })
+    }
+
+    /// Confirms and persists the candidate from a completed guided calibration.
+    pub fn confirm_touchscreen_guided_calibration(&self, device: InputDeviceId) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| {
+            controller.confirm_guided_calibration(device).is_ok()
+        })
+    }
+
+    /// Cancels guided calibration while retaining the active profile.
+    pub fn cancel_touchscreen_guided_calibration(&self, device: InputDeviceId) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| {
+            controller.cancel_guided_calibration(device).is_ok()
+        })
+    }
+
     /// Resets one connected touchscreen to identity calibration.
     pub fn reset_touchscreen_calibration(&self, device: InputDeviceId) -> bool {
         self.touchscreen.as_ref().is_some_and(|controller| controller.reset_calibration(device).is_ok())
