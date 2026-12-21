@@ -89,7 +89,7 @@ pub struct RenderScene<'a> {
     /// Live guided touchscreen calibration state: device, accepted samples, next target, candidate ready.
     pub(super) touchscreen_calibrations: Vec<(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)>,
     /// Logical output origins owning active touchscreen calibration sessions.
-    pub(super) touchscreen_calibration_output_origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32)>,
+    pub(super) touchscreen_calibration_output_origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32, smithay::utils::Transform)>,
     /// Effective persisted pen profiles for connected tablet devices.
     pub(super) pen_settings: Vec<(
         aurea_desktop_api::input::InputDeviceId,
