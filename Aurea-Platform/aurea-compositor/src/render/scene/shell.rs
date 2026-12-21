@@ -233,6 +233,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches the logical output origin for each active touchscreen calibration.
+    pub fn with_touchscreen_calibration_output_origins(
+        mut self,
+        origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32)>,
+    ) -> Self {
+        self.touchscreen_calibration_output_origins = origins;
+        self
+    }
+
+    /// Returns output origins owning active touchscreen calibration sessions.
+    pub fn touchscreen_calibration_output_origins(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, i32, i32)] {
+        &self.touchscreen_calibration_output_origins
+    }
+
     /// Attaches effective persisted pen profiles for connected tablets.
     pub fn with_pen_settings(
         mut self,
