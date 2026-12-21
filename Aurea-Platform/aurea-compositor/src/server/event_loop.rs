@@ -128,6 +128,7 @@ impl WaylandServer {
         let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
+        let (_touchscreen_controller, touchscreen) = aurea_desktop_api::input::touchscreen_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
             desktop_pointer_behavior_channel();
         Self::build(
@@ -146,6 +147,7 @@ impl WaylandServer {
             touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
+            touchscreen,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
             None,
@@ -199,6 +201,7 @@ impl WaylandServer {
             touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
+            touchscreen,
             desktop_pointer_behavior,
             tiling_settings,
             Some(text_insertion),
