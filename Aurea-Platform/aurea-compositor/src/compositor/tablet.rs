@@ -292,6 +292,7 @@ impl AureaCompositor {
                     .observe(device_id, tool_descriptor.clone());
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
                 let Some(location) = self.tablet_location(&event) else {
+                    self.tablet_tools.clear_location(device_id, &tool_descriptor);
                     return;
                 };
                 self.tablet_tools
@@ -405,6 +406,7 @@ impl AureaCompositor {
         self.apply_tablet_axes(device_id, &tool, &event);
 
         let Some(location) = self.tablet_location(&event) else {
+            self.tablet_tools.clear_location(device_id, &tool_descriptor);
             self.tablet_tools
                 .update_time(device_id, &tool_descriptor, time);
             return;
@@ -446,6 +448,8 @@ impl AureaCompositor {
         if let Some(location) = location {
             self.tablet_tools
                 .update_location(device_id, &descriptor, location);
+        } else {
+            self.tablet_tools.clear_location(device_id, &descriptor);
         }
         self.apply_tablet_axes(device_id, &tool, &event);
         let time = wayland_time(event.time());
