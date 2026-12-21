@@ -41,6 +41,16 @@ impl AureaCompositor {
     pub fn forget_output_membership(&mut self, output_id: OutputId) {
         self.pending_frame_callbacks.remove(&output_id);
         self.surface_output_tracker.remove_output(output_id);
+        // A guided calibration belongs to its assigned physical display.
+        // If that output disappears, discard the provisional session rather
+        // than leaving a target active with no valid coordinate space.
+        let disconnected_touchscreens = self
+            .touchscreen_outputs
+            .devices_assigned_to(output_id)
+            .collect::<Vec<_>>();
+        for device in disconnected_touchscreens {
+            self.touchscreen_calibration_sessions.remove_device(device);
+        }
         self.touchscreen_outputs.remove_output(output_id);
         self.absolute_pointer_outputs.remove_output(output_id);
         self.tablet_outputs.remove_output(output_id);
