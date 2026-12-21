@@ -23,7 +23,7 @@ impl AureaCompositor {
         self.interaction_engine.set_profile(profile)
     }
 
-    /// Persists and applies one touchpad's gesture profile.
+    /// Returns the effective gesture profile for one connected touchpad.\n    pub fn touchpad_gesture_profile(\n        &self,\n        device: aurea_desktop_api::input::InputDeviceId,\n    ) -> Option<GestureProfile> {\n        self.pointer_manager.touchpad_gesture_profile(device)\n    }\n\n    /// Persists and applies one touchpad's gesture profile.
     ///
     /// The pointing manager validates the device class and writes the profile
     /// using its stable physical identity before the live engine is updated.
