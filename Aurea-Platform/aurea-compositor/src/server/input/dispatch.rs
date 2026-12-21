@@ -27,6 +27,19 @@ fn is_registered_pointing_device(state: &WaylandState, device: InputDeviceId) ->
     state.compositor.pointing_devices().device(device).is_some()
 }
 
+/// Tablet-tool events belong only to devices exposing a pen/tool interface.
+/// A pad-only device remains inventoried for future pad support, but must not
+/// create native pen tools if a stale or misclassified tool event is queued.
+fn is_registered_tablet_tool_device(state: &WaylandState, device: InputDeviceId) -> bool {
+    state
+        .compositor
+        .pointing_devices()
+        .device(device)
+        .is_some_and(|descriptor| {
+            descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Tablet
+        })
+}
+
 pub(super) fn dispatch_input_event(
     event: InputEvent<LibinputInputBackend>,
     state: &mut WaylandState,
@@ -617,26 +630,27 @@ pub(super) fn dispatch_input_event(
         }
         InputEvent::TabletToolProximity { event } => {
             // Tablet-tool events may already be queued when DeviceRemoved is
-            // dispatched. Never let a stale event recreate seat tablet/tool state.
-            if !is_registered_pointing_device(state, pointing::id_for(&event.device())) {
+            // dispatched. Never let stale events recreate seat tablet/tool
+            // state, and never treat a pad-only device as a pen tablet.
+            if !is_registered_tablet_tool_device(state, pointing::id_for(&event.device())) {
                 return;
             }
             state.compositor.handle_tablet_proximity(event);
         }
         InputEvent::TabletToolAxis { event } => {
-            if !is_registered_pointing_device(state, pointing::id_for(&event.device())) {
+            if !is_registered_tablet_tool_device(state, pointing::id_for(&event.device())) {
                 return;
             }
             state.compositor.handle_tablet_axis(event);
         }
         InputEvent::TabletToolTip { event } => {
-            if !is_registered_pointing_device(state, pointing::id_for(&event.device())) {
+            if !is_registered_tablet_tool_device(state, pointing::id_for(&event.device())) {
                 return;
             }
             state.compositor.handle_tablet_tip(event);
         }
         InputEvent::TabletToolButton { event } => {
-            if !is_registered_pointing_device(state, pointing::id_for(&event.device())) {
+            if !is_registered_tablet_tool_device(state, pointing::id_for(&event.device())) {
                 return;
             }
             state.compositor.handle_tablet_button(event);
