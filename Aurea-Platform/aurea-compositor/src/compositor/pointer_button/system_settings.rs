@@ -293,17 +293,10 @@ impl AureaCompositor {
                         (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
-                    let sx = panel_width / 256.0;
-                    let sy = panel_height / 160.0;
-                    let x = (location.x - origin.x as f64) as f32 - left;
-                    let y = (location.y - origin.y as f64) as f32 - top;
-                    if !((100.0 * sx..130.0 * sx).contains(&x)
-                        || (130.0 * sx..180.0 * sx).contains(&x)
-                        || (180.0 * sx..210.0 * sx).contains(&x)
-                        || (210.0 * sx..252.0 * sx).contains(&x))
-                    {
-                        return None;
-                    }
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
                     self.pointing_devices()
                         .devices()
                         .into_iter()
@@ -323,101 +316,78 @@ impl AureaCompositor {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
-                            let first_row =
-                                (card_top + 8.0) * sy <= y && y < (card_top + 30.0) * sy;
-                            let second_row =
-                                (card_top + 30.0) * sy <= y && y < (card_top + 52.0) * sy;
-                            let natural_scroll = first_row && (130.0 * sx..180.0 * sx).contains(&x);
-                            let two_finger_scroll =
-                                first_row && (180.0 * sx..210.0 * sx).contains(&x);
+                            let row_y = y - card_top;
                             let caps = entry.capabilities.touchpad();
-                            let tap_click = first_row
-                                && (210.0 * sx..252.0 * sx).contains(&x)
+                            let natural_scroll = (650.0..694.0).contains(&x)
+                                && (10.0..30.0).contains(&row_y);
+                            let two_finger_scroll = (714.0..744.0).contains(&x)
+                                && (12.0..28.0).contains(&row_y);
+                            let tap_click = (850.0..894.0).contains(&x)
+                                && (10.0..30.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| capabilities.tap_to_click);
-                            let disable_typing =
-                                second_row && (155.0 * sx..180.0 * sx).contains(&x);
-                            let edge_scroll = second_row && (180.0 * sx..210.0 * sx).contains(&x);
-                            let tap_drag = second_row && (210.0 * sx..252.0 * sx).contains(&x);
-                            let acceleration_slot =
-                                (((x / sx - 103.5) / 2.75).floor() as usize).min(2);
-                            let acceleration_profile = second_row
-                                && (103.5 * sx..111.75 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| match acceleration_slot {
-                                    0 => capabilities.pointer_acceleration,
-                                    1 => capabilities.adaptive_acceleration,
-                                    _ => capabilities.flat_acceleration,
-                                });
-                            let speed_slider = second_row && (119.0 * sx..148.0 * sx).contains(&x);
-                            let click_method_row =
-                                (card_top + 50.0) * sy <= y && y < (card_top + 74.0) * sy;
-                            let click_method_slot = if (125.0 * sx..156.0 * sx).contains(&x) {
-                                Some((((x / sx - 125.0) / 10.5).floor() as u8).min(2))
-                            } else {
-                                None
-                            };
-                            let click_method = click_method_row
-                                && click_method_slot.is_some()
+                            let disable_typing = (650.0..694.0).contains(&x)
+                                && (32.0..52.0).contains(&row_y);
+                            let edge_scroll = (714.0..744.0).contains(&x)
+                                && (34.0..50.0).contains(&row_y);
+                            let tap_drag = (850.0..894.0).contains(&x)
+                                && (32.0..52.0).contains(&row_y);
+                            let acceleration_profile = (414.0..445.0).contains(&x)
+                                && (34.0..47.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| {
-                                    match click_method_slot.unwrap_or(0) {
+                                    let slot = (((x - 414.0) / 11.0).floor() as usize).min(2);
+                                    match slot {
                                         0 => true,
-                                        1 => capabilities.button_areas,
-                                        _ => capabilities.clickfinger,
+                                        1 => capabilities.adaptive_acceleration,
+                                        _ => capabilities.flat_acceleration,
                                     }
                                 });
-                            let advanced_row =
-                                (card_top + 76.0) * sy <= y && y < (card_top + 96.0) * sy;
-                            let tap_map_slot = if (125.0 * sx..152.5 * sx).contains(&x) {
-                                Some(if x / sx < 137.5 { 0 } else { 1 })
+                            let speed_slider = (450.0..550.0).contains(&x)
+                                && (33.0..47.0).contains(&row_y)
+                                && caps.is_some_and(|capabilities| capabilities.pointer_acceleration);
+                            let click_method_slot = if (500.0..626.0).contains(&x) {
+                                Some((((x - 500.0) / 42.0).floor() as u8).min(2))
                             } else {
                                 None
                             };
-                            let tap_button_map = advanced_row
+                            let click_method = (56.0..72.0).contains(&row_y)
+                                && click_method_slot.is_some()
+                                && caps.is_some_and(|capabilities| match click_method_slot.unwrap_or(0) {
+                                    0 => true,
+                                    1 => capabilities.button_areas,
+                                    _ => capabilities.clickfinger,
+                                });
+                            let tap_map_slot = if (500.0..592.0).contains(&x) {
+                                Some((((x - 500.0) / 52.0).floor() as u8).min(1))
+                            } else {
+                                None
+                            };
+                            let tap_button_map = (76.0..92.0).contains(&row_y)
                                 && tap_map_slot.is_some()
-                                && caps
-                                    .is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
-                            let tap_drag_lock = advanced_row
-                                && (172.0 * sx..185.0 * sx).contains(&x)
+                                && caps.is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
+                            let tap_drag_lock = (700.0..730.0).contains(&x)
+                                && (78.0..94.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| {
                                     capabilities.tap_and_drag && capabilities.max_tap_fingers > 0
                                 });
-                            let advanced_left_handed = advanced_row
-                                && (200.0 * sx..212.0 * sx).contains(&x)
+                            let advanced_left_handed = (810.0..840.0).contains(&x)
+                                && (78.0..94.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| capabilities.left_handed);
-                            let advanced_middle_emulation = advanced_row
-                                && (227.5 * sx..235.0 * sx).contains(&x)
-                                && caps.is_some_and(|capabilities| {
-                                    capabilities.middle_button_emulation
-                                });
-                            if natural_scroll
-                                && !caps.is_some_and(|capabilities| capabilities.natural_scrolling)
-                            {
+                            let advanced_middle_emulation = (910.0..940.0).contains(&x)
+                                && (78.0..94.0).contains(&row_y)
+                                && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
+                            if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
                                 return None;
                             }
-                            if two_finger_scroll
-                                && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll)
-                            {
+                            if two_finger_scroll && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll) {
                                 return None;
                             }
-                            if disable_typing
-                                && !caps
-                                    .is_some_and(|capabilities| capabilities.disable_while_typing)
-                            {
+                            if disable_typing && !caps.is_some_and(|capabilities| capabilities.disable_while_typing) {
                                 return None;
                             }
-                            if edge_scroll
-                                && !caps.is_some_and(|capabilities| capabilities.edge_scrolling)
-                            {
+                            if edge_scroll && !caps.is_some_and(|capabilities| capabilities.edge_scrolling) {
                                 return None;
                             }
-                            if tap_drag
-                                && !caps.is_some_and(|capabilities| capabilities.tap_and_drag)
-                            {
-                                return None;
-                            }
-                            if speed_slider
-                                && !caps
-                                    .is_some_and(|capabilities| capabilities.pointer_acceleration)
-                            {
+                            if tap_drag && !caps.is_some_and(|capabilities| capabilities.tap_and_drag) {
                                 return None;
                             }
                             (natural_scroll
