@@ -86,6 +86,8 @@ pub struct RenderScene<'a> {
     pub(super) bluetooth_settings: BluetoothSettingsPresentation,
     /// Connected pointing-device inventory captured for the Settings page.
     pub(super) pointing_devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
+    /// Live guided touchscreen calibration state: device, accepted samples, next target, candidate ready.
+    pub(super) touchscreen_calibrations: Vec<(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)>,
     /// Effective persisted pen profiles for connected tablet devices.
     pub(super) pen_settings: Vec<(
         aurea_desktop_api::input::InputDeviceId,
