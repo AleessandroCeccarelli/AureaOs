@@ -343,6 +343,13 @@ impl<'a> RenderScene<'a> {
         &self.pen_settings
     }
 
+    /// Returns the live guided touchscreen calibration state captured for this frame.
+    pub fn touchscreen_calibrations(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)] {
+        &self.touchscreen_calibrations
+    }
+
     /// Returns the immutable pointing-device inventory captured for this frame.
     pub fn pointing_devices(&self) -> &[aurea_desktop_api::input::InputDeviceDescriptor] {
         &self.pointing_devices
