@@ -124,7 +124,7 @@ impl TouchscreenCalibrationSessions {
         // Least-squares fitting can produce an invertible transform even when
         // one target was touched far from its marker. Reject gross residuals
         // before exposing a candidate for confirmation. Eight percent of the
-        // normalized panel diagonal is deliberately a forgiving upper bound:
+        // normalized coordinate range is deliberately a forgiving upper bound:
         // it catches clear misses without demanding laboratory precision.
         const MAX_TARGET_RESIDUAL: f64 = 0.08;
         let has_gross_miss = session.samples.iter().any(|&(x, y, target_x, target_y)| {
