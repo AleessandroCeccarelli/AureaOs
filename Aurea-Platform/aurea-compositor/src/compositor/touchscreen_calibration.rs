@@ -25,7 +25,7 @@ impl AureaCompositor {
                 descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
             });
         if !is_touchscreen {
-            return Err(TouchscreenCalibrationSessionError::NotActive);
+            return Err(TouchscreenCalibrationSessionError::UnknownDevice);
         }
         self.touchscreen_calibration_sessions.begin(device)
     }
