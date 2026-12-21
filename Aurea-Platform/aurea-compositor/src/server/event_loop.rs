@@ -480,6 +480,7 @@ impl WaylandServer {
                     || self.state.compositor.launcher_animation_active()
                     || self.state.compositor.dock_preview_animation_active()
                     || self.state.compositor.workspace_osd_active()
+                    || self.state.compositor.notification_presentation_active()
                     || self.state.compositor.snap_assist_focus_animation_active()
                     || self.state.compositor.window_drag_animation_active()
                     || self.state.compositor.window_lifecycle_animation_active()

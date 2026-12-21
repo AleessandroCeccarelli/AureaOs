@@ -46,14 +46,10 @@ The Shell owns one `NotificationManager` per session and exposes it on the sessi
 - **Signals.** `NotificationClosed` (1 expired, 2 dismissed) and `ActionInvoked` are emitted from lifecycle events.
 - **Capabilities.** `body` and `actions` only.
 
+## Presentation
+
+Active notifications are drawn by the compositor as toasts on the right edge, newest first, growing downward (macOS style). Each card has a Fluent close glyph; "Clear all" appears below the stack when two or more are shown. Cards follow the AureaOS theme (`MaterialRole::Notification`) and the system locale. The Shell's `ToastSink` publishes to `NotificationToastController`; compositor clicks come back as `ToastRequest`s that the Shell applies. The volume/brightness OSD is a dark semi-transparent plate with Fluent icons, centered slightly below the middle of the screen, driven by `OsdController::show`.
+
 ## Not implemented yet
 
-The Shell/OSD presentation sink, the notification center UI, durable history, quiet-hours scheduling, localization of notification text and grouping. Notifications are received and stored but **not displayed yet**: the presentation sink is still a null sink. History lives in memory only.
-
-## First producer: Aurea Terminal
-
-Aurea Terminal reports commands that ran 10 seconds or longer and ended while its window or tab was not being watched, through `NotificationProvider` only (it does not depend on this crate). The Terminal view accepts an optional provider; **none is connected yet**, so no notification appears today. See [Aurea Terminal](../apps/aurea-terminal/README.en.md).
-
-## Roadmap
-
-The Terminal block is completed first; the system notification block then resumes: the transport is done; the presentation sink (toasts/OSD) and the notification center are next.
+The notification center UI, durable history, quiet-hours scheduling and grouping. Hardware volume/brightness keys are not yet connected to audio/backlight backends, so the OSD is only shown through `OsdController`. The display-brightness OSD uses a placeholder glyph until the Fluent "Brightness High" icons are added. Toasts and OSD have not yet been verified in a real session. History lives in memory only.

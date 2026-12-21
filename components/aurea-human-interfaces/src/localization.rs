@@ -147,11 +147,13 @@ impl Locale {
 
 mod clipboard_text;
 mod menu_text;
+mod notification_text;
 mod settings_text;
 mod terminal_text;
 
 pub use clipboard_text::ClipboardHistoryText;
 pub use menu_text::menu_command_label;
+pub use notification_text::NotificationText;
 pub use settings_text::SettingsText;
 pub use terminal_text::TerminalText;
 

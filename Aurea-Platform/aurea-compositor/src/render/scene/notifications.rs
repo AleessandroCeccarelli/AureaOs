@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Notification toasts and system OSD captured for one frame.
+
+use aurea_desktop_api::desktop_interaction::{OsdSnapshot, ToastSnapshot};
+
+use super::RenderScene;
+
+impl RenderScene<'_> {
+    /// Attaches the toasts the Shell's notification service presents.
+    pub fn with_notification_toasts(mut self, toasts: ToastSnapshot) -> Self {
+        self.notification_toasts = toasts;
+        self
+    }
+
+    /// Attaches the system OSD, or `None` once it has faded out.
+    pub fn with_system_osd(mut self, osd: Option<OsdSnapshot>) -> Self {
+        self.system_osd = osd;
+        self
+    }
+
+    pub fn notification_toasts(&self) -> &ToastSnapshot {
+        &self.notification_toasts
+    }
+
+    pub fn system_osd(&self) -> Option<&OsdSnapshot> {
+        self.system_osd.as_ref()
+    }
+}

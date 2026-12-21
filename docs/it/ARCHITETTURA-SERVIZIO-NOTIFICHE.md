@@ -46,9 +46,13 @@ La Shell possiede un `NotificationManager` per sessione e lo espone sul D-Bus di
 - **Segnali.** `NotificationClosed` (1 scaduta, 2 chiusa) e `ActionInvoked` sono emessi dagli eventi di ciclo di vita.
 - **Capacità.** Solo `body` e `actions`.
 
+## Presentazione
+
+Le notifiche attive sono disegnate dal compositor come toast sul bordo destro, la più recente in alto e le altre verso il basso (stile macOS). Ogni riquadro ha la X Fluent per chiuderlo; sotto la pila compare "Chiudi tutte" quando ce ne sono almeno due. Seguono il tema AureaOS (`MaterialRole::Notification`) e la lingua di sistema. Il `ToastSink` della Shell pubblica su `NotificationToastController`; i clic nel compositor tornano come `ToastRequest` che la Shell applica. L'OSD di volume/luminosità è una piastra scura semitrasparente con icone Fluent, al centro dello schermo un po' più in basso, pilotata da `OsdController::show`.
+
 ## Non ancora implementato
 
-Sink di presentazione nella Shell/OSD, interfaccia del centro notifiche, cronologia durevole, pianificazione delle ore silenziose, localizzazione dei testi e raggruppamento. Le notifiche sono ricevute e conservate ma **non ancora mostrate**: il sink di presentazione è ancora nullo. La cronologia vive solo in memoria.
+Interfaccia del centro notifiche, cronologia durevole, ore silenziose e raggruppamento. I tasti hardware di volume/luminosità non sono ancora collegati ai backend audio/retroilluminazione: l'OSD si mostra solo tramite `OsdController`. L'OSD della luminosità usa un'icona provvisoria finché non si aggiungono le icone Fluent "Brightness High". Toast e OSD non sono ancora verificati in una sessione reale. La cronologia vive solo in memoria.
 
 ## Primo produttore: Aurea Terminal
 

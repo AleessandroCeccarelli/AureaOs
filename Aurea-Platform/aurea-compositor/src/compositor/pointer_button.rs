@@ -87,6 +87,15 @@ impl AureaCompositor {
             return;
         };
 
+        // System notifications are the top-most pointer target after the cursor.
+        if state == ButtonState::Pressed {
+            let location = pointer.current_location();
+            if self.handle_notification_toast_press(location, button == BTN_LEFT) {
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return;
+            }
+        }
+
         // The Emoji Picker is a compositor-owned transient surface. Keep pointer
         // input inside its bounds and dismiss it on outside clicks without leaving
         // an invisible input grab over the desktop.

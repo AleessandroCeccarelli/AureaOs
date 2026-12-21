@@ -192,6 +192,16 @@ impl SmithayDrmOutput {
             self.prepare_application_menu_artwork(renderer, scene, target, &mut elements)?;
         }
 
+        // System notifications and the OSD sit above every window and menu,
+        // below only the pointer.
+        self.prepare_notification_artwork(
+            renderer,
+            scene,
+            scale,
+            (output_size.0 as f32, output_size.1 as f32),
+            &mut elements,
+        )?;
+
         // Named Wayland cursor icons are compositor-owned assets. The GLES
         // presenter keeps a renderer-local fallback while a bounded worker reads
         // and decodes the selected Light/Dark Xcursor theme off the render thread.

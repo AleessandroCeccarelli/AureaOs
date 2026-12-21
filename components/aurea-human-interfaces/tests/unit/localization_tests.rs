@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-human-interfaces/src/localization.rs.
-use super::{Locale, SettingsText, TerminalText};
+use super::{Locale, NotificationText, SettingsText, TerminalText};
 
 #[test]
 fn regional_language_tags_resolve_to_supported_languages() {
@@ -282,5 +282,19 @@ fn terminal_text_is_complete_and_keeps_its_placeholders() {
     assert_eq!(
         TerminalText::Copy.resolve(Locale::Japanese),
         TerminalText::Copy.resolve(Locale::EnglishUnitedStates)
+    );
+}
+
+#[test]
+fn notification_text_is_complete_in_every_supported_locale() {
+    for locale in Locale::SUPPORTED {
+        for id in NotificationText::ALL {
+            assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
+        }
+    }
+    assert_eq!(NotificationText::ClearAll.resolve(Locale::Italian), "Chiudi tutte");
+    assert_eq!(
+        NotificationText::ClearAll.resolve(Locale::Japanese),
+        NotificationText::ClearAll.resolve(Locale::EnglishUnitedStates)
     );
 }

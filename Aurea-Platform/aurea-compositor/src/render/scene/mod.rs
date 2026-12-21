@@ -7,6 +7,7 @@
 
 mod builder;
 mod clipboard_flyout;
+mod notifications;
 mod cursor;
 
 mod emoji;
@@ -125,6 +126,10 @@ pub struct RenderScene<'a> {
     /// Launcher clipboard-history flyout, present only while it is open.
     pub(super) clipboard_flyout:
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelSnapshot>,
+    /// Notification toasts on screen, newest first.
+    pub(super) notification_toasts: aurea_desktop_api::desktop_interaction::ToastSnapshot,
+    /// System OSD (volume, brightness) while it is visible.
+    pub(super) system_osd: Option<aurea_desktop_api::desktop_interaction::OsdSnapshot>,
     pub(super) emoji_picker_selected_index: usize,
     pub(super) emoji_picker_selected_variant_index: usize,
     pub(super) emoji_picker_input_availability: InputMethodAvailability,

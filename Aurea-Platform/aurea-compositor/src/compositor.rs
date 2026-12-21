@@ -70,6 +70,7 @@ use crate::{
 };
 
 mod clipboard_flyout_input;
+mod notification_toasts_input;
 mod clipboard_flyout_keys;
 mod cursor;
 mod desktop_activation;
@@ -215,6 +216,9 @@ pub struct AureaCompositor {
     /// Lets clients ask for a cursor by name (`wp_cursor_shape_v1`); the
     /// request lands in `cursor_image` as `CursorImageStatus::Named`.
     _cursor_shape_state: smithay::wayland::cursor_shape::CursorShapeManagerState,
+    /// Last toast/OSD revisions drawn, so new notifications wake the render loop.
+    notification_seen: (u64, u64),
+    notification_osd_was_active: bool,
     _tablet_manager_state: TabletManagerState,
     pointer_manager: PointerManager,
     touchscreen_outputs: TouchscreenOutputMap,
@@ -512,6 +516,8 @@ impl AureaCompositor {
             pointer_settings: PointerSettings::default(),
             _pointer_gestures_state: pointer_gestures_state,
             _cursor_shape_state: cursor_shape_state,
+            notification_seen: (0, 0),
+            notification_osd_was_active: false,
             _tablet_manager_state: tablet_manager_state,
             pointer_manager: PointerManager::new(),
             touchscreen_outputs: TouchscreenOutputMap::new(),
