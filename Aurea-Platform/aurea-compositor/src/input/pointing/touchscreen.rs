@@ -42,6 +42,20 @@ impl TouchscreenOutputMap {
         self.assignments.remove(&device).is_some()
     }
 
+    /// Returns the stored explicit target and whether routing is suspended.
+    ///
+    /// The target is retained when a display disappears so Settings can
+    /// distinguish an unavailable assignment from a device with no assignment.
+    pub fn assignment_status(
+        &self,
+        device: InputDeviceId,
+    ) -> (Option<OutputId>, bool) {
+        (
+            self.assignments.get(&device).copied(),
+            self.unavailable_devices.contains(&device),
+        )
+    }
+
     /// Returns devices explicitly assigned to an output.
     ///
     /// The snapshot lets the compositor cancel output-bound interactions
