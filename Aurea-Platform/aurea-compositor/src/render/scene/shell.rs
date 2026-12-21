@@ -227,7 +227,7 @@ impl<'a> RenderScene<'a> {
     /// Attaches the currently resolved display for each connected touchscreen.
     pub fn with_touchscreen_output_assignments(
         mut self,
-        assignments: Vec<(aurea_desktop_api::input::InputDeviceId, Option<u128>)>,
+        assignments: Vec<(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)>,
     ) -> Self {
         self.touchscreen_output_assignments = assignments;
         self
