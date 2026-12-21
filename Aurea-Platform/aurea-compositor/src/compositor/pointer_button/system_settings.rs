@@ -84,6 +84,54 @@ impl AureaCompositor {
                         }
                     })
                 });
+            // Display assignment controls mirror the compact choices rendered
+            // on each touchscreen card. The scene inventory contains enabled outputs only.
+            let touchscreen_output_target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    let choices = self.output_manager.registry().iter()
+                        .filter(|candidate| candidate.is_enabled())
+                        .map(|candidate| (candidate.id(), candidate.name().to_owned()))
+                        .take(4)
+                        .collect::<Vec<_>>();
+                    if choices.is_empty() || !(344.0..490.0).contains(&x) {
+                        return None;
+                    }
+                    let slot_width = 146.0 / choices.len() as f32;
+                    let slot = (((x - 344.0) / slot_width).floor() as usize).min(choices.len() - 1);
+                    if !(196.0..222.0).contains(&y) {
+                        return None;
+                    }
+                    let touchscreen = self.pointing_devices().devices().into_iter()
+                        .filter(|entry| matches!(
+                            entry.kind,
+                            aurea_desktop_api::input::InputDeviceKind::Mouse
+                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                        ))
+                        .enumerate()
+                        .find_map(|(index, entry)| {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
+                                return None;
+                            }
+                            let card_top = 140.0 + index as f32 * 100.0;
+                            (card_top + 56.0..card_top + 82.0).contains(&y).then_some(entry.id)
+                        })?;
+                    Some((touchscreen, choices[slot].0))
+                });
             // Guided calibration action shares the touchscreen card geometry:
             // inactive = start, active = cancel, completed = confirm.
             let touchscreen_guided_target = self.output_manager.registry().iter()
@@ -291,6 +339,24 @@ impl AureaCompositor {
                         "Updated auxiliary mouse button action"
                     );
                     self.request_all_output_frames();
+                }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return true;
+            }
+            if let Some((device_id, output_id)) = touchscreen_output_target {
+                if self.assign_touchscreen_output(device_id, output_id) {
+                    tracing::info!(
+                        device_id = device_id.0,
+                        output_id,
+                        "Assigned touchscreen to display from System Settings"
+                    );
+                    self.request_all_output_frames();
+                } else {
+                    tracing::warn!(
+                        device_id = device_id.0,
+                        output_id,
+                        "Touchscreen display assignment was rejected"
+                    );
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
