@@ -1135,6 +1135,46 @@ pub(crate) fn system_settings_snapshot(
                 secondary,
             )?;
 
+            // Compact display assignment choices are shown only on touchscreen cards.
+            // Their horizontal bounds are mirrored by the compositor hit map.
+            if device.kind == InputDeviceKind::Touchscreen && !touchscreen_output_choices.is_empty() {
+                let choice_count = touchscreen_output_choices.len().min(4);
+                let slot_width = 146_usize / choice_count;
+                for (slot, (_, output_name)) in touchscreen_output_choices.iter().take(choice_count).enumerate() {
+                    let left = 344 + slot * slot_width;
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        left,
+                        top + 56,
+                        left + slot_width.saturating_sub(3),
+                        top + 82,
+                        5,
+                        border,
+                    );
+                    let label = format!("{} {}", slot + 1, output_name);
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &label,
+                        (left + 4) as i32,
+                        (top + 72) as i32,
+                        4.2,
+                        primary,
+                    )?;
+                }
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian { "Assegna schermo" } else { "Assign display" },
+                    344,
+                    (top + 50) as i32,
+                    5.2,
+                    secondary,
+                )?;
+            }
+
             // Guided calibration progress is rendered from the compositor's
             // live session state; no duplicate UI-side counter is maintained.
             if device.kind == InputDeviceKind::Touchscreen {
