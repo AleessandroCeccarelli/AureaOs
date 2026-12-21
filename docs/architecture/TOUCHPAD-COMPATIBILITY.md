@@ -229,15 +229,21 @@ pass remains pending, as requested; no hardware validation has been performed.
 
 ## Accurate no-scroll result reporting — 26 November 2026
 
-The scroll configuration audit found that the `NoScroll` branch marked both
-two-finger and edge scrolling as `Applied` even if libinput rejected the
-requested `NoScroll` method. The report now propagates the actual result of
-`config_scroll_set_method(NoScroll)` to both settings, so an unsupported or
-failed operation is not presented as successful.
+The scroll configuration audit found that the `NoScroll` branch must not
+mark either two-finger or edge scrolling as `Applied`. Those two mutually
+exclusive UI options remain `NotRequested`; the separate `scroll_method`
+field records the actual result of `config_scroll_set_method(NoScroll)`.
+AureaOS always attempts this disable operation: the list returned by
+`config_scroll_methods()` describes positive scrolling methods, and its
+absence of `NoScroll` is not by itself evidence that disabling scroll is
+unsupported. A rejected operation is still reported as `Unsupported` or
+`Failed`, never as successful.
 
-This follows libinput's contract: `get_methods` reports the methods supported
-by the device and `set_method` returns a configuration status. Source:
-https://wayland.freedesktop.org/libinput/doc/latest/api/group__config.html
+For two-finger and edge scrolling, AureaOS continues to check that the
+requested positive method appears in the device's advertised method list
+before applying it. This follows libinput's contract: `get_methods` reports
+available scrolling methods and `set_method` returns a configuration status.
+Source: https://wayland.freedesktop.org/libinput/doc/latest/api/group__config.html
 
 
 ## Separate mouse and touchpad acceleration ownership — 26 November 2026
