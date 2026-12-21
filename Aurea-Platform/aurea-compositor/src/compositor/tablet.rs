@@ -535,10 +535,16 @@ impl AureaCompositor {
                 location,
                 super::desktop_activation::DesktopCanvasAction::ContextMenu,
             ),
+            // On the desktop canvas the rear eraser end behaves as a
+            // primary pointing action (selection/activation). Application-owned
+            // pens never reach this router: they retain the native Wayland
+            // eraser tool type and its full drawing semantics.
+            PenButtonAction::Eraser => self.route_desktop_primary_activation(location),
+            // These actions require an application command/focus contract.
+            // Never synthesize global keyboard shortcuts or fake middle clicks.
             PenButtonAction::MiddleClick
             | PenButtonAction::Undo
             | PenButtonAction::Redo
-            | PenButtonAction::Eraser
             | PenButtonAction::Disabled => {}
         }
     }
