@@ -20,7 +20,7 @@ impl SmithayDrmOutput {
         let Some((device, _, position, ready)) = scene.touchscreen_calibrations().iter()
             .find(|(device, _, _, _)| {
                 scene.touchscreen_calibration_output_origins().iter()
-                    .any(|(owner, x, y)| owner == device && (*x, *y) == output_origin)
+                     .any(|(owner, x, y, _)| owner == device && (*x, *y) == output_origin)
             })
         else {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
@@ -83,8 +83,24 @@ impl SmithayDrmOutput {
         self.desktop_artwork_cache.prepare(renderer, key, snapshot.clone())
             .map_err(|error| format!("Touchscreen calibration target upload failed: {error}"))?;
         let size = (64.0 * scale).round().clamp(48.0, 128.0) as i32;
-        let center_x = (x.clamp(0.0, 1.0) * f64::from(width)).round() as i32;
-        let center_y = (y.clamp(0.0, 1.0) * f64::from(height)).round() as i32;
+        let transform = scene.touchscreen_calibration_output_origins().iter()
+            .find(|(owner, origin_x, origin_y, _)| {
+                *owner == *device && (*origin_x, *origin_y) == output_origin
+            })
+            .map(|(_, _, _, transform)| *transform)
+            .unwrap_or(smithay::utils::Transform::Normal);
+        let (oriented_x, oriented_y) = match transform {
+            smithay::utils::Transform::Normal => (x, y),
+            smithay::utils::Transform::_90 => (1.0 - y, x),
+            smithay::utils::Transform::_180 => (1.0 - x, 1.0 - y),
+            smithay::utils::Transform::_270 => (y, 1.0 - x),
+            smithay::utils::Transform::Flipped => (1.0 - x, y),
+            smithay::utils::Transform::Flipped90 => (y, x),
+            smithay::utils::Transform::Flipped180 => (x, 1.0 - y),
+            smithay::utils::Transform::Flipped270 => (1.0 - y, 1.0 - x),
+        };
+        let center_x = (oriented_x.clamp(0.0, 1.0) * f64::from(width)).round() as i32;
+        let center_y = (oriented_y.clamp(0.0, 1.0) * f64::from(height)).round() as i32;
         if let Some(element) = self.desktop_artwork_cache.render_element(
             &key,
             (f64::from(center_x - size / 2), f64::from(center_y - size / 2)),
