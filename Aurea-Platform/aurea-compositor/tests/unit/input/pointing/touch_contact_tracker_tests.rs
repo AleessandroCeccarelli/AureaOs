@@ -171,3 +171,29 @@ fn second_contact_only_invalidates_contacts_from_its_own_device() {
     assert_eq!(tracker.finish(first_device_b, 200), Some(TouchContactEnd::Tap));
 }
 
+#[test]
+fn duplicate_contact_start_does_not_replace_or_invalidate_original_contact() {
+    let mut tracker = TouchContactTracker::new();
+    let contact = key(9, 1);
+
+    assert!(tracker.begin(contact, (12.0, 14.0), 100));
+    assert!(!tracker.begin(contact, (200.0, 200.0), 120));
+
+    assert_eq!(tracker.active_count(), 1);
+    assert_eq!(tracker.origin(contact), Some((12.0, 14.0)));
+    assert_eq!(tracker.finish(contact, 180), Some(TouchContactEnd::Tap));
+}
+
+#[test]
+fn non_finite_contact_start_is_rejected_without_affecting_active_contacts() {
+    let mut tracker = TouchContactTracker::new();
+    let valid = key(9, 1);
+    let invalid = key(9, 2);
+
+    assert!(tracker.begin(valid, (12.0, 14.0), 100));
+    assert!(!tracker.begin(invalid, (f64::NAN, 20.0), 120));
+    assert_eq!(tracker.active_count(), 1);
+    assert_eq!(tracker.finish(valid, 180), Some(TouchContactEnd::Tap));
+    assert_eq!(tracker.finish(invalid, 190), None);
+}
+
