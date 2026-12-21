@@ -1146,7 +1146,7 @@ pub(crate) fn system_settings_snapshot(
                     .map(|(_, output_id, unavailable)| (*output_id, *unavailable))
                     .unwrap_or((None, false));
                 let assigned_name = assigned_output
-                    .and_then(|output_id| touchscreen_output_choices.iter()
+                    .and_then(|output_id| touchscreen_all_output_choices.iter()
                         .find(|(choice_id, _)| *choice_id == output_id)
                         .map(|(_, name)| name.as_str()));
                 let assignment_label = if unavailable || (assigned_output.is_some() && assigned_name.is_none()) {
