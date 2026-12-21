@@ -1166,7 +1166,7 @@ pub(crate) fn system_settings_snapshot(
                         map_left + map_size,
                         map_top + map_size,
                         5,
-                        elevated_surface,
+                        elevated,
                     );
                     let targets = [(0.08_f64, 0.08_f64), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.5, 0.5)];
                     for (index, (tx, ty)) in targets.into_iter().enumerate() {
@@ -1177,7 +1177,7 @@ pub(crate) fn system_settings_snapshot(
                         } else if target.is_some_and(|(cx, cy)| (cx - tx).abs() < 0.001 && (cy - ty).abs() < 0.001) {
                             accent_rgb
                         } else {
-                            secondary_rgba
+                            border
                         };
                         fill_rounded_panel_rect(
                             &mut pixels,
