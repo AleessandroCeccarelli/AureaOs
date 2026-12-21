@@ -328,6 +328,17 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_pointing_devices(self.pointing_devices().devices())
+            .with_touchscreen_calibrations(
+                self.pointing_devices().devices().into_iter()
+                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+                    .filter_map(|device| {
+                        let progress = self.touchscreen_calibration_progress(device.id).ok()?;
+                        let target = self.touchscreen_calibration_target(device.id).ok().flatten();
+                        let candidate_ready = self.preview_touchscreen_calibration(device.id).ok().flatten().is_some();
+                        Some((device.id, progress, target, candidate_ready))
+                    })
+                    .collect(),
+            )
             .with_pointer_settings(
                 self.pointing_devices()
                     .devices()
