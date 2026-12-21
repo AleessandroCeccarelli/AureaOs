@@ -55,6 +55,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
     pub snap_layout_selected_index: usize,
     pub clipboard_history_enabled: bool,
+    pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
 }
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
@@ -126,6 +127,7 @@ pub(crate) fn overview_panel_snapshot(
         input_availability,
         snap_layout_selected_index,
         clipboard_history_enabled,
+        notification_settings,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(SystemSettingsSnapshotInput {
@@ -146,6 +148,7 @@ pub(crate) fn overview_panel_snapshot(
             secret_input,
             locale,
             clipboard_history_enabled,
+            notification_settings,
         });
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {

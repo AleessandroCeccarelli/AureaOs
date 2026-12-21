@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-human-interfaces/src/localization.rs.
-use super::{Locale, NotificationText, SettingsText, TerminalText};
+use super::{Locale, NotificationSettingsText, NotificationText, SettingsText, TerminalText};
 
 #[test]
 fn regional_language_tags_resolve_to_supported_languages() {
@@ -296,5 +296,22 @@ fn notification_text_is_complete_in_every_supported_locale() {
     assert_eq!(
         NotificationText::ClearAll.resolve(Locale::Japanese),
         NotificationText::ClearAll.resolve(Locale::EnglishUnitedStates)
+    );
+}
+
+#[test]
+fn notification_settings_text_is_complete_and_localized() {
+    for locale in Locale::SUPPORTED {
+        for id in NotificationSettingsText::ALL {
+            assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
+        }
+    }
+    assert_eq!(
+        NotificationSettingsText::DoNotDisturbTitle.resolve(Locale::Italian),
+        "Non disturbare"
+    );
+    assert_eq!(
+        NotificationSettingsText::Remove.resolve(Locale::Japanese),
+        "Remove"
     );
 }

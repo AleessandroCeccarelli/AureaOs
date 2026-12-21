@@ -88,6 +88,11 @@ impl SettingsModuleRegistry {
                     Availability::InProgress,
                 ),
                 module("sound", Category::Sound, Availability::InProgress),
+                module(
+                    "notifications",
+                    Category::Notifications,
+                    Availability::InProgress,
+                ),
                 module("power", Category::Power, Availability::InProgress),
                 module("keyboard", Category::Keyboard, Availability::InProgress),
                 module("pointing", Category::Pointing, Availability::InProgress),

@@ -21,6 +21,7 @@ pub enum SettingsSection {
     Network,
     BluetoothDevices,
     Sound,
+    Notifications,
     Power,
     Keyboard,
     Pointing,
@@ -28,4 +29,33 @@ pub enum SettingsSection {
     PrivacySecurity,
     Accessibility,
     About,
+}
+
+impl SettingsSection {
+    /// Order of the sidebar, top to bottom. Drawing and pointer input both use
+    /// this list, so they cannot disagree.
+    pub const SIDEBAR_ORDER: [SettingsSection; 14] = [
+        Self::General,
+        Self::Appearance,
+        Self::DisplayVideo,
+        Self::Network,
+        Self::BluetoothDevices,
+        Self::Sound,
+        Self::Notifications,
+        Self::Power,
+        Self::Keyboard,
+        Self::Pointing,
+        Self::WindowManagement,
+        Self::PrivacySecurity,
+        Self::Accessibility,
+        Self::About,
+    ];
+
+    /// Position of this section in the sidebar.
+    pub fn sidebar_index(self) -> usize {
+        Self::SIDEBAR_ORDER
+            .iter()
+            .position(|section| *section == self)
+            .unwrap_or(0)
+    }
 }

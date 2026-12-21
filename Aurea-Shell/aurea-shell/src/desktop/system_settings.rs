@@ -10,7 +10,7 @@
 //! becomes functional when its shell view is connected to the owning system
 //! service; unavailable services must never be represented as working controls.
 
-use aurea_human_interfaces::localization::{Locale, SettingsText};
+use aurea_human_interfaces::localization::{Locale, NotificationSettingsText, SettingsText};
 
 /// A first-party section in AureaOS System Settings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -22,6 +22,7 @@ pub enum SettingsCategory {
     Network,
     BluetoothDevices,
     Sound,
+    Notifications,
     Power,
     Keyboard,
     Pointing,
@@ -42,6 +43,7 @@ impl SettingsCategory {
             Self::Network => Section::Network,
             Self::BluetoothDevices => Section::BluetoothDevices,
             Self::Sound => Section::Sound,
+            Self::Notifications => Section::Notifications,
             Self::Power => Section::Power,
             Self::Keyboard => Section::Keyboard,
             Self::Pointing => Section::Pointing,
@@ -64,6 +66,7 @@ impl SettingsCategory {
             Section::Network => Self::Network,
             Section::BluetoothDevices => Self::BluetoothDevices,
             Section::Sound => Self::Sound,
+            Section::Notifications => Self::Notifications,
             Section::Power => Self::Power,
             Section::Keyboard => Self::Keyboard,
             Section::Pointing => Self::Pointing,
@@ -77,6 +80,9 @@ impl SettingsCategory {
     /// Returns the localized category label without using text as an identifier.
     pub const fn label(self, locale: Locale) -> &'static str {
         let text = match self {
+            Self::Notifications => {
+                return NotificationSettingsText::SectionTitle.resolve(locale);
+            }
             Self::General => SettingsText::General,
             Self::Appearance => SettingsText::Appearance,
             Self::DisplayVideo => SettingsText::DisplayVideo,

@@ -22,6 +22,14 @@ impl ShellRuntime {
         self.notification_bus = bus;
     }
 
+    /// Connects the "Notifications" settings page to the services it controls.
+    pub(crate) fn attach_notification_settings(
+        &mut self,
+        controller: aurea_desktop_api::desktop_interaction::NotificationSettingsController,
+    ) {
+        self.notification_settings = Some(controller);
+    }
+
     /// The session's notification manager, for presentation and the center.
     pub fn notifications(&self) -> Option<Arc<NotificationManager>> {
         self.notifications.as_ref().map(Arc::clone)
@@ -35,6 +43,14 @@ impl ShellRuntime {
         manager.expire_due();
         if let Some(toasts) = &self.notification_toasts {
             crate::notification_toasts::apply_toast_requests(toasts, manager);
+        }
+        if let Some(settings) = &self.notification_settings {
+            let push = self.push_bus.as_ref().map(|session| session.manager());
+            crate::notification_settings::sync_notification_settings(
+                settings,
+                manager,
+                push.map(|manager| manager.as_ref()),
+            );
         }
     }
 }

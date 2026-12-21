@@ -11,6 +11,7 @@ use aurea_human_interfaces::{
 };
 
 use super::*;
+use aurea_human_interfaces::localization::NotificationSettingsText;
 
 fn color_scheme(theme: DesktopTheme) -> ColorScheme {
     match theme {

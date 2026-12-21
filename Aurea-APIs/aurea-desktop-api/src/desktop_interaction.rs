@@ -16,6 +16,8 @@ mod emoji_picker;
 mod input_method;
 mod interaction;
 mod locale;
+pub mod notification_settings_layout;
+mod notification_settings;
 pub mod notification_toast_layout;
 mod notification_toasts;
 pub mod osd;
@@ -24,6 +26,7 @@ mod permission;
 mod power;
 mod selection;
 mod settings;
+pub mod settings_sidebar_layout;
 
 #[cfg(test)]
 #[path = "../tests/unit/desktop_interaction.rs"]
@@ -33,6 +36,9 @@ mod tests;
 #[path = "../tests/unit/clipboard_history_panel_tests.rs"]
 mod clipboard_history_panel_tests;
 
+#[cfg(test)]
+#[path = "../tests/unit/notification_settings_tests.rs"]
+mod notification_settings_tests;
 #[cfg(test)]
 #[path = "../tests/unit/notification_toast_tests.rs"]
 mod notification_toast_tests;
@@ -59,6 +65,10 @@ pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
+pub use notification_settings::{
+    NotificationSettingsController, NotificationSettingsRequest, NotificationSettingsSnapshot,
+    PushAppEntry, SETTINGS_MAX_PUSH_APPS,
+};
 pub use notification_toasts::{
     NotificationToastController, TOAST_APP_NAME_CHARS, TOAST_BODY_CHARS, TOAST_MAX_ENTRIES,
     TOAST_TITLE_CHARS, ToastEntry, ToastHover, ToastRequest, ToastSnapshot,

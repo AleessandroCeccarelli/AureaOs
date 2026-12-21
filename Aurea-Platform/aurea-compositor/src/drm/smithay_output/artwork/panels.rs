@@ -206,6 +206,7 @@ impl SmithayDrmOutput {
         } ^ ((scene.reduced_transparency() as u64) << 59);
         let panel_revision = base_panel_revision
             ^ u64::from(scene.clipboard_history_enabled()).rotate_left(37)
+            ^ notification_settings_revision(scene.notification_settings()).rotate_left(23)
             ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ pointing_devices_revision.rotate_left(7)
@@ -277,6 +278,7 @@ impl SmithayDrmOutput {
                 input_availability,
                 snap_layout_selected_index: scene.snap_layout_selected_index(),
                 clipboard_history_enabled: scene.clipboard_history_enabled(),
+                notification_settings: scene.notification_settings(),
             })?));
         }
         let panel_snapshot = self
@@ -618,4 +620,25 @@ impl SmithayDrmOutput {
         self.prepare_window_preview_artwork(renderer, scene, target, elements)?;
         Ok(())
     }
+}
+
+/// Cheap fingerprint of the Notifications settings projection, so the panel
+/// texture is rebuilt only when something it shows changed.
+fn notification_settings_revision(
+    page: &aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
+) -> u64 {
+    let mut hash = u64::from(page.do_not_disturb) | (u64::from(page.push_available) << 1);
+    let mut mix = |text: &str| {
+        for byte in text.bytes() {
+            hash = hash.wrapping_mul(1_099_511_628_211) ^ u64::from(byte);
+        }
+        hash = hash.wrapping_mul(31).wrapping_add(0x9e37);
+    };
+    mix(&page.push_server);
+    for entry in &page.push_apps {
+        mix(&entry.app);
+        mix(&entry.token);
+        mix(&entry.description);
+    }
+    hash
 }

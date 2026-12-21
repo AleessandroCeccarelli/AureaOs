@@ -12,22 +12,30 @@ pub(crate) fn settings_section_presentation(
     locale: Locale,
 ) -> (usize, &'static str) {
     use aurea_desktop_api::desktop_interaction::SettingsSection as Section;
-    let (index, label) = match section {
-        Section::General => (0, SettingsText::General),
-        Section::Appearance => (1, SettingsText::Appearance),
-        Section::DisplayVideo => (2, SettingsText::DisplayVideo),
-        Section::Network => (3, SettingsText::Network),
-        Section::BluetoothDevices => (4, SettingsText::BluetoothDevices),
-        Section::Sound => (5, SettingsText::Sound),
-        Section::Power => (6, SettingsText::Power),
-        Section::Keyboard => (7, SettingsText::Keyboard),
-        Section::Pointing => (8, SettingsText::Pointing),
-        Section::WindowManagement => (9, SettingsText::WindowManagement),
-        Section::PrivacySecurity => (10, SettingsText::PrivacySecurity),
-        Section::Accessibility => (11, SettingsText::Accessibility),
-        Section::About => (12, SettingsText::About),
+    // The position comes from the shared sidebar order, the same list pointer
+    // input uses, so drawing and clicking cannot disagree.
+    let label = match section {
+        Section::General => SettingsText::General,
+        Section::Appearance => SettingsText::Appearance,
+        Section::DisplayVideo => SettingsText::DisplayVideo,
+        Section::Network => SettingsText::Network,
+        Section::BluetoothDevices => SettingsText::BluetoothDevices,
+        Section::Sound => SettingsText::Sound,
+        Section::Notifications => {
+            return (
+                section.sidebar_index(),
+                NotificationSettingsText::SectionTitle.resolve(locale),
+            );
+        }
+        Section::Power => SettingsText::Power,
+        Section::Keyboard => SettingsText::Keyboard,
+        Section::Pointing => SettingsText::Pointing,
+        Section::WindowManagement => SettingsText::WindowManagement,
+        Section::PrivacySecurity => SettingsText::PrivacySecurity,
+        Section::Accessibility => SettingsText::Accessibility,
+        Section::About => SettingsText::About,
     };
-    (index, label.resolve(locale))
+    (section.sidebar_index(), label.resolve(locale))
 }
 
 fn bluetooth_service_label(uuid: &str) -> &'static str {
@@ -111,6 +119,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub clipboard_history_enabled: bool,
+    pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
 }
 
 pub(crate) fn system_settings_snapshot(
@@ -134,6 +143,7 @@ pub(crate) fn system_settings_snapshot(
         secret_input,
         locale,
         clipboard_history_enabled,
+        notification_settings,
     } = input;
     const WIDTH: usize = 960;
     const HEIGHT: usize = 600;
@@ -157,24 +167,16 @@ pub(crate) fn system_settings_snapshot(
     fill_panel_rect(&mut pixels, SIDEBAR, 18, SIDEBAR + 2, HEIGHT - 18, border);
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 42, 58, 18.0, primary)?;
 
-    let categories = [
-        SettingsText::General,
-        SettingsText::Appearance,
-        SettingsText::DisplayVideo,
-        SettingsText::Network,
-        SettingsText::BluetoothDevices,
-        SettingsText::Sound,
-        SettingsText::Power,
-        SettingsText::Keyboard,
-        SettingsText::Pointing,
-        SettingsText::WindowManagement,
-        SettingsText::PrivacySecurity,
-        SettingsText::Accessibility,
-        SettingsText::About,
-    ];
     let (selected, title) = settings_section_presentation(section, locale);
-    for (index, label) in categories.iter().enumerate() {
-        let baseline = 112 + index * 36;
+    for (index, entry) in
+        aurea_desktop_api::desktop_interaction::SettingsSection::SIDEBAR_ORDER
+            .iter()
+            .enumerate()
+    {
+        let label = settings_section_presentation(*entry, locale).1;
+        let baseline = aurea_desktop_api::desktop_interaction::settings_sidebar_layout::baseline(
+            index,
+        ) as usize;
         if index == selected {
             fill_rounded_panel_rect(
                 &mut pixels,
@@ -191,7 +193,7 @@ pub(crate) fn system_settings_snapshot(
             &mut pixels,
             WIDTH,
             HEIGHT,
-            label.resolve(locale),
+            label,
             52,
             i32::try_from(baseline)
                 .map_err(|_| "Settings sidebar baseline exceeds text coordinates")?,
@@ -2029,6 +2031,14 @@ pub(crate) fn system_settings_snapshot(
             }
         }
     }
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::Notifications {
+        super::notifications_page::draw_notifications_page(
+            &mut pixels,
+            theme,
+            locale,
+            notification_settings,
+        )?;
+    }
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity {
         super::clipboard_privacy::draw_clipboard_history_row(
             &mut pixels,
@@ -2040,6 +2050,7 @@ pub(crate) fn system_settings_snapshot(
     if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity
+        && section != aurea_desktop_api::desktop_interaction::SettingsSection::Notifications
     {
         fill_rounded_panel_rect(&mut pixels, 324, 104, 916, 146, 10, border);
         fill_rounded_panel_rect(&mut pixels, 326, 106, 914, 144, 9, elevated);

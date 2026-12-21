@@ -20,6 +20,10 @@ Le notifiche locali (`org.freedesktop.Notifications`) servono alle app in esecuz
 - Cambiare server cambia ogni endpoint; ogni app riceve il nuovo (`NewEndpoint`).
 - Il server predefinito è `https://ntfy.sh` finché l'utente non ne sceglie uno; i topic non sono indovinabili ma chi gestisce il server vede i metadati del traffico, per questo l'auto-ospitazione è supportata.
 
+## Pagina Impostazioni
+
+Impostazioni ha la sezione **Notifiche** (barra laterale, dopo Audio) con Non disturbare (attivo = solo prioritarie), l'indirizzo del server push e le app registrate per la push, ciascuna con il pulsante Rimuovi. La Shell pubblica una proiezione (`NotificationSettingsController`), il compositor la disegna e rimanda i clic come richieste, che la Shell applica (modulo `notification_settings`). Se la push non è attiva la pagina lo dice invece di mostrare controlli morti. Ora la barra laterale è cliccabile per tutte le sezioni; la sua geometria è condivisa da disegno e input (`settings_sidebar_layout`).
+
 ## Non ancora implementato
 
-Pagina impostazioni (scelta server, elenco e rimozione delle app registrate) in stile Windows 11; callback `Unregistered` quando un'app viene rimossa; silenziamento per app; backend Flatpak `org.freedesktop.portal.Notification`. I nomi del protocollo in `wire.rs` seguono la specifica D-Bus di UnifiedPush così come l'ho intesa e sono verificati solo con il nostro connettore di test, **non ancora con una vera app UnifiedPush**: è il primo controllo da fare su Fedora.
+Modifica dell'indirizzo del server dalla pagina (nel raster delle Impostazioni non c'è ancora un campo di testo: oggi l'indirizzo si legge da `$XDG_STATE_HOME/aureaos/push/server`); callback `Unregistered` quando un'app viene rimossa; silenziamento per app; backend Flatpak `org.freedesktop.portal.Notification`. I nomi del protocollo in `wire.rs` seguono la specifica D-Bus di UnifiedPush così come l'ho intesa e sono verificati solo con il nostro connettore di test, **non ancora con una vera app UnifiedPush**; la pagina non è mai stata vista su uno schermo reale.

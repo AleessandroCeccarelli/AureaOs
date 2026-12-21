@@ -35,6 +35,7 @@ fn is_desktop_context_button(button: u32) -> bool {
 mod clipboard_setting;
 mod context_menu;
 mod emoji_picker;
+mod notification_settings;
 mod permission_consent;
 mod power_confirmation;
 mod releases;

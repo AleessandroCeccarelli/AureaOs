@@ -25,6 +25,7 @@ pub struct DesktopInteractionSender {
     emoji_picker_recents: EmojiPickerRecentsController,
     clipboard_history_panel: ClipboardHistoryPanelController,
     notification_toasts: NotificationToastController,
+    notification_settings: NotificationSettingsController,
     osd: OsdController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
@@ -158,6 +159,10 @@ impl DesktopInteractionSender {
     /// Returns the shared notification-toast controller.
     pub fn notification_toast_controller(&self) -> NotificationToastController {
         self.notification_toasts.clone()
+    }
+
+    pub fn notification_settings_controller(&self) -> NotificationSettingsController {
+        self.notification_settings.clone()
     }
 
     /// Returns the shared system OSD controller.
@@ -383,6 +388,7 @@ pub struct DesktopInteractionReceiver {
     emoji_picker_recents: EmojiPickerRecentsController,
     clipboard_history_panel: ClipboardHistoryPanelController,
     notification_toasts: NotificationToastController,
+    notification_settings: NotificationSettingsController,
     osd: OsdController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
@@ -433,6 +439,10 @@ impl DesktopInteractionReceiver {
     /// Returns the shared notification-toast controller.
     pub fn notification_toast_controller(&self) -> NotificationToastController {
         self.notification_toasts.clone()
+    }
+
+    pub fn notification_settings_controller(&self) -> NotificationSettingsController {
+        self.notification_settings.clone()
     }
 
     /// Returns the shared system OSD controller.
@@ -488,6 +498,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let emoji_picker_recents = EmojiPickerRecentsController::default();
     let clipboard_history_panel = ClipboardHistoryPanelController::default();
     let notification_toasts = NotificationToastController::default();
+    let notification_settings = NotificationSettingsController::default();
     let osd = OsdController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
@@ -509,6 +520,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             emoji_picker_recents: emoji_picker_recents.clone(),
             clipboard_history_panel: clipboard_history_panel.clone(),
             notification_toasts: notification_toasts.clone(),
+            notification_settings: notification_settings.clone(),
             osd: osd.clone(),
             input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
@@ -527,6 +539,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             emoji_picker_recents,
             clipboard_history_panel,
             notification_toasts,
+            notification_settings,
             osd,
             input_method_availability,
             bluetooth_settings,

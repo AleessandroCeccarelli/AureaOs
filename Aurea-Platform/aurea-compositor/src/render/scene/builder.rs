@@ -68,6 +68,7 @@ impl<'a> RenderScene<'a> {
             clipboard_flyout: None,
             clipboard_history_enabled: false,
             notification_toasts: Default::default(),
+            notification_settings: Default::default(),
             system_osd: None,
             emoji_picker_selected_index: 0,
             emoji_picker_selected_variant_index: 0,

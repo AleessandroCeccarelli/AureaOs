@@ -18,6 +18,7 @@ pub mod event_bus;
 mod input_method;
 pub mod locale_preferences_store;
 pub mod notification_bus;
+pub mod notification_settings;
 pub mod notification_toasts;
 pub mod push_bus;
 pub mod permission_consent;

@@ -22,6 +22,7 @@ pub(crate) fn panel_dimmer_snapshot() -> Result<ShmBufferSnapshot, String> {
 
 mod clipboard_privacy;
 mod context_menu;
+mod notifications_page;
 mod power_labels;
 mod settings;
 

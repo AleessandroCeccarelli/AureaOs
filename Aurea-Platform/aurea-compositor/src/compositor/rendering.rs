@@ -675,6 +675,11 @@ impl AureaCompositor {
                         .snapshot(),
                 )
                 .with_system_osd(self.desktop_interactions.osd_controller().snapshot())
+            .with_notification_settings(
+                self.desktop_interactions
+                    .notification_settings_controller()
+                    .snapshot(),
+            )
                 .with_dock_quick_settings_presentation(quick_settings_motion);
             backend.render_frame(&target, &scene)
         };

@@ -211,6 +211,9 @@ fn run_with_shutdown_handler(
             }
         };
         runtime.attach_notification_service(manager, toasts, bus);
+        runtime.attach_notification_settings(
+            interaction_receiver.notification_settings_controller(),
+        );
     }
     match crate::push_bus::PushBusSession::start() {
         Ok(session) => runtime.attach_push_service(session),

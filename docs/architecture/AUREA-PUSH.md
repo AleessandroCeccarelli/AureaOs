@@ -29,6 +29,10 @@ Local notifications (`org.freedesktop.Notifications`) are for applications runni
 - Changing server changes every endpoint; each app is told its new one (`NewEndpoint`).
 - Default server is the public `https://ntfy.sh` until the user picks one; topics are unguessable but anyone running the server sees traffic metadata, which is why self-hosting is supported.
 
+## Settings page
+
+System Settings has a **Notifications** section (sidebar, after Sound) with Do Not Disturb (on = priority only), the push server address, and the applications registered for push, each with a Remove button. The Shell publishes a projection (`NotificationSettingsController`), the compositor draws it and sends clicks back as requests, and the Shell applies them (`notification_settings` module). If push is not running the page says so instead of showing dead controls. The sidebar itself is now clickable for every section; its geometry is shared by drawing and input (`settings_sidebar_layout`).
+
 ## Not implemented yet
 
-Settings page (server choice, list and removal of registered apps) and its Win11-style UI; an `Unregistered` callback when an app is removed; per-app mute; the Flatpak `org.freedesktop.portal.Notification` backend. The bus protocol names in `wire.rs` follow the UnifiedPush D-Bus specification as understood here and are verified only against our own test connector, **not yet against a real UnifiedPush application**: that is the first check to run on Fedora.
+Editing the server address from the page (there is no text field in the Settings raster yet: today the address is read from `$XDG_STATE_HOME/aureaos/push/server`); an `Unregistered` callback when an app is removed; per-app mute; the Flatpak `org.freedesktop.portal.Notification` backend. The bus protocol names in `wire.rs` follow the UnifiedPush D-Bus specification as understood here and are verified only against our own test connector, **not yet against a real UnifiedPush application**; the page itself has never been seen on a real screen.

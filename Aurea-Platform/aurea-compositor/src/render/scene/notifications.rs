@@ -5,7 +5,9 @@
 
 //! Notification toasts and system OSD captured for one frame.
 
-use aurea_desktop_api::desktop_interaction::{OsdSnapshot, ToastSnapshot};
+use aurea_desktop_api::desktop_interaction::{
+    NotificationSettingsSnapshot, OsdSnapshot, ToastSnapshot,
+};
 
 use super::RenderScene;
 
@@ -20,6 +22,16 @@ impl RenderScene<'_> {
     pub fn with_system_osd(mut self, osd: Option<OsdSnapshot>) -> Self {
         self.system_osd = osd;
         self
+    }
+
+    /// Projection of the Notifications settings page.
+    pub fn with_notification_settings(mut self, settings: NotificationSettingsSnapshot) -> Self {
+        self.notification_settings = settings;
+        self
+    }
+
+    pub fn notification_settings(&self) -> &NotificationSettingsSnapshot {
+        &self.notification_settings
     }
 
     pub fn notification_toasts(&self) -> &ToastSnapshot {

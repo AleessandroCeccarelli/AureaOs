@@ -21,6 +21,12 @@ impl AureaCompositor {
         {
             return true;
         }
+        if state == ButtonState::Pressed
+            && button == BTN_LEFT
+            && self.handle_notification_settings_press(location)
+        {
+            return true;
+        }
 
         // System Settings owns its controls. Snap is global; automatic
         // Tiling applies only to the currently selected virtual workspace.

@@ -27,6 +27,13 @@ impl AureaCompositor {
             .revision();
         let osd = self.desktop_interactions.osd_controller();
         let osd_revision = osd.revision();
+        // The Settings page projection shares the second slot: any change wakes
+        // the loop so the open panel redraws.
+        let settings = self
+            .desktop_interactions
+            .notification_settings_controller()
+            .revision();
+        let osd_revision = osd_revision ^ settings.rotate_left(32);
         let osd_active = osd.is_active_at(std::time::Instant::now());
         let changed = self.notification_seen != (toasts, osd_revision);
         let ended = self.notification_osd_was_active && !osd_active;
