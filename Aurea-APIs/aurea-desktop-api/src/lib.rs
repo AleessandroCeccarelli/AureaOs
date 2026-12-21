@@ -124,6 +124,7 @@ pub struct CompositorCreateInfo {
     pub touchpad_gesture_profiles: std::sync::mpsc::Receiver<input::TouchpadGestureProfileCommand>,
     pub pointer_settings: std::sync::mpsc::Receiver<input::PointerSettingsCommand>,
     pub pen_settings: std::sync::mpsc::Receiver<input::PenSettingsCommand>,
+    pub touchscreen: std::sync::mpsc::Receiver<input::TouchscreenCommand>,
     pub desktop_pointer_behavior: std::sync::mpsc::Receiver<input::DesktopPointerBehaviorCommand>,
     pub tiling_settings: tiling::TilingSettingsController,
     pub text_insertion: text_services::TextInsertionReceiver,
