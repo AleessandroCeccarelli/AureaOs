@@ -1208,9 +1208,9 @@ pub(crate) fn system_settings_snapshot(
                 )?;
                 let (page, pages) = touchscreen_output_page;
                 if pages > 1 {
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "‹", 452, (top + 50) as i32, 7.0, secondary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 452, (top + 50) as i32, 7.0, secondary)?;
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &format!("{}/{}", page + 1, pages), 461, (top + 50) as i32, 4.5, secondary)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "›", 482, (top + 50) as i32, 7.0, secondary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 482, (top + 50) as i32, 7.0, secondary)?;
                 }
             }
 
