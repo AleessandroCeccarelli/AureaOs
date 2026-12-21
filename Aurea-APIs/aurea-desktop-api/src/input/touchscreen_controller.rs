@@ -8,6 +8,7 @@
 use std::sync::mpsc::{self, Receiver, SendError, Sender};
 
 use super::InputDeviceId;
+use crate::display::DisplayId;
 
 /// A compositor operation addressed to one connected touchscreen.
 ///
@@ -25,7 +26,7 @@ pub enum TouchscreenCommand {
     },
     AssignOutput {
         device: InputDeviceId,
-        output: u128,
+        output: DisplayId,
     },
     UnassignOutput {
         device: InputDeviceId,
