@@ -145,6 +145,30 @@ impl AureaCompositor {
         y: f64,
         time: u32,
     ) {
+        // Guided calibration owns the complete touch stream. Capture raw,
+        // uncalibrated device coordinates before output transforms or the
+        // currently active affine profile can affect the measurement.
+        if self.touchscreen_calibration_sessions.is_active(device) {
+            let Some((width, height)) = self.touchscreen_extent(device) else {
+                return;
+            };
+            let owns_contact = self.touchscreen_calibration_sessions
+                .begin_contact(device, physical_slot)
+                .unwrap_or(false);
+            if owns_contact {
+                let max_x = f64::from(width.saturating_sub(1).max(1));
+                let max_y = f64::from(height.saturating_sub(1).max(1));
+                if let Err(error) = self.record_touchscreen_calibration_sample(
+                    device,
+                    (x / max_x).clamp(0.0, 1.0),
+                    (y / max_y).clamp(0.0, 1.0),
+                ) {
+                    self.touchscreen_calibration_sessions.cancel_active_contact(device);
+                    tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration sample rejected");
+                }
+            }
+            return;
+        }
         let Some(location) = self.touchscreen_location(device, x, y) else {
             return;
         };
@@ -237,6 +261,11 @@ impl AureaCompositor {
         y: f64,
         time: u32,
     ) {
+        // Calibration captures a single raw point on Down; all subsequent
+        // movement is deliberately withheld from Wayland clients.
+        if self.touchscreen_calibration_sessions.is_active(device) {
+            return;
+        }
         // A malformed motion sample must not leave the contact at an
         // unbounded coordinate or poison gesture tracking. Keep the last
         // valid contact position until a valid sample or release arrives.
@@ -296,6 +325,10 @@ impl AureaCompositor {
         physical_slot: TouchSlot,
         time: u32,
     ) {
+        if self.touchscreen_calibration_sessions.is_active(device) {
+            self.touchscreen_calibration_sessions.end_contact(device, physical_slot);
+            return;
+        }
         let sequence = self.touchscreen_slots.sequence(device, physical_slot);
         let Some(slot) = self.touchscreen_slots.release(device, physical_slot) else {
             return;
@@ -352,6 +385,10 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
         _time: u32,
     ) {
+        if self.touchscreen_calibration_sessions.is_active(device) {
+            self.touchscreen_calibration_sessions.cancel_active_contact(device);
+            return;
+        }
         let cancelled_device_slots = self.touchscreen_slots.remove_device(device);
         if cancelled_device_slots.is_empty() {
             return;
