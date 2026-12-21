@@ -100,11 +100,12 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    let choices = self.output_manager.registry().iter()
+                    let mut choices = self.output_manager.registry().iter()
                         .filter(|candidate| candidate.is_enabled())
                         .map(|candidate| (candidate.id(), candidate.name().to_owned()))
-                        .take(4)
                         .collect::<Vec<_>>();
+                    choices.sort_by_key(|(output_id, _)| *output_id);
+                    choices.truncate(4);
                     if choices.is_empty() || !(344.0..490.0).contains(&x) {
                         return None;
                     }
