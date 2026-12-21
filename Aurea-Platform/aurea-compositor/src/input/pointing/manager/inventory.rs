@@ -13,9 +13,32 @@ impl PointerManager {
         let id = descriptor.id;
         let kind = descriptor.kind;
         let persistent_id = descriptor.persistent_id.clone();
+        let previous = self.devices.device(id);
+        let identity_changed = previous.as_ref().is_some_and(|registered| {
+            registered.kind != kind || registered.persistent_id != persistent_id
+        });
+
         if !self.devices.connect(descriptor) {
             return false;
         }
+
+        // DeviceAdded can refresh an existing sysname after reclassification
+        // or a physical-device identity change. Session overrides and button
+        // state belong to the previous hardware identity and must not leak
+        // into the newly described device.
+        if identity_changed {
+            self.session_gestures.remove(&id);
+            self.session_pens.remove(&id);
+            self.pressed_buttons.remove(&id);
+            self.physical_pressed_buttons
+                .retain(|(owner, _), _| *owner != id);
+            self.button_mappings
+                .retain(|(mapped_device, _), _| *mapped_device != id);
+            self.latched_button_mappings
+                .retain(|(mapped_device, _), _| *mapped_device != id);
+            self.observed_auxiliary_buttons.remove(&id);
+        }
+
         self.settings.reconcile_kind(id, kind);
         if let Some(identity) = persistent_id {
             if kind == aurea_desktop_api::input::InputDeviceKind::Mouse {
