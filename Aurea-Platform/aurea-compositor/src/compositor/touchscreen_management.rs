@@ -72,6 +72,9 @@ impl AureaCompositor {
             }
         }
 
+        // Changing the physical display invalidates any provisional
+        // measurements collected in the previous coordinate space.
+        self.touchscreen_calibration_sessions.cancel(device);
         self.touchscreen_outputs.assign(device, output);
         true
     }
@@ -192,6 +195,9 @@ impl AureaCompositor {
             tracing::warn!(device_id = device.0, %error, "Unable to remove persisted touchscreen calibration");
             return false;
         }
+        // Reset also closes any provisional session so a later confirmation
+        // cannot unexpectedly restore the profile that was just removed.
+        self.touchscreen_calibration_sessions.cancel(device);
         // Reset is idempotent: a valid touchscreen already using the
         // identity transform is successfully reset even when no override
         // profile existed in the runtime map.
@@ -218,6 +224,7 @@ impl AureaCompositor {
                 "Unable to remove persisted touchscreen-to-monitor assignment");
             return false;
         }
+        self.touchscreen_calibration_sessions.cancel(device);
         self.touchscreen_outputs.unassign(device)
     }
 
