@@ -293,6 +293,40 @@ impl AureaCompositor {
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
                 let Some(location) = self.tablet_location(&event) else {
                     self.tablet_tools.clear_location(device_id, &tool_descriptor);
+
+                    // If this is a repeated proximity-in for an already active
+                    // tool, output loss must close the old native and semantic
+                    // session instead of leaving a stuck proximity/contact.
+                    if self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
+                        if let Some(tool) =
+                            self.seat.tablet_seat().get_tool(&tool_descriptor)
+                        {
+                            tool.proximity_out(time);
+                        }
+                        let sequence =
+                            self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                        self.tablet_tools.set_tip_pressed(
+                            device_id,
+                            &tool_descriptor,
+                            false,
+                        );
+                        self.finish_pen_contact(
+                            device_id,
+                            pen_contact_sequence(sequence),
+                        );
+                        for button in self
+                            .tablet_tools
+                            .take_pressed_buttons(device_id, &tool_descriptor)
+                        {
+                            self.finish_pen_contact(
+                                device_id,
+                                pen_button_sequence(sequence, button),
+                            );
+                        }
+                        self.tablet_tools.deactivate(device_id, &tool_descriptor);
+                        self.finish_pen_proximity(device_id, sequence);
+                        self.request_all_output_frames();
+                    }
                     return;
                 };
                 self.tablet_tools
