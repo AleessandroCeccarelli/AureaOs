@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use aurea_desktop_api::input::InputDeviceId;
+use smithay::backend::input::TouchSlot;
 
 use super::touchscreen_calibration::{TouchscreenCalibration, TouchscreenCalibrationError};
 
@@ -35,6 +36,7 @@ pub enum TouchscreenCalibrationSessionError {
 struct Session {
     samples: Vec<(f64, f64, f64, f64)>,
     candidate: Option<TouchscreenCalibration>,
+    active_contact: Option<TouchSlot>,
 }
 
 /// Owns provisional calibration captures without changing active profiles.
@@ -57,6 +59,7 @@ impl TouchscreenCalibrationSessions {
             Session {
                 samples: Vec::with_capacity(TOUCHSCREEN_CALIBRATION_TARGETS.len()),
                 candidate: None,
+                active_contact: None,
             },
         );
         Ok(())
