@@ -408,6 +408,7 @@ impl AureaCompositor {
                     self.finish_pen_contact(device_id, pen_button_sequence(sequence, button));
                 }
                 self.tablet_tools.deactivate(device_id, &tool_descriptor);
+                self.tablet_tools.clear_location(device_id, &tool_descriptor);
                 self.finish_pen_proximity(device_id, sequence);
             }
         }
