@@ -238,7 +238,7 @@ impl SmithayDrmOutput {
                 bluetooth: scene.bluetooth_settings(),
                 pointing_devices: scene.pointing_devices(),
                 pen_settings: scene.pen_settings(),
-                touchpad_settings: scene.touchpad_settings(),
+                touchpad_settings: scene.touchpad_settings(),\n                touchpad_gesture_profiles: scene.touchpad_gesture_profiles(),
                 pointer_settings: scene.pointer_settings(),
                 observed_pointer_buttons: scene.observed_pointer_buttons(),
                 secret_input: scene.secret_input(),
