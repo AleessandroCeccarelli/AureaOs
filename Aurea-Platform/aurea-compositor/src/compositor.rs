@@ -263,6 +263,8 @@ pub struct AureaCompositor {
     cursor_asset_warmup_until: Option<std::time::Instant>,
     /// Defers output-driven pointer recentering until any active client grab ends.
     pointer_recenter_pending: bool,
+    /// Current page of display choices shown on touchscreen Settings cards.
+    touchscreen_output_page: usize,
 }
 
 impl TabletSeatHandler for AureaCompositor {}
@@ -552,6 +554,7 @@ impl AureaCompositor {
             // The DRM builder starts this only after outputs are ready.
             cursor_asset_warmup_until: None,
             pointer_recenter_pending: false,
+            touchscreen_output_page: 0,
         };
         // Import persisted workspace layouts before the first event-loop sync.
         // The revision counters are initialized from the current controller,
