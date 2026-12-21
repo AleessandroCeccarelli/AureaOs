@@ -9,7 +9,8 @@ use std::collections::{HashMap, VecDeque};
 
 use aurea_desktop_api::input::InputDeviceId;
 
-use super::{GestureProfile, GestureProfileError, PointingGesture, PointingInteraction};
+use super::{PointingGesture, PointingInteraction, resolve_gesture_profile};
+use aurea_desktop_api::input::{GestureProfile, GestureProfileError};
 
 /// Maximum number of completed interactions waiting for the compositor.
 const MAX_PENDING_INTERACTIONS: usize = 64;
@@ -215,7 +216,7 @@ impl InteractionEngine {
 
     /// Converts a standalone normalized gesture using the default policy.
     pub fn resolve(&self, gesture: PointingGesture) -> Option<PointingInteraction> {
-        self.profile.resolve(gesture)
+        resolve_gesture_profile(&self.profile, gesture)
     }
 
     /// Resolves a gesture using the physical device's policy when configured.
@@ -224,7 +225,7 @@ impl InteractionEngine {
         device: InputDeviceId,
         gesture: PointingGesture,
     ) -> Option<PointingInteraction> {
-        self.device_profile(device).resolve(gesture)
+        resolve_gesture_profile(self.device_profile(device), gesture)
     }
 
     fn resolve_and_queue(&mut self, device: InputDeviceId, gesture: PointingGesture) {
