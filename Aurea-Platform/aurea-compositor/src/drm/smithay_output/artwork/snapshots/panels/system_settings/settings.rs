@@ -1130,6 +1130,31 @@ pub(crate) fn system_settings_snapshot(
                 7.0,
                 secondary,
             )?;
+
+            // Touchscreen calibration reset is deliberately a separate,
+            // capability-independent action. The guided calibration flow and
+            // monitor assignment are added only when their UI state is wired.
+            if device.kind == InputDeviceKind::Touchscreen {
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    812,
+                    top + 56,
+                    930,
+                    top + 82,
+                    6,
+                    border,
+                );
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian { "Azzera calibrazione" } else { "Reset calibration" },
+                    820,
+                    (top + 73) as i32,
+                    6.0,
+                    primary,
+                )?;
+            }
         }
     }
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
