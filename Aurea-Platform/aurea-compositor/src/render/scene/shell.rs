@@ -224,6 +224,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches the currently resolved display for each connected touchscreen.
+    pub fn with_touchscreen_output_assignments(
+        mut self,
+        assignments: Vec<(aurea_desktop_api::input::InputDeviceId, Option<u128>)>,
+    ) -> Self {
+        self.touchscreen_output_assignments = assignments;
+        self
+    }
+
+    /// Returns the resolved touchscreen-to-display assignments captured for this frame.
+    pub fn touchscreen_output_assignments(
+        &self,
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, Option<u128>)] {
+        &self.touchscreen_output_assignments
+    }
+
     /// Attaches current guided touchscreen calibration state for Settings.
     pub fn with_touchscreen_calibrations(
         mut self,
