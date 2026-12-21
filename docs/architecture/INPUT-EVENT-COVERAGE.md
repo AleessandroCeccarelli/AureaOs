@@ -25,7 +25,9 @@ Smithay 0.7 `backend::input::InputEvent` includes:
 - Switch changes: `SwitchToggle`
 - Backend-specific `Special`
 
-**There is no TabletPad event variant or TabletPad event trait in this Smithay 0.7 input event enum.** The device capability `DeviceCapability::TabletPad` exists, but that capability alone does not provide pad button/ring/strip event delivery through this enum. Do not add guessed variants or claim pad control support without a different verified API/backend path.
+**There is no TabletPad event variant or TabletPad event trait in the Smithay 0.7 input event enum pinned by AureaOS.** The device capability `DeviceCapability::TabletPad` exists, but that capability alone does not provide pad button/ring/strip event delivery through this enum.
+
+This is a Smithay integration limitation, not a Linux/libinput hardware limitation. libinput defines a separate `LIBINPUT_DEVICE_CAP_TABLET_PAD` capability and distinct pad button, ring and strip event families; these events are independent of pen proximity. AureaOS currently receives events through Smithay's normalized `InputEvent` path, which does not expose those pad events at the pinned revision. Do not add guessed variants or claim pad control support without a verified event source and lifecycle path.
 
 ## AureaOS routing status
 
