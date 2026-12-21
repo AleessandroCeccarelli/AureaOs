@@ -27,7 +27,7 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         };
-        let Some((x, y)) = *position.filter(|_| !*ready) else {
+        let Some((x, y)) = (*position).filter(|_| !*ready) else {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
             self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
             return Ok(());
