@@ -1146,7 +1146,7 @@ pub(crate) fn system_settings_snapshot(
                         .find(|(choice_id, _)| *choice_id == output_id)
                         .map(|(_, name)| name.as_str()));
                 let assignment_label = match assigned_name {
-                    Some(name) => format!("{}: {}", if italian { "Schermo" } else { "Display" }, name),
+                    Some(name) => format!("{}: {}", if italian { "Schermo" } else { "Display" }, name.chars().take(22).collect::<String>()),
                     None if assigned_output.is_some() => {
                         if italian { "Schermo: non disponibile".to_owned() } else { "Display: unavailable".to_owned() }
                     }
@@ -1160,7 +1160,7 @@ pub(crate) fn system_settings_snapshot(
                     HEIGHT,
                     &assignment_label,
                     344,
-                    (top + 44) as i32,
+                    (top + 38) as i32,
                     5.2,
                     secondary,
                 )?;
