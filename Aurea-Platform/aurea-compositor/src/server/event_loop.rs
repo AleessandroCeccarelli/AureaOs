@@ -556,6 +556,8 @@ impl WaylandServer {
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_pen_settings(&mut self.state);
                 #[cfg(feature = "drm")]
+                super::input::apply_pending_touchscreen_commands(&mut self.state);
+                #[cfg(feature = "drm")]
                 super::input::apply_pending_desktop_pointer_behavior(&mut self.state);
 
                 #[cfg(feature = "drm")]
