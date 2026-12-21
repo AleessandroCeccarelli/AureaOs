@@ -12,5 +12,6 @@ mod profile_store;
 
 pub use engine::InteractionEngine;
 pub use gesture::{GesturePhase, PointingGesture, PointingInteraction};
-pub use profile::{GestureBinding, GestureProfile, GestureProfileError};
+pub use profile::GestureBinding;
+pub use aurea_desktop_api::input::{GestureProfile, GestureProfileError};
 pub(crate) use profile_store::GestureProfileStore;
