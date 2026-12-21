@@ -151,3 +151,21 @@ The ABI is confirmed at the Fedora package level, but the Rust FFI boundary,
 exact event-node access from the pinned Smithay/libinput version, ownership
 and error cleanup still require implementation review. No adapter or runtime
 dependency is claimed to be integrated yet.
+
+## Device-node resolution in the pinned Smithay version
+
+The Smithay revision pinned by AureaOS (`de538167e1b59220bb46b7c934cc7dec4148d82a`)
+exposes the libinput device sysname through its generic device ID and exposes a
+sysfs path through `Device::syspath()`. It does not expose a `/dev/input`
+node path through the generic device trait. The udev-backed implementation
+resolves the sysfs device from the input subsystem and sysname.
+
+AureaOS now has a small discovery helper, `device_node_path`, which resolves
+the actual devnode with udev's `Device::devnode()`. The future libwacom adapter
+must use this resolved path and pass it to `libwacom_new_from_path`; it must
+not synthesize a node from a device display name or use `syspath()` as if it
+were a character-device path. If udev cannot resolve a devnode, model metadata
+remains unavailable and normal input handling continues.
+
+This is groundwork only: no libwacom FFI, runtime loading, metadata inventory
+fields or model lookup has been integrated yet.
