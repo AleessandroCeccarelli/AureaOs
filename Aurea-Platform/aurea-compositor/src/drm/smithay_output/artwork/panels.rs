@@ -125,6 +125,9 @@ impl SmithayDrmOutput {
         let touchscreen_output_choices_revision = format!("{:?}", scene.touchscreen_output_choices())
             .bytes()
             .fold(0_u64, |hash, byte| hash.wrapping_mul(59).wrapping_add(u64::from(byte)));
+        let touchscreen_all_output_choices_revision = format!("{:?}", scene.touchscreen_all_output_choices())
+            .bytes()
+            .fold(0_u64, |hash, byte| hash.wrapping_mul(67).wrapping_add(u64::from(byte)));
         let touchscreen_output_assignments_revision = format!("{:?}", scene.touchscreen_output_assignments())
             .bytes()
             .fold(0_u64, |hash, byte| hash.wrapping_mul(61).wrapping_add(u64::from(byte)));
@@ -208,6 +211,7 @@ impl SmithayDrmOutput {
             ^ pointing_devices_revision.rotate_left(7)
             ^ touchscreen_calibration_revision.rotate_left(19)
             ^ touchscreen_output_choices_revision.rotate_left(31)
+            ^ touchscreen_all_output_choices_revision.rotate_left(35)
             ^ (scene.touchscreen_output_page().0 as u64).rotate_left(41)
             ^ (scene.touchscreen_output_page().1 as u64).rotate_left(43)
             ^ touchscreen_output_assignments_revision.rotate_left(27)
