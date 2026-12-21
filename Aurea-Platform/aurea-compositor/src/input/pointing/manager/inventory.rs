@@ -46,6 +46,7 @@ impl PointerManager {
     pub(crate) fn disconnect(&mut self, device: InputDeviceId) -> bool {
         self.settings.remove(device);
         self.session_gestures.remove(&device);
+        self.session_pens.remove(&device);
         self.pressed_buttons.remove(&device);
         self.physical_pressed_buttons
             .retain(|(owner, _), _| *owner != device);
