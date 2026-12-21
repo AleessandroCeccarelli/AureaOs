@@ -294,8 +294,16 @@ impl AureaCompositor {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad { return None; }
                             let card_top = 140.0 + index as f32 * 100.0;
                             if !(card_top + 76.0..card_top + 94.0).contains(&y) { return None; }
-                            let slot = [390.0_f32, 500.0, 610.0, 720.0, 830.0]
-                                .iter().position(|left| (*left..*left + 96.0).contains(&x))?;
+                            let gesture_slots = [
+                                (390.0_f32, 78.0_f32),
+                                (575.0, 70.0),
+                                (697.0, 52.0),
+                                (797.0, 54.0),
+                                (884.0, 48.0),
+                            ];
+                            let slot = gesture_slots
+                                .iter()
+                                .position(|(left, width)| (*left..*left + *width).contains(&x))?;
                             Some((entry.id, slot))
                         })
                 });
