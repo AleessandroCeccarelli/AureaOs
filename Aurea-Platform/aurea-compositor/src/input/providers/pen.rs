@@ -42,14 +42,58 @@ pub enum PenSample {
     Axes(PenAxes),
 }
 
-/// Controls exposed by a physical tablet pad.
+/// Origin reported for a tablet-pad ring or strip interaction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TabletPadAxisSource {
+    /// libinput could not identify the interaction source.
+    Unknown,
+    /// The control is being manipulated by a finger.
+    Finger,
+}
+
+/// Backend-neutral samples emitted by a physical tablet pad.
 ///
 /// These events are distinct from pen barrel buttons: pad controls can be
-/// operated while the pen is away from the tablet and must retain their own
-/// physical control identity.
+/// operated while the pen is away from the tablet and retain their physical
+/// control identity, mode group, mode and source timestamp.
+///
+/// Ring and strip positions deliberately retain libinput's terminating value
+/// (-1.0). Consumers must not clamp it to the normal range: it marks the end
+/// of a finger interaction and is useful for gesture completion semantics.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TabletPadSample {
-    Button { button: u32, pressed: bool },
-    Ring { ring: u32, position: f64 },
-    Strip { strip: u32, position: f64 },
+    /// A sequentially numbered physical pad button changed state.
+    Button {
+        button: u32,
+        pressed: bool,
+        mode_group: u32,
+        mode: u32,
+        time_usec: u64,
+    },
+    /// A semantic Linux input key exposed by the pad.
+    Key {
+        key: u32,
+        pressed: bool,
+        mode_group: u32,
+        mode: u32,
+        time_usec: u64,
+    },
+    /// A ring reported a new position or terminated an interaction.
+    Ring {
+        ring: u32,
+        position: f64,
+        source: TabletPadAxisSource,
+        mode_group: u32,
+        mode: u32,
+        time_usec: u64,
+    },
+    /// A strip reported a new position or terminated an interaction.
+    Strip {
+        strip: u32,
+        position: f64,
+        source: TabletPadAxisSource,
+        mode_group: u32,
+        mode: u32,
+        time_usec: u64,
+    },
 }
