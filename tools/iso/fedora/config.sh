@@ -82,6 +82,15 @@ for hardware_package in \
     done <<< "$firmware_paths"
 done
 
+# Require the optional Wacom model adapter and Fedora-maintained model database.
+# libwacom pulls libwacom-data as a runtime dependency; no development headers
+# or X11-only Wacom utilities are needed by AureaOS.
+for tablet_package in libwacom libwacom-data; do
+    rpm -q "$tablet_package" >/dev/null 2>&1 || fail "Wacom model metadata package is missing: $tablet_package"
+done
+ldconfig
+ldconfig -p | grep -F "libwacom.so.9" >/dev/null || fail "Wacom model metadata runtime library is not registered"
+
 # Fail early if the Fedora target root does not contain the complete native
 # DRM/GBM/EGL/GLES runtime. These are runtime libraries and drivers, not an X11
 # desktop stack; libX11 may remain as a transitive Mesa EGL library dependency.
