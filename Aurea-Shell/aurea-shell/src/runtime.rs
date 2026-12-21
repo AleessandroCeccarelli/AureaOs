@@ -13,6 +13,7 @@ mod interaction;
 mod lifecycle;
 mod network;
 mod notifications;
+mod push;
 mod power;
 mod preferences;
 mod presentation;
@@ -125,6 +126,7 @@ pub struct ShellRuntime {
     notifications: Option<Arc<aurea_notifications::NotificationManager>>,
     notification_toasts: Option<aurea_desktop_api::desktop_interaction::NotificationToastController>,
     notification_bus: Option<crate::notification_bus::NotificationBusSession>,
+    push_bus: Option<crate::push_bus::PushBusSession>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
     clipboard_panel:
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
@@ -573,6 +575,7 @@ impl ShellRuntime {
             notifications: None,
             notification_toasts: None,
             notification_bus: None,
+            push_bus: None,
             clipboard_history: None,
             clipboard_panel: None,
             pending_history_pastes: VecDeque::new(),

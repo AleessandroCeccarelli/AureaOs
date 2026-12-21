@@ -353,6 +353,7 @@ dependencies = [
  "aurea-human-interfaces",
  "aurea-notifications",
  "aurea-power-manager",
+ "aurea-push",
  "aurea-security",
  "aurea-storage",
  "aurea-storage-local",
