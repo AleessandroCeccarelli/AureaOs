@@ -27,7 +27,8 @@ pub use desktop_pointer_behavior::{
 };
 pub use device::{
     InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceEvent, InputDeviceId,
-    InputDeviceKind, InputDeviceProvider, StandardInputCapability, TouchpadCapabilities,
+    InputDeviceKind, InputDeviceProvider, StandardInputCapability, TabletModelMetadata,
+    TouchpadCapabilities,
 };
 pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensionDescriptor};
 pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
