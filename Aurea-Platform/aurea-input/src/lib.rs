@@ -9,6 +9,10 @@
 //! Wayland. Linux backends translate hardware events into Aurea contracts;
 //! compositor adapters are responsible for protocol delivery.
 
+mod identity;
+mod lifecycle;
 mod registry;
 
+pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
+pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 pub use registry::PointingDeviceService;
