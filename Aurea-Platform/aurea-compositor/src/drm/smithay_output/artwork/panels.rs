@@ -207,6 +207,7 @@ impl SmithayDrmOutput {
         let panel_revision = base_panel_revision
             ^ u64::from(scene.clipboard_history_enabled()).rotate_left(37)
             ^ notification_settings_revision(scene.notification_settings()).rotate_left(23)
+            ^ quick_tiles_revision(scene.quick_tiles()).rotate_left(29)
             ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ pointing_devices_revision.rotate_left(7)
@@ -279,6 +280,7 @@ impl SmithayDrmOutput {
                 snap_layout_selected_index: scene.snap_layout_selected_index(),
                 clipboard_history_enabled: scene.clipboard_history_enabled(),
                 notification_settings: scene.notification_settings(),
+                quick_tiles: scene.quick_tiles(),
             })?));
         }
         let panel_snapshot = self
@@ -315,31 +317,21 @@ impl SmithayDrmOutput {
             // appearing as a centered application-sized panel.
             let logical_width = f64::from(output_size.0) / target.effective_scale();
             let logical_height = f64::from(output_size.1) / target.effective_scale();
-            // Keep the popover inside the output even on compact displays.
-            // The 420 logical-pixel cap preserves the intended desktop scale,
-            // while the 16px side gutters take priority over a fixed minimum.
-            let available_width = (logical_width - 32.0).max(1.0);
-            let width = (logical_width * 0.34)
-                .clamp(1.0, 420.0)
-                .min(available_width);
-            let height = width * (160.0 / 256.0);
-            let dock_surface = scene.dock().map(|dock| dock.surface);
-            let anchor_x = dock_surface
-                .map(|surface| surface.x + surface.width / 2.0)
-                .unwrap_or((logical_width / 2.0) as f32) as f64;
-            let x = (anchor_x - width / 2.0).clamp(16.0, (logical_width - width - 16.0).max(16.0));
-            let dock_top = dock_surface
-                .map(|surface| f64::from(surface.y))
-                .unwrap_or(logical_height - 96.0);
-            let y = (dock_top - height - 14.0).max(16.0);
+            // The shared layout function keeps drawing and pointer input on
+            // the same rectangle.
+            let rect = aurea_desktop_api::desktop_interaction::quick_tiles_layout::panel_rect(
+                (logical_width as f32, logical_height as f32),
+                scene.dock().map(|dock| dock.surface),
+            );
+            let scale = target.effective_scale();
             (
                 (
-                    (x * target.effective_scale()).round(),
-                    (y * target.effective_scale()).round(),
+                    (f64::from(rect.x) * scale).round(),
+                    (f64::from(rect.y) * scale).round(),
                 ),
                 (
-                    (width * target.effective_scale()).round().max(1.0) as i32,
-                    (height * target.effective_scale()).round().max(1.0) as i32,
+                    (f64::from(rect.width) * scale).round().max(1.0) as i32,
+                    (f64::from(rect.height) * scale).round().max(1.0) as i32,
                 ),
             )
         } else {
@@ -641,4 +633,11 @@ fn notification_settings_revision(
         mix(&entry.description);
     }
     hash
+}
+
+fn quick_tiles_revision(tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot) -> u64 {
+    u64::from(tiles.do_not_disturb.available)
+        | (u64::from(tiles.do_not_disturb.on) << 1)
+        | (u64::from(tiles.airplane_mode.available) << 2)
+        | (u64::from(tiles.airplane_mode.on) << 3)
 }

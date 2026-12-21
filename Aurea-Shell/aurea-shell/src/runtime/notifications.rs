@@ -30,6 +30,19 @@ impl ShellRuntime {
         self.notification_settings = Some(controller);
     }
 
+    /// Connects the Quick Settings toggle tiles to the services they control.
+    pub(crate) fn attach_quick_tiles(
+        &mut self,
+        controller: aurea_desktop_api::desktop_interaction::QuickTilesController,
+    ) {
+        self.quick_tiles = Some(std::sync::Mutex::new(
+            crate::quick_tiles::QuickTilesService::new(
+                controller,
+                Arc::new(crate::quick_tiles::RfkillSwitch),
+            ),
+        ));
+    }
+
     /// The session's notification manager, for presentation and the center.
     pub fn notifications(&self) -> Option<Arc<NotificationManager>> {
         self.notifications.as_ref().map(Arc::clone)
@@ -43,6 +56,12 @@ impl ShellRuntime {
         manager.expire_due();
         if let Some(toasts) = &self.notification_toasts {
             crate::notification_toasts::apply_toast_requests(toasts, manager);
+        }
+        if let Some(tiles) = &self.quick_tiles {
+            tiles
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .sync(manager, std::time::Instant::now());
         }
         if let Some(settings) = &self.notification_settings {
             let push = self.push_bus.as_ref().map(|session| session.manager());

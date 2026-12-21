@@ -36,6 +36,7 @@ mod clipboard_setting;
 mod context_menu;
 mod emoji_picker;
 mod notification_settings;
+mod quick_tiles;
 mod permission_consent;
 mod power_confirmation;
 mod releases;

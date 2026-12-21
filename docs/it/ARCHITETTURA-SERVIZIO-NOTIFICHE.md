@@ -50,6 +50,10 @@ La Shell possiede un `NotificationManager` per sessione e lo espone sul D-Bus di
 
 Le notifiche attive sono disegnate dal compositor come toast sul bordo destro, la più recente in alto e le altre verso il basso (stile macOS). Ogni riquadro ha la X Fluent per chiuderlo; sotto la pila compare "Chiudi tutte" quando ce ne sono almeno due. Seguono il tema AureaOS (`MaterialRole::Notification`) e la lingua di sistema. Il `ToastSink` della Shell pubblica su `NotificationToastController`; i clic nel compositor tornano come `ToastRequest` che la Shell applica. L'OSD di volume/luminosità è una piastra scura semitrasparente con icone Fluent, al centro dello schermo un po' più in basso, pilotata da `OsdController::show`.
 
+## Tile delle impostazioni rapide
+
+Il pannello che si apre dal contenitore di sistema della Dock (volume, Bluetooth, rete) inizia con i tile a interruttore: **Non disturbare** per primo, **Modalità aereo** di fianco. Non disturbare imposta la policy delle notifiche su solo prioritarie. Modalità aereo blocca o sblocca tutte le radio tramite rfkill di Linux (stato da `/sys/class/rfkill`, modifiche da `/dev/rfkill`); è indicata come non disponibile se la macchina non ha radio o se un interruttore hardware ne tiene una bloccata. Un tile che non può funzionare è disegnato disattivato, mai come controllo funzionante. La Shell pubblica lo stato (`QuickTilesController`), il compositor lo disegna e rimanda i clic; la geometria di pannello e tile (`quick_tiles_layout`) è condivisa da disegno e input. Gli altri slot sotto i tile (luminosità, volume, rete, Bluetooth, media) sono ancora segnaposto senza dati.
+
 ## Non ancora implementato
 
 Interfaccia del centro notifiche, cronologia durevole, ore silenziose e raggruppamento. I tasti hardware di volume/luminosità non sono ancora collegati ai backend audio/retroilluminazione: l'OSD si mostra solo tramite `OsdController`. L'OSD della luminosità usa un'icona provvisoria finché non si aggiungono le icone Fluent "Brightness High". Toast e OSD non sono ancora verificati in una sessione reale. La cronologia vive solo in memoria.

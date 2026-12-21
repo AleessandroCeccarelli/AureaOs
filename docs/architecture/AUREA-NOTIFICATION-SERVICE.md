@@ -50,6 +50,10 @@ The Shell owns one `NotificationManager` per session and exposes it on the sessi
 
 Active notifications are drawn by the compositor as toasts on the right edge, newest first, growing downward (macOS style). Each card has a Fluent close glyph; "Clear all" appears below the stack when two or more are shown. Cards follow the AureaOS theme (`MaterialRole::Notification`) and the system locale. The Shell's `ToastSink` publishes to `NotificationToastController`; compositor clicks come back as `ToastRequest`s that the Shell applies. The volume/brightness OSD is a dark semi-transparent plate with Fluent icons, centered slightly below the middle of the screen, driven by `OsdController::show`.
 
+## Quick Settings tiles
+
+The panel opened from the Dock's system container (volume, Bluetooth, network) starts with toggle tiles: **Do not disturb** first, **Airplane mode** beside it. Do not disturb sets the notification policy to priority-only. Airplane mode blocks or unblocks every radio through Linux rfkill (state from `/sys/class/rfkill`, changes through `/dev/rfkill`); it is shown as unavailable when the machine has no radio or a hardware switch holds one blocked. A tile that cannot work is drawn disabled, never as a working control. The Shell publishes tile state (`QuickTilesController`), the compositor draws it and sends clicks back; panel and tile geometry (`quick_tiles_layout`) is shared by drawing and input. The remaining slots under the tiles (brightness, volume, network, Bluetooth, media) are still placeholders without data.
+
 ## Not implemented yet
 
 The notification center UI, durable history, quiet-hours scheduling and grouping. Hardware volume/brightness keys are not yet connected to audio/backlight backends, so the OSD is only shown through `OsdController`. The display-brightness OSD uses a placeholder glyph until the Fluent "Brightness High" icons are added. Toasts and OSD have not yet been verified in a real session. History lives in memory only.

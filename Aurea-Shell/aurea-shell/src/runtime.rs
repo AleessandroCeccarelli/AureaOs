@@ -127,6 +127,7 @@ pub struct ShellRuntime {
     notification_toasts: Option<aurea_desktop_api::desktop_interaction::NotificationToastController>,
     notification_bus: Option<crate::notification_bus::NotificationBusSession>,
     push_bus: Option<crate::push_bus::PushBusSession>,
+    quick_tiles: Option<std::sync::Mutex<crate::quick_tiles::QuickTilesService>>,
     notification_settings: Option<aurea_desktop_api::desktop_interaction::NotificationSettingsController>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
     clipboard_panel:
@@ -577,6 +578,7 @@ impl ShellRuntime {
             notification_toasts: None,
             notification_bus: None,
             push_bus: None,
+            quick_tiles: None,
             notification_settings: None,
             clipboard_history: None,
             clipboard_panel: None,

@@ -7,6 +7,7 @@
 
 use super::*;
 mod overview;
+mod quick_tiles;
 mod permission_consent;
 mod system_settings;
 

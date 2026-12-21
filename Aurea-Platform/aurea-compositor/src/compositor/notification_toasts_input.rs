@@ -33,7 +33,11 @@ impl AureaCompositor {
             .desktop_interactions
             .notification_settings_controller()
             .revision();
-        let osd_revision = osd_revision ^ settings.rotate_left(32);
+        let tiles = self
+            .desktop_interactions
+            .quick_tiles_controller()
+            .revision();
+        let osd_revision = osd_revision ^ settings.rotate_left(32) ^ tiles.rotate_left(16);
         let osd_active = osd.is_active_at(std::time::Instant::now());
         let changed = self.notification_seen != (toasts, osd_revision);
         let ended = self.notification_osd_was_active && !osd_active;

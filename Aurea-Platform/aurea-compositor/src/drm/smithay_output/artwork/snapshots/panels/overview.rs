@@ -56,6 +56,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub snap_layout_selected_index: usize,
     pub clipboard_history_enabled: bool,
     pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
+    pub quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
 }
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
@@ -128,6 +129,7 @@ pub(crate) fn overview_panel_snapshot(
         snap_layout_selected_index,
         clipboard_history_enabled,
         notification_settings,
+        quick_tiles,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(SystemSettingsSnapshotInput {
@@ -556,22 +558,23 @@ pub(crate) fn overview_panel_snapshot(
                 12.0,
                 foreground,
             )?;
-            // Modular visual slots: each row is independently replaceable.
-            // Values are intentionally omitted until service providers publish
-            // real state; the artwork must never imply fabricated hardware data.
+            super::quick_tiles::draw_quick_tiles(&mut pixels, theme, locale, quick_tiles)?;
+            // Modular visual slots below the tiles: each row is independently
+            // replaceable. Values are intentionally omitted until service
+            // providers publish real state; the artwork must never imply
+            // fabricated hardware data.
             for (index, label) in [
                 "Luminosità",
                 "Night Shift",
                 "Volume",
                 "Rete",
                 "Bluetooth",
-                "Modalità aereo",
                 "In riproduzione",
             ]
             .into_iter()
             .enumerate()
             {
-                let top = 43 + index * 15;
+                let top = super::quick_tiles::modules_top() + index * 15;
                 if top + 12 > HEIGHT - 8 {
                     break;
                 }

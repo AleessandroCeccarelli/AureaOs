@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-human-interfaces/src/localization.rs.
-use super::{Locale, NotificationSettingsText, NotificationText, SettingsText, TerminalText};
+use super::{
+    Locale, NotificationSettingsText, NotificationText, QuickTilesText, SettingsText, TerminalText,
+};
 
 #[test]
 fn regional_language_tags_resolve_to_supported_languages() {
@@ -314,4 +316,14 @@ fn notification_settings_text_is_complete_and_localized() {
         NotificationSettingsText::Remove.resolve(Locale::Japanese),
         "Remove"
     );
+}
+
+#[test]
+fn quick_tiles_text_is_complete_and_localized() {
+    for locale in Locale::SUPPORTED {
+        for id in QuickTilesText::ALL {
+            assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
+        }
+    }
+    assert_eq!(QuickTilesText::AirplaneMode.resolve(Locale::Italian), "Modalità aereo");
 }

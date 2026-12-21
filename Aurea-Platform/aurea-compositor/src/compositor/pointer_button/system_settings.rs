@@ -23,6 +23,12 @@ impl AureaCompositor {
         }
         if state == ButtonState::Pressed
             && button == BTN_LEFT
+            && self.handle_quick_tiles_press(location)
+        {
+            return true;
+        }
+        if state == ButtonState::Pressed
+            && button == BTN_LEFT
             && self.handle_notification_settings_press(location)
         {
             return true;

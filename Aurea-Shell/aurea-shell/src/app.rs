@@ -211,6 +211,7 @@ fn run_with_shutdown_handler(
             }
         };
         runtime.attach_notification_service(manager, toasts, bus);
+        runtime.attach_quick_tiles(interaction_receiver.quick_tiles_controller());
         runtime.attach_notification_settings(
             interaction_receiver.notification_settings_controller(),
         );

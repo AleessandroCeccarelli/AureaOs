@@ -22,6 +22,8 @@ pub mod notification_toast_layout;
 mod notification_toasts;
 pub mod osd;
 mod panel;
+pub mod quick_tiles_layout;
+mod quick_tiles;
 mod permission;
 mod power;
 mod selection;
@@ -36,6 +38,9 @@ mod tests;
 #[path = "../tests/unit/clipboard_history_panel_tests.rs"]
 mod clipboard_history_panel_tests;
 
+#[cfg(test)]
+#[path = "../tests/unit/quick_tiles_tests.rs"]
+mod quick_tiles_tests;
 #[cfg(test)]
 #[path = "../tests/unit/notification_settings_tests.rs"]
 mod notification_settings_tests;
@@ -75,6 +80,9 @@ pub use notification_toasts::{
 };
 pub use osd::{OSD_FADE_FOR, OSD_VISIBLE_FOR, OsdController, OsdEvent, OsdKind, OsdSnapshot};
 pub use panel::DesktopPanelKind;
+pub use quick_tiles::{
+    QuickTile, QuickTileRequest, QuickTileState, QuickTilesController, QuickTilesSnapshot,
+};
 pub use permission::{PermissionConsentController, PermissionConsentPresentation};
 pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
 pub use selection::DesktopSelectionController;

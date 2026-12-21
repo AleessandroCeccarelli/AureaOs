@@ -675,6 +675,7 @@ impl AureaCompositor {
                         .snapshot(),
                 )
                 .with_system_osd(self.desktop_interactions.osd_controller().snapshot())
+            .with_quick_tiles(self.desktop_interactions.quick_tiles_controller().snapshot())
             .with_notification_settings(
                 self.desktop_interactions
                     .notification_settings_controller()
