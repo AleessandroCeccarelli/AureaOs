@@ -24,6 +24,7 @@ pub const TOUCHSCREEN_CALIBRATION_TARGETS: [(f64, f64); 5] = [
 pub enum TouchscreenCalibrationSessionError {
     AlreadyActive,
     NotActive,
+    UnknownDevice,
     InvalidMeasurement,
     CaptureComplete,
     NotReady,
