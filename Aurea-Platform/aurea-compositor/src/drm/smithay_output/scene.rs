@@ -116,6 +116,9 @@ impl SmithayDrmOutput {
             }
 
             self.prepare_active_panel_artwork(renderer, scene, target, &mut elements)?;
+            self.prepare_touchscreen_calibration_artwork(
+                renderer, scene, target, output_origin, &mut elements,
+            )?;
             self.prepare_snap_assist_artwork(
                 renderer,
                 scene,
