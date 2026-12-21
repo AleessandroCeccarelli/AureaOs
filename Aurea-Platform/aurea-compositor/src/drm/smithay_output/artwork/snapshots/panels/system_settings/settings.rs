@@ -1152,6 +1152,49 @@ pub(crate) fn system_settings_snapshot(
                     let progress_label = format!("{}: {}/5", if italian { "Calibrazione" } else { "Calibration" }, progress);
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &progress_label, 500, (top + 50) as i32, 6.0, accent_rgb)?;
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &status, 500, (top + 62) as i32, 5.2, secondary)?;
+
+                    // Compact five-point target map: completed targets are
+                    // filled, the current target is highlighted, and future
+                    // targets remain outlined. This mirrors session progress.
+                    let map_left = 620_usize;
+                    let map_top = top + 8;
+                    let map_size = 34_usize;
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        map_left,
+                        map_top,
+                        map_left + map_size,
+                        map_top + map_size,
+                        5,
+                        elevated_surface,
+                    );
+                    let targets = [(0.08_f64, 0.08_f64), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.5, 0.5)];
+                    for (index, (tx, ty)) in targets.into_iter().enumerate() {
+                        let px = map_left + 4 + (tx * 25.0).round() as usize;
+                        let py = map_top + 4 + (ty * 25.0).round() as usize;
+                        let color = if index < *progress {
+                            accent
+                        } else if target.is_some_and(|(cx, cy)| (cx - tx).abs() < 0.001 && (cy - ty).abs() < 0.001) {
+                            accent_rgb
+                        } else {
+                            secondary_rgba
+                        };
+                        fill_rounded_panel_rect(
+                            &mut pixels,
+                            px.saturating_sub(1),
+                            py.saturating_sub(1),
+                            px + 2,
+                            py + 2,
+                            1,
+                            color,
+                        );
+                    }
+                    if let Some((tx, ty)) = target {
+                        let px = map_left + 4 + (tx * 25.0).round() as usize;
+                        let py = map_top + 4 + (ty * 25.0).round() as usize;
+                        fill_panel_rect(&mut pixels, px.saturating_sub(3), py, px + 4, py + 1, accent_rgb);
+                        fill_panel_rect(&mut pixels, px, py.saturating_sub(3), px + 1, py + 4, accent_rgb);
+                    }
                 }
                 // One state-aware control: start, cancel while capturing, confirm when ready.
                 let calibration_active = touchscreen_calibrations.iter()
