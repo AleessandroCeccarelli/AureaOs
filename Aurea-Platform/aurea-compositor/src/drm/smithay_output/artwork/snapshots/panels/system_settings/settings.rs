@@ -1140,7 +1140,7 @@ pub(crate) fn system_settings_snapshot(
                     touchscreen_calibrations.iter().find(|(id, _, _, _)| *id == device.id)
                 {
                     let status = if *candidate_ready {
-                        if italian { "Anteprima pronta · conferma per salvare" } else { "Preview ready · confirm to save" }
+                        if italian { "Anteprima pronta · conferma per salvare" } else { "Preview ready · confirm to save" }.to_owned()
                     } else if let Some((target_x, target_y)) = target {
                         let point = format!("{} · {:.0}% / {:.0}%", if italian { "Tocca il punto" } else { "Touch target" }, target_x * 100.0, target_y * 100.0);
                         point
