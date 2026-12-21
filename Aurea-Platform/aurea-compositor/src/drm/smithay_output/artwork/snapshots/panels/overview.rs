@@ -20,6 +20,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
+    pub touchscreen_calibrations: &'a [(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)],
     pub pen_settings: &'a [(
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PenSettings,
@@ -101,6 +102,7 @@ pub(crate) fn overview_panel_snapshot(
         settings_section,
         bluetooth,
         pointing_devices,
+        touchscreen_calibrations,
         pen_settings,
         touchpad_settings,
         touchpad_gesture_profiles,
@@ -123,6 +125,7 @@ pub(crate) fn overview_panel_snapshot(
             section: settings_section,
             bluetooth,
             pointing_devices,
+            touchscreen_calibrations,
             pen_settings,
             touchpad_settings,
             touchpad_gesture_profiles,
