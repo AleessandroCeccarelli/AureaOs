@@ -13,7 +13,7 @@ use std::{
 
 use aurea_desktop_api::input::{
     desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel,
-    touchpad_settings_channel,
+    touchpad_settings_channel, touchpad_gesture_profile_channel,
 };
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
@@ -25,7 +25,7 @@ use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     input::{
         DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
-        TouchpadSettingsCommand,
+        TouchpadSettingsCommand, TouchpadGestureProfileCommand,
     },
 };
 use smithay::reexports::calloop::EventLoop;
@@ -61,6 +61,7 @@ impl WaylandServer {
     ) -> io::Result<Self> {
         let (interactions, _receiver) = desktop_interaction_channel();
         let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
+        let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
@@ -79,6 +80,7 @@ impl WaylandServer {
             aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             interactions,
             touchpad_settings,
+            touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
             desktop_pointer_behavior,
@@ -163,6 +165,7 @@ impl WaylandServer {
         applications: aurea_desktop_api::desktop::DesktopApplicationsController,
         interactions: DesktopInteractionSender,
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
+        touchpad_gesture_profiles: Receiver<TouchpadGestureProfileCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
         pen_settings: Receiver<PenSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
@@ -534,6 +537,8 @@ impl WaylandServer {
 
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_touchpad_settings(&mut self.state);
+                #[cfg(feature = "drm")]
+                super::input::apply_pending_touchpad_gesture_profiles(&mut self.state);
                 #[cfg(feature = "drm")]
                 super::input::apply_pending_pointer_settings(&mut self.state);
                 #[cfg(feature = "drm")]
