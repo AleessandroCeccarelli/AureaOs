@@ -120,6 +120,7 @@ pub(crate) fn system_settings_snapshot(
         bluetooth,
         pointing_devices,
         touchscreen_output_choices,
+        touchscreen_output_assignments,
         touchscreen_calibrations,
         pen_settings,
         touchpad_settings,
