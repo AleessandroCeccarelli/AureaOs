@@ -28,6 +28,14 @@ impl AureaCompositor {
         if !is_touchscreen {
             return Err(TouchscreenCalibrationSessionError::UnknownDevice);
         }
+        // Guided capture needs a live, unambiguous output coordinate space.
+        // Do not start a session that cannot display its targets or normalize
+        // raw samples against a known extent.
+        if self.touchscreen_output(device).is_none()
+            || self.touchscreen_extent(device).is_none()
+        {
+            return Err(TouchscreenCalibrationSessionError::UnknownDevice);
+        }
         self.touchscreen_calibration_sessions.begin(device)
     }
 
