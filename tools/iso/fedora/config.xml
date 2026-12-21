@@ -112,6 +112,8 @@
     <package name="libglvnd-gles"/>
     <package name="mesa-dri-drivers"/>
     <package name="libinput"/>
+    <!-- Wacom model metadata and its Fedora-maintained tablet database. -->
+    <package name="libwacom"/>
     <package name="libseat"/>
     <package name="libheif"/>
     <package name="turbojpeg"/>
