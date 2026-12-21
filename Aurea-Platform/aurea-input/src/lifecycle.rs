@@ -19,6 +19,7 @@ pub enum DeviceLifecycleTransition {
     },
     Disconnected(DeviceInstanceId),
     UnknownDevice,
+    GenerationExhausted,
 }
 
 /// Tracks active device generations and rejects events from stale instances.
@@ -38,8 +39,16 @@ impl DeviceLifecycleManager {
     pub fn connect(&mut self, key: DeviceRuntimeKey) -> DeviceLifecycleTransition {
         let previous = self.active.remove(&key);
         let generation = self.generations.entry(key).or_insert(0);
-        *generation = generation.saturating_add(1);
-        let current = DeviceInstanceId::new(key, *generation);
+        let Some(next_generation) = generation.checked_add(1) else {
+            // Do not wrap or saturate: either would allow an old queued event
+            // to become indistinguishable from a future connection.
+            if let Some(previous) = previous {
+                self.active.insert(key, previous);
+            }
+            return DeviceLifecycleTransition::GenerationExhausted;
+        };
+        *generation = next_generation;
+        let current = DeviceInstanceId::new(key, next_generation);
         self.active.insert(key, current);
 
         match previous {
@@ -109,6 +118,17 @@ mod tests {
         assert_eq!(manager.disconnect(first), DeviceLifecycleTransition::UnknownDevice);
         assert!(manager.accepts(current));
         assert_eq!(manager.active_count(), 1);
+    }
+
+    #[test]
+    fn generation_exhaustion_never_reuses_an_instance_id() {
+        let mut manager = DeviceLifecycleManager::new();
+        manager.generations.insert(key(), u64::MAX);
+        assert_eq!(
+            manager.connect(key()),
+            DeviceLifecycleTransition::GenerationExhausted
+        );
+        assert_eq!(manager.active_count(), 0);
     }
 
     #[test]
