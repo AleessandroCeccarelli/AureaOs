@@ -50,6 +50,14 @@ impl AureaCompositor {
             .record(device, measured_x, measured_y)
     }
 
+    /// Returns the accepted sample count for the active guided calibration.
+    pub fn touchscreen_calibration_progress(
+        &self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> Result<usize, TouchscreenCalibrationSessionError> {
+        self.touchscreen_calibration_sessions.progress(device)
+    }
+
     /// Returns the candidate for a preview without activating it.
     pub fn preview_touchscreen_calibration(
         &self,
