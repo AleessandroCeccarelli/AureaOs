@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Provisional, per-device capture sessions for guided touchscreen calibration.
+
+use std::collections::HashMap;
+
+use aurea_desktop_api::input::InputDeviceId;
+
+use super::touchscreen_calibration::{TouchscreenCalibration, TouchscreenCalibrationError};
+
+/// Five balanced targets: four inset corners followed by the centre.
+pub const TOUCHSCREEN_CALIBRATION_TARGETS: [(f64, f64); 5] = [
+    (0.08, 0.08),
+    (0.92, 0.08),
+    (0.92, 0.92),
+    (0.08, 0.92),
+    (0.5, 0.5),
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TouchscreenCalibrationSessionError {
+    AlreadyActive,
+    NotActive,
+    InvalidMeasurement,
+    CaptureComplete,
+    Fit(TouchscreenCalibrationError),
+}
+
+#[derive(Debug, Clone)]
+struct Session {
+    samples: Vec<(f64, f64, f64, f64)>,
+    candidate: Option<TouchscreenCalibration>,
+}
+
+/// Owns provisional calibration captures without changing active profiles.
+#[derive(Debug, Default)]
+pub struct TouchscreenCalibrationSessions {
+    sessions: HashMap<InputDeviceId, Session>,
+}
+
+impl TouchscreenCalibrationSessions {
+    /// Starts a fresh capture. An existing session must be explicitly cancelled.
+    pub fn begin(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Result<(), TouchscreenCalibrationSessionError> {
+        if self.sessions.contains_key(&device) {
+            return Err(TouchscreenCalibrationSessionError::AlreadyActive);
+        }
+        self.sessions.insert(
+            device,
+            Session {
+                samples: Vec::with_capacity(TOUCHSCREEN_CALIBRATION_TARGETS.len()),
+                candidate: None,
+            },
+        );
+        Ok(())
+    }
+
+    /// Returns the next target, or None once all five targets were captured.
+    pub fn next_target(
+        &self,
+        device: InputDeviceId,
+    ) -> Result<Option<(f64, f64)>, TouchscreenCalibrationSessionError> {
+        let session = self.sessions.get(&device).ok_or(
+            TouchscreenCalibrationSessionError::NotActive,
+        )?;
+        Ok(TOUCHSCREEN_CALIBRATION_TARGETS.get(session.samples.len()).copied())
+    }
+
+    /// Records one normalized physical measurement for the current target.
+    /// The fifth sample creates a candidate but never activates or persists it.
+    pub fn record(
+        &mut self,
+        device: InputDeviceId,
+        measured_x: f64,
+        measured_y: f64,
+    ) -> Result<Option<TouchscreenCalibration>, TouchscreenCalibrationSessionError> {
+        if !measured_x.is_finite()
+            || !measured_y.is_finite()
+            || !(0.0..=1.0).contains(&measured_x)
+            || !(0.0..=1.0).contains(&measured_y)
+        {
+            return Err(TouchscreenCalibrationSessionError::InvalidMeasurement);
+        }
+
+        let session = self.sessions.get_mut(&device).ok_or(
+            TouchscreenCalibrationSessionError::NotActive,
+        )?;
+        if session.candidate.is_some() {
+            return Err(TouchscreenCalibrationSessionError::CaptureComplete);
+        }
+        let (target_x, target_y) = *TOUCHSCREEN_CALIBRATION_TARGETS
+            .get(session.samples.len())
+            .ok_or(TouchscreenCalibrationSessionError::CaptureComplete)?;
+        session.samples.push((measured_x, measured_y, target_x, target_y));
+
+        if session.samples.len() != TOUCHSCREEN_CALIBRATION_TARGETS.len() {
+            return Ok(None);
+        }
+
+        let candidate = TouchscreenCalibration::fit_from_samples(&session.samples)
+            .map_err(TouchscreenCalibrationSessionError::Fit)?;
+        session.candidate = Some(candidate);
+        Ok(Some(candidate))
+    }
+
+    /// Reads the provisional result for a confirmation/preview screen.
+    pub fn candidate(
+        &self,
+        device: InputDeviceId,
+    ) -> Result<Option<TouchscreenCalibration>, TouchscreenCalibrationSessionError> {
+        let session = self.sessions.get(&device).ok_or(
+            TouchscreenCalibrationSessionError::NotActive,
+        )?;
+        Ok(session.candidate)
+    }
+
+    /// Accepts and returns the candidate to the caller for normal persistence.
+    /// The caller must still invoke the compositor's validated persistence path.
+    pub fn confirm(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Result<TouchscreenCalibration, TouchscreenCalibrationSessionError> {
+        let session = self.sessions.get(&device).ok_or(
+            TouchscreenCalibrationSessionError::NotActive,
+        )?;
+        let candidate = session.candidate.ok_or(
+            TouchscreenCalibrationSessionError::CaptureComplete,
+        )?;
+        self.sessions.remove(&device);
+        Ok(candidate)
+    }
+
+    /// Cancels capture and discards every provisional measurement.
+    pub fn cancel(&mut self, device: InputDeviceId) -> bool {
+        self.sessions.remove(&device).is_some()
+    }
+
+    /// Drops a disconnected device's capture without affecting other devices.
+    pub fn remove_device(&mut self, device: InputDeviceId) -> bool {
+        self.cancel(device)
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../tests/unit/input/pointing/touchscreen_calibration_session_tests.rs"]
+mod tests;
