@@ -127,3 +127,47 @@ fn device_cancellation_preserves_other_contacts() {
     assert_eq!(tracker.active_count(), 1);
     assert_eq!(tracker.finish(second, 10), Some(TouchContactEnd::Tap));
 }
+
+#[test]
+fn overlapping_contacts_on_same_touchscreen_cannot_become_independent_taps() {
+    let mut tracker = TouchContactTracker::new();
+    let first = key(7, 1);
+    let second = key(7, 2);
+
+    assert!(tracker.begin(first, (10.0, 10.0), 100));
+    assert!(tracker.begin(second, (30.0, 10.0), 120));
+
+    // Releasing either finger first must not synthesize a desktop click.
+    assert_eq!(tracker.finish(first, 180), Some(TouchContactEnd::Moved));
+    assert_eq!(tracker.finish(second, 190), Some(TouchContactEnd::Moved));
+}
+
+#[test]
+fn simultaneous_contacts_on_different_touchscreens_remain_independent_taps() {
+    let mut tracker = TouchContactTracker::new();
+    let first = key(7, 1);
+    let second = key(8, 1);
+
+    assert!(tracker.begin(first, (10.0, 10.0), 100));
+    assert!(tracker.begin(second, (30.0, 10.0), 120));
+
+    assert_eq!(tracker.finish(first, 180), Some(TouchContactEnd::Tap));
+    assert_eq!(tracker.finish(second, 190), Some(TouchContactEnd::Tap));
+}
+
+#[test]
+fn second_contact_only_invalidates_contacts_from_its_own_device() {
+    let mut tracker = TouchContactTracker::new();
+    let first_device_a = key(7, 1);
+    let second_device_a = key(7, 2);
+    let first_device_b = key(8, 1);
+
+    assert!(tracker.begin(first_device_a, (10.0, 10.0), 100));
+    assert!(tracker.begin(first_device_b, (30.0, 10.0), 110));
+    assert!(tracker.begin(second_device_a, (50.0, 10.0), 120));
+
+    assert_eq!(tracker.finish(first_device_a, 180), Some(TouchContactEnd::Moved));
+    assert_eq!(tracker.finish(second_device_a, 190), Some(TouchContactEnd::Moved));
+    assert_eq!(tracker.finish(first_device_b, 200), Some(TouchContactEnd::Tap));
+}
+
