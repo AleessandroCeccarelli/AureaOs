@@ -93,10 +93,17 @@ The provenance and safe-import rules are maintained in
 - Application-owned pen input continues through native Wayland tablet events.
 - ExpressKeys, Touch/Rocker rings, strips and Radial Menu are not to be
   advertised as configurable until a verified input/control event path exists.
-- Smithay 0.7 currently has no integrated Tablet Pad event path in AureaOS;
-  do not simulate Pad controls.
-- Model metadata from libwacom is a future enrichment layer, not a substitute
-  for missing Tablet Pad events or live capability reporting.
+- Linux/libinput supports a distinct Tablet Pad capability and button,
+  ring and strip event families. The Smithay 0.7 revision pinned by AureaOS
+  does not expose those events through its normalized input event enum or
+  tablet-seat abstraction. This is an AureaOS backend-integration gap, not a
+  claim that Linux or libinput lacks pad support.
+- Do not simulate Pad controls or infer their events from model metadata. A
+  future implementation must use a verified event source, preserve device
+  identity and hot-unplug cleanup, and route the controls to an explicit
+  AureaOS/Wayland action policy.
+- Model metadata from libwacom enriches inventory only; it is not a substitute
+  for live Tablet Pad event delivery or capability reporting.
 
 ## Implementation sequence
 
