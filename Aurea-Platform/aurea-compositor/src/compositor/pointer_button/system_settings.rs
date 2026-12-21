@@ -84,6 +84,42 @@ impl AureaCompositor {
                         }
                     })
                 });
+            // Page navigation is shown only when more than four displays are enabled.
+            let touchscreen_output_page_target = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    let mut outputs = self.output_manager.registry().iter()
+                        .filter(|candidate| candidate.is_enabled()).map(|candidate| candidate.id()).collect::<Vec<_>>();
+                    outputs.sort();
+                    if outputs.len() <= 4 || !(450.0..490.0).contains(&x) { return None; }
+                    let touchscreen_card = self.pointing_devices().devices().into_iter()
+                        .filter(|entry| matches!(
+                            entry.kind,
+                            aurea_desktop_api::input::InputDeviceKind::Mouse
+                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
+                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                | aurea_desktop_api::input::InputDeviceKind::Tablet
+                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                        ))
+                        .enumerate()
+                        .any(|(index, entry)| {
+                            let card_top = 140.0 + index as f32 * 100.0;
+                            entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                                && (card_top + 50.0..card_top + 56.0).contains(&y)
+                        });
+                    touchscreen_card.then_some(if x < 470.0 { -1_i8 } else { 1_i8 })
+                });
             // Display assignment controls mirror the compact choices rendered
             // on each touchscreen card. The scene inventory contains enabled outputs only.
             let touchscreen_output_target = self.output_manager.registry().iter()
@@ -105,7 +141,8 @@ impl AureaCompositor {
                         .map(|candidate| (candidate.id(), candidate.name().to_owned()))
                         .collect::<Vec<_>>();
                     choices.sort_by_key(|(output_id, _)| *output_id);
-                    choices.truncate(4);
+                    let page_start = self.touchscreen_output_page * 4;
+                    let choices = choices.into_iter().skip(page_start).take(4).collect::<Vec<_>>();
                     if choices.is_empty() || !(344.0..490.0).contains(&x) {
                         return None;
                     }
@@ -338,6 +375,20 @@ impl AureaCompositor {
                     );
                     self.request_all_output_frames();
                 }
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return true;
+            }
+            if let Some(direction) = touchscreen_output_page_target {
+                let mut outputs = self.output_manager.registry().iter()
+                    .filter(|output| output.is_enabled()).map(|output| output.id()).collect::<Vec<_>>();
+                outputs.sort();
+                let page_count = outputs.len().div_ceil(4).max(1);
+                self.touchscreen_output_page = if direction < 0 {
+                    self.touchscreen_output_page.saturating_sub(1)
+                } else {
+                    (self.touchscreen_output_page + 1).min(page_count - 1)
+                };
+                self.request_all_output_frames();
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
             }
