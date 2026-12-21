@@ -169,3 +169,33 @@ remains unavailable and normal input handling continues.
 
 This is groundwork only: no libwacom FFI, runtime loading, metadata inventory
 fields or model lookup has been integrated yet.
+
+## Optional runtime adapter implementation
+
+The compositor now includes a narrow adapter in
+`Aurea-Platform/aurea-compositor/src/input/pointing/libwacom.rs`. It loads
+Fedora's libwacom ABI 9 at runtime through `libloading`, so the compositor is
+not linked directly against libwacom and can continue without its runtime
+package. The adapter opens the database, looks up the actual udev-resolved
+input event node with `WFALLBACK_NONE`, copies model metadata into AureaOS-owned
+Rust values, then releases the libwacom device and database handles.
+
+The discovery path attaches this metadata only to Tablet and TabletPad device
+descriptors. Mouse, touchpad and touchscreen discovery is unchanged. Unknown
+models, unavailable symbols, missing library/database, invalid paths and
+invalid UTF-8 model strings do not interrupt device discovery; they leave the
+optional metadata absent. Metadata remains descriptive and does not add
+TabletPad event capabilities or activate any unimplemented control.
+
+The adapter currently requires the Fedora 45 ABI 9 symbols for model name,
+usable area dimensions in millimetres, buttons, keys, rings, strips, dials,
+stylus, touch and reversible orientation. The millimetre getters are from
+libwacom 2.19; this matches the selected Fedora 45 package baseline. The
+adapter is part of the compositor's DRM feature and uses dynamic loading, not
+a mandatory link-time dependency.
+
+This is the first runtime integration, not a hardware validation claim. The
+next review must inspect the API and error-handling paths, verify packaging of
+the runtime `libwacom` and `libwacom-data` packages in the live image, and only
+after the video block is complete run the agreed build/tests and physical
+tablet checks.
