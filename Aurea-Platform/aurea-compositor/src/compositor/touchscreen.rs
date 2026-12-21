@@ -152,15 +152,20 @@ impl AureaCompositor {
             let Some((width, height)) = self.touchscreen_extent(device) else {
                 return;
             };
-            let owns_contact = self.touchscreen_calibration_sessions
-                .begin_contact(
-                    device,
-                    physical_slot,
-                    (x / max_x).clamp(0.0, 1.0),
-                    (y / max_y).clamp(0.0, 1.0),
-                )
-                .unwrap_or(false);
-            let _ = owns_contact;
+            let max_x = f64::from(width.saturating_sub(1).max(1));
+            let max_y = f64::from(height.saturating_sub(1).max(1));
+            if let Err(error) = self.touchscreen_calibration_sessions.begin_contact(
+                device,
+                physical_slot,
+                (x / max_x).clamp(0.0, 1.0),
+                (y / max_y).clamp(0.0, 1.0),
+            ) {
+                tracing::warn!(
+                    device_id = device.0,
+                    ?error,
+                    "Unable to claim touchscreen calibration contact"
+                );
+            }
             self.request_all_output_frames();
             return;
         }
@@ -389,7 +394,10 @@ impl AureaCompositor {
         _time: u32,
     ) {
         if self.touchscreen_calibration_sessions.is_active(device) {
+            // A cancelled gesture is discarded: it must never count as a
+            // calibration point. The next physical contact retries this target.
             self.touchscreen_calibration_sessions.cancel_active_contact(device);
+            self.request_all_output_frames();
             return;
         }
         let cancelled_device_slots = self.touchscreen_slots.remove_device(device);
