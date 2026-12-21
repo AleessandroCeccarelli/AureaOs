@@ -16,6 +16,7 @@ members = [
     "Aurea-APIs/aurea-clipboard",
     "Aurea-APIs/aurea-notification-client",
     "Aurea-APIs/aurea-notifications",
+    "Aurea-APIs/aurea-push",
     "Aurea-APIs/aurea-wayland-clipboard",
     "Aurea-APIs/aurea-storage",
     "Aurea-Shell/aurea-shell",
