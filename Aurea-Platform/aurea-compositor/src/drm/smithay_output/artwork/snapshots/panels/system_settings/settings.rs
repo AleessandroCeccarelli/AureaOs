@@ -1137,22 +1137,21 @@ pub(crate) fn system_settings_snapshot(
             )?;
 
             if device.kind == InputDeviceKind::Touchscreen {
-                let assigned_output = touchscreen_output_assignments
+                let (assigned_output, unavailable) = touchscreen_output_assignments
                     .iter()
-                    .find(|(id, _)| *id == device.id)
-                    .and_then(|(_, output_id)| *output_id);
+                    .find(|(id, _, _)| *id == device.id)
+                    .map(|(_, output_id, unavailable)| (*output_id, *unavailable))
+                    .unwrap_or((None, false));
                 let assigned_name = assigned_output
                     .and_then(|output_id| touchscreen_output_choices.iter()
                         .find(|(choice_id, _)| *choice_id == output_id)
                         .map(|(_, name)| name.as_str()));
-                let assignment_label = match assigned_name {
-                    Some(name) => format!("{}: {}", if italian { "Schermo" } else { "Display" }, name.chars().take(22).collect::<String>()),
-                    None if assigned_output.is_some() => {
-                        if italian { "Schermo: non disponibile".to_owned() } else { "Display: unavailable".to_owned() }
-                    }
-                    None => {
-                        if italian { "Schermo: non assegnato".to_owned() } else { "Display: not assigned".to_owned() }
-                    }
+                let assignment_label = if unavailable || (assigned_output.is_some() && assigned_name.is_none()) {
+                    if italian { "Schermo associato non disponibile".to_owned() } else { "Assigned display unavailable".to_owned() }
+                } else if let Some(name) = assigned_name {
+                    format!("{}: {}", if italian { "Schermo" } else { "Display" }, name.chars().take(22).collect::<String>())
+                } else {
+                    if italian { "Schermo: non assegnato".to_owned() } else { "Display: not assigned".to_owned() }
                 };
                 draw_ui_text(
                     &mut pixels,
