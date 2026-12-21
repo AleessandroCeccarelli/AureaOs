@@ -617,24 +617,21 @@ impl AureaCompositor {
         let button_sequence = pen_button_sequence(sequence, button);
         match event.button_state() {
             smithay::backend::input::ButtonState::Pressed => {
-                // A barrel button pressed during tip contact inherits that
-                    // contact's frozen target. Hover-button actions remain system-owned.
-                    let tip_owner = self
-                        .interaction_coordinator
-                        .update(
-                            crate::input::coordinator::InteractionKey {
-                                device: device_id,
-                                sequence: pen_contact_sequence(sequence),
-                            },
-                            crate::input::coordinator::InputSource::Pen,
-                        )
-                        .ok();
-                    // A barrel button pressed during tip contact inherits the
-                    // frozen tip owner. While hovering, resolve the current pen
-                    // location instead: desktop mappings such as right-click
-                    // must work without pressing the tip first, while an app
-                    // under the pen continues to receive only native tablet events.
-                    let owner = tip_owner.or_else(|| {
+                // During tip contact, the barrel button inherits the frozen
+                // owner. While hovering, resolve ownership at the current pen
+                // location so desktop actions work without a tip-down event.
+                let tip_owner = self
+                    .interaction_coordinator
+                    .update(
+                        crate::input::coordinator::InteractionKey {
+                            device: device_id,
+                            sequence: pen_contact_sequence(sequence),
+                        },
+                        crate::input::coordinator::InputSource::Pen,
+                    )
+                    .ok();
+                let owner = tip_owner
+                    .or_else(|| {
                         self.tablet_tools
                             .location(device_id, &descriptor)
                             .map(|location| {
@@ -647,27 +644,28 @@ impl AureaCompositor {
                                     crate::input::coordinator::InteractionOwner::Desktop
                                 }
                             })
-                    }).unwrap_or(crate::input::coordinator::InteractionOwner::System);
-                    self.begin_pen_contact(device_id, button_sequence, owner);
+                    })
+                    .unwrap_or(crate::input::coordinator::InteractionOwner::System);
+                self.begin_pen_contact(device_id, button_sequence, owner);
 
-                    // Linux input-event-codes: BTN_STYLUS (0x14b) and
-                    // BTN_STYLUS2 (0x14c) are the two standard barrel buttons.
-                    // Keep the native tablet-tool button event below untouched.
-                    if owner == crate::input::coordinator::InteractionOwner::Desktop {
-                        let settings = self
-                            .pointer_manager
-                            .pen_settings(device_id)
-                            .unwrap_or_default();
-                        let action = match button {
-                            0x14b => Some(settings.barrel_button_1()),
-                            0x14c => Some(settings.barrel_button_2()),
-                            _ => None,
-                        };
-                        if let (Some(action), Some(location)) =
-                            (action, self.tablet_tools.location(device_id, &descriptor))
-                        {
-                            self.apply_desktop_pen_action(action, location);
-                        }
+                // Linux input-event-codes: BTN_STYLUS (0x14b) and
+                // BTN_STYLUS2 (0x14c) are the two standard barrel buttons.
+                // Keep the native tablet-tool button event below untouched.
+                if owner == crate::input::coordinator::InteractionOwner::Desktop {
+                    let settings = self
+                        .pointer_manager
+                        .pen_settings(device_id)
+                        .unwrap_or_default();
+                    let action = match button {
+                        0x14b => Some(settings.barrel_button_1()),
+                        0x14c => Some(settings.barrel_button_2()),
+                        _ => None,
+                    };
+                    if let (Some(action), Some(location)) =
+                        (action, self.tablet_tools.location(device_id, &descriptor))
+                    {
+                        self.apply_desktop_pen_action(action, location);
+                    }
                 }
             }
             smithay::backend::input::ButtonState::Released => {
