@@ -7,6 +7,8 @@
 
 use super::{PointingGesture, PointingInteraction};
 
+use aurea_desktop_api::input::{GestureProfile, GestureProfileError};
+
 /// A configurable gesture-to-desktop-action binding.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GestureBinding {
@@ -14,68 +16,8 @@ pub struct GestureBinding {
     pub interaction: PointingInteraction,
 }
 
-/// Why a user-provided gesture profile was rejected.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GestureProfileError {
-    InvalidFingerCount,
-    ConflictingHorizontalFingerCount,
-    InvalidDistanceThreshold,
-}
-
-/// AureaOS default desktop gesture policy.
-#[derive(Debug, Clone, PartialEq)]
-pub struct GestureProfile {
-    pub workspace_swipe_fingers: u32,
-    pub overview_swipe_fingers: u32,
-    pub application_swipe_fingers: u32,
-    pub horizontal_threshold: f64,
-    pub vertical_threshold: f64,
-}
-
-impl Default for GestureProfile {
-    fn default() -> Self {
-        Self {
-            workspace_swipe_fingers: 4,
-            overview_swipe_fingers: 3,
-            application_swipe_fingers: 3,
-            horizontal_threshold: 48.0,
-            vertical_threshold: 48.0,
-        }
-    }
-}
-
-impl GestureProfile {
-    /// Validates a profile before it can replace the active interaction policy.
-    ///
-    /// Finger counts are limited to the range exposed by common touchpads.
-    /// Distance thresholds are logical pixels and are bounded to prevent
-    /// accidental gestures from tiny values or effectively unreachable ones.
-    pub fn validate(&self) -> Result<(), GestureProfileError> {
-        let finger_counts = [
-            self.workspace_swipe_fingers,
-            self.overview_swipe_fingers,
-            self.application_swipe_fingers,
-        ];
-        if finger_counts.iter().any(|count| !(1..=5).contains(count)) {
-            return Err(GestureProfileError::InvalidFingerCount);
-        }
-        // Workspace and application navigation both consume horizontal swipes;
-        // assigning them the same finger count makes the latter unreachable.
-        if self.workspace_swipe_fingers == self.application_swipe_fingers {
-            return Err(GestureProfileError::ConflictingHorizontalFingerCount);
-        }
-        if !self.horizontal_threshold.is_finite()
-            || !self.vertical_threshold.is_finite()
-            || !(4.0..=500.0).contains(&self.horizontal_threshold)
-            || !(4.0..=500.0).contains(&self.vertical_threshold)
-        {
-            return Err(GestureProfileError::InvalidDistanceThreshold);
-        }
-        Ok(())
-    }
-
-    /// Resolves a completed gesture into a desktop-level semantic action.
-    pub fn resolve(&self, gesture: PointingGesture) -> Option<PointingInteraction> {
+/// Resolves a completed gesture into a desktop-level semantic action.
+pub(crate) fn resolve_gesture_profile(profile: &aurea_desktop_api::input::GestureProfile, gesture: PointingGesture) -> Option<PointingInteraction> {
         match gesture {
             PointingGesture::Swipe {
                 fingers,
@@ -136,7 +78,7 @@ impl GestureProfile {
             }
             _ => None,
         }
-    }
+
 }
 
 #[cfg(test)]
