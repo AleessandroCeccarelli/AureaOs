@@ -487,6 +487,25 @@ pub(crate) fn system_settings_snapshot(
                     6.0,
                     primary,
                 )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian { "Trova" } else { "Locate" },
+                    842,
+                    (top + 64) as i32,
+                    5.5,
+                    secondary,
+                )?;
+                draw_compact_toggle(
+                    &mut pixels,
+                    900,
+                    top + 56,
+                    profile.shake_to_locate(),
+                    accent,
+                    border,
+                    elevated,
+                );
             }
 
             if device.kind == InputDeviceKind::Mouse
