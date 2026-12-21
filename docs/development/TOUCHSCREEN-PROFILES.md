@@ -108,10 +108,17 @@ This means the next Settings increment must reuse the existing controller
 methods. It must not add another touchscreen command channel, persist runtime
 IDs in the Shell, or move calibration/output policy into the renderer.
 
-The current native Pointing page shows touchscreen inventory and reported
-capabilities, but it does not yet expose:
+The native Pointing page shows touchscreen inventory and reported
+capabilities. A per-touchscreen **Reset calibration** action is now rendered
+on the device card and routed through the existing compositor reset method.
+The action is capability-scoped to actual touchscreen descriptors and uses
+the same ordered inventory and artwork coordinate transform for drawing and
+hit testing. It consumes the click and requests a fresh frame after a
+successful reset.
+
+Still outstanding:
 - the selected physical monitor and an explicit monitor selector;
-- the effective calibration state and a reset action;
+- presentation of the effective calibration state;
 - a guided calibration interaction with preview, confirmation and cancel;
 - clear unavailable/ambiguous-monitor and persistence-error feedback.
 
