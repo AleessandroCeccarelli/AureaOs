@@ -167,7 +167,7 @@ impl PointerManager {
         &mut self,
         device: InputDeviceId,
         physical: u32,
-        _logical: u32,
+        logical: u32,
         pressed: bool,
     ) -> bool {
         let was_held = self.physical_pressed_buttons.values().any(|button| *button == logical)
