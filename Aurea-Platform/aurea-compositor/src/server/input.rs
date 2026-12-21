@@ -167,6 +167,26 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
     }
 }
 
+/// Applies Shell touchpad gesture profiles to the compositor's device-scoped store.
+#[cfg(feature = "drm")]
+pub(super) fn apply_pending_touchpad_gesture_profiles(state: &mut WaylandState) {
+    while let Ok(command) = state.touchpad_gesture_profiles_receiver.try_recv() {
+        let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
+            tracing::debug!(device_id = command.device.0, "Ignoring gesture profile for an unknown device");
+            continue;
+        };
+        if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
+            tracing::debug!(device_id = command.device.0, "Ignoring touchpad gesture profile for a non-touchpad device");
+            continue;
+        }
+        if !state.compositor.set_touchpad_gesture_profile(command.device, command.profile) {
+            tracing::warn!(device_id = command.device.0, "Touchpad gesture profile was rejected");
+            continue;
+        }
+        tracing::info!(device_id = command.device.0, "Applied live touchpad gesture profile");
+    }
+}
+
 /// Applies Shell pen-profile updates to the compositor's device-scoped store.
 #[cfg(feature = "drm")]
 pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
