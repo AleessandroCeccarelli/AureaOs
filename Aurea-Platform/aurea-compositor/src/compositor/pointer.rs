@@ -241,7 +241,7 @@ impl AureaCompositor {
                         })
                         .position(|entry| entry.id == device_id);
                     if let Some(index) = index {
-                        let card_top = 140.0 + index as f32 * 58.0;
+                        let card_top = 140.0 + index as f32 * 100.0;
                         if (card_top + 30.0..card_top + 52.0).contains(&artwork_y) {
                             let speed = (((artwork_x - 120.0) / 27.0) * 200.0 - 100.0)
                                 .round()
