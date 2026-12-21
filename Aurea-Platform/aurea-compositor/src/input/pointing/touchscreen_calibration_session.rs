@@ -113,6 +113,20 @@ impl TouchscreenCalibrationSessions {
         Ok(Some(candidate))
     }
 
+    /// Returns the number of accepted target measurements for the active session.
+    ///
+    /// The count is derived from the session's authoritative sample collection;
+    /// callers must not maintain a second progress counter.
+    pub fn progress(
+        &self,
+        device: InputDeviceId,
+    ) -> Result<usize, TouchscreenCalibrationSessionError> {
+        let session = self.sessions.get(&device).ok_or(
+            TouchscreenCalibrationSessionError::NotActive,
+        )?;
+        Ok(session.samples.len())
+    }
+
     /// Reads the provisional result for a confirmation/preview screen.
     pub fn candidate(
         &self,
