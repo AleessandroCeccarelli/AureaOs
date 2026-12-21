@@ -62,9 +62,14 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> Result<(), TouchscreenCalibrationSessionError> {
-        let candidate = self.touchscreen_calibration_sessions.confirm(device)?;
+        let candidate = self
+            .touchscreen_calibration_sessions
+            .candidate(device)?
+            .ok_or(TouchscreenCalibrationSessionError::NotReady)?;
         self.set_touchscreen_calibration(device, candidate.coefficients())
-            .map_err(TouchscreenCalibrationSessionError::Fit)
+            .map_err(TouchscreenCalibrationSessionError::Fit)?;
+        self.touchscreen_calibration_sessions.cancel(device);
+        Ok(())
     }
 
     /// Cancels a provisional calibration and preserves the active profile.
