@@ -137,6 +137,8 @@ impl AureaCompositor {
                                 Some(2_u8)
                             } else if acceleration_row && acceleration && (765.0..789.0).contains(&x) {
                                 Some(3_u8)
+                            } else if acceleration_row && acceleration && (900.0..930.0).contains(&x) {
+                                Some(7_u8)
                             } else { None };
                             control.map(|control| (entry.id, control))
                         })
@@ -253,8 +255,13 @@ impl AureaCompositor {
                 } else {
                     current.natural_scrolling()
                 };
+                let shake_to_locate = if control == 7 {
+                    !current.shake_to_locate()
+                } else {
+                    current.shake_to_locate()
+                };
                 if let Some(updated) =
-                    PointerSettings::new(profile, speed, current.shake_to_locate())
+                    PointerSettings::new(profile, speed, shake_to_locate)
                         .and_then(|settings| settings.with_scroll(scroll_speed, natural))
                     && self.set_pointer_device_settings(device_id, updated)
                 {
