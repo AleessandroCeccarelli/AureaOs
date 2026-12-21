@@ -174,7 +174,7 @@ impl ShellRuntime {
     }
 
     /// Assigns one connected touchscreen to a live compositor output.
-    pub fn assign_touchscreen_output(&self, device: InputDeviceId, output: u128) -> bool {
+    pub fn assign_touchscreen_output(&self, device: InputDeviceId, output: aurea_desktop_api::display::DisplayId) -> bool {
         self.touchscreen.as_ref().is_some_and(|controller| controller.assign_output(device, output).is_ok())
     }
 
