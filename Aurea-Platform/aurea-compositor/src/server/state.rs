@@ -16,7 +16,7 @@ use aurea_desktop_api::display::DisplayColorController;
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
-    TouchpadSettingsCommand,
+    TouchpadSettingsCommand, TouchpadGestureProfileCommand,
 };
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]
@@ -68,6 +68,8 @@ pub(super) struct WaylandState {
     pub(super) last_display_color_adjustment: DisplayColorAdjustment,
     #[cfg(feature = "drm")]
     pub(super) touchpad_settings_receiver: Receiver<TouchpadSettingsCommand>,
+    #[cfg(feature = "drm")]
+    pub(super) touchpad_gesture_profiles_receiver: Receiver<TouchpadGestureProfileCommand>,
     #[cfg(feature = "drm")]
     pub(super) pointer_settings_receiver: Receiver<PointerSettingsCommand>,
     #[cfg(feature = "drm")]
