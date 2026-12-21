@@ -213,11 +213,13 @@ impl AureaCompositor {
                                 .min((size.height as f32 - 32.0).max(1.0));
                             let left = origin.x as f32 + (size.width as f32 - panel_width) / 2.0;
                             let top = origin.y as f32 + (size.height as f32 - panel_height) / 2.0;
-                            let sx = panel_width / 256.0;
-                            let sy = panel_height / 160.0;
+                            // Settings artwork and pointer hit-testing share the
+                            // same 960x600 logical canvas.
+                            let sx = panel_width / 960.0;
+                            let sy = panel_height / 600.0;
                             let x = (location.x as f32 - left) / sx;
                             let y = (location.y as f32 - top) / sy;
-                            ((0.0..256.0).contains(&x) && (0.0..160.0).contains(&y)).then_some((
+                            ((0.0..960.0).contains(&x) && (0.0..600.0).contains(&y)).then_some((
                                 output.id(),
                                 x,
                                 y,
@@ -242,8 +244,10 @@ impl AureaCompositor {
                         .position(|entry| entry.id == device_id);
                     if let Some(index) = index {
                         let card_top = 140.0 + index as f32 * 100.0;
-                        if (card_top + 30.0..card_top + 52.0).contains(&artwork_y) {
-                            let speed = (((artwork_x - 120.0) / 27.0) * 200.0 - 100.0)
+                        if (card_top + 33.0..card_top + 47.0).contains(&artwork_y)
+                            && (450.0..550.0).contains(&artwork_x)
+                        {
+                            let speed = (((artwork_x - 450.0) / 100.0) * 200.0 - 100.0)
                                 .round()
                                 .clamp(-100.0, 100.0) as i8;
                             let current = self.touchpad_settings_for(device_id);
