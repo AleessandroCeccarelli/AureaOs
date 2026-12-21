@@ -29,6 +29,7 @@ pub enum TouchscreenCalibrationSessionError {
     InvalidMeasurement,
     CaptureComplete,
     NotReady,
+    PoorFit,
     Fit(TouchscreenCalibrationError),
 }
 
@@ -119,6 +120,25 @@ impl TouchscreenCalibrationSessions {
                 return Err(TouchscreenCalibrationSessionError::Fit(error));
             }
         };
+
+        // Least-squares fitting can produce an invertible transform even when
+        // one target was touched far from its marker. Reject gross residuals
+        // before exposing a candidate for confirmation. Eight percent of the
+        // normalized panel diagonal is deliberately a forgiving upper bound:
+        // it catches clear misses without demanding laboratory precision.
+        const MAX_TARGET_RESIDUAL: f64 = 0.08;
+        let has_gross_miss = session.samples.iter().any(|&(x, y, target_x, target_y)| {
+            candidate.apply(x, y).is_none_or(|(mapped_x, mapped_y)| {
+                (mapped_x - target_x).hypot(mapped_y - target_y) > MAX_TARGET_RESIDUAL
+            })
+        });
+        if has_gross_miss {
+            session.samples.clear();
+            session.candidate = None;
+            session.active_contact = None;
+            return Err(TouchscreenCalibrationSessionError::PoorFit);
+        }
+
         session.candidate = Some(candidate);
         Ok(Some(candidate))
     }
