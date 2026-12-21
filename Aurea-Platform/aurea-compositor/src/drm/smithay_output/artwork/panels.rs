@@ -254,6 +254,7 @@ impl SmithayDrmOutput {
                 bluetooth: scene.bluetooth_settings(),
                 pointing_devices: scene.pointing_devices(),
                 touchscreen_output_choices: scene.touchscreen_output_choices(),
+                touchscreen_all_output_choices: scene.touchscreen_all_output_choices(),
                 touchscreen_output_page: scene.touchscreen_output_page(),
                 touchscreen_output_assignments: scene.touchscreen_output_assignments(),
                 touchscreen_calibrations: scene.touchscreen_calibrations(),
