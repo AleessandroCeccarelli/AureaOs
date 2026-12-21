@@ -135,6 +135,24 @@ impl InputDeviceCapabilities {
     }
 }
 
+/// Read-only model facts supplied by the Linux tablet model database.
+///
+/// These fields describe the model and never grant live input capabilities.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TabletModelMetadata {
+    pub model_name: Option<String>,
+    pub width_mm: Option<u32>,
+    pub height_mm: Option<u32>,
+    pub button_count: Option<u32>,
+    pub key_count: Option<u32>,
+    pub ring_count: Option<u32>,
+    pub strip_count: Option<u32>,
+    pub dial_count: Option<u32>,
+    pub has_stylus: Option<bool>,
+    pub has_touch: Option<bool>,
+    pub reversible: Option<bool>,
+}
+
 /// Public, non-sensitive description of a discovered input device.
 ///
 /// Serial numbers and raw event streams are deliberately excluded.
@@ -148,6 +166,8 @@ pub struct InputDeviceDescriptor {
     /// Stable, privacy-preserving physical identity for persistent preferences.
     /// This is absent when the backend cannot establish a reliable identity.
     pub persistent_id: Option<String>,
+    /// Optional model-database facts; not a source of live capabilities.
+    pub tablet_model: Option<TabletModelMetadata>,
     pub capabilities: InputDeviceCapabilities,
 }
 
