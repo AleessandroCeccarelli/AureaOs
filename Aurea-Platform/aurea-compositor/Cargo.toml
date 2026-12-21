@@ -35,6 +35,7 @@ drm = [
 
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-input = { path = "../aurea-input" }
 aurea-text-services = { path = "../../Aurea-APIs/aurea-text-services" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 aurea-media = { path = "../../components/aurea-media" }

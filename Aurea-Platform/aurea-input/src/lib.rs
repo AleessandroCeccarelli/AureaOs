@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Input Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Hardware-neutral input services.
+//!
+//! This crate deliberately does not depend on Smithay, libinput, udev or
+//! Wayland. Linux backends translate hardware events into Aurea contracts;
+//! compositor adapters are responsible for protocol delivery.
+
+mod registry;
+
+pub use registry::PointingDeviceService;

@@ -19,7 +19,6 @@ mod libwacom;
 mod pen_settings_store;
 mod pointer_button_store;
 mod pointer_store;
-mod registry;
 #[cfg(feature = "drm")]
 mod tablet;
 mod tablet_calibration;
@@ -51,7 +50,7 @@ pub use manager::PointerManager;
 pub use pen_settings_store::PenSettingsStore;
 pub use pointer_button_store::PointerButtonMappingStore;
 pub use pointer_store::PointerProfileStore;
-pub use registry::PointingDeviceService;
+pub use aurea_input::PointingDeviceService;
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
