@@ -1155,8 +1155,11 @@ pub(crate) fn system_settings_snapshot(
                     if let (Some(width), Some(height)) = (model.width_mm, model.height_mm) {
                         details.push(format!("{} × {} mm", width, height));
                     }
-                    if let Some(buttons) = model.button_count {
+                    if let Some(buttons) = model.button_count.filter(|count| *count > 0) {
                         details.push(format!("{} {}", buttons, if italian { "pulsanti" } else { "buttons" }));
+                    }
+                    if let Some(keys) = model.key_count.filter(|count| *count > 0) {
+                        details.push(format!("{} {}", keys, if italian { "tasti" } else { "keys" }));
                     }
                     if let Some(rings) = model.ring_count.filter(|count| *count > 0) {
                         details.push(format!("{} {}", rings, if italian { "anelli" } else { "rings" }));
@@ -1181,17 +1184,24 @@ pub(crate) fn system_settings_snapshot(
                         )?;
                     }
                     let mut traits = Vec::new();
-                    if model.has_stylus == Some(true) {
-                        traits.push(if italian { "Penna" } else { "Stylus" });
+                    if let Some(has_stylus) = model.has_stylus {
+                        traits.push(match (has_stylus, italian) {
+                            (true, true) => "Penna presente",
+                            (true, false) => "Stylus present",
+                            (false, true) => "Penna assente",
+                            (false, false) => "No stylus",
+                        });
                     }
-                    if model.has_touch == Some(true) {
-                        traits.push(if italian { "Superficie touch" } else { "Touch surface" });
+                    if let Some(has_touch) = model.has_touch {
+                        traits.push(match (has_touch, italian) {
+                            (true, true) => "Touch presente",
+                            (true, false) => "Touch surface",
+                            (false, true) => "Touch assente",
+                            (false, false) => "No touch",
+                        });
                     }
                     if model.reversible == Some(true) {
                         traits.push(if italian { "Reversibile" } else { "Reversible" });
-                    }
-                    if model.key_count.is_some_and(|count| count > 0) {
-                        traits.push(if italian { "Tasti fisici" } else { "Physical keys" });
                     }
                     if !traits.is_empty() {
                         draw_ui_text(
