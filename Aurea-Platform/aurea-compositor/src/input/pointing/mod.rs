@@ -32,6 +32,7 @@ mod touchpad_settings;
 mod touchpad_store;
 mod touchscreen;
 mod touchscreen_calibration;
+mod touchscreen_calibration_session;
 mod touchscreen_calibration_store;
 mod touchscreen_output_store;
 mod touchscreen_slots;
@@ -58,6 +59,10 @@ pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
 };
 pub use touchscreen_calibration_store::TouchscreenCalibrationStore;
+pub use touchscreen_calibration_session::{
+    TOUCHSCREEN_CALIBRATION_TARGETS, TouchscreenCalibrationSessionError,
+    TouchscreenCalibrationSessions,
+};
 pub use touchscreen_output_store::TouchscreenOutputStore;
 pub use touchscreen_slots::TouchscreenSlotMap;
 pub use window_management_store::WindowManagementPreferencesStore;
