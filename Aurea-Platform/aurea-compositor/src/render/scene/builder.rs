@@ -50,6 +50,7 @@ impl<'a> RenderScene<'a> {
             bluetooth_settings: BluetoothSettingsPresentation::default(),
             pointing_devices: Vec::new(),
             touchscreen_output_choices: Vec::new(),
+            touchscreen_output_assignments: Vec::new(),
             touchscreen_calibrations: Vec::new(),
             touchscreen_calibration_output_origins: Vec::new(),
             pen_settings: Vec::new(),
