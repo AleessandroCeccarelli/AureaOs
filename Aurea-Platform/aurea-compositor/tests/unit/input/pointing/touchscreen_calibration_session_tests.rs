@@ -75,7 +75,7 @@ fn confirmation_is_unavailable_until_all_targets_are_captured() {
     sessions.begin(FIRST).unwrap();
     assert_eq!(
         sessions.confirm(FIRST),
-        Err(TouchscreenCalibrationSessionError::CaptureComplete)
+        Err(TouchscreenCalibrationSessionError::NotReady)
     );
     assert_eq!(
         sessions.record(InputDeviceId(999), 0.5, 0.5),
