@@ -113,12 +113,28 @@ impl TabletCalibration {
                 TabletRotation::Deg90 | TabletRotation::Deg270 => 1.0 / output_aspect_ratio,
                 TabletRotation::Deg0 | TabletRotation::Deg180 => output_aspect_ratio,
             };
+            // Profiles accept every finite positive aspect ratio, so guard the
+            // derived geometry too: extreme but finite persisted values must
+            // never turn the active area into zero-width/NaN coordinates.
+            if !source_ratio.is_finite()
+                || source_ratio <= 0.0
+                || !target_ratio.is_finite()
+                || target_ratio <= 0.0
+            {
+                return None;
+            }
             if source_ratio > target_ratio {
                 let next_width = area_height * target_ratio / self.device_aspect_ratio;
+                if !next_width.is_finite() || next_width <= 0.0 || next_width > area_width {
+                    return None;
+                }
                 area_x += (area_width - next_width) / 2.0;
                 area_width = next_width;
             } else {
                 let next_height = area_width * self.device_aspect_ratio / target_ratio;
+                if !next_height.is_finite() || next_height <= 0.0 || next_height > area_height {
+                    return None;
+                }
                 area_y += (area_height - next_height) / 2.0;
                 area_height = next_height;
             }
