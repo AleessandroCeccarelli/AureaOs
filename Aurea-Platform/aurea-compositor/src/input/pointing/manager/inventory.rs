@@ -37,6 +37,9 @@ impl PointerManager {
             self.latched_button_mappings
                 .retain(|(mapped_device, _), _| *mapped_device != id);
             self.observed_auxiliary_buttons.remove(&id);
+            // Settings overrides are keyed by the runtime device id too;
+            // discard the previous identity before loading the new profile.
+            self.settings.remove(id);
         }
 
         self.settings.reconcile_kind(id, kind);
