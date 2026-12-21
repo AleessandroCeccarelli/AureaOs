@@ -236,7 +236,7 @@ impl<'a> RenderScene<'a> {
     /// Returns the resolved touchscreen-to-display assignments captured for this frame.
     pub fn touchscreen_output_assignments(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, Option<u128>)] {
+    ) -> &[(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)] {
         &self.touchscreen_output_assignments
     }
 
