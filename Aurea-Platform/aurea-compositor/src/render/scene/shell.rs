@@ -224,6 +224,15 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches current guided touchscreen calibration state for Settings.
+    pub fn with_touchscreen_calibrations(
+        mut self,
+        calibrations: Vec<(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)>,
+    ) -> Self {
+        self.touchscreen_calibrations = calibrations;
+        self
+    }
+
     /// Attaches effective persisted pen profiles for connected tablets.
     pub fn with_pen_settings(
         mut self,
