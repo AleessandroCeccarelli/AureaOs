@@ -337,7 +337,11 @@ impl AureaCompositor {
             .with_touchscreen_output_assignments(
                 self.pointing_devices().devices().into_iter()
                     .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
-                    .map(|device| (device.id, self.touchscreen_output(device.id)))
+                    .map(|device| {
+                        let (assigned, unavailable) = self.touchscreen_outputs.assignment_status(device.id);
+                        let resolved = self.touchscreen_output(device.id).or(assigned);
+                        (device.id, resolved, unavailable)
+                    })
                     .collect(),
             )
             .with_touchscreen_calibrations(
