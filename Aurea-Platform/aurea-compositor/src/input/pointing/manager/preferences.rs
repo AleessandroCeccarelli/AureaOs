@@ -213,9 +213,12 @@ impl PointerManager {
         self.session_gestures.remove(&device);
         self.session_pens.remove(&device);
         self.pressed_buttons.remove(&device);
+        self.physical_pressed_buttons
+            .retain(|(owner, _), _| *owner != device);
         self.button_mappings
             .retain(|(owner, _), _| *owner != device);
         self.latched_button_mappings
             .retain(|(owner, _), _| *owner != device);
+        self.observed_auxiliary_buttons.remove(&device);
     }
 }
