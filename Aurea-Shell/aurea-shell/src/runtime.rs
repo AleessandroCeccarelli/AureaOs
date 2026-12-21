@@ -145,6 +145,17 @@ impl ShellRuntime {
         self.touchpad_gesture_profiles = Some(controller);
     }
 
+    /// Submits a validated per-device touchpad gesture profile.
+    pub fn set_touchpad_gesture_profile(
+        &self,
+        device: InputDeviceId,
+        profile: aurea_desktop_api::input::GestureProfile,
+    ) -> bool {
+        self.touchpad_gesture_profiles
+            .as_ref()
+            .is_some_and(|controller| controller.set(device, profile).is_ok())
+    }
+
     /// Attaches the live Shell-to-compositor pen preference channel.
     pub fn attach_pen_settings_controller(&mut self, controller: PenSettingsController) {
         self.pen_settings = Some(controller);
