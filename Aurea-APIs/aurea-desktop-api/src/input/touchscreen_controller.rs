@@ -52,7 +52,7 @@ impl TouchscreenController {
         })
     }
 
-    /// Queues a reset to identity calibration for one connected touchscreen.
+    /// Starts a guided five-point calibration session for one connected touchscreen.\n    pub fn begin_guided_calibration(&self, device: InputDeviceId) -> Result<(), SendError<TouchscreenCommand>> {\n        self.sender.send(TouchscreenCommand::BeginGuidedCalibration { device })\n    }\n\n    /// Confirms and persists the candidate from a completed guided calibration.\n    pub fn confirm_guided_calibration(&self, device: InputDeviceId) -> Result<(), SendError<TouchscreenCommand>> {\n        self.sender.send(TouchscreenCommand::ConfirmGuidedCalibration { device })\n    }\n\n    /// Cancels a guided calibration without changing the active profile.\n    pub fn cancel_guided_calibration(&self, device: InputDeviceId) -> Result<(), SendError<TouchscreenCommand>> {\n        self.sender.send(TouchscreenCommand::CancelGuidedCalibration { device })\n    }\n\n    /// Queues a reset to identity calibration for one connected touchscreen.
     pub fn reset_calibration(
         &self,
         device: InputDeviceId,
