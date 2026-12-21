@@ -398,6 +398,17 @@ impl<'a> RenderScene<'a> {
         &self.touchscreen_output_choices
     }
 
+    /// Attaches the current and total pages of touchscreen display choices.
+    pub fn with_touchscreen_output_page(mut self, current: usize, total: usize) -> Self {
+        self.touchscreen_output_page = (current, total.max(1));
+        self
+    }
+
+    /// Returns the current and total pages of touchscreen display choices.
+    pub fn touchscreen_output_page(&self) -> (usize, usize) {
+        self.touchscreen_output_page
+    }
+
     /// Attaches the bounded Bluetooth Settings state for this frame.
     pub fn with_bluetooth_settings(mut self, snapshot: BluetoothSettingsPresentation) -> Self {
         self.bluetooth_settings = snapshot;
