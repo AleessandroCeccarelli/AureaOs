@@ -25,6 +25,18 @@ pub(crate) fn id_for(device: &Device) -> InputDeviceId {
     InputDeviceId(stable_device_id(device.sysname()))
 }
 
+/// Resolves the actual kernel input node for optional model-database lookups.
+///
+/// Smithay's pinned generic device API exposes the sysname and sysfs path, not
+/// the `/dev/input` node. Resolve the node through udev instead of constructing
+/// a path from the display name or assuming event numbering.
+pub(crate) fn device_node_path(device: &Device) -> Option<std::path::PathBuf> {
+    udev::Device::from_subsystem_sysname("input".to_string(), device.sysname().to_string())
+        .ok()?
+        .devnode()
+        .map(std::path::Path::to_path_buf)
+}
+
 pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
     let pointer = device.has_capability(DeviceCapability::Pointer);
     let touch = device.has_capability(DeviceCapability::Touch);
