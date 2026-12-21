@@ -51,6 +51,7 @@ use aurea_desktop_api::desktop_interaction::{
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
     PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings,
+    TouchscreenController,
     TouchpadSettingsController, TouchpadGestureProfileController,
     desktop_pointer_behavior_channel, pointer_settings_channel,
     touchpad_settings_channel,
@@ -79,6 +80,7 @@ pub struct ShellRuntime {
     touchpad_settings: TouchpadSettingsController,
     pointer_settings: PointerSettingsController,
     pen_settings: Option<PenSettingsController>,
+    touchscreen: Option<TouchscreenController>,
     touchpad_gesture_profiles: Option<TouchpadGestureProfileController>,
     desktop_pointer_behavior: DesktopPointerBehaviorController,
     dock_presentation: DockPresentationController,
@@ -154,6 +156,31 @@ impl ShellRuntime {
         self.touchpad_gesture_profiles
             .as_ref()
             .is_some_and(|controller| controller.set(device, profile).is_ok())
+    }
+
+    /// Attaches the live Shell-to-compositor touchscreen management channel.
+    pub fn attach_touchscreen_controller(&mut self, controller: TouchscreenController) {
+        self.touchscreen = Some(controller);
+    }
+
+    /// Submits an affine calibration update for one connected touchscreen.
+    pub fn set_touchscreen_calibration(&self, device: InputDeviceId, coefficients: [f64; 6]) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| controller.set_calibration(device, coefficients).is_ok())
+    }
+
+    /// Resets one connected touchscreen to identity calibration.
+    pub fn reset_touchscreen_calibration(&self, device: InputDeviceId) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| controller.reset_calibration(device).is_ok())
+    }
+
+    /// Assigns one connected touchscreen to a live compositor output.
+    pub fn assign_touchscreen_output(&self, device: InputDeviceId, output: u128) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| controller.assign_output(device, output).is_ok())
+    }
+
+    /// Removes the explicit output assignment for one connected touchscreen.
+    pub fn unassign_touchscreen_output(&self, device: InputDeviceId) -> bool {
+        self.touchscreen.as_ref().is_some_and(|controller| controller.unassign_output(device).is_ok())
     }
 
     /// Attaches the live Shell-to-compositor pen preference channel.
@@ -482,6 +509,7 @@ impl ShellRuntime {
             touchpad_settings,
             pointer_settings,
             pen_settings: None,
+            touchscreen: None,
             touchpad_gesture_profiles: None,
             desktop_pointer_behavior,
             dock_presentation,
