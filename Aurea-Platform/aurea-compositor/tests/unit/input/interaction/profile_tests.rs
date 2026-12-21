@@ -6,7 +6,7 @@ use super::{GestureProfile, PointingGesture, PointingInteraction};
 fn four_finger_horizontal_swipes_resolve_workspace_navigation() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 4,
             delta_x: -60.0,
             delta_y: 2.0,
@@ -14,7 +14,7 @@ fn four_finger_horizontal_swipes_resolve_workspace_navigation() {
         Some(PointingInteraction::NextWorkspace)
     );
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 4,
             delta_x: 60.0,
             delta_y: 2.0,
@@ -27,7 +27,7 @@ fn four_finger_horizontal_swipes_resolve_workspace_navigation() {
 fn three_finger_horizontal_swipes_switch_applications_not_workspaces() {
     let profile = GestureProfile::default();
     assert_ne!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: -80.0,
             delta_y: 2.0,
@@ -35,7 +35,7 @@ fn three_finger_horizontal_swipes_switch_applications_not_workspaces() {
         Some(PointingInteraction::NextWorkspace)
     );
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 80.0,
             delta_y: 1.0,
@@ -48,7 +48,7 @@ fn three_finger_horizontal_swipes_switch_applications_not_workspaces() {
 fn three_finger_up_swipe_opens_overview() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 2.0,
             delta_y: -64.0,
@@ -61,7 +61,7 @@ fn three_finger_up_swipe_opens_overview() {
 fn three_finger_down_swipe_shows_desktop() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 1.0,
             delta_y: 72.0,
@@ -74,7 +74,7 @@ fn three_finger_down_swipe_shows_desktop() {
 fn three_finger_horizontal_swipe_switches_applications() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: -72.0,
             delta_y: 1.0,
@@ -82,7 +82,7 @@ fn three_finger_horizontal_swipe_switches_applications() {
         Some(PointingInteraction::NextApplication)
     );
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 72.0,
             delta_y: 1.0,
@@ -95,7 +95,7 @@ fn three_finger_horizontal_swipe_switches_applications() {
 fn short_or_diagonal_downward_swipes_do_not_show_desktop() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 0.0,
             delta_y: 20.0,
@@ -103,7 +103,7 @@ fn short_or_diagonal_downward_swipes_do_not_show_desktop() {
         None
     );
     assert_ne!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 80.0,
             delta_y: 60.0,
@@ -116,7 +116,7 @@ fn short_or_diagonal_downward_swipes_do_not_show_desktop() {
 fn downward_or_short_vertical_swipes_do_not_open_overview() {
     let profile = GestureProfile::default();
     assert_ne!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 0.0,
             delta_y: 64.0,
@@ -124,7 +124,7 @@ fn downward_or_short_vertical_swipes_do_not_open_overview() {
         Some(PointingInteraction::Overview)
     );
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: 0.0,
             delta_y: -20.0,
@@ -137,21 +137,21 @@ fn downward_or_short_vertical_swipes_do_not_open_overview() {
 fn nonstandard_pinch_and_single_finger_hold_have_no_desktop_binding() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Pinch {
+        resolve_gesture_profile(&profile, PointingGesture::Pinch {
             fingers: 4,
             scale: 0.8,
             rotation: 0.0,
         }),
         None
     );
-    assert_eq!(profile.resolve(PointingGesture::Hold { fingers: 1 }), None);
+    assert_eq!(resolve_gesture_profile(&profile, PointingGesture::Hold { fingers: 1 }), None);
 }
 
 #[test]
 fn invalid_gesture_samples_are_ignored() {
     let profile = GestureProfile::default();
     assert_eq!(
-        profile.resolve(PointingGesture::Swipe {
+        resolve_gesture_profile(&profile, PointingGesture::Swipe {
             fingers: 3,
             delta_x: f64::NAN,
             delta_y: 0.0,
