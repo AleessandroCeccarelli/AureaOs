@@ -83,6 +83,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
+    pub touchscreen_calibrations: &'a [(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)],
     pub pen_settings: &'a [(
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PenSettings,
@@ -116,6 +117,7 @@ pub(crate) fn system_settings_snapshot(
         section,
         bluetooth,
         pointing_devices,
+        touchscreen_calibrations,
         pen_settings,
         touchpad_settings,
         touchpad_gesture_profiles,
@@ -1131,10 +1133,28 @@ pub(crate) fn system_settings_snapshot(
                 secondary,
             )?;
 
-            // Touchscreen calibration reset is deliberately a separate,
-            // capability-independent action. The guided calibration flow and
-            // monitor assignment are added only when their UI state is wired.
+            // Guided calibration progress is rendered from the compositor's
+            // live session state; no duplicate UI-side counter is maintained.
             if device.kind == InputDeviceKind::Touchscreen {
+                if let Some((_, progress, target, candidate_ready)) =
+                    touchscreen_calibrations.iter().find(|(id, _, _, _)| *id == device.id)
+                {
+                    let status = if *candidate_ready {
+                        if italian { "Anteprima pronta · conferma per salvare" } else { "Preview ready · confirm to save" }
+                    } else if let Some((target_x, target_y)) = target {
+                        let point = format!("{} · {:.0}% / {:.0}%", if italian { "Tocca il punto" } else { "Touch target" }, target_x * 100.0, target_y * 100.0);
+                        point
+                    } else if *progress == 0 {
+                        if italian { "Pronto per la calibrazione guidata" } else { "Ready for guided calibration" }.to_owned()
+                    } else {
+                        if italian { "Calibrazione in corso" } else { "Calibration in progress" }.to_owned()
+                    };
+                    let progress_label = format!("{}: {}/5", if italian { "Calibrazione" } else { "Calibration" }, progress);
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &progress_label, 500, (top + 50) as i32, 6.0, accent_rgb)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &status, 500, (top + 62) as i32, 5.2, secondary)?;
+                }
+                // Reset remains available alongside the guided-calibration status.
+
                 fill_rounded_panel_rect(
                     &mut pixels,
                     812,
