@@ -92,6 +92,7 @@ pub(crate) fn describe(device: &Device) -> Option<InputDeviceDescriptor> {
         vendor_id: nonzero_id(device.id_vendor()),
         product_id: nonzero_id(device.id_product()),
         persistent_id: stable_hardware_identity(device),
+        tablet_model: None,
         kind,
         capabilities,
     })
