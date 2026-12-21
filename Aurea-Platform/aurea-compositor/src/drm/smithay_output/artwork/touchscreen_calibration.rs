@@ -27,10 +27,14 @@ impl SmithayDrmOutput {
             self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         };
-        let Some((x, y)) = *position else {
+        let Some((x, y)) = *position.filter(|_| !*ready) else {
+            self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
+            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         };
-        if *ready || !x.is_finite() || !y.is_finite() {
+        if !x.is_finite() || !y.is_finite() {
+            self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
+            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         }
 
