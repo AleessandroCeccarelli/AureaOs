@@ -18,6 +18,7 @@ pub mod touchpad;
 mod touchpad_controller;
 mod touchpad_gestures;
 mod touchpad_gesture_controller;
+mod touchscreen_controller;
 
 pub use action::InputAction;
 pub use desktop_pointer_behavior::{
@@ -46,6 +47,9 @@ pub use touchpad_gestures::{GestureProfile, GestureProfileError};
 pub use touchpad_gesture_controller::{
     TouchpadGestureProfileCommand, TouchpadGestureProfileController,
     touchpad_gesture_profile_channel,
+};
+pub use touchscreen_controller::{
+    TouchscreenCommand, TouchscreenController, touchscreen_channel,
 };
 pub use touchpad_controller::{
     TouchpadSettingsCommand, TouchpadSettingsController, touchpad_settings_channel,
