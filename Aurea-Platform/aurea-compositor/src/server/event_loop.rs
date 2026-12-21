@@ -62,6 +62,7 @@ impl WaylandServer {
         let (interactions, _receiver) = desktop_interaction_channel();
         let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
         let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
+        let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
@@ -101,6 +102,7 @@ impl WaylandServer {
             aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             interactions,
             touchpad_settings,
+            touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
             desktop_pointer_behavior,
@@ -121,6 +123,7 @@ impl WaylandServer {
         let drm_session = session::create_session()?;
         let (interactions, _receiver) = desktop_interaction_channel();
         let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
+        let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
@@ -138,6 +141,7 @@ impl WaylandServer {
             aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             interactions,
             touchpad_settings,
+            touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
             desktop_pointer_behavior,
@@ -189,6 +193,7 @@ impl WaylandServer {
             applications,
             interactions,
             touchpad_settings,
+            touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
             desktop_pointer_behavior,
@@ -206,6 +211,7 @@ impl WaylandServer {
 
         let (interactions, _receiver) = desktop_interaction_channel();
         let (_touchpad_controller, touchpad_settings) = touchpad_settings_channel();
+        let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
@@ -223,6 +229,7 @@ impl WaylandServer {
             aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             interactions,
             touchpad_settings,
+            touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
             desktop_pointer_behavior,
@@ -295,6 +302,7 @@ impl WaylandServer {
         applications: aurea_desktop_api::desktop::DesktopApplicationsController,
         interactions: DesktopInteractionSender,
         touchpad_settings: Receiver<TouchpadSettingsCommand>,
+        touchpad_gesture_profiles: Receiver<TouchpadGestureProfileCommand>,
         pointer_settings: Receiver<PointerSettingsCommand>,
         pen_settings: Receiver<PenSettingsCommand>,
         desktop_pointer_behavior: Receiver<DesktopPointerBehaviorCommand>,
@@ -315,6 +323,7 @@ impl WaylandServer {
             applications,
             interactions,
             touchpad_settings,
+            touchpad_gesture_profiles,
             pointer_settings,
             pen_settings,
             desktop_pointer_behavior,
