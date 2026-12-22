@@ -694,19 +694,20 @@ pub(crate) fn dispatch(
                         wheel_delta_discrete: 0.0,
                     },
                 };
-                let update = state.compositor.normalize_tablet_tool_sample(device_id, sample);
+                let update = state.compositor.apply_native_tablet_sample(id, sample);
                 tracing::trace!(
                     device_id = device_id.0,
                     tool_serial,
                     tool_id,
-                    x = ?update.position.x,
-                    y = ?update.position.y,
-                    pressure = ?update.axes.pressure,
-                    distance = ?update.axes.distance,
-                    tilt = ?update.axes.tilt,
-                    rotation = ?update.axes.rotation_degrees,
-                    slider = ?update.axes.slider,
-                    wheel = ?update.axes.wheel,
+                    sample_accepted = update.is_some(),
+                    x = ?update.and_then(|value| value.position.x),
+                    y = ?update.and_then(|value| value.position.y),
+                    pressure = ?update.and_then(|value| value.axes.pressure),
+                    distance = ?update.and_then(|value| value.axes.distance),
+                    tilt = ?update.and_then(|value| value.axes.tilt),
+                    rotation = ?update.and_then(|value| value.axes.rotation_degrees),
+                    slider = ?update.and_then(|value| value.axes.slider),
+                    wheel = ?update.and_then(|value| value.axes.wheel),
                     "Validated native tablet coordinates and axes with AureaOS policy"
                 );
                 tracing::trace!(
