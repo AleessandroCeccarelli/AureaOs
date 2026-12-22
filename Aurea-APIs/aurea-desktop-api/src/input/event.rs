@@ -211,6 +211,28 @@ mod tests {
     }
 
     #[test]
+    fn touch_events_preserve_slot_coordinates_and_timestamp() {
+        let down = InputEvent::TouchDown {
+            timestamp: InputEventTimestampMicros(987_654),
+            slot: 2,
+            x: 0.25,
+            y: 0.75,
+        };
+
+        assert_eq!(down.timestamp(), InputEventTimestampMicros(987_654));
+        assert!(matches!(
+            down,
+            InputEvent::TouchDown { slot: 2, x: 0.25, y: 0.75, .. }
+        ));
+
+        let up = InputEvent::TouchUp {
+            timestamp: InputEventTimestampMicros(987_999),
+            slot: 2,
+        };
+        assert_eq!(up.timestamp(), InputEventTimestampMicros(987_999));
+    }
+
+    #[test]
     fn pointer_axis_can_preserve_high_resolution_and_direction() {
         let axis = PointerAxis {
             horizontal: None,
