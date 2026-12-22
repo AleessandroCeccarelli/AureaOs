@@ -290,16 +290,25 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_label, 690, 168, 8.0, accent_rgb)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_name, 690, 194, 10.0, primary)?;
         }
-        // Each connected keyboard keeps its own geometry; unknown devices stay explicit.
+        // Browse every connected keyboard in stable three-device pages.
+        // The selected device determines the visible page, so no duplicate
+        // pagination state can drift away from the authoritative inventory.
         if !keyboard_layout_settings.physical_keyboards.is_empty() {
+            let keyboards = &keyboard_layout_settings.physical_keyboards;
+            let selected_index = keyboards.iter().position(|keyboard|
+                Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard
+            ).unwrap_or(0);
+            let page = selected_index / 3;
+            let page_count = keyboards.len().div_ceil(3).max(1);
+            let page_start = page * 3;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT,
                 if italian { "Tastiere collegate" } else { "Connected keyboards" },
                 690, 168, 7.0, secondary)?;
-            for (index, keyboard) in keyboard_layout_settings.physical_keyboards.iter().take(3).enumerate() {
-                let y = 184 + index * 16;
+            for (row, keyboard) in keyboards.iter().enumerate().skip(page_start).take(3) {
+                let y = 184 + (row - page_start) * 16;
                 let selected = keyboard_layout_settings.selected_physical_keyboard == Some(keyboard.device);
                 if selected {
-                    fill_rounded_panel_rect(&mut pixels, 684, y - 10, 940, y + 5, 4,
+                    fill_rounded_panel_rect(&mut pixels, 684, y - 10, 944, y + 5, 4,
                         [accent[0], accent[1], accent[2], 48]);
                 }
                 let name = if keyboard.name.chars().count() > 19 {
@@ -319,11 +328,17 @@ pub(crate) fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 896, y, 6.5,
                     if keyboard.geometry.is_some() { accent_rgb } else { secondary })?;
             }
-            if keyboard_layout_settings.physical_keyboards.len() > 3 {
-                let remaining = keyboard_layout_settings.physical_keyboards.len() - 3;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                    &if italian { format!("+ altre {remaining}") } else { format!("+ {remaining} more") },
-                    900, 232, 6.0, secondary)?;
+            if page_count > 1 {
+                let page_label = if italian {
+                    format!("Pagina tastiere {} di {}", page + 1, page_count)
+                } else {
+                    format!("Keyboards {} of {}", page + 1, page_count)
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &page_label, 690, 232, 6.0, secondary)?;
+                fill_rounded_panel_rect(&mut pixels, 870, 220, 902, 240, 5, border);
+                fill_rounded_panel_rect(&mut pixels, 908, 220, 940, 240, 5, border);
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 881, 234, 7.0, primary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 919, 234, 7.0, primary)?;
             }
         }
         fill_rounded_panel_rect(&mut pixels, 326, 244, 944, 270, 7, border);
