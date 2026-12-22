@@ -453,6 +453,16 @@ impl AureaCompositor {
         }
     }
 
+    /// Opens the keyboard section after guided identification requires
+    /// an explicit geometry or layout choice.
+    pub(crate) fn open_keyboard_settings(&self) -> bool {
+        self.desktop_interactions.send(
+            aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                section: aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard,
+            },
+        ).is_ok()
+    }
+
     /// Dismisses the active keyboard-identification prompt without changing
     /// the current software layout or guessing the keyboard's locale.
     pub(crate) fn dismiss_keyboard_identification(&mut self) -> bool {
