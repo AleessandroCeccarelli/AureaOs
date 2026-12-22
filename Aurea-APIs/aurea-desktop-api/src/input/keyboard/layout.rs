@@ -117,7 +117,49 @@ impl KeyboardLayoutSettingsSnapshot {
     /// Search covers the visible name, XKB layout/variant identifiers and
     /// optional language tag. Matching is case-insensitive and does not
     /// mutate or reorder the authoritative catalogue.
+    pub fn search(&self, query: &str) -> Vec<KeyboardLayoutInfo> {
+        let query = query.trim();
+        if query.is_empty() {
+            return self.available.clone();
+        }
+        let query = query.to_lowercase();
+        self.available.iter().filter(|entry| {
+            entry.display_name.to_lowercase().contains(&query)
+                || entry.id.layout().to_lowercase().contains(&query)
+                || entry.id.variant().is_some_and(|variant| variant.to_lowercase().contains(&query))
+                || entry.language_tag.as_ref().is_some_and(|tag| tag.to_lowercase().contains(&query))
+        }).cloned().collect()
+    }
 
+    /// Groups entries by their base XKB layout while preserving catalogue order.
+    /// Every variant remains an independent entry inside its family.
+    pub fn families(&self, query: &str) -> Vec<KeyboardLayoutFamily> {
+        let mut families: Vec<KeyboardLayoutFamily> = Vec::new();
+        for entry in self.search(query) {
+            if let Some(family) = families.iter_mut().find(|family| family.layout == entry.id.layout()) {
+                family.entries.push(entry);
+            } else {
+                families.push(KeyboardLayoutFamily {
+                    layout: entry.id.layout().to_owned(),
+                    entries: vec![entry],
+                });
+            }
+        }
+        families
+    }
+
+    /// Returns the number of pages for a given page size.
+    pub fn page_count(&self, page_size: usize) -> usize {
+        if page_size == 0 { return 1; }
+        self.available.len().div_ceil(page_size).max(1)
+    }
+
+    /// Returns the catalogue slice for the requested page.
+    pub fn page_items(&self, page: usize, page_size: usize) -> Vec<KeyboardLayoutInfo> {
+        if page_size == 0 { return Vec::new(); }
+        let start = page.min(self.page_count(page_size) - 1) * page_size;
+        self.available.iter().skip(start).take(page_size).cloned().collect()
+    }
 }
 
 /// Confidence assigned to a non-binding software layout detection.
