@@ -165,6 +165,8 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         touchpad_devices: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
+        keyboard_identifications: std::collections::HashMap::new(),
+        #[cfg(feature = "drm")]
         mouse_devices: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]
