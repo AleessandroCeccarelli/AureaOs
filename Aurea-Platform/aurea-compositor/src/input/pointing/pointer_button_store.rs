@@ -121,6 +121,18 @@ impl PointerButtonMappingStore {
         code: u32,
         action: PointerButtonAction,
     ) -> io::Result<()> {
+        if identity.trim().is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "pointer button mapping requires a stable device identity",
+            ));
+        }
+        if !matches!(code, 0x113..=0x117) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("unsupported auxiliary pointer button code {code:#x}"),
+            ));
+        }
         let previous = self
             .devices
             .get(&identity)
