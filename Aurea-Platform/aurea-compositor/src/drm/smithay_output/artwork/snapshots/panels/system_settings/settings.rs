@@ -310,13 +310,13 @@ pub(crate) fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y, 7.0,
                     if selected { primary } else { secondary })?;
                 let geometry = match keyboard.geometry {
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => "ANSI",
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso) => "ISO",
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis) => "JIS",
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => "ANSI ↻",
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso) => "ISO ↻",
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis) => "JIS ↻",
                     Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown) | None =>
-                        if italian { "Da identificare" } else { "Identify" },
+                        if italian { "Da identificare ↻" } else { "Identify ↻" },
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 900, y, 7.0,
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 896, y, 6.5,
                     if keyboard.geometry.is_some() { accent_rgb } else { secondary })?;
             }
             if keyboard_layout_settings.physical_keyboards.len() > 3 {
