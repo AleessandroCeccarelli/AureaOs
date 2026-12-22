@@ -198,6 +198,66 @@ impl TabletInputManager {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn axis_policy_preserves_change_flags_and_clamps_ranges() {
+        let update = TabletInputManager::normalize_axes(
+            TabletAxisSample {
+                pressure_changed: true,
+                pressure: 1.4,
+                distance_changed: true,
+                distance: -0.2,
+                tilt_changed: true,
+                tilt_x: 120.0,
+                tilt_y: -120.0,
+                rotation_changed: true,
+                rotation_degrees: -90.0,
+                slider_changed: true,
+                slider: 2.0,
+                wheel_changed: true,
+                wheel_delta_degrees: 12.0,
+                wheel_delta_discrete: 1.0,
+            },
+            None,
+        );
+
+        assert_eq!(update.pressure, Some(1.0));
+        assert_eq!(update.distance, Some(0.0));
+        assert_eq!(update.tilt, Some((90.0, -90.0)));
+        assert_eq!(update.rotation_degrees, Some(270.0));
+        assert_eq!(update.slider, Some(1.0));
+        assert_eq!(update.wheel, Some((12.0, 1.0)));
+    }
+
+    #[test]
+    fn axis_policy_omits_unchanged_and_non_finite_axes() {
+        let update = TabletInputManager::normalize_axes(
+            TabletAxisSample {
+                pressure_changed: false,
+                pressure: f64::NAN,
+                distance_changed: true,
+                distance: f64::INFINITY,
+                tilt_changed: true,
+                tilt_x: 10.0,
+                tilt_y: f64::NAN,
+                rotation_changed: true,
+                rotation_degrees: f64::NAN,
+                slider_changed: true,
+                slider: f64::INFINITY,
+                wheel_changed: true,
+                wheel_delta_degrees: 4.0,
+                wheel_delta_discrete: f64::NAN,
+            },
+            None,
+        );
+
+        assert_eq!(update.pressure, None);
+        assert_eq!(update.distance, None);
+        assert_eq!(update.tilt, None);
+        assert_eq!(update.rotation_degrees, None);
+        assert_eq!(update.slider, None);
+        assert_eq!(update.wheel, None);
+    }
+
     use super::*;
 
     fn tool(device: u64) -> TabletToolId {
