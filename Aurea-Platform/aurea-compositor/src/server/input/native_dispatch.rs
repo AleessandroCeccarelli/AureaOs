@@ -135,9 +135,8 @@ pub(crate) fn dispatch(
             {
                 state.compositor.register_pointing_device(descriptor.clone());
 
-                // The Linux provider now retains the canonical device handle.
-                // Legacy maps remain temporarily as compatibility consumers until
-                // session reapply and all settings paths are migrated.
+                // The Linux provider retains the single canonical device handle.
+                // All hardware configuration and session restoration use this registry.
                 if let Some(previous) = state.linux_input_devices.insert(id, device.clone()) {
                     tracing::warn!(device_id = id.0, "Replaced an existing provider-owned input handle");
                     drop(previous);
@@ -159,9 +158,6 @@ pub(crate) fn dispatch(
                 if descriptor.kind == InputDeviceKind::Mouse {
                     let settings = state.compositor.pointer_settings_for(id);
                     let _ = state.linux_input_devices.configure_pointer(id, settings);
-
-                } else {
-
                 }
 
                 state.compositor.sync_touchscreen_capability();
@@ -613,8 +609,8 @@ pub(crate) fn dispatch(
                                 state.compositor.handle_touch_down(
                                     device_id,
                                     slot,
-                                    x * f64::from(width),
-                                    y * f64::from(height),
+                                    x * f64::from(width.saturating_sub(1)),
+                                    y * f64::from(height.saturating_sub(1)),
                                     (timestamp.0 / 1_000) as u32,
                                 );
                             }
@@ -627,8 +623,8 @@ pub(crate) fn dispatch(
                                 state.compositor.handle_touch_motion(
                                     device_id,
                                     slot,
-                                    x * f64::from(width),
-                                    y * f64::from(height),
+                                    x * f64::from(width.saturating_sub(1)),
+                                    y * f64::from(height.saturating_sub(1)),
                                     (timestamp.0 / 1_000) as u32,
                                 );
                             }
