@@ -16,12 +16,37 @@ use smithay::backend::{
 };
 
 use aurea_desktop_api::input::{InputDeviceId, InputDeviceProvider};
+use sha2::{Digest, Sha256};
 
 use crate::compositor::input_coordination::TouchpadGesture;
 use crate::input::pointing;
 
 use super::super::state::WaylandState;
 use super::{refresh_touchpad_settings, wayland_time};
+
+/// Produces a stable, privacy-preserving keyboard identity. Runtime event IDs,
+/// display names and serial numbers are deliberately excluded.
+fn keyboard_persistent_identity(device: &smithay::reexports::input::Device) -> Option<String> {
+    let physical_path = udev::Device::from_subsystem_sysname(
+        "input".to_string(),
+        device.sysname().to_string(),
+    ).ok().and_then(|udev_device| {
+        udev_device.property_value("ID_PATH")
+            .map(|value| value.to_string_lossy().into_owned())
+    }).or_else(|| {
+        let path = std::path::Path::new("/sys/class/input")
+            .join(device.sysname()).join("device");
+        let resolved = std::fs::canonicalize(path).ok()?;
+        Some(resolved.parent()?.parent()?.to_string_lossy().into_owned())
+    })?;
+    let mut digest = Sha256::new();
+    digest.update(device.id_vendor().to_le_bytes());
+    digest.update(device.id_product().to_le_bytes());
+    digest.update(physical_path.as_bytes());
+    let hash = digest.finalize();
+    Some(format!("keyboard:{:04x}:{:04x}:{}", device.id_vendor(), device.id_product(),
+        hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>()))
+}
 
 fn is_registered_pointing_device(state: &WaylandState, device: InputDeviceId) -> bool {
     state.compositor.pointing_devices().device(device).is_some()
@@ -54,13 +79,20 @@ pub(super) fn dispatch_input_event(
         InputEvent::DeviceAdded { mut device } => {
             let device_id = pointing::id_for(&device);
             if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
-                let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
-                identification.begin(device_id);
-                if let Some(presentation) = identification.presentation(device.name()) {
-                    state.compositor.set_keyboard_identification_presentation(Some(presentation));
+                let identity = keyboard_persistent_identity(&device);
+                let saved_geometry = identity.as_deref()
+                    .and_then(|identity| state.compositor.saved_keyboard_geometry(identity));
+                if saved_geometry.is_none() {
+                    let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
+                    identification.begin(device_id);
+                    if let Some(presentation) = identification.presentation(device.name()) {
+                        state.compositor.set_keyboard_identification_presentation(Some(presentation));
+                    }
+                    state.keyboard_identifications.insert(device_id, identification);
+                    tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for unrecognized keyboard");
+                } else {
+                    tracing::debug!(device_id = device_id.0, ?saved_geometry, "Restored saved physical keyboard geometry");
                 }
-                state.keyboard_identifications.insert(device_id, identification);
-                tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for newly connected keyboard");
             }
             eprintln!(
                 "AureaOS input: device added name={:?} sysname={:?} id={} pointer={} touch={} gesture={} tablet_tool={} tablet_pad={}",
@@ -235,6 +267,13 @@ pub(super) fn dispatch_input_event(
                 state.compositor.dismiss_keyboard_identification();
                 match outcome {
                     aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::GeometryDetected(geometry) => {
+                        if let Some(identity) = keyboard_persistent_identity(&event.device()) {
+                            if let Err(error) = state.compositor.save_keyboard_geometry(identity, geometry) {
+                                tracing::warn!(device_id = device_id.0, %error, "Could not persist physical keyboard geometry");
+                            }
+                        } else {
+                            tracing::debug!(device_id = device_id.0, "Keyboard has no reliable persistent identity; geometry will not be saved");
+                        }
                         tracing::info!(device_id = device_id.0, ?geometry, "Detected physical keyboard geometry");
                     }
                     aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::NeedsManualSelection => {
