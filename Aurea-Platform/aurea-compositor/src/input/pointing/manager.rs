@@ -59,10 +59,13 @@ impl PointerManager {
     /// Validates native tablet coordinates and axes through AureaOS policy.
     pub fn normalize_tablet_tool_sample(
         &self,
+        device: InputDeviceId,
         sample: aurea_input::TabletToolSample,
-        settings: Option<aurea_desktop_api::input::PenSettings>,
     ) -> aurea_input::TabletToolUpdate {
-        aurea_input::TabletInputManager::normalize_tool_sample(sample, settings)
+        aurea_input::TabletInputManager::normalize_tool_sample(
+            sample,
+            self.pen_settings(device),
+        )
     }
 
     /// Applies native tablet-tool lifecycle through AureaOS-owned policy.
