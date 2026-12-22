@@ -11,7 +11,7 @@ impl AureaCompositor {
     pub(super) fn window_preview_surface_at(
         &self,
         location: smithay::utils::Point<f64, smithay::utils::Logical>,
-    ) -> Option<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface> {
+    ) -> Option<wayland_server::protocol::wl_surface::WlSurface> {
         use std::hash::{Hash, Hasher};
 
         let output = self
