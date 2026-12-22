@@ -13,7 +13,7 @@ use aurea_desktop_api::{
         WindowTransitionKind,
     },
 };
-use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use wayland_server::protocol::wl_surface::WlSurface;
 use std::time::Instant;
 
 impl WindowManager {
