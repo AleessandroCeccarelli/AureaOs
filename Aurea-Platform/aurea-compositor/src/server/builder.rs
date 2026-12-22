@@ -161,6 +161,8 @@ pub(super) fn build(
         desktop_pointer_behavior_store:
             crate::input::pointing::DesktopPointerBehaviorStore::default(),
         #[cfg(feature = "drm")]
+        linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry::new(),
+        #[cfg(feature = "drm")]
         applied_touchpad_settings: AppliedTouchpadSettings::default(),
         #[cfg(feature = "drm")]
         native_input_instances: std::collections::HashMap::new(),
