@@ -10,6 +10,7 @@
 //! source. Provider events are normalized into AureaOS contracts here.
 
 mod backend;
+mod discovery;
 mod keyboard_service;
 mod keyboard_geometry;
 mod normalizer;
@@ -18,6 +19,7 @@ mod xkb_catalogue;
 mod xkb_layout;
 
 pub use backend::LinuxInputBackend;
+pub use discovery::{describe, device_node_path, id_for};
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
 pub use keyboard_geometry::LinuxKeyboardGeometryDetector;
 pub use normalizer::normalize_event;
