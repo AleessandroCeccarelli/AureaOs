@@ -392,7 +392,12 @@ impl WaylandServer {
             available: manager.available_layouts(),
             active: Some(manager.active_selection()),
             pending: manager.pending_layouts(),
-            suggestions: manager.suggested_layouts(None),
+            suggestions: manager.suggested_layouts(
+                std::env::var("LC_ALL").ok().filter(|value| !value.is_empty())
+                    .or_else(|| std::env::var("LC_MESSAGES").ok().filter(|value| !value.is_empty()))
+                    .or_else(|| std::env::var("LANG").ok().filter(|value| !value.is_empty()))
+                    .as_deref(),
+            ),
         };
         self.state
             .compositor
