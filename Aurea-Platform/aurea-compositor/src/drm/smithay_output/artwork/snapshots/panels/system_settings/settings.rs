@@ -130,7 +130,7 @@ pub(crate) fn system_settings_snapshot(
     let SystemSettingsSnapshotInput {
         theme,
         section,
-        pointing_settings_tab: _,
+        pointing_settings_tab,
         bluetooth,
         keyboard_layout_settings,
         pointing_devices,
@@ -418,17 +418,42 @@ pub(crate) fn system_settings_snapshot(
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
         use aurea_desktop_api::input::{InputDeviceKind, StandardInputCapability as Capability};
         let italian = locale.language_tag().starts_with("it");
+        let tab_labels = match locale {
+            Locale::Italian => ["Mouse", "Touchpad", "Schermo tattile", "Tavoletta e penna"],
+            Locale::German => ["Maus", "Touchpad", "Touchscreen", "Stifttablett"],
+            Locale::French => ["Souris", "Pavé tactile", "Écran tactile", "Tablette et stylet"],
+            Locale::Spanish => ["Ratón", "Panel táctil", "Pantalla táctil", "Tableta y lápiz"],
+            Locale::Portuguese => ["Rato", "Touchpad", "Ecrã tátil", "Mesa digitalizadora"],
+            _ => ["Mouse", "Touchpad", "Touchscreen", "Tablet & pen"],
+        };
+        let tab_index = match pointing_settings_tab {
+            crate::render::PointingSettingsTab::Mouse => 0,
+            crate::render::PointingSettingsTab::Touchpad => 1,
+            crate::render::PointingSettingsTab::Touchscreen => 2,
+            crate::render::PointingSettingsTab::TabletPen => 3,
+        };
+        for (index, label) in tab_labels.iter().enumerate() {
+            let left = 326 + index * 154;
+            let right = left + 150;
+            let selected = index == tab_index;
+            fill_rounded_panel_rect(
+                &mut pixels, left, 84, right, 104, 7,
+                if selected { [accent[0], accent[1], accent[2], 72] } else { elevated },
+            );
+            draw_ui_text(
+                &mut pixels, WIDTH, HEIGHT, label, left + 9, 97, 6.2,
+                if selected { primary } else { secondary },
+            )?;
+        }
         let relevant_devices = pointing_devices
             .iter()
-            .filter(|device| {
-                matches!(
-                    device.kind,
-                    InputDeviceKind::Mouse
-                        | InputDeviceKind::Touchpad
-                        | InputDeviceKind::Touchscreen
-                        | InputDeviceKind::Tablet
-                        | InputDeviceKind::TabletPad
-                )
+            .filter(|device| match pointing_settings_tab {
+                crate::render::PointingSettingsTab::Mouse => device.kind == InputDeviceKind::Mouse,
+                crate::render::PointingSettingsTab::Touchpad => device.kind == InputDeviceKind::Touchpad,
+                crate::render::PointingSettingsTab::Touchscreen => device.kind == InputDeviceKind::Touchscreen,
+                crate::render::PointingSettingsTab::TabletPen => matches!(
+                    device.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad
+                ),
             })
             .collect::<Vec<_>>();
         let heading = if italian {
