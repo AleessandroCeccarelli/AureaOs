@@ -72,6 +72,47 @@ pub enum InputTabletToolType { Pen, Eraser, Brush, Pencil, Airbrush, Mouse, Lens
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InputTabletEventKind { Axis, ProximityIn, ProximityOut, TipDown, TipUp, Button }
 
+/// Origin of a tablet-pad ring or strip interaction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputTabletPadAxisSource { Unknown, Finger }
+
+/// Native tablet-pad control event. Button numbers are sequential pad indices,
+/// not Linux key/button codes. Ring positions are degrees; strip positions are
+/// normalized to [0, 1], except -1.0 which terminates a finger interaction.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum InputTabletPadEvent {
+    Button {
+        timestamp: InputEventTimestampMicros,
+        button: u32,
+        state: InputButtonState,
+        mode: u32,
+    },
+    Ring {
+        timestamp: InputEventTimestampMicros,
+        ring: u32,
+        position_degrees: f64,
+        source: InputTabletPadAxisSource,
+        mode: u32,
+    },
+    Strip {
+        timestamp: InputEventTimestampMicros,
+        strip: u32,
+        position: f64,
+        source: InputTabletPadAxisSource,
+        mode: u32,
+    },
+}
+
+impl InputTabletPadEvent {
+    pub const fn timestamp(self) -> InputEventTimestampMicros {
+        match self {
+            Self::Button { timestamp, .. }
+            | Self::Ring { timestamp, .. }
+            | Self::Strip { timestamp, .. } => timestamp,
+        }
+    }
+}
+
 /// Technology-independent keyboard, pointing, gesture and tablet event payloads.
 ///
 /// Key/button codes retain the Linux input-event code namespace at the Linux
@@ -101,6 +142,7 @@ pub enum InputEvent {
     },
     /// Tablet pen/tool sample. Position is normalized but not clamped because
     /// tablets may legitimately report out-of-bounds motion near their edges.
+    TabletPad(InputTabletPadEvent),
     TabletTool {
         timestamp: InputEventTimestampMicros,
         kind: InputTabletEventKind,
@@ -170,6 +212,9 @@ impl InputEvent {
             | Self::PointerAxis { timestamp, .. }
             | Self::Gesture { timestamp, .. }
             | Self::TabletTool { timestamp, .. }
+            | Self::TabletPad(InputTabletPadEvent::Button { timestamp, .. })
+            | Self::TabletPad(InputTabletPadEvent::Ring { timestamp, .. })
+            | Self::TabletPad(InputTabletPadEvent::Strip { timestamp, .. })
             | Self::TouchDown { timestamp, .. }
             | Self::TouchMotion { timestamp, .. }
             | Self::TouchUp { timestamp, .. }
