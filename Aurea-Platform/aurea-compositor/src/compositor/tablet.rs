@@ -65,6 +65,7 @@ impl AureaCompositor {
     /// valid coordinate space.
     pub fn suspend_tablet_output(&mut self, device: aurea_desktop_api::input::InputDeviceId) {
         let active = self.tablet_tools.active_tools_for_device(device);
+        let had_active_tools = !active.is_empty();
         let tablet_seat = self.seat.tablet_seat();
 
         for (descriptor, time) in active {
@@ -82,7 +83,7 @@ impl AureaCompositor {
             self.finish_pen_proximity(device, sequence);
         }
 
-        if !active.is_empty() {
+        if had_active_tools {
             self.request_all_output_frames();
         }
     }
