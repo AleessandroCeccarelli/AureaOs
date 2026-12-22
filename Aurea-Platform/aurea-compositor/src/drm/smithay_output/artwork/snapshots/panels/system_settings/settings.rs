@@ -456,22 +456,17 @@ pub(crate) fn system_settings_snapshot(
                 ),
             })
             .collect::<Vec<_>>();
-        let heading = if italian {
-            "Periferiche collegate"
-        } else {
-            "Connected devices"
-        };
-        let empty = if italian {
-            "Nessun dispositivo di puntamento rilevato"
-        } else {
-            "No pointing devices detected"
+        let (heading, empty, summary_suffix) = match locale {
+            Locale::Italian => ("Dispositivi collegati", "Nessun dispositivo rilevato", "dispositivi rilevati"),
+            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => ("Connected devices", "No pointing devices detected", "devices detected"),
+            Locale::German => ("Verbundene Geräte", "Keine Zeigegeräte erkannt", "Geräte erkannt"),
+            Locale::French => ("Appareils connectés", "Aucun périphérique détecté", "appareils détectés"),
+            Locale::Spanish => ("Dispositivos conectados", "No se detectaron dispositivos", "dispositivos detectados"),
+            Locale::Portuguese => ("Dispositivos ligados", "Nenhum dispositivo detetado", "dispositivos detetados"),
+            _ => ("Connected devices", "No pointing devices detected", "devices detected"),
         };
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 112, 12.0, primary)?;
-        let summary = if italian {
-            format!("{} dispositivi rilevati", relevant_devices.len())
-        } else {
-            format!("{} devices detected", relevant_devices.len())
-        };
+        let summary = format!("{} {}", relevant_devices.len(), summary_suffix);
         draw_ui_text(
             &mut pixels,
             WIDTH,
@@ -489,15 +484,29 @@ pub(crate) fn system_settings_snapshot(
         }
         for (index, device) in relevant_devices.into_iter().take(4).enumerate() {
             let top = 140 + index * 100;
-            let (kind, kind_it) = match device.kind {
-                InputDeviceKind::Mouse => ("Mouse", "Mouse"),
-                InputDeviceKind::Touchpad => ("Touchpad", "Touchpad"),
-                InputDeviceKind::Touchscreen => ("Touchscreen", "Schermo touch"),
-                InputDeviceKind::Tablet => ("Graphics tablet", "Tavoletta grafica"),
-                InputDeviceKind::TabletPad => ("Tablet controls", "Comandi tavoletta"),
+            let kind_label = match (locale, device.kind) {
+                (_, InputDeviceKind::Mouse) => "Mouse",
+                (_, InputDeviceKind::Touchpad) => "Touchpad",
+                (Locale::Italian, InputDeviceKind::Touchscreen) => "Schermo tattile",
+                (Locale::German, InputDeviceKind::Touchscreen) => "Touchscreen",
+                (Locale::French, InputDeviceKind::Touchscreen) => "Écran tactile",
+                (Locale::Spanish, InputDeviceKind::Touchscreen) => "Pantalla táctil",
+                (Locale::Portuguese, InputDeviceKind::Touchscreen) => "Ecrã tátil",
+                (_, InputDeviceKind::Touchscreen) => "Touchscreen",
+                (Locale::Italian, InputDeviceKind::Tablet) => "Tavoletta grafica",
+                (Locale::German, InputDeviceKind::Tablet) => "Grafiktablett",
+                (Locale::French, InputDeviceKind::Tablet) => "Tablette graphique",
+                (Locale::Spanish, InputDeviceKind::Tablet) => "Tableta gráfica",
+                (Locale::Portuguese, InputDeviceKind::Tablet) => "Mesa digitalizadora",
+                (_, InputDeviceKind::Tablet) => "Graphics tablet",
+                (Locale::Italian, InputDeviceKind::TabletPad) => "Comandi tavoletta",
+                (Locale::German, InputDeviceKind::TabletPad) => "Tablett-Steuerung",
+                (Locale::French, InputDeviceKind::TabletPad) => "Commandes de tablette",
+                (Locale::Spanish, InputDeviceKind::TabletPad) => "Controles de tableta",
+                (Locale::Portuguese, InputDeviceKind::TabletPad) => "Controlos da mesa",
+                (_, InputDeviceKind::TabletPad) => "Tablet controls",
                 _ => continue,
             };
-            let kind_label = if italian { kind_it } else { kind };
             fill_rounded_panel_rect(&mut pixels, 326, top, 944, top + 94, 8, border);
             fill_rounded_panel_rect(&mut pixels, 328, top + 2, 942, top + 92, 7, elevated);
             draw_ui_text(
