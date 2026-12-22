@@ -26,6 +26,7 @@ pub use desktop_pointer_behavior::{
     DesktopPointerBehaviorSettings, desktop_pointer_behavior_channel,
 };
 pub use device::{
+    BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey,
     InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceEvent, InputDeviceId,
     InputDeviceKind, InputDeviceProvider, StandardInputCapability, TabletModelMetadata,
     TouchpadCapabilities,
