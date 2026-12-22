@@ -189,6 +189,7 @@ pub(crate) fn dispatch(
 
             state.compositor.unregister_physical_keyboard(id);
             state.compositor.remove_tablet_pad_state(id);
+            state.compositor.remove_tablet_tool_state(id);
             state.native_xkb_keyboards.remove(&id);
             state.keyboard_persistent_identities.remove(&id);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
@@ -653,6 +654,33 @@ pub(crate) fn dispatch(
                     }
                     _ => {}
                 }
+            }
+
+            // Pen/tool lifecycle is owned by AureaOS policy before protocol adaptation.
+            if let AureaInputEvent::TabletTool {
+                kind, tool_serial, tool_id, button_code, button_state, ..
+            } = event {
+                if !state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::Tablet,
+                ) {
+                    return;
+                }
+                let id = aurea_input::TabletToolId {
+                    device: device_id,
+                    serial: tool_serial,
+                    tool_id,
+                };
+                let button = button_code.zip(button_state);
+                let transition = state.compositor.apply_tablet_tool_transition(id, kind, button);
+                tracing::trace!(
+                    device_id = device_id.0,
+                    tool_serial,
+                    tool_id,
+                    sequence = sequence.0,
+                    transition = ?transition,
+                    "Applied tablet-tool lifecycle through AureaOS input policy"
+                );
+                return;
             }
 
             // Tablet-pad samples pass through AureaOS validation before any
