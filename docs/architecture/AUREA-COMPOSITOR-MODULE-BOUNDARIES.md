@@ -63,10 +63,11 @@
 | Module | Responsibility |
 |---|---|
 | `pointing/manager/inventory.rs` | Device connect/disconnect and preference reconciliation. |
-| `pointing/manager/preferences.rs` | Per-device pointer/touchpad preferences and persistence. |
+| `pointing/manager/preferences.rs` | Touchpad/pen/gesture preferences and persistence; mouse profile calls delegate to `aurea-input::MouseManager`. |
 | `pointing/manager/buttons.rs` | Compositor adapter for button mapping persistence and delegation to the `aurea-input` mouse-button service. |
 | `pointing/manager/tests.rs` | Inventory, preference and device-class behavior tests. |
-| `aurea-input/src/mouse_buttons.rs` | Mouse-button state and multi-device aggregation tests owned by the input service. |
+| `aurea-input/src/mouse.rs` | Per-mouse runtime profiles, kind validation and device cleanup. |
+| `aurea-input/src/mouse_buttons.rs` | Mouse-button state, physical mapping latch and multi-device seat aggregation. |
 
 ## Dependency and ownership constraints
 

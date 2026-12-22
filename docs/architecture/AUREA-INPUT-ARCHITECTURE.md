@@ -1,7 +1,7 @@
 # Architettura Aurea Input
 
 **Decisione architetturale — 21 dicembre 2026**  
-**Stato:** approvata; migrazione progressiva del codice esistente in corso di pianificazione.  
+**Stato:** approvata; migrazione progressiva in corso. `MouseManager` e `MouseButtonManager` sono già estratti nel crate `aurea-input`; inventario e adapter compositor restano in migrazione.  
 **Ambito:** mouse, touchpad, touchscreen, penne e Tablet Pad (Wacom e dispositivi compatibili).
 
 ## Obiettivo
@@ -59,6 +59,8 @@ aurea-input/
   Cargo.toml
   src/
     lib.rs
+    mouse.rs
+    mouse_buttons.rs
     manager.rs
     error.rs
     core/
@@ -203,7 +205,7 @@ I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare
 
 - `AureaInputManager`: ingresso unico per bootstrap, hotplug, dispatch, shutdown e accesso ai manager specializzati.
 - `DeviceManager`: identità, inventario, capacità osservate, connessione/disconnessione.
-- `MouseManager`: pulsanti, rotelle, accelerazione, profili e azioni.
+- `MouseManager`: profili e preferenze runtime del mouse; pulsanti fisici e mapping sono già delegati a `MouseButtonManager`. Rotelle, accelerazione e azioni avanzate saranno estratte nei rispettivi servizi quando i percorsi backend saranno migrati.
 - `TouchpadManager`: tap, click method, scroll, gesture, DWT e opzioni realmente supportate.
 - `TouchscreenManager`: contatti multi-touch, slot, calibrazione e associazione monitor.
 - `TabletManager`: penna, eraser, pulsanti e Tablet Pad; Pad button, mode group, mode, ring e strip restano distinti.
@@ -277,7 +279,8 @@ La migrazione procede direttamente su `main`, senza creare branch alternativi.
 ## Stato iniziale già presente nel repository
 
 Il repository contiene già implementazioni e API da riutilizzare, tra cui:
-- `Aurea-Platform/aurea-compositor/src/input/pointing/manager.rs` e i moduli `manager/{buttons,inventory,preferences}.rs`;
+- `Aurea-Platform/aurea-compositor/src/input/pointing/manager.rs` e i moduli `manager/{buttons,inventory,preferences}.rs` come facciata/adattatori durante la migrazione;
+- `Aurea-Platform/aurea-input/src/mouse.rs` (`MouseManager`) per i profili runtime del mouse e `mouse_buttons.rs` per pulsanti fisici e aggregazione seat;
 - provider normalizzati per mouse, touchpad e touchscreen;
 - preferenze e persistenza touchpad/mouse;
 - calibrazione touchscreen, mapping monitor e gestione degli slot multi-touch;
