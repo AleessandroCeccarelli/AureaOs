@@ -20,6 +20,7 @@ use aurea_desktop_api::input::{
 pub struct DeviceGenerationTracker {
     generations: HashMap<DeviceRuntimeKey, u64>,
     active: HashMap<DeviceRuntimeKey, DeviceInstanceId>,
+    sequences: HashMap<DeviceInstanceId, u64>,
 }
 
 impl DeviceGenerationTracker {
@@ -42,6 +43,7 @@ impl DeviceGenerationTracker {
         let instance = DeviceInstanceId::new(key, generation);
         self.generations.insert(key, generation);
         self.active.insert(key, instance);
+        self.sequences.insert(instance, 0);
         instance
     }
 
@@ -50,7 +52,11 @@ impl DeviceGenerationTracker {
     /// Unknown or already removed devices return no identity; their generation
     /// history remains so a later reconnect cannot reuse an old identity.
     pub fn disconnect(&mut self, key: DeviceRuntimeKey) -> Option<DeviceInstanceId> {
-        self.active.remove(&key)
+        let retired = self.active.remove(&key);
+        if let Some(instance) = retired {
+            self.sequences.remove(&instance);
+        }
+        retired
     }
 
     /// Returns true only while this exact connection generation is active.
@@ -63,25 +69,31 @@ impl DeviceGenerationTracker {
         self.active.get(&key).copied()
     }
 
-    /// Creates an ingress envelope only for the currently active connection.
+    /// Creates an ingress envelope for the active connection and assigns
+    /// its next per-generation sequence number.
     ///
-    /// Sequence numbers are monotonic within one device generation and restart
-    /// at one after reconnect. A stale connection cannot mint new envelopes.
+    /// Sequence numbering restarts at one after reconnect. A stale connection
+    /// cannot mint envelopes because its sequence state is retired on removal.
     pub fn envelope<T>(
-        &self,
+        &mut self,
         instance: DeviceInstanceId,
-        sequence: u64,
         frame: Option<u64>,
         payload: T,
     ) -> Option<InputEventEnvelope<T>> {
-        self.accepts(instance).then(|| {
-            InputEventEnvelope::new(
-                instance,
-                InputEventSequence(sequence),
-                frame,
-                payload,
-            )
-        })
+        if !self.accepts(instance) {
+            return None;
+        }
+
+        let sequence = self.sequences.get_mut(&instance)?;
+        *sequence = sequence
+            .checked_add(1)
+            .expect("input event sequence exhausted");
+        Some(InputEventEnvelope::new(
+            instance,
+            InputEventSequence(*sequence),
+            frame,
+            payload,
+        ))
     }
 
     /// Number of currently connected runtime devices.
@@ -120,6 +132,25 @@ mod tests {
         assert_eq!(second.generation, first.generation + 1);
         assert!(!tracker.accepts(first));
         assert!(tracker.accepts(second));
+    }
+
+    #[test]
+    fn envelopes_are_sequenced_and_stale_generations_are_rejected() {
+        let mut tracker = DeviceGenerationTracker::default();
+        let first = tracker.connect(key(12));
+
+        let one = tracker.envelope(first, Some(1), "first").unwrap();
+        let two = tracker.envelope(first, Some(1), "second").unwrap();
+        assert_eq!(one.sequence(), InputEventSequence(1));
+        assert_eq!(two.sequence(), InputEventSequence(2));
+        assert_eq!(one.frame(), Some(1));
+
+        tracker.disconnect(key(12));
+        assert!(tracker.envelope(first, None, "stale").is_none());
+
+        let second = tracker.connect(key(12));
+        let fresh = tracker.envelope(second, None, "fresh").unwrap();
+        assert_eq!(fresh.sequence(), InputEventSequence(1));
     }
 
     #[test]
