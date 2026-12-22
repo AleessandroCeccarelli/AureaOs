@@ -10,6 +10,7 @@
 //! source. Provider events are normalized into AureaOS contracts here.
 
 mod backend;
+mod device_registry;
 mod discovery;
 mod ingress;
 mod keyboard_service;
@@ -23,6 +24,7 @@ mod xkb_catalogue;
 mod xkb_layout;
 
 pub use backend::LinuxInputBackend;
+pub use device_registry::LinuxInputDeviceRegistry;
 pub use lifecycle::DeviceGenerationTracker;
 pub use ingress::{LinuxInputIngress, LinuxInputMessage};
 pub use discovery::{describe, device_node_path, id_for, keyboard_persistent_identity};
