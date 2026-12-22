@@ -9,15 +9,15 @@ use std::sync::{Arc, Mutex};
 
 use smithay::{
     delegate_compositor,
-    reexports::wayland_server::{
-        Client,
-        backend::{ClientData, ClientId, DisconnectReason},
-        protocol::wl_surface::WlSurface,
-    },
     wayland::compositor::{
         BufferAssignment, CompositorClientState, CompositorHandler, CompositorState,
         SurfaceAttributes, with_states,
     },
+};
+use wayland_server::{
+    Client,
+    backend::{ClientData, ClientId, DisconnectReason},
+    protocol::wl_surface::WlSurface,
 };
 
 use crate::{AureaCompositor, render::shm_surface::update_surface_tree_snapshots};
