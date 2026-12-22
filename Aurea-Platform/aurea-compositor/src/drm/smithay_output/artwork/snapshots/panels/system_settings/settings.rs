@@ -343,6 +343,138 @@ fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
         (Locale::Spanish, "gestures") => "Gestos",
         (Locale::Portuguese, "gestures") => "Gestos",
         (_, "gestures") => "Gestures",
+        (Locale::Italian, "detected_buttons") => "Pulsanti rilevati:",
+        (Locale::German, "detected_buttons") => "Erkannte Tasten:",
+        (Locale::French, "detected_buttons") => "Boutons détectés :",
+        (Locale::Spanish, "detected_buttons") => "Botones detectados:",
+        (Locale::Portuguese, "detected_buttons") => "Botões detetados:",
+        (_, "detected_buttons") => "Detected buttons:",
+        (Locale::Italian, "acceleration") => "Accelerazione",
+        (Locale::German, "acceleration") => "Beschleunigung",
+        (Locale::French, "acceleration") => "Accélération",
+        (Locale::Spanish, "acceleration") => "Aceleración",
+        (Locale::Portuguese, "acceleration") => "Aceleração",
+        (_, "acceleration") => "Acceleration",
+        (Locale::Italian, "gesture_summary") => "Gesti: spazi di lavoro {} · Panoramica {} · App {} · H {:.0} · V {:.0}",
+        (Locale::German, "gesture_summary") => "Gesten: Arbeitsflächen {} · Übersicht {} · Apps {} · H {:.0} · V {:.0}",
+        (Locale::French, "gesture_summary") => "Gestes : espaces {} · Vue d’ensemble {} · Apps {} · H {:.0} · V {:.0}",
+        (Locale::Spanish, "gesture_summary") => "Gestos: espacios {} · Vista {} · Apps {} · H {:.0} · V {:.0}",
+        (Locale::Portuguese, "gesture_summary") => "Gestos: espaços {} · Visão geral {} · Apps {} · H {:.0} · V {:.0}",
+        (_, "gesture_summary") => "Gestures: workspaces {} · Overview {} · Apps {} · H {:.0} · V {:.0}",
+        (Locale::Italian, "on") => "Sì",
+        (Locale::German, "on") => "Ein",
+        (Locale::French, "on") => "Activé",
+        (Locale::Spanish, "on") => "Activado",
+        (Locale::Portuguese, "on") => "Ligado",
+        (_, "on") => "On",
+        (Locale::Italian, "off") => "No",
+        (Locale::German, "off") => "Aus",
+        (Locale::French, "off") => "Désactivé",
+        (Locale::Spanish, "off") => "Desactivado",
+        (Locale::Portuguese, "off") => "Desligado",
+        (_, "off") => "Off",
+        (Locale::Italian, "tap_feature") => "Tocco",
+        (Locale::German, "tap_feature") => "Tippen",
+        (Locale::French, "tap_feature") => "Toucher",
+        (Locale::Spanish, "tap_feature") => "Toque",
+        (Locale::Portuguese, "tap_feature") => "Toque",
+        (_, "tap_feature") => "Tap",
+        (Locale::Italian, "two_finger_feature") => "Scorrimento a due dita",
+        (Locale::German, "two_finger_feature") => "Zwei-Finger-Scrollen",
+        (Locale::French, "two_finger_feature") => "Défilement à deux doigts",
+        (Locale::Spanish, "two_finger_feature") => "Desplazamiento con dos dedos",
+        (Locale::Portuguese, "two_finger_feature") => "Deslocamento com dois dedos",
+        (_, "two_finger_feature") => "Two-finger scroll",
+        (Locale::Italian, "natural_feature") => "Scorrimento naturale",
+        (Locale::German, "natural_feature") => "Natürliches Scrollen",
+        (Locale::French, "natural_feature") => "Défilement naturel",
+        (Locale::Spanish, "natural_feature") => "Desplazamiento natural",
+        (Locale::Portuguese, "natural_feature") => "Deslocamento natural",
+        (_, "natural_feature") => "Natural scroll",
+        (Locale::Italian, "typing_guard") => "Blocco durante la digitazione",
+        (Locale::German, "typing_guard") => "Beim Tippen deaktivieren",
+        (Locale::French, "typing_guard") => "Désactivation pendant la saisie",
+        (Locale::Spanish, "typing_guard") => "Desactivar al escribir",
+        (Locale::Portuguese, "typing_guard") => "Desativar ao escrever",
+        (_, "typing_guard") => "Typing guard",
+        (Locale::Italian, "button_areas") => "Aree pulsanti",
+        (Locale::German, "button_areas") => "Tastenbereiche",
+        (Locale::French, "button_areas") => "Zones des boutons",
+        (Locale::Spanish, "button_areas") => "Áreas de botones",
+        (Locale::Portuguese, "button_areas") => "Áreas dos botões",
+        (_, "button_areas") => "Button areas",
+        (Locale::Italian, "middle_emulation") => "Emulazione clic centrale",
+        (Locale::German, "middle_emulation") => "Mittelklick-Emulation",
+        (Locale::French, "middle_emulation") => "Émulation du clic central",
+        (Locale::Spanish, "middle_emulation") => "Emulación del clic central",
+        (Locale::Portuguese, "middle_emulation") => "Emulação do clique do meio",
+        (_, "middle_emulation") => "Middle-button emulation",
+        (Locale::Italian, "multi_finger_tap") => "Tocco multi-dito",
+        (Locale::German, "multi_finger_tap") => "Mehrfinger-Tippen",
+        (Locale::French, "multi_finger_tap") => "Toucher à plusieurs doigts",
+        (Locale::Spanish, "multi_finger_tap") => "Toque con varios dedos",
+        (Locale::Portuguese, "multi_finger_tap") => "Toque com vários dedos",
+        (_, "multi_finger_tap") => "Multi-finger tap",
+        (Locale::Italian, "no_capabilities") => "Funzioni non dichiarate dal dispositivo",
+        (Locale::German, "no_capabilities") => "Keine Gerätefunktionen gemeldet",
+        (Locale::French, "no_capabilities") => "Aucune capacité signalée",
+        (Locale::Spanish, "no_capabilities") => "No se han indicado capacidades",
+        (Locale::Portuguese, "no_capabilities") => "Nenhuma capacidade indicada",
+        (_, "no_capabilities") => "No reported capabilities",
+        (Locale::Italian, "buttons_count") => "pulsanti",
+        (Locale::German, "buttons_count") => "Tasten",
+        (Locale::French, "buttons_count") => "boutons",
+        (Locale::Spanish, "buttons_count") => "botones",
+        (Locale::Portuguese, "buttons_count") => "botões",
+        (_, "buttons_count") => "buttons",
+        (Locale::Italian, "keys_count") => "tasti",
+        (Locale::German, "keys_count") => "Tasten",
+        (Locale::French, "keys_count") => "touches",
+        (Locale::Spanish, "keys_count") => "teclas",
+        (Locale::Portuguese, "keys_count") => "teclas",
+        (_, "keys_count") => "keys",
+        (Locale::Italian, "rings_count") => "anelli",
+        (Locale::German, "rings_count") => "Ringe",
+        (Locale::French, "rings_count") => "anneaux",
+        (Locale::Spanish, "rings_count") => "anillos",
+        (Locale::Portuguese, "rings_count") => "anéis",
+        (_, "rings_count") => "rings",
+        (Locale::Italian, "strips_count") => "strisce",
+        (Locale::German, "strips_count") => "Streifen",
+        (Locale::French, "strips_count") => "bandes",
+        (Locale::Spanish, "strips_count") => "bandas",
+        (Locale::Portuguese, "strips_count") => "faixas",
+        (_, "strips_count") => "strips",
+        (Locale::Italian, "stylus_present") => "Penna presente",
+        (Locale::German, "stylus_present") => "Stift vorhanden",
+        (Locale::French, "stylus_present") => "Stylet présent",
+        (Locale::Spanish, "stylus_present") => "Lápiz presente",
+        (Locale::Portuguese, "stylus_present") => "Caneta presente",
+        (_, "stylus_present") => "Stylus present",
+        (Locale::Italian, "stylus_absent") => "Penna assente",
+        (Locale::German, "stylus_absent") => "Kein Stift",
+        (Locale::French, "stylus_absent") => "Stylet absent",
+        (Locale::Spanish, "stylus_absent") => "Sin lápiz",
+        (Locale::Portuguese, "stylus_absent") => "Sem caneta",
+        (_, "stylus_absent") => "No stylus",
+        (Locale::Italian, "touch_present") => "Superficie touch",
+        (Locale::German, "touch_present") => "Touch-Oberfläche",
+        (Locale::French, "touch_present") => "Surface tactile",
+        (Locale::Spanish, "touch_present") => "Superficie táctil",
+        (Locale::Portuguese, "touch_present") => "Superfície tátil",
+        (_, "touch_present") => "Touch surface",
+        (Locale::Italian, "touch_absent") => "Touch assente",
+        (Locale::German, "touch_absent") => "Kein Touch",
+        (Locale::French, "touch_absent") => "Sans fonction tactile",
+        (Locale::Spanish, "touch_absent") => "Sin función táctil",
+        (Locale::Portuguese, "touch_absent") => "Sem função tátil",
+        (_, "touch_absent") => "No touch",
+        (Locale::Italian, "reversible") => "Reversibile",
+        (Locale::German, "reversible") => "Umkehrbar",
+        (Locale::French, "reversible") => "Réversible",
+        (Locale::Spanish, "reversible") => "Reversible",
+        (Locale::Portuguese, "reversible") => "Reversível",
+        (_, "reversible") => "Reversible",
         (Locale::Italian, "confirm") => "Conferma",
         (Locale::German, "confirm") => "Bestätigen",
         (Locale::French, "confirm") => "Confirmer",
@@ -902,11 +1034,7 @@ pub(crate) fn system_settings_snapshot(
                     .iter()
                     .find(|(id, _)| *id == device.id)
             {
-                let label = if italian {
-                    "Pulsanti rilevati:"
-                } else {
-                    "Detected buttons:"
-                };
+                let label = pointing_text(locale, "detected_buttons");
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,
@@ -1072,11 +1200,7 @@ pub(crate) fn system_settings_snapshot(
                     &mut pixels,
                     WIDTH,
                     HEIGHT,
-                    if italian {
-                        "Accelerazione"
-                    } else {
-                        "Acceleration"
-                    },
+                    pointing_text(locale, "acceleration"),
                     390,
                     (top + 64) as i32,
                     6.0,
@@ -1213,21 +1337,14 @@ pub(crate) fn system_settings_snapshot(
                     .iter()
                     .find(|(id, _)| *id == device.id)
             {
-                let gesture_summary = if italian {
-                    format!("Gesture: WS {} · Vista {} · App {} · H {:.0} · V {:.0}",
-                        gesture_profile.workspace_swipe_fingers,
-                        gesture_profile.overview_swipe_fingers,
-                        gesture_profile.application_swipe_fingers,
-                        gesture_profile.horizontal_threshold,
-                        gesture_profile.vertical_threshold)
-                } else {
-                    format!("Gestures: WS {} · Overview {} · Apps {} · H {:.0} · V {:.0}",
-                        gesture_profile.workspace_swipe_fingers,
-                        gesture_profile.overview_swipe_fingers,
-                        gesture_profile.application_swipe_fingers,
-                        gesture_profile.horizontal_threshold,
-                        gesture_profile.vertical_threshold)
-                };
+                let gesture_summary = format!(
+                    pointing_text(locale, "gesture_summary"),
+                    gesture_profile.workspace_swipe_fingers,
+                    gesture_profile.overview_swipe_fingers,
+                    gesture_profile.application_swipe_fingers,
+                    gesture_profile.horizontal_threshold,
+                    gesture_profile.vertical_threshold
+                );
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &gesture_summary, 390, (top + 48) as i32, 5.0, secondary)?;
             }
 
@@ -1640,93 +1757,52 @@ pub(crate) fn system_settings_snapshot(
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
             {
                 let state = |enabled| {
-                    if enabled {
-                        if italian { "Sì" } else { "On" }
-                    } else {
-                        if italian { "No" } else { "Off" }
-                    }
+                    pointing_text(locale, if enabled { "on" } else { "off" })
                 };
-                capabilities.push(if italian {
-                    format!(
-                        "Tap {} · Scroll {} · Naturale {} · Digita {}",
-                        state(profile.tap_to_click()),
-                        state(profile.two_finger_scroll()),
-                        state(profile.natural_scrolling()),
-                        state(profile.disable_while_typing())
-                    )
-                } else {
-                    format!(
-                        "Tap {} · Scroll {} · Natural {} · Typing guard {}",
-                        state(profile.tap_to_click()),
-                        state(profile.two_finger_scroll()),
-                        state(profile.natural_scrolling()),
-                        state(profile.disable_while_typing())
-                    )
-                });
+                capabilities.push(format!(
+                    "{} {} · {} {} · {} {} · {} {}",
+                    pointing_text(locale, "tap_feature"), state(profile.tap_to_click()),
+                    pointing_text(locale, "two_finger_feature"), state(profile.two_finger_scroll()),
+                    pointing_text(locale, "natural_feature"), state(profile.natural_scrolling()),
+                    pointing_text(locale, "typing_guard"), state(profile.disable_while_typing())
+                ));
             }
 
-            if let Some(touchpad) = device.capabilities.touchpad() {
+            if device.kind == InputDeviceKind::Touchpad {
+                if let Some(touchpad) = device.capabilities.touchpad() {
                 let touchpad_features = [
                     (
                         touchpad.tap_to_click,
-                        if italian { "Tap" } else { "Tap-to-click" },
+                        pointing_text(locale, "tap_to_click"),
                     ),
                     (
                         touchpad.tap_and_drag,
-                        if italian {
-                            "Tap e trascina"
-                        } else {
-                            "Tap-and-drag"
-                        },
+                        pointing_text(locale, "tap_drag"),
                     ),
                     (
                         touchpad.two_finger_scroll,
-                        if italian {
-                            "Scroll a due dita"
-                        } else {
-                            "Two-finger scroll"
-                        },
+                        pointing_text(locale, "two_finger_feature"),
                     ),
                     (
                         touchpad.edge_scrolling,
-                        if italian {
-                            "Scroll dal bordo"
-                        } else {
-                            "Edge scroll"
-                        },
+                        pointing_text(locale, "edge_scroll"),
                     ),
                     (
                         touchpad.natural_scrolling,
-                        if italian {
-                            "Scroll naturale"
-                        } else {
-                            "Natural scroll"
-                        },
+                        pointing_text(locale, "natural_feature"),
                     ),
                     (
                         touchpad.disable_while_typing,
-                        if italian {
-                            "Blocco in digitazione"
-                        } else {
-                            "Disable while typing"
-                        },
+                        pointing_text(locale, "disable_typing"),
                     ),
                     (touchpad.clickfinger, "Clickfinger"),
                     (
                         touchpad.button_areas,
-                        if italian {
-                            "Aree pulsanti"
-                        } else {
-                            "Button areas"
-                        },
+                        pointing_text(locale, "button_areas"),
                     ),
                     (
                         touchpad.middle_button_emulation,
-                        if italian {
-                            "Emulazione centrale"
-                        } else {
-                            "Middle-button emulation"
-                        },
+                        pointing_text(locale, "middle_emulation"),
                     ),
                     (
                         touchpad.gestures,
@@ -1740,19 +1816,11 @@ pub(crate) fn system_settings_snapshot(
                         .map(|(_, label)| label.to_owned()),
                 );
                 if touchpad.max_tap_fingers > 0 {
-                    capabilities.push(if italian {
-                        "Tap multi-dito".to_owned()
-                    } else {
-                        "Multi-finger tap".to_owned()
-                    });
+                    capabilities.push(pointing_text(locale, "multi_finger_tap").to_owned());
                 }
             }
             let capability_line = if capabilities.is_empty() {
-                if italian {
-                    "Funzioni non dichiarate dal dispositivo"
-                } else {
-                    "No reported capabilities"
-                }
+                pointing_text(locale, "no_capabilities")
                 .to_owned()
             } else {
                 capabilities.join(" · ")
@@ -1781,16 +1849,16 @@ pub(crate) fn system_settings_snapshot(
                         details.push(format!("{} × {} mm", width, height));
                     }
                     if let Some(buttons) = model.button_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", buttons, if italian { "pulsanti" } else { "buttons" }));
+                        details.push(format!("{} {}", buttons, pointing_text(locale, "buttons_count")));
                     }
                     if let Some(keys) = model.key_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", keys, if italian { "tasti" } else { "keys" }));
+                        details.push(format!("{} {}", keys, pointing_text(locale, "keys_count")));
                     }
                     if let Some(rings) = model.ring_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", rings, if italian { "anelli" } else { "rings" }));
+                        details.push(format!("{} {}", rings, pointing_text(locale, "rings_count")));
                     }
                     if let Some(strips) = model.strip_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", strips, if italian { "strisce" } else { "strips" }));
+                        details.push(format!("{} {}", strips, pointing_text(locale, "strips_count")));
                     }
                     if let Some(dials) = model.dial_count.filter(|count| *count > 0) {
                         details.push(format!("{} dial", dials));
@@ -1810,23 +1878,13 @@ pub(crate) fn system_settings_snapshot(
                     }
                     let mut traits = Vec::new();
                     if let Some(has_stylus) = model.has_stylus {
-                        traits.push(match (has_stylus, italian) {
-                            (true, true) => "Penna presente",
-                            (true, false) => "Stylus present",
-                            (false, true) => "Penna assente",
-                            (false, false) => "No stylus",
-                        });
+                        traits.push(pointing_text(locale, if has_stylus { "stylus_present" } else { "stylus_absent" }));
                     }
                     if let Some(has_touch) = model.has_touch {
-                        traits.push(match (has_touch, italian) {
-                            (true, true) => "Touch presente",
-                            (true, false) => "Touch surface",
-                            (false, true) => "Touch assente",
-                            (false, false) => "No touch",
-                        });
+                        traits.push(pointing_text(locale, if has_touch { "touch_present" } else { "touch_absent" }));
                     }
                     if model.reversible == Some(true) {
-                        traits.push(if italian { "Reversibile" } else { "Reversible" });
+                        traits.push(pointing_text(locale, "reversible"));
                     }
                     if !traits.is_empty() {
                         draw_ui_text(
@@ -2158,11 +2216,7 @@ pub(crate) fn system_settings_snapshot(
             if device.capabilities.supports(Capability::PenPressure) {
                 rows.push(curve);
             } else {
-                rows.push(if italian {
-                    "Pressione non supportata".to_owned()
-                } else {
-                    "Pressure unsupported".to_owned()
-                });
+                rows.push(pointing_text(locale, "pressure_unsupported").to_owned());
             }
             rows.push(format!("Punta: {}", action_label(profile.tip_action())));
             if device.capabilities.supports(Capability::PenButtons) {
