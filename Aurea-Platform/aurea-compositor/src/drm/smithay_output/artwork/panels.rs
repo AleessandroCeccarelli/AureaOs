@@ -263,6 +263,7 @@ impl SmithayDrmOutput {
                 window_management: window_management_preferences,
                 active_workspace,
                 settings_section: scene.settings_section(),
+                pointing_settings_tab: scene.pointing_settings_tab(),
                 bluetooth: scene.bluetooth_settings(),
                 keyboard_layout_settings: scene.keyboard_layout_settings(),
                 pointing_devices: scene.pointing_devices(),
