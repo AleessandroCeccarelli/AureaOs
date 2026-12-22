@@ -85,6 +85,12 @@ impl AureaCompositor {
             }
             _ => {}
         }
+        if field.active() == Some(SettingsField::KeyboardLayoutSearch)
+            && let Some(query) = field.text_of(SettingsField::KeyboardLayoutSearch)
+        {
+            self.keyboard_layout_settings.search_query = query;
+            self.keyboard_layout_settings.page = 0;
+        }
         self.request_all_output_frames();
         true
     }
