@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! AureaOS-native input ingress dispatch.
+
+use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputEventEnvelope};
+use aurea_input_linux::LinuxInputMessage;
+
+use crate::input::pointing;
+use super::super::state::WaylandState;
+
+/// Dispatches ordered native ingress messages after validating session state.
+///
+/// The envelope's device generation is retained at this boundary. Lifecycle
+/// messages are handled here; ordinary samples are deliberately not forwarded
+/// to the legacy Smithay dispatcher.
+pub(super) fn dispatch(
+    envelope: InputEventEnvelope<LinuxInputMessage>,
+    state: &mut WaylandState,
+) {
+    if !state.session_active {
+        return;
+    }
+
+    let instance = envelope.device();
+    let (device_id, _, _, message) = envelope.into_parts();
+    match message {
+        LinuxInputMessage::DeviceAdded { mut device, id } => {
+            if id != InputDeviceId(instance.key.device_id) {
+                tracing::warn!(device_id = id.0, "Rejected native input add with mismatched runtime identity");
+                return;
+            }
+
+            if device.has_capability(input::DeviceCapability::Keyboard) {
+                state.compositor.register_physical_keyboard(
+                    id,
+                    device.name().to_string(),
+                    None,
+                    None,
+                );
+            }
+
+            if let Some(descriptor) =
+                aurea_input_linux::describe(&device, crate::input::pointing::tablet_model_metadata)
+            {
+                state.compositor.register_pointing_device(descriptor.clone());
+
+                if descriptor.kind == InputDeviceKind::Touchpad {
+                    let settings = state.compositor.touchpad_settings_for(id);
+                    if let Some(report) = pointing::configure_touchpad(&mut device, settings) {
+                        state.compositor.record_touchpad_configuration(id, report);
+                        if !report.has_failures() {
+                            state.applied_touchpad_settings.mark_applied(id, settings);
+                        }
+                    }
+                    state.touchpad_devices.insert(id, device.clone());
+                } else {
+                    state.touchpad_devices.remove(&id);
+                    state.applied_touchpad_settings.remove(id);
+                }
+
+                if descriptor.kind == InputDeviceKind::Mouse {
+                    let settings = state.compositor.pointer_settings_for(id);
+                    crate::input::pointer_acceleration::apply(&mut device, settings);
+                    state.mouse_devices.insert(id, device);
+                } else {
+                    state.mouse_devices.remove(&id);
+                }
+
+                state.compositor.sync_touchscreen_capability();
+                tracing::info!(
+                    device_id = id.0,
+                    generation = instance.generation,
+                    kind = ?descriptor.kind,
+                    name = %descriptor.name,
+                    "Registered device through AureaOS native input ingress"
+                );
+            }
+        }
+        LinuxInputMessage::DeviceRemoved { device, id } => {
+            if id != InputDeviceId(instance.key.device_id) {
+                tracing::warn!(device_id = id.0, "Rejected native input removal with mismatched runtime identity");
+                return;
+            }
+
+            state.compositor.unregister_physical_keyboard(id);
+            if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
+                let _ = identification.device_disconnected(id);
+            }
+
+            let descriptor = state.compositor.pointing_devices().device(id);
+            if descriptor.as_ref().is_some_and(|descriptor| {
+                matches!(descriptor.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad)
+            }) {
+                state.compositor.remove_tablet_device(&device);
+            }
+
+            state.compositor.disconnect_pointing_device(id);
+            state.applied_touchpad_settings.remove(id);
+            state.touchpad_devices.remove(&id);
+            state.mouse_devices.remove(&id);
+            state.compositor.sync_touchscreen_capability();
+            tracing::info!(
+                device_id = id.0,
+                generation = instance.generation,
+                "Retired device through AureaOS native input ingress"
+            );
+        }
+        LinuxInputMessage::Input(event) => {
+            // The native API payload is already normalized. Its consumer is
+            // migrated incrementally; never feed it back into Smithay.
+            tracing::trace!(
+                device_id = instance.key.device_id,
+                generation = instance.generation,
+                sequence = envelope.sequence().0,
+                event = ?event,
+                "Native input sample awaiting AureaOS policy dispatch"
+            );
+        }
+    }
+}
