@@ -83,6 +83,9 @@ pub(super) fn dispatch_input_event(
                 let saved_geometry = identity.as_deref()
                     .and_then(|identity| state.compositor.saved_keyboard_geometry(identity));
                 if saved_geometry.is_none() {
+                    // The desktop presents one guided prompt at a time. Retire
+                    // any older pending assistant before replacing its surface.
+                    state.keyboard_identifications.clear();
                     let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
                     identification.begin(device_id);
                     if let Some(presentation) = identification.presentation(device.name()) {
