@@ -10,12 +10,14 @@
 //! source. Provider events are normalized into AureaOS contracts here.
 
 mod backend;
+mod keyboard_service;
 mod normalizer;
 mod session;
 mod xkb_catalogue;
 mod xkb_layout;
 
 pub use backend::LinuxInputBackend;
+pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
 pub use normalizer::normalize_event;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
 pub use xkb_catalogue::{
