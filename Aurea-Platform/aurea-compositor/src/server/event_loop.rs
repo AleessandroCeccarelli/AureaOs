@@ -379,7 +379,23 @@ impl WaylandServer {
         self.set_keyboard_layout(&selection.active)?;
         self.subscribe_keyboard_layout_changes(manager.subscribe());
         self.keyboard_layout_manager = Some(manager);
+        self.refresh_keyboard_layout_settings_snapshot();
         Ok(())
+    }
+
+    fn refresh_keyboard_layout_settings_snapshot(&mut self) {
+        let Some(manager) = self.keyboard_layout_manager.as_ref() else {
+            return;
+        };
+        let snapshot = aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot {
+            available: manager.available_layouts(),
+            active: Some(manager.active_selection()),
+            pending: manager.pending_layouts(),
+            suggestions: manager.suggested_layouts(None),
+        };
+        self.state
+            .compositor
+            .set_keyboard_layout_settings_snapshot(snapshot);
     }
 
     /// Applies the user's selected keyboard layout before the event loop starts.
@@ -568,6 +584,7 @@ impl WaylandServer {
                                 {
                                     eprintln!("AureaOS: unable to report keyboard layout result: {error:?}");
                                 }
+                                self.refresh_keyboard_layout_settings_snapshot();
                             }
                             Err(std::sync::mpsc::TryRecvError::Empty) => break,
                             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
