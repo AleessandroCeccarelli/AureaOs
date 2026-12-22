@@ -7,7 +7,7 @@
 
 use std::{io, os::fd::OwnedFd};
 
-use smithay::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, generic::Generic};
+use calloop::{Interest, LoopHandle, Mode, PostAction, generic::Generic};
 
 use super::{resource_limits::enforce_wayland_object_limits, state::WaylandState};
 
