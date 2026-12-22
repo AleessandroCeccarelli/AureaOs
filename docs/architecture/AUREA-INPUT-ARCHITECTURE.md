@@ -320,3 +320,18 @@ that service. Durable profile storage remains in the compositor persistence
 adapter, while live capability discovery and application remain in the Linux
 backend. A stored preference is not evidence that hardware supports it; the
 existing per-setting application report remains authoritative.
+
+## Touchpad gesture policy ownership
+
+Validated per-device gesture profiles are owned by
+`aurea-input::TouchpadGestureManager`. It isolates profiles by runtime device
+ID, validates finger assignments and finite movement thresholds, rejects
+unknown/non-touchpad devices, and clears profiles on reclassification or
+disconnect. It has no compositor, Smithay, libinput, or Wayland dependency.
+
+The compositor retains durable profile storage keyed by the device's stable
+privacy-preserving identity and restores it through the service after device
+discovery. Gesture event sequencing, interpretation into desktop intents, and
+actual desktop action dispatch remain separate compositor responsibilities.
+This extraction does not claim additional gesture hardware support: the Linux
+backend still reports only capabilities observed from the connected device.
