@@ -27,7 +27,7 @@ use input::{
             GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
         },
         tablet_tool::{
-            ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
+            ProximityState, TabletToolCapabilities, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
         },
         tablet_pad::{
             RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait,
@@ -178,6 +178,7 @@ fn tablet_sample<T: TabletToolEventTrait>(
 ) -> AureaInputEvent {
     use aurea_desktop_api::input::InputTabletToolType as ToolType;
     let tool = event.tool();
+    let capabilities = tool.capabilities;
     let tool_type = match tool.tool_type() {
         Some(TabletToolType::Pen) => ToolType::Pen,
         Some(TabletToolType::Eraser) => ToolType::Eraser,
@@ -194,6 +195,10 @@ fn tablet_sample<T: TabletToolEventTrait>(
         kind,
         tool_serial: tool.serial(),
         tool_id: tool.tool_id(),
+        hardware_serial: tool.hardware_serial,
+        hardware_id_wacom: tool.hardware_id_wacom,
+        has_pressure: capabilities.contains(TabletToolCapabilities::PRESSURE),
+        has_tilt: capabilities.contains(TabletToolCapabilities::TILT),
         tool_type,
         x: x.then(|| finite(event.x_transformed(1))).flatten(),
         y: y.then(|| finite(event.y_transformed(1))).flatten(),
