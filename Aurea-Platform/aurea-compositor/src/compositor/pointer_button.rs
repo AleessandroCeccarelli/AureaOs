@@ -89,6 +89,53 @@ impl AureaCompositor {
             return;
         };
 
+        // Guided keyboard identification owns pointer input while visible.
+        // Both the title-bar X and the explicit Cancel action dismiss it; clicks
+        // elsewhere are contained by the modal instead of reaching applications.
+        if self.keyboard_identification.is_some()
+            && state == ButtonState::Pressed
+            && is_desktop_context_button(button)
+        {
+            let location = pointer.current_location();
+            let mut inside_dialog = false;
+            let mut dismiss = false;
+            for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
+                let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() else {
+                    continue;
+                };
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let local_x = location.x - f64::from(origin.x);
+                let local_y = location.y - f64::from(origin.y);
+                if local_x < 0.0 || local_y < 0.0
+                    || local_x >= f64::from(size.width)
+                    || local_y >= f64::from(size.height)
+                {
+                    continue;
+                }
+                let Some(layout) = aurea_desktop_api::input::keyboard::KeyboardIdentificationDialogLayout::for_output(
+                    size.width as f32, size.height as f32,
+                ) else {
+                    continue;
+                };
+                let contains = |rect: aurea_desktop_api::input::keyboard::KeyboardIdentificationRect| {
+                    local_x >= f64::from(rect.x)
+                        && local_y >= f64::from(rect.y)
+                        && local_x < f64::from(rect.x + rect.width)
+                        && local_y < f64::from(rect.y + rect.height)
+                };
+                inside_dialog = contains(layout.dialog);
+                dismiss = contains(layout.close_action) || contains(layout.cancel_action)
+                    || !inside_dialog;
+                break;
+            }
+            if dismiss {
+                self.dismiss_keyboard_identification();
+            }
+            self.desktop_panel_consumed_buttons.insert((device, button));
+            return;
+        }
+
         // System notifications are the top-most pointer target after the cursor.
         if state == ButtonState::Pressed {
             let location = pointer.current_location();
