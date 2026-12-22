@@ -107,6 +107,13 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             })
     }
 
+    fn pending_layouts(&self) -> Vec<KeyboardLayoutId> {
+        self.state
+            .lock()
+            .map(|state| state.pending.values().cloned().collect())
+            .unwrap_or_default()
+    }
+
     fn select_layout(&self, layout: KeyboardLayoutId) -> Result<(), KeyboardLayoutError> {
         if !self.layouts.iter().any(|entry| entry.id == layout) {
             return Err(KeyboardLayoutError::Unavailable);
