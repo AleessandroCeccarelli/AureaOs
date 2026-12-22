@@ -63,6 +63,26 @@ impl ShellRuntime {
         self.keyboard_layout_manager.as_ref().map(|manager| manager.active_selection())
     }
 
+    /// Returns requests currently awaiting compositor application.
+    pub fn pending_keyboard_layouts(
+        &self,
+    ) -> Vec<aurea_desktop_api::input::keyboard::KeyboardLayoutId> {
+        self.keyboard_layout_manager
+            .as_ref()
+            .map(|manager| manager.pending_layouts())
+            .unwrap_or_default()
+    }
+
+    /// Returns non-binding layout suggestions for the current system locale.
+    pub fn suggested_keyboard_layouts(
+        &self,
+    ) -> Vec<aurea_desktop_api::input::keyboard::KeyboardLayoutSuggestion> {
+        self.keyboard_layout_manager
+            .as_ref()
+            .map(|manager| manager.suggested_layouts(Some(self.active_locale.as_str())))
+            .unwrap_or_default()
+    }
+
     /// Queues a validated layout change for the compositor.
     ///
     /// This method deliberately does not persist the requested layout: the
