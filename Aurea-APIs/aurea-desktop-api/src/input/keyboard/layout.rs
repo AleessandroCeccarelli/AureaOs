@@ -139,6 +139,7 @@ pub enum KeyboardIdentificationPosition {
 /// A prompt shown by the identification assistant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeyboardIdentificationPrompt {
+    pub device: super::super::InputDeviceId,
     pub position: KeyboardIdentificationPosition,
 }
 
