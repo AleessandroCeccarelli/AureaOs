@@ -82,3 +82,24 @@ fn keyboard_layout_search_trims_whitespace_and_preserves_catalogue_order() {
     assert_eq!(results[0].id.layout(), "us");
     assert_eq!(results[1].id.layout(), "gb");
 }
+
+#[test]
+fn keyboard_layout_catalogue_pages_cover_every_entry_without_overlap() {
+    let available = (0..12).map(|index| KeyboardLayoutInfo {
+        id: KeyboardLayoutId::new(format!("layout{index}"), None).unwrap(),
+        display_name: format!("Layout {index}"),
+        language_tag: None,
+    }).collect();
+    let snapshot = KeyboardLayoutSettingsSnapshot {
+        available,
+        ..Default::default()
+    };
+
+    assert_eq!(snapshot.page_count(5), 3);
+    assert_eq!(snapshot.page_items(0, 5).len(), 5);
+    assert_eq!(snapshot.page_items(1, 5)[0].id.layout(), "layout5");
+    assert_eq!(snapshot.page_items(2, 5).len(), 2);
+    assert_eq!(snapshot.page_items(usize::MAX, 5).len(), 2);
+    assert_eq!(snapshot.page_count(0), 1);
+    assert!(snapshot.page_items(0, 0).is_empty());
+}
