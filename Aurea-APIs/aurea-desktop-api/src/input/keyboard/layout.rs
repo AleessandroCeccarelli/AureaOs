@@ -99,6 +99,27 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub suggestions: Vec<KeyboardLayoutSuggestion>,
 }
 
+impl KeyboardLayoutSettingsSnapshot {
+    /// Returns catalogue entries matching a user's search text.
+    ///
+    /// Search covers the visible name, XKB layout/variant identifiers and
+    /// optional language tag. Matching is case-insensitive and does not
+    /// mutate or reorder the authoritative catalogue.
+    pub fn search(&self, query: &str) -> Vec<KeyboardLayoutInfo> {
+        let query = query.trim();
+        if query.is_empty() {
+            return self.available.clone();
+        }
+        let query = query.to_lowercase();
+        self.available.iter().filter(|entry| {
+            entry.display_name.to_lowercase().contains(&query)
+                || entry.id.layout().to_lowercase().contains(&query)
+                || entry.id.variant().is_some_and(|variant| variant.to_lowercase().contains(&query))
+                || entry.language_tag.as_ref().is_some_and(|tag| tag.to_lowercase().contains(&query))
+        }).cloned().collect()
+    }
+}
+
 /// Confidence assigned to a non-binding software layout detection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum KeyboardLayoutDetectionConfidence {
