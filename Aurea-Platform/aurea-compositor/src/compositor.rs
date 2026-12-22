@@ -427,6 +427,7 @@ impl AureaCompositor {
         snapshot.page = self.keyboard_layout_settings.page;
         snapshot.search_query = self.keyboard_layout_settings.search_query.clone();
         snapshot.physical_geometry = self.keyboard_layout_settings.physical_geometry;
+        snapshot.physical_keyboards = self.keyboard_layout_settings.physical_keyboards.clone();
         self.keyboard_layout_settings = snapshot;
         self.request_all_output_frames();
     }
@@ -440,6 +441,51 @@ impl AureaCompositor {
             return;
         }
         self.keyboard_layout_settings.physical_geometry = Some(geometry);
+        self.request_all_output_frames();
+    }
+
+    /// Registers a connected keyboard without assuming its physical geometry.
+    pub(crate) fn register_physical_keyboard(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        name: String,
+        geometry: Option<aurea_desktop_api::input::keyboard::KeyboardGeometry>,
+    ) {
+        let keyboards = &mut self.keyboard_layout_settings.physical_keyboards;
+        keyboards.retain(|keyboard| keyboard.device != device);
+        keyboards.push(aurea_desktop_api::input::keyboard::PhysicalKeyboardInfo {
+            device,
+            name,
+            geometry,
+        });
+        self.request_all_output_frames();
+    }
+
+    /// Updates one connected keyboard after identification or preference restore.
+    pub(crate) fn update_physical_keyboard_geometry(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        geometry: aurea_desktop_api::input::keyboard::KeyboardGeometry,
+    ) {
+        if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
+            return;
+        }
+        if let Some(keyboard) = self.keyboard_layout_settings.physical_keyboards
+            .iter_mut().find(|keyboard| keyboard.device == device)
+        {
+            keyboard.geometry = Some(geometry);
+        }
+        self.keyboard_layout_settings.physical_geometry = Some(geometry);
+        self.request_all_output_frames();
+    }
+
+    /// Removes a disconnected keyboard from the live Settings inventory.
+    pub(crate) fn unregister_physical_keyboard(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) {
+        self.keyboard_layout_settings.physical_keyboards
+            .retain(|keyboard| keyboard.device != device);
         self.request_all_output_frames();
     }
 
