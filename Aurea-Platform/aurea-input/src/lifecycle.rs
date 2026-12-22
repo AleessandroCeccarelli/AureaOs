@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use crate::identity::{DeviceInstanceId, DeviceRuntimeKey};
+use aurea_desktop_api::input::{DeviceInstanceId, DeviceRuntimeKey};
 
 /// Lifecycle transition returned by the registry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
