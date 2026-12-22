@@ -5,9 +5,18 @@
 
 //! Keyboard initialization, input handling, focus and global shortcuts.
 
-use std::io;
+use std::{ffi::c_uint, io};
 
-use aurea_input_linux::keysym_to_unicode;
+#[link(name = "xkbcommon")]
+unsafe extern "C" {
+    fn xkb_keysym_to_utf32(keysym: c_uint) -> c_uint;
+}
+
+fn keysym_to_unicode(keysym: u32) -> Option<char> {
+    // SAFETY: xkb_keysym_to_utf32 is a pure conversion function.
+    let codepoint = unsafe { xkb_keysym_to_utf32(keysym) };
+    char::from_u32(codepoint).filter(|character| !character.is_control())
+}
 
 use smithay::{
     backend::input::{KeyState, Keycode},
