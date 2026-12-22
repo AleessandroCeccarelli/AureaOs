@@ -18,14 +18,18 @@ use input::{
             Axis, AxisSource, ButtonState, PointerAxisEvent, PointerButtonEvent, PointerEvent,
             PointerEventTrait, PointerMotionEvent,
         },
+        touch::{
+            TouchEvent, TouchEventPosition, TouchEventSlot, TouchEventTrait,
+        },
     },
 };
 
 /// Converts supported raw provider events into technology-independent payloads.
 ///
-/// Device lifecycle, absolute motion, touch, gesture, tablet and switch events
-/// intentionally return `None` until their complete AureaOS contracts and
-/// device-lineage handling are implemented. They are not approximated.
+/// Device lifecycle, absolute motion, gesture, tablet and switch events remain
+/// unsupported until their complete AureaOS contracts and device-lineage
+/// handling are implemented. Touch events preserve their native contact slots
+/// and are normalized to unit coordinates at this boundary.
 pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
     match event {
         LibinputEvent::Keyboard(KeyboardEvent::Key(event)) => {
@@ -47,8 +51,45 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
         LibinputEvent::Pointer(PointerEvent::Axis(event)) => {
             Some(normalize_pointer_axis(event))
         }
+        LibinputEvent::Touch(event) => normalize_touch_event(event),
         _ => None,
     }
+}
+
+
+fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
+    match event {
+        TouchEvent::Down(event) => Some(AureaInputEvent::TouchDown {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+            slot: touch_slot(event.seat_slot()),
+            x: unit_coordinate(event.x_transformed(1))?,
+            y: unit_coordinate(event.y_transformed(1))?,
+        }),
+        TouchEvent::Motion(event) => Some(AureaInputEvent::TouchMotion {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+            slot: touch_slot(event.seat_slot()),
+            x: unit_coordinate(event.x_transformed(1))?,
+            y: unit_coordinate(event.y_transformed(1))?,
+        }),
+        TouchEvent::Up(event) => Some(AureaInputEvent::TouchUp {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+            slot: touch_slot(event.seat_slot()),
+        }),
+        TouchEvent::Cancel(event) => Some(AureaInputEvent::TouchCancel {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+        }),
+        TouchEvent::Frame(event) => Some(AureaInputEvent::TouchFrame {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+        }),
+    }
+}
+
+fn touch_slot(slot: u32) -> i32 {
+    slot.min(i32::MAX as u32) as i32
+}
+
+fn unit_coordinate(value: f64) -> Option<f64> {
+    value.is_finite().then_some(value.clamp(0.0, 1.0))
 }
 
 fn normalize_pointer_motion(event: PointerMotionEvent) -> AureaInputEvent {
