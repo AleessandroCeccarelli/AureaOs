@@ -216,11 +216,44 @@ pub(super) fn dispatch_input_event(
             state.compositor.sync_touchscreen_capability();
         }
         InputEvent::Keyboard { event } => {
-            // The identification assistant is armed on hotplug, but key
-            // observations remain gated until the user-facing prompt is
-            // presented. Never classify an arbitrary first keystroke.
+            let device_id = pointing::id_for(&event.device());
+            let pressed = event.state() == smithay::backend::input::KeyState::Pressed;
+            let key_code = event.key_code();
+            let identification_outcome = state
+                .keyboard_identifications
+                .get_mut(&device_id)
+                .and_then(|assistant| {
+                    assistant.observe_key(
+                        device_id,
+                        key_code.0,
+                        pressed,
+                        &aurea_input_linux::LinuxKeyboardGeometryDetector,
+                    )
+                });
+
+            if let Some(outcome) = identification_outcome {
+                state.compositor.dismiss_keyboard_identification();
+                match outcome {
+                    aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::GeometryDetected(geometry) => {
+                        tracing::info!(device_id = device_id.0, ?geometry, "Detected physical keyboard geometry");
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::NeedsManualSelection => {
+                        tracing::info!(device_id = device_id.0, "Keyboard geometry requires manual selection");
+                        let _ = state.compositor.desktop_interactions.send(
+                            aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                                section: aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard,
+                            },
+                        );
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::Cancelled => {}
+                }
+                // The identifying key is consumed by the system and must not
+                // be delivered to the focused application.
+                return;
+            }
+
             state.compositor.handle_keyboard_input(
-                event.key_code(),
+                key_code,
                 event.state(),
                 wayland_time(event.time()),
             );
