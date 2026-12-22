@@ -112,7 +112,13 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             return Err(KeyboardLayoutError::Unavailable);
         }
         let mut state = self.state.lock().map_err(|_| KeyboardLayoutError::BackendFailure)?;
-        if state.selection.active == layout || state.pending.values().any(|pending| pending == &layout) {
+        // Selecting the currently active layout is a no-op only when no
+        // other change is in flight. If a different layout is pending, the
+        // user may have changed their mind; queue the active layout again so
+        // the compositor applies requests in order and the final choice wins.
+        if (state.pending.is_empty() && state.selection.active == layout)
+            || state.pending.values().any(|pending| pending == &layout)
+        {
             return Ok(());
         }
         let request_id = state.next_request_id;
@@ -235,6 +241,31 @@ mod tests {
         ).unwrap();
         let result = results.recv().unwrap();
         assert_eq!(result.result, Err(KeyboardLayoutError::BackendFailure));
+        assert_eq!(service.active_selection().active.layout(), "it");
+    }
+
+    #[test]
+    fn selecting_active_layout_again_reverts_a_different_pending_change() {
+        let service = service();
+        let changes = service.subscribe();
+        let results = service.subscribe_results();
+
+        service.select_layout(KeyboardLayoutId::new("de", None).unwrap()).unwrap();
+        let first = changes.recv().unwrap();
+        assert_eq!(first.selection.active.layout(), "de");
+
+        // The active state is still Italian until the first compositor ACK.
+        // Re-selecting it must queue a second request rather than silently
+        // leaving the German request as the eventual active layout.
+        service.select_layout(KeyboardLayoutId::new("it", None).unwrap()).unwrap();
+        let second = changes.recv().unwrap();
+        assert!(second.request_id > first.request_id);
+        assert_eq!(second.selection.active.layout(), "it");
+
+        service.complete_layout_change(first.request_id, Ok(())).unwrap();
+        service.complete_layout_change(second.request_id, Ok(())).unwrap();
+        assert_eq!(results.recv().unwrap().layout.layout(), "de");
+        assert_eq!(results.recv().unwrap().layout.layout(), "it");
         assert_eq!(service.active_selection().active.layout(), "it");
     }
 
