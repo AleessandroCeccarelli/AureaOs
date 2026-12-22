@@ -90,6 +90,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub theme: DesktopTheme,
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
+    pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
     pub touchscreen_output_choices: &'a [(u128, String)],
     pub touchscreen_all_output_choices: &'a [(u128, String)],
@@ -129,6 +130,7 @@ pub(crate) fn system_settings_snapshot(
         theme,
         section,
         bluetooth,
+        keyboard_layout_settings,
         pointing_devices,
         touchscreen_output_choices,
         touchscreen_all_output_choices,
@@ -207,6 +209,63 @@ pub(crate) fn system_settings_snapshot(
     }
 
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 324, 76, 25.0, primary)?;
+
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard {
+        let italian = locale.language_tag().starts_with("it");
+        let active = keyboard_layout_settings.active.as_ref();
+        let pending = keyboard_layout_settings.pending.last();
+        let heading = if italian { "Layout della tastiera" } else { "Keyboard layout" };
+        let active_label = if italian { "Layout attivo" } else { "Active layout" };
+        let pending_label = if italian { "Applicazione in corso" } else { "Applying change" };
+        let unavailable = if italian { "Catalogo tastiere non disponibile" } else { "Keyboard catalogue unavailable" };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 116, 13.0, primary)?;
+        fill_rounded_panel_rect(&mut pixels, 326, 138, 944, 236, 10, border);
+        fill_rounded_panel_rect(&mut pixels, 328, 140, 942, 234, 9, elevated);
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, active_label, 350, 168, 9.0, secondary)?;
+        if let Some(selection) = active {
+            let active_name = keyboard_layout_settings.available.iter()
+                .find(|entry| entry.id == selection.active)
+                .map(|entry| entry.display_name.as_str())
+                .unwrap_or(selection.active.layout());
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, active_name, 350, 194, 15.0, primary)?;
+            let code = match selection.active.variant() {
+                Some(variant) => format!("{} · {}", selection.active.layout(), variant),
+                None => selection.active.layout().to_owned(),
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &code, 350, 216, 8.0, secondary)?;
+        } else {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 194, 10.0, secondary)?;
+        }
+        if let Some(layout) = pending {
+            let pending_name = keyboard_layout_settings.available.iter()
+                .find(|entry| &entry.id == layout)
+                .map(|entry| entry.display_name.as_str())
+                .unwrap_or(layout.layout());
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_label, 690, 168, 8.0, accent_rgb)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_name, 690, 194, 10.0, primary)?;
+        }
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+            if italian { "Layout disponibili" } else { "Available layouts" },
+            326, 274, 12.0, primary)?;
+        let mut y = 302_i32;
+        for entry in keyboard_layout_settings.available.iter().take(8) {
+            let is_active = active.is_some_and(|selection| selection.active == entry.id);
+            fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
+                if is_active { [accent[0], accent[1], accent[2], 58] } else { border });
+            let title = &entry.display_name;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 344, y, 9.0,
+                if is_active { primary } else { secondary })?;
+            let identifier = match entry.id.variant() {
+                Some(variant) => format!("{} · {}", entry.id.layout(), variant),
+                None => entry.id.layout().to_owned(),
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, y, 7.0, secondary)?;
+            y += 42;
+        }
+        if keyboard_layout_settings.available.is_empty() {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 326, 10.0, secondary)?;
+        }
+    }
 
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
         use aurea_desktop_api::input::{InputDeviceKind, StandardInputCapability as Capability};
@@ -2123,6 +2182,7 @@ pub(crate) fn system_settings_snapshot(
         )?;
     }
     if section != aurea_desktop_api::desktop_interaction::SettingsSection::BluetoothDevices
+        && section != aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::PrivacySecurity
         && section != aurea_desktop_api::desktop_interaction::SettingsSection::Notifications
