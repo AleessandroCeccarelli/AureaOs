@@ -7,6 +7,12 @@
 - Target: Fedora Linux 45, x86_64
 - Last reviewed: 10 December 2026
 
+## 0. Scope of the Fedora baseline
+
+This policy governs the **current Fedora 45 Roma 1.0 development and deployment baseline**. It does not define the permanent AureaOS product architecture. The approved long-term direction is a distribution-replaceable AureaOS framework, with Fedora as the first deployment provider. See [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md) and the [Framework Ownership Map](AUREAOS-FRAMEWORK-OWNERSHIP-MAP.md), especially section 10.
+
+Until another deployment profile is implemented and qualified, Fedora remains the only supported baseline described by this policy. Do not remove Fedora-specific build, boot, package, security or update integration speculatively. Future providers must satisfy the same AureaOS-owned contracts and pass independent release qualification.
+
 ## 1. Governing principle
 
 **Fedora is AureaOS's technology and package baseline. AureaOS builds its product on Fedora; it does not maintain a parallel distribution of system libraries.**
