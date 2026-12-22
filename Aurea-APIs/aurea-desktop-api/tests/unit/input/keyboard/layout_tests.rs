@@ -103,3 +103,60 @@ fn keyboard_layout_catalogue_pages_cover_every_entry_without_overlap() {
     assert_eq!(snapshot.page_count(0), 1);
     assert!(snapshot.page_items(0, 0).is_empty());
 }
+
+#[test]
+fn keyboard_layout_families_group_variants_without_merging_entries() {
+    let snapshot = KeyboardLayoutSettingsSnapshot {
+        available: vec![
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("us", None).unwrap(),
+                display_name: "English (US)".to_owned(),
+                language_tag: Some("en-US".to_owned()),
+            },
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("it", None).unwrap(),
+                display_name: "Italian".to_owned(),
+                language_tag: Some("it-IT".to_owned()),
+            },
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("us", Some("intl".to_owned())).unwrap(),
+                display_name: "English (US, intl.)".to_owned(),
+                language_tag: Some("en-US".to_owned()),
+            },
+        ],
+        ..Default::default()
+    };
+
+    let families = snapshot.families("");
+    assert_eq!(families.len(), 2);
+    assert_eq!(families[0].layout, "us");
+    assert_eq!(families[0].entries.len(), 2);
+    assert_eq!(families[0].entries[0].id.variant(), None);
+    assert_eq!(families[0].entries[1].id.variant(), Some("intl"));
+    assert_eq!(families[1].layout, "it");
+    assert_eq!(families[1].entries.len(), 1);
+}
+
+#[test]
+fn keyboard_layout_family_search_keeps_only_matching_variants() {
+    let snapshot = KeyboardLayoutSettingsSnapshot {
+        available: vec![
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("us", None).unwrap(),
+                display_name: "English (US)".to_owned(),
+                language_tag: Some("en-US".to_owned()),
+            },
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("us", Some("intl".to_owned())).unwrap(),
+                display_name: "English (US, intl.)".to_owned(),
+                language_tag: Some("en-US".to_owned()),
+            },
+        ],
+        ..Default::default()
+    };
+
+    let families = snapshot.families("intl");
+    assert_eq!(families.len(), 1);
+    assert_eq!(families[0].entries.len(), 1);
+    assert_eq!(families[0].entries[0].id.variant(), Some("intl"));
+}
