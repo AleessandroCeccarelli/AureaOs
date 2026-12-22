@@ -5,7 +5,7 @@
 
 //! Applies the pure tiling engine to mapped XDG toplevels.
 
-use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use wayland_server::protocol::wl_surface::WlSurface;
 
 use crate::{
     tiling::{TileRect, automatic_layout},
