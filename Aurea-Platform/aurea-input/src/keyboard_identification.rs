@@ -7,6 +7,7 @@
 
 use aurea_desktop_api::input::keyboard::{
     KeyboardGeometryDetector, KeyboardIdentificationOutcome, KeyboardIdentificationPosition,
+    KeyboardIdentificationPresentation,
     KeyboardIdentificationPrompt, KeyboardIdentificationState, KeyboardKeyObservation,
 };
 
@@ -97,6 +98,28 @@ impl KeyboardIdentificationAssistant {
             KeyboardIdentificationOutcome::Cancelled,
         );
         KeyboardIdentificationOutcome::Cancelled
+    }
+
+    /// Builds immutable popup content while this device is awaiting identification.
+    ///
+    /// The caller supplies the current device label from its live inventory; the
+    /// assistant does not retain hardware names or any keystroke data.
+    pub fn presentation(
+        &self,
+        device_name: &str,
+    ) -> Option<KeyboardIdentificationPresentation> {
+        let KeyboardIdentificationState::AwaitingKey(prompt) = self.state else {
+            return None;
+        };
+        let device_name = device_name.trim();
+        Some(KeyboardIdentificationPresentation {
+            prompt,
+            device_name: if device_name.is_empty() {
+                "Keyboard".to_owned()
+            } else {
+                device_name.to_owned()
+            },
+        })
     }
 
     pub const fn state(&self) -> KeyboardIdentificationState {
