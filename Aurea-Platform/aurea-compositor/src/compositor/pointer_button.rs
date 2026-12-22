@@ -99,6 +99,7 @@ impl AureaCompositor {
             let location = pointer.current_location();
             let mut inside_dialog = false;
             let mut dismiss = false;
+            let mut choose_manually = false;
             for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
                 let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() else {
                     continue;
@@ -125,12 +126,20 @@ impl AureaCompositor {
                         && local_y < f64::from(rect.y + rect.height)
                 };
                 inside_dialog = contains(layout.dialog);
+                choose_manually = contains(layout.manual_action);
                 dismiss = contains(layout.close_action) || contains(layout.cancel_action)
-                    || !inside_dialog;
+                    || !inside_dialog || choose_manually;
                 break;
             }
             if dismiss {
                 self.dismiss_keyboard_identification();
+                if choose_manually {
+                    let _ = self.desktop_interactions.send(
+                        aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                            section: aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard,
+                        },
+                    );
+                }
             }
             self.desktop_panel_consumed_buttons.insert((device, button));
             return;
