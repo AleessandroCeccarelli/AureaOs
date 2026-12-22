@@ -15,5 +15,8 @@ pub enum MouseSample {
         delta_y: f64,
         horizontal_v120: Option<f64>,
         vertical_v120: Option<f64>,
+        source: super::ScrollSource,
+        horizontal_direction: super::ScrollDirection,
+        vertical_direction: super::ScrollDirection,
     },
 }
