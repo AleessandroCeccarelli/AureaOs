@@ -151,6 +151,17 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                // The identification surface is modal: Escape cancels it
+                // and is never forwarded to the focused application.
+                if compositor.keyboard_identification.is_some()
+                    && state == KeyState::Pressed
+                    && key.modified_sym().raw() == 0xff1b
+                {
+                    compositor.dismiss_keyboard_identification();
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
                 // The open clipboard-history flyout takes its navigation keys.
                 if state == KeyState::Pressed
                     && compositor.handle_clipboard_flyout_key(
