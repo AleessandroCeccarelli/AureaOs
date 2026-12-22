@@ -40,6 +40,7 @@ pub struct PointerManager {
     mouse: aurea_input::MouseManager,
     mouse_buttons: aurea_input::MouseButtonManager,
     tablet: aurea_input::TabletInputManager,
+    tablet_pad: aurea_input::TabletPadManager,
 }
 
 mod buttons;
@@ -53,6 +54,23 @@ impl PointerManager {
     /// Creates an empty pointer manager.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Applies a normalized tablet-pad event through AureaOS-owned state.
+    pub fn apply_tablet_pad_event(
+        &mut self,
+        device: InputDeviceId,
+        event: aurea_desktop_api::input::InputTabletPadEvent,
+    ) -> aurea_input::TabletPadTransition {
+        let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
+            return aurea_input::TabletPadTransition::Unchanged;
+        };
+        self.tablet_pad.apply(device, event)
+    }
+
+    /// Clears tablet-pad state after physical device removal.
+    pub fn remove_tablet_pad(&mut self, device: InputDeviceId) -> bool {
+        self.tablet_pad.remove_device(device)
     }
 
     /// Returns the connected pointing-device inventory.
