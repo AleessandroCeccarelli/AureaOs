@@ -56,6 +56,7 @@ impl AureaCompositor {
                     let x = ((location.x - origin.x as f64) as f32 - left) / (panel_width / 960.0);
                     let y = ((location.y - origin.y as f64) as f32 - top) / (panel_height / 600.0);
                     if !(326.0..944.0).contains(&x) { return None; }
+                    if (244.0..=270.0).contains(&y) { return Some(0_usize); }
                     if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
                         return Some(if x < 900.0 { 1_usize } else { 2_usize });
                     }
@@ -64,16 +65,25 @@ impl AureaCompositor {
                     {
                         return Some(usize::MAX);
                     }
-                    let list_top = if self.keyboard_layout_settings.suggestions.is_empty() { 284.0 } else { 326.0 };
+                    let has_suggestion = !self.keyboard_layout_settings.suggestions.is_empty()
+                        && self.keyboard_layout_settings.search_query.is_empty();
+                    let list_top = if has_suggestion { 356.0 } else { 314.0 };
                     if !(list_top..=548.0).contains(&y) { return None; }
                     let row = ((y - list_top) / 42.0).floor() as usize;
                     (row < 5).then_some(row + 10)
                 });
             if let Some(target) = hit {
-                if target == 1 || target == 2 {
-                    let layouts = self.keyboard_layout_settings.available.iter()
-                        .filter(|entry| !self.keyboard_layout_settings.suggestions.iter()
-                            .any(|item| item.layout == entry.id))
+                if target == 0 {
+                    self.desktop_interactions.settings_text_field_controller().begin(
+                        aurea_desktop_api::desktop_interaction::SettingsField::KeyboardLayoutSearch,
+                        &self.keyboard_layout_settings.search_query,
+                    );
+                } else if target == 1 || target == 2 {
+                    let layouts = self.keyboard_layout_settings.search(&self.keyboard_layout_settings.search_query)
+                        .into_iter()
+                        .filter(|entry| !self.keyboard_layout_settings.search_query.is_empty()
+                            || !self.keyboard_layout_settings.suggestions.iter()
+                                .any(|item| item.layout == entry.id))
                         .count();
                     let page_count = layouts.div_ceil(5).max(1);
                     if target == 1 {
@@ -87,11 +97,13 @@ impl AureaCompositor {
                         self.keyboard_layout_settings.suggestions.first().map(|item| item.layout.clone())
                     } else {
                         let row = target - 10;
-                        self.keyboard_layout_settings.available.iter()
-                            .filter(|entry| !self.keyboard_layout_settings.suggestions.iter()
-                                .any(|item| item.layout == entry.id))
+                        self.keyboard_layout_settings.search(&self.keyboard_layout_settings.search_query)
+                            .into_iter()
+                            .filter(|entry| !self.keyboard_layout_settings.search_query.is_empty()
+                                || !self.keyboard_layout_settings.suggestions.iter()
+                                    .any(|item| item.layout == entry.id))
                             .nth(self.keyboard_layout_settings.page * 5 + row)
-                            .map(|entry| entry.id.clone())
+                            .map(|entry| entry.id)
                     };
                     if let Some(layout) = layout {
                         let already_active = self.keyboard_layout_settings.active.as_ref()
