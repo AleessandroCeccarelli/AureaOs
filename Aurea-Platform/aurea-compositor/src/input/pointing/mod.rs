@@ -26,8 +26,6 @@ mod tablet_tools;
 mod touch_contact_tracker;
 #[cfg(feature = "drm")]
 mod touchpad;
-#[cfg(feature = "drm")]
-mod touchpad_settings;
 mod touchpad_store;
 mod touchscreen;
 mod touchscreen_calibration;
@@ -77,11 +75,7 @@ pub(crate) fn configure_touchpad(
     device: &mut smithay::reexports::input::Device,
     settings: aurea_desktop_api::input::TouchpadSettings,
 ) -> Option<aurea_desktop_api::input::TouchpadApplyReport> {
-    if !touchpad::supports(device) {
-        return None;
-    }
-
-    touchpad_settings::apply(device, settings)
+    aurea_input_linux::configure_touchpad(device, settings)
 }
 
 pub use tablet_calibration::{
