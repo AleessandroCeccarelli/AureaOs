@@ -94,6 +94,10 @@ pub(super) struct WaylandState {
         aurea_desktop_api::input::InputDeviceId,
         aurea_input::KeyboardIdentificationAssistant,
     >,
+    /// Stable hardware identities for connected physical keyboards.
+    #[cfg(feature = "drm")]
+    pub(super) keyboard_persistent_identities:
+        HashMap<aurea_desktop_api::input::InputDeviceId, String>,
     /// Live mouse handles used to restore acceleration after session activation.
     #[cfg(feature = "drm")]
     pub(super) mouse_devices:
