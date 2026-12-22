@@ -297,6 +297,7 @@ name = "aurea-input-linux"
 version = "0.1.0"
 dependencies = [
  "aurea-desktop-api",
+ "aurea-input",
  "calloop",
  "input",
  "quick-xml",
