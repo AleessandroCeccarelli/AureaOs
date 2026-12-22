@@ -93,9 +93,9 @@ pub(super) fn dispatch_input_event(
                     }
                     state.keyboard_identifications.insert(device_id, identification);
                     tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for unrecognized keyboard");
-                } else {
-                    state.compositor.set_keyboard_physical_geometry(saved_geometry.expect("saved geometry checked above"));
-                    tracing::debug!(device_id = device_id.0, ?saved_geometry, "Restored saved physical keyboard geometry");
+                } else if let Some(geometry) = saved_geometry {
+                    state.compositor.set_keyboard_physical_geometry(geometry);
+                    tracing::debug!(device_id = device_id.0, ?geometry, "Restored saved physical keyboard geometry");
                 }
             }
             eprintln!(
