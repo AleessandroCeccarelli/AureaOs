@@ -17,6 +17,7 @@ use smithay::{
 use crate::{drm::session::DrmSession, input::pointing};
 
 mod dispatch;
+mod native_dispatch;
 
 use super::state::WaylandState;
 
