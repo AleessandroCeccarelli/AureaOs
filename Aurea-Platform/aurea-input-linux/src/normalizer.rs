@@ -12,7 +12,8 @@ use aurea_desktop_api::input::{
 use input::{
     Event,
     event::{
-        Event as LibinputEvent,
+        Event as LibinputEvent, EventTrait,
+        device::DeviceEvent,
         keyboard::{KeyboardEvent, KeyboardEventTrait, KeyState},
         pointer::{
             Axis, AxisSource, ButtonState, PointerAxisEvent, PointerButtonEvent, PointerEvent,
@@ -33,6 +34,28 @@ use input::{
         },
     },
 };
+
+/// Device lifecycle notifications retain the native handle until the
+/// compositor has captured its descriptor and completed removal cleanup.
+#[derive(Debug)]
+pub enum LinuxInputDeviceEvent {
+    Added(input::Device),
+    Removed(input::Device),
+}
+
+/// Extracts device lifecycle notifications without flattening them into an
+/// ordinary input sample. The caller must process these in queue order.
+pub fn normalize_device_event(event: Event) -> Option<LinuxInputDeviceEvent> {
+    match event {
+        LibinputEvent::Device(DeviceEvent::Added(event)) => {
+            Some(LinuxInputDeviceEvent::Added(event.device()))
+        }
+        LibinputEvent::Device(DeviceEvent::Removed(event)) => {
+            Some(LinuxInputDeviceEvent::Removed(event.device()))
+        }
+        _ => None,
+    }
+}
 
 /// Converts supported raw provider events into technology-independent payloads.
 ///
