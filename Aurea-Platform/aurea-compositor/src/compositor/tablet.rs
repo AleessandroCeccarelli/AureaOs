@@ -69,6 +69,12 @@ impl AureaCompositor {
         let tablet_seat = self.seat.tablet_seat();
 
         for (descriptor, time) in active {
+            let policy_id = aurea_input::TabletToolId {
+                device,
+                serial: descriptor.serial(),
+                tool_id: descriptor.tool_id(),
+            };
+            let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
             if let Some(tool) = tablet_seat.get_tool(&descriptor) {
                 tool.proximity_out(time);
             }
@@ -329,6 +335,12 @@ impl AureaCompositor {
                     // tool, output loss must close the old native and semantic
                     // session instead of leaving a stuck proximity/contact.
                     if self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
+                        let policy_id = aurea_input::TabletToolId {
+                            device: device_id,
+                            serial: tool_descriptor.serial(),
+                            tool_id: tool_descriptor.tool_id(),
+                        };
+                        let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
                         if let Some(tool) =
                             self.seat.tablet_seat().get_tool(&tool_descriptor)
                         {
@@ -382,6 +394,12 @@ impl AureaCompositor {
                     {
                         previous_tool.proximity_out(previous_time);
                     }
+                    let previous_policy_id = aurea_input::TabletToolId {
+                        device: previous_device,
+                        serial: tool_descriptor.serial(),
+                        tool_id: tool_descriptor.tool_id(),
+                    };
+                    let _ = self.pointer_manager.tablet_input_mut().proximity_out(previous_policy_id);
                     let previous_sequence = self
                         .tablet_tools
                         .sequence_id(previous_device, &tool_descriptor);
