@@ -286,3 +286,49 @@ Do not create a provider interface solely to claim replaceability. Start with th
 - No current claim is made that another distribution, init system, audio provider, compositor backend or graphics backend is already supported.
 - Keep provider independence proportional to real product requirements. Avoid a universal plugin ABI or abstract interface for every dependency.
 
+
+
+## 11. Verified current deployment-provider dependencies
+
+A source inspection of the current Fedora image profile confirms that the distribution boundary is concrete, not theoretical. The following items are **current implementation facts**, not target claims:
+
+| Current mechanism | Evidence in repository | Current provider ownership |
+|---|---|---|
+| Image package manager and repositories | `tools/iso/fedora/config.xml` | DNF5 and Fedora 45 RPM repositories |
+| Image builder and Live filesystem | `docs/architecture/FEDORA-BASE.md`, `tools/iso/build-live-iso.sh` | KIWI NG, dracut KIWI Live and SquashFS |
+| Bootloader | `tools/iso/fedora/config.xml` | GRUB2 UEFI |
+| Init and system service manager | Fedora image package manifest | systemd |
+| Device discovery | Fedora image package manifest | systemd-udev |
+| Session and seat integration | `tools/iso/systemd/aurea-desktop.service` | systemd-logind via libseat/logind |
+| System/session IPC | Fedora image package manifest | D-Bus broker/daemon |
+| Audio server and policy manager | Fedora image package manifest | PipeWire, pipewire-pulseaudio, pipewire-alsa and WirePlumber |
+| Network control | Shell startup and `aurea-system-status` | NetworkManager D-Bus integration |
+| Bluetooth | Shell startup and `aurea-system-status` | BlueZ service integration |
+| GPU/display | Compositor feature manifest and image packages | DRM/KMS, GBM, EGL, Mesa and kernel drivers |
+| Clipboard application transport | `aurea-wayland-clipboard/Cargo.toml` | Wayland client protocol adapter (currently uses Smithay Client Toolkit) |
+| Color management | `aurea-color/Cargo.toml` | AureaOS ICC service with LittleCMS library provider |
+| Storage persistence | `aurea-storage`, `aurea-storage-local` | AureaOS-owned contracts with local filesystem implementation |
+| AureaOS graphical session launch | `tools/iso/systemd/aurea-desktop.service` | systemd unit starts `aurea-live-session`; `KillMode=control-group`, `Restart=no` |
+
+### 11.1 What this means for process ownership
+
+Today, systemd starts the AureaOS graphical session and owns the unit/cgroup lifecycle for that session. The Shell runtime then coordinates desktop services and the compositor worker. This is not yet a general AureaOS service supervisor and does not mean AureaOS currently controls every system process.
+
+The target should be an AureaOS-owned **service model and policy** for first-party services: declared dependencies, required/optional status, readiness, health, restart intent, graceful shutdown, resource cleanup and session scope. Initially, the systemd adapter can translate that model into systemd units and scopes. A future init/service-manager provider can implement the same AureaOS service contract if the project later qualifies one.
+
+Do not attempt to replace systemd before the AureaOS service model, boot dependencies, device/session activation, logging, cgroups, security policy, recovery and update integration are all implemented and validated. Kernel process scheduling and cgroup enforcement remain Linux mechanisms; AureaOS expresses the product policy through the provider boundary.
+
+### 11.2 Immediate audit priorities
+
+The next source audit should trace these complete paths end-to-end before any runtime implementation:
+
+1. Boot -> systemd unit -> PAM/logind -> live-session wrapper -> Desktop composition root -> Shell -> compositor.
+2. Shell -> PipeWire/WirePlumber -> audio devices -> application streams -> routing/permissions/UI.
+3. Shell -> NetworkManager/BlueZ -> command requests -> authorization -> provider -> result events.
+4. Application -> Clipboard API -> Clipboard service -> Wayland transport -> compositor/client selection ownership.
+5. Application -> notification IPC -> notification service -> policy/history/expiry -> Shell presentation/OSD.
+6. Application -> capture request -> user consent -> compositor/portal source -> media/recording pipeline.
+7. User action -> AureaOS power service -> logind/kernel interfaces -> suspend/shutdown -> session teardown/recovery.
+8. User data -> storage contract -> local backend -> filesystem/volume lifecycle -> backup/update/recovery.
+
+Each path must identify the process boundary, authoritative owner, external provider, API/IPC contract, authorization check, event/command path, resource owner and failure/recovery behavior. This audit becomes the acceptance baseline for the system runtime and provider adapters.
