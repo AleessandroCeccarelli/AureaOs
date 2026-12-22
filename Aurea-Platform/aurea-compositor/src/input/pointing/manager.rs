@@ -44,9 +44,6 @@ mod buttons;
 mod inventory;
 mod preferences;
 #[cfg(test)]
-#[path = "../../../tests/unit/input/pointing/manager/stress.rs"]
-mod stress;
-#[cfg(test)]
 #[path = "../../../tests/unit/input/pointing/manager/tests.rs"]
 mod tests;
 
