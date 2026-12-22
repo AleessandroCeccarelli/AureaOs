@@ -7,7 +7,7 @@
 
 use aurea_desktop_api::input::{
     InputAxisDirection, InputAxisSource, InputButtonState, InputEvent as AureaInputEvent,
-    InputEventTimestampMicros, PointerAxis,
+    InputEventTimestampMicros, InputTabletPadAxisSource, InputTabletPadEvent, PointerAxis,
 };
 use input::{
     Event,
@@ -27,6 +27,9 @@ use input::{
         },
         tablet_tool::{
             ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
+        },
+        tablet_pad::{
+            RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait,
         },
     },
 };
@@ -63,12 +66,54 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
         LibinputEvent::Touch(event) => normalize_touch_event(event),
         LibinputEvent::Gesture(event) => normalize_gesture_event(event),
         LibinputEvent::Tablet(event) => normalize_tablet_event(event),
+        LibinputEvent::TabletPad(event) => normalize_tablet_pad_event(event),
         _ => None,
     }
 }
 
 
 
+
+fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> {
+    match event {
+        TabletPadEvent::Button(event) => Some(AureaInputEvent::TabletPad(
+            InputTabletPadEvent::Button {
+                timestamp: InputEventTimestampMicros(event.time_usec()),
+                button: event.button_number(),
+                state: match event.button_state() {
+                    ButtonState::Pressed => InputButtonState::Pressed,
+                    ButtonState::Released => InputButtonState::Released,
+                },
+                mode: event.mode(),
+            },
+        )),
+        TabletPadEvent::Ring(event) => Some(AureaInputEvent::TabletPad(
+            InputTabletPadEvent::Ring {
+                timestamp: InputEventTimestampMicros(event.time_usec()),
+                ring: event.number(),
+                position_degrees: event.position(),
+                source: match event.source() {
+                    RingAxisSource::Finger => InputTabletPadAxisSource::Finger,
+                    _ => InputTabletPadAxisSource::Unknown,
+                },
+                mode: event.mode(),
+            },
+        )),
+        TabletPadEvent::Strip(event) => Some(AureaInputEvent::TabletPad(
+            InputTabletPadEvent::Strip {
+                timestamp: InputEventTimestampMicros(event.time_usec()),
+                strip: event.number(),
+                position: event.position(),
+                source: match event.source() {
+                    StripAxisSource::Finger => InputTabletPadAxisSource::Finger,
+                    _ => InputTabletPadAxisSource::Unknown,
+                },
+                mode: event.mode(),
+            },
+        )),
+        _ => None,
+    }
+}
 
 fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
     use aurea_desktop_api::input::InputTabletEventKind as Kind;
