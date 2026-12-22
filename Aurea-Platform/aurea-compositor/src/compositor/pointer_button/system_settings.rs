@@ -34,8 +34,7 @@ impl AureaCompositor {
             return true;
         }
 
-        // Keyboard layout rows are explicit user actions. The hit map uses
-        // the same 960x600 logical artwork coordinates as the Settings renderer.
+        // Keyboard layout catalogue: paginated navigation and explicit selection.
         if state == ButtonState::Pressed
             && button == BTN_LEFT
             && self.desktop_interactions.active_panel()
@@ -43,7 +42,7 @@ impl AureaCompositor {
             && self.desktop_interactions.settings_section()
                 == aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
         {
-            let layout_index = self.output_manager.registry().iter()
+            let hit = self.output_manager.registry().iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
                     let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
@@ -54,45 +53,50 @@ impl AureaCompositor {
                         .min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
-                    let sx = panel_width / 960.0;
-                    let sy = panel_height / 600.0;
-                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
-                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if !(326.0..944.0).contains(&x) {
-                        return None;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / (panel_width / 960.0);
+                    let y = ((location.y - origin.y as f64) as f32 - top) / (panel_height / 600.0);
+                    if !(326.0..944.0).contains(&x) { return None; }
+                    if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
+                        return Some(if x < 900.0 { 1_usize } else { 2_usize });
                     }
                     if !self.keyboard_layout_settings.suggestions.is_empty()
                         && (284.0..=320.0).contains(&y)
                     {
                         return Some(usize::MAX);
                     }
-                    let list_top = if self.keyboard_layout_settings.suggestions.is_empty() {
-                        284.0
-                    } else {
-                        326.0
-                    };
-                    if !(list_top..=578.0).contains(&y) {
-                        return None;
-                    }
+                    let list_top = if self.keyboard_layout_settings.suggestions.is_empty() { 284.0 } else { 326.0 };
+                    if !(list_top..=548.0).contains(&y) { return None; }
                     let row = ((y - list_top) / 42.0).floor() as usize;
-                    let visible_rows = if self.keyboard_layout_settings.suggestions.is_empty() { 7 } else { 6 };
-                    (row < visible_rows).then_some(row)
+                    (row < 5).then_some(row + 10)
                 });
-            if let Some(index) = layout_index {
-                let layout = if index == usize::MAX {
-                    self.keyboard_layout_settings.suggestions.first().map(|item| item.layout.clone())
-                } else {
-                    self.keyboard_layout_settings.available.iter()
+            if let Some(target) = hit {
+                if target == 1 || target == 2 {
+                    let layouts = self.keyboard_layout_settings.available.iter()
                         .filter(|entry| !self.keyboard_layout_settings.suggestions.iter()
                             .any(|item| item.layout == entry.id))
-                        .nth(index)
-                        .map(|entry| entry.id.clone())
-                };
-                if let Some(layout) = layout {
-                    let already_active = self.keyboard_layout_settings.active.as_ref()
-                        .is_some_and(|selection| selection.active == layout);
-                    if !already_active {
-                        let _ = self.select_keyboard_layout_from_settings(layout);
+                        .count();
+                    let page_count = layouts.div_ceil(5).max(1);
+                    if target == 1 {
+                        self.keyboard_layout_settings.page = self.keyboard_layout_settings.page.saturating_sub(1);
+                    } else {
+                        self.keyboard_layout_settings.page = (self.keyboard_layout_settings.page + 1).min(page_count - 1);
+                    }
+                    self.request_all_output_frames();
+                } else {
+                    let layout = if target == usize::MAX {
+                        self.keyboard_layout_settings.suggestions.first().map(|item| item.layout.clone())
+                    } else {
+                        let row = target - 10;
+                        self.keyboard_layout_settings.available.iter()
+                            .filter(|entry| !self.keyboard_layout_settings.suggestions.iter()
+                                .any(|item| item.layout == entry.id))
+                            .nth(self.keyboard_layout_settings.page * 5 + row)
+                            .map(|entry| entry.id.clone())
+                    };
+                    if let Some(layout) = layout {
+                        let already_active = self.keyboard_layout_settings.active.as_ref()
+                            .is_some_and(|selection| selection.active == layout);
+                        if !already_active { let _ = self.select_keyboard_layout_from_settings(layout); }
                     }
                 }
                 return true;
