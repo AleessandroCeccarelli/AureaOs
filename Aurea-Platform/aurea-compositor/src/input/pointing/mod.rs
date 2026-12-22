@@ -72,7 +72,7 @@ pub use window_management_store::WindowManagementPreferencesStore;
 /// Applies AureaOS defaults to a newly connected touchpad.
 #[cfg(feature = "drm")]
 pub(crate) fn configure_touchpad(
-    device: &mut smithay::reexports::input::Device,
+    device: &mut input::Device,
     settings: aurea_desktop_api::input::TouchpadSettings,
 ) -> Option<aurea_desktop_api::input::TouchpadApplyReport> {
     aurea_input_linux::configure_touchpad(device, settings)
