@@ -498,6 +498,13 @@ impl AureaCompositor {
         self.request_all_output_frames();
     }
 
+    /// Returns the physical keyboard currently addressed by the visible identification prompt.
+    pub(crate) fn keyboard_identification_device(
+        &self,
+    ) -> Option<aurea_desktop_api::input::InputDeviceId> {
+        self.keyboard_identification.as_ref().map(|presentation| presentation.prompt.device)
+    }
+
     /// Publishes or dismisses the active keyboard-identification prompt.
     pub(crate) fn set_keyboard_identification_presentation(
         &mut self,
