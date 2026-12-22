@@ -788,10 +788,8 @@ pub(crate) fn dispatch(
                 return;
             }
 
-            // Tablet-pad samples pass through AureaOS validation before any
-            // protocol adapter can consume them. Invalid axis values are
-            // discarded here; the legacy Smithay delivery path remains active
-            // until native pad resource ownership is implemented.
+            // Tablet-pad validation, state and ordered events are owned by
+            // AureaOS; no third-party tablet dispatcher receives this sample.
             if let AureaInputEvent::TabletPad(pad) = event {
                 if !state.compositor.pointing_devices().device(device_id).is_some_and(
                     |descriptor| descriptor.kind == InputDeviceKind::TabletPad
@@ -799,12 +797,12 @@ pub(crate) fn dispatch(
                 ) {
                     return;
                 }
-                let transition = state.compositor.apply_tablet_pad_event(device_id, pad);
+                let accepted = state.native_tablet_protocol.apply_pad_event(device_id, pad);
                 tracing::trace!(
                     device_id = device_id.0,
                     sequence = sequence.0,
-                    transition = ?transition,
-                    "Applied tablet-pad sample to AureaOS control state"
+                    accepted,
+                    "Applied tablet-pad sample to AureaOS native protocol queue"
                 );
                 return;
             }
