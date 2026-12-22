@@ -9,7 +9,7 @@ use aurea_desktop_api::input::{
     TouchpadAccelerationProfile, TouchpadApplyReport, TouchpadClickMethod, TouchpadSendEventsMode,
     TouchpadSettingStatus, TouchpadSettings, TouchpadTapButtonMap,
 };
-use smithay::reexports::input::{
+use input::{
     AccelProfile, ClickMethod, Device, DeviceConfigError, ScrollMethod, SendEventsMode,
     TapButtonMap,
 };
