@@ -501,6 +501,64 @@ pub(crate) fn dispatch(
                 return;
             }
 
+            // Absolute touchscreen contacts are routed from the normalized
+            // AureaOS event contract. The compositor performs calibration,
+            // output mapping, slot ownership and Wayland focus delivery.
+            let touchscreen = state.compositor.pointing_devices().device(device_id)
+                .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Touchscreen);
+            if touchscreen {
+                match event {
+                    AureaInputEvent::TouchDown { timestamp, slot, x, y } => {
+                        if let Some((width, height)) = state.compositor.touchscreen_extent(device_id) {
+                            if x.is_finite() && y.is_finite() {
+                                state.compositor.handle_touch_down(
+                                    device_id,
+                                    slot,
+                                    x * f64::from(width),
+                                    y * f64::from(height),
+                                    (timestamp.0 / 1_000) as u32,
+                                );
+                            }
+                        }
+                        return;
+                    }
+                    AureaInputEvent::TouchMotion { timestamp, slot, x, y } => {
+                        if let Some((width, height)) = state.compositor.touchscreen_extent(device_id) {
+                            if x.is_finite() && y.is_finite() {
+                                state.compositor.handle_touch_motion(
+                                    device_id,
+                                    slot,
+                                    x * f64::from(width),
+                                    y * f64::from(height),
+                                    (timestamp.0 / 1_000) as u32,
+                                );
+                            }
+                        }
+                        return;
+                    }
+                    AureaInputEvent::TouchUp { timestamp, slot } => {
+                        state.compositor.handle_touch_up(
+                            device_id,
+                            slot,
+                            (timestamp.0 / 1_000) as u32,
+                        );
+                        return;
+                    }
+                    AureaInputEvent::TouchCancel { timestamp } => {
+                        state.compositor.handle_touch_cancel(
+                            device_id,
+                            (timestamp.0 / 1_000) as u32,
+                        );
+                        return;
+                    }
+                    AureaInputEvent::TouchFrame { .. } => {
+                        state.compositor.handle_touch_frame();
+                        return;
+                    }
+                    _ => {}
+                }
+            }
+
             // Other normalized event families remain queued for dedicated
             // policy adapters; they are never sent back to Smithay's backend.
             tracing::trace!(
