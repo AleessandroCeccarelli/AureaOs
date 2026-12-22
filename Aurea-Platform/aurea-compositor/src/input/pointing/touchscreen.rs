@@ -6,6 +6,7 @@
 //! Direct-touch capability detection and output-map binding.
 
 use crate::output::OutputId;
+use aurea_desktop_api::input::InputDeviceId;
 
 pub type TouchscreenOutputMap = aurea_input::AbsoluteDeviceOutputMap<OutputId>;
 
