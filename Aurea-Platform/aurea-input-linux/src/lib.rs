@@ -13,6 +13,7 @@ mod backend;
 mod discovery;
 mod keyboard_service;
 mod keyboard_geometry;
+mod lifecycle;
 mod normalizer;
 mod pointer_acceleration;
 mod session;
@@ -21,6 +22,7 @@ mod xkb_catalogue;
 mod xkb_layout;
 
 pub use backend::LinuxInputBackend;
+pub use lifecycle::DeviceGenerationTracker;
 pub use discovery::{describe, device_node_path, id_for};
 pub use touchpad_settings::apply as configure_touchpad;
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
