@@ -59,6 +59,10 @@ impl AureaCompositor {
                     if (184.0..=232.0).contains(&y) && (680.0..944.0).contains(&x) {
                         let row = ((y - 184.0) / 16.0).floor() as usize;
                         if row < self.keyboard_layout_settings.physical_keyboards.len().min(3) {
+                            // The geometry label is an explicit manual override control.
+                            if (890.0..944.0).contains(&x) {
+                                return Some(200 + row);
+                            }
                             return Some(100 + row);
                         }
                     }
@@ -85,6 +89,19 @@ impl AureaCompositor {
                         .get(target - 100).map(|keyboard| keyboard.device);
                     if let Some(device) = device {
                         self.select_physical_keyboard(device);
+                    }
+                } else if (200..203).contains(&target) {
+                    let selected = self.keyboard_layout_settings.physical_keyboards
+                        .get(target - 200)
+                        .map(|keyboard| (keyboard.device, keyboard.geometry));
+                    if let Some((device, current)) = selected {
+                        use aurea_desktop_api::input::keyboard::KeyboardGeometry;
+                        let next = match current {
+                            Some(KeyboardGeometry::Ansi) => KeyboardGeometry::Iso,
+                            Some(KeyboardGeometry::Iso) => KeyboardGeometry::Jis,
+                            Some(KeyboardGeometry::Jis) | Some(KeyboardGeometry::Unknown) | None => KeyboardGeometry::Ansi,
+                        };
+                        let _ = self.set_physical_keyboard_geometry(device, next);
                     }
                 } else if target == 0 {
                     self.desktop_interactions.settings_text_field_controller().begin(
