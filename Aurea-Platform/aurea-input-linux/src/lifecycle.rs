@@ -7,7 +7,9 @@
 
 use std::collections::HashMap;
 
-use aurea_desktop_api::input::{DeviceInstanceId, DeviceRuntimeKey};
+use aurea_desktop_api::input::{
+    DeviceInstanceId, DeviceRuntimeKey, InputEventEnvelope, InputEventSequence,
+};
 
 /// Tracks the active connection generation for each runtime device key.
 ///
@@ -59,6 +61,27 @@ impl DeviceGenerationTracker {
     /// Returns the active identity for a runtime key, if connected.
     pub fn current(&self, key: DeviceRuntimeKey) -> Option<DeviceInstanceId> {
         self.active.get(&key).copied()
+    }
+
+    /// Creates an ingress envelope only for the currently active connection.
+    ///
+    /// Sequence numbers are monotonic within one device generation and restart
+    /// at one after reconnect. A stale connection cannot mint new envelopes.
+    pub fn envelope<T>(
+        &self,
+        instance: DeviceInstanceId,
+        sequence: u64,
+        frame: Option<u64>,
+        payload: T,
+    ) -> Option<InputEventEnvelope<T>> {
+        self.accepts(instance).then(|| {
+            InputEventEnvelope::new(
+                instance,
+                InputEventSequence(sequence),
+                frame,
+                payload,
+            )
+        })
     }
 
     /// Number of currently connected runtime devices.
