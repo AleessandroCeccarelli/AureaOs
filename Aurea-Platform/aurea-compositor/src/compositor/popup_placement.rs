@@ -217,7 +217,7 @@ impl AureaCompositor {
     /// point rather than mutating WindowManager directly.
     pub fn set_toplevel_location(
         &mut self,
-        surface: &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+        surface: &wayland_server::protocol::wl_surface::WlSurface,
         location: (i32, i32),
     ) -> bool {
         if !self.window_manager.set_toplevel_location(surface, location) {
