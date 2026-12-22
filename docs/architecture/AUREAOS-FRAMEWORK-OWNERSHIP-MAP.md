@@ -378,16 +378,13 @@ Unknown or unsupported provider events must be handled deliberately and observab
 
 ### 12.3 Identity and stale-event correction
 
-The public `InputDeviceId(u64)` is documented as session-scoped and currently derived from a kernel input sysname. The Input core separately defines `BackendInstanceId`, `DeviceRuntimeKey`, `DeviceInstanceId` and `DeviceLifecycleManager`, but the inspected registry still indexes descriptors and events by `InputDeviceId`.
+The public `InputDeviceId(u64)` remains a session-scoped lookup key derived from the current kernel input sysname; it is not the identity of one physical connection. The registry now uses the shared `BackendInstanceId`, `DeviceRuntimeKey`, `DeviceInstanceId` and `DeviceLifecycleManager` as the authoritative connection-generation identity.
 
-Before the compositor handoff changes, reconcile these identities:
-- one authoritative active device instance must identify each connection generation;
-- reconnecting the same physical/runtime key must create a new generation;
-- queued events from a previous generation or session epoch must be rejected;
-- persistent physical identity remains privacy-preserving and separate from transient runtime identity;
-- existing settings/controller APIs must be migrated compatibly rather than silently changing the meaning of persisted IDs.
+The shared API now defines immutable `InputEventEnvelope<T>` values carrying the captured device instance, per-connection sequence, optional frame identifier and typed payload. `PointingDeviceService` owns one sequencer per active connection, stamps events with the current generation, and rejects envelopes from stale generations or non-increasing delivery order. Disconnect removes the sequencer; reconnect creates a new generation and a fresh sequence.
 
-The lifecycle manager must become part of the actual registry/backend path or be deliberately redesigned. Leaving it unused while adding another ID manager would create split ownership.
+**Integration boundary:** these are implemented source-level Input-core primitives and registry tests. The live Smithay/libinput dispatch path has not yet been converted to carry envelopes end-to-end. Until that bridge is migrated, do not claim that every queued backend event is already protected by the new lineage contract. The next step is to capture and preserve the envelope at the Linux-adapter ingress, then validate it at the compositor handoff.
+
+Persistent physical identity remains privacy-preserving and separate from transient runtime identity. Existing settings/controller APIs continue to use their established session/device keys until a separately reviewed compatibility migration is implemented.
 
 ### 12.4 Target component boundary
 
@@ -440,8 +437,8 @@ The event handoff must define its semantics before implementation:
 
 ### 12.6 Migration gates
 
-1. **Contract gate:** define typed AureaOS event payloads and the unified device-instance/session identity without changing the live event path.
-2. **Provider gate:** create the native Linux adapter and prove device discovery, capability reporting, configuration and event conversion against the existing libinput behavior.
+1. **Contract gate — source foundation implemented:** immutable event lineage, per-connection sequencing, generation validation and registry-level stale/out-of-order rejection are present and have focused source tests. End-to-end backend capture is not yet complete.
+2. **Provider gate — pending:** create the native Linux adapter and prove device discovery, capability reporting, configuration and event conversion against the existing libinput behavior.
 3. **Parallel observation gate:** compare old and new normalized events on real hardware without delivering duplicate events to the Wayland seat.
 4. **Compositor handoff gate:** switch the compositor to AureaOS event types while retaining Smithay only for protocol delivery; preserve all cleanup and resume behavior.
 5. **Retirement gate:** remove Smithay libinput backend features and Smithay input imports only after hardware validation of keyboard, mouse, touchpad, touchscreen, pen/tablet, hotplug and VT/session switching.
