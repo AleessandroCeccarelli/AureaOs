@@ -195,6 +195,7 @@ impl AureaCompositor {
                 == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
                 && self.desktop_interactions.settings_section()
                     == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
+                && self.pointing_settings_tab == crate::render::PointingSettingsTab::Touchpad
             {
                 let settings_hit = {
                     self.output_manager
@@ -233,14 +234,7 @@ impl AureaCompositor {
                     let index = devices
                         .iter()
                         .filter(|entry| {
-                            matches!(
-                                entry.kind,
-                                aurea_desktop_api::input::InputDeviceKind::Mouse
-                                    | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                    | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                    | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                            )
+                            entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
                         })
                         .position(|entry| entry.id == device_id);
                     if let Some(index) = index {
