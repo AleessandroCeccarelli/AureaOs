@@ -104,6 +104,22 @@ pub enum SymbolName {
     DisplayBrightness,
     /// Fluent moon glyph for Do Not Disturb.
     DoNotDisturb,
+    /// Fluent Bluetooth glyph for a turned-off radio.
+    BluetoothDisabled,
+    /// Fluent Wi-Fi glyph for a turned-off or disconnected radio.
+    NetworkWirelessOff,
+    /// Fluent plug glyph for a wired (Ethernet) connection.
+    NetworkWired,
+    /// Fluent low-brightness glyph for the brightness slider.
+    DisplayBrightnessLow,
+    /// Fluent half-moon glyph for night light / dark appearance controls.
+    NightLight,
+    /// Fluent next-track glyph for the media controls.
+    MediaNext,
+    /// Fluent previous-track glyph for the media controls.
+    MediaPrevious,
+    /// Fluent low-volume speaker glyph for the volume slider.
+    AudioVolumeLow,
 }
 
 /// Exact source mapping for a semantic symbol.
@@ -201,6 +217,14 @@ impl SymbolName {
             Self::Airplane => ("Airplane", "airplane"),
             Self::DisplayBrightness => ("Brightness High", "brightness_high"),
             Self::DoNotDisturb => ("Weather Moon", "weather_moon"),
+            Self::BluetoothDisabled => ("Bluetooth Disabled", "bluetooth_disabled"),
+            Self::NetworkWirelessOff => ("WiFi Off", "wifi_off"),
+            Self::NetworkWired => ("Plug Connected", "plug_connected"),
+            Self::DisplayBrightnessLow => ("Brightness Low", "brightness_low"),
+            Self::NightLight => ("Dark Theme", "dark_theme"),
+            Self::MediaNext => ("Next", "next"),
+            Self::MediaPrevious => ("Previous", "previous"),
+            Self::AudioVolumeLow => ("Speaker 1", "speaker_1"),
         };
         let source_path = match (directory, filename, variant) {
             ("Arrow Clockwise", "arrow_clockwise", SymbolVariant::Regular) => {
@@ -552,6 +576,54 @@ impl SymbolName {
             }
             ("Weather Moon", "weather_moon", SymbolVariant::Filled) => {
                 "Weather Moon/SVG/ic_fluent_weather_moon_24_filled.svg"
+            }
+            ("Bluetooth Disabled", "bluetooth_disabled", SymbolVariant::Regular) => {
+                "Bluetooth Disabled/SVG/ic_fluent_bluetooth_disabled_24_regular.svg"
+            }
+            ("Bluetooth Disabled", "bluetooth_disabled", SymbolVariant::Filled) => {
+                "Bluetooth Disabled/SVG/ic_fluent_bluetooth_disabled_24_filled.svg"
+            }
+            ("WiFi Off", "wifi_off", SymbolVariant::Regular) => {
+                "WiFi Off/SVG/ic_fluent_wifi_off_24_regular.svg"
+            }
+            ("WiFi Off", "wifi_off", SymbolVariant::Filled) => {
+                "WiFi Off/SVG/ic_fluent_wifi_off_24_filled.svg"
+            }
+            ("Plug Connected", "plug_connected", SymbolVariant::Regular) => {
+                "Plug Connected/SVG/ic_fluent_plug_connected_24_regular.svg"
+            }
+            ("Plug Connected", "plug_connected", SymbolVariant::Filled) => {
+                "Plug Connected/SVG/ic_fluent_plug_connected_24_filled.svg"
+            }
+            ("Brightness Low", "brightness_low", SymbolVariant::Regular) => {
+                "Brightness Low/SVG/ic_fluent_brightness_low_24_regular.svg"
+            }
+            ("Brightness Low", "brightness_low", SymbolVariant::Filled) => {
+                "Brightness Low/SVG/ic_fluent_brightness_low_24_filled.svg"
+            }
+            ("Dark Theme", "dark_theme", SymbolVariant::Regular) => {
+                "Dark Theme/SVG/ic_fluent_dark_theme_24_regular.svg"
+            }
+            ("Dark Theme", "dark_theme", SymbolVariant::Filled) => {
+                "Dark Theme/SVG/ic_fluent_dark_theme_24_filled.svg"
+            }
+            ("Next", "next", SymbolVariant::Regular) => {
+                "Next/SVG/ic_fluent_next_24_regular.svg"
+            }
+            ("Next", "next", SymbolVariant::Filled) => {
+                "Next/SVG/ic_fluent_next_24_filled.svg"
+            }
+            ("Previous", "previous", SymbolVariant::Regular) => {
+                "Previous/SVG/ic_fluent_previous_24_regular.svg"
+            }
+            ("Previous", "previous", SymbolVariant::Filled) => {
+                "Previous/SVG/ic_fluent_previous_24_filled.svg"
+            }
+            ("Speaker 1", "speaker_1", SymbolVariant::Regular) => {
+                "Speaker 1/SVG/ic_fluent_speaker_1_24_regular.svg"
+            }
+            ("Speaker 1", "speaker_1", SymbolVariant::Filled) => {
+                "Speaker 1/SVG/ic_fluent_speaker_1_24_filled.svg"
             }
             _ => "",
         };
