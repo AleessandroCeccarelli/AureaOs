@@ -105,7 +105,8 @@ impl AureaCompositor {
         } else if let Err(error) = self.interaction_coordinator.finish(key, source) {
             tracing::trace!(
                 device = device.0,
-                button,
+                physical_button,
+                logical_button,
                 ?error,
                 "Pointer button release had no coordinator owner"
             );
