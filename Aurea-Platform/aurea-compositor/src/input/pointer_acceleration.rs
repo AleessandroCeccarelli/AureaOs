@@ -3,56 +3,13 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! libinput adapter for AureaOS-owned mouse acceleration policy.
+//! Transitional compositor adapter for native AureaOS pointer acceleration.
 
-use smithay::reexports::input::{AccelProfile, Device};
+use smithay::reexports::input::Device;
 
-use super::pointer_settings::{AccelerationProfile, PointerSettings};
+use super::pointer_settings::PointerSettings;
 
-/// Applies the backend-independent acceleration plan without resetting unchanged values.
+/// Delegates physical pointer configuration to the AureaOS Linux backend.
 pub fn apply(device: &mut Device, settings: PointerSettings) {
-    if !device.config_accel_is_available() {
-        return;
-    }
-
-    let supported = device.config_accel_profiles();
-    let capabilities = aurea_input::MouseAccelerationCapabilities {
-        adaptive: supported.contains(&AccelProfile::Adaptive),
-        flat: supported.contains(&AccelProfile::Flat),
-    };
-    let current_profile = device.config_accel_profile().and_then(|profile| match profile {
-        AccelProfile::Adaptive => Some(AccelerationProfile::Adaptive),
-        AccelProfile::Flat => Some(AccelerationProfile::Flat),
-        _ => None,
-    });
-    let plan = aurea_input::MouseAccelerationManager::plan(
-        settings,
-        capabilities,
-        aurea_input::MouseAccelerationState {
-            profile: current_profile,
-            speed: device.config_accel_speed(),
-        },
-    );
-
-    if let Some(profile) = plan.profile {
-        let requested = match profile {
-            AccelerationProfile::Adaptive => AccelProfile::Adaptive,
-            AccelerationProfile::Flat => AccelProfile::Flat,
-        };
-        if let Err(error) = device.config_accel_set_profile(requested) {
-            eprintln!(
-                "AureaOS: could not set pointer acceleration profile for {}: {error:?}",
-                device.name()
-            );
-        }
-    }
-
-    if let Some(speed) = plan.speed
-        && let Err(error) = device.config_accel_set_speed(speed)
-    {
-        eprintln!(
-            "AureaOS: could not set pointer acceleration speed for {}: {error:?}",
-            device.name()
-        );
-    }
+    aurea_input_linux::configure_pointer_acceleration(device, settings);
 }
