@@ -45,6 +45,8 @@ pub struct KeyboardIdentificationDialogLayout {
     pub key_hint: KeyboardIdentificationRect,
     pub manual_action: KeyboardIdentificationRect,
     pub cancel_action: KeyboardIdentificationRect,
+    /// Compact close affordance in the dialog's upper-right corner.
+    pub close_action: KeyboardIdentificationRect,
     pub compact: bool,
 }
 
@@ -71,6 +73,14 @@ impl KeyboardIdentificationDialogLayout {
         let symbol_size = if compact { 28.0 } else { 56.0 };
         let gap = if compact { 4.0 } else { 12.0 };
         let top = y + inset;
+
+        let close_size = if compact { 24.0 } else { 32.0 };
+        let close_action = KeyboardIdentificationRect::new(
+            x + dialog_width - inset - close_size,
+            y + inset,
+            close_size,
+            close_size,
+        );
 
         let symbol = KeyboardIdentificationRect::new(
             x + (dialog_width - symbol_size) / 2.0,
@@ -103,6 +113,7 @@ impl KeyboardIdentificationDialogLayout {
             cancel_action: KeyboardIdentificationRect::new(
                 x + inset + action_width + action_gap, footer_y, action_width, footer_height,
             ),
+            close_action,
             compact,
         };
 
@@ -112,7 +123,7 @@ impl KeyboardIdentificationDialogLayout {
         (content_bottom + gap <= footer_y
             && [
                 layout.dialog, layout.symbol, layout.title, layout.instruction,
-                layout.key_hint, layout.manual_action, layout.cancel_action,
+                layout.key_hint, layout.manual_action, layout.cancel_action, layout.close_action,
             ]
             .into_iter()
             .all(|rect| rect.is_inside(width, height)))
