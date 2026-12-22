@@ -242,6 +242,26 @@ fn registry_advances_generation_after_reconnect() {
 }
 
 #[test]
+fn registry_rejects_events_from_stale_device_generations() {
+    let service = PointingDeviceService::new();
+    let id = InputDeviceId(73);
+
+    assert!(service.connect(descriptor(73, InputDeviceKind::Mouse)));
+    let first = service.instance_id(id).expect("connected device has an instance");
+    assert!(service.accepts_instance(id, first));
+
+    assert!(service.disconnect(id));
+    assert!(!service.accepts_instance(id, first));
+
+    assert!(service.connect(descriptor(73, InputDeviceKind::Mouse)));
+    let second = service.instance_id(id).expect("reconnected device has an instance");
+    assert_ne!(first, second);
+    assert!(!service.accepts_instance(id, first));
+    assert!(service.accepts_instance(id, second));
+    assert!(!service.accepts_instance(InputDeviceId(999), second));
+}
+
+#[test]
 fn separate_registries_have_distinct_backend_scopes() {
     let first_service = PointingDeviceService::new();
     let second_service = PointingDeviceService::new();
