@@ -11,10 +11,16 @@ use std::hash::Hash;
 use aurea_desktop_api::input::InputDeviceId;
 
 /// Keeps explicit absolute-device targets and prevents unsafe fallback after loss.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct AbsoluteDeviceOutputMap<O> {
     assignments: HashMap<InputDeviceId, O>,
     unavailable_devices: HashSet<InputDeviceId>,
+}
+
+impl<O> Default for AbsoluteDeviceOutputMap<O> {
+    fn default() -> Self {
+        Self { assignments: HashMap::new(), unavailable_devices: HashSet::new() }
+    }
 }
 
 impl<O: Copy + Eq + Hash> AbsoluteDeviceOutputMap<O> {
