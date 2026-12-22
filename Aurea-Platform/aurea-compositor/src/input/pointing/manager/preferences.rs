@@ -46,7 +46,7 @@ impl PointerManager {
         device: InputDeviceId,
         fallback: PointerSettings,
     ) -> PointerSettings {
-        self.settings.pointer(device, fallback)
+        self.mouse.settings(device, fallback)
     }
 
     /// Sets a pointer profile only when the device is a registered mouse.
@@ -70,7 +70,7 @@ impl PointerManager {
             tracing::warn!(device_id = device.0, %error, "Could not persist pointer preferences; keeping previous settings");
             return false;
         }
-        self.settings.set_pointer(&self.devices, device, settings)
+        self.mouse.set_settings(&self.devices, device, settings)
     }
 
     /// Returns touchpad preferences, falling back to the shared defaults.
@@ -210,6 +210,7 @@ impl PointerManager {
     /// Clears preferences and button state associated with a disconnected device.
     pub fn remove_device_state(&mut self, device: InputDeviceId) {
         self.settings.remove(device);
+        self.mouse.remove_device(device);
         self.session_gestures.remove(&device);
         self.session_pens.remove(&device);
         self.mouse_buttons.remove_device(device);

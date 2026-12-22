@@ -37,6 +37,7 @@ pub struct PointerManager {
     persistent_gestures: GestureProfileStore,
     session_gestures: HashMap<InputDeviceId, GestureProfile>,
     session_pens: HashMap<InputDeviceId, PenSettings>,
+    mouse: aurea_input::MouseManager,
     mouse_buttons: aurea_input::MouseButtonManager,
 }
 

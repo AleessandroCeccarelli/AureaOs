@@ -29,6 +29,7 @@ impl PointerManager {
         if identity_changed {
             self.session_gestures.remove(&id);
             self.session_pens.remove(&id);
+            self.mouse.remove_device(id);
             self.mouse_buttons.remove_device(id);
             // Settings overrides are keyed by the runtime device id too;
             // discard the previous identity before loading the new profile.
@@ -36,10 +37,11 @@ impl PointerManager {
         }
 
         self.settings.reconcile_kind(id, kind);
+        self.mouse.reconcile_kind(id, kind);
         if let Some(identity) = persistent_id {
             if kind == aurea_desktop_api::input::InputDeviceKind::Mouse {
                 if let Some(profile) = self.persistent_pointers.get(&identity) {
-                    self.settings.set_pointer(&self.devices, id, profile);
+                    self.mouse.set_settings(&self.devices, id, profile);
                 }
                 if let Some(mappings) = self.persistent_button_mappings.get(&identity) {
                     for (code, action) in mappings {
@@ -64,6 +66,7 @@ impl PointerManager {
     /// Removes a device after the compositor has synthesized protocol releases.
     pub(crate) fn disconnect(&mut self, device: InputDeviceId) -> bool {
         self.settings.remove(device);
+        self.mouse.remove_device(device);
         self.session_gestures.remove(&device);
         self.session_pens.remove(&device);
         self.mouse_buttons.remove_device(device);
