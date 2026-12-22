@@ -3,24 +3,102 @@
 // AureaOS — Desktop API
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Backend-independent event lineage carried through the AureaOS input pipeline.
+//! Backend-independent input events and event lineage.
 
 use super::DeviceInstanceId;
 
-/// Monotonic sequence number scoped to one device connection generation.
+/// Monotonic timestamp in microseconds from the provider's clock domain.
 ///
-/// A new connection starts a new sequence. This value is not a hardware identity
-/// and must not be persisted.
+/// The Linux adapter must normalize provider timestamps into this unit without
+/// converting them to wall-clock time. Clock-domain conversion, if required,
+/// belongs at the provider boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct InputEventTimestampMicros(pub u64);
+
+/// Monotonic sequence number scoped to one device connection generation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct InputEventSequence(pub u64);
 
-/// Immutable lineage attached to an input payload at backend ingress.
+/// Press/release state for a physical key or pointer button.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputButtonState {
+    Pressed,
+    Released,
+}
+
+/// Direction reported for a pointer axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputAxisDirection {
+    Identical,
+    Inverted,
+}
+
+/// Physical/logical source of a scroll axis event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputAxisSource {
+    Wheel,
+    Finger,
+    Continuous,
+    WheelTilt,
+    Unknown,
+}
+
+/// Normalized pointer-axis sample. Values are optional because a provider may
+/// report only one axis or only high-resolution wheel units.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PointerAxis {
+    pub horizontal: Option<f64>,
+    pub vertical: Option<f64>,
+    pub horizontal_v120: Option<i32>,
+    pub vertical_v120: Option<i32>,
+    pub source: InputAxisSource,
+    pub horizontal_direction: InputAxisDirection,
+    pub vertical_direction: InputAxisDirection,
+}
+
+/// Technology-independent keyboard and pointing event payloads.
 ///
-/// The connection identity must be captured when the backend event first enters
-/// AureaOS. Consumers must validate this captured identity before changing
-/// device state or producing protocol effects; they must never replace it with
-/// a fresh lookup of the currently connected device.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Key/button codes retain the Linux input-event code namespace at the Linux
+/// adapter boundary; consumers must not mistake them for Wayland keysyms.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum InputEvent {
+    KeyboardKey {
+        timestamp: InputEventTimestampMicros,
+        key_code: u32,
+        state: InputButtonState,
+    },
+    PointerMotion {
+        timestamp: InputEventTimestampMicros,
+        delta_x: f64,
+        delta_y: f64,
+        unaccelerated_delta_x: f64,
+        unaccelerated_delta_y: f64,
+    },
+    PointerButton {
+        timestamp: InputEventTimestampMicros,
+        button_code: u32,
+        state: InputButtonState,
+    },
+    PointerAxis {
+        timestamp: InputEventTimestampMicros,
+        axis: PointerAxis,
+    },
+}
+
+impl InputEvent {
+    /// Returns the provider timestamp carried by this event.
+    pub const fn timestamp(self) -> InputEventTimestampMicros {
+        match self {
+            Self::KeyboardKey { timestamp, .. }
+            | Self::PointerMotion { timestamp, .. }
+            | Self::PointerButton { timestamp, .. }
+            | Self::PointerAxis { timestamp, .. } => timestamp,
+        }
+    }
+}
+
+/// Immutable lineage attached at backend ingress and preserved across handoffs.
+#[derive(Debug, Clone, PartialEq)]
 pub struct InputEventEnvelope<T> {
     device: DeviceInstanceId,
     sequence: InputEventSequence,
@@ -29,42 +107,20 @@ pub struct InputEventEnvelope<T> {
 }
 
 impl<T> InputEventEnvelope<T> {
-    /// Creates an event envelope using identity and sequence captured at ingress.
     pub const fn new(
         device: DeviceInstanceId,
         sequence: InputEventSequence,
         frame: Option<u64>,
         payload: T,
     ) -> Self {
-        Self {
-            device,
-            sequence,
-            frame,
-            payload,
-        }
+        Self { device, sequence, frame, payload }
     }
 
-    /// Returns the connection generation that produced this event.
-    pub const fn device(&self) -> DeviceInstanceId {
-        self.device
-    }
+    pub const fn device(&self) -> DeviceInstanceId { self.device }
+    pub const fn sequence(&self) -> InputEventSequence { self.sequence }
+    pub const fn frame(&self) -> Option<u64> { self.frame }
+    pub const fn payload(&self) -> &T { &self.payload }
 
-    /// Returns this event's sequence within the connection generation.
-    pub const fn sequence(&self) -> InputEventSequence {
-        self.sequence
-    }
-
-    /// Returns the optional backend frame/group identifier.
-    pub const fn frame(&self) -> Option<u64> {
-        self.frame
-    }
-
-    /// Borrows the typed payload without losing its lineage.
-    pub const fn payload(&self) -> &T {
-        &self.payload
-    }
-
-    /// Transforms the payload while preserving its original lineage.
     pub fn map<U>(self, transform: impl FnOnce(T) -> U) -> InputEventEnvelope<U> {
         InputEventEnvelope {
             device: self.device,
@@ -74,7 +130,6 @@ impl<T> InputEventEnvelope<T> {
         }
     }
 
-    /// Splits the envelope into its lineage and owned payload.
     pub fn into_parts(self) -> (DeviceInstanceId, InputEventSequence, Option<u64>, T) {
         (self.device, self.sequence, self.frame, self.payload)
     }
@@ -109,5 +164,33 @@ mod tests {
         assert_eq!(sequence, InputEventSequence(1));
         assert_eq!(frame, None);
         assert_eq!(payload, "key-down");
+    }
+
+    #[test]
+    fn normalized_events_keep_timestamp_and_physical_codes() {
+        let event = InputEvent::KeyboardKey {
+            timestamp: InputEventTimestampMicros(123_456),
+            key_code: 30,
+            state: InputButtonState::Pressed,
+        };
+
+        assert_eq!(event.timestamp(), InputEventTimestampMicros(123_456));
+        assert!(matches!(event, InputEvent::KeyboardKey { key_code: 30, state: InputButtonState::Pressed, .. }));
+    }
+
+    #[test]
+    fn pointer_axis_can_preserve_high_resolution_and_direction() {
+        let axis = PointerAxis {
+            horizontal: None,
+            vertical: Some(1.0),
+            horizontal_v120: None,
+            vertical_v120: Some(30),
+            source: InputAxisSource::Wheel,
+            horizontal_direction: InputAxisDirection::Identical,
+            vertical_direction: InputAxisDirection::Inverted,
+        };
+
+        assert_eq!(axis.vertical_v120, Some(30));
+        assert_eq!(axis.vertical_direction, InputAxisDirection::Inverted);
     }
 }
