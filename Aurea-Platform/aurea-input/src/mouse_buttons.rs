@@ -36,8 +36,13 @@ impl MouseButtonManager {
         self.observed.get(&device).is_some_and(|buttons| buttons.contains(&physical))
     }
 
-    pub fn set_mapping(&mut self, device: InputDeviceId, physical: u32, action: PointerButtonAction) {
+    /// Assigns an action only to an auxiliary button observed on this device.
+    pub fn set_mapping(&mut self, device: InputDeviceId, physical: u32, action: PointerButtonAction) -> bool {
+        if !(0x113..=0x117).contains(&physical) || !self.can_map(device, physical) {
+            return false;
+        }
         self.mappings.insert((device, physical), action);
+        true
     }
 
     pub fn mapping(&self, device: InputDeviceId, physical: u32) -> PointerButtonAction {
@@ -138,8 +143,12 @@ mod tests {
 
     #[test]
     fn mapping_is_latched_until_physical_release() {
+        let p = provider();
         let mut m = MouseButtonManager::new();
-        m.set_mapping(InputDeviceId(4), 0x113, PointerButtonAction::Primary);
+        assert!(!m.set_mapping(InputDeviceId(4), 0x113, PointerButtonAction::Primary));
+        assert!(m.observe(&p, InputDeviceId(4), 0x113));
+        assert!(!m.set_mapping(InputDeviceId(4), 0x118, PointerButtonAction::Primary));
+        assert!(m.set_mapping(InputDeviceId(4), 0x113, PointerButtonAction::Primary));
         assert_eq!(m.resolve(InputDeviceId(4), 0x113, true), Some(0x110));
         m.set_mapping(InputDeviceId(4), 0x113, PointerButtonAction::Secondary);
         assert_eq!(m.resolve(InputDeviceId(4), 0x113, true), Some(0x110));
