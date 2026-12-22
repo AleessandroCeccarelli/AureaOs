@@ -426,9 +426,12 @@ pub(super) fn dispatch_input_event(
             ) else {
                 return;
             };
-            state
-                .compositor
-                .track_pointer_button(device_id, mapped_button, pressed);
+            state.compositor.track_pointer_button(
+                device_id,
+                event.button_code(),
+                mapped_button,
+                pressed,
+            );
             state.compositor.handle_pointer_button(
                 device_id,
                 event.button_code(),
