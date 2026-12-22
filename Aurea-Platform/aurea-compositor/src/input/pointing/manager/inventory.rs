@@ -27,7 +27,7 @@ impl PointerManager {
         // state belong to the previous hardware identity and must not leak
         // into the newly described device.
         if identity_changed {
-            self.session_gestures.remove(&id);
+            self.touchpad_gestures.remove_device(id);
             self.session_pens.remove(&id);
             self.mouse.remove_device(id);
             self.mouse_buttons.remove_device(id);
@@ -57,7 +57,7 @@ impl PointerManager {
             if kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
                 && let Some(profile) = self.persistent_gestures.get(&identity)
             {
-                self.session_gestures.insert(id, profile);
+                let _ = self.touchpad_gestures.set_device_profile(&self.devices, id, profile);
             }
         }
         true
@@ -67,7 +67,7 @@ impl PointerManager {
     pub(crate) fn disconnect(&mut self, device: InputDeviceId) -> bool {
         self.settings.remove(device);
         self.mouse.remove_device(device);
-        self.session_gestures.remove(&device);
+        self.touchpad_gestures.remove_device(device);
         self.session_pens.remove(&device);
         self.mouse_buttons.remove_device(device);
         self.devices.disconnect(device)
