@@ -6,6 +6,7 @@
 //! Compositor type binding for the hardware-neutral absolute-device map.
 
 use crate::output::OutputId;
+use aurea_desktop_api::input::InputDeviceId;
 
 pub type AbsolutePointerOutputMap = aurea_input::AbsoluteDeviceOutputMap<OutputId>;
 
