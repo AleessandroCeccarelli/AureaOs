@@ -211,6 +211,7 @@ struct ToolState {
 #[derive(Debug, Default)]
 pub struct TabletInputManager {
     tools: HashMap<TabletToolId, ToolState>,
+    active_sources: HashMap<(u64, u64), TabletToolId>,
 }
 
 impl TabletInputManager {
@@ -354,6 +355,51 @@ impl TabletInputManager {
         })
     }
 
+    /// Claims the active source for a hardware-identified pen.
+    ///
+    /// The key uses hardware serial and Wacom hardware ID. When both are zero,
+    /// the runtime tool identity remains device-local and cannot collide with
+    /// another physical tablet.
+    pub fn claim_active_source(&mut self, id: TabletToolId) -> Option<TabletToolId> {
+        let metadata = self.native_tool_metadata(id)?;
+        let key = if metadata.hardware_serial == 0 && metadata.hardware_id_wacom == 0 {
+            (id.device.0, id.tool_id)
+        } else {
+            (metadata.hardware_serial, metadata.hardware_id_wacom)
+        };
+        self.active_sources.insert(key, id).filter(|previous| *previous != id)
+    }
+
+    /// Releases an active hardware-identified pen only for its current owner.
+    pub fn release_active_source(&mut self, id: TabletToolId) -> bool {
+        let Some(metadata) = self.native_tool_metadata(id) else {
+            return false;
+        };
+        let key = if metadata.hardware_serial == 0 && metadata.hardware_id_wacom == 0 {
+            (id.device.0, id.tool_id)
+        } else {
+            (metadata.hardware_serial, metadata.hardware_id_wacom)
+        };
+        if self.active_sources.get(&key) != Some(&id) {
+            return false;
+        }
+        self.active_sources.remove(&key);
+        true
+    }
+
+    /// Returns whether this physical device currently owns the pen source.
+    pub fn owns_active_source(&self, id: TabletToolId) -> bool {
+        let Some(metadata) = self.native_tool_metadata(id) else {
+            return false;
+        };
+        let key = if metadata.hardware_serial == 0 && metadata.hardware_id_wacom == 0 {
+            (id.device.0, id.tool_id)
+        } else {
+            (metadata.hardware_serial, metadata.hardware_id_wacom)
+        };
+        self.active_sources.get(&key) == Some(&id)
+    }
+
     /// Registers the physical tool identity before it enters proximity.
     pub fn register_native_tool(
         &mut self,
@@ -477,6 +523,12 @@ impl TabletInputManager {
     /// Removes every tool belonging to a disconnected physical tablet.
     pub fn remove_device(&mut self, device: InputDeviceId) -> usize {
         let before = self.tools.len();
+        let removed = self.tools.keys().copied()
+            .filter(|id| id.device == device)
+            .collect::<Vec<_>>();
+        for id in &removed {
+            self.release_active_source(*id);
+        }
         self.tools.retain(|id, _| id.device != device);
         before - self.tools.len()
     }
