@@ -21,7 +21,7 @@ The root Cargo workspace currently includes these relevant ownership areas:
 |---|---|---|
 | Shared desktop contracts | `aurea-desktop-api` | Technology-independent desktop contracts, typed controllers/channels, shutdown signal and compositor service/factory interfaces. |
 | Input domain | `aurea-input` | Hardware-neutral device identity, lifecycle, pointing-device registry, mouse, acceleration, buttons, scroll, shake, touchpad, gestures, touchscreen calibration and absolute-output mapping. |
-| Linux Input provider | `aurea-input-linux` | Direct libinput context boundary and session-mediated device open/close contract; event-loop registration and event conversion remain pending. |
+| Linux Input provider | `aurea-input-linux` | Direct libinput context, session-mediated device access and native Calloop event source; normalization into AureaOS event contracts and provider device/configuration migration remain pending. |
 | Compositor | `aurea-compositor` | Current Wayland compositor and desktop protocol integration; still has transitional Smithay dependencies for Wayland frontend, input, DRM/KMS, session and rendering. |
 | Shell/session | `aurea-shell` | Desktop session lifecycle, Shell runtime, desktop interaction, preferences and coordination of user-facing services. |
 | Desktop composition | `aurea-desktop` | Process entry point/composition root, compositor factory, desktop preferences and persistent diagnostics. |
@@ -388,7 +388,11 @@ The shared API now defines immutable `InputEventEnvelope<T>` values carrying the
 
 Persistent physical identity remains privacy-preserving and separate from transient runtime identity. Existing settings/controller APIs continue to use their established session/device keys until a separately reviewed compatibility migration is implemented.
 
-### 12.4 Target component boundary
+### 12.4 Native event-source foundation
+
+`aurea-input-linux` now exposes `LinuxInputBackend`, which owns the direct `input::Libinput` context and implements Calloop `EventSource` without Smithay backend types. It dispatches native `input::Event` values to its registered callback. The compositor still needs an AureaOS-owned event normalizer and must capture the event-lineage envelope at this ingress before an event is handed to compositor policy. The native source is not yet registered by the active runtime; the Smithay source remains the sole active delivery path.
+
+### 12.5 Target component boundary
 
 The first implementation is now a separate `aurea-input-linux` platform crate. Its initial source boundary creates a direct libinput context and delegates device open/close to an AureaOS `LinuxInputSession` implementation. It deliberately does not yet register an event source or replace the active Smithay path:
 
@@ -426,7 +430,7 @@ The neutral Input core must not depend on Smithay, libinput, udev or Wayland. Th
 
 The adapter should begin in the same compositor process/thread boundary if that is what the existing event loop requires. A new process, IPC daemon or generic event bus is not justified by this first migration. Introduce a process boundary only for a demonstrated privilege or isolation requirement.
 
-### 12.5 Queue, ordering and session semantics
+### 12.6 Queue, ordering and session semantics
 
 The event handoff must define its semantics before implementation:
 - preserve ordering per device instance and event stream;
@@ -437,7 +441,7 @@ The event handoff must define its semantics before implementation:
 - on session pause, stop forwarding events and invalidate stale queued input; on resume, restore device configuration and accept only the new active epoch;
 - physical settings commands are acknowledged with per-capability results, including Unsupported and Failed; a requested setting must never be reported as applied merely because it was stored.
 
-### 12.6 Migration gates
+### 12.7 Migration gates
 
 1. **Contract gate — source foundation implemented:** immutable event lineage, per-connection sequencing, generation validation and registry-level stale/out-of-order rejection are present and have focused source tests. End-to-end backend capture is not yet complete.
 2. **Provider foundation — source boundary present:** `aurea-input-linux` is in the workspace and creates a direct libinput context through the `LinuxInputSession` contract. The compositor now implements `LinuxInputSession` through a clone of the existing `LibSeatSession`, preserving libseat open/close bookkeeping. Creating and activating the native context from this adapter, event-loop source, device discovery/configuration migration and event conversion remain pending.
