@@ -8,6 +8,7 @@
 use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputEvent as AureaInputEvent, InputEventEnvelope};
 use aurea_desktop_api::input::keyboard::{KeyboardIdentificationOutcome, KeyboardIdentificationState};
 use aurea_input_linux::LinuxInputMessage;
+use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 
 use crate::input::pointing;
 use smithay::{
@@ -82,6 +83,33 @@ pub(crate) fn dispatch(
                     saved_geometry,
                     identity.clone(),
                 );
+                // Each physical keyboard owns an independent XKB state machine.
+                // Use the active AureaOS layout; never guess a layout when Settings
+                // has not published one yet.
+                if let Some(layout) = state.compositor.keyboard_layout_settings_snapshot()
+                    .active.as_ref().map(|selection| selection.active.clone())
+                {
+                    match compile_xkb_keymap(&layout).and_then(XkbKeymap::into_state) {
+                        Ok(keyboard) => {
+                            state.native_xkb_keyboards.insert(id, keyboard);
+                        }
+                        Err(error) => {
+                            state.native_xkb_keyboards.remove(&id);
+                            tracing::warn!(
+                                device_id = id.0,
+                                layout = %layout.layout(),
+                                ?error,
+                                "Could not initialize native XKB state for keyboard"
+                            );
+                        }
+                    }
+                } else {
+                    state.native_xkb_keyboards.remove(&id);
+                    tracing::debug!(
+                        device_id = id.0,
+                        "Native XKB state deferred until an active layout is published"
+                    );
+                }
                 if let Some(identity) = identity {
                     state.keyboard_persistent_identities.insert(id, identity);
                 } else {
@@ -156,6 +184,7 @@ pub(crate) fn dispatch(
             }
 
             state.compositor.unregister_physical_keyboard(id);
+            state.native_xkb_keyboards.remove(&id);
             state.keyboard_persistent_identities.remove(&id);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
