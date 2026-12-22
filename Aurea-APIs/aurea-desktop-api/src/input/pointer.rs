@@ -135,10 +135,10 @@ pub struct PointerButtonMapping {
 }
 
 impl PointerButtonMapping {
-    /// Creates a mapping for an auxiliary physical button.
+    /// Creates a mapping for a Linux mouse auxiliary button (side, extra, forward, back or task).
     /// Primary, secondary, and middle physical buttons are intentionally not configurable.
     pub fn new(physical_code: u32, action: PointerButtonAction) -> Option<Self> {
-        if !matches!(physical_code, 0x113..=0x11f) {
+        if !matches!(physical_code, 0x113..=0x117) {
             return None;
         }
         Some(Self {
