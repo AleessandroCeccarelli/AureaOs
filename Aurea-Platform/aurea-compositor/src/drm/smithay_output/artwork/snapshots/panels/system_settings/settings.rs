@@ -89,6 +89,7 @@ fn draw_compact_toggle(
 pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub theme: DesktopTheme,
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    pub pointing_settings_tab: crate::render::PointingSettingsTab,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
@@ -129,6 +130,7 @@ pub(crate) fn system_settings_snapshot(
     let SystemSettingsSnapshotInput {
         theme,
         section,
+        pointing_settings_tab: _,
         bluetooth,
         keyboard_layout_settings,
         pointing_devices,
