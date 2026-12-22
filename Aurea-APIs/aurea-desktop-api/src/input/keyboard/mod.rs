@@ -19,5 +19,5 @@ pub use layout::{
     KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutDetection,
     KeyboardLayoutDetectionConfidence, KeyboardLayoutDetector, KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
     KeyboardLayoutFamily, KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
-    KeyboardLayoutSuggestion,
+    KeyboardLayoutSuggestion, PhysicalKeyboardInfo,
 };
