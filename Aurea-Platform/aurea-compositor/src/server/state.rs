@@ -96,6 +96,12 @@ pub(super) struct WaylandState {
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::InputEventSequence,
     >,
+    /// Highest native connection generation observed, including retired devices.
+    #[cfg(feature = "drm")]
+    pub(super) native_input_generation_highwater: HashMap<
+        aurea_desktop_api::input::InputDeviceId,
+        u64,
+    >,
     /// Live libinput handles retained only while their devices remain connected.
     #[cfg(feature = "drm")]
     pub(super) touchpad_devices:
