@@ -94,7 +94,7 @@ impl AureaCompositor {
     pub(crate) fn start_popup_grab(
         &mut self,
         popup: smithay::desktop::PopupKind,
-        seat_resource: &smithay::reexports::wayland_server::protocol::wl_seat::WlSeat,
+        seat_resource: &wayland_server::protocol::wl_seat::WlSeat,
         serial: smithay::utils::Serial,
     ) -> Result<(), smithay::desktop::PopupGrabError> {
         use smithay::desktop::{PopupKeyboardGrab, PopupPointerGrab, find_popup_root_surface};
