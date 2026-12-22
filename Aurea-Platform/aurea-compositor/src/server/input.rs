@@ -51,7 +51,20 @@ fn refresh_touchpad_settings(
 /// underlying kernel devices and libinput configuration may have been reset.
 /// Invalidate the cache first, then configure every retained touchpad handle.
 pub(super) fn reapply_touchpad_settings(state: &mut WaylandState) {
-    let devices = state.linux_input_devices.device_ids();
+    let devices = state
+        .linux_input_devices
+        .device_ids()
+        .into_iter()
+        .filter(|id| {
+            state
+                .compositor
+                .pointing_devices()
+                .device(*id)
+                .is_some_and(|descriptor| {
+                    descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                })
+        })
+        .collect::<Vec<_>>();
 
     for id in devices {
         // Remove only this device's cached profile before restoring it.
