@@ -394,6 +394,22 @@ impl AureaCompositor {
         );
     }
 
+    /// Publishes the authoritative keyboard layout state for System Settings.
+    pub(crate) fn set_keyboard_layout_settings_snapshot(
+        &mut self,
+        snapshot: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    ) {
+        self.keyboard_layout_settings = snapshot;
+        self.request_all_output_frames();
+    }
+
+    /// Returns the immutable keyboard layout state captured for Settings.
+    pub(crate) fn keyboard_layout_settings_snapshot(
+        &self,
+    ) -> &aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot {
+        &self.keyboard_layout_settings
+    }
+
     pub(crate) fn new(display: &DisplayHandle, services: CompositorSessionServices) -> Self {
         let CompositorSessionServices {
             desktop_interactions,
