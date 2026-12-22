@@ -275,3 +275,57 @@ fn separate_registries_have_distinct_backend_scopes() {
     assert_ne!(first.key.backend, second.key.backend);
     assert_ne!(first, second);
 }
+
+
+#[test]
+fn registry_stamps_and_accepts_events_in_sequence_order() {
+    let service = PointingDeviceService::new();
+    let id = InputDeviceId(74);
+    assert!(service.connect(descriptor(74, InputDeviceKind::Mouse)));
+
+    let first = service
+        .stamp_event(id, Some(1), "motion")
+        .expect("connected device can stamp an event");
+    let second = service
+        .stamp_event(id, Some(1), "button")
+        .expect("connected device can stamp another event");
+
+    assert!(service.accepts_event(id, &first));
+    assert!(service.accepts_event(id, &second));
+    assert!(!service.accepts_event(id, &first));
+    assert_eq!(first.frame(), Some(1));
+    assert_eq!(first.payload(), &"motion");
+}
+
+#[test]
+fn registry_rejects_stamped_events_after_device_reconnect() {
+    let service = PointingDeviceService::new();
+    let id = InputDeviceId(75);
+    assert!(service.connect(descriptor(75, InputDeviceKind::Mouse)));
+
+    let queued_before_disconnect = service
+        .stamp_event(id, None, "queued")
+        .expect("connected device can stamp an event");
+    assert!(service.disconnect(id));
+    assert!(service.connect(descriptor(75, InputDeviceKind::Mouse)));
+
+    let current = service
+        .stamp_event(id, None, "current")
+        .expect("reconnected device can stamp an event");
+
+    assert!(!service.accepts_event(id, &queued_before_disconnect));
+    assert!(service.accepts_event(id, &current));
+}
+
+#[test]
+fn registry_rejects_out_of_order_event_delivery() {
+    let service = PointingDeviceService::new();
+    let id = InputDeviceId(76);
+    assert!(service.connect(descriptor(76, InputDeviceKind::Mouse)));
+
+    let older = service.stamp_event(id, None, 1_u8).unwrap();
+    let newer = service.stamp_event(id, None, 2_u8).unwrap();
+
+    assert!(service.accepts_event(id, &newer));
+    assert!(!service.accepts_event(id, &older));
+}
