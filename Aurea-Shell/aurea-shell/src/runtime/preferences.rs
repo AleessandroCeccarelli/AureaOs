@@ -8,6 +8,49 @@
 use super::*;
 
 impl ShellRuntime {
+    /// Attaches the session's shared AureaOS keyboard layout manager.
+    pub fn attach_keyboard_layout_manager(
+        &mut self,
+        manager: std::sync::Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>,
+    ) {
+        self.keyboard_layout_manager = Some(manager);
+    }
+
+    /// Lists layouts validated against the platform's installed XKB catalogue.
+    pub fn available_keyboard_layouts(
+        &self,
+    ) -> Vec<aurea_desktop_api::input::keyboard::KeyboardLayoutInfo> {
+        self.keyboard_layout_manager
+            .as_ref()
+            .map(|manager| manager.available_layouts())
+            .unwrap_or_default()
+    }
+
+    /// Returns the current service selection, if the provider is available.
+    pub fn active_keyboard_layout(
+        &self,
+    ) -> Option<aurea_desktop_api::input::keyboard::KeyboardLayoutSelection> {
+        self.keyboard_layout_manager.as_ref().map(|manager| manager.active_selection())
+    }
+
+    /// Requests a validated layout change and persists the accepted selection.
+    ///
+    /// The compositor consumes the manager's notification on its own event
+    /// thread. A successful return means the manager accepted the selection;
+    /// compositor application remains asynchronous.
+    pub fn select_keyboard_layout(
+        &self,
+        layout: aurea_desktop_api::input::keyboard::KeyboardLayoutId,
+    ) -> Result<(), String> {
+        let manager = self.keyboard_layout_manager.as_ref()
+            .ok_or_else(|| "keyboard layout service unavailable".to_owned())?;
+        manager.select_layout(layout.clone())
+            .map_err(|error| format!("keyboard layout selection rejected: {error:?}"))?;
+        crate::keyboard_layout_store::KeyboardLayoutStore::new()
+            .and_then(|store| store.save(&layout))
+            .map_err(|error| format!("layout accepted but preference could not be saved: {error}"))
+    }
+
     pub fn set_trash_contents(&mut self, state: crate::desktop::TrashContentsState) {
         self.desktop.set_trash_contents(state);
     }
