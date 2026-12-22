@@ -135,6 +135,12 @@ pub(crate) fn dispatch(
             {
                 state.compositor.register_pointing_device(descriptor.clone());
 
+                // Tablet protocol ownership starts in AureaOS, independently
+                // of the Linux provider's device handle.
+                if matches!(descriptor.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
+                    state.native_tablet_protocol.add_device(id);
+                }
+
                 // The Linux provider retains the single canonical device handle.
                 // All hardware configuration and session restoration use this registry.
                 if let Some(previous) = state.linux_input_devices.insert(id, device.clone()) {
@@ -189,6 +195,7 @@ pub(crate) fn dispatch(
 
             state.compositor.unregister_physical_keyboard(id);
             state.compositor.remove_tablet_pad_state(id);
+            state.native_tablet_protocol.remove_device(id);
             state.compositor.remove_tablet_tool_state(id);
             state.native_xkb_keyboards.remove(&id);
             state.keyboard_persistent_identities.remove(&id);
@@ -681,6 +688,7 @@ pub(crate) fn dispatch(
                     has_tilt,
                 };
                 let metadata_changed = state.compositor.register_native_tablet_tool(id, metadata);
+                let protocol_metadata_changed = state.native_tablet_protocol.register_tool(id, metadata);
                 let displaced_source = match kind {
                     aurea_desktop_api::input::InputTabletEventKind::ProximityIn => {
                         state.compositor.claim_native_tablet_source(id)
@@ -697,6 +705,7 @@ pub(crate) fn dispatch(
                         aurea_desktop_api::input::InputTabletEventKind::ProximityOut,
                         None,
                     );
+                    state.native_tablet_protocol.proximity_out(previous);
                     tracing::debug!(
                         previous_device = previous.device.0,
                         previous_serial = previous.serial,
@@ -727,6 +736,30 @@ pub(crate) fn dispatch(
                     },
                 };
                 let update = state.compositor.apply_native_tablet_sample(id, sample);
+                match kind {
+                    aurea_desktop_api::input::InputTabletEventKind::ProximityIn => {
+                        state.native_tablet_protocol.proximity_in(id);
+                    }
+                    aurea_desktop_api::input::InputTabletEventKind::ProximityOut => {
+                        state.native_tablet_protocol.proximity_out(id);
+                    }
+                    aurea_desktop_api::input::InputTabletEventKind::TipDown => {
+                        state.native_tablet_protocol.set_tip(id, true);
+                    }
+                    aurea_desktop_api::input::InputTabletEventKind::TipUp => {
+                        state.native_tablet_protocol.set_tip(id, false);
+                    }
+                    aurea_desktop_api::input::InputTabletEventKind::Button => {
+                        if let Some((button, state_value)) = button {
+                            state.native_tablet_protocol.set_button(id, button, state_value);
+                        }
+                    }
+                    aurea_desktop_api::input::InputTabletEventKind::Axis => {
+                        if let Some(update) = update {
+                            state.native_tablet_protocol.apply_sample(id, update);
+                        }
+                    }
+                }
                 tracing::trace!(
                     device_id = device_id.0,
                     tool_serial,
@@ -748,6 +781,7 @@ pub(crate) fn dispatch(
                     tool_id,
                     sequence = sequence.0,
                     metadata_changed,
+                    protocol_metadata_changed,
                     transition = ?transition,
                     "Applied tablet-tool lifecycle through AureaOS input policy"
                 );
