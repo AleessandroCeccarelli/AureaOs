@@ -248,6 +248,43 @@ pub(crate) fn dispatch(
             };
             let wayland_time = (event_time / 1_000) as u32;
 
+            // Keep each physical keyboard's native XKB state synchronized
+            // with its ordered evdev transitions. Protocol delivery is migrated
+            // separately; this stage establishes correct per-device key state.
+            if let AureaInputEvent::KeyboardKey { key_code, state: key_state, .. } = event {
+                let Some(keyboard) = state.native_xkb_keyboards.get_mut(&device_id) else {
+                    tracing::debug!(
+                        device_id = device_id.0,
+                        "Ignoring native key transition until this keyboard has an XKB keymap"
+                    );
+                    return;
+                };
+                let direction = match key_state {
+                    aurea_desktop_api::input::InputButtonState::Pressed =>
+                        aurea_input_linux::XkbKeyDirection::Pressed,
+                    aurea_desktop_api::input::InputButtonState::Released =>
+                        aurea_input_linux::XkbKeyDirection::Released,
+                };
+                if let Some(key_event) = keyboard.update_key(key_code, direction) {
+                    let modifiers = keyboard.modifier_snapshot();
+                    tracing::trace!(
+                        device_id = device_id.0,
+                        evdev_keycode = key_event.evdev_keycode,
+                        xkb_keycode = key_event.xkb_keycode,
+                        keysym = key_event.keysym,
+                        text = %key_event.text,
+                        shift = modifiers.shift,
+                        control = modifiers.control,
+                        alt = modifiers.alt,
+                        logo = modifiers.logo,
+                        caps_lock = modifiers.caps_lock,
+                        num_lock = modifiers.num_lock,
+                        "Updated AureaOS native per-device keyboard state"
+                    );
+                }
+                return;
+            }
+
             // Physical buttons retain AureaOS mappings and ownership tracking;
             // only the final protocol state is adapted at this boundary.
             if let AureaInputEvent::PointerButton { button_code, state: button_state, .. } = event {
