@@ -839,7 +839,7 @@ impl AureaCompositor {
                                     } else if edge_scroll {
                                         5
                                     } else if acceleration_profile {
-                                        9 + (((x / sx - 103.5) / 2.75).floor() as u8).min(2)
+                                        9 + (((x - 414.0) / 11.0).floor() as u8).min(2)
                                     } else if speed_slider {
                                         8
                                     } else if click_method {
