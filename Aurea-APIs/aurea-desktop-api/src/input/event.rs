@@ -140,9 +140,10 @@ pub enum InputEvent {
         timestamp: InputEventTimestampMicros,
         axis: PointerAxis,
     },
+    /// Tablet-pad buttons, rings and strips, including the active pad mode.
+    TabletPad(InputTabletPadEvent),
     /// Tablet pen/tool sample. Position is normalized but not clamped because
     /// tablets may legitimately report out-of-bounds motion near their edges.
-    TabletPad(InputTabletPadEvent),
     TabletTool {
         timestamp: InputEventTimestampMicros,
         kind: InputTabletEventKind,
