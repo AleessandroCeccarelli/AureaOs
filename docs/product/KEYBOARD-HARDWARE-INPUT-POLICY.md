@@ -119,3 +119,21 @@ Hardware testing on representative physical devices is still required. Synthetic
 ## Implementation rule
 
 This document defines the broader keyboard hardware compatibility target. The Num Lock behavior above has a source-level compositor implementation; the other hardware-control and vendor-specific capabilities remain subject to their individual implementation and verification status. Introduce semantic actions and service contracts incrementally, only when the receiving service is real. Keep the keyboard event path focused on input routing and never turn it into a collection of direct hardware-control operations.
+
+## Explicit form-factor, lock-state and function-key coverage
+
+The compatibility target includes compact/mini keyboards (including 60%, 65% and 75% layouts), tenkeyless (TKL), full-size keyboards with numeric keypad, laptop-integrated keyboards, and external USB, Bluetooth or receiver-based keyboards. These labels describe physical arrangements, not different text-input protocols. AureaOS must use the capabilities and key events actually exposed by the device; a compact keyboard may omit a dedicated key or layer it behind an Fn combination, and firmware may consume Fn internally.
+
+Lock and modifier state must be handled independently of the physical form factor:
+
+- Caps Lock, Num Lock and Scroll Lock state, including layout changes, device reconnects and session restoration where the platform exposes the state;
+- Shift, left/right Ctrl, left/right Alt, AltGr/LevelThree, Super/Meta and Compose;
+- consistent key-down, key-up and repeat handling, including cancellation of held state on device removal or session deactivation;
+- standard function keys F1–F12 and any additional function keys exposed by the device;
+- navigation, editing, keypad and system keys, including Print Screen, Pause/Break, Insert, Home, End, Page Up/Down and Menu where present.
+
+Caps Lock must be a real lock state, not inferred from the current text casing. Layout switching must preserve lock/modifier correctness and must not strand a logically pressed key. Physical key identity remains separate from the active XKB symbol and produced text. Where a physical LED is exposed, the backend may synchronize it with the corresponding lock state; absence of an LED must not disable the software state.
+
+Compact layouts are not to be treated as incomplete or unsupported keyboards. If firmware exposes a layered key as a standard key event, AureaOS handles that event normally. If the Fn layer is consumed internally and never reaches Linux input, AureaOS must not claim it can remap or intercept that layer.
+
+Acceptance coverage must include representative mini/compact, TKL, full-size and laptop keyboards; Caps Lock and all exposed lock indicators; F-key and special-key routing; Italian and at least US English/German layouts; dead keys, AltGr and Compose; and multiple keyboards connected concurrently. Synthetic tests validate routing and state transitions, while physical tests validate actual firmware and key exposure.
