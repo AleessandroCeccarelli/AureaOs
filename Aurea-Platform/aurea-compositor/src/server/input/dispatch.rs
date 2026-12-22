@@ -56,8 +56,11 @@ pub(super) fn dispatch_input_event(
             if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
                 let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
                 identification.begin(device_id);
+                if let Some(presentation) = identification.presentation(device.name()) {
+                    state.compositor.set_keyboard_identification_presentation(Some(presentation));
+                }
                 state.keyboard_identifications.insert(device_id, identification);
-                tracing::info!(device_id = device_id.0, name = %device.name(), "Started guided identification for newly connected keyboard");
+                tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for newly connected keyboard");
             }
             eprintln!(
                 "AureaOS input: device added name={:?} sysname={:?} id={} pointer={} touch={} gesture={} tablet_tool={} tablet_pad={}",
@@ -177,6 +180,7 @@ pub(super) fn dispatch_input_event(
             let id = pointing::id_for(&device);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
+                state.compositor.dismiss_keyboard_identification();
                 tracing::info!(device_id = id.0, "Cancelled keyboard identification because its device was removed");
             }
             let descriptor = state.compositor.pointing_devices().device(id);
