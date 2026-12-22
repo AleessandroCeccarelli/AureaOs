@@ -260,4 +260,22 @@ impl AureaCompositor {
     ) -> bool {
         self.pointer_manager.remove_tablet_pad(device)
     }
+
+    /// Applies a normalized tablet-tool transition through AureaOS policy.
+    pub(crate) fn apply_tablet_tool_transition(
+        &mut self,
+        id: aurea_input::TabletToolId,
+        kind: aurea_desktop_api::input::InputTabletEventKind,
+        button: Option<(u32, aurea_desktop_api::input::InputButtonState)>,
+    ) -> aurea_input::TabletToolTransition {
+        self.pointer_manager.apply_tablet_tool_transition(id, kind, button)
+    }
+
+    /// Clears AureaOS tablet-tool lifecycle state on physical disconnection.
+    pub(crate) fn remove_tablet_tool_state(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> usize {
+        self.pointer_manager.remove_tablet_tools(device)
+    }
 }
