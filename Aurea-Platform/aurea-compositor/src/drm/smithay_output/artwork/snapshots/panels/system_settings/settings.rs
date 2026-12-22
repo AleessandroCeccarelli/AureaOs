@@ -244,42 +244,34 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_label, 690, 168, 8.0, accent_rgb)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_name, 690, 194, 10.0, primary)?;
         }
-        // Physical keyboard preview is shown only after a real identification result.
-        if let Some(geometry) = keyboard_layout_settings.physical_geometry {
-            let geometry_label = match geometry {
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => "ANSI",
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => "ISO",
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => "JIS",
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => "",
-            };
+        // Each connected keyboard keeps its own geometry; unknown devices stay explicit.
+        if !keyboard_layout_settings.physical_keyboards.is_empty() {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                if italian { "Geometria tastiera" } else { "Keyboard geometry" },
+                if italian { "Tastiere collegate" } else { "Connected keyboards" },
                 690, 168, 7.0, secondary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry_label, 900, 168, 8.0, accent_rgb)?;
-            let key = [border[0], border[1], border[2], 210];
-            // Compact top rows; the lower row makes the physical ISO/JIS differences visible.
-            for (row, count) in [13_usize, 13, 12, 8].into_iter().enumerate() {
-                let key_width = if row == 3 { 22 } else { 15 };
-                for column in 0..count {
-                    let x = 690 + column as usize * (key_width + 3);
-                    let y = 178 + row * 12;
-                    fill_rounded_panel_rect(&mut pixels, x, y, x + key_width, y + 9, 2, key);
-                }
+            for (index, keyboard) in keyboard_layout_settings.physical_keyboards.iter().take(3).enumerate() {
+                let y = 184 + index * 16;
+                let name = if keyboard.name.chars().count() > 19 {
+                    format!("{}…", keyboard.name.chars().take(18).collect::<String>())
+                } else {
+                    keyboard.name.clone()
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y, 7.0, primary)?;
+                let geometry = match keyboard.geometry {
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => "ANSI",
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso) => "ISO",
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis) => "JIS",
+                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown) | None =>
+                        if italian { "Da identificare" } else { "Identify" },
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 900, y, 7.0,
+                    if keyboard.geometry.is_some() { accent_rgb } else { secondary })?;
             }
-            match geometry {
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => {
-                    fill_rounded_panel_rect(&mut pixels, 690, 214, 756, 223, 2, accent_rgb);
-                }
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => {
-                    fill_rounded_panel_rect(&mut pixels, 690, 214, 733, 223, 2, accent_rgb);
-                    fill_rounded_panel_rect(&mut pixels, 736, 202, 748, 223, 2, accent_rgb);
-                }
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
-                    fill_rounded_panel_rect(&mut pixels, 690, 214, 724, 223, 2, accent_rgb);
-                    fill_rounded_panel_rect(&mut pixels, 727, 214, 750, 223, 2, accent_rgb);
-                    fill_rounded_panel_rect(&mut pixels, 753, 214, 776, 223, 2, accent_rgb);
-                }
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => {}
+            if keyboard_layout_settings.physical_keyboards.len() > 3 {
+                let remaining = keyboard_layout_settings.physical_keyboards.len() - 3;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                    &if italian { format!("+ altre {remaining}") } else { format!("+ {remaining} more") },
+                    900, 232, 6.0, secondary)?;
             }
         }
         fill_rounded_panel_rect(&mut pixels, 326, 244, 944, 270, 7, border);
