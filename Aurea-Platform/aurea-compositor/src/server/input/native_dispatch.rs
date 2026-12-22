@@ -188,6 +188,7 @@ pub(crate) fn dispatch(
             }
 
             state.compositor.unregister_physical_keyboard(id);
+            state.compositor.remove_tablet_pad_state(id);
             state.native_xkb_keyboards.remove(&id);
             state.keyboard_persistent_identities.remove(&id);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
@@ -665,20 +666,13 @@ pub(crate) fn dispatch(
                 ) {
                     return;
                 }
-                if let Some(normalized) = aurea_input::TabletInputManager::normalize_pad_event(pad) {
-                    tracing::trace!(
-                        device_id = device_id.0,
-                        sequence = sequence.0,
-                        event = ?normalized,
-                        "Accepted tablet-pad sample through AureaOS input policy"
-                    );
-                } else {
-                    tracing::debug!(
-                        device_id = device_id.0,
-                        sequence = sequence.0,
-                        "Rejected invalid tablet-pad axis sample"
-                    );
-                }
+                let transition = state.compositor.apply_tablet_pad_event(device_id, pad);
+                tracing::trace!(
+                    device_id = device_id.0,
+                    sequence = sequence.0,
+                    transition = ?transition,
+                    "Applied tablet-pad sample to AureaOS control state"
+                );
                 return;
             }
 
