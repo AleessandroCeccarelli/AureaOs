@@ -168,8 +168,7 @@ impl SmithayDrmOutput {
         let symbol = match osd.event.kind {
             OsdKind::Volume if osd.event.muted || level == 0 => SymbolName::AudioVolumeMute,
             OsdKind::Volume => SymbolName::AudioVolume,
-            // Placeholder until the Fluent "Brightness High" glyphs are added.
-            OsdKind::DisplayBrightness => SymbolName::Desktop,
+            OsdKind::DisplayBrightness => SymbolName::DisplayBrightness,
             OsdKind::KeyboardBrightness => SymbolName::InputKeyboard,
         };
         self.push_symbol(

@@ -126,6 +126,9 @@ impl SmithayDrmOutput {
                 SymbolName::Globe,
                 SymbolName::Mail,
                 SymbolName::Desktop,
+                SymbolName::DisplayBrightness,
+                SymbolName::Airplane,
+                SymbolName::DoNotDisturb,
             ] {
                 for scale in [1.0, 1.5, 2.0, 3.0] {
                     let descriptor =

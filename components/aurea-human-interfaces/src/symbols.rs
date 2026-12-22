@@ -98,6 +98,12 @@ pub enum SymbolName {
     Window,
     ZoomIn,
     ZoomOut,
+    /// Fluent airplane glyph for Airplane mode.
+    Airplane,
+    /// Fluent sun glyph for the brightness OSD and slider.
+    DisplayBrightness,
+    /// Fluent moon glyph for Do Not Disturb.
+    DoNotDisturb,
 }
 
 /// Exact source mapping for a semantic symbol.
@@ -192,6 +198,9 @@ impl SymbolName {
             Self::Window => ("Window", "window"),
             Self::ZoomIn => ("Zoom In", "zoom_in"),
             Self::ZoomOut => ("Zoom Out", "zoom_out"),
+            Self::Airplane => ("Airplane", "airplane"),
+            Self::DisplayBrightness => ("Brightness High", "brightness_high"),
+            Self::DoNotDisturb => ("Weather Moon", "weather_moon"),
         };
         let source_path = match (directory, filename, variant) {
             ("Arrow Clockwise", "arrow_clockwise", SymbolVariant::Regular) => {
@@ -525,6 +534,24 @@ impl SymbolName {
             }
             ("Zoom Out", "zoom_out", SymbolVariant::Filled) => {
                 "Zoom Out/SVG/ic_fluent_zoom_out_24_filled.svg"
+            }
+            ("Airplane", "airplane", SymbolVariant::Regular) => {
+                "Airplane/SVG/ic_fluent_airplane_24_regular.svg"
+            }
+            ("Airplane", "airplane", SymbolVariant::Filled) => {
+                "Airplane/SVG/ic_fluent_airplane_24_filled.svg"
+            }
+            ("Brightness High", "brightness_high", SymbolVariant::Regular) => {
+                "Brightness High/SVG/ic_fluent_brightness_high_24_regular.svg"
+            }
+            ("Brightness High", "brightness_high", SymbolVariant::Filled) => {
+                "Brightness High/SVG/ic_fluent_brightness_high_24_filled.svg"
+            }
+            ("Weather Moon", "weather_moon", SymbolVariant::Regular) => {
+                "Weather Moon/SVG/ic_fluent_weather_moon_24_regular.svg"
+            }
+            ("Weather Moon", "weather_moon", SymbolVariant::Filled) => {
+                "Weather Moon/SVG/ic_fluent_weather_moon_24_filled.svg"
             }
             _ => "",
         };
