@@ -231,6 +231,21 @@ pub(crate) fn dispatch(
                     return;
                 }
 
+                if state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::Touchpad,
+                ) {
+                    if let Some(device) = state.touchpad_devices.get_mut(&device_id) {
+                        super::refresh_touchpad_settings(state, device);
+                    }
+                } else if state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::Mouse,
+                ) {
+                    let settings = state.compositor.pointer_settings_for(device_id);
+                    if let Some(device) = state.mouse_devices.get_mut(&device_id) {
+                        crate::input::pointer_acceleration::apply(device, settings);
+                    }
+                }
+
                 let delta = Point::from((delta_x, delta_y));
                 let unaccelerated_delta = Point::from((
                     unaccelerated_delta_x,
