@@ -282,6 +282,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-input-linux"
+version = "0.1.0"
+dependencies = [
+ "input",
+]
+
+[[package]]
 name = "aurea-intelligence-host"
 version = "0.1.0"
 
