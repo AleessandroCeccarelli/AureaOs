@@ -16,6 +16,7 @@ mod mouse_acceleration;
 mod mouse_buttons;
 mod mouse_scroll;
 mod mouse_shake;
+mod touchpad;
 mod registry;
 
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
@@ -25,4 +26,5 @@ pub use mouse_acceleration::{MouseAccelerationCapabilities, MouseAccelerationMan
 pub use mouse_buttons::MouseButtonManager;
 pub use mouse_scroll::{MouseScrollDirection, MouseScrollInput, MouseScrollManager, MouseScrollOutput};
 pub use mouse_shake::{MouseMotionDelta, MouseShakeDetector, MouseShakeManager};
+pub use touchpad::TouchpadManager;
 pub use registry::PointingDeviceService;
