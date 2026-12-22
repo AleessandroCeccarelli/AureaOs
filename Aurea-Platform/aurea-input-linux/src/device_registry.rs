@@ -14,7 +14,7 @@ use aurea_desktop_api::input::InputDeviceId;
 use input::Device;
 
 /// Owns the live native handles for one Linux input backend instance.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct LinuxInputDeviceRegistry {
     devices: HashMap<InputDeviceId, Device>,
 }
