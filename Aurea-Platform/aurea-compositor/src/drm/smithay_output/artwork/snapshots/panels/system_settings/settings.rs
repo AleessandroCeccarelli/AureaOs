@@ -305,7 +305,7 @@ pub(crate) fn system_settings_snapshot(
                 if italian { "Tastiere collegate" } else { "Connected keyboards" },
                 690, 168, 7.0, secondary)?;
             for (row, keyboard) in keyboards.iter().enumerate().skip(page_start).take(3) {
-                let y = 184 + (row - page_start) * 16;
+                let y = 182 + (row - page_start) * 14;
                 let selected = keyboard_layout_settings.selected_physical_keyboard == Some(keyboard.device);
                 if selected {
                     fill_rounded_panel_rect(&mut pixels, 684, y - 10, 944, y + 5, 4,
