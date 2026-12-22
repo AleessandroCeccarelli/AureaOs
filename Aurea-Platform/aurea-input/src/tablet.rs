@@ -248,6 +248,33 @@ impl TabletInputManager {
         }
     }
 
+    /// Applies a normalized lifecycle event for a physical tablet tool.
+    pub fn apply_native_transition(
+        &mut self,
+        id: TabletToolId,
+        kind: aurea_desktop_api::input::InputTabletEventKind,
+        button: Option<(u32, aurea_desktop_api::input::InputButtonState)>,
+    ) -> TabletToolTransition {
+        use aurea_desktop_api::input::{InputButtonState, InputTabletEventKind as Kind};
+        match kind {
+            Kind::ProximityIn => self.proximity_in(id),
+            Kind::ProximityOut => self.proximity_out(id),
+            Kind::TipDown => self.set_tip(id, true),
+            Kind::TipUp => self.set_tip(id, false),
+            Kind::Button => match button {
+                Some((code, state)) => self.set_button(id, code, state == InputButtonState::Pressed),
+                None => TabletToolTransition::Rejected,
+            },
+            Kind::Axis => {
+                if self.is_in_proximity(id) {
+                    TabletToolTransition::Unchanged
+                } else {
+                    TabletToolTransition::Rejected
+                }
+            }
+        }
+    }
+
     /// Records proximity entry for a physical tool.
     pub fn proximity_in(&mut self, id: TabletToolId) -> TabletToolTransition {
         let state = self.tools.entry(id).or_default();
