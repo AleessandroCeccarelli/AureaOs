@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-use super::super::super::super::compositor::keyboard_geometry_store::KeyboardGeometryStore;
+use super::KeyboardGeometryStore;
 use aurea_desktop_api::input::keyboard::KeyboardGeometry;
 
 #[test]
