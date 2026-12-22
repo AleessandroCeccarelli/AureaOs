@@ -5,7 +5,7 @@
 
 //! Coordinates pointing-device inventory, preferences, and physical button state.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::input::interaction::{GestureProfile, GestureProfileStore};
 
@@ -37,11 +37,7 @@ pub struct PointerManager {
     persistent_gestures: GestureProfileStore,
     session_gestures: HashMap<InputDeviceId, GestureProfile>,
     session_pens: HashMap<InputDeviceId, PenSettings>,
-    pressed_buttons: HashMap<InputDeviceId, HashSet<u32>>,
-    physical_pressed_buttons: HashMap<(InputDeviceId, u32), u32>,
-    button_mappings: HashMap<(InputDeviceId, u32), aurea_desktop_api::input::PointerButtonAction>,
-    latched_button_mappings: HashMap<(InputDeviceId, u32), Option<u32>>,
-    observed_auxiliary_buttons: HashMap<InputDeviceId, HashSet<u32>>,
+    mouse_buttons: aurea_input::MouseButtonManager,
 }
 
 mod buttons;

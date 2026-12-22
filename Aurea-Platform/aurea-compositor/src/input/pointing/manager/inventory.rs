@@ -29,14 +29,7 @@ impl PointerManager {
         if identity_changed {
             self.session_gestures.remove(&id);
             self.session_pens.remove(&id);
-            self.pressed_buttons.remove(&id);
-            self.physical_pressed_buttons
-                .retain(|(owner, _), _| *owner != id);
-            self.button_mappings
-                .retain(|(mapped_device, _), _| *mapped_device != id);
-            self.latched_button_mappings
-                .retain(|(mapped_device, _), _| *mapped_device != id);
-            self.observed_auxiliary_buttons.remove(&id);
+            self.mouse_buttons.remove_device(id);
             // Settings overrides are keyed by the runtime device id too;
             // discard the previous identity before loading the new profile.
             self.settings.remove(id);
@@ -50,7 +43,7 @@ impl PointerManager {
                 }
                 if let Some(mappings) = self.persistent_button_mappings.get(&identity) {
                     for (code, action) in mappings {
-                        self.button_mappings.insert((id, *code), *action);
+                        self.mouse_buttons.set_mapping(id, *code, *action);
                     }
                 }
             }
@@ -73,14 +66,7 @@ impl PointerManager {
         self.settings.remove(device);
         self.session_gestures.remove(&device);
         self.session_pens.remove(&device);
-        self.pressed_buttons.remove(&device);
-        self.physical_pressed_buttons
-            .retain(|(owner, _), _| *owner != device);
-        self.button_mappings
-            .retain(|(mapped_device, _), _| *mapped_device != device);
-        self.latched_button_mappings
-            .retain(|(mapped_device, _), _| *mapped_device != device);
-        self.observed_auxiliary_buttons.remove(&device);
+        self.mouse_buttons.remove_device(device);
         self.devices.disconnect(device)
     }
 }
