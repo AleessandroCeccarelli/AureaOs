@@ -2,13 +2,13 @@
 
 # AureaOS Desktop Platform Architecture
 
-- Status: approved product and architecture direction; implementation and hardware certification remain in progress.
+- Status: product and transitional implementation reference. The system-wide target architecture is governed by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md); Smithay-specific integration below describes the current migration baseline, not the final framework.
 - Product: AureaOS Roma 1.0.
 - Base: Fedora Linux 45, x86_64.
 - Native implementation: Rust.
 - Desktop protocols: Wayland only.
-- Compositor framework: Smithay.
-- Renderer API: Smithay GLES2 through EGL, using Fedora/Mesa; this is the only supported compositor renderer for Roma 1.0.
+- Current compositor integration: Smithay (transitional; scheduled for complete removal after replacement of its responsibilities).
+- Renderer API target: OpenGL ES 2 through EGL using Fedora/Mesa. The current integration uses Smithay; the target integration is AureaOS-owned.
 - Software rendering fallback: not implemented and not part of the target architecture.
 - Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks, compositors, shells, toolkits or session services.
 - Prohibited display compatibility layers: X11 and XWayland.
@@ -73,21 +73,13 @@ The platform owns:
 
 AureaOS may query platform capabilities through supported APIs. It must not implement a parallel GPU inventory, driver loader, hardware database, input driver, session manager or service manager.
 
-### 4.2 Smithay integration layer
+### 4.2 Transitional Smithay integration
 
-Smithay is the Rust framework used to integrate Wayland compositor protocols and Linux compositor backends.
+The current compositor uses Smithay to integrate Wayland protocols and Linux compositor backends. This is implementation status only. Smithay is not the final framework and must not own AureaOS domain policy, public contracts or long-term service state.
 
-Prefer Smithay and its maintained backend abstractions for:
+The target architecture is defined by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md): AureaOS-owned runtime, domain services, adapters, resource lifecycle, compositor and Wayland server. During migration, Smithay-specific code remains confined to explicit compositor adapters. New services and public APIs must not acquire Smithay dependencies.
 
-- Wayland protocol handling and client/surface lifecycle.
-- DRM/KMS output and device integration.
-- GBM buffer integration where required by the selected presentation path.
-- libinput events and input-device lifecycle.
-- udev notifications and device discovery integration.
-- libseat/session access.
-- Output state and protocol publication.
-
-The exact API coverage must be checked against the pinned Smithay version. When Smithay does not expose a required operation, add the smallest isolated adapter possible. Do not duplicate an entire backend to work around one missing API.
+Existing Smithay functionality may continue to be used until its AureaOS replacement is complete. Do not remove a working path prematurely, and do not duplicate kernel, driver, Mesa or maintained Linux infrastructure.
 
 ### 4.3 AureaOS compositor
 
@@ -124,16 +116,16 @@ Aurea Wallet, Fides, Quaero, Aurea Store, Aurea Time and the other applications/
 
 ## 5. Graphics policy: OpenGL ES first, platform-managed
 
-The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 through EGL**, using Smithay's maintained GL renderer integration and the Fedora/Mesa userspace implementation. This is the simplest supported direction for the current project and its broad hardware-compatibility objective. It does not introduce X11: the desktop remains Wayland-only.
+The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 through EGL**, using the current Smithay GL integration during migration and the Fedora/Mesa userspace implementation. This is the simplest supported direction for the current project and its broad hardware-compatibility objective. It does not introduce X11: the desktop remains Wayland-only.
 
-**GLES2/EGL through Smithay is the sole compositor renderer and presentation path.** AureaOS does not plan a Pixman or other software-renderer fallback. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; the system must report the missing capability rather than silently switching rendering APIs.
+**GLES2/EGL is the selected compositor renderer and presentation API.** The current presentation path is integrated through Smithay; the target path is owned by AureaOS. AureaOS does not plan a Pixman or other software-renderer fallback. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; the system must report the missing capability rather than silently switching rendering APIs.
 
-OpenGL ES 2 through EGL via Smithay is the active and sole selected hardware renderer. Do not remove or replace this path; preserve its DRM/KMS, GBM and DMA-BUF integration.
+OpenGL ES 2 through EGL is the active and sole selected hardware renderer. Preserve the working DRM/KMS, GBM and DMA-BUF behavior while transferring ownership from the transitional Smithay integration to AureaOS-native components.
 
-Prefer Smithay's EGL/GL, DRM/KMS, GBM, input and session abstractions wherever the pinned API supports the required path. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
+Until each migration slice is replaced, the current Smithay integration may continue to provide EGL/GL, DRM/KMS, GBM, input and session abstractions. The target AureaOS framework uses the native platform interfaces through isolated AureaOS adapters. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
 
 The compositor may:
-- Initialize the renderer from the DRM device and EGL context provided by the selected Smithay backend.
+- Initialize the renderer through the currently selected backend adapter; the long-term renderer contract and resource lifecycle are owned by AureaOS.
 - Query only the GL/EGL extensions and buffer formats required by the implemented path.
 - Use DMA-BUF import, modifiers, direct scanout and explicit synchronization only as optional, capability-checked optimizations.
 - Reduce blur, shadows, animation complexity and frame rate on constrained hardware.
@@ -191,7 +183,7 @@ The desktop must not pull in a complete GNOME/KDE/Xfce session merely to obtain 
 ## 9. Architecture and implementation rules
 
 1. One file, one responsibility; keep modules small and cohesive.
-2. Do not duplicate kernel, Fedora, Mesa, libinput, udev, libseat or Smithay responsibilities.
+2. Do not duplicate kernel, Fedora, Mesa, libinput, udev or libseat responsibilities. Smithay is transitional integration, not a platform service owner.
 3. Use stable upstream APIs and protocols before writing custom adapters.
 4. Add a new dependency only for a concrete requirement; document why it is needed.
 5. Keep experimental features isolated and disabled until validated.
