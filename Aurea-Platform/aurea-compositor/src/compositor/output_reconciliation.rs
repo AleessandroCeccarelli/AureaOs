@@ -7,7 +7,7 @@
 
 use std::error::Error;
 
-use smithay::reexports::wayland_server::DisplayHandle;
+use wayland_server::DisplayHandle;
 
 use crate::output::{
     OutputId,
