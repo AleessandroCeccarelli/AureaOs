@@ -25,6 +25,7 @@ fn dialog_regions_fit_common_output_sizes() {
             layout.key_hint,
             layout.manual_action,
             layout.cancel_action,
+            layout.close_action,
         ] {
             assert!(rect.is_inside(width, height), "{rect:?} outside {width}x{height}");
         }
@@ -48,6 +49,21 @@ fn dialog_is_centered_on_output() {
     let center_y = layout.dialog.y + layout.dialog.height / 2.0;
     assert!((center_x - width / 2.0).abs() < 0.01);
     assert!((center_y - height / 2.0).abs() < 0.01);
+}
+
+#[test]
+fn close_action_stays_inside_dialog_and_above_content() {
+    for (width, height) in [(1920.0, 1080.0), (800.0, 600.0), (320.0, 240.0)] {
+        let layout = KeyboardIdentificationDialogLayout::for_output(width, height).unwrap();
+        assert!(layout.close_action.is_inside(width, height));
+        assert!(layout.dialog.x + layout.dialog.width
+            >= layout.close_action.x + layout.close_action.width);
+        assert!(layout.close_action.y >= layout.dialog.y);
+        assert!(layout.close_action.y + layout.close_action.height
+            <= layout.dialog.y + layout.dialog.height);
+        assert!(layout.close_action.y + layout.close_action.height
+            <= layout.title.y + layout.title.height);
+    }
 }
 
 #[test]
