@@ -112,7 +112,7 @@ impl SettingsText {
             (Locale::Italian, Self::Power) => "Alimentazione",
             (Locale::Italian, Self::Keyboard) => "Tastiera",
             (Locale::Italian, Self::KeyboardMouseTouchpad) => "Tastiera e touchpad",
-            (Locale::Italian, Self::Pointing) => "Puntamento",
+            (Locale::Italian, Self::Pointing) => "Mouse e touchpad",
             (Locale::Italian, Self::WindowManagement) => "Finestre e tiling",
             (Locale::Italian, Self::WindowManagementDescription) => {
                 "Organizza le finestre e personalizza gli spazi di lavoro"
@@ -169,7 +169,7 @@ impl SettingsText {
             (Locale::EnglishUnitedStates, Self::Power) => "Power",
             (Locale::EnglishUnitedStates, Self::Keyboard) => "Keyboard",
             (Locale::EnglishUnitedStates, Self::KeyboardMouseTouchpad) => "Keyboard & Touchpad",
-            (Locale::EnglishUnitedStates, Self::Pointing) => "Pointing",
+            (Locale::EnglishUnitedStates, Self::Pointing) => "Mouse & Touchpad",
             (Locale::EnglishUnitedStates, Self::WindowManagement) => "Windows & Tiling",
             (Locale::EnglishUnitedStates, Self::WindowManagementDescription) => {
                 "Arrange windows and customize each workspace"
@@ -221,7 +221,7 @@ impl SettingsText {
             (Locale::German, Self::Power) => "Energie",
             (Locale::German, Self::Keyboard) => "Tastatur",
             (Locale::German, Self::KeyboardMouseTouchpad) => "Tastatur und Touchpad",
-            (Locale::German, Self::Pointing) => "Zeigegeräte",
+            (Locale::German, Self::Pointing) => "Maus und Touchpad",
             (Locale::German, Self::WindowManagement) => "Fenster und Kacheln",
             (Locale::German, Self::WindowManagementDescription) => {
                 "Fenster anordnen und Arbeitsbereiche anpassen"
@@ -272,6 +272,7 @@ impl SettingsText {
             (Locale::French, Self::Sound) => "Son",
             (Locale::French, Self::Power) => "Alimentation",
             (Locale::French, Self::KeyboardMouseTouchpad) => "Clavier et pavé tactile",
+            (Locale::French, Self::Pointing) => "Souris et pavé tactile",
             (Locale::French, Self::WindowManagement) => "Fenêtres et disposition",
             (Locale::French, Self::WindowManagementDescription) => {
                 "Organisez les fenêtres et personnalisez les espaces de travail"
@@ -324,6 +325,7 @@ impl SettingsText {
             (Locale::Spanish, Self::Sound) => "Sonido",
             (Locale::Spanish, Self::Power) => "Energía",
             (Locale::Spanish, Self::KeyboardMouseTouchpad) => "Teclado y panel táctil",
+            (Locale::Spanish, Self::Pointing) => "Ratón y panel táctil",
             (Locale::Spanish, Self::WindowManagement) => "Ventanas y organización",
             (Locale::Spanish, Self::WindowManagementDescription) => {
                 "Organiza las ventanas y personaliza los espacios de trabajo"
@@ -374,6 +376,7 @@ impl SettingsText {
             (Locale::Portuguese, Self::Sound) => "Som",
             (Locale::Portuguese, Self::Power) => "Energia",
             (Locale::Portuguese, Self::KeyboardMouseTouchpad) => "Teclado e touchpad",
+            (Locale::Portuguese, Self::Pointing) => "Rato e touchpad",
             (Locale::Portuguese, Self::WindowManagement) => "Janelas e organização",
             (Locale::Portuguese, Self::WindowManagementDescription) => {
                 "Organize as janelas e personalize os espaços de trabalho"
