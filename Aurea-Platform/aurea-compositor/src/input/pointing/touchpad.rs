@@ -65,7 +65,7 @@ pub(super) fn capabilities(device: &Device) -> TouchpadCapabilities {
             .contains(input::SendEventsMode::DISABLED),
         disable_on_external_mouse: device
             .config_send_events_modes()
-            .contains(smithay::reexports::input::SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE),
+            .contains(input::SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE),
     }
 }
 
