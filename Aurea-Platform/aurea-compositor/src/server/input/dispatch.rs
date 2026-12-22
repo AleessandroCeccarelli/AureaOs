@@ -201,17 +201,17 @@ pub(super) fn dispatch_input_event(
                 }
 
                 if descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad {
-                    state.touchpad_devices.insert(device_id, device.clone());
+                    state.linux_input_devices.insert(device_id, device.clone());
                 } else {
                     // DeviceAdded may refresh an existing sysname with a new
                     // classification. Drop touchpad-only runtime state then.
-                    state.touchpad_devices.remove(&device_id);
+                    state.linux_input_devices.remove(device_id);
                     state.applied_touchpad_settings.remove(device_id);
                 }
                 if descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse {
-                    state.mouse_devices.insert(device_id, device.clone());
+                    state.linux_input_devices.insert(device_id, device.clone());
                 } else {
-                    state.mouse_devices.remove(&device_id);
+                    state.linux_input_devices.remove(device_id);
                 }
                 if let Some(report) = touchpad_report {
                     state
@@ -234,8 +234,7 @@ pub(super) fn dispatch_input_event(
                 );
                 state.compositor.disconnect_pointing_device(device_id);
                 state.applied_touchpad_settings.remove(device_id);
-                state.touchpad_devices.remove(&device_id);
-                state.mouse_devices.remove(&device_id);
+                state.linux_input_devices.remove(device_id);
                 state.compositor.sync_touchscreen_capability();
             }
         }
@@ -286,8 +285,7 @@ pub(super) fn dispatch_input_event(
             // and ensures held buttons/contacts are released while the seat is live.
             state.compositor.disconnect_pointing_device(id);
             state.applied_touchpad_settings.remove(id);
-            state.touchpad_devices.remove(&id);
-            state.mouse_devices.remove(&id);
+            state.linux_input_devices.remove(id);
             state.compositor.sync_touchscreen_capability();
         }
         InputEvent::Keyboard { event } => {
