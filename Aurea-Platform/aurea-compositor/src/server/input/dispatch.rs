@@ -270,6 +270,7 @@ pub(super) fn dispatch_input_event(
                 state.compositor.dismiss_keyboard_identification();
                 match outcome {
                     aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::GeometryDetected(geometry) => {
+                        state.compositor.set_keyboard_physical_geometry(geometry);
                         if let Some(identity) = keyboard_persistent_identity(&event.device()) {
                             if let Err(error) = state.compositor.save_keyboard_geometry(identity, geometry) {
                                 tracing::warn!(device_id = device_id.0, %error, "Could not persist physical keyboard geometry");
