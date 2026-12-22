@@ -84,6 +84,18 @@ pub(super) struct WaylandState {
     /// Last successfully applied touchpad profile for each connected device.
     #[cfg(feature = "drm")]
     pub(super) applied_touchpad_settings: AppliedTouchpadSettings,
+    /// Active native backend generation for each connected Linux input device.
+    #[cfg(feature = "drm")]
+    pub(super) native_input_instances: HashMap<
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::DeviceInstanceId,
+    >,
+    /// Last accepted native event sequence for each active device generation.
+    #[cfg(feature = "drm")]
+    pub(super) native_input_sequences: HashMap<
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_desktop_api::input::InputEventSequence,
+    >,
     /// Live libinput handles retained only while their devices remain connected.
     #[cfg(feature = "drm")]
     pub(super) touchpad_devices:
