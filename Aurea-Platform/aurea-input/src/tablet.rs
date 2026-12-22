@@ -40,6 +40,106 @@ pub struct TabletAxisUpdate {
 }
 
 
+/// State change accepted for one physical tablet-pad control.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TabletPadTransition {
+    ButtonPressed,
+    ButtonReleased,
+    AxisStarted,
+    AxisUpdated,
+    AxisEnded,
+    ModeChanged,
+    Unchanged,
+}
+
+#[derive(Debug, Default)]
+struct PadState {
+    mode: Option<u32>,
+    pressed_buttons: HashSet<u32>,
+    active_rings: HashSet<u32>,
+    active_strips: HashSet<u32>,
+}
+
+/// Hardware-neutral state owner for physical tablet-pad controls.
+#[derive(Debug, Default)]
+pub struct TabletPadManager {
+    pads: HashMap<InputDeviceId, PadState>,
+}
+
+impl TabletPadManager {
+    /// Applies a validated pad event and suppresses duplicate state changes.
+    pub fn apply(
+        &mut self,
+        device: InputDeviceId,
+        event: aurea_desktop_api::input::InputTabletPadEvent,
+    ) -> TabletPadTransition {
+        use aurea_desktop_api::input::{InputButtonState, InputTabletPadEvent as Event};
+        let pad = self.pads.entry(device).or_default();
+        let mode = match event {
+            Event::Button { mode, .. } | Event::Ring { mode, .. } | Event::Strip { mode, .. } => mode,
+        };
+        let mode_changed = pad.mode.is_some_and(|current| current != mode);
+        if mode_changed {
+            pad.pressed_buttons.clear();
+            pad.active_rings.clear();
+            pad.active_strips.clear();
+        }
+        pad.mode = Some(mode);
+        match event {
+            Event::Button { button, state, .. } => {
+                let changed = match state {
+                    InputButtonState::Pressed => pad.pressed_buttons.insert(button),
+                    InputButtonState::Released => pad.pressed_buttons.remove(&button),
+                };
+                if !changed {
+                    if mode_changed { TabletPadTransition::ModeChanged }
+                    else { TabletPadTransition::Unchanged }
+                } else if state == InputButtonState::Pressed {
+                    TabletPadTransition::ButtonPressed
+                } else {
+                    TabletPadTransition::ButtonReleased
+                }
+            }
+            Event::Ring { ring, position_degrees, .. } => {
+                let transition = update_axis_state(&mut pad.active_rings, ring, position_degrees);
+                if mode_changed { TabletPadTransition::ModeChanged } else { transition }
+            }
+            Event::Strip { strip, position, .. } => {
+                let transition = update_axis_state(&mut pad.active_strips, strip, position);
+                if mode_changed { TabletPadTransition::ModeChanged } else { transition }
+            }
+        }
+    }
+
+    /// Releases all held controls when a pad is disconnected.
+    pub fn remove_device(&mut self, device: InputDeviceId) -> bool {
+        self.pads.remove(&device).is_some()
+    }
+
+    pub fn pressed_button_count(&self, device: InputDeviceId) -> usize {
+        self.pads.get(&device).map_or(0, |pad| pad.pressed_buttons.len())
+    }
+}
+
+fn update_axis_state(
+    active: &mut HashSet<u32>,
+    control: u32,
+    position: f64,
+) -> TabletPadTransition {
+    if position < 0.0 {
+        return if active.remove(&control) {
+            TabletPadTransition::AxisEnded
+        } else {
+            TabletPadTransition::Unchanged
+        };
+    }
+    if active.insert(control) {
+        TabletPadTransition::AxisStarted
+    } else {
+        TabletPadTransition::AxisUpdated
+    }
+}
+
 /// Stable identity of one physical tool reported by a tablet device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TabletToolId {
@@ -335,6 +435,23 @@ mod tests {
     }
 
     #[test]
+    #[test]
+    fn tablet_pad_manager_tracks_buttons_and_axis_lifecycle() {
+        use aurea_desktop_api::input::{InputButtonState, InputEventTimestampMicros, InputTabletPadAxisSource, InputTabletPadEvent as Event};
+        let mut manager = TabletPadManager::default();
+        let id = InputDeviceId(9);
+        let button = |state| Event::Button { timestamp: InputEventTimestampMicros(1), button: 2, state, mode: 0 };
+        assert_eq!(manager.apply(id, button(InputButtonState::Pressed)), TabletPadTransition::ButtonPressed);
+        assert_eq!(manager.apply(id, button(InputButtonState::Pressed)), TabletPadTransition::Unchanged);
+        assert_eq!(manager.pressed_button_count(id), 1);
+        let ring = |position_degrees| Event::Ring { timestamp: InputEventTimestampMicros(2), ring: 0, position_degrees, source: InputTabletPadAxisSource::Finger, mode: 0 };
+        assert_eq!(manager.apply(id, ring(20.0)), TabletPadTransition::AxisStarted);
+        assert_eq!(manager.apply(id, ring(30.0)), TabletPadTransition::AxisUpdated);
+        assert_eq!(manager.apply(id, ring(-1.0)), TabletPadTransition::AxisEnded);
+        assert!(manager.remove_device(id));
+        assert!(!manager.remove_device(id));
+    }
+
     fn suppresses_duplicate_proximity_and_tip_transitions() {
         let mut manager = TabletInputManager::default();
         let id = tool(1);
