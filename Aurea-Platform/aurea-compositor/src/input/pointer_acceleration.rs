@@ -5,7 +5,7 @@
 
 //! Transitional compositor adapter for native AureaOS pointer acceleration.
 
-use smithay::reexports::input::Device;
+use input::Device;
 
 use super::pointer_settings::PointerSettings;
 
