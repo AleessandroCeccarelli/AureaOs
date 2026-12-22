@@ -18,7 +18,7 @@ use aurea_desktop_api::input::{
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
     desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
-    display::DisplayColorController, keyboard::KeyboardLayoutId, tiling::TilingSettingsController,
+    display::DisplayColorController, keyboard::KeyboardLayoutId, input::keyboard::KeyboardLayoutSelection, tiling::TilingSettingsController,
 };
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
@@ -44,6 +44,8 @@ use super::session;
 pub struct WaylandServer {
     event_loop: EventLoop<'static, WaylandState>,
     state: WaylandState,
+    /// Optional AureaOS layout-service subscription, consumed only by the Calloop thread.
+    keyboard_layout_changes: Option<Receiver<KeyboardLayoutSelection>>,
 }
 
 impl WaylandServer {
@@ -116,7 +118,7 @@ impl WaylandServer {
 
         let (event_loop, state) = parts?;
 
-        Ok(Self { event_loop, state })
+        Ok(Self { event_loop, state, keyboard_layout_changes: None })
     }
 
     /// Creates a server with a native libseat session.
@@ -353,6 +355,17 @@ impl WaylandServer {
         self.state.trusted_input_method_connection.take()
     }
 
+    /// Attaches the AureaOS keyboard-layout service change stream.
+    ///
+    /// The receiver is polled only on the compositor thread. If several selections
+    /// arrive between dispatches, only the newest selection is applied.
+    pub fn subscribe_keyboard_layout_changes(
+        &mut self,
+        receiver: Receiver<KeyboardLayoutSelection>,
+    ) {
+        self.keyboard_layout_changes = Some(receiver);
+    }
+
     /// Applies the user's selected keyboard layout before the event loop starts.
     pub fn set_keyboard_layout(&mut self, layout: &KeyboardLayoutId) -> io::Result<()> {
         self.state.compositor.set_keyboard_layout(layout)
@@ -523,6 +536,27 @@ impl WaylandServer {
                 self.event_loop
                     .dispatch(dispatch_interval, &mut self.state)
                     .map_err(io::Error::other)?;
+
+                // Apply user layout changes on the compositor thread. Never mutate
+                // Smithay's keyboard state from the settings/UI worker thread.
+                if let Some(receiver) = self.keyboard_layout_changes.as_ref() {
+                    let mut latest = None;
+                    loop {
+                        match receiver.try_recv() {
+                            Ok(selection) => latest = Some(selection),
+                            Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                                self.keyboard_layout_changes = None;
+                                break;
+                            }
+                        }
+                    }
+                    if let Some(selection) = latest
+                        && let Err(error) = self.state.compositor.set_keyboard_layout(&selection.active)
+                    {
+                        eprintln!("AureaOS: unable to apply selected keyboard layout: {error}");
+                    }
+                }
 
                 // This deadline check runs independently of touch motion:
                 // a stationary finger can therefore cross the long-press
