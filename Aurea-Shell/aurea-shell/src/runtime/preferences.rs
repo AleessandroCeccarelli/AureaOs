@@ -33,22 +33,21 @@ impl ShellRuntime {
         self.keyboard_layout_manager.as_ref().map(|manager| manager.active_selection())
     }
 
-    /// Requests a validated layout change and persists the accepted selection.
+    /// Queues a validated layout change for the compositor.
     ///
-    /// The compositor consumes the manager's notification on its own event
-    /// thread. A successful return means the manager accepted the selection;
-    /// compositor application remains asynchronous.
+    /// This method deliberately does not persist the requested layout: the
+    /// current manager contract reports acceptance before the compositor has
+    /// applied the keymap. Persistence is deferred until an explicit compositor
+    /// acknowledgement is available, preventing a failed change from becoming
+    /// the next session's startup preference.
     pub fn select_keyboard_layout(
         &self,
         layout: aurea_desktop_api::input::keyboard::KeyboardLayoutId,
     ) -> Result<(), String> {
         let manager = self.keyboard_layout_manager.as_ref()
             .ok_or_else(|| "keyboard layout service unavailable".to_owned())?;
-        manager.select_layout(layout.clone())
-            .map_err(|error| format!("keyboard layout selection rejected: {error:?}"))?;
-        crate::keyboard_layout_store::KeyboardLayoutStore::new()
-            .and_then(|store| store.save(&layout))
-            .map_err(|error| format!("layout accepted but preference could not be saved: {error}"))
+        manager.select_layout(layout)
+            .map_err(|error| format!("keyboard layout selection rejected: {error:?}"))
     }
 
     pub fn set_trash_contents(&mut self, state: crate::desktop::TrashContentsState) {
