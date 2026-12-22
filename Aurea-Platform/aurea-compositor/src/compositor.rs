@@ -500,18 +500,20 @@ impl AureaCompositor {
         if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
             return false;
         }
-        let Some(identity) = self.keyboard_device_identities.get(&device).cloned() else {
-            tracing::warn!(device_id = device.0, "Cannot persist manual keyboard geometry without a stable device identity");
-            return false;
-        };
         if !self.keyboard_layout_settings.physical_keyboards
             .iter().any(|keyboard| keyboard.device == device)
         {
             return false;
         }
-        if let Err(error) = self.keyboard_geometry_store.set(identity, geometry) {
-            tracing::warn!(device_id = device.0, %error, "Could not persist manually selected keyboard geometry");
-            return false;
+        if let Some(identity) = self.keyboard_device_identities.get(&device).cloned() {
+            if let Err(error) = self.keyboard_geometry_store.set(identity, geometry) {
+                tracing::warn!(device_id = device.0, %error, "Could not persist manually selected keyboard geometry");
+                return false;
+            }
+        } else {
+            // Some virtual or privacy-restricted devices expose no stable identity.
+            // Honour the user's choice for this connection without inventing one.
+            tracing::debug!(device_id = device.0, "Manual keyboard geometry applies to this session only; no stable identity is available");
         }
         self.update_physical_keyboard_geometry(device, geometry);
         true
