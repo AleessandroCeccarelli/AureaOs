@@ -9,18 +9,34 @@ use std::{
     collections::HashMap,
     sync::{
         Mutex,
+        atomic::{AtomicU64, Ordering},
         mpsc::{self, Receiver, Sender},
     },
 };
 
 use aurea_desktop_api::input::{
+    BackendInstanceId, DeviceInstanceId, DeviceLifecycleTransition, DeviceRuntimeKey,
     InputDeviceDescriptor, InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider,
     StandardInputCapability, TouchpadApplyReport,
 };
 
-#[derive(Default)]
+use crate::lifecycle::DeviceLifecycleManager;
+
+static NEXT_BACKEND_INSTANCE_ID: AtomicU64 = AtomicU64::new(1);
+
+fn allocate_backend_instance_id() -> BackendInstanceId {
+    let id = NEXT_BACKEND_INSTANCE_ID
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+            current.checked_add(1)
+        })
+        .expect("AureaOS Input backend instance identifier space exhausted");
+    BackendInstanceId(id)
+}
+
 struct RegistryState {
     devices: HashMap<InputDeviceId, InputDeviceDescriptor>,
+    instances: HashMap<InputDeviceId, DeviceInstanceId>,
+    lifecycle: DeviceLifecycleManager,
     touchpad_reports: HashMap<InputDeviceId, TouchpadApplyReport>,
     subscribers: Vec<Sender<InputDeviceEvent>>,
 }
@@ -29,9 +45,24 @@ struct RegistryState {
 ///
 /// This service owns only descriptors, capability snapshots and lifecycle
 /// notifications. It never stores backend handles or Wayland objects.
-#[derive(Default)]
 pub struct PointingDeviceService {
+    backend_instance: BackendInstanceId,
     state: Mutex<RegistryState>,
+}
+
+impl Default for PointingDeviceService {
+    fn default() -> Self {
+        Self {
+            backend_instance: allocate_backend_instance_id(),
+            state: Mutex::new(RegistryState {
+                devices: HashMap::new(),
+                instances: HashMap::new(),
+                lifecycle: DeviceLifecycleManager::new(),
+                touchpad_reports: HashMap::new(),
+                subscribers: Vec::new(),
+            }),
+        }
+    }
 }
 
 impl PointingDeviceService {
@@ -49,6 +80,19 @@ impl PointingDeviceService {
         let Ok(mut state) = self.state.lock() else {
             return false;
         };
+
+        let key = DeviceRuntimeKey::new(self.backend_instance, descriptor.id.0);
+        let already_active = state.lifecycle.active_instance(key).is_some();
+        if !already_active {
+            let instance = match state.lifecycle.connect(key) {
+                DeviceLifecycleTransition::Connected(instance)
+                | DeviceLifecycleTransition::Reconnected { current: instance, .. } => instance,
+                DeviceLifecycleTransition::GenerationExhausted
+                | DeviceLifecycleTransition::Disconnected(_)
+                | DeviceLifecycleTransition::UnknownDevice => return false,
+            };
+            state.instances.insert(descriptor.id, instance);
+        }
 
         let event = if state.devices.contains_key(&descriptor.id) {
             InputDeviceEvent::CapabilitiesChanged(descriptor.clone())
@@ -69,6 +113,16 @@ impl PointingDeviceService {
             return false;
         };
 
+        let Some(instance) = state.instances.get(&id).copied() else {
+            return false;
+        };
+        if !matches!(
+            state.lifecycle.disconnect(instance),
+            DeviceLifecycleTransition::Disconnected(_)
+        ) {
+            return false;
+        }
+        state.instances.remove(&id);
         state.touchpad_reports.remove(&id);
         if state.devices.remove(&id).is_none() {
             return false;
@@ -134,6 +188,13 @@ impl PointingDeviceService {
             .lock()
             .map(|state| state.devices.values().any(|device| device.kind == kind))
             .unwrap_or(false)
+    }
+
+    /// Returns the generation-aware identity of a currently connected device.
+    ///
+    /// The identity is runtime-scoped and must not be persisted as hardware identity.
+    pub fn instance_id(&self, id: InputDeviceId) -> Option<DeviceInstanceId> {
+        self.state.lock().ok()?.instances.get(&id).copied()
     }
 
     /// Returns the number of currently registered pointing devices.
