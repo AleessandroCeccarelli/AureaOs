@@ -225,7 +225,7 @@ pub(super) fn dispatch_input_event(
                 .and_then(|assistant| {
                     assistant.observe_key(
                         device_id,
-                        key_code.0,
+                        key_code.raw(),
                         pressed,
                         &aurea_input_linux::LinuxKeyboardGeometryDetector,
                     )
