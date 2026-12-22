@@ -495,3 +495,10 @@ The parser accepts XML content supplied by its caller rather than assuming a Fed
 The loader now also accepts an explicit rules-file path selected by the platform image and reports filesystem failures separately from malformed or empty catalogues. A validated loader filters parsed entries through the native `libxkbcommon` keymap compiler, so the UI catalogue contains only entries that can actually produce a keymap on the running installation. No distribution-specific path is embedded in the Linux adapter.
 
 Parser tests cover base layouts, variants, malformed/empty input and conservative language metadata. They are authored but have not yet been executed. This still does not wire the service to the live compositor; keymap application remains a separate integration gate.
+
+
+### 12.13 Native XKB catalogue bootstrap into AureaOS input core
+
+The Linux adapter now exposes `create_keyboard_layout_service`. Given an explicit platform-selected XKB rules path and an initial `KeyboardLayoutId`, it loads the catalogue, filters entries through the installed `libxkbcommon` compiler, and constructs the hardware-neutral `aurea_input::KeyboardLayoutService`. Bootstrap errors distinguish catalogue discovery/validation failures from an unavailable or invalid initial service selection.
+
+This joins the native platform catalogue to AureaOS-owned selection state without moving layout policy into Fedora or Smithay. It does not yet subscribe the compositor to selection changes or apply them to the live Wayland keyboard. The existing Smithay keyboard path therefore remains the active delivery and keymap application path until the next integration gate.
