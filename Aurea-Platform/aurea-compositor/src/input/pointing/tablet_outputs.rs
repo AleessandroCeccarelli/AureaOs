@@ -64,6 +64,17 @@ impl TabletOutputMap {
         self.unavailable_devices.remove(&device);
     }
 
+    /// Lists tablets explicitly assigned to one physical output.
+    pub fn devices_assigned_to(
+        &self,
+        output: OutputId,
+    ) -> impl Iterator<Item = InputDeviceId> + '_ {
+        self.assignments.iter().filter_map(move |(device, target)| {
+            matches!(target, TabletOutputTarget::Output(assigned) if *assigned == output)
+                .then_some(*device)
+        })
+    }
+
     /// Resolves the target against the currently enabled output set.
     ///
     /// A stale explicit assignment is never redirected. The full desktop is
