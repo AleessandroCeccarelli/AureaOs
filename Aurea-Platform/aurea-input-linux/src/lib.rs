@@ -25,7 +25,7 @@ mod xkb_layout;
 pub use backend::LinuxInputBackend;
 pub use lifecycle::DeviceGenerationTracker;
 pub use ingress::{LinuxInputIngress, LinuxInputMessage};
-pub use discovery::{describe, device_node_path, id_for};
+pub use discovery::{describe, device_node_path, id_for, keyboard_persistent_identity};
 pub use touchpad_settings::apply as configure_touchpad;
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
 pub use keyboard_geometry::LinuxKeyboardGeometryDetector;
