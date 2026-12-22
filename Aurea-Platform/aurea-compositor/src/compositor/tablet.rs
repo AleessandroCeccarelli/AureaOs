@@ -58,6 +58,35 @@ impl AureaCompositor {
         self.pointer_manager.set_pen_settings(device, settings)
     }
 
+    /// Suspends active pen sessions when their explicitly assigned output vanishes.
+    ///
+    /// The physical tablet remains registered and keeps its preferences, but
+    /// no proximity, tip or barrel-button interaction may survive without a
+    /// valid coordinate space.
+    pub fn suspend_tablet_output(&mut self, device: aurea_desktop_api::input::InputDeviceId) {
+        let active = self.tablet_tools.active_tools_for_device(device);
+        let tablet_seat = self.seat.tablet_seat();
+
+        for (descriptor, time) in active {
+            if let Some(tool) = tablet_seat.get_tool(&descriptor) {
+                tool.proximity_out(time);
+            }
+            let sequence = self.tablet_tools.sequence_id(device, &descriptor);
+            self.tablet_tools.set_tip_pressed(device, &descriptor, false);
+            self.finish_pen_contact(device, pen_contact_sequence(sequence));
+            for button in self.tablet_tools.take_pressed_buttons(device, &descriptor) {
+                self.finish_pen_contact(device, pen_button_sequence(sequence, button));
+            }
+            self.tablet_tools.deactivate(device, &descriptor);
+            self.tablet_tools.clear_location(device, &descriptor);
+            self.finish_pen_proximity(device, sequence);
+        }
+
+        if !active.is_empty() {
+            self.request_all_output_frames();
+        }
+    }
+
     /// Drops the advertised tablet when its physical libinput device disappears.
     pub fn remove_tablet_device(&mut self, device: &smithay::reexports::input::Device) {
         let device_id = id_for(device);
