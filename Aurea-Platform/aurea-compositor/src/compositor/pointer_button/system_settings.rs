@@ -241,6 +241,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::TabletPen { return None; }
                     const CONTROL_LEFTS: [f32; 4] = [470.0, 580.0, 690.0, 800.0];
                     if !(470.0..910.0).contains(&x) {
                         return None;
@@ -282,6 +283,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
                     let mut outputs = self.output_manager.registry().iter()
                         .filter(|candidate| candidate.is_enabled()).map(|candidate| candidate.id()).collect::<Vec<_>>();
                     outputs.sort();
@@ -324,6 +326,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
                     let mut choices = self.output_manager.registry().iter()
                         .filter(|candidate| candidate.is_enabled())
                         .map(|candidate| (candidate.id(), candidate.name().to_owned()))
@@ -376,6 +379,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
                     if !(680.0..800.0).contains(&x) {
                         return None;
                     }
@@ -403,6 +407,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
                     if !(812.0..930.0).contains(&x) {
                         return None;
                     }
@@ -445,6 +450,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Mouse { return None; }
                     self.pointing_devices().devices().into_iter()
                         .filter(|entry| match self.pointing_settings_tab {
                             crate::render::PointingSettingsTab::Mouse =>
@@ -721,6 +727,7 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchpad { return None; }
                     self.pointing_devices()
                         .devices()
                         .into_iter()
