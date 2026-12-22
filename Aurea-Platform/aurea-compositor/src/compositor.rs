@@ -423,6 +423,9 @@ impl AureaCompositor {
         &mut self,
         snapshot: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     ) {
+        let mut snapshot = snapshot;
+        snapshot.page = self.keyboard_layout_settings.page;
+        snapshot.search_query = self.keyboard_layout_settings.search_query.clone();
         self.keyboard_layout_settings = snapshot;
         self.request_all_output_frames();
     }
