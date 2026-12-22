@@ -124,6 +124,193 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
 }
 
+fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
+    let language = if !locale.is_supported() { Locale::EnglishUnitedStates } else { locale };
+    match (language, key) {
+        (Locale::Italian, "natural_scrolling") => "Scorrimento naturale",
+        (Locale::German, "natural_scrolling") => "Natürliches Scrollen",
+        (Locale::French, "natural_scrolling") => "Défilement naturel",
+        (Locale::Spanish, "natural_scrolling") => "Desplazamiento natural",
+        (Locale::Portuguese, "natural_scrolling") => "Deslocamento natural",
+        (_, "natural_scrolling") => "Natural scrolling",
+        (Locale::Italian, "two_finger") => "2 dita",
+        (Locale::German, "two_finger") => "2 Finger",
+        (Locale::French, "two_finger") => "2 doigts",
+        (Locale::Spanish, "two_finger") => "2 dedos",
+        (Locale::Portuguese, "two_finger") => "2 dedos",
+        (_, "two_finger") => "2-finger",
+        (Locale::Italian, "edge_scroll") => "Dai bordi",
+        (Locale::German, "edge_scroll") => "Rand-Scrollen",
+        (Locale::French, "edge_scroll") => "Défilement par bord",
+        (Locale::Spanish, "edge_scroll") => "Desplazamiento por borde",
+        (Locale::Portuguese, "edge_scroll") => "Deslocamento pela margem",
+        (_, "edge_scroll") => "Edge scroll",
+        (Locale::Italian, "tap_to_click") => "Tocca per clic",
+        (Locale::German, "tap_to_click") => "Tippen zum Klicken",
+        (Locale::French, "tap_to_click") => "Toucher pour cliquer",
+        (Locale::Spanish, "tap_to_click") => "Tocar para hacer clic",
+        (Locale::Portuguese, "tap_to_click") => "Tocar para clicar",
+        (_, "tap_to_click") => "Tap to click",
+        (Locale::Italian, "disable_typing") => "Disattiva durante la digitazione",
+        (Locale::German, "disable_typing") => "Beim Tippen deaktivieren",
+        (Locale::French, "disable_typing") => "Désactiver pendant la saisie",
+        (Locale::Spanish, "disable_typing") => "Desactivar al escribir",
+        (Locale::Portuguese, "disable_typing") => "Desativar ao escrever",
+        (_, "disable_typing") => "Disable while typing",
+        (Locale::Italian, "tap_drag") => "Tocco e trascinamento",
+        (Locale::German, "tap_drag") => "Tippen und Ziehen",
+        (Locale::French, "tap_drag") => "Toucher-glisser",
+        (Locale::Spanish, "tap_drag") => "Tocar y arrastrar",
+        (Locale::Portuguese, "tap_drag") => "Tocar e arrastar",
+        (_, "tap_drag") => "Tap-and-drag",
+        (Locale::Italian, "click_method") => "Metodo di clic",
+        (Locale::German, "click_method") => "Klickmethode",
+        (Locale::French, "click_method") => "Méthode de clic",
+        (Locale::Spanish, "click_method") => "Método de clic",
+        (Locale::Portuguese, "click_method") => "Método de clique",
+        (_, "click_method") => "Click method",
+        (Locale::Italian, "areas") => "Aree",
+        (Locale::German, "areas") => "Flächen",
+        (Locale::French, "areas") => "Zones",
+        (Locale::Spanish, "areas") => "Áreas",
+        (Locale::Portuguese, "areas") => "Áreas",
+        (_, "areas") => "Areas",
+        (Locale::Italian, "tap_mapping") => "Mappa tocchi",
+        (Locale::German, "tap_mapping") => "Tippzuordnung",
+        (Locale::French, "tap_mapping") => "Affectation des touchers",
+        (Locale::Spanish, "tap_mapping") => "Asignación de toques",
+        (Locale::Portuguese, "tap_mapping") => "Mapeamento de toques",
+        (_, "tap_mapping") => "Tap mapping",
+        (Locale::Italian, "drag_lock") => "Blocco trascinamento",
+        (Locale::German, "drag_lock") => "Ziehen fixieren",
+        (Locale::French, "drag_lock") => "Verrouillage du glissement",
+        (Locale::Spanish, "drag_lock") => "Bloqueo de arrastre",
+        (Locale::Portuguese, "drag_lock") => "Bloqueio de arrasto",
+        (_, "drag_lock") => "Drag lock",
+        (Locale::Italian, "left_handed") => "Mancino",
+        (Locale::German, "left_handed") => "Linkshändig",
+        (Locale::French, "left_handed") => "Main gauche",
+        (Locale::Spanish, "left_handed") => "Zurdo",
+        (Locale::Portuguese, "left_handed") => "Canhoto",
+        (_, "left_handed") => "Left-handed",
+        (Locale::Italian, "middle_click") => "Clic centrale",
+        (Locale::German, "middle_click") => "Mittelklick",
+        (Locale::French, "middle_click") => "Clic du milieu",
+        (Locale::Spanish, "middle_click") => "Clic central",
+        (Locale::Portuguese, "middle_click") => "Clique do meio",
+        (_, "middle_click") => "Middle click",
+        (Locale::Italian, "wheel") => "Rotella",
+        (Locale::German, "wheel") => "Mausrad",
+        (Locale::French, "wheel") => "Molette",
+        (Locale::Spanish, "wheel") => "Rueda",
+        (Locale::Portuguese, "wheel") => "Roda",
+        (_, "wheel") => "Wheel",
+        (Locale::Italian, "speed") => "Velocità",
+        (Locale::German, "speed") => "Geschwindigkeit",
+        (Locale::French, "speed") => "Vitesse",
+        (Locale::Spanish, "speed") => "Velocidad",
+        (Locale::Portuguese, "speed") => "Velocidade",
+        (_, "speed") => "Speed",
+        (Locale::Italian, "locate") => "Trova",
+        (Locale::German, "locate") => "Finden",
+        (Locale::French, "locate") => "Localiser",
+        (Locale::Spanish, "locate") => "Localizar",
+        (Locale::Portuguese, "locate") => "Localizar",
+        (_, "locate") => "Locate",
+        (Locale::Italian, "natural") => "Naturale",
+        (Locale::German, "natural") => "Natürlich",
+        (Locale::French, "natural") => "Naturel",
+        (Locale::Spanish, "natural") => "Natural",
+        (Locale::Portuguese, "natural") => "Natural",
+        (_, "natural") => "Natural",
+        (Locale::Italian, "acceleration") => "Accelerazione",
+        (Locale::German, "acceleration") => "Beschleunigung",
+        (Locale::French, "acceleration") => "Accélération",
+        (Locale::Spanish, "acceleration") => "Aceleración",
+        (Locale::Portuguese, "acceleration") => "Aceleração",
+        (_, "acceleration") => "Acceleration",
+        (Locale::Italian, "adaptive") => "Adattiva",
+        (Locale::German, "adaptive") => "Adaptiv",
+        (Locale::French, "adaptive") => "Adaptative",
+        (Locale::Spanish, "adaptive") => "Adaptativa",
+        (Locale::Portuguese, "adaptive") => "Adaptativa",
+        (_, "adaptive") => "Adaptive",
+        (Locale::Italian, "flat") => "Lineare",
+        (Locale::German, "flat") => "Linear",
+        (Locale::French, "flat") => "Linéaire",
+        (Locale::Spanish, "flat") => "Lineal",
+        (Locale::Portuguese, "flat") => "Linear",
+        (_, "flat") => "Flat",
+        (Locale::Italian, "connected_devices") => "Dispositivi collegati",
+        (Locale::German, "connected_devices") => "Verbundene Geräte",
+        (Locale::French, "connected_devices") => "Appareils connectés",
+        (Locale::Spanish, "connected_devices") => "Dispositivos conectados",
+        (Locale::Portuguese, "connected_devices") => "Dispositivos ligados",
+        (_, "connected_devices") => "Connected devices",
+        (Locale::Italian, "no_devices") => "Nessun dispositivo rilevato",
+        (Locale::German, "no_devices") => "Keine Zeigegeräte erkannt",
+        (Locale::French, "no_devices") => "Aucun périphérique détecté",
+        (Locale::Spanish, "no_devices") => "No se detectaron dispositivos",
+        (Locale::Portuguese, "no_devices") => "Nenhum dispositivo detetado",
+        (_, "no_devices") => "No pointing devices detected",
+        (Locale::Italian, "pen_configuration") => "Configurazione penna",
+        (Locale::German, "pen_configuration") => "Stiftkonfiguration",
+        (Locale::French, "pen_configuration") => "Configuration du stylet",
+        (Locale::Spanish, "pen_configuration") => "Configuración del lápiz",
+        (Locale::Portuguese, "pen_configuration") => "Configuração da caneta",
+        (_, "pen_configuration") => "Pen configuration",
+        (Locale::Italian, "connect_pen_tablet") => "Collega una tavoletta con penna per configurarla.",
+        (Locale::German, "connect_pen_tablet") => "Schließe ein Stifttablett an, um es einzurichten.",
+        (Locale::French, "connect_pen_tablet") => "Connectez une tablette graphique pour la configurer.",
+        (Locale::Spanish, "connect_pen_tablet") => "Conecta una tableta gráfica para configurarla.",
+        (Locale::Portuguese, "connect_pen_tablet") => "Ligue uma mesa digitalizadora para a configurar.",
+        (_, "connect_pen_tablet") => "Connect a pen tablet to configure it.",
+        (Locale::Italian, "profile_unavailable") => "Profilo non disponibile",
+        (Locale::German, "profile_unavailable") => "Profil nicht verfügbar",
+        (Locale::French, "profile_unavailable") => "Profil indisponible",
+        (Locale::Spanish, "profile_unavailable") => "Perfil no disponible",
+        (Locale::Portuguese, "profile_unavailable") => "Perfil indisponível",
+        (_, "profile_unavailable") => "Profile unavailable",
+        (Locale::Italian, "pressure_unsupported") => "Pressione non supportata",
+        (Locale::German, "pressure_unsupported") => "Druck nicht unterstützt",
+        (Locale::French, "pressure_unsupported") => "Pression non prise en charge",
+        (Locale::Spanish, "pressure_unsupported") => "Presión no compatible",
+        (Locale::Portuguese, "pressure_unsupported") => "Pressão não suportada",
+        (_, "pressure_unsupported") => "Pressure unsupported",
+        (Locale::Italian, "reset_calibration") => "Azzera calibrazione",
+        (Locale::German, "reset_calibration") => "Kalibrierung zurücksetzen",
+        (Locale::French, "reset_calibration") => "Réinitialiser le calibrage",
+        (Locale::Spanish, "reset_calibration") => "Restablecer calibración",
+        (Locale::Portuguese, "reset_calibration") => "Repor calibração",
+        (_, "reset_calibration") => "Reset calibration",
+        (Locale::Italian, "calibration") => "Calibrazione",
+        (Locale::German, "calibration") => "Kalibrierung",
+        (Locale::French, "calibration") => "Calibrage",
+        (Locale::Spanish, "calibration") => "Calibración",
+        (Locale::Portuguese, "calibration") => "Calibração",
+        (_, "calibration") => "Calibration",
+        (Locale::Italian, "confirm") => "Conferma",
+        (Locale::German, "confirm") => "Bestätigen",
+        (Locale::French, "confirm") => "Confirmer",
+        (Locale::Spanish, "confirm") => "Confirmar",
+        (Locale::Portuguese, "confirm") => "Confirmar",
+        (_, "confirm") => "Confirm",
+        (Locale::Italian, "cancel") => "Annulla",
+        (Locale::German, "cancel") => "Abbrechen",
+        (Locale::French, "cancel") => "Annuler",
+        (Locale::Spanish, "cancel") => "Cancelar",
+        (Locale::Portuguese, "cancel") => "Cancelar",
+        (_, "cancel") => "Cancel",
+        (Locale::Italian, "calibrate") => "Calibra",
+        (Locale::German, "calibrate") => "Kalibrieren",
+        (Locale::French, "calibrate") => "Calibrer",
+        (Locale::Spanish, "calibrate") => "Calibrar",
+        (Locale::Portuguese, "calibrate") => "Calibrar",
+        (_, "calibrate") => "Calibrate",
+        _ => key,
+    }
+}
+
 pub(crate) fn system_settings_snapshot(
     input: SystemSettingsSnapshotInput<'_>,
 ) -> Result<ShmBufferSnapshot, String> {
@@ -774,9 +961,9 @@ pub(crate) fn system_settings_snapshot(
                 for (index, (choice, label)) in [
                     (
                         Accel::Adaptive,
-                        if italian { "Adattiva" } else { "Adaptive" },
+                        pointing_text(locale, "adaptive"),
                     ),
-                    (Accel::Flat, if italian { "Lineare" } else { "Flat" }),
+                    (Accel::Flat, pointing_text(locale, "flat")),
                 ]
                 .into_iter()
                 .enumerate()
@@ -807,7 +994,7 @@ pub(crate) fn system_settings_snapshot(
                     &mut pixels,
                     WIDTH,
                     HEIGHT,
-                    if italian { "Velocità" } else { "Speed" },
+                    pointing_text(locale, "speed"),
                     650,
                     (top + 64) as i32,
                     6.0,
@@ -849,7 +1036,7 @@ pub(crate) fn system_settings_snapshot(
                     &mut pixels,
                     WIDTH,
                     HEIGHT,
-                    if italian { "Trova" } else { "Locate" },
+                    pointing_text(locale, "locate"),
                     842,
                     (top + 64) as i32,
                     5.5,
@@ -874,7 +1061,7 @@ pub(crate) fn system_settings_snapshot(
             {
                 draw_ui_text(
                     &mut pixels, WIDTH, HEIGHT,
-                    if italian { "Rotella" } else { "Wheel" },
+                    pointing_text(locale, "wheel"),
                     390, (top + 40) as i32, 6.0, secondary,
                 )?;
                 fill_rounded_panel_rect(&mut pixels, 500, top + 30, 522, top + 46, 4, border);
@@ -886,7 +1073,7 @@ pub(crate) fn system_settings_snapshot(
                     &format!("{:.2}x", profile.scroll_speed()),
                     570, (top + 40) as i32, 6.0, primary,
                 )?;
-                let natural_label = if italian { "Naturale" } else { "Natural" };
+                let natural_label = pointing_text(locale, "natural");
                 draw_ui_text(
                     &mut pixels, WIDTH, HEIGHT, natural_label,
                     650, (top + 40) as i32, 6.0, secondary,
@@ -962,7 +1149,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian { "2 dita" } else { "2-finger" },
+                        pointing_text(locale, "two_finger"),
                         700,
                         (top + 20) as i32,
                         6.5,
@@ -987,7 +1174,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian { "Dai bordi" } else { "Edge scroll" },
+                        pointing_text(locale, "edge_scroll"),
                         700,
                         (top + 42) as i32,
                         6.5,
@@ -1111,7 +1298,7 @@ pub(crate) fn system_settings_snapshot(
                             (Click::DeviceDefault, "Auto", true),
                             (
                                 Click::ButtonAreas,
-                                if italian { "Aree" } else { "Areas" },
+                                pointing_text(locale, "areas"),
                                 capabilities.button_areas,
                             ),
                             (Click::Clickfinger, "Finger", capabilities.clickfinger),
@@ -1265,7 +1452,7 @@ pub(crate) fn system_settings_snapshot(
                             &mut pixels,
                             WIDTH,
                             HEIGHT,
-                            if italian { "Mancino" } else { "Left-handed" },
+                            pointing_text(locale, "left_handed"),
                             750,
                             (top + 87) as i32,
                             5.5,
@@ -1316,7 +1503,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian { "Velocità" } else { "Speed" },
+                        pointing_text(locale, "speed"),
                         390,
                         (top + 42) as i32,
                         6.5,
@@ -1721,14 +1908,10 @@ pub(crate) fn system_settings_snapshot(
                     WIDTH,
                     HEIGHT,
                     if candidate_ready {
-                        if italian { "Conferma" } else { "Confirm" }
+                        pointing_text(locale, "confirm")
                     } else if calibration_active {
-                        if italian { "Annulla" } else { "Cancel" }
-                    } else if italian {
-                        "Calibra"
-                    } else {
-                        "Calibrate"
-                    },
+                        pointing_text(locale, "cancel")
+                    } else pointing_text(locale, "calibrate"),
                     704,
                     (top + 73) as i32,
                     6.0,
@@ -1749,7 +1932,7 @@ pub(crate) fn system_settings_snapshot(
                     &mut pixels,
                     WIDTH,
                     HEIGHT,
-                    if italian { "Azzera calibrazione" } else { "Reset calibration" },
+                    pointing_text(locale, "reset_calibration"),
                     820,
                     (top + 73) as i32,
                     6.0,
@@ -1770,11 +1953,7 @@ pub(crate) fn system_settings_snapshot(
             .filter(|device| device.kind == InputDeviceKind::Tablet)
             .collect::<Vec<_>>();
         tablets.sort_by_key(|device| device.id.0);
-        let pen_heading = if italian {
-            "Configurazione penna"
-        } else {
-            "Pen configuration"
-        };
+        let pen_heading = pointing_text(locale, "pen_configuration");
         draw_ui_text(
             &mut pixels,
             WIDTH,
@@ -1786,11 +1965,7 @@ pub(crate) fn system_settings_snapshot(
             primary,
         )?;
         if tablets.is_empty() {
-            let message = if italian {
-                "Collega una tavoletta con penna per configurarla."
-            } else {
-                "Connect a pen tablet to configure it."
-            };
+            let message = pointing_text(locale, "connect_pen_tablet");
             draw_ui_text(
                 &mut pixels,
                 WIDTH,
@@ -1817,11 +1992,7 @@ pub(crate) fn system_settings_snapshot(
                 primary,
             )?;
             let Some((_, profile)) = pen_settings.iter().find(|(id, _)| *id == device.id) else {
-                let pending = if italian {
-                    "Profilo non disponibile"
-                } else {
-                    "Profile unavailable"
-                };
+                let pending = pointing_text(locale, "profile_unavailable");
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,
