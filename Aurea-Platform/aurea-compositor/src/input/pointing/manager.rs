@@ -5,6 +5,8 @@
 
 //! Coordinates pointing-device inventory, preferences, and physical button state.
 
+use std::collections::HashMap;
+
 use crate::input::interaction::{GestureProfile, GestureProfileStore};
 
 use aurea_desktop_api::input::{
