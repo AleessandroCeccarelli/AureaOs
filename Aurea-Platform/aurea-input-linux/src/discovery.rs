@@ -11,7 +11,7 @@ use aurea_desktop_api::input::{
     InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceId, InputDeviceKind,
     StandardInputCapability, TouchpadCapabilities,
 };
-use input::{Device, DeviceCapability, event::pointer::{AccelProfile, ClickMethod, ScrollMethod, SendEventsMode}};
+use input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod, SendEventsMode};
 use sha2::{Digest, Sha256};
 
 /// Stable identifier for one currently connected kernel input node.
