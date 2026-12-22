@@ -88,6 +88,13 @@ impl DrmSession {
         self.session.seat()
     }
 
+    /// Creates a cloneable adapter for the AureaOS native Linux Input backend.
+    pub(crate) fn input_session(&self) -> DrmInputSession {
+        DrmInputSession {
+            session: self.session.clone(),
+        }
+    }
+
     /// Returns mutable access to the session handle used to open devices.
     pub fn session(&mut self) -> &mut LibSeatSession {
         &mut self.session
