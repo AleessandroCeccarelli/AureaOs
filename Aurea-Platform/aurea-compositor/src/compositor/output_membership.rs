@@ -56,6 +56,14 @@ impl AureaCompositor {
             self.handle_touch_cancel(device, 0);
             self.touchscreen_calibration_sessions.remove_device(device);
         }
+        let disconnected_tablets = self
+            .tablet_outputs
+            .devices_assigned_to(output_id)
+            .collect::<Vec<_>>();
+        for device in disconnected_tablets {
+            self.suspend_tablet_output(device);
+        }
+
         self.touchscreen_outputs.remove_output(output_id);
         self.absolute_pointer_outputs.remove_output(output_id);
         self.tablet_outputs.remove_output(output_id);
