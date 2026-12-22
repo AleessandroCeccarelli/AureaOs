@@ -21,4 +21,5 @@ heif = ["aurea-compositor/heif"]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-human-interfaces = { path = "../aurea-human-interfaces" }
 aurea-shell = { path = "../../Aurea-Shell/aurea-shell" }
-aurea-compositor = { path = "../../Aurea-Platform/aurea-compositor", features = ["drm"] }\naurea-input-linux = { path = "../../Aurea-Platform/aurea-input-linux" }
+aurea-compositor = { path = "../../Aurea-Platform/aurea-compositor", features = ["drm"] }
+aurea-input-linux = { path = "../../Aurea-Platform/aurea-input-linux" }
