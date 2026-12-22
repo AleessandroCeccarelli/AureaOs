@@ -52,9 +52,11 @@ pub(crate) fn dispatch(
                 tracing::warn!(device_id = id.0, "Rejected native input add with mismatched runtime identity");
                 return;
             }
-            if state.native_input_instances.get(&id).is_some_and(|current| {
-                current.key != instance.key || current.generation >= instance.generation
-            }) {
+            if state.native_input_generation_highwater.get(&id)
+                .is_some_and(|generation| *generation >= instance.generation)
+                || state.native_input_instances.get(&id)
+                    .is_some_and(|current| current.key != instance.key)
+            {
                 tracing::warn!(
                     device_id = id.0,
                     generation = instance.generation,
@@ -62,6 +64,7 @@ pub(crate) fn dispatch(
                 );
                 return;
             }
+            state.native_input_generation_highwater.insert(id, instance.generation);
             state.native_input_instances.insert(id, instance);
             state.native_input_sequences.insert(id, sequence);
 
