@@ -91,6 +91,7 @@ impl AureaCompositor {
     /// Drops the advertised tablet when its physical libinput device disappears.
     pub fn remove_tablet_device(&mut self, device: &input::Device) {
         let device_id = id_for(device);
+        self.pointer_manager.tablet_input_mut().remove_device(device_id);
         let tablet_seat = self.seat.tablet_seat();
 
         // End proximity before removing the tablet/tool resources. Smithay's
@@ -359,6 +360,12 @@ impl AureaCompositor {
                     }
                     return;
                 };
+                let policy_id = aurea_input::TabletToolId {
+                    device: device_id,
+                    serial: tool_descriptor.serial(),
+                    tool_id: tool_descriptor.tool_id(),
+                };
+                let _ = self.pointer_manager.tablet_input_mut().proximity_in(policy_id);
                 self.tablet_tools
                     .update_location(device_id, &tool_descriptor, location);
                 let tablet_descriptor = TabletDescriptor::from(&event.device());
@@ -416,6 +423,12 @@ impl AureaCompositor {
                 }
             }
             smithay::backend::input::ProximityState::Out => {
+                let policy_id = aurea_input::TabletToolId {
+                    device: device_id,
+                    serial: tool_descriptor.serial(),
+                    tool_id: tool_descriptor.tool_id(),
+                };
+                let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
                 if !self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
                     return;
                 }
@@ -522,6 +535,16 @@ impl AureaCompositor {
             smithay::backend::input::TabletToolTipState::Down => {
                 // A duplicated physical Down must not create a second semantic
                 // contact or send another native tip-down transition.
+                let policy_id = aurea_input::TabletToolId {
+                    device: device_id,
+                    serial: descriptor.serial(),
+                    tool_id: descriptor.tool_id(),
+                };
+                if self.pointer_manager.tablet_input_mut().set_tip(policy_id, true)
+                    != aurea_input::TabletToolTransition::TipPressed
+                {
+                    return;
+                }
                 if !self
                     .tablet_tools
                     .set_tip_pressed(device_id, &descriptor, true)
@@ -548,6 +571,16 @@ impl AureaCompositor {
             smithay::backend::input::TabletToolTipState::Up => {
                 // Ignore an unmatched or duplicate Up; only a held physical
                 // tip can close the native and semantic contact.
+                let policy_id = aurea_input::TabletToolId {
+                    device: device_id,
+                    serial: descriptor.serial(),
+                    tool_id: descriptor.tool_id(),
+                };
+                if self.pointer_manager.tablet_input_mut().set_tip(policy_id, false)
+                    != aurea_input::TabletToolTransition::TipReleased
+                {
+                    return;
+                }
                 if !self
                     .tablet_tools
                     .set_tip_pressed(device_id, &descriptor, false)
@@ -638,6 +671,21 @@ impl AureaCompositor {
         let pressed = event.button_state() == smithay::backend::input::ButtonState::Pressed;
         // Only forward real physical transitions. Duplicate presses and
         // unmatched releases must not reach Wayland clients as extra clicks.
+        let policy_id = aurea_input::TabletToolId {
+            device: device_id,
+            serial: descriptor.serial(),
+            tool_id: descriptor.tool_id(),
+        };
+        let expected = if pressed {
+            aurea_input::TabletToolTransition::ButtonPressed
+        } else {
+            aurea_input::TabletToolTransition::ButtonReleased
+        };
+        if self.pointer_manager.tablet_input_mut().set_button(policy_id, button, pressed)
+            != expected
+        {
+            return;
+        }
         if !self
             .tablet_tools
             .set_button_pressed(device_id, &descriptor, button, pressed)
