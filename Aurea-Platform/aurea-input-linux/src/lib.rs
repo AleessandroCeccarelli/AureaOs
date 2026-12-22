@@ -11,6 +11,7 @@
 
 mod backend;
 mod discovery;
+mod ingress;
 mod keyboard_service;
 mod keyboard_geometry;
 mod lifecycle;
@@ -23,6 +24,7 @@ mod xkb_layout;
 
 pub use backend::LinuxInputBackend;
 pub use lifecycle::DeviceGenerationTracker;
+pub use ingress::{LinuxInputIngress, LinuxInputMessage};
 pub use discovery::{describe, device_node_path, id_for};
 pub use touchpad_settings::apply as configure_touchpad;
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
