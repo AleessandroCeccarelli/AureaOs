@@ -69,7 +69,7 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
 
 
 fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
-    use aurea_desktop_api::input::{InputTabletEventKind as Kind, InputTabletToolType as ToolType};
+    use aurea_desktop_api::input::InputTabletEventKind as Kind;
 
     match event {
         TabletToolEvent::Axis(event) => Some(tablet_sample(
@@ -116,8 +116,6 @@ fn tablet_sample<T: TabletToolEventTrait>(
         Some(TabletToolType::Airbrush) => ToolType::Airbrush,
         Some(TabletToolType::Mouse) => ToolType::Mouse,
         Some(TabletToolType::Lens) => ToolType::Lens,
-        #[cfg(feature = "libinput_1_14")]
-        Some(TabletToolType::Totem) => ToolType::Totem,
         _ => ToolType::Unknown,
     };
     let (x,y,p,d,tx,ty,r,s,w) = changed;
