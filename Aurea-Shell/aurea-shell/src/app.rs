@@ -6,7 +6,8 @@
 // Application startup and lifecycle entry point.
 
 use std::panic::{self, AssertUnwindSafe};
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc};
+use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 use std::thread::{self, JoinHandle};
 
 use aurea_desktop_api::{
@@ -65,6 +66,31 @@ fn run_with_shutdown_handler(
     compositor_factory: impl CompositorFactory,
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
 ) -> Result<(), ShellError> {
+    run_with_shutdown_handler_and_keyboard_manager(
+        config, compositor_factory, None, register_shutdown_handler,
+    )
+}
+
+/// Starts the Shell with the session's shared keyboard layout service.
+pub fn run_with_keyboard_layout_manager(
+    config: ShellConfig,
+    compositor_factory: impl CompositorFactory,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+) -> Result<(), ShellError> {
+    run_with_shutdown_handler_and_keyboard_manager(
+        config,
+        compositor_factory,
+        keyboard_layout_manager,
+        |handler| ctrlc::set_handler(handler).is_ok(),
+    )
+}
+
+fn run_with_shutdown_handler_and_keyboard_manager(
+    config: ShellConfig,
+    compositor_factory: impl CompositorFactory,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
+) -> Result<(), ShellError> {
     let display_color = DisplayColorController::new();
     let accessibility = AccessibilityController::new(AccessibilitySnapshot::default());
     let appearance = AppearanceController::new(
@@ -97,6 +123,9 @@ fn run_with_shutdown_handler(
         dock_presentation.clone(),
         tiling_settings.clone(),
     );
+    if let Some(manager) = keyboard_layout_manager {
+        runtime.attach_keyboard_layout_manager(manager);
+    }
     runtime.attach_pen_settings_controller(pen_settings);
     runtime.attach_touchscreen_controller(touchscreen);
     runtime.attach_touchpad_gesture_profile_controller(touchpad_gesture_profiles);
