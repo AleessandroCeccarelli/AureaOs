@@ -7,18 +7,7 @@
 
 use std::io;
 
-#[link(name = "xkbcommon")]
-unsafe extern "C" {
-    /// Converts an XKB keysym to its Unicode scalar value, including legacy
-    /// keysyms used by international keyboard layouts.
-    fn xkb_keysym_to_utf32(keysym: u32) -> u32;
-}
-
-pub(super) fn keysym_to_unicode(keysym: u32) -> Option<char> {
-    // XKB returns zero for keysyms without a Unicode representation.
-    let codepoint = unsafe { xkb_keysym_to_utf32(keysym) };
-    char::from_u32(codepoint).filter(|character| !character.is_control())
-}
+use aurea_input_linux::keysym_to_unicode;
 
 use smithay::{
     backend::input::{KeyState, Keycode},
