@@ -200,18 +200,12 @@ pub(super) fn dispatch_input_event(
                     crate::input::pointer_acceleration::apply(&mut device, settings);
                 }
 
-                if descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad {
-                    state.linux_input_devices.insert(device_id, device.clone());
-                } else {
-                    // DeviceAdded may refresh an existing sysname with a new
-                    // classification. Drop touchpad-only runtime state then.
-                    state.linux_input_devices.remove(device_id);
+                // The provider owns the single retained libinput handle for
+                // every supported physical input device. Settings and session
+                // restoration access it only through the provider API.
+                state.linux_input_devices.insert(device_id, device.clone());
+                if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
                     state.applied_touchpad_settings.remove(device_id);
-                }
-                if descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse {
-                    state.linux_input_devices.insert(device_id, device.clone());
-                } else {
-                    state.linux_input_devices.remove(device_id);
                 }
                 if let Some(report) = touchpad_report {
                     state
