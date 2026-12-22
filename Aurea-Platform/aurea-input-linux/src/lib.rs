@@ -25,7 +25,7 @@ pub use discovery::{describe, device_node_path, id_for};
 pub use touchpad_settings::apply as configure_touchpad;
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
 pub use keyboard_geometry::LinuxKeyboardGeometryDetector;
-pub use normalizer::normalize_event;
+pub use normalizer::{LinuxInputDeviceEvent, normalize_device_event, normalize_event};
 pub use pointer_acceleration::configure_pointer_acceleration;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
 pub use xkb_catalogue::{
