@@ -12,4 +12,5 @@ description = "AureaOS-owned Linux libinput backend and session boundary"
 license = "GPL-3.0-or-later"
 
 [dependencies]
+calloop = "=0.14.5"
 input = { version = "=0.9.1", features = ["udev"] }
