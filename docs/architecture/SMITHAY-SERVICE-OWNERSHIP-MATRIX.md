@@ -1,87 +1,118 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# AureaOS — Smithay Service Ownership Matrix
-# AureaOS — Matrice di responsabilità dei servizi rispetto a Smithay
+# AureaOS — Service Ownership and Smithay Removal Plan
+# AureaOS — Responsabilità dei servizi e piano di rimozione di Smithay
 
-- Status / Stato: **Initial repository audit / Prima verifica del repository**
-- Baseline / Base: Smithay 0.7.0 compatibility fork, Wayland-only, Fedora Linux 45.
-- Scope / Ambito: ownership of product services, framework mechanisms and integration adapters.
-- Rule / Regola: retain Smithay as the compositor framework; move AureaOS-specific behavior and service contracts into AureaOS-owned modules incrementally.
+- Stato: **decisione architetturale approvata; migrazione progressiva in corso**
+- Baseline corrente: compositor basato su Smithay 0.7.0; Fedora Linux 45; Wayland-only.
+- Obiettivo finale: **nessuna dipendenza da Smithay nel sistema AureaOS**.
+- Regola di sviluppo: migrazione incrementale direttamente su `main`; nessun branch alternativo e nessuna riscrittura indiscriminata.
 
-## 1. Purpose / Scopo
+## 1. Decisione vincolante
 
-This document distinguishes three responsibilities that must not be conflated:
+Smithay non è il framework definitivo di AureaOS. È una dipendenza transitoria del compositor esistente e verrà eliminata completamente quando i servizi e i backend AureaOS avranno sostituito tutte le responsabilità oggi delegate a Smithay.
 
-1. **AureaOS service / Servizio AureaOS:** owns product behavior, policy, state, permissions, lifecycle and stable contracts.
-2. **Smithay mechanism / Meccanismo Smithay:** supplies generic Wayland compositor, input, rendering or Linux-backend primitives that AureaOS chooses to reuse.
-3. **Adapter / Adattatore:** translates between Smithay/platform resources and AureaOS-owned service contracts.
+AureaOS realizzerà e possiederà:
+- servizi di sistema e relative politiche, stato, lifecycle e API;
+- backend Linux proprietari di AureaOS per Input e Video;
+- gestione delle risorse e dei dispositivi del compositor;
+- server/compositor Wayland nativo AureaOS e integrazione dei protocolli necessari;
+- adattatori espliciti verso le infrastrutture Linux sottostanti.
 
-Keeping Smithay does not mean delegating product ownership to Smithay. Conversely, moving product logic into AureaOS does not justify reimplementing generic Wayland, DRM/KMS, EGL/GLES, GBM, libinput or libseat infrastructure.
+**Wayland non viene eliminato.** Wayland è lo standard di protocollo che consente alle applicazioni di comunicare con il compositor. Verrà mantenuta la compatibilità con i protocolli Wayland pertinenti, implementandone il server e le integrazioni nel compositor nativo AureaOS.
 
-Questa matrice è una prima fotografia del repository, non una dichiarazione che tutte le estrazioni siano già state completate.
+Non si riscrivono kernel, driver hardware, libinput, Mesa, EGL, GBM, DRM/KMS, libseat o gli standard Wayland. Queste infrastrutture possono essere utilizzate direttamente tramite le rispettive API Linux. La proprietà AureaOS riguarda l'orchestrazione, i servizi, i backend di integrazione, le politiche e il compositor, non la duplicazione dei driver o degli standard.
 
-## 2. Ownership matrix / Matrice delle responsabilità
+## 2. Regole di separazione
 
-| Service or area / Servizio o area | AureaOS ownership / Responsabilità AureaOS | Smithay role / Ruolo Smithay | Current assessment / Valutazione attuale |
+1. **Contratti pubblici:** `Aurea-APIs/` contiene tipi e semantica neutrali; nessun tipo Smithay deve attraversare le API pubbliche.
+2. **Servizi:** ogni servizio AureaOS possiede stato, policy, lifecycle, autorizzazioni e comportamento del proprio dominio.
+3. **Backend:** i backend AureaOS traducono le API native Linux in eventi e risorse tipizzati AureaOS. Non dipendono da Smithay.
+4. **Compositor:** il compositor AureaOS coordina backend, superfici, input, output, sessione e protocolli Wayland.
+5. **Transizione:** finché una funzione non è stata sostituita, il codice Smithay può restare confinato nel compositor esistente come implementazione temporanea. Non è un'architettura finale né un motivo per introdurre nuovi accoppiamenti.
+6. **Migrazione:** trasferire e adattare le funzioni esistenti, preservandone semantica e comportamento. Non ricreare manager già implementati e non mantenere due proprietari dello stesso stato.
+7. **Rimozione:** eliminare dipendenze, feature, adapter e tipi Smithay solo dopo aver sostituito tutti i call site e verificato il percorso funzionale corrispondente.
+8. **Verifica:** non dichiarare una funzione completata sulla base di soli tipi o documenti. La verifica end-to-end e su hardware resta necessaria prima della rimozione definitiva.
+
+## 3. Matrice di proprietà: stato finale
+
+| Area | Proprietario finale | Infrastruttura utilizzabile direttamente | Obiettivo della migrazione |
 |---|---|---|---|
-| Public desktop contracts / Contratti desktop pubblici | Own stable, technology-neutral types and semantics / Possiede tipi e semantica stabili e indipendenti | None in public API / Nessuno nelle API pubbliche | **Already separated / Già separati.** `aurea-desktop-api` has no direct Smithay dependency; keep this boundary enforced. |
-| Text-input lifecycle / Ciclo di vita text-input | Own activation policy, target generation and delivery authorization / Possiede politiche di attivazione, generazione del destinatario e autorizzazione | Wayland protocol handling plus narrow compatibility callback / Gestione protocollo e callback di compatibilità | **AureaOS-owned logic with narrow fork hook / Logica AureaOS con hook ristretto nel fork.** Do not reimplement the complete protocol. |
-| Clipboard service / Servizio Clipboard | Own service API, provider policy, capabilities, bounded transfers and optional history / Possiede API, politiche provider, capability, trasferimenti limitati e cronologia opzionale | Native Wayland data-device selection and ordinary client-to-client transfer / Selezione data-device Wayland e trasferimento standard tra client | **Mixed by design / Misto per scelta.** The inspected selection handler explicitly keeps ordinary native selections on Smithay and uses the AureaOS provider only for compositor-originated offers. This is not a second clipboard transport. |
-| Pen and tablet settings / Impostazioni penna e tavoletta | Own profiles, calibration, mapping, curves and user-visible capabilities / Possiede profili, calibrazione, mappatura, curve e capacità visibili | Normalize tablet-tool events and protocol primitives / Normalizza eventi tablet-tool e primitive protocollo | **Partly separated / Parzialmente separato.** AureaOS has pen and pad sample models, but the inspected dispatch handles tablet-tool events only. |
-| Tablet Pad buttons, rings and strips / Pulsanti, anelli e strisce Tablet Pad | Own control model, mapping, actions and settings / Possiede modello controlli, mappatura, azioni e impostazioni | Current pinned fork lacks normalized pad events and pad protocol-seat handling / Il fork fissato non espone eventi pad normalizzati né gestione pad nel tablet seat | **Known gap / Lacuna nota.** Requires a narrow backend event seam and a complete Wayland pad lifecycle implementation or a minimal upstream patch where possible. Do not mark pad controls as supported until delivered end-to-end. |
-| Mouse, touchpad and touchscreen policy / Politiche mouse, touchpad e touchscreen | Own per-device preferences, gestures, mappings, calibration and UI semantics / Possiede preferenze per dispositivo, gesture, mappature, calibrazione e semantica UI | Supply libinput events and device configuration primitives / Fornisce eventi libinput e primitive di configurazione | **Mixed / Misto.** Product settings and device policy are AureaOS concepts; event decoding and device access remain platform mechanisms. Audit remaining Smithay types crossing service boundaries. |
-| Keyboard shortcuts and desktop actions / Scorciatoie e azioni desktop | Own shortcut policy and semantic actions / Possiede politiche e azioni semantiche | Currently supplies key symbols and modifier types / Attualmente fornisce tipi key symbol e modificatori | **Partly coupled / Parzialmente accoppiato.** Move semantic shortcut contracts away from Smithay types where a real boundary exists; retain a small keysym adapter. |
-| Window and workspace policy / Politiche finestre e workspace | Own placement, focus, tiling, workspace and interaction rules / Possiede posizionamento, focus, tiling, workspace e regole d'interazione | Supplies XDG surface and popup primitives / Fornisce primitive superfici XDG e popup | **Mixed / Misto.** AureaOS policy exists, but some compositor internals still use Smithay Window, PopupManager and surface types. Keep protocol resources at the adapter edge. |
-| Notifications and OSD / Notifiche e OSD | Own notification model, priority, grouping, timeout, actions, persistence and visual behavior / Possiede modello, priorità, raggruppamento, timeout, azioni, persistenza e comportamento visivo | No product ownership; only generic Wayland surface/input/rendering primitives / Nessuna responsabilità di prodotto; solo primitive generiche | **AureaOS service target / Obiettivo servizio AureaOS.** Implementation status must be audited separately; do not infer completion from initial foundations. |
-| Dock, launcher, Quick Settings and shell panels / Dock, launcher, Quick Settings e pannelli | Own all product state, layout, animation and interaction / Possiede stato, layout, animazioni e interazione | Provides only surface, input and rendering mechanisms / Fornisce solo meccanismi superfici, input e rendering | **AureaOS-owned product layer / Livello prodotto AureaOS.** Must not acquire Smithay dependencies through reusable UI or shell contracts. |
-| Display intelligence and monitor preferences / Display intelligence e preferenze monitor | Own display profiles, user policy, layout intent and capability presentation / Possiede profili, politiche utente, intenzione layout e presentazione capacità | DRM/KMS and output protocol mechanisms / Meccanismi DRM/KMS e protocollo output | **Mixed / Misto.** Keep hardware modesetting and connector access in the backend; own policy and persistent preferences in AureaOS. |
-| Color management / Gestione colore | Own profile selection policy, persistence and UI / Possiede scelta profili, persistenza e UI | Supplies rendering integration primitives where needed / Fornisce primitive d'integrazione rendering | **AureaOS policy target / Obiettivo di policy AureaOS.** Audit actual implementation and protocol coverage before assigning a completion status. |
-| Capture service / Servizio acquisizione | Own authorization, sessions, source policy, cancellation and delivery contract / Possiede autorizzazioni, sessioni, politiche sorgenti, cancellazione e contratto di consegna | Exposes trusted compositor output/surface and GLES integration / Espone output/superfici attendibili e integrazione GLES | **Already split by design, implementation partial / Separato per progetto, implementazione parziale.** Preserve the service/compositor boundary documented in Screen Capture and Recording. |
-| Rendering and presentation / Rendering e presentazione | Own scene policy, visual elements, frame intent and renderer-facing contracts / Possiede policy scena, elementi visivi, intenzione frame e contratti verso renderer | Reuse GLES2/EGL renderer, GBM/DRM integration and buffer primitives / Riutilizza renderer GLES2/EGL e primitive GBM/DRM/buffer | **Keep Smithay mechanism / Mantenere il meccanismo Smithay.** Isolate AureaOS visual and scene policy; do not build a parallel renderer or allocator. |
-| DRM/KMS, GBM and EGL / DRM/KMS, GBM ed EGL | Own lifecycle policy, recovery decisions and capability reporting / Possiede politiche ciclo di vita, recupero e segnalazione capacità | Own low-level backend mechanisms through Smithay and Fedora/Mesa / Fornisce meccanismi backend tramite Smithay e Fedora/Mesa | **Keep Smithay/platform mechanisms / Mantenere i meccanismi Smithay/piattaforma.** Extract only AureaOS lifecycle decisions and stable resource handles where this materially reduces coupling. |
-| Session and device lifecycle / Ciclo di vita sessione e dispositivi | Own compositor response to pause/resume, cleanup ordering and service state / Possiede risposta pause/resume, ordine pulizia e stato servizi | Supplies libseat session and device access / Fornisce sessione libseat e accesso dispositivi | **Mixed / Misto.** Existing DRM session wrapper exposes Smithay session types directly; this is a candidate for a narrow AureaOS session adapter. |
-| Wayland core protocol server / Server protocollo Wayland core | Own product policy and resource lifecycle decisions / Possiede policy prodotto e decisioni sul ciclo di vita risorse | Keep Smithay protocol handlers and delegation where they are complete and correct / Mantenere gestori e deleghe Smithay dove completi e corretti | **Keep Smithay / Mantenere Smithay.** Do not replace complete protocol handlers merely to claim ownership. |
+| API desktop | AureaOS | Nessuna dipendenza dal compositor | Contratti neutrali e stabili, senza tipi Smithay. |
+| Input: mouse, tastiera, touchpad, touchscreen, penna e Tablet Pad | Aurea Input | kernel input/HID, evdev, libinput, udev | Backend Linux AureaOS, eventi neutrali, manager già estratti preservati e consegna al seat AureaOS. |
+| Sessione e accesso dispositivi | AureaOS Platform | libseat e API Linux | Lifecycle, pause/resume, cleanup e riapertura dispositivi orchestrati da servizi AureaOS. |
+| Video e output | Aurea Video / AureaOS Platform | DRM/KMS, udev, GBM, EGL, Mesa | Backend nativo AureaOS per discovery, modeset, buffer, sincronizzazione, presentazione e recovery. |
+| Rendering | AureaOS Renderer | EGL/GLES, Vulkan se introdotto e supportato | Contratti renderer e lifecycle AureaOS; nessun renderer Smithay. |
+| Compositor e scene | AureaOS Compositor | Kernel e librerie di sistema | Scene, superfici, finestre, focus, composizione e lifecycle posseduti da AureaOS. |
+| Server e protocolli Wayland | AureaOS Compositor | Specifiche e librerie/protocolli Wayland pertinenti | Server nativo AureaOS interoperabile; nessun server Smithay. |
+| Clipboard | Servizio Clipboard AureaOS | Protocolli standard Wayland e trasferimento dati Linux | AureaOS possiede policy e servizio; nessun socket proprietario in sostituzione dello standard. |
+| Finestre, popup e workspace | AureaOS Shell/Compositor | Protocolli Wayland pertinenti | Policy, stato, geometria e interazione indipendenti da Smithay. |
+| Dock, launcher, Quick Settings e pannelli | AureaOS Shell | Superfici e input forniti dal compositor AureaOS | Proprietà completa di stato, layout, animazioni e interazione. |
+| Notifiche e OSD | Servizi AureaOS | Superfici e input Wayland | Modello, priorità, azioni, timeout e presentazione posseduti da AureaOS. |
+| Color management | Aurea Color | DRM/EDID e protocolli colore pertinenti | Profili, policy, persistenza e presentazione indipendenti dal framework compositor. |
+| Capture | Aurea Capture | Buffer e meccanismi di sistema | Autorizzazione, sessioni, sorgenti e consegna definiti da AureaOS. |
 
-## 3. Priority order / Ordine delle priorità
+Questa tabella descrive la destinazione architetturale, non lo stato di completamento attuale.
 
-Priorities are based on known gaps and product ownership, not on a goal to remove the most Smithay imports.
+## 4. Ordine di migrazione
 
-1. **Tablet Pad completion:** a confirmed missing capability with existing AureaOS data types and device classification. Define the complete event-to-Wayland path.
-2. **Session/device adapter:** reduce Smithay session types escaping the DRM/session boundary while preserving Smithay/libseat implementation.
-3. **Input event adapter:** translate backend-specific events into AureaOS semantic samples before they reach product policy. Do this incrementally, not as a rewrite of all input.
-4. **Keyboard shortcut contract:** keep desktop actions and user bindings independent of Smithay key/modifier representations.
-5. **Window/popup boundary:** keep XDG resources and Smithay popup machinery in protocol integration; keep focus, placement and workspace policy in AureaOS.
-6. **Notifications/OSD and other unique services:** keep all state, behavior and user-facing contracts in AureaOS; use Smithay only to present surfaces and route input.
-7. **Display/color/capture boundaries:** audit each service and extract only where current code crosses a meaningful ownership boundary.
+La sequenza è deliberata: prima i servizi periferici, poi il backend video, infine il compositor e il server Wayland.
 
-## 4. Rules for moving a capability into AureaOS / Regole per trasferire una capacità in AureaOS
+### Fase A — Input (blocco corrente)
 
-A capability is considered AureaOS-owned only when all applicable items are true:
+- Conservare il crate `Aurea-Platform/aurea-input` e i manager già estratti.
+- Completare il confine backend Linux senza esporre tipi Smithay al servizio.
+- Usare direttamente le API libinput/udev/libseat necessarie; definire eventi AureaOS neutrali e un event source gestito da AureaOS.
+- Trasferire nel servizio i modelli neutrali oggi collocati nel compositor, inclusi ID dispositivo, coordinate, touch slot e tablet tool descriptor.
+- Mantenere temporaneamente la consegna verso l'attuale seat/protocol handler solo nel bordo di transizione del compositor.
+- Completare mouse, tastiera, touchpad, touchscreen, penna e controlli Tablet Pad senza inventare capacità non esposte dal dispositivo.
+- Rimuovere l'adapter Smithay Input quando il nuovo percorso AureaOS è integrato.
 
-- Its product contract and state types are defined outside Smithay-specific modules.
-- Product policy does not import Smithay types.
-- A narrow adapter translates backend/protocol events into AureaOS-owned events.
-- Lifecycle, threading, cancellation, disconnect and failure behavior are documented.
-- No second implementation of an existing standard protocol or backend is introduced unnecessarily.
-- User-visible support is claimed only when the complete path is implemented, not merely when a device is detected or a data structure exists.
+### Fase B — Video
 
-Una capacità non è completa solo perché esiste un tipo Rust o viene rilevato un dispositivo: deve essere collegata dall'evento reale fino al comportamento e, quando richiesto, al protocollo Wayland interoperabile.
+- Introdurre backend Video AureaOS per discovery output e device, DRM/KMS, GBM, buffer, EGL e presentazione.
+- Possedere modeset, transazioni multi-monitor, hotplug, vblank/page-flip, recovery e lifecycle della sessione.
+- Preservare le infrastrutture kernel/Mesa e le API standard: non riscrivere driver o allocator.
+- Sostituire progressivamente i wrapper Smithay e i relativi tipi che attraversano i confini.
+- Mantenere la verifica su hardware come criterio di completamento.
 
-## 5. Upgrade policy / Politica di aggiornamento
+### Fase C — Compositor e server Wayland nativi
 
-At each Smithay upgrade:
+- Implementare e possedere superfici, ruoli, finestre, popup, focus, input routing, output, sincronizzazione e scene.
+- Integrare i protocolli Wayland necessari alle applicazioni e ai servizi AureaOS.
+- Sostituire i gestori protocollo e le primitive compositor Smithay con implementazioni AureaOS o componenti neutrali verificati.
+- Verificare interoperabilità con client Wayland reali, gestione lifecycle, multi-monitor, hotplug e sessione.
 
-1. Compare the exact upstream release with the pinned fork.
-2. Identify which local compatibility hooks or missing capabilities are now upstream.
-3. Replace local hooks only after API, lifecycle and behavior compatibility are confirmed.
-4. Keep AureaOS service contracts unchanged whenever possible.
-5. Retain AureaOS-owned behavior even if Smithay later provides a generic mechanism for it.
-6. Remove only redundant adapter code; never remove AureaOS policy or service ownership.
+### Fase D — Rimozione completa
 
-Ad ogni aggiornamento Smithay si valuta il ritiro delle sole integrazioni diventate ridondanti. I servizi, le politiche e i contratti AureaOS restano di proprietà del progetto.
+- Rimuovere la dipendenza Git Smithay, tutte le feature Cargo, gli import, gli adapter, i tipi e il codice fork-specifico residuo.
+- Verificare che nessun crate AureaOS dipenda indirettamente da Smithay.
+- Eseguire build, controlli, test mirati e prove hardware dell'intero percorso.
+- Aggiornare documentazione, packaging, lockfile e CI.
 
-## 6. Audit limitations / Limiti della verifica
+## 5. Criteri per considerare un blocco migrato
 
-This is an initial source-based classification of inspected files and existing architecture documents. It is not a complete symbol-level dependency graph, runtime validation or claim that all listed service implementations are complete. No build or test was run as part of this audit.
+Un blocco è migrato solo quando:
+- il contratto e lo stato del servizio sono definiti in AureaOS;
+- il backend non importa né espone tipi Smithay;
+- eventi e risorse hanno lifecycle, error handling e cleanup espliciti;
+- i call site del compositor usano i contratti AureaOS;
+- il percorso funzionale completo è implementato, non soltanto modellato;
+- non esistono implementazioni duplicate dello stesso stato o comportamento;
+- le verifiche previste per quel blocco sono state completate.
 
-La prossima revisione dovrà associare ogni area ai file, ai tipi Smithay che attraversano i confini, ai chiamanti e ai punti di adattamento esatti. Build e test restano rinviati fino al completamento del blocco video, secondo la sequenza di sviluppo stabilita.
+## 6. Vincoli di repository e sviluppo
+
+- Lavorare esclusivamente sul branch `main`.
+- Non creare branch alternativi.
+- Prima di ogni scrittura leggere il contenuto e lo SHA correnti del file; non sovrascrivere modifiche concorrenti.
+- Nessun force push.
+- Non rimuovere Smithay dal manifest prima che le sue responsabilità siano state sostituite.
+- Non introdurre nuovi accoppiamenti Smithay nei servizi AureaOS.
+- Non eseguire suite pesanti o prove che consumino spazio senza una ragione concreta e senza rispettare la sequenza concordata.
+
+## 7. Stato e limiti dell'audit
+
+Il repository contiene già servizi neutrali e manager Input estratti, ma il compositor corrente usa ancora Smithay per backend libinput, eventi, seat, protocolli e parti di DRM/KMS/rendering. La migrazione è quindi parziale.
+
+Questa matrice definisce la destinazione e l'ordine di lavoro; non dichiara completate le fasi Input, Video o Compositor. Ogni blocco dovrà essere verificato sui sorgenti e sul percorso reale prima di rimuovere la relativa dipendenza transitoria.
