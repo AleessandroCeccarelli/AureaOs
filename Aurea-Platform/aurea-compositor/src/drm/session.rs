@@ -7,7 +7,7 @@
 
 use std::{error::Error, fmt, path::Path, os::fd::OwnedFd};
 
-use aurea_input_linux::LinuxInputSession;
+use aurea_input_linux::{LinuxInputBackend, LinuxInputError, LinuxInputSession};
 use rustix::fs::OFlags;
 
 use smithay::backend::session::{
@@ -93,6 +93,14 @@ impl DrmSession {
         DrmInputSession {
             session: self.session.clone(),
         }
+    }
+
+    /// Creates the AureaOS-owned native libinput event source for this seat.
+    ///
+    /// The caller owns registration with the compositor event loop. This does
+    /// not activate a second input path by itself.
+    pub(crate) fn create_input_backend(&self) -> Result<LinuxInputBackend, LinuxInputError> {
+        LinuxInputBackend::new(self.input_session(), &self.seat())
     }
 
     /// Returns mutable access to the session handle used to open devices.
