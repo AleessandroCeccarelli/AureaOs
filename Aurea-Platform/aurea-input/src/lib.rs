@@ -13,10 +13,12 @@ mod identity;
 mod lifecycle;
 mod mouse;
 mod mouse_buttons;
+mod mouse_scroll;
 mod registry;
 
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 pub use mouse::MouseManager;
 pub use mouse_buttons::MouseButtonManager;
+pub use mouse_scroll::{MouseScrollDirection, MouseScrollInput, MouseScrollManager, MouseScrollOutput};
 pub use registry::PointingDeviceService;

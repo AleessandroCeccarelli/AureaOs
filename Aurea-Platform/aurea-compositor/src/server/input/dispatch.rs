@@ -328,38 +328,41 @@ pub(super) fn dispatch_input_event(
                     value > f64::EPSILON
                         && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
                 });
-            // Mouse wheel preferences are applied at the compositor boundary.
-            // Keep touchpad scrolling untouched: its gesture/axis semantics are
-            // device-specific and must not inherit mouse wheel settings.
+            // Mouse wheel policy is resolved by Aurea Input. Smithay types stay
+            // in this adapter and are converted only at the protocol boundary.
             if state.compositor.pointing_devices().device(device_id).is_some_and(|descriptor| {
                 descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
             }) {
                 let settings = state.compositor.pointer_settings_for(device_id);
-                let scale = settings.scroll_speed();
-                let direction = if settings.natural_scrolling() { -1.0 } else { 1.0 };
-                if settings.natural_scrolling() {
-                    let invert = |direction| match direction {
-                        AxisRelativeDirection::Identical => AxisRelativeDirection::Inverted,
-                        AxisRelativeDirection::Inverted => AxisRelativeDirection::Identical,
-                    };
-                    horizontal_direction = invert(horizontal_direction);
-                    vertical_direction = invert(vertical_direction);
-                }
-                horizontal = horizontal.map(|value| value * scale * direction);
-                vertical = vertical.map(|value| value * scale * direction);
-                let scale_v120 = |value: f64| {
-                    let scaled = value * scale * direction;
-                    // Smithay's v120 frame stores integer units. Preserve a
-                    // non-zero high-resolution detent when a low speed factor
-                    // would otherwise round it down to zero.
-                    if value != 0.0 && scaled.round() == 0.0 {
-                        scaled.signum()
-                    } else {
-                        scaled
-                    }
+                let output = aurea_input::MouseScrollManager::apply(
+                    settings,
+                    aurea_input::MouseScrollInput {
+                        horizontal,
+                        vertical,
+                        horizontal_v120,
+                        vertical_v120,
+                        horizontal_direction: match horizontal_direction {
+                            AxisRelativeDirection::Identical => aurea_input::MouseScrollDirection::Identical,
+                            AxisRelativeDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                        },
+                        vertical_direction: match vertical_direction {
+                            AxisRelativeDirection::Identical => aurea_input::MouseScrollDirection::Identical,
+                            AxisRelativeDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                        },
+                    },
+                );
+                horizontal = output.horizontal;
+                vertical = output.vertical;
+                horizontal_v120 = output.horizontal_v120;
+                vertical_v120 = output.vertical_v120;
+                horizontal_direction = match output.horizontal_direction {
+                    aurea_input::MouseScrollDirection::Identical => AxisRelativeDirection::Identical,
+                    aurea_input::MouseScrollDirection::Inverted => AxisRelativeDirection::Inverted,
                 };
-                horizontal_v120 = horizontal_v120.map(scale_v120);
-                vertical_v120 = vertical_v120.map(scale_v120);
+                vertical_direction = match output.vertical_direction {
+                    aurea_input::MouseScrollDirection::Identical => AxisRelativeDirection::Identical,
+                    aurea_input::MouseScrollDirection::Inverted => AxisRelativeDirection::Inverted,
+                };
             }
             if state
                 .compositor
