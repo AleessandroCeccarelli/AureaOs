@@ -31,6 +31,17 @@ impl KeyboardLayoutStore {
         Ok(Self { path: config_home.join("aureaos").join("keyboard.conf") })
     }
 
+    pub fn load(&self) -> io::Result<Option<KeyboardLayoutId>> {
+        let content = match fs::read_to_string(&self.path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        parse_layout(&content).map(Some).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "invalid keyboard layout configuration")
+        })
+    }
+
     pub fn save(&self, layout: &KeyboardLayoutId) -> io::Result<()> {
         let parent = self.path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "keyboard config path has no parent"))?;
         fs::create_dir_all(parent)?;
@@ -56,4 +67,18 @@ impl KeyboardLayoutStore {
         }
         Ok(())
     }
+}
+
+fn parse_layout(content: &str) -> Option<KeyboardLayoutId> {
+    let mut layout = None;
+    let mut variant = None;
+    for line in content.lines() {
+        let (key, value) = line.split_once('=')?;
+        match key {
+            "layout" if layout.is_none() => layout = Some(value.to_owned()),
+            "variant" if variant.is_none() => variant = (!value.is_empty()).then(|| value.to_owned()),
+            _ => return None,
+        }
+    }
+    KeyboardLayoutId::new(layout?, variant)
 }
