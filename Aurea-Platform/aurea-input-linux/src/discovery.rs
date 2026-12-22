@@ -27,6 +27,19 @@ pub fn device_node_path(device: &Device) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
+/// Whether the native libinput device exposes touchpad-specific controls.
+pub(crate) fn is_touchpad(device: &Device) -> bool {
+    let pointer = device.has_capability(DeviceCapability::Pointer);
+    let direct = device.has_capability(DeviceCapability::Touch)
+        || device.has_capability(DeviceCapability::TabletTool)
+        || device.has_capability(DeviceCapability::TabletPad);
+    pointer && !direct && (device.has_capability(DeviceCapability::Gesture)
+        || device.config_tap_finger_count() > 0
+        || device.config_dwt_is_available()
+        || !device.config_scroll_methods().is_empty()
+        || !device.config_click_methods().is_empty())
+}
+
 /// Describe a supported pointing device. The callback resolves optional
 /// vendor/model metadata without making the generic Linux backend depend on libwacom.
 pub fn describe(
