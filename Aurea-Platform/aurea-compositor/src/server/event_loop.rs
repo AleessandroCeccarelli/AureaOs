@@ -398,6 +398,7 @@ impl WaylandServer {
                     .or_else(|| std::env::var("LANG").ok().filter(|value| !value.is_empty()))
                     .as_deref(),
             ),
+            ..Default::default()
         };
         self.state
             .compositor
