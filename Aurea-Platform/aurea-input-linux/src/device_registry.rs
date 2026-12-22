@@ -39,6 +39,27 @@ impl LinuxInputDeviceRegistry {
         self.devices.get_mut(&id).map(operation)
     }
 
+    /// Applies a touchpad profile through the provider without exposing its handle.
+    pub fn configure_touchpad(
+        &mut self,
+        id: InputDeviceId,
+        settings: aurea_desktop_api::input::TouchpadSettings,
+    ) -> Option<aurea_desktop_api::input::TouchpadApplyReport> {
+        self.with_device_mut(id, |device| crate::touchpad_settings::apply(device, settings))
+            .flatten()
+    }
+
+    /// Applies a mouse acceleration profile through the provider.
+    pub fn configure_pointer(
+        &mut self,
+        id: InputDeviceId,
+        settings: aurea_desktop_api::input::pointer::PointerSettings,
+    ) -> bool {
+        self.with_device_mut(id, |device| {
+            crate::pointer_acceleration::configure_pointer_acceleration(device, settings);
+        }).is_some()
+    }
+
     /// Reports whether a live device handle is registered.
     pub fn contains(&self, id: InputDeviceId) -> bool { self.devices.contains_key(&id) }
 
