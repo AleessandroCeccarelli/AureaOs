@@ -9,7 +9,7 @@ use std::error::Error;
 
 use aurea_desktop_api::input::InputDeviceProvider;
 
-use smithay::reexports::wayland_server::Resource;
+use wayland_server::Resource;
 
 use crate::{
     frame::FrameLifecycleError,
