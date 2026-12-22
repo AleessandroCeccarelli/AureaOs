@@ -459,6 +459,8 @@ pub(super) fn dispatch_input_event(
                 device_id,
                 horizontal.unwrap_or(0.0),
                 vertical.unwrap_or(0.0),
+                horizontal_v120,
+                vertical_v120,
             );
             // Detect hardware resolution from the raw libinput increment, before
             // user speed preferences scale the values sent to Wayland clients.
