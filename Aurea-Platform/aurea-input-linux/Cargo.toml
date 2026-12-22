@@ -13,6 +13,7 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-input = { path = "../aurea-input" }
 calloop = "=0.14.5"
 input = { version = "=0.9.1", features = ["udev"] }
 quick-xml = { version = "=0.41.0", features = ["serialize"] }
