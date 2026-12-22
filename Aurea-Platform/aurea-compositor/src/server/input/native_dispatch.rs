@@ -221,11 +221,11 @@ pub(crate) fn dispatch(
 
             // Physical buttons retain AureaOS mappings and ownership tracking;
             // only the final protocol state is adapted at this boundary.
-            if let AureaInputEvent::PointerButton { button_code, state, .. } = event {
+            if let AureaInputEvent::PointerButton { button_code, state: button_state, .. } = event {
                 if state.compositor.pointing_devices().device(device_id).is_none() {
                     return;
                 }
-                let pressed = state == aurea_desktop_api::input::InputButtonState::Pressed;
+                let pressed = button_state == aurea_desktop_api::input::InputButtonState::Pressed;
                 if state.compositor.pointing_devices().device(device_id).is_some_and(
                     |descriptor| descriptor.kind == InputDeviceKind::Mouse,
                 ) {
