@@ -106,7 +106,8 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             return Ok(());
         }
         state.selection.active = layout;
-        state.subscribers.retain(|subscriber| subscriber.send(state.selection.clone()).is_ok());
+        let selection = state.selection.clone();
+        state.subscribers.retain(|subscriber| subscriber.send(selection.clone()).is_ok());
         Ok(())
     }
 
