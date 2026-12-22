@@ -224,6 +224,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches the live keyboard layout catalogue and selection for Settings.
+    pub fn with_keyboard_layout_settings(
+        mut self,
+        snapshot: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    ) -> Self {
+        self.keyboard_layout_settings = snapshot;
+        self
+    }
+
+    /// Returns the authoritative keyboard layout state captured for this frame.
+    pub fn keyboard_layout_settings(
+        &self,
+    ) -> &aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot {
+        &self.keyboard_layout_settings
+    }
+
     /// Attaches the currently resolved display for each connected touchscreen.
     pub fn with_touchscreen_output_assignments(
         mut self,
