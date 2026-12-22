@@ -7,7 +7,7 @@
 
 use std::cmp::Reverse;
 
-use smithay::reexports::wayland_server::{DisplayHandle, backend::DisconnectReason};
+use wayland_server::{DisplayHandle, backend::DisconnectReason};
 
 const MAX_OBJECTS_PER_CLIENT: usize = 2048;
 const MAX_OBJECTS_GLOBAL: usize = 16_384;
