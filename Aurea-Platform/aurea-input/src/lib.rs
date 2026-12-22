@@ -42,7 +42,7 @@ pub use mouse_scroll::{MouseScrollDirection, MouseScrollInput, MouseScrollManage
 pub use mouse_shake::{MouseMotionDelta, MouseShakeDetector, MouseShakeManager};
 pub use touchpad::TouchpadManager;
 pub use touchpad_gestures::{TouchpadGestureManager, TouchpadGestureManagerError};
-pub use tablet::{TabletInputManager, TabletToolId, TabletToolTransition};
+pub use tablet::{TabletAxisSample, TabletAxisUpdate, TabletInputManager, TabletToolId, TabletToolTransition};
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager,
 };
