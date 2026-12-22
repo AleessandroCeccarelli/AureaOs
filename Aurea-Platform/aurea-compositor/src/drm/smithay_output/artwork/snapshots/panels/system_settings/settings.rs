@@ -236,6 +236,46 @@ pub(crate) fn system_settings_snapshot(
         } else {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 194, 10.0, secondary)?;
         }
+        // Compact physical key preview follows the selected device geometry,
+        // while the active XKB layout remains a separate software setting.
+        let selected_keyboard = keyboard_layout_settings.physical_keyboards.iter()
+            .find(|keyboard| Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard);
+        if let Some(keyboard) = selected_keyboard {
+            let geometry = keyboard.geometry.unwrap_or(
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown
+            );
+            let key_color = [border[0], border[1], border[2], 220];
+            let key_rows: [usize; 4] = match geometry {
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => [13, 13, 12, 10],
+                _ => [13, 13, 12, 8],
+            };
+            for (row, count) in key_rows.into_iter().enumerate() {
+                let key_width = if row == 3 { 14 } else { 11 };
+                let gap = 2;
+                for column in 0..count {
+                    let x = 490 + column * (key_width + gap);
+                    let y = 174 + row * 12;
+                    fill_rounded_panel_rect(&mut pixels, x, y, x + key_width, y + 9, 2, key_color);
+                }
+            }
+            match geometry {
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => {
+                    // ISO's additional key beside the left Shift is physically distinct.
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 499, 221, 2, accent_rgb);
+                }
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
+                    // JIS includes additional conversion/non-conversion key positions.
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 500, 221, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 502, 210, 512, 221, 2, accent_rgb);
+                }
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => {
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, accent_rgb);
+                }
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => {
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, key_color);
+                }
+            }
+        }
         if let Some(layout) = pending {
             let pending_name = keyboard_layout_settings.available.iter()
                 .find(|entry| &entry.id == layout)
