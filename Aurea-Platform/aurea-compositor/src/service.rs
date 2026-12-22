@@ -164,7 +164,7 @@ impl CompositorFactory for WaylandCompositorFactory {
                 "AureaOS: saved keyboard layout could not be applied; keeping the default XKB layout: {error}"
             );
         }
-        if let Some(manager) = self.keyboard_layout_manager.as_deref()
+        if let Some(manager) = self.keyboard_layout_manager.clone()
             && let Err(error) = server.attach_keyboard_layout_manager(manager)
         {
             eprintln!(
