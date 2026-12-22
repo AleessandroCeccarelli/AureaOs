@@ -60,6 +60,7 @@ impl ShellRuntime {
     /// Retires notifications whose on-screen time is over.
     pub(super) fn expire_notifications(&self) {
         self.sync_hardware_keys();
+        self.sync_quick_sliders();
         let Some(manager) = &self.notifications else {
             return;
         };

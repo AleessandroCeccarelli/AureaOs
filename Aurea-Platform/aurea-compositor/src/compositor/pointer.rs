@@ -186,6 +186,7 @@ impl AureaCompositor {
     ) -> bool {
         self.update_clipboard_flyout_hover(location);
         self.update_notification_toast_hover(location);
+        self.update_quick_slider_drag(location);
 
         // A pressed speed-slider thumb owns pointer motion until primary-button
         // release. Convert the current panel-local position to the same bounded

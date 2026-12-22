@@ -213,6 +213,7 @@ impl SmithayDrmOutput {
             ^ u64::from(scene.clipboard_history_enabled()).rotate_left(37)
             ^ notification_settings_revision(scene.notification_settings()).rotate_left(23)
             ^ quick_tiles_revision(scene.quick_tiles()).rotate_left(29)
+            ^ quick_sliders_revision(scene.quick_sliders()).rotate_left(41)
             ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ pointing_devices_revision.rotate_left(7)
@@ -289,6 +290,7 @@ impl SmithayDrmOutput {
                 clipboard_history_enabled: scene.clipboard_history_enabled(),
                 notification_settings: scene.notification_settings(),
                 quick_tiles: scene.quick_tiles(),
+                quick_sliders: scene.quick_sliders(),
             })?));
         }
         let panel_snapshot = self
@@ -549,6 +551,15 @@ impl SmithayDrmOutput {
             elements.insert(0, panel_element.into());
         }
         if panel == DesktopPanelKind::DockQuickSettings {
+            self.prepare_quick_slider_icons(
+                renderer,
+                scene,
+                render_location,
+                render_size,
+                panel_opacity,
+                scale,
+                elements,
+            )?;
             self.prepare_quick_tile_icons(
                 renderer,
                 scene,
@@ -656,6 +667,17 @@ fn notification_settings_revision(
         mix(&entry.description);
     }
     hash
+}
+
+fn quick_sliders_revision(
+    sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
+) -> u64 {
+    let part = |state: Option<aurea_desktop_api::desktop_interaction::QuickSliderState>| {
+        state.map_or(0, |state| {
+            1 | (u64::from(state.percent) << 1) | (u64::from(state.muted) << 8)
+        })
+    };
+    part(sliders.brightness) | (part(sliders.volume) << 16)
 }
 
 fn quick_tiles_revision(tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot) -> u64 {

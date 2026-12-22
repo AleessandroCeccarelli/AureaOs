@@ -247,11 +247,21 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             names,
         );
         runtime.attach_quick_tiles(interaction_receiver.quick_tiles_controller());
+        // One audio and one display service for both the keys and the sliders.
+        let volume: std::sync::Arc<dyn aurea_system_status::VolumeBackend> =
+            std::sync::Arc::new(aurea_system_status::WpctlVolume::new());
+        let display: std::sync::Arc<dyn aurea_system_status::BrightnessBackend> =
+            std::sync::Arc::new(aurea_system_status::SysfsBacklight::new());
         runtime.attach_hardware_keys(
             interaction_receiver.hardware_key_controller(),
-            std::sync::Arc::new(aurea_system_status::WpctlVolume::new()),
-            std::sync::Arc::new(aurea_system_status::SysfsBacklight::new()),
+            volume.clone(),
+            display.clone(),
             interaction_receiver.osd_controller(),
+        );
+        runtime.attach_quick_sliders(
+            interaction_receiver.quick_sliders_controller(),
+            volume,
+            display,
         );
         runtime.attach_notification_settings(
             interaction_receiver.notification_settings_controller(),

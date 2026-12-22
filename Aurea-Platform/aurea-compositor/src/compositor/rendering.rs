@@ -690,6 +690,11 @@ impl AureaCompositor {
                     .snapshot(),
             )
             .with_quick_tiles(self.desktop_interactions.quick_tiles_controller().snapshot())
+            .with_quick_sliders(
+                self.desktop_interactions
+                    .quick_sliders_controller()
+                    .snapshot(),
+            )
             .with_notification_settings(self.notification_settings_view())
                 .with_dock_quick_settings_presentation(quick_settings_motion);
             backend.render_frame(&target, &scene)

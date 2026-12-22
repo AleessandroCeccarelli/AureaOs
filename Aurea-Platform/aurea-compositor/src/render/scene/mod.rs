@@ -154,6 +154,7 @@ pub struct RenderScene<'a> {
     /// System OSD (volume, brightness) while it is visible.
     pub(super) notification_settings: aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
     pub(super) quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
+    pub(super) quick_sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
     pub(super) notification_center: aurea_desktop_api::desktop_interaction::CenterSnapshot,
     pub(super) system_osd: Option<aurea_desktop_api::desktop_interaction::OsdSnapshot>,
     pub(super) emoji_picker_selected_index: usize,

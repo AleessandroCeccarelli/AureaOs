@@ -237,8 +237,10 @@ dependencies = [
  "aurea-input-linux",
  "aurea-media",
  "aurea-text-services",
+ "calloop",
  "fontdue",
  "freetype-rs",
+ "input",
  "libc",
  "libloading",
  "rustix 1.1.6",
@@ -251,6 +253,8 @@ dependencies = [
  "udev",
  "unicode-bidi",
  "unicode-segmentation",
+ "wayland-protocols",
+ "wayland-server",
 ]
 
 [[package]]
@@ -259,8 +263,8 @@ version = "0.1.0"
 dependencies = [
  "aurea-compositor",
  "aurea-desktop-api",
- "aurea-input-linux",
  "aurea-human-interfaces",
+ "aurea-input-linux",
  "aurea-shell",
 ]
 
@@ -303,6 +307,8 @@ dependencies = [
  "input",
  "quick-xml",
  "serde",
+ "sha2 0.11.3",
+ "udev",
 ]
 
 [[package]]

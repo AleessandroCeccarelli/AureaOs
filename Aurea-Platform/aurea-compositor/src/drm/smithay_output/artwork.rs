@@ -34,6 +34,7 @@ mod launcher_clipboard;
 mod notification_center;
 mod notifications;
 mod panels;
+mod quick_sliders;
 mod quick_tiles;
 mod touchscreen_calibration;
 mod preload;

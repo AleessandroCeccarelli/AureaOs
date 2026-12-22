@@ -36,6 +36,7 @@ mod clipboard_setting;
 mod context_menu;
 mod emoji_picker;
 mod notification_settings;
+mod quick_sliders;
 mod quick_tiles;
 mod permission_consent;
 mod power_confirmation;
@@ -67,6 +68,9 @@ impl AureaCompositor {
         {
             if button == BTN_LEFT && self.touchpad_speed_drag.is_some() {
                 self.touchpad_speed_drag = None;
+            }
+            if button == BTN_LEFT {
+                self.end_quick_slider_drag();
             }
             return;
         }

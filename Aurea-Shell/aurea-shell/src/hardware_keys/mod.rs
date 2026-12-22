@@ -19,7 +19,7 @@
 mod brightness;
 mod volume;
 
-pub use brightness::apply_brightness_key;
+pub use brightness::{BRIGHTNESS_FLOOR, apply_brightness_key};
 pub use volume::apply_volume_key;
 
 use std::sync::Arc;

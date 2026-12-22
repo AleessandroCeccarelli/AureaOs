@@ -24,6 +24,7 @@ pub mod notification_center;
 pub mod notification_settings;
 pub mod notification_toasts;
 pub mod push_bus;
+pub mod quick_sliders;
 pub mod quick_tiles;
 pub mod permission_consent;
 pub mod runtime;

@@ -129,6 +129,8 @@ impl SmithayDrmOutput {
                 SymbolName::DisplayBrightness,
                 SymbolName::Airplane,
                 SymbolName::DoNotDisturb,
+                SymbolName::DisplayBrightnessLow,
+                SymbolName::AudioVolumeLow,
             ] {
                 for scale in [1.0, 1.5, 2.0, 3.0] {
                     let descriptor =

@@ -59,6 +59,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub clipboard_history_enabled: bool,
     pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
     pub quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
+    pub quick_sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
 }
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
@@ -134,6 +135,7 @@ pub(crate) fn overview_panel_snapshot(
         clipboard_history_enabled,
         notification_settings,
         quick_tiles,
+        quick_sliders,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(SystemSettingsSnapshotInput {
@@ -558,44 +560,14 @@ pub(crate) fn overview_panel_snapshot(
                 &mut pixels,
                 WIDTH,
                 HEIGHT,
-                "Controlli rapidi",
+                aurea_human_interfaces::localization::QuickTilesText::PanelTitle.resolve(locale),
                 24,
                 34,
                 12.0,
                 foreground,
             )?;
             super::quick_tiles::draw_quick_tiles(&mut pixels, theme, locale, quick_tiles)?;
-            // Modular visual slots below the tiles: each row is independently
-            // replaceable. Values are intentionally omitted until service
-            // providers publish real state; the artwork must never imply
-            // fabricated hardware data.
-            for (index, label) in [
-                "Luminosità",
-                "Night Shift",
-                "Volume",
-                "Rete",
-                "Bluetooth",
-                "In riproduzione",
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                let top = super::quick_tiles::modules_top() + index * 15;
-                if top + 12 > HEIGHT - 8 {
-                    break;
-                }
-                fill_rounded_panel_rect(&mut pixels, 20, top, 236, top + 12, 4, elevated_surface);
-                draw_ui_text(
-                    &mut pixels,
-                    WIDTH,
-                    HEIGHT,
-                    label,
-                    28,
-                    (top + 9) as i32,
-                    7.0,
-                    secondary,
-                )?;
-            }
+            super::quick_sliders::draw_quick_sliders(&mut pixels, theme, quick_sliders)?;
         }
         DesktopPanelKind::EmojiPicker => {
             let foreground = primary_text;

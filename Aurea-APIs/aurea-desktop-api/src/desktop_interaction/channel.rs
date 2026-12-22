@@ -28,6 +28,7 @@ pub struct DesktopInteractionSender {
     notification_settings: NotificationSettingsController,
     settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
+    quick_sliders: QuickSlidersController,
     hardware_keys: HardwareKeyController,
     notification_center: NotificationCenterController,
     osd: OsdController,
@@ -175,6 +176,10 @@ impl DesktopInteractionSender {
 
     pub fn quick_tiles_controller(&self) -> QuickTilesController {
         self.quick_tiles.clone()
+    }
+
+    pub fn quick_sliders_controller(&self) -> QuickSlidersController {
+        self.quick_sliders.clone()
     }
 
     pub fn hardware_key_controller(&self) -> HardwareKeyController {
@@ -411,6 +416,7 @@ pub struct DesktopInteractionReceiver {
     notification_settings: NotificationSettingsController,
     settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
+    quick_sliders: QuickSlidersController,
     hardware_keys: HardwareKeyController,
     notification_center: NotificationCenterController,
     osd: OsdController,
@@ -477,6 +483,10 @@ impl DesktopInteractionReceiver {
         self.quick_tiles.clone()
     }
 
+    pub fn quick_sliders_controller(&self) -> QuickSlidersController {
+        self.quick_sliders.clone()
+    }
+
     pub fn hardware_key_controller(&self) -> HardwareKeyController {
         self.hardware_keys.clone()
     }
@@ -541,6 +551,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let notification_settings = NotificationSettingsController::default();
     let settings_text_field = SettingsTextFieldController::default();
     let quick_tiles = QuickTilesController::default();
+    let quick_sliders = QuickSlidersController::default();
     let hardware_keys = HardwareKeyController::default();
     let notification_center = NotificationCenterController::default();
     let osd = OsdController::default();
@@ -567,6 +578,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             notification_settings: notification_settings.clone(),
             settings_text_field: settings_text_field.clone(),
             quick_tiles: quick_tiles.clone(),
+            quick_sliders: quick_sliders.clone(),
             hardware_keys: hardware_keys.clone(),
             notification_center: notification_center.clone(),
             osd: osd.clone(),
@@ -590,6 +602,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             notification_settings,
             settings_text_field,
             quick_tiles,
+            quick_sliders,
             hardware_keys,
             notification_center,
             osd,

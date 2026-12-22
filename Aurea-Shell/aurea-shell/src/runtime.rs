@@ -135,6 +135,7 @@ pub struct ShellRuntime {
         std::sync::Arc<dyn crate::notification_toasts::ApplicationNames>,
     )>,
     quick_tiles: Option<std::sync::Mutex<crate::quick_tiles::QuickTilesService>>,
+    quick_sliders: Option<crate::quick_sliders::QuickSlidersService>,
     hardware_keys: Option<(
         aurea_desktop_api::desktop_interaction::HardwareKeyController,
         Arc<dyn aurea_system_status::VolumeBackend>,
@@ -595,6 +596,7 @@ impl ShellRuntime {
             push_bus: None,
             notification_center: None,
             quick_tiles: None,
+            quick_sliders: None,
             hardware_keys: None,
             notification_settings: None,
             clipboard_history: None,

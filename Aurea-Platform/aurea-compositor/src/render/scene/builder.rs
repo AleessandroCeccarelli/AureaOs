@@ -73,6 +73,7 @@ impl<'a> RenderScene<'a> {
             notification_toasts: Default::default(),
             notification_settings: Default::default(),
             quick_tiles: Default::default(),
+            quick_sliders: Default::default(),
             notification_center: Default::default(),
             system_osd: None,
             emoji_picker_selected_index: 0,

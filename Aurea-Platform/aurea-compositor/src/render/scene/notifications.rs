@@ -6,7 +6,8 @@
 //! Notification toasts and system OSD captured for one frame.
 
 use aurea_desktop_api::desktop_interaction::{
-    CenterSnapshot, NotificationSettingsSnapshot, OsdSnapshot, QuickTilesSnapshot, ToastSnapshot,
+    CenterSnapshot, NotificationSettingsSnapshot, OsdSnapshot, QuickSlidersSnapshot,
+    QuickTilesSnapshot, ToastSnapshot,
 };
 
 use super::RenderScene;
@@ -35,6 +36,15 @@ impl RenderScene<'_> {
     }
 
     /// State of the Quick Settings toggle tiles.
+    pub fn with_quick_sliders(mut self, sliders: QuickSlidersSnapshot) -> Self {
+        self.quick_sliders = sliders;
+        self
+    }
+
+    pub fn quick_sliders(&self) -> QuickSlidersSnapshot {
+        self.quick_sliders
+    }
+
     pub fn with_quick_tiles(mut self, tiles: QuickTilesSnapshot) -> Self {
         self.quick_tiles = tiles;
         self

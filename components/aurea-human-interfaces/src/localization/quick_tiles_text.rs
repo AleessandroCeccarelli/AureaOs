@@ -10,6 +10,7 @@ use super::Locale;
 /// Stable message identifiers of the Quick Settings tiles.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum QuickTilesText {
+    PanelTitle,
     DoNotDisturb,
     AirplaneMode,
     On,
@@ -19,7 +20,8 @@ pub enum QuickTilesText {
 
 impl QuickTilesText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
+        Self::PanelTitle,
         Self::DoNotDisturb,
         Self::AirplaneMode,
         Self::On,
@@ -31,6 +33,14 @@ impl QuickTilesText {
     /// locales without a catalog yet fall back to US English.
     pub const fn resolve(self, locale: Locale) -> &'static str {
         let row: [&'static str; 6] = match self {
+            Self::PanelTitle => [
+                "Controlli rapidi",
+                "Quick settings",
+                "Schnelleinstellungen",
+                "Réglages rapides",
+                "Ajustes rápidos",
+                "Configurações rápidas",
+            ],
             Self::DoNotDisturb => [
                 "Non disturbare",
                 "Do not disturb",
