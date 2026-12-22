@@ -18,3 +18,5 @@ calloop = "=0.14.5"
 input = { version = "=0.9.1", features = ["udev"] }
 quick-xml = { version = "=0.41.0", features = ["serialize"] }
 serde = { version = "=1.0.230", features = ["derive"] }
+sha2 = "0.11"
+udev = "0.9"
