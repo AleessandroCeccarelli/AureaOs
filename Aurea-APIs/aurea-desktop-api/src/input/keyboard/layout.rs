@@ -158,6 +158,12 @@ pub struct KeyboardKeyObservation {
     pub evdev_key_code: u32,
 }
 
+
+/// Platform adapter that classifies a transient physical-key observation.
+pub trait KeyboardGeometryDetector: Send + Sync {
+    fn detect_geometry(&self, observation: KeyboardKeyObservation) -> KeyboardGeometry;
+}
+
 /// Outcome of a guided identification attempt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyboardIdentificationOutcome {
