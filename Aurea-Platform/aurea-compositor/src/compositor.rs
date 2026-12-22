@@ -428,6 +428,7 @@ impl AureaCompositor {
         snapshot.search_query = self.keyboard_layout_settings.search_query.clone();
         snapshot.physical_geometry = self.keyboard_layout_settings.physical_geometry;
         snapshot.physical_keyboards = self.keyboard_layout_settings.physical_keyboards.clone();
+        snapshot.selected_physical_keyboard = self.keyboard_layout_settings.selected_physical_keyboard;
         self.keyboard_layout_settings = snapshot;
         self.request_all_output_frames();
     }
@@ -446,7 +447,23 @@ impl AureaCompositor {
             name,
             geometry,
         });
+        if self.keyboard_layout_settings.selected_physical_keyboard.is_none() {
+            self.keyboard_layout_settings.selected_physical_keyboard = Some(device);
+        }
         self.request_all_output_frames();
+    }
+
+    /// Selects one connected keyboard as the target of the physical preview.
+    pub(crate) fn select_physical_keyboard(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) {
+        if self.keyboard_layout_settings.physical_keyboards
+            .iter().any(|keyboard| keyboard.device == device)
+        {
+            self.keyboard_layout_settings.selected_physical_keyboard = Some(device);
+            self.request_all_output_frames();
+        }
     }
 
     /// Updates one connected keyboard after identification or preference restore.
@@ -474,6 +491,10 @@ impl AureaCompositor {
     ) {
         self.keyboard_layout_settings.physical_keyboards
             .retain(|keyboard| keyboard.device != device);
+        if self.keyboard_layout_settings.selected_physical_keyboard == Some(device) {
+            self.keyboard_layout_settings.selected_physical_keyboard =
+                self.keyboard_layout_settings.physical_keyboards.first().map(|keyboard| keyboard.device);
+        }
         self.request_all_output_frames();
     }
 
