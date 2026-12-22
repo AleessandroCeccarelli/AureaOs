@@ -60,8 +60,9 @@ impl AureaCompositor {
                     if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
                         return Some(if x < 900.0 { 1_usize } else { 2_usize });
                     }
-                    if !self.keyboard_layout_settings.suggestions.is_empty()
-                        && (284.0..=320.0).contains(&y)
+                    if self.keyboard_layout_settings.search_query.is_empty()
+                        && !self.keyboard_layout_settings.suggestions.is_empty()
+                        && (296.0..=332.0).contains(&y)
                     {
                         return Some(usize::MAX);
                     }
