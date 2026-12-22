@@ -60,10 +60,6 @@ impl XkbKeymap {
     pub fn layout(&self) -> &KeyboardLayoutId {
         &self.layout
     }
-
-    pub(crate) fn as_ptr(&self) -> *mut XkbKeymapRaw {
-        self.keymap.as_ptr()
-    }
 }
 
 impl Drop for XkbKeymap {
