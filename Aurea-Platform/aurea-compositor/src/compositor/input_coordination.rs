@@ -174,6 +174,9 @@ impl AureaCompositor {
         delta_y: f64,
         horizontal_v120: Option<f64>,
         vertical_v120: Option<f64>,
+        scroll_source: crate::input::providers::ScrollSource,
+        horizontal_direction: crate::input::providers::ScrollDirection,
+        vertical_direction: crate::input::providers::ScrollDirection,
     ) {
         let Some(descriptor) = self.pointing_devices().device(device) else {
             return;
@@ -185,11 +188,11 @@ impl AureaCompositor {
         };
         match source {
             InputSource::Mouse => {
-                let sample = MouseSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120 };
+                let sample = MouseSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120, source: scroll_source, horizontal_direction, vertical_direction };
                 tracing::trace!(device = device.0, ?sample, "Mouse provider scroll sample");
             }
             InputSource::Touchpad => {
-                let sample = TouchpadSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120 };
+                let sample = TouchpadSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120, source: scroll_source, horizontal_direction, vertical_direction };
                 tracing::trace!(
                     device = device.0,
                     ?sample,
