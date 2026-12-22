@@ -16,7 +16,7 @@ use super::super::state::WaylandState;
 /// The envelope's device generation is retained at this boundary. Lifecycle
 /// messages are handled here; ordinary samples are deliberately not forwarded
 /// to the legacy Smithay dispatcher.
-pub(super) fn dispatch(
+pub(crate) fn dispatch(
     envelope: InputEventEnvelope<LinuxInputMessage>,
     state: &mut WaylandState,
 ) {
@@ -26,7 +26,7 @@ pub(super) fn dispatch(
 
     let instance = envelope.device();
     let sequence = envelope.sequence();
-    let (device_id, _, _, message) = envelope.into_parts();
+    let (_event_device, _, _, message) = envelope.into_parts();
     match message {
         LinuxInputMessage::DeviceAdded { mut device, id } => {
             if id != InputDeviceId(instance.key.device_id) {
