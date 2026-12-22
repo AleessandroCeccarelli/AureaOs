@@ -7,11 +7,12 @@
 //!
 //! This crate deliberately does not depend on Smithay. It owns the direct
 //! libinput context boundary, session-mediated device access and Calloop event
-//! source. The compositor remains responsible for translating raw provider
-//! events into AureaOS domain events.
+//! source. Provider events are normalized into AureaOS contracts here.
 
 mod backend;
+mod normalizer;
 mod session;
 
 pub use backend::LinuxInputBackend;
+pub use normalizer::normalize_event;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
