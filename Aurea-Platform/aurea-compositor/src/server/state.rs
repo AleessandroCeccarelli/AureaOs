@@ -105,10 +105,6 @@ pub(super) struct WaylandState {
         aurea_desktop_api::input::InputDeviceId,
         u64,
     >,
-    /// Live libinput handles retained only while their devices remain connected.
-    #[cfg(feature = "drm")]
-    pub(super) touchpad_devices:
-        HashMap<aurea_desktop_api::input::InputDeviceId, input::Device>,
     /// One guided keyboard identification flow per connected keyboard.
     #[cfg(feature = "drm")]
     pub(super) keyboard_identifications: HashMap<
@@ -123,10 +119,6 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) native_xkb_keyboards:
         HashMap<aurea_desktop_api::input::InputDeviceId, aurea_input_linux::XkbKeyboardState>,
-    /// Live mouse handles used to restore acceleration after session activation.
-    #[cfg(feature = "drm")]
-    pub(super) mouse_devices:
-        HashMap<aurea_desktop_api::input::InputDeviceId, input::Device>,
 
     #[cfg(feature = "drm")]
     pub(super) drm_session: Option<DrmSession>,
