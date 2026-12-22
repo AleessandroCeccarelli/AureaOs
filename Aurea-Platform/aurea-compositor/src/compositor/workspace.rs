@@ -5,7 +5,7 @@
 
 //! Virtual workspace operations and workspace-related window management.
 
-use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface;
+use wayland_server::protocol::wl_surface::WlSurface;
 
 use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 
