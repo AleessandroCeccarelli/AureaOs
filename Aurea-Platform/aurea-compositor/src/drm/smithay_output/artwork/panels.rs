@@ -122,6 +122,11 @@ impl SmithayDrmOutput {
             .fold(0_u64, |hash, byte| {
                 hash.wrapping_mul(37).wrapping_add(u64::from(byte))
             });
+        let keyboard_layout_revision = format!("{:?}", scene.keyboard_layout_settings())
+            .bytes()
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(71).wrapping_add(u64::from(byte))
+            });
         let touchscreen_output_choices_revision = format!("{:?}", scene.touchscreen_output_choices())
             .bytes()
             .fold(0_u64, |hash, byte| hash.wrapping_mul(59).wrapping_add(u64::from(byte)));
@@ -211,6 +216,7 @@ impl SmithayDrmOutput {
             ^ theme_revision
             ^ bluetooth_revision.rotate_left(11)
             ^ pointing_devices_revision.rotate_left(7)
+            ^ keyboard_layout_revision.rotate_left(17)
             ^ touchscreen_calibration_revision.rotate_left(19)
             ^ touchscreen_output_choices_revision.rotate_left(31)
             ^ touchscreen_all_output_choices_revision.rotate_left(35)
@@ -258,6 +264,7 @@ impl SmithayDrmOutput {
                 active_workspace,
                 settings_section: scene.settings_section(),
                 bluetooth: scene.bluetooth_settings(),
+                keyboard_layout_settings: scene.keyboard_layout_settings(),
                 pointing_devices: scene.pointing_devices(),
                 touchscreen_output_choices: scene.touchscreen_output_choices(),
                 touchscreen_all_output_choices: scene.touchscreen_all_output_choices(),
