@@ -97,6 +97,11 @@ impl AureaCompositor {
                     .notification_settings_controller()
                     .request(NotificationSettingsRequest::SetPushServer(text));
             }
+            SettingsField::KeyboardLayoutSearch => {
+                self.keyboard_layout_settings.search_query = text;
+                self.keyboard_layout_settings.page = 0;
+                self.request_all_output_frames();
+            }
         }
     }
 }
