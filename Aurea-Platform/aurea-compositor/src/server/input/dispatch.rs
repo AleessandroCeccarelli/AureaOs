@@ -122,7 +122,14 @@ pub(super) fn dispatch_input_event(
                     refresh_keyboard_identification_prompt(state);
                     tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for unrecognized keyboard");
                 } else if let Some(geometry) = saved_geometry {
+                    // A device may be re-announced under the same runtime ID
+                    // after metadata refresh. A previously pending assistant
+                    // must not survive once its durable geometry is restored.
+                    if let Some(mut identification) = state.keyboard_identifications.remove(&device_id) {
+                        let _ = identification.device_disconnected(device_id);
+                    }
                     state.compositor.update_physical_keyboard_geometry(device_id, geometry);
+                    refresh_keyboard_identification_prompt(state);
                     tracing::debug!(device_id = device_id.0, ?geometry, "Restored saved physical keyboard geometry");
                 }
             }
