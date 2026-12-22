@@ -259,7 +259,7 @@ pub(crate) fn system_settings_snapshot(
         let has_suggestion = !keyboard_layout_settings.suggestions.is_empty()
             && keyboard_layout_settings.search_query.is_empty();
         let mut y = 314_i32;
-        if let Some(suggestion) = keyboard_layout_settings.suggestions.first() {
+        if let Some(suggestion) = keyboard_layout_settings.suggestions.first().filter(|_| keyboard_layout_settings.search_query.is_empty()) {
             if let Some(entry) = keyboard_layout_settings.available.iter()
                 .find(|entry| entry.id == suggestion.layout)
             {
