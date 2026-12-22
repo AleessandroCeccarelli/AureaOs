@@ -235,6 +235,22 @@ impl TabletToolRegistry {
             .collect()
     }
 
+    /// Returns active tools currently sourced by one physical tablet.
+    ///
+    /// The descriptors are copied so callers can close native Wayland
+    /// proximity before changing the registry's active-source state.
+    pub fn active_tools_for_device(
+        &self,
+        device: InputDeviceId,
+    ) -> Vec<(TabletToolDescriptor, u32)> {
+        self.active
+            .iter()
+            .filter_map(|(descriptor, (active_device, time))| {
+                (*active_device == device).then_some((descriptor.clone(), *time))
+            })
+            .collect()
+    }
+
     /// Clears all physical ownership and active tool sessions.
     pub fn clear(&mut self) {
         self.owners.clear();
