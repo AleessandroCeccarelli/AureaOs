@@ -452,3 +452,16 @@ The event handoff must define its semantics before implementation:
 7. **Capability honesty gate:** tablet pad controls and any other unsupported hardware features remain unavailable until their complete event and protocol paths are implemented and verified.
 
 No active Smithay input path has been removed. The native context/session boundary is present as a separate crate, and the compositor has a libseat-backed implementation of its device-access contract. The native context is not yet instantiated by the active runtime and is not a replacement backend. Continue by implementing the DrmSession adapter and then a native Calloop event source, without switching the active input path in one step.
+
+### 12.8 First normalized event contract
+
+The shared desktop API now defines a provider-independent `InputEvent` payload for the first keyboard/pointing vertical slice:
+
+- keyboard key transitions preserve the physical key code, pressed/released state and monotonic timestamp;
+- relative pointer motion preserves accelerated and unaccelerated deltas;
+- pointer button transitions preserve the physical button code and state;
+- pointer-axis samples preserve optional horizontal/vertical values, optional v120 high-resolution units, source and per-axis direction.
+
+Timestamps use an explicit microsecond wrapper and remain monotonic provider time; they are not wall-clock timestamps or Wayland serials. Physical codes retain the Linux input-event namespace at the Linux adapter boundary and must not be interpreted as keysyms. The payload is technology-independent and contains no libinput or Smithay types.
+
+This is a contract foundation only: `LinuxInputBackend` still emits raw `input::Event` values. Conversion into these variants, ingress device-instance capture, sequence allocation and end-to-end envelope delivery are not yet wired. Touch, gesture, absolute motion, tablet and switch payloads remain subsequent contract work; do not silently map them into these first four variants.
