@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use aurea_desktop_api::input::{
-    InputButtonState, InputDeviceId, InputTabletPadEvent, InputTabletToolType,
+    InputButtonState, InputDeviceId, InputTabletPadAxisSource, InputTabletPadEvent, InputTabletToolType,
 };
 use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
 
@@ -45,9 +45,9 @@ pub(crate) enum NativeTabletEvent {
     Wheel { id: NativeTabletToolId, degrees: f64, discrete: f64 },
     Tip { id: NativeTabletToolId, pressed: bool },
     Button { id: NativeTabletToolId, button: u32, state: InputButtonState },
-    PadButton { device: InputDeviceId, button: u32, state: InputButtonState, mode: u32 },
-    PadRing { device: InputDeviceId, ring: u32, position_degrees: f64, mode: u32 },
-    PadStrip { device: InputDeviceId, strip: u32, position: f64, mode: u32 },
+    PadButton { device: InputDeviceId, timestamp: u64, button: u32, state: InputButtonState, mode: u32 },
+    PadRing { device: InputDeviceId, timestamp: u64, ring: u32, position_degrees: f64, source: InputTabletPadAxisSource, mode: u32 },
+    PadStrip { device: InputDeviceId, timestamp: u64, strip: u32, position: f64, source: InputTabletPadAxisSource, mode: u32 },
     ToolRemoved { id: NativeTabletToolId },
 }
 
@@ -212,12 +212,12 @@ impl NativeTabletProtocol {
         let transition = self.pad_manager.apply(device, event);
         if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
         match event {
-            InputTabletPadEvent::Button { button, state, mode, .. } =>
-                self.events.push_back(NativeTabletEvent::PadButton { device, button, state, mode }),
-            InputTabletPadEvent::Ring { ring, position_degrees, mode, .. } =>
-                self.events.push_back(NativeTabletEvent::PadRing { device, ring, position_degrees, mode }),
-            InputTabletPadEvent::Strip { strip, position, mode, .. } =>
-                self.events.push_back(NativeTabletEvent::PadStrip { device, strip, position, mode }),
+            InputTabletPadEvent::Button { timestamp, button, state, mode } =>
+                self.events.push_back(NativeTabletEvent::PadButton { device, timestamp: timestamp.0, button, state, mode }),
+            InputTabletPadEvent::Ring { timestamp, ring, position_degrees, source, mode } =>
+                self.events.push_back(NativeTabletEvent::PadRing { device, timestamp: timestamp.0, ring, position_degrees, source, mode }),
+            InputTabletPadEvent::Strip { timestamp, strip, position, source, mode } =>
+                self.events.push_back(NativeTabletEvent::PadStrip { device, timestamp: timestamp.0, strip, position, source, mode }),
         }
         true
     }
