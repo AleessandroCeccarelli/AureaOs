@@ -7,7 +7,7 @@
 
 use std::{io, sync::Arc};
 
-use smithay::reexports::calloop::LoopHandle;
+use calloop::LoopHandle;
 use smithay::wayland::socket::ListeningSocketSource;
 
 use super::{client::AureaClientState, state::WaylandState};
