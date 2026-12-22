@@ -212,17 +212,9 @@ pub(super) fn dispatch_input_event(
             state.compositor.sync_touchscreen_capability();
         }
         InputEvent::Keyboard { event } => {
-            let device_id = pointing::id_for(&event.device());
-            if let Some(identification) = state.keyboard_identifications.get_mut(&device_id)
-                && let Some(outcome) = identification.observe_key(
-                    device_id,
-                    event.key_code(),
-                    event.state() == smithay::backend::input::KeyState::Pressed,
-                    &aurea_input_linux::LinuxKeyboardGeometryDetector,
-                )
-            {
-                tracing::info!(device_id = device_id.0, ?outcome, "Keyboard geometry identification completed");
-            }
+            // The identification assistant is armed on hotplug, but key
+            // observations remain gated until the user-facing prompt is
+            // presented. Never classify an arbitrary first keystroke.
             state.compositor.handle_keyboard_input(
                 event.key_code(),
                 event.state(),
