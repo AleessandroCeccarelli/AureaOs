@@ -17,6 +17,16 @@ Wayland remains a required interoperability standard for the desktop and applica
 
 The framework must be designed for future domains from the beginning, while delivered incrementally. Input is the first active migration domain, not a special one-off backend.
 
+## 1.1 Product sovereignty and replaceable distribution
+
+The Fedora 45 baseline in this document describes the current development and Roma 1.0 deployment target; it is not a permanent product-architecture dependency. The long-term product target is a replaceable Linux distribution profile. AureaOS owns product contracts, domain state and policy, service orchestration, first-party application APIs, desktop behavior, update/recovery policy and provider selection. A distribution supplies a compatible deployment of kernel, native libraries, boot chain, package artifacts and platform services.
+
+This does not mean AureaOS is independent of Linux kernel interfaces, hardware drivers, firmware or open standards. Those are explicit platform contracts, not Fedora-specific product dependencies. Replaceability must be demonstrated by a separately qualified deployment profile; it must not be inferred from neutral Rust types alone.
+
+All first-party application operations and user-facing system actions must pass through the owning AureaOS domain service and its authorization boundary. External interoperability remains supported through documented standards such as Wayland and service-specific protocols. AureaOS does not need to route every kernel operation through one global daemon or replace the kernel scheduler, systemd, D-Bus or mature infrastructure merely to own product behavior.
+
+The complete provider/domain inventory, replaceability contract and migration gates are maintained in [AureaOS Framework Ownership Map](AUREAOS-FRAMEWORK-OWNERSHIP-MAP.md), section 10.
+
 ## 2. System boundary and layers
 
 The architecture separates platform substrate, AureaOS framework infrastructure, domain services, desktop composition and applications.
