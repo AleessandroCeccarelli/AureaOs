@@ -77,7 +77,7 @@ AureaOS may query platform capabilities through supported APIs. It must not impl
 
 The current compositor uses Smithay to integrate Wayland protocols and Linux compositor backends. This is implementation status only. Smithay is not the final framework and must not own AureaOS domain policy, public contracts or long-term service state.
 
-The target architecture is defined by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md): AureaOS-owned runtime, domain services, adapters, resource lifecycle, compositor and Wayland server. During migration, Smithay-specific code remains confined to explicit compositor adapters. New services and public APIs must not acquire Smithay dependencies.
+The target architecture is defined by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md): AureaOS-owned runtime, domain services, adapters, resource lifecycle, compositor and Wayland server. The current Smithay usage is not yet fully isolated; migration must progressively move each responsibility behind explicit AureaOS-owned boundaries. The intended final boundary confines any temporary Smithay bridge to the compositor until it can be removed. New services and public APIs must not acquire Smithay dependencies.
 
 Existing Smithay functionality may continue to be used until its AureaOS replacement is complete. Do not remove a working path prematurely, and do not duplicate kernel, driver, Mesa or maintained Linux infrastructure.
 
