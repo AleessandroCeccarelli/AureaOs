@@ -9,3 +9,19 @@ pub mod mouse;
 pub mod pen;
 pub mod touchpad;
 pub mod touchscreen;
+
+/// Backend-independent physical origin of a pointer scroll event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollSource {
+    Wheel,
+    Finger,
+    Continuous,
+    WheelTilt,
+}
+
+/// Direction metadata for one physical scroll axis.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollDirection {
+    Identical,
+    Inverted,
+}
