@@ -64,7 +64,15 @@ pub enum InputGestureKind { Swipe, Pinch }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InputGesturePhase { Begin, Update, End }
 
-/// Technology-independent keyboard, pointing and gesture event payloads.
+/// Semantic class of a physical tablet tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputTabletToolType { Pen, Eraser, Brush, Pencil, Airbrush, Mouse, Lens, Totem, Unknown }
+
+/// Tablet-tool event family emitted by libinput.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputTabletEventKind { Axis, ProximityIn, ProximityOut, TipDown, TipUp, Button }
+
+/// Technology-independent keyboard, pointing, gesture and tablet event payloads.
 ///
 /// Key/button codes retain the Linux input-event code namespace at the Linux
 /// adapter boundary; consumers must not mistake them for Wayland keysyms.
@@ -90,6 +98,26 @@ pub enum InputEvent {
     PointerAxis {
         timestamp: InputEventTimestampMicros,
         axis: PointerAxis,
+    },
+    /// Tablet pen/tool sample. Position is normalized but not clamped because
+    /// tablets may legitimately report out-of-bounds motion near their edges.
+    TabletTool {
+        timestamp: InputEventTimestampMicros,
+        kind: InputTabletEventKind,
+        tool_serial: u64,
+        tool_id: u64,
+        tool_type: InputTabletToolType,
+        x: Option<f64>,
+        y: Option<f64>,
+        pressure: Option<f64>,
+        distance: Option<f64>,
+        tilt_x: Option<f64>,
+        tilt_y: Option<f64>,
+        rotation_degrees: Option<f64>,
+        slider: Option<f64>,
+        wheel_delta_degrees: Option<f64>,
+        button_code: Option<u32>,
+        button_state: Option<InputButtonState>,
     },
     /// Recognized touchpad gesture. Deltas are present on updates only.
     Gesture {
@@ -141,6 +169,7 @@ impl InputEvent {
             | Self::PointerButton { timestamp, .. }
             | Self::PointerAxis { timestamp, .. }
             | Self::Gesture { timestamp, .. }
+            | Self::TabletTool { timestamp, .. }
             | Self::TouchDown { timestamp, .. }
             | Self::TouchMotion { timestamp, .. }
             | Self::TouchUp { timestamp, .. }
