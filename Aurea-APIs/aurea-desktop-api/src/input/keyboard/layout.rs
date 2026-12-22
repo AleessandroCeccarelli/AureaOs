@@ -128,6 +128,52 @@ pub trait KeyboardLayoutDetector: Send + Sync {
     ) -> Vec<KeyboardLayoutDetection>;
 }
 
+
+/// Physical key position requested by the keyboard identification assistant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyboardIdentificationPosition {
+    /// Ask for the key immediately to the right of the left Shift key.
+    RightOfLeftShift,
+}
+
+/// A prompt shown by the identification assistant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeyboardIdentificationPrompt {
+    pub position: KeyboardIdentificationPosition,
+}
+
+/// Physical keyboard geometry inferred from a discriminating key observation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyboardGeometry {
+    Ansi,
+    Iso,
+    Jis,
+    Unknown,
+}
+
+/// One physical key observation. The code is transient and must not be persisted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeyboardKeyObservation {
+    pub position: KeyboardIdentificationPosition,
+    pub evdev_key_code: u32,
+}
+
+/// Outcome of a guided identification attempt.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyboardIdentificationOutcome {
+    GeometryDetected(KeyboardGeometry),
+    NeedsManualSelection,
+    Cancelled,
+}
+
+/// State exposed to the desktop while the identification assistant is active.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyboardIdentificationState {
+    Idle,
+    AwaitingKey(KeyboardIdentificationPrompt),
+    Completed(KeyboardIdentificationOutcome),
+}
+
 /// Failure while resolving or applying a keyboard layout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyboardLayoutError {
