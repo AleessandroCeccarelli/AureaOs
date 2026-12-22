@@ -229,7 +229,7 @@ pub(crate) fn system_settings_snapshot(
                 .unwrap_or(selection.active.layout());
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, active_name, 350, 194, 15.0, primary)?;
             let code = match selection.active.variant() {
-                Some(variant) => format!("{} · {}", selection.active.layout(), variant),
+                Some(variant) => format!("{} · {}: {}", selection.active.layout(), if italian { "variante" } else { "variant" }, variant),
                 None => selection.active.layout().to_owned(),
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &code, 350, 216, 8.0, secondary)?;
@@ -270,7 +270,7 @@ pub(crate) fn system_settings_snapshot(
                     344, 312, 6.5, secondary)?;
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, 326, 8.5, primary)?;
                 let identifier = match entry.id.variant() {
-                    Some(variant) => format!("{} · {}", entry.id.layout(), variant),
+                    Some(variant) => format!("{} · {}: {}", entry.id.layout(), if italian { "variante" } else { "variant" }, variant),
                     None => entry.id.layout().to_owned(),
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, 326, 7.0, secondary)?;
@@ -297,7 +297,7 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, y, 9.0,
                 if is_active { primary } else { secondary })?;
             let identifier = match entry.id.variant() {
-                Some(variant) => format!("{} · {}", entry.id.layout(), variant),
+                Some(variant) => format!("{} · {}: {}", entry.id.layout(), if italian { "variante" } else { "variant" }, variant),
                 None => entry.id.layout().to_owned(),
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, y, 7.0, secondary)?;
