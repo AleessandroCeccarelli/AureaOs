@@ -29,6 +29,7 @@ use std::{
 use crate::dock_preferences_store::DockPreferencesStore;
 use crate::input_method::InputMethodClient;
 use crate::locale_preferences_store::LocalePreferencesStore;
+use crate::keyboard_layout_store::KeyboardLayoutStore;
 use aurea_clipboard::ClipboardService;
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
@@ -37,6 +38,7 @@ use aurea_desktop_api::text_services::{
 use aurea_human_interfaces::{localization::Locale, resolve_motion};
 use aurea_text_services::TextServices;
 use std::sync::Arc;
+use aurea_desktop_api::input::keyboard::{KeyboardLayoutId, KeyboardLayoutInfo, KeyboardLayoutManager, KeyboardLayoutSelection};
 
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
@@ -150,6 +152,7 @@ pub struct ShellRuntime {
     pending_permission_consents: VecDeque<crate::permission_consent::PendingPermissionConsent>,
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
 }
 
 impl ShellRuntime {
@@ -600,6 +603,7 @@ impl ShellRuntime {
             permission_consent_presentation: None,
             pending_permission_consents: VecDeque::new(),
             emoji_recents_controller: None,
+            keyboard_layout_manager: None,
         };
         runtime.publish_dock_style();
         runtime
