@@ -188,6 +188,8 @@ struct ToolState {
     in_proximity: bool,
     tip_pressed: bool,
     pressed_buttons: HashSet<u32>,
+    last_position: TabletPositionUpdate,
+    last_axes: TabletAxisUpdate,
 }
 
 /// Owns tablet-tool lifecycle independently of libinput and Wayland.
@@ -285,6 +287,60 @@ impl TabletInputManager {
                 })
             }
         }
+    }
+
+    /// Applies validated native coordinates and axes to an active tool.
+    ///
+    /// Partial samples update only the axes that changed; omitted values retain
+    /// the last accepted state. Samples outside proximity are rejected.
+    pub fn apply_native_sample(
+        &mut self,
+        id: TabletToolId,
+        sample: TabletToolSample,
+        settings: Option<PenSettings>,
+    ) -> Option<TabletToolUpdate> {
+        let state = self.tools.get_mut(&id)?;
+        if !state.in_proximity {
+            return None;
+        }
+        let update = Self::normalize_tool_sample(sample, settings);
+        if let Some(x) = update.position.x {
+            state.last_position.x = Some(x);
+        }
+        if let Some(y) = update.position.y {
+            state.last_position.y = Some(y);
+        }
+        if let Some(value) = update.axes.pressure {
+            state.last_axes.pressure = Some(value);
+        }
+        if let Some(value) = update.axes.distance {
+            state.last_axes.distance = Some(value);
+        }
+        if let Some(value) = update.axes.tilt {
+            state.last_axes.tilt = Some(value);
+        }
+        if let Some(value) = update.axes.rotation_degrees {
+            state.last_axes.rotation_degrees = Some(value);
+        }
+        if let Some(value) = update.axes.slider {
+            state.last_axes.slider = Some(value);
+        }
+        if let Some(value) = update.axes.wheel {
+            state.last_axes.wheel = Some(value);
+        }
+        Some(update)
+    }
+
+    /// Returns the last accepted native sample state for an active tool.
+    pub fn native_sample_state(
+        &self,
+        id: TabletToolId,
+    ) -> Option<TabletToolUpdate> {
+        let state = self.tools.get(&id)?;
+        state.in_proximity.then_some(TabletToolUpdate {
+            position: state.last_position,
+            axes: state.last_axes,
+        })
     }
 
     /// Applies a normalized lifecycle event for a physical tablet tool.
