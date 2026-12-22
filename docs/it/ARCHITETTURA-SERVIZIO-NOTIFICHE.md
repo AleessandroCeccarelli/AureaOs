@@ -60,7 +60,7 @@ Win+N apre (e chiude) il centro notifiche: un pannello sul bordo destro con tutt
 
 ## Non ancora implementato
 
-Cronologia durevole, ore silenziose e raggruppamento. I tasti hardware di volume/luminosità non sono ancora collegati ai backend audio/retroilluminazione: l'OSD si mostra solo tramite `OsdController`. Le icone Fluent Airplane, Brightness High e Luna sono mappate (`SymbolName::Airplane`, `DisplayBrightness`, `DoNotDisturb`) e l'OSD della luminosità le usa; i tile del Quick Settings restano solo testo perché il pannello è un raster CPU e disegnarvi le icone è rimandato alla revisione del pannello. Toast e OSD non sono ancora verificati in una sessione reale. La cronologia vive solo in memoria.
+Cronologia durevole, ore silenziose e raggruppamento. I tasti hardware di volume/luminosità non sono ancora collegati ai backend audio/retroilluminazione: l'OSD si mostra solo tramite `OsdController`. Le icone Fluent Airplane, Brightness High e Luna sono mappate (`SymbolName::Airplane`, `DisplayBrightness`, `DoNotDisturb`) e l'OSD della luminosità le usa; i tile del Quick Settings disegnano le icone Luna e Aereo come texture GPU sopra il pannello (così seguono la sua animazione; bianche su un tile attivo, attenuate se non disponibile). Toast e OSD non sono ancora verificati in una sessione reale. La cronologia vive solo in memoria.
 
 ## Primo produttore: Aurea Terminal
 

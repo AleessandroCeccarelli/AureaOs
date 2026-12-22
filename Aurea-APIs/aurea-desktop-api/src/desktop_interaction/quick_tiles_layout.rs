@@ -75,6 +75,20 @@ pub const fn tile_rect(tile: QuickTile) -> DockPresentationRect {
     }
 }
 
+/// Left inset of a tile's text, leaving room for its glyph.
+pub const TILE_TEXT_INSET: f32 = 32.0;
+
+/// Rectangle of the Fluent glyph inside `tile`, in reference space.
+pub const fn tile_icon_rect(tile: QuickTile) -> DockPresentationRect {
+    let rect = tile_rect(tile);
+    DockPresentationRect {
+        x: rect.x + 10.0,
+        y: rect.y + (TILE_HEIGHT - 16.0) / 2.0,
+        width: 16.0,
+        height: 16.0,
+    }
+}
+
 /// First y below the tiles, where further modules start.
 pub const MODULES_TOP: f32 = TILE_TOP + TILE_HEIGHT + 8.0;
 

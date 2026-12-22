@@ -8,7 +8,9 @@
 //! `aurea_desktop_api::desktop_interaction::quick_tiles_layout`, the same ones
 //! pointer input uses.
 
-use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{MODULES_TOP, tile_rect};
+use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{
+    MODULES_TOP, TILE_TEXT_INSET, tile_rect,
+};
 use aurea_desktop_api::desktop_interaction::{QuickTile, QuickTilesSnapshot};
 use aurea_human_interfaces::localization::QuickTilesText as Text;
 
@@ -63,7 +65,7 @@ pub(super) fn draw_quick_tiles(
             WIDTH,
             HEIGHT,
             title(tile).resolve(locale),
-            (left + 10) as i32,
+            left as i32 + TILE_TEXT_INSET as i32,
             (top + 20) as i32,
             9.0,
             title_color,
@@ -80,7 +82,7 @@ pub(super) fn draw_quick_tiles(
             WIDTH,
             HEIGHT,
             detail.resolve(locale),
-            (left + 10) as i32,
+            left as i32 + TILE_TEXT_INSET as i32,
             (top + 34) as i32,
             7.5,
             detail_color,

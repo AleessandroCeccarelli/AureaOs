@@ -92,3 +92,16 @@ fn panel_sits_above_the_dock_and_inside_the_output() {
     let narrow = panel_rect((400.0, 700.0), None);
     assert!(narrow.x >= 16.0 || narrow.width <= 368.0);
 }
+
+#[test]
+fn tile_glyph_sits_inside_its_tile_and_clear_of_the_text() {
+    use crate::desktop_interaction::quick_tiles_layout::{
+        TILE_TEXT_INSET, tile_icon_rect, tile_rect,
+    };
+    for tile in QuickTile::ALL {
+        let (icon, plate) = (tile_icon_rect(tile), tile_rect(tile));
+        assert!(icon.x >= plate.x && icon.x + icon.width <= plate.x + plate.width);
+        assert!(icon.y >= plate.y && icon.y + icon.height <= plate.y + plate.height);
+        assert!(icon.x + icon.width <= plate.x + TILE_TEXT_INSET);
+    }
+}

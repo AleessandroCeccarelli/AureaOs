@@ -540,6 +540,17 @@ impl SmithayDrmOutput {
         ) {
             elements.insert(0, panel_element.into());
         }
+        if panel == DesktopPanelKind::DockQuickSettings {
+            self.prepare_quick_tile_icons(
+                renderer,
+                scene,
+                render_location,
+                render_size,
+                panel_opacity,
+                scale,
+                elements,
+            )?;
+        }
 
         if panel == DesktopPanelKind::PowerConfirmation
             && let Some(request) = power_confirmation
