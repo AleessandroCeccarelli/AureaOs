@@ -18,6 +18,7 @@ mod mouse_scroll;
 mod mouse_shake;
 mod touchpad;
 mod touchpad_gestures;
+mod touchscreen_calibration;
 mod registry;
 
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
@@ -29,4 +30,5 @@ pub use mouse_scroll::{MouseScrollDirection, MouseScrollInput, MouseScrollManage
 pub use mouse_shake::{MouseMotionDelta, MouseShakeDetector, MouseShakeManager};
 pub use touchpad::TouchpadManager;
 pub use touchpad_gestures::{TouchpadGestureManager, TouchpadGestureManagerError};
+pub use touchscreen_calibration::{TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager};
 pub use registry::PointingDeviceService;
