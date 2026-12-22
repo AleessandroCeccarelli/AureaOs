@@ -58,17 +58,33 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if !(326.0..944.0).contains(&x) || !(284.0..=614.0).contains(&y) {
+                    if !(326.0..944.0).contains(&x) {
                         return None;
                     }
-                    let row = ((y - 284.0) / 42.0).floor() as usize;
-                    (row < 8).then_some(row)
+                    if !self.keyboard_layout_settings.suggestions.is_empty()
+                        && (284.0..=320.0).contains(&y)
+                    {
+                        return Some(usize::MAX);
+                    }
+                    let list_top = if self.keyboard_layout_settings.suggestions.is_empty() {
+                        284.0
+                    } else {
+                        326.0
+                    };
+                    if !(list_top..=578.0).contains(&y) {
+                        return None;
+                    }
+                    let row = ((y - list_top) / 42.0).floor() as usize;
+                    let visible_rows = if self.keyboard_layout_settings.suggestions.is_empty() { 7 } else { 6 };
+                    (row < visible_rows).then_some(row)
                 });
             if let Some(index) = layout_index {
-                if let Some(layout) = self.keyboard_layout_settings.available
-                    .get(index)
-                    .map(|entry| entry.id.clone())
-                {
+                let layout = if index == usize::MAX {
+                    self.keyboard_layout_settings.suggestions.first().map(|item| item.layout.clone())
+                } else {
+                    self.keyboard_layout_settings.available.get(index).map(|entry| entry.id.clone())
+                };
+                if let Some(layout) = layout {
                     let already_active = self.keyboard_layout_settings.active.as_ref()
                         .is_some_and(|selection| selection.active == layout);
                     if !already_active {
