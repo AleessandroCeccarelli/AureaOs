@@ -219,9 +219,10 @@ pub(super) fn dispatch_input_event(
             // re-read from the removal event: libinput may already have
             // withdrawn tablet metadata when DeviceRemoved is delivered.
             let id = pointing::id_for(&device);
-            if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
-                state.compositor.unregister_physical_keyboard(id);
-            }
+            // Keyboard capabilities may already be withdrawn by libinput at
+            // DeviceRemoved time. Unregister is idempotent and harmless for
+            // non-keyboards, so always retire this runtime ID from the inventory.
+            state.compositor.unregister_physical_keyboard(id);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
                 state.compositor.dismiss_keyboard_identification_for(id);
