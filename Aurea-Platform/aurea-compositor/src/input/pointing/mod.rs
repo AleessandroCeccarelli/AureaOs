@@ -9,8 +9,6 @@ mod absolute_pointer_outputs;
 mod applied_settings;
 mod desktop_pointer_behavior_store;
 mod device_settings;
-#[cfg(feature = "drm")]
-mod discovery;
 mod manager;
 #[cfg(feature = "drm")]
 mod mouse;
@@ -45,7 +43,7 @@ pub use applied_settings::AppliedTouchpadSettings;
 pub use desktop_pointer_behavior_store::DesktopPointerBehaviorStore;
 pub use device_settings::PointingDeviceSettings;
 #[cfg(feature = "drm")]
-pub(crate) use discovery::{describe, id_for};
+pub(crate) use aurea_input_linux::{describe, id_for};
 pub use manager::PointerManager;
 pub use pen_settings_store::PenSettingsStore;
 pub use pointer_button_store::PointerButtonMappingStore;
