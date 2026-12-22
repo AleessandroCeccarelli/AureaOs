@@ -505,12 +505,6 @@ fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
         (Locale::Spanish, "buttons") => "Botones",
         (Locale::Portuguese, "buttons") => "Botões",
         (_, "buttons") => "Buttons",
-        (Locale::Italian, "acceleration") => "Accelerazione",
-        (Locale::German, "acceleration") => "Beschleunigung",
-        (Locale::French, "acceleration") => "Accélération",
-        (Locale::Spanish, "acceleration") => "Aceleración",
-        (Locale::Portuguese, "acceleration") => "Aceleração",
-        (_, "acceleration") => "Acceleration",
         (Locale::Italian, "middle_button") => "Pulsante centrale",
         (Locale::German, "middle_button") => "Mittlere Taste",
         (Locale::French, "middle_button") => "Bouton central",
@@ -1818,6 +1812,7 @@ pub(crate) fn system_settings_snapshot(
                 if touchpad.max_tap_fingers > 0 {
                     capabilities.push(pointing_text(locale, "multi_finger_tap").to_owned());
                 }
+                }
             }
             let capability_line = if capabilities.is_empty() {
                 pointing_text(locale, "no_capabilities")
@@ -2097,7 +2092,6 @@ pub(crate) fn system_settings_snapshot(
         use aurea_desktop_api::input::{
             InputDeviceKind, PenButtonAction, StandardInputCapability as Capability,
         };
-        let italian = locale.language_tag().starts_with("it");
         let mut tablets = pointing_devices
             .iter()
             .filter(|device| device.kind == InputDeviceKind::Tablet)
