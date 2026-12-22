@@ -132,6 +132,8 @@ pub trait KeyboardLayoutManager: Send + Sync {
     fn available_layouts(&self) -> Vec<KeyboardLayoutInfo>;
     fn suggested_layouts(&self, system_locale: Option<&str>) -> Vec<KeyboardLayoutSuggestion>;
     fn active_selection(&self) -> KeyboardLayoutSelection;
+    /// Returns layout requests that have not yet received compositor acknowledgement.
+    fn pending_layouts(&self) -> Vec<KeyboardLayoutId>;
     /// Queues a change without changing the active selection until acknowledged.
     fn select_layout(&self, layout: KeyboardLayoutId) -> Result<(), KeyboardLayoutError>;
     fn subscribe(&self) -> Receiver<KeyboardLayoutChange>;
