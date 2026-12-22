@@ -303,6 +303,14 @@ pub(crate) fn dispatch(
                         AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
                     },
                 );
+                // Detect wheel resolution from the raw normalized sample,
+                // before per-device policy scales values for client delivery.
+                let high_resolution = [horizontal_v120, vertical_v120]
+                    .into_iter().flatten().any(|value| {
+                        let value = value.abs();
+                        value > f64::EPSILON
+                            && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
+                    });
                 if state.compositor.pointing_devices().device(device_id).is_some_and(
                     |descriptor| descriptor.kind == InputDeviceKind::Mouse,
                 ) {
@@ -329,12 +337,6 @@ pub(crate) fn dispatch(
                     horizontal_v120 = output.horizontal_v120;
                     vertical_v120 = output.vertical_v120;
                 }
-                let high_resolution = [horizontal_v120, vertical_v120]
-                    .into_iter().flatten().any(|value| {
-                        let value = value.abs();
-                        value > f64::EPSILON
-                            && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
-                    });
                 if state.compositor.record_observed_scroll_capabilities(
                     device_id,
                     horizontal.is_some(),
