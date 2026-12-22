@@ -200,7 +200,12 @@ impl AureaCompositor {
                     if !(84.0..104.0).contains(&y) || !(326.0..944.0).contains(&x) {
                         return None;
                     }
-                    Some(((x - 326.0) / 154.0).floor().clamp(0.0, 3.0) as usize)
+                    let offset = x - 326.0;
+                    let slot = (offset / 154.0).floor() as usize;
+                    if slot >= 4 || offset - slot as f32 * 154.0 >= 150.0 {
+                        return None;
+                    }
+                    Some(slot)
                 });
             if let Some(tab) = selected_tab {
                 self.pointing_settings_tab = match tab {
