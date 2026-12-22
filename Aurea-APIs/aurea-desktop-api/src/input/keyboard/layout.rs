@@ -7,6 +7,21 @@
 
 use std::sync::mpsc::Receiver;
 
+/// A layout change queued for compositor-thread application.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyboardLayoutChange {
+    pub request_id: u64,
+    pub selection: KeyboardLayoutSelection,
+}
+
+/// Acknowledgement emitted after the compositor attempts to apply a layout.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyboardLayoutApplyResult {
+    pub request_id: u64,
+    pub layout: KeyboardLayoutId,
+    pub result: Result<(), KeyboardLayoutError>,
+}
+
 /// Stable XKB-compatible layout identifier, for example "it" or "us".
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct KeyboardLayoutId {
@@ -117,8 +132,17 @@ pub trait KeyboardLayoutManager: Send + Sync {
     fn available_layouts(&self) -> Vec<KeyboardLayoutInfo>;
     fn suggested_layouts(&self, system_locale: Option<&str>) -> Vec<KeyboardLayoutSuggestion>;
     fn active_selection(&self) -> KeyboardLayoutSelection;
+    /// Queues a change without changing the active selection until acknowledged.
     fn select_layout(&self, layout: KeyboardLayoutId) -> Result<(), KeyboardLayoutError>;
-    fn subscribe(&self) -> Receiver<KeyboardLayoutSelection>;
+    fn subscribe(&self) -> Receiver<KeyboardLayoutChange>;
+    /// Completes a queued change after compositor application.
+    fn complete_layout_change(
+        &self,
+        request_id: u64,
+        result: Result<(), KeyboardLayoutError>,
+    ) -> Result<(), KeyboardLayoutError>;
+    /// Subscribes to compositor acknowledgements for Shell persistence.
+    fn subscribe_results(&self) -> Receiver<KeyboardLayoutApplyResult>;
 }
 
 #[cfg(test)]
