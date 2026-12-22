@@ -28,7 +28,7 @@ pub(super) fn wayland_time(microseconds: u64) -> u32 {
 /// Applies changed preferences without retaining libinput device handles.
 fn refresh_touchpad_settings(
     state: &mut WaylandState,
-    device: &mut smithay::reexports::input::Device,
+    device: &mut input::Device,
 ) {
     let id = pointing::id_for(device);
     let settings = state.compositor.touchpad_settings_for(id);
