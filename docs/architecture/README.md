@@ -22,6 +22,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 |---|---|
 | [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) | Primary current overview of the Fedora/AureaOS boundary, desktop layers, compositor, shell, APIs and platform ownership. |
 | [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md) | Governing system-wide architecture for the AureaOS-owned framework: layers, runtime, service ownership, adapters, contracts, lifecycle, resources, security and migration away from Smithay. |
+| [AureaOS Framework Ownership Map](AUREAOS-FRAMEWORK-OWNERSHIP-MAP.md) | Source-backed workspace inventory and ownership audit: existing framework primitives, domain owners, confirmed gaps, audit limits and implementation order. |
 | [AureaOS Platform Foundations](AUREAOS-PLATFORM-FOUNDATIONS.md) | Forward-looking platform baseline and product-level system boundaries. It is not a second implementation inventory. |
 | [Universal Desktop and Technology Strategy](UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) | Product experience, accessibility, portability principles and technology-selection criteria; not the detailed platform implementation contract. |
 | [Initial Architecture](INITIAL-ARCHITECTURE.md) | Historical early-development snapshot. Superseded for current structure and implementation status by the Desktop Platform Architecture and current source. Retain for provenance; do not use as a current status report. |
