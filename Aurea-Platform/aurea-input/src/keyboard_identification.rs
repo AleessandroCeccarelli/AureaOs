@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Input Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Hardware-neutral guided keyboard geometry identification.
+
+use aurea_desktop_api::input::keyboard::{
+    KeyboardGeometryDetector, KeyboardIdentificationOutcome, KeyboardIdentificationPosition,
+    KeyboardIdentificationPrompt, KeyboardIdentificationState, KeyboardKeyObservation,
+};
+
+/// One short-lived identification flow for a newly connected physical keyboard.
+///
+/// Only the single key requested by the prompt is consumed. The observation is
+/// transient and is never retained after classification.
+pub struct KeyboardIdentificationAssistant {
+    state: KeyboardIdentificationState,
+}
+
+impl Default for KeyboardIdentificationAssistant {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl KeyboardIdentificationAssistant {
+    pub const fn new() -> Self {
+        Self { state: KeyboardIdentificationState::Idle }
+    }
+
+    /// Starts (or restarts) the guided geometry check.
+    pub fn begin(&mut self) -> KeyboardIdentificationState {
+        let prompt = KeyboardIdentificationPrompt {
+            position: KeyboardIdentificationPosition::RightOfLeftShift,
+        };
+        self.state = KeyboardIdentificationState::AwaitingKey(prompt);
+        self.state
+    }
+
+    /// Supplies a key press from the keyboard being identified.
+    ///
+    /// Releases and input from unrelated devices must be filtered by the
+    /// caller before invoking this method.
+    pub fn observe_key(
+        &mut self,
+        evdev_key_code: u32,
+        pressed: bool,
+        detector: &dyn KeyboardGeometryDetector,
+    ) -> Option<KeyboardIdentificationOutcome> {
+        let KeyboardIdentificationState::AwaitingKey(prompt) = self.state else {
+            return None;
+        };
+        if !pressed {
+            return None;
+        }
+
+        let observation = KeyboardKeyObservation {
+            position: prompt.position,
+            evdev_key_code,
+        };
+        let geometry = detector.detect_geometry(observation);
+        let outcome = match geometry {
+            aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown
+            | aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
+                KeyboardIdentificationOutcome::NeedsManualSelection
+            }
+            detected => KeyboardIdentificationOutcome::GeometryDetected(detected),
+        };
+        self.state = KeyboardIdentificationState::Completed(outcome);
+        Some(outcome)
+    }
+
+    /// Cancels without changing the active software layout.
+    pub fn cancel(&mut self) -> KeyboardIdentificationOutcome {
+        self.state = KeyboardIdentificationState::Completed(
+            KeyboardIdentificationOutcome::Cancelled,
+        );
+        KeyboardIdentificationOutcome::Cancelled
+    }
+
+    pub const fn state(&self) -> KeyboardIdentificationState {
+        self.state
+    }
+
+    pub fn reset(&mut self) {
+        self.state = KeyboardIdentificationState::Idle;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aurea_desktop_api::input::keyboard::KeyboardGeometry;
+
+    struct FixedDetector(KeyboardGeometry);
+
+    impl KeyboardGeometryDetector for FixedDetector {
+        fn detect_geometry(&self, _observation: KeyboardKeyObservation) -> KeyboardGeometry {
+            self.0
+        }
+    }
+
+    #[test]
+    fn prompts_for_the_discriminating_key_next_to_left_shift() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assert_eq!(
+            assistant.begin(),
+            KeyboardIdentificationState::AwaitingKey(KeyboardIdentificationPrompt {
+                position: KeyboardIdentificationPosition::RightOfLeftShift,
+            })
+        );
+    }
+
+    #[test]
+    fn ignores_key_release_until_the_requested_key_is_pressed() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assistant.begin();
+        let detector = FixedDetector(KeyboardGeometry::Iso);
+        assert_eq!(assistant.observe_key(86, false, &detector), None);
+        assert!(matches!(
+            assistant.state(),
+            KeyboardIdentificationState::AwaitingKey(_)
+        ));
+        assert_eq!(
+            assistant.observe_key(86, true, &detector),
+            Some(KeyboardIdentificationOutcome::GeometryDetected(KeyboardGeometry::Iso))
+        );
+    }
+
+    #[test]
+    fn unknown_geometry_requires_manual_selection() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assistant.begin();
+        assert_eq!(
+            assistant.observe_key(0, true, &FixedDetector(KeyboardGeometry::Unknown)),
+            Some(KeyboardIdentificationOutcome::NeedsManualSelection)
+        );
+    }
+
+    #[test]
+    fn cancellation_does_not_apply_a_layout() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assistant.begin();
+        assert_eq!(assistant.cancel(), KeyboardIdentificationOutcome::Cancelled);
+        assert_eq!(
+            assistant.state(),
+            KeyboardIdentificationState::Completed(KeyboardIdentificationOutcome::Cancelled)
+        );
+    }
+}
