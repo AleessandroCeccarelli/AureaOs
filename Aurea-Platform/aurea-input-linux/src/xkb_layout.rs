@@ -97,6 +97,17 @@ pub struct XkbKeyEvent {
     pub effective_modifiers: u32,
 }
 
+/// Named effective modifier state consumed by AureaOS keyboard policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct XkbModifierSnapshot {
+    pub shift: bool,
+    pub control: bool,
+    pub alt: bool,
+    pub logo: bool,
+    pub caps_lock: bool,
+    pub num_lock: bool,
+}
+
 /// Stateful XKB keyboard owned by AureaOS.
 ///
 /// Input codes use Linux evdev numbering. The Linux-to-XKB +8 translation is
@@ -166,12 +177,29 @@ impl XkbKeyboardState {
         })
     }
 
-    /// Returns whether a named effective modifier is active (for example
-    /// "Shift", "Control", "Mod1", "Mod4" or "Lock").
-    pub fn modifier_active(&self, name: &std::ffi::CStr) -> bool {
+    /// Returns whether a named effective modifier is active.
+    ///
+    /// The name is resolved by XKB against the currently compiled keymap,
+    /// so the result remains correct for layouts with different modifier maps.
+    pub fn modifier_active(&self, name: &str) -> bool {
+        let Ok(name) = CString::new(name) else {
+            return false;
+        };
         // XKB_STATE_MODS_EFFECTIVE is the effective modifier component.
         // SAFETY: name is NUL-terminated and state is owned by self.
         unsafe { xkb_state_mod_name_is_active(self.state.as_ptr(), name.as_ptr(), 1 << 3) > 0 }
+    }
+
+    /// Captures the conventional modifier names used by desktop shortcuts.
+    pub fn modifier_snapshot(&self) -> XkbModifierSnapshot {
+        XkbModifierSnapshot {
+            shift: self.modifier_active("Shift"),
+            control: self.modifier_active("Control"),
+            alt: self.modifier_active("Mod1"),
+            logo: self.modifier_active("Mod4"),
+            caps_lock: self.modifier_active("Lock"),
+            num_lock: self.modifier_active("Mod2"),
+        }
     }
 
     pub fn effective_modifiers(&self) -> u32 {
