@@ -28,6 +28,7 @@ struct XkbRuleNames {
 
 #[link(name = "xkbcommon")]
 unsafe extern "C" {
+    fn xkb_keysym_to_utf32(keysym: u32) -> u32;
     fn xkb_context_new(flags: c_int) -> *mut XkbContext;
     fn xkb_context_unref(context: *mut XkbContext);
     fn xkb_keymap_new_from_names(context: *mut XkbContext, names: *const XkbRuleNames, flags: c_int) -> *mut XkbKeymap;
@@ -79,3 +80,14 @@ pub fn validate_xkb_layout(layout: &KeyboardLayoutId) -> Result<(), XkbLayoutErr
     Ok(())
 }
 \n
+
+/// Converts an XKB keysym to its Unicode scalar value.
+///
+/// XKB remains the authority for legacy and international key symbol
+/// conversion; compositor policy consumes only the resulting Unicode value.
+pub fn keysym_to_unicode(keysym: u32) -> Option<char> {
+    // SAFETY: xkb_keysym_to_utf32 is a pure conversion function with no
+    // retained pointers or external state.
+    let codepoint = unsafe { xkb_keysym_to_utf32(keysym) };
+    char::from_u32(codepoint).filter(|character| !character.is_control())
+}
