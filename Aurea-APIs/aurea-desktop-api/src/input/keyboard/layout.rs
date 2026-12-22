@@ -97,6 +97,8 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub active: Option<KeyboardLayoutSelection>,
     pub pending: Vec<KeyboardLayoutId>,
     pub suggestions: Vec<KeyboardLayoutSuggestion>,
+    /// Zero-based page currently displayed by System Settings.
+    pub page: usize,
 }
 
 impl KeyboardLayoutSettingsSnapshot {
@@ -105,6 +107,19 @@ impl KeyboardLayoutSettingsSnapshot {
     /// Search covers the visible name, XKB layout/variant identifiers and
     /// optional language tag. Matching is case-insensitive and does not
     /// mutate or reorder the authoritative catalogue.
+    /// Returns the number of pages for a given page size.
+    pub fn page_count(&self, page_size: usize) -> usize {
+        if page_size == 0 { return 1; }
+        self.available.len().div_ceil(page_size).max(1)
+    }
+
+    /// Returns the catalogue slice for the requested page.
+    pub fn page_items(&self, page: usize, page_size: usize) -> Vec<KeyboardLayoutInfo> {
+        if page_size == 0 { return Vec::new(); }
+        let start = page.min(self.page_count(page_size) - 1) * page_size;
+        self.available.iter().skip(start).take(page_size).cloned().collect()
+    }
+
     pub fn search(&self, query: &str) -> Vec<KeyboardLayoutInfo> {
         let query = query.trim();
         if query.is_empty() {
