@@ -24,8 +24,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use smithay::reexports::calloop::EventLoop;
-use smithay::reexports::wayland_server::Display;
+use calloop::EventLoop;
+use wayland_server::Display;
 
 #[cfg(feature = "drm")]
 use crate::drm::{DrmSession, device::DrmDevice};
