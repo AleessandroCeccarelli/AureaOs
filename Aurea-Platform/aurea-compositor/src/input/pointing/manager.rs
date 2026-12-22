@@ -68,6 +68,23 @@ impl PointerManager {
         )
     }
 
+    /// Registers physical tool identity and advertised hardware capabilities.
+    pub fn register_native_tablet_tool(
+        &mut self,
+        id: aurea_input::TabletToolId,
+        metadata: aurea_input::TabletToolMetadata,
+    ) -> bool {
+        self.tablet.register_native_tool(id, metadata)
+    }
+
+    /// Returns registered native tablet hardware metadata.
+    pub fn native_tablet_tool_metadata(
+        &self,
+        id: aurea_input::TabletToolId,
+    ) -> Option<aurea_input::TabletToolMetadata> {
+        self.tablet.native_tool_metadata(id)
+    }
+
     /// Stores validated native pen samples in the active AureaOS tool state.
     pub fn apply_native_tablet_sample(
         &mut self,
