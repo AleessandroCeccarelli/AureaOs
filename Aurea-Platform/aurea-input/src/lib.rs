@@ -19,20 +19,25 @@ mod mouse_buttons;
 mod mouse_scroll;
 mod mouse_shake;
 mod touchpad;
+mod registry;
 mod touchpad_gestures;
 mod touchscreen_calibration;
-mod registry;
 
 pub use absolute_device_outputs::AbsoluteDeviceOutputMap;
 pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 pub use mouse::MouseManager;
-pub use mouse_acceleration::{MouseAccelerationCapabilities, MouseAccelerationManager, MouseAccelerationPlan, MouseAccelerationState};
+pub use mouse_acceleration::{
+    MouseAccelerationCapabilities, MouseAccelerationManager, MouseAccelerationPlan,
+    MouseAccelerationState,
+};
 pub use mouse_buttons::MouseButtonManager;
 pub use mouse_scroll::{MouseScrollDirection, MouseScrollInput, MouseScrollManager, MouseScrollOutput};
 pub use mouse_shake::{MouseMotionDelta, MouseShakeDetector, MouseShakeManager};
 pub use touchpad::TouchpadManager;
 pub use touchpad_gestures::{TouchpadGestureManager, TouchpadGestureManagerError};
-pub use touchscreen_calibration::{TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager};
+pub use touchscreen_calibration::{
+    TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager,
+};
 pub use registry::PointingDeviceService;
