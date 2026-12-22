@@ -7,9 +7,38 @@
 
 use std::collections::{HashMap, HashSet};
 
-use aurea_desktop_api::input::{InputDeviceId, PenPressureCurve, PenSettings};
+use aurea_desktop_api::input::{InputDeviceId, PenSettings};
 
-/// Raw tablet-axis values and explicit provider change flags.\n#[derive(Debug, Clone, Copy, PartialEq, Default)]\npub struct TabletAxisSample {\n    pub pressure_changed: bool,\n    pub pressure: f64,\n    pub distance_changed: bool,\n    pub distance: f64,\n    pub tilt_changed: bool,\n    pub tilt_x: f64,\n    pub tilt_y: f64,\n    pub rotation_changed: bool,\n    pub rotation_degrees: f64,\n    pub slider_changed: bool,\n    pub slider: f64,\n    pub wheel_changed: bool,\n    pub wheel_delta_degrees: f64,\n    pub wheel_delta_discrete: f64,\n}\n\n/// Validated axis updates ready for the compositor protocol adapter.\n#[derive(Debug, Clone, Copy, PartialEq, Default)]\npub struct TabletAxisUpdate {\n    pub pressure: Option<f64>,\n    pub distance: Option<f64>,\n    pub tilt: Option<(f64, f64)>,\n    pub rotation_degrees: Option<f64>,\n    pub slider: Option<f64>,\n    pub wheel: Option<(f64, f64)>,\n}\n
+/// Raw tablet-axis values and explicit provider change flags.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TabletAxisSample {
+    pub pressure_changed: bool,
+    pub pressure: f64,
+    pub distance_changed: bool,
+    pub distance: f64,
+    pub tilt_changed: bool,
+    pub tilt_x: f64,
+    pub tilt_y: f64,
+    pub rotation_changed: bool,
+    pub rotation_degrees: f64,
+    pub slider_changed: bool,
+    pub slider: f64,
+    pub wheel_changed: bool,
+    pub wheel_delta_degrees: f64,
+    pub wheel_delta_discrete: f64,
+}
+
+/// Validated axis updates ready for the compositor protocol adapter.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TabletAxisUpdate {
+    pub pressure: Option<f64>,
+    pub distance: Option<f64>,
+    pub tilt: Option<(f64, f64)>,
+    pub rotation_degrees: Option<f64>,
+    pub slider: Option<f64>,
+    pub wheel: Option<(f64, f64)>,
+}
+
 
 /// Stable identity of one physical tool reported by a tablet device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
