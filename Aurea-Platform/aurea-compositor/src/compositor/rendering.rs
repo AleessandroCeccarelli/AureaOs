@@ -327,6 +327,7 @@ impl AureaCompositor {
             .with_reduced_transparency(self.dock_presentation.reduced_transparency())
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
+            .with_keyboard_layout_settings(self.keyboard_layout_settings_snapshot().clone())
             .with_pointing_devices(self.pointing_devices().devices())
             .with_touchscreen_all_output_choices({
                 let mut outputs = self.output_manager.registry().iter()
