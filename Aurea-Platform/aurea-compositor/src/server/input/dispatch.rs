@@ -65,6 +65,32 @@ fn is_registered_tablet_tool_device(state: &WaylandState, device: InputDeviceId)
         })
 }
 
+
+/// Publishes the next pending keyboard-identification prompt without dropping
+/// other connected keyboards' independent identification state.
+fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
+    let mut pending = state.keyboard_identifications.iter()
+        .filter_map(|(device, assistant)| {
+            match assistant.state() {
+                aurea_desktop_api::input::keyboard::KeyboardIdentificationState::AwaitingKey(prompt) => {
+                    Some((*device, prompt))
+                }
+                _ => None,
+            }
+        })
+        .collect::<Vec<_>>();
+    pending.sort_by_key(|(device, _)| device.0);
+
+    let presentation = pending.first().and_then(|(device, _)| {
+        let keyboard = state.compositor.keyboard_layout_settings_snapshot()
+            .physical_keyboards.iter()
+            .find(|keyboard| keyboard.device == *device)?;
+        state.keyboard_identifications.get(device)?
+            .presentation(&keyboard.name)
+    });
+    state.compositor.set_keyboard_identification_presentation(presentation);
+}
+
 pub(super) fn dispatch_input_event(
     event: InputEvent<LibinputInputBackend>,
     state: &mut WaylandState,
@@ -88,15 +114,13 @@ pub(super) fn dispatch_input_event(
                     saved_geometry,
                 );
                 if saved_geometry.is_none() {
-                    // The desktop presents one guided prompt at a time. Retire
-                    // any older pending assistant before replacing its surface.
-                    state.keyboard_identifications.clear();
+                    // Keep one independent assistant per keyboard. The desktop
+                    // shows one prompt at a time, but connecting another device
+                    // must not discard an earlier keyboard's pending identification.
                     let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
                     identification.begin(device_id);
-                    if let Some(presentation) = identification.presentation(device.name()) {
-                        state.compositor.set_keyboard_identification_presentation(Some(presentation));
-                    }
                     state.keyboard_identifications.insert(device_id, identification);
+                    refresh_keyboard_identification_prompt(state);
                     tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for unrecognized keyboard");
                 } else if let Some(geometry) = saved_geometry {
                     state.compositor.update_physical_keyboard_geometry(device_id, geometry);
@@ -225,9 +249,9 @@ pub(super) fn dispatch_input_event(
             state.compositor.unregister_physical_keyboard(id);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
-                state.compositor.dismiss_keyboard_identification_for(id);
                 tracing::info!(device_id = id.0, "Cancelled keyboard identification because its device was removed");
             }
+            refresh_keyboard_identification_prompt(state);
             let descriptor = state.compositor.pointing_devices().device(id);
             if descriptor.as_ref().is_some_and(|registered| {
                 matches!(
@@ -277,7 +301,10 @@ pub(super) fn dispatch_input_event(
                 });
 
             if let Some(outcome) = identification_outcome {
-                state.compositor.dismiss_keyboard_identification();
+                // Retire only the assistant that completed; another connected
+                // keyboard may still be waiting for its own identification.
+                state.keyboard_identifications.remove(&device_id);
+                refresh_keyboard_identification_prompt(state);
                 match outcome {
                     aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::GeometryDetected(geometry) => {
                         state.compositor.update_physical_keyboard_geometry(device_id, geometry);
