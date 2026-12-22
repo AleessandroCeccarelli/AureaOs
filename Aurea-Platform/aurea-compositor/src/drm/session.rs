@@ -5,7 +5,10 @@
 
 //! Owns and manages the native libseat session.
 
-use std::{error::Error, fmt};
+use std::{error::Error, fmt, path::Path, os::fd::OwnedFd};
+
+use aurea_input_linux::LinuxInputSession;
+use rustix::fs::OFlags;
 
 use smithay::backend::session::{
     Session,
@@ -38,6 +41,28 @@ impl Error for DrmSessionError {}
 pub struct DrmSession {
     session: LibSeatSession,
     notifier: Option<LibSeatSessionNotifier>,
+}
+
+
+/// Cloneable adapter that routes libinput device access through the active
+/// libseat session. It preserves libseat's device bookkeeping on close.
+#[derive(Clone)]
+pub(crate) struct DrmInputSession {
+    session: LibSeatSession,
+}
+
+impl LinuxInputSession for DrmInputSession {
+    fn open_device(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
+        self.session
+            .open(path, OFlags::from_bits_truncate(flags as u32))
+            .map_err(|_| -libc::EIO)
+    }
+
+    fn close_device(&mut self, fd: OwnedFd) {
+        if let Err(error) = self.session.close(fd) {
+            tracing::error!(%error, "Failed to return input device to libseat session");
+        }
+    }
 }
 
 impl DrmSession {
