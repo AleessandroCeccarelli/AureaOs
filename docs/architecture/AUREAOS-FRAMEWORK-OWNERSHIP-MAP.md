@@ -332,3 +332,119 @@ The next source audit should trace these complete paths end-to-end before any ru
 8. User data -> storage contract -> local backend -> filesystem/volume lifecycle -> backup/update/recovery.
 
 Each path must identify the process boundary, authoritative owner, external provider, API/IPC contract, authorization check, event/command path, resource owner and failure/recovery behavior. This audit becomes the acceptance baseline for the system runtime and provider adapters.
+
+
+## 12. Input domain: verified Smithay separation map
+
+This section records the source-level audit of the current Input path on `main`. It distinguishes the AureaOS-owned domain logic that already exists from the provider and protocol responsibilities that are still coupled to Smithay. It is an implementation map, not a claim that the migration is complete.
+
+### 12.1 Current ownership and dependency boundary
+
+| Concern | Current source location | Current owner/dependency | Migration destination |
+|---|---|---|---|
+| Shared device descriptors, kinds and capability snapshots | `Aurea-APIs/aurea-desktop-api/src/input/device.rs` | AureaOS public contract | Keep in the technology-independent API; extend only with stable event semantics and lifecycle identity needed by real consumers. |
+| Hardware-neutral pointing inventory | `Aurea-Platform/aurea-input/src/registry.rs` | `aurea-input` | Keep as the authoritative device inventory; remove backend handles from all public/domain state. |
+| Backend-scoped identity and connection generations | `aurea-input/src/identity.rs`, `lifecycle.rs` | AureaOS Input core | Integrate with the public device identity and inventory so stale events are rejected by the same authoritative lifecycle. Do not add a parallel generation manager. |
+| Device discovery and capability probing | `aurea-compositor/src/input/pointing/discovery.rs` | Currently Smithay libinput re-exports plus udev/sysfs | Move Linux probing into a dedicated AureaOS Linux Input adapter; keep descriptor classification and capability truth in the Input domain contract. |
+| libinput context, seat assignment and event source registration | `aurea-compositor/src/server/input.rs` | Smithay libinput backend, Smithay Calloop re-export and libseat session handle | Move to a native Linux adapter using direct libinput APIs and an explicit session/device-access interface. Keep event-loop integration local to the owning runtime. |
+| Raw event conversion and dispatch | `aurea-compositor/src/server/input/dispatch.rs` | Smithay `InputEvent<LibinputInputBackend>` | Convert provider events into typed AureaOS Input events before the compositor boundary. |
+| Physical touchpad settings | `input/pointing/touchpad_settings.rs`, `server/input.rs` | Smithay re-export of libinput device/configuration types | Move physical application into the Linux adapter; keep user settings and capability-aware policy in AureaOS Input. Preserve per-setting Unsupported/Failed reporting. |
+| Mouse acceleration | `input/pointer_acceleration.rs` | Smithay libinput Device; policy already calls `MouseAccelerationManager` in `aurea-input` | Keep acceleration policy in `aurea-input`; move only physical libinput calls into the Linux adapter. |
+| Live device handles and applied-setting cache | `server/state.rs` | Compositor stores Smithay libinput Device values in mouse/touchpad maps | Move live handles and applied-state cache to the Linux adapter. Compositor must not retain provider device objects. |
+| Keyboard, pointer, touch and gesture delivery | `server/input/dispatch.rs`, `compositor/pointer.rs` and related compositor modules | Smithay backend event types plus Smithay seat/protocol handles | Compositor retains Wayland seat/protocol delivery temporarily; its input entry points consume AureaOS-owned event payloads, not Smithay backend traits. |
+| Tablet pen delivery and removal cleanup | `compositor/tablet.rs`, dispatch branches | Smithay tablet seat/protocol and Smithay backend tablet event types | Keep protocol delivery in compositor during this phase; normalize raw pen/tool events in the Input adapter. |
+| Tablet pad | Discovery and device-removal inventory paths | Device may be classified/inventoried; Smithay 0.7 path does not expose verified pad event delivery | Do not advertise live pad buttons/rings/strips until a real provider event path and protocol delivery are implemented and verified. |
+| Session pause/resume | `server/input.rs`, session event handling and `WaylandState.session_active` | libseat/DRM session lifecycle and compositor event filtering | Make session epoch/active state explicit at the Input service boundary; stop dispatch while inactive, invalidate stale queued events, and reapply physical profiles on activation. |
+
+### 12.2 Event inventory that the new contract must preserve
+
+The current dispatch path handles or explicitly observes these event families. A replacement must preserve their payloads and ordering; it must not collapse them into a generic string/event blob.
+
+| Event family | Current behavior to preserve | Contract requirements |
+|---|---|---|
+| Device lifecycle | DeviceAdded/DeviceRemoved; register/restore settings; cleanup pressed state before inventory removal | Device instance identity, descriptor/capability snapshot, generation, connect/reconnect/disconnect ordering. |
+| Keyboard | Key code, pressed/released state and event timestamp are delivered to compositor keyboard handling | Key code namespace, state, monotonic timestamp, device instance and session epoch. |
+| Pointer motion | Accelerated and unaccelerated relative deltas; per-device settings refresh; motion tracking | Both delta forms, timestamp, device instance; preserve high-frequency ordering. |
+| Absolute pointer motion | Device-specific absolute coordinates transformed against assigned output extent | Explicit normalized coordinates and source extent/coordinate-space metadata; output mapping remains AureaOS policy. |
+| Pointer buttons | Physical button code, pressed/released state, mapping and observed auxiliary-button capability | Preserve physical code and state; mapping belongs to AureaOS policy; never coalesce or drop transitions. |
+| Pointer axis/scroll | Horizontal/vertical amounts, v120 values, source and relative direction; high-resolution capability observation | Optional axes, high-resolution increments, source, direction and timestamp. Preserve raw sample separately from transformed client delivery. |
+| Touchpad gestures | Swipe, pinch and hold begin/update/end, finger count, deltas, scale, rotation and cancellation | Typed gesture variants, per-device identity, begin/update/end ordering, cancellation semantics and timestamp. |
+| Touchscreen/touch | Down, motion, up, cancel and frame; slot and output-transformed coordinates | Slot/contact identity, coordinate space, timestamp and frame boundary. Do not drop down/up/cancel/frame lifecycle. |
+| Tablet tool/pen | Proximity, axis, tip and button; stale tool events rejected after device removal | Tool identity, proximity state, position, pressure/tilt/distance/rotation where actually exposed, tip/button state and timestamp. Preserve tool cleanup. |
+| Switches | Switch kind and state are observed/logged; policy is assigned to session/power layer | Typed switch kind/state and device identity; route policy to owning session/power service rather than implementing it in the compositor. |
+| Capability changes | Registry publishes descriptor refreshes and observed pointer capabilities | Explicit capability snapshot/change event; never infer unsupported hardware features from model metadata alone. |
+
+Unknown or unsupported provider events must be handled deliberately and observably. The current wildcard match is not a license for the new contract to silently discard event families that the product intends to support.
+
+### 12.3 Identity and stale-event correction
+
+The public `InputDeviceId(u64)` is documented as session-scoped and currently derived from a kernel input sysname. The Input core separately defines `BackendInstanceId`, `DeviceRuntimeKey`, `DeviceInstanceId` and `DeviceLifecycleManager`, but the inspected registry still indexes descriptors and events by `InputDeviceId`.
+
+Before the compositor handoff changes, reconcile these identities:
+- one authoritative active device instance must identify each connection generation;
+- reconnecting the same physical/runtime key must create a new generation;
+- queued events from a previous generation or session epoch must be rejected;
+- persistent physical identity remains privacy-preserving and separate from transient runtime identity;
+- existing settings/controller APIs must be migrated compatibly rather than silently changing the meaning of persisted IDs.
+
+The lifecycle manager must become part of the actual registry/backend path or be deliberately redesigned. Leaving it unused while adding another ID manager would create split ownership.
+
+### 12.4 Target component boundary
+
+The first implementation should be a separate `aurea-input-linux` platform crate, subject to confirming its dependency/API fit during implementation:
+
+```text
+Linux kernel input devices
+        |
+        v
+native libinput + udev + session/device-access adapter
+        |
+        v
+AureaOS Input Linux backend
+  - device discovery and physical identity evidence
+  - live device handles and configuration application
+  - raw libinput event conversion
+  - provider lifecycle and session pause/resume
+        |
+        v
+AureaOS Input contracts and domain service
+  - device instance lifecycle and capabilities
+  - typed input event stream
+  - user settings and device policy
+  - capability-aware apply reports
+        |
+        v
+Aurea Compositor input bridge
+  - coordinate/output policy
+  - focus and seat routing
+  - Wayland protocol serials and delivery
+        |
+        v
+Wayland clients
+```
+
+The neutral Input core must not depend on Smithay, libinput, udev or Wayland. The Linux adapter may depend on the native libinput/udev APIs and Linux session/device-access contracts. The compositor may continue to use Smithay for Wayland server/seat protocol delivery until those responsibilities have their own verified AureaOS implementation.
+
+The adapter should begin in the same compositor process/thread boundary if that is what the existing event loop requires. A new process, IPC daemon or generic event bus is not justified by this first migration. Introduce a process boundary only for a demonstrated privilege or isolation requirement.
+
+### 12.5 Queue, ordering and session semantics
+
+The event handoff must define its semantics before implementation:
+- preserve ordering per device instance and event stream;
+- never silently drop key/button transitions, touch lifecycle, gesture boundaries, tablet proximity/tip/button transitions or device lifecycle events;
+- motion/axis coalescing is permitted only where the consumer semantics explicitly allow it and must not cross button/contact/frame boundaries;
+- use bounded queues with an explicit overload policy; high-frequency motion must not block the hardware event loop or cause unbounded memory growth;
+- carry monotonic provider timestamps and a session epoch; convert to Wayland timestamp units only at the protocol boundary;
+- on session pause, stop forwarding events and invalidate stale queued input; on resume, restore device configuration and accept only the new active epoch;
+- physical settings commands are acknowledged with per-capability results, including Unsupported and Failed; a requested setting must never be reported as applied merely because it was stored.
+
+### 12.6 Migration gates
+
+1. **Contract gate:** define typed AureaOS event payloads and the unified device-instance/session identity without changing the live event path.
+2. **Provider gate:** create the native Linux adapter and prove device discovery, capability reporting, configuration and event conversion against the existing libinput behavior.
+3. **Parallel observation gate:** compare old and new normalized events on real hardware without delivering duplicate events to the Wayland seat.
+4. **Compositor handoff gate:** switch the compositor to AureaOS event types while retaining Smithay only for protocol delivery; preserve all cleanup and resume behavior.
+5. **Retirement gate:** remove Smithay libinput backend features and Smithay input imports only after hardware validation of keyboard, mouse, touchpad, touchscreen, pen/tablet, hotplug and VT/session switching.
+6. **Capability honesty gate:** tablet pad controls and any other unsupported hardware features remain unavailable until their complete event and protocol paths are implemented and verified.
+
+No live input code is removed by this audit. The next code change should implement the contract and adapter in small, compilable increments, beginning with device identity and event semantics rather than switching the active input backend in one step.
