@@ -86,6 +86,8 @@ pub struct RenderScene<'a> {
     pub(super) settings_section: SettingsSection,
     /// Authoritative software keyboard layout state for Settings.
     pub(super) keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    /// Active guided keyboard-identification prompt rendered above the desktop.
+    pub(super) keyboard_identification: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
     pub(super) bluetooth_settings: BluetoothSettingsPresentation,
     /// Connected pointing-device inventory captured for the Settings page.
     pub(super) pointing_devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
