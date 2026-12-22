@@ -281,11 +281,7 @@ pub(super) fn dispatch_input_event(
                     }
                     aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::NeedsManualSelection => {
                         tracing::info!(device_id = device_id.0, "Keyboard geometry requires manual selection");
-                        let _ = state.compositor.desktop_interactions.send(
-                            aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
-                                section: aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard,
-                            },
-                        );
+                        state.compositor.open_keyboard_settings();
                     }
                     aurea_desktop_api::input::keyboard::KeyboardIdentificationOutcome::Cancelled => {}
                 }
