@@ -164,6 +164,9 @@ impl PointerManager {
         device: InputDeviceId,
         profile: GestureProfile,
     ) -> bool {
+        if profile.validate().is_err() {
+            return false;
+        }
         let Some(descriptor) = self.devices.device(device) else {
             return false;
         };
