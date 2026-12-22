@@ -38,7 +38,7 @@ use aurea_desktop_api::text_services::{
 use aurea_human_interfaces::{localization::Locale, resolve_motion};
 use aurea_text_services::TextServices;
 use std::sync::Arc;
-use aurea_desktop_api::input::keyboard::{KeyboardLayoutId, KeyboardLayoutInfo, KeyboardLayoutManager, KeyboardLayoutSelection};
+use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
