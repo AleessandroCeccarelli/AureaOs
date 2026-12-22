@@ -21,6 +21,10 @@ use input::{
         touch::{
             TouchEvent, TouchEventPosition, TouchEventSlot, TouchEventTrait,
         },
+        gesture::{
+            GestureEndEvent, GestureEvent, GestureEventCoordinates, GestureEventTrait,
+            GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
+        },
     },
 };
 
@@ -52,10 +56,69 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
             Some(normalize_pointer_axis(event))
         }
         LibinputEvent::Touch(event) => normalize_touch_event(event),
+        LibinputEvent::Gesture(event) => normalize_gesture_event(event),
         _ => None,
     }
 }
 
+
+
+fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
+    use aurea_desktop_api::input::{InputGestureKind, InputGesturePhase};
+
+    let (kind, phase, timestamp, fingers, delta, scale, angle, cancelled) = match event {
+        GestureEvent::Swipe(event) => match event {
+            GestureSwipeEvent::Begin(event) => (
+                InputGestureKind::Swipe, InputGesturePhase::Begin,
+                event.time_usec(), event.finger_count(), None, None, None, None,
+            ),
+            GestureSwipeEvent::Update(event) => (
+                InputGestureKind::Swipe, InputGesturePhase::Update,
+                event.time_usec(), event.finger_count(),
+                Some((event.dx(), event.dy())), None, None, None,
+            ),
+            GestureSwipeEvent::End(event) => (
+                InputGestureKind::Swipe, InputGesturePhase::End,
+                event.time_usec(), event.finger_count(), None, None, None,
+                Some(event.cancelled()),
+            ),
+        },
+        GestureEvent::Pinch(event) => match event {
+            GesturePinchEvent::Begin(event) => (
+                InputGestureKind::Pinch, InputGesturePhase::Begin,
+                event.time_usec(), event.finger_count(), None,
+                Some(1.0), Some(0.0), None,
+            ),
+            GesturePinchEvent::Update(event) => (
+                InputGestureKind::Pinch, InputGesturePhase::Update,
+                event.time_usec(), event.finger_count(),
+                Some((event.dx(), event.dy())),
+                finite(event.scale()), finite(event.angle_delta()), None,
+            ),
+            GesturePinchEvent::End(event) => (
+                InputGestureKind::Pinch, InputGesturePhase::End,
+                event.time_usec(), event.finger_count(), None, None, None,
+                Some(event.cancelled()),
+            ),
+        },
+    };
+
+    let (delta_x, delta_y) = delta
+        .map(|(x, y)| (finite(x), finite(y)))
+        .map_or((None, None), |(x, y)| (x, y));
+
+    Some(AureaInputEvent::Gesture {
+        timestamp: InputEventTimestampMicros(timestamp),
+        kind,
+        phase,
+        fingers: fingers.max(0) as u32,
+        delta_x,
+        delta_y,
+        scale,
+        angle_delta_degrees: angle,
+        cancelled,
+    })
+}
 
 fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
     match event {
