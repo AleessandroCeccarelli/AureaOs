@@ -81,8 +81,10 @@ impl AureaCompositor {
                 });
             if let Some(target) = hit {
                 if (100..103).contains(&target) {
-                    if let Some(keyboard) = self.keyboard_layout_settings.physical_keyboards.get(target - 100) {
-                        self.select_physical_keyboard(keyboard.device);
+                    let device = self.keyboard_layout_settings.physical_keyboards
+                        .get(target - 100).map(|keyboard| keyboard.device);
+                    if let Some(device) = device {
+                        self.select_physical_keyboard(device);
                     }
                 } else if target == 0 {
                     self.desktop_interactions.settings_text_field_controller().begin(
