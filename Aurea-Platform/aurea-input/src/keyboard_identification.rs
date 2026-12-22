@@ -114,11 +114,7 @@ impl KeyboardIdentificationAssistant {
         let device_name = device_name.trim();
         Some(KeyboardIdentificationPresentation {
             prompt,
-            device_name: if device_name.is_empty() {
-                "Keyboard".to_owned()
-            } else {
-                device_name.to_owned()
-            },
+            device_name: device_name.to_owned(),
         })
     }
 
@@ -211,6 +207,32 @@ mod tests {
         assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
         assert_eq!(assistant.device_disconnected(aurea_desktop_api::input::InputDeviceId(8)), None);
         assert!(matches!(assistant.state(), KeyboardIdentificationState::AwaitingKey(_)));
+    }
+
+    #[test]
+    fn exposes_popup_content_only_while_waiting_for_a_key() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        let device = aurea_desktop_api::input::InputDeviceId(11);
+        assert!(assistant.presentation("USB Keyboard").is_none());
+
+        assistant.begin(device);
+        let presentation = assistant.presentation("  USB Keyboard  ").unwrap();
+        assert_eq!(presentation.device_name, "USB Keyboard");
+        assert_eq!(presentation.prompt.device, device);
+        assert_eq!(
+            presentation.prompt.position,
+            KeyboardIdentificationPosition::RightOfLeftShift
+        );
+
+        assistant.cancel();
+        assert!(assistant.presentation("USB Keyboard").is_none());
+    }
+
+    #[test]
+    fn leaves_empty_device_label_for_localized_renderer_fallback() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assistant.begin(aurea_desktop_api::input::InputDeviceId(12));
+        assert_eq!(assistant.presentation("   ").unwrap().device_name, "");
     }
 
     #[test]
