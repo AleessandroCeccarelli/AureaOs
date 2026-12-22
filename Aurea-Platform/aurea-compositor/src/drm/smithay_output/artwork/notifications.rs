@@ -54,9 +54,66 @@ impl SmithayDrmOutput {
             scale,
             elements,
         };
+        self.prepare_keyboard_identification(&mut pass, scene, output_size)?;
         self.prepare_notification_center(&mut pass, scene, output_size)?;
         self.prepare_toasts(&mut pass, scene, output_size)?;
         self.prepare_osd(&mut pass, scene, output_size)
+    }
+
+    fn prepare_keyboard_identification(
+        &mut self,
+        pass: &mut Pass<'_>,
+        scene: &RenderScene<'_>,
+        output_size: (f32, f32),
+    ) -> Result<(), String> {
+        let Some(presentation) = scene.keyboard_identification() else {
+            return Ok(());
+        };
+        let Some(layout) = aurea_desktop_api::input::keyboard::KeyboardIdentificationDialogLayout::for_output(
+            output_size.0, output_size.1,
+        ) else {
+            return Ok(());
+        };
+        let rect = DockPresentationRect {
+            x: layout.dialog.x,
+            y: layout.dialog.y,
+            width: layout.dialog.width,
+            height: layout.dialog.height,
+        };
+        let theme = pass.theme;
+        let (fill, border) =
+            snapshots::floating_panel_material(theme, scene.reduced_transparency());
+        self.push_panel(pass, rect, fill, border)?;
+
+        let mut revision = hash_text(0x4b45_5942_4f41_5244, scene.locale().language_tag());
+        revision = hash_text(revision, &presentation.device_name);
+        revision = mix(revision, u64::from(layout.compact));
+        revision = mix(revision, theme as u64);
+        revision = mix(revision, u64::from(scene.reduced_transparency()));
+        let content_key = DesktopIconTextureKey {
+            asset_id: "system:aurea-keyboard-identification",
+            revision,
+            pixel_size: (rect.width * RASTER) as u32,
+        };
+        if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(content_key) {
+            slot.insert(Some(snapshots::keyboard_identification_snapshot(
+                theme, scene.locale(), presentation, layout,
+            )?));
+        }
+        self.push_cached(pass, content_key, rect, 1.0)?;
+
+        let to_output = |region: aurea_desktop_api::input::keyboard::KeyboardIdentificationRect| {
+            DockPresentationRect {
+                x: region.x,
+                y: region.y,
+                width: region.width,
+                height: region.height,
+            }
+        };
+        // Fluent symbol first, immediately followed by the textual content.
+        self.push_symbol(pass, SymbolName::InputKeyboard, to_output(layout.symbol), 0.82, theme, 1.0)?;
+        self.push_symbol(pass, SymbolName::WindowClose, to_output(layout.close_action), 0.52, theme, 1.0)?;
+        Ok(())
     }
 
     fn prepare_toasts(
