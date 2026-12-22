@@ -173,3 +173,116 @@ Crate boundaries do not automatically require process boundaries. Use a separate
 ## 9. Audit limitations
 
 This first map inspected the workspace manifest, top-level crate inventories, selected crate manifests, the Input public module surface, shared desktop API surface, Shell runtime/event/session files and Desktop process entry point/diagnostics. It is a verified starting map, not a line-by-line audit of every workspace crate or every runtime path. In particular, authorization, worker creation, persistence, IPC and resource lifecycle require deeper consumer-by-consumer inspection before implementation decisions are finalized.
+
+
+## 10. Long-term platform sovereignty: replaceable distribution and providers
+
+The target is not "Fedora with an AureaOS desktop". Fedora 45 is the current development and image baseline. The product architecture must make the distribution a replaceable deployment provider, while AureaOS owns product behavior, service contracts, policy, orchestration, state and user experience.
+
+This is a target architecture, not a claim that the current image can already boot or run on another distribution. Fedora-specific packaging, image creation, service integration and native dependencies remain in the current implementation.
+
+### 10.1 Sovereignty boundary
+
+AureaOS must own:
+- system identity, product configuration, release metadata and supported hardware policy;
+- service contracts, domain state, policy, permissions and lifecycle;
+- composition of AureaOS services and first-party applications;
+- desktop session, compositor, Wayland server integration and user experience;
+- notification, OSD, audio, video, input, Clipboard, capture, color, connectivity, power and storage product behavior;
+- application-facing APIs and compatibility/version policy;
+- AureaOS update, recovery, diagnostics, package trust and release qualification;
+- platform-provider selection and the adapter contracts used to integrate providers.
+
+A provider supplies a mechanism; it does not become the authority for AureaOS product policy. Examples: a Linux kernel supplies scheduling and device drivers; PipeWire may supply an audio graph engine; a distribution supplies package artifacts and repository infrastructure. AureaOS owns the policy and service contract around the selected provider.
+
+### 10.2 What replaceable Fedora actually means
+
+To replace Fedora, AureaOS must be able to target another compatible Linux distribution through a separately maintained deployment profile. The profile supplies:
+- package names and package installation/build integration;
+- compiler and native development dependency versions;
+- initramfs, bootloader and kernel package integration;
+- service-unit and session integration;
+- user/group, PAM, polkit/authorization and security-policy integration;
+- filesystem layout, system paths and default configuration;
+- firmware availability and hardware enablement;
+- update/repository/signature metadata and recovery tooling.
+
+The AureaOS product crates must not import DNF/RPM/Fedora-specific types or parse Fedora release metadata to implement domain behavior. Fedora-specific code belongs in the Fedora deployment profile or a narrowly scoped provider adapter.
+
+Distribution portability is a qualification matrix, not a compile-time slogan: each target needs reproducible image creation, boot, installation/update/recovery, security, hardware and release validation.
+
+### 10.3 The platform sovereignty stack
+
+| Layer | AureaOS-owned responsibility | Replaceable provider / external contract | Current state / migration |
+|---|---|---|---|
+| Product identity and release | Product identity, version policy, release manifests | Distribution metadata, signing and artifact formats | Fedora-branded base is being replaced in image identity; Fedora package base remains current. |
+| Build and image factory | AureaOS build orchestration, manifests, validation and release qualification | KIWI, DNF/RPM, alternative image builders and package formats | Current image factory is Fedora/KIWI-specific. Isolate deployment profiles before adding another target. |
+| Boot and early userspace | AureaOS boot policy, system activation requirements, recovery contract | UEFI, bootloader, initramfs, kernel and early userspace tools | GRUB2/dracut/KIWI current. Do not write a bootloader or kernel as part of this framework. |
+| Kernel and hardware | AureaOS device policy, capability model, resource ownership and adapter contracts | Linux kernel, drivers, firmware, ACPI, HID, evdev, DRM, networking | Linux is the initial substrate; hardware drivers remain upstream/provider-owned. |
+| Process and service lifecycle | AureaOS service manifest, dependency graph, readiness, restart policy for AureaOS services, health and shutdown coordination | systemd initially; other service managers only through a provider integration | No AureaOS-wide supervisor contract identified yet. Do not claim ownership of every kernel/system process. |
+| Users, identity and login | AureaOS account/session policy, session identity and authorization contracts | PAM, logind/seat provider, NSS, credentials and distribution identity tools | Existing session logic is desktop-scoped; system identity/login boundary requires audit. |
+| Device discovery and access | AureaOS device identity, capability registry, policy and lifecycle | udev or another device-event provider; sysfs, kernel device nodes, libseat | Input core exists; current live adapter is compositor/Smithay-coupled. |
+| Input | AureaOS Input domain, device policies, gestures, settings and event semantics | libinput initially, evdev/HID provider where justified, seat/device access | Neutral core exists; direct Linux adapter and compositor decoupling remain migration work. |
+| Display and Video | AureaOS output identity, mode policy, topology, color, presentation lifecycle and display settings | DRM/KMS, GBM, EGL, Mesa, GPU drivers, codec providers | Current DRM/GBM/EGL integration is Smithay-backed. AureaOS-owned service boundary is target. |
+| Compositor and Wayland | AureaOS compositor, protocol policy, surface/window lifecycle and scene ownership | Wayland protocol standards and interoperable client libraries | Current compositor uses Smithay; migration is staged. Wayland remains required. |
+| Rendering | AureaOS render graph, scene policy, frame lifecycle and renderer contract | GLES/EGL/Mesa initially; other backend only after explicit decision | Current GLES/EGL path. No assumption of multiple renderers until implemented. |
+| Audio | AureaOS audio service, routing policy, device/profile model, permissions, session behavior and UI | PipeWire/WirePlumber initially; ALSA/kernel drivers below them | System-status audio provider exists; end-to-end AureaOS audio service ownership needs audit. |
+| Media | AureaOS media APIs, format policy, playback/capture orchestration, capability reporting | GStreamer/codecs/hardware decode providers | aurea-media exists; audit provider boundaries and ownership. |
+| Clipboard | AureaOS Clipboard service and transfer policy, app permissions and lifecycle | Wayland data-device/primary-selection protocols and transport adapters | Existing service and Wayland integration; preserve, do not rewrite as framework core. |
+| Notifications and OSD | AureaOS notification policy, identities, history, expiry, priority, presentation and OSD coordination | Freedesktop notification interoperability and app transports | Notification core and Shell presentation exist; inspect transport/history completeness separately. |
+| Capture and recording | AureaOS capture sessions, consent, authorization, source selection and lifecycle | PipeWire portal/stream providers, compositor capture hooks and codecs | Capture core exists; source/portal/recording pipeline requires audit. |
+| Connectivity | AureaOS network policy, profiles, permissions, status and user experience | NetworkManager initially; wpa_supplicant/iwd and kernel interfaces as providers | Network status monitor exists; command/configuration ownership requires audit. |
+| Bluetooth and peripherals | AureaOS pairing, trust, permissions, device capabilities and UX | BlueZ initially, kernel/HCI and firmware | Status/command/pairing providers exist; security and lifecycle paths need audit. |
+| Power and thermal | AureaOS power policy, actions, user preferences and state | logind, UPower, kernel power interfaces, firmware/ACPI | Power manager exists; verify complete policy and provider isolation. |
+| Storage and filesystems | AureaOS storage contracts, volumes, mount policy, permissions, recovery and file UX | Linux VFS, Btrfs/ext4, udisks2 or scoped mount provider | Storage contracts and local adapter exist; removable media and recovery need audit. |
+| Security | AureaOS trust model, application grants, policy, secrets, audit and Shield | kernel security mechanisms, SELinux, crypto libraries, TPM, ClamAV provider | Security crate exists; define system-wide trust boundaries and distro security profile. |
+| Applications and packaging | AureaOS application identity, permissions, install/update UX, Store and lifecycle | RPM, Flatpak, OCI or a future Aurea package format | Current package/install strategy is Fedora-first; app catalog is deferred. |
+| Updates and recovery | AureaOS update authority, signed manifests, staged deployment, rollback, recovery and compatibility policy | Package/image providers, boot slots/snapshots and signing infrastructure | Aurea Update is intended as sole installed-system update path; full enforcement is not yet complete. |
+| Configuration and settings | AureaOS schema, ownership, validation, migration, user/system scope and API | Filesystem and secret-storage providers | Domain stores already exist; do not centralize domain meaning. |
+| Time and localization | AureaOS user-facing time/locale policy, formatting and settings | system clock, timezone database, chrony/timesyncd and locale data | API contracts exist; authoritative service boundaries need audit. |
+| Printing and scanning | AureaOS device discovery, permissions, queue UX and job lifecycle | CUPS/IPP, SANE and hardware providers | Future domain; no current ownership claim. |
+| Camera and sensors | AureaOS privacy, permissions, device inventory and media/session integration | PipeWire, V4L2, libcamera, kernel sensor interfaces | Future/partial; require capability audit before implementation. |
+| Accessibility | AureaOS accessibility contracts, user preferences and desktop behavior | AT-SPI and assistive technology interoperability | Human Interfaces/accessibility contracts exist; end-to-end coverage requires audit. |
+| Diagnostics and observability | AureaOS logs, traces, health, crash context, privacy and support bundle | journald/log transport and tracing providers | Desktop persistent log exists; system-wide health model not yet established. |
+| Developer/runtime tooling | AureaOS SDK, app API, service diagnostics and compatibility tools | Rust toolchain, Cargo, native build tools | Workspace/toolchain currently tied to Fedora build baseline. |
+
+### 10.4 "Everything passes through AureaOS" — precise interpretation
+
+All first-party applications and AureaOS user-facing system operations must pass through the owning AureaOS domain service and its authorization/policy boundary. No application may bypass Clipboard, audio routing, notifications, power, capture, storage or device policy by directly manipulating privileged backend resources.
+
+External clients remain interoperable through published standards and documented APIs. For example, Wayland clients use Wayland protocols; notification clients may use the freedesktop notification interface; audio clients may connect through the supported audio API. The provider adapter maps those external requests into AureaOS-owned services. AureaOS must not break interoperability to create artificial exclusivity.
+
+Kernel-internal operations and provider implementation details do not all need to be proxied through one central daemon. The owning domain controls the operation and resource boundary; direct calls within a trusted process are acceptable when they preserve that ownership.
+
+### 10.5 Replaceability contract
+
+Every provider boundary that is intended to be replaceable must define:
+- AureaOS-owned input/output types and error taxonomy;
+- capability discovery and truthful unsupported/unavailable reporting;
+- lifecycle, ownership, cancellation and cleanup;
+- security identity and authorization handoff;
+- concurrency, ordering, timeout and backpressure expectations;
+- configuration and state migration behavior;
+- compatibility/version policy;
+- conformance and integration validation requirements.
+
+Do not create a provider interface solely to claim replaceability. Start with the actual current provider and extract the seam where a second provider or independent test implementation provides real value. Do not leak provider types into domain contracts.
+
+### 10.6 Migration gates
+
+1. **Inventory:** map every runtime dependency, process, service, package, boot hook, native ABI and user-facing operation to its current owner.
+2. **AureaOS ownership:** ensure product policy, state and API are owned by the relevant AureaOS domain before replacing a provider.
+3. **Adapter isolation:** move provider-specific behavior behind a tested boundary without duplicating the domain manager.
+4. **Provider conformance:** demonstrate that the current provider satisfies the AureaOS contract and that a substitute can implement the same contract.
+5. **Distribution profile:** create a second deployment profile only when its boot, packaging, security and update requirements can be validated.
+6. **Hardware and recovery:** qualify boot, input, graphics, audio, network, storage, suspend/resume, update and rollback on real supported hardware.
+7. **Retirement:** remove the old provider only after the replacement path is complete and the rollback/recovery path is proven.
+
+### 10.7 Non-goals and honest limits
+
+- AureaOS does not need to reimplement Linux kernel scheduling, memory management, hardware drivers, UEFI, firmware, TCP/IP or standard protocols to own the product.
+- "Control all processes" means AureaOS owns lifecycle and policy for AureaOS services and applications, with visibility into platform services. It does not mean replacing the kernel's process scheduler or forcibly owning unrelated provider processes.
+- Fedora cannot be removed merely by changing Cargo features. A second distribution requires a complete deployment, boot, package, security, update and recovery profile.
+- No current claim is made that another distribution, init system, audio provider, compositor backend or graphics backend is already supported.
+- Keep provider independence proportional to real product requirements. Avoid a universal plugin ABI or abstract interface for every dependency.
+
