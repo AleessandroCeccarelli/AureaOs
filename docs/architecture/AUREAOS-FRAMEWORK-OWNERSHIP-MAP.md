@@ -465,3 +465,9 @@ The shared desktop API now defines a provider-independent `InputEvent` payload f
 Timestamps use an explicit microsecond wrapper and remain monotonic provider time; they are not wall-clock timestamps or Wayland serials. Physical codes retain the Linux input-event namespace at the Linux adapter boundary and must not be interpreted as keysyms. The payload is technology-independent and contains no libinput or Smithay types.
 
 This is a contract foundation only: `LinuxInputBackend` still emits raw `input::Event` values. Conversion into these variants, ingress device-instance capture, sequence allocation and end-to-end envelope delivery are not yet wired. Touch, gesture, absolute motion, tablet and switch payloads remain subsequent contract work; do not silently map them into these first four variants.
+
+### 12.9 Native keyboard and relative-pointer normalization
+
+The Linux adapter now exposes `normalize_event`, which converts the libinput 0.9.1 keyboard-key, relative-pointer-motion and pointer-button variants into the corresponding AureaOS `InputEvent` payloads. It preserves provider microsecond timestamps, physical key/button codes, press/release state, accelerated motion and unaccelerated motion. The adapter depends on `aurea-desktop-api` for the neutral contract; the neutral API itself does not depend on libinput.
+
+This is deliberately a partial normalizer. Device add/remove, absolute motion, pointer-axis/scroll, touch, gesture, tablet and switch events currently return `None` and must receive explicit typed handling before this function can be used as a complete replacement for the existing dispatch path. This change does not register the native backend in the live compositor and does not attach `DeviceInstanceId` or `InputEventSequence`; ingress identity/lineage and a no-loss event routing strategy remain required before switching delivery.
