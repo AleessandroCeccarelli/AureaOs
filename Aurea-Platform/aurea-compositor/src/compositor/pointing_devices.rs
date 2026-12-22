@@ -243,4 +243,21 @@ impl AureaCompositor {
             .map(|output| output.id());
         self.absolute_pointer_outputs.resolve(device, enabled)
     }
+
+    /// Routes a normalized physical tablet-pad sample through AureaOS state.
+    pub(crate) fn apply_tablet_pad_event(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        event: aurea_desktop_api::input::InputTabletPadEvent,
+    ) -> aurea_input::TabletPadTransition {
+        self.pointer_manager.apply_tablet_pad_event(device, event)
+    }
+
+    /// Retires AureaOS tablet-pad state on physical disconnection.
+    pub(crate) fn remove_tablet_pad_state(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> bool {
+        self.pointer_manager.remove_tablet_pad(device)
+    }
 }
