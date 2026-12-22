@@ -218,6 +218,11 @@ fn run_with_shutdown_handler(
             names,
         );
         runtime.attach_quick_tiles(interaction_receiver.quick_tiles_controller());
+        runtime.attach_hardware_keys(
+            interaction_receiver.hardware_key_controller(),
+            std::sync::Arc::new(aurea_system_status::WpctlVolume::new()),
+            interaction_receiver.osd_controller(),
+        );
         runtime.attach_notification_settings(
             interaction_receiver.notification_settings_controller(),
         );

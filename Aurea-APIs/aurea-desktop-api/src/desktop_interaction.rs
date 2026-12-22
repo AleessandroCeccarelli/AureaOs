@@ -27,6 +27,7 @@ pub mod osd;
 mod panel;
 pub mod quick_tiles_layout;
 mod quick_tiles;
+mod hardware_keys;
 mod permission;
 mod power;
 mod selection;
@@ -47,6 +48,9 @@ mod notification_center_tests;
 #[cfg(test)]
 #[path = "../tests/unit/quick_tiles_tests.rs"]
 mod quick_tiles_tests;
+#[cfg(test)]
+#[path = "../tests/unit/hardware_keys_tests.rs"]
+mod hardware_keys_tests;
 #[cfg(test)]
 #[path = "../tests/unit/notification_settings_tests.rs"]
 mod notification_settings_tests;
@@ -95,6 +99,7 @@ pub use notification_toasts::{
 };
 pub use osd::{OSD_FADE_FOR, OSD_VISIBLE_FOR, OsdController, OsdEvent, OsdKind, OsdSnapshot};
 pub use panel::DesktopPanelKind;
+pub use hardware_keys::{HardwareKey, HardwareKeyController};
 pub use quick_tiles::{
     QuickTile, QuickTileRequest, QuickTileState, QuickTilesController, QuickTilesSnapshot,
 };

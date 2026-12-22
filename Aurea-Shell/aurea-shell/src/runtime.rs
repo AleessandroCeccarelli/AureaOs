@@ -9,6 +9,7 @@ mod bluetooth;
 mod clipboard;
 mod clipboard_panel;
 mod consent;
+mod hardware_keys;
 mod interaction;
 mod lifecycle;
 mod network;
@@ -132,6 +133,11 @@ pub struct ShellRuntime {
         std::sync::Arc<dyn crate::notification_toasts::ApplicationNames>,
     )>,
     quick_tiles: Option<std::sync::Mutex<crate::quick_tiles::QuickTilesService>>,
+    hardware_keys: Option<(
+        aurea_desktop_api::desktop_interaction::HardwareKeyController,
+        Arc<dyn aurea_system_status::VolumeBackend>,
+        aurea_desktop_api::desktop_interaction::OsdController,
+    )>,
     notification_settings: Option<aurea_desktop_api::desktop_interaction::NotificationSettingsController>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
     clipboard_panel:
@@ -584,6 +590,7 @@ impl ShellRuntime {
             push_bus: None,
             notification_center: None,
             quick_tiles: None,
+            hardware_keys: None,
             notification_settings: None,
             clipboard_history: None,
             clipboard_panel: None,

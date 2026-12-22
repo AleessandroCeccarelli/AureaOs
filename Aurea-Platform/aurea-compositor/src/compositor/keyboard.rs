@@ -217,6 +217,15 @@ impl AureaCompositor {
                     compositor.pending_launcher_key = None;
                 }
 
+                // Media keys are reported to the Shell and never reach a client.
+                if super::hardware_keys_input::is_hardware_key(key.modified_sym().raw()) {
+                    if state == KeyState::Pressed {
+                        compositor.handle_hardware_key(key.modified_sym().raw());
+                    }
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
+                }
+
                 // An edited System Settings field owns the keyboard.
                 if compositor.settings_text_field_editing() {
                     if state == KeyState::Pressed {

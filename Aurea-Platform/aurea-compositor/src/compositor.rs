@@ -80,6 +80,7 @@ mod desktop_services;
 mod dock;
 mod fractional_scale;
 mod frame_scheduling;
+mod hardware_keys_input;
 pub(crate) mod input_coordination;
 mod interaction;
 mod keyboard;

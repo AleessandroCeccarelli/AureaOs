@@ -28,6 +28,7 @@ pub struct DesktopInteractionSender {
     notification_settings: NotificationSettingsController,
     settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
+    hardware_keys: HardwareKeyController,
     notification_center: NotificationCenterController,
     osd: OsdController,
     input_method_availability: InputMethodAvailabilityController,
@@ -174,6 +175,10 @@ impl DesktopInteractionSender {
 
     pub fn quick_tiles_controller(&self) -> QuickTilesController {
         self.quick_tiles.clone()
+    }
+
+    pub fn hardware_key_controller(&self) -> HardwareKeyController {
+        self.hardware_keys.clone()
     }
 
     pub fn notification_center_controller(&self) -> NotificationCenterController {
@@ -406,6 +411,7 @@ pub struct DesktopInteractionReceiver {
     notification_settings: NotificationSettingsController,
     settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
+    hardware_keys: HardwareKeyController,
     notification_center: NotificationCenterController,
     osd: OsdController,
     input_method_availability: InputMethodAvailabilityController,
@@ -471,6 +477,10 @@ impl DesktopInteractionReceiver {
         self.quick_tiles.clone()
     }
 
+    pub fn hardware_key_controller(&self) -> HardwareKeyController {
+        self.hardware_keys.clone()
+    }
+
     pub fn notification_center_controller(&self) -> NotificationCenterController {
         self.notification_center.clone()
     }
@@ -531,6 +541,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let notification_settings = NotificationSettingsController::default();
     let settings_text_field = SettingsTextFieldController::default();
     let quick_tiles = QuickTilesController::default();
+    let hardware_keys = HardwareKeyController::default();
     let notification_center = NotificationCenterController::default();
     let osd = OsdController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
@@ -556,6 +567,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             notification_settings: notification_settings.clone(),
             settings_text_field: settings_text_field.clone(),
             quick_tiles: quick_tiles.clone(),
+            hardware_keys: hardware_keys.clone(),
             notification_center: notification_center.clone(),
             osd: osd.clone(),
             input_method_availability: input_method_availability.clone(),
@@ -578,6 +590,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             notification_settings,
             settings_text_field,
             quick_tiles,
+            hardware_keys,
             notification_center,
             osd,
             input_method_availability,

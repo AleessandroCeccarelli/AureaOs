@@ -15,6 +15,7 @@ pub mod dock_preferences_store;
 pub mod error;
 pub mod event;
 pub mod event_bus;
+pub mod hardware_keys;
 mod input_method;
 pub mod locale_preferences_store;
 pub mod notification_bus;

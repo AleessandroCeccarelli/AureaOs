@@ -12,7 +12,10 @@ pub mod audio;
 pub mod bluetooth;
 pub mod network;
 
-pub use audio::{AudioServiceMonitor, AudioServiceStatus};
+pub use audio::{
+    AudioServiceMonitor, AudioServiceStatus, CommandRunner, ProcessRunner, VolumeBackend,
+    VolumeError, VolumeState, WpctlVolume, parse_wpctl_volume,
+};
 pub use bluetooth::{
     BluetoothAdapter, BluetoothCommand, BluetoothCommandKind, BluetoothCommandResult,
     BluetoothCommandService, BluetoothController, BluetoothDevice, BluetoothInventory,
