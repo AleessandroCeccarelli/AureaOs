@@ -152,18 +152,7 @@ impl PointerManager {
         if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
             return None;
         }
-        Some(
-            self.session_gestures
-                .get(&device)
-                .cloned()
-                .or_else(|| {
-                    descriptor
-                        .persistent_id
-                        .as_deref()
-                        .and_then(|identity| self.persistent_gestures.get(identity))
-                })
-                .unwrap_or_default(),
-        )
+        Some(self.touchpad_gestures.device_profile(device).clone())
     }
 
     /// Persists a validated gesture profile for one touchpad.
@@ -175,9 +164,6 @@ impl PointerManager {
         device: InputDeviceId,
         profile: GestureProfile,
     ) -> bool {
-        if profile.validate().is_err() {
-            return false;
-        }
         let Some(descriptor) = self.devices.device(device) else {
             return false;
         };
@@ -193,8 +179,9 @@ impl PointerManager {
                 "Could not persist touchpad gesture preferences; keeping previous settings");
             return false;
         }
-        self.session_gestures.insert(device, profile);
-        true
+        self.touchpad_gestures
+            .set_device_profile(&self.devices, device, profile)
+            .is_ok()
     }
 
     /// Stores the result of applying touchpad settings to hardware.
@@ -211,7 +198,7 @@ impl PointerManager {
     pub fn remove_device_state(&mut self, device: InputDeviceId) {
         self.settings.remove(device);
         self.mouse.remove_device(device);
-        self.session_gestures.remove(&device);
+        self.touchpad_gestures.remove_device(device);
         self.session_pens.remove(&device);
         self.mouse_buttons.remove_device(device);
     }
