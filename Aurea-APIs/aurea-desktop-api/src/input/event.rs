@@ -83,6 +83,33 @@ pub enum InputEvent {
         timestamp: InputEventTimestampMicros,
         axis: PointerAxis,
     },
+    /// Direct-touch contact began; coordinates are normalized to [0, 1].
+    TouchDown {
+        timestamp: InputEventTimestampMicros,
+        slot: i32,
+        x: f64,
+        y: f64,
+    },
+    /// Direct-touch contact moved; coordinates are normalized to [0, 1].
+    TouchMotion {
+        timestamp: InputEventTimestampMicros,
+        slot: i32,
+        x: f64,
+        y: f64,
+    },
+    /// Direct-touch contact ended.
+    TouchUp {
+        timestamp: InputEventTimestampMicros,
+        slot: i32,
+    },
+    /// Provider cancelled all active contacts for this device.
+    TouchCancel {
+        timestamp: InputEventTimestampMicros,
+    },
+    /// End of one provider touch frame.
+    TouchFrame {
+        timestamp: InputEventTimestampMicros,
+    },
 }
 
 impl InputEvent {
@@ -92,7 +119,12 @@ impl InputEvent {
             Self::KeyboardKey { timestamp, .. }
             | Self::PointerMotion { timestamp, .. }
             | Self::PointerButton { timestamp, .. }
-            | Self::PointerAxis { timestamp, .. } => timestamp,
+            | Self::PointerAxis { timestamp, .. }
+            | Self::TouchDown { timestamp, .. }
+            | Self::TouchMotion { timestamp, .. }
+            | Self::TouchUp { timestamp, .. }
+            | Self::TouchCancel { timestamp }
+            | Self::TouchFrame { timestamp } => timestamp,
         }
     }
 }
