@@ -74,6 +74,14 @@ impl Default for KeyboardGeometryStore {
 }
 
 impl KeyboardGeometryStore {
+    #[cfg(test)]
+    pub(super) fn with_path(path: PathBuf) -> Self {
+        match load(&path) {
+            Ok(devices) => Self { path: Some(path), devices, writable: true },
+            Err(_) => Self { path: Some(path), devices: HashMap::new(), writable: false },
+        }
+    }
+
     pub(super) fn get(&self, identity: &str) -> Option<aurea_desktop_api::input::keyboard::KeyboardGeometry> {
         self.devices.get(identity).copied().map(Into::into)
     }
@@ -144,3 +152,7 @@ fn load(path: &Path) -> io::Result<HashMap<String, StoredGeometry>> {
     }
     Ok(document.devices)
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/compositor/keyboard_geometry_store_tests.rs"]
+mod tests;
