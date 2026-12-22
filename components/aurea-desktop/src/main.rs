@@ -92,7 +92,7 @@ fn main() {
     };
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
-            .with_keyboard_layout_manager(keyboard_layout_manager);
+            .with_keyboard_layout_manager(keyboard_layout_manager.clone());
     let compositor_factory = match WallpaperAsset::default_wallpaper() {
         Some(default_asset) => {
             let wallpapers = wallpaper_preferences.map(|preferences| {
@@ -128,7 +128,7 @@ fn main() {
         }
     };
 
-    if let Err(error) = app::run(config, compositor_factory) {
+    if let Err(error) = app::run_with_keyboard_layout_manager(config, compositor_factory, keyboard_layout_manager) {
         diagnostics::record("ERROR", &format!("Desktop stopped with an error: {error}"));
         eprintln!("Aurea Desktop error: {error}");
         std::process::exit(1);
