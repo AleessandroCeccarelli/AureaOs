@@ -56,7 +56,15 @@ pub struct PointerAxis {
     pub vertical_direction: InputAxisDirection,
 }
 
-/// Technology-independent keyboard and pointing event payloads.
+/// Technology-independent gesture family.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputGestureKind { Swipe, Pinch }
+
+/// Lifecycle phase of a recognized gesture.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InputGesturePhase { Begin, Update, End }
+
+/// Technology-independent keyboard, pointing and gesture event payloads.
 ///
 /// Key/button codes retain the Linux input-event code namespace at the Linux
 /// adapter boundary; consumers must not mistake them for Wayland keysyms.
@@ -82,6 +90,18 @@ pub enum InputEvent {
     PointerAxis {
         timestamp: InputEventTimestampMicros,
         axis: PointerAxis,
+    },
+    /// Recognized touchpad gesture. Deltas are present on updates only.
+    Gesture {
+        timestamp: InputEventTimestampMicros,
+        kind: InputGestureKind,
+        phase: InputGesturePhase,
+        fingers: u32,
+        delta_x: Option<f64>,
+        delta_y: Option<f64>,
+        scale: Option<f64>,
+        angle_delta_degrees: Option<f64>,
+        cancelled: Option<bool>,
     },
     /// Direct-touch contact began; coordinates are normalized to [0, 1].
     TouchDown {
@@ -120,6 +140,7 @@ impl InputEvent {
             | Self::PointerMotion { timestamp, .. }
             | Self::PointerButton { timestamp, .. }
             | Self::PointerAxis { timestamp, .. }
+            | Self::Gesture { timestamp, .. }
             | Self::TouchDown { timestamp, .. }
             | Self::TouchMotion { timestamp, .. }
             | Self::TouchUp { timestamp, .. }
