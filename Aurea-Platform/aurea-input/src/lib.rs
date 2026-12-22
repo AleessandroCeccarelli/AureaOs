@@ -11,8 +11,10 @@
 
 mod identity;
 mod lifecycle;
+mod mouse_buttons;
 mod registry;
 
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
+pub use mouse_buttons::MouseButtonManager;
 pub use registry::PointingDeviceService;
