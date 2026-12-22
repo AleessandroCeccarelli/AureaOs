@@ -123,3 +123,14 @@ impl KeyboardIdentificationDialogLayout {
 #[cfg(test)]
 #[path = "../../../tests/unit/input/keyboard/identification_layout_tests.rs"]
 mod tests;
+
+
+/// Immutable content required by the native keyboard-identification popup.
+///
+/// The device name is presentation metadata only; physical geometry and
+/// software layout remain separate decisions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyboardIdentificationPresentation {
+    pub prompt: super::layout::KeyboardIdentificationPrompt,
+    pub device_name: String,
+}
