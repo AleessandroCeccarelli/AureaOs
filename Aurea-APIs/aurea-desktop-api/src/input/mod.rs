@@ -33,7 +33,7 @@ pub use device::{
     TouchpadCapabilities,
 };
 pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensionDescriptor};
-pub use event::{InputEventEnvelope, InputEventSequence};
+pub use event::{\n    InputAxisDirection, InputAxisSource, InputButtonState, InputEvent, InputEventEnvelope,\n    InputEventSequence, InputEventTimestampMicros, PointerAxis,\n};
 pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
 pub use pen_controller::{PenSettingsCommand, PenSettingsController, pen_settings_channel};
 pub use pointer::{
