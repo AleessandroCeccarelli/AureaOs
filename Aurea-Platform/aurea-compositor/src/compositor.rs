@@ -267,6 +267,8 @@ pub struct AureaCompositor {
     pointer_recenter_pending: bool,
     /// Current page of display choices shown on touchscreen Settings cards.
     touchscreen_output_page: usize,
+    /// Immutable keyboard layout catalogue and application state shown in Settings.
+    keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
 }
 
 impl TabletSeatHandler for AureaCompositor {}
@@ -557,6 +559,7 @@ impl AureaCompositor {
             cursor_asset_warmup_until: None,
             pointer_recenter_pending: false,
             touchscreen_output_page: 0,
+            keyboard_layout_settings: Default::default(),
         };
         // Import persisted workspace layouts before the first event-loop sync.
         // The revision counters are initialized from the current controller,
