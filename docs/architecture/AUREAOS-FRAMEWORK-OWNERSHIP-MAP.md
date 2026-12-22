@@ -81,6 +81,21 @@ This inventory is not an exhaustive audit of every source file in every crate. I
 **Current owner:** `aurea-input` owns hardware-neutral Input domain behavior.  
 **Limit:** the inspected workspace still places the live Linux/libinput event path inside the Smithay-backed compositor. The Linux adapter and event handoff must be migrated without moving hardware-specific dependencies into the neutral Input core.
 
+
+### 3.6 Common application IPC contract
+
+`Aurea-APIs/aurea-desktop-api/src/ipc.rs` already defines a transport-independent application IPC contract with a major/minor protocol version, request correlation IDs, common error categories, call timeouts, per-application in-flight/queued call limits and payload limits. Its documentation assigns the user session D-Bus transport to service adapters and explicitly separates authentication/authorization from the common contract.
+
+**Current owner:** `aurea-desktop-api::ipc` owns shared application IPC semantics; each service adapter owns its transport endpoint and authorization enforcement.  
+**Limit:** this is an application-service IPC contract, not a generic internal framework bus or process supervisor. Do not duplicate its versioning, limits or error vocabulary in a new IPC framework.
+
+### 3.7 Startup and service attachment
+
+`Aurea-Shell/aurea-shell/src/app.rs` constructs controllers and domain services, starts several status/power/clipboard/notification integrations and attaches them to `ShellRuntime`. Some providers are explicitly optional: startup logs an unavailable service and continues. The Shell then runs its event loop and coordinates the compositor worker.
+
+**Current owner:** Desktop assembles the process; Shell startup attaches session-scoped services; each domain owns its provider/service implementation.  
+**Limit:** the inspected startup path is explicit procedural composition, not yet a declarative system-wide dependency graph with readiness states and generalized supervision. Preserve the existing optional-service behavior when defining future failure policy.
+
 ## 4. Ownership boundaries to preserve
 
 | Responsibility | Sole owner | Must not be duplicated in |
