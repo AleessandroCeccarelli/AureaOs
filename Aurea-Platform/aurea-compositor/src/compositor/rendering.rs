@@ -205,6 +205,12 @@ impl AureaCompositor {
             .desktop_interactions
             .context_menu_position()
             .and_then(|anchor| self.context_menu_layout(anchor));
+        let mut keyboard_layout_settings = self.keyboard_layout_settings_snapshot().clone();
+        if let Some(query) = self.desktop_interactions.settings_text_field_controller()
+            .text_of(aurea_desktop_api::desktop_interaction::SettingsField::KeyboardLayoutSearch)
+        {
+            keyboard_layout_settings.search_query = query;
+        }
         let active_locale_tag = self
             .desktop_interactions
             .active_locale_controller()
@@ -327,7 +333,7 @@ impl AureaCompositor {
             .with_reduced_transparency(self.dock_presentation.reduced_transparency())
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
-            .with_keyboard_layout_settings(self.keyboard_layout_settings_snapshot().clone())
+            .with_keyboard_layout_settings(keyboard_layout_settings)
             .with_pointing_devices(self.pointing_devices().devices())
             .with_touchscreen_all_output_choices({
                 let mut outputs = self.output_manager.registry().iter()
