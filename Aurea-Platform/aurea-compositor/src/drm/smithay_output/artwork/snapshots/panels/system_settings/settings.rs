@@ -244,6 +244,44 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_label, 690, 168, 8.0, accent_rgb)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_name, 690, 194, 10.0, primary)?;
         }
+        // Physical keyboard preview is shown only after a real identification result.
+        if let Some(geometry) = keyboard_layout_settings.physical_geometry {
+            let geometry_label = match geometry {
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => "ANSI",
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => "ISO",
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => "JIS",
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => "",
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                if italian { "Geometria tastiera" } else { "Keyboard geometry" },
+                690, 168, 7.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry_label, 900, 168, 8.0, accent_rgb)?;
+            let key = [border[0], border[1], border[2], 210];
+            // Compact top rows; the lower row makes the physical ISO/JIS differences visible.
+            for (row, count) in [13_usize, 13, 12, 8].into_iter().enumerate() {
+                let key_width = if row == 3 { 22 } else { 15 };
+                for column in 0..count {
+                    let x = 690 + column as usize * (key_width + 3);
+                    let y = 178 + row * 12;
+                    fill_rounded_panel_rect(&mut pixels, x, y, x + key_width, y + 9, 2, key);
+                }
+            }
+            match geometry {
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => {
+                    fill_rounded_panel_rect(&mut pixels, 690, 214, 756, 223, 2, accent_rgb);
+                }
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => {
+                    fill_rounded_panel_rect(&mut pixels, 690, 214, 733, 223, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 736, 202, 748, 223, 2, accent_rgb);
+                }
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
+                    fill_rounded_panel_rect(&mut pixels, 690, 214, 724, 223, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 727, 214, 750, 223, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 753, 214, 776, 223, 2, accent_rgb);
+                }
+                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => {}
+            }
+        }
         fill_rounded_panel_rect(&mut pixels, 326, 244, 944, 270, 7, border);
         fill_rounded_panel_rect(&mut pixels, 328, 246, 942, 268, 6, elevated);
         let search_text = if keyboard_layout_settings.search_query.is_empty() {
