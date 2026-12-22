@@ -21,6 +21,7 @@ The root Cargo workspace currently includes these relevant ownership areas:
 |---|---|---|
 | Shared desktop contracts | `aurea-desktop-api` | Technology-independent desktop contracts, typed controllers/channels, shutdown signal and compositor service/factory interfaces. |
 | Input domain | `aurea-input` | Hardware-neutral device identity, lifecycle, pointing-device registry, mouse, acceleration, buttons, scroll, shake, touchpad, gestures, touchscreen calibration and absolute-output mapping. |
+| Linux Input provider | `aurea-input-linux` | Direct libinput context boundary and session-mediated device open/close contract; event-loop registration and event conversion remain pending. |
 | Compositor | `aurea-compositor` | Current Wayland compositor and desktop protocol integration; still has transitional Smithay dependencies for Wayland frontend, input, DRM/KMS, session and rendering. |
 | Shell/session | `aurea-shell` | Desktop session lifecycle, Shell runtime, desktop interaction, preferences and coordination of user-facing services. |
 | Desktop composition | `aurea-desktop` | Process entry point/composition root, compositor factory, desktop preferences and persistent diagnostics. |
@@ -346,7 +347,8 @@ This section records the source-level audit of the current Input path on `main`.
 | Hardware-neutral pointing inventory | `Aurea-Platform/aurea-input/src/registry.rs` | `aurea-input` | Keep as the authoritative device inventory; remove backend handles from all public/domain state. |
 | Backend-scoped identity, connection generations and event lineage | `aurea-input/src/identity.rs`, `lifecycle.rs`, `event_sequence.rs`, `registry.rs`; `aurea-desktop-api/src/input/event.rs` | AureaOS Input core and shared API | The registry now owns connection generations, per-generation sequence allocation, immutable event envelopes and stale/out-of-order validation. Next: capture envelopes at the native Linux backend ingress and carry them unchanged across the compositor bridge. |
 | Device discovery and capability probing | `aurea-compositor/src/input/pointing/discovery.rs` | Currently Smithay libinput re-exports plus udev/sysfs | Move Linux probing into a dedicated AureaOS Linux Input adapter; keep descriptor classification and capability truth in the Input domain contract. |
-| libinput context, seat assignment and event source registration | `aurea-compositor/src/server/input.rs` | Smithay libinput backend, Smithay Calloop re-export and libseat session handle | Move to a native Linux adapter using direct libinput APIs and an explicit session/device-access interface. Keep event-loop integration local to the owning runtime. |
+| libinput context and seat assignment | `aurea-input-linux/src/session.rs` | Direct `input` 0.9.1 API with AureaOS `LinuxInputSession` interface; active compositor path still uses Smithay | Wire the existing DrmSession through the session interface, then move event-loop registration and raw event conversion into the adapter in controlled steps. |
+| Active libinput event source registration | `aurea-compositor/src/server/input.rs` | Still Smithay `LibinputInputBackend` and Smithay Calloop re-export | Replace only after the native adapter has an event source and an AureaOS event conversion path; do not activate two delivery paths simultaneously. |
 | Raw event conversion and dispatch | `aurea-compositor/src/server/input/dispatch.rs` | Smithay `InputEvent<LibinputInputBackend>` | Convert provider events into typed AureaOS Input events before the compositor boundary. |
 | Physical touchpad settings | `input/pointing/touchpad_settings.rs`, `server/input.rs` | Smithay re-export of libinput device/configuration types | Move physical application into the Linux adapter; keep user settings and capability-aware policy in AureaOS Input. Preserve per-setting Unsupported/Failed reporting. |
 | Mouse acceleration | `input/pointer_acceleration.rs` | Smithay libinput Device; policy already calls `MouseAccelerationManager` in `aurea-input` | Keep acceleration policy in `aurea-input`; move only physical libinput calls into the Linux adapter. |
@@ -388,7 +390,7 @@ Persistent physical identity remains privacy-preserving and separate from transi
 
 ### 12.4 Target component boundary
 
-The first implementation should be a separate `aurea-input-linux` platform crate, subject to confirming its dependency/API fit during implementation:
+The first implementation is now a separate `aurea-input-linux` platform crate. Its initial source boundary creates a direct libinput context and delegates device open/close to an AureaOS `LinuxInputSession` implementation. It deliberately does not yet register an event source or replace the active Smithay path:
 
 ```text
 Linux kernel input devices
@@ -438,10 +440,11 @@ The event handoff must define its semantics before implementation:
 ### 12.6 Migration gates
 
 1. **Contract gate — source foundation implemented:** immutable event lineage, per-connection sequencing, generation validation and registry-level stale/out-of-order rejection are present and have focused source tests. End-to-end backend capture is not yet complete.
-2. **Provider gate — pending:** create the native Linux adapter and prove device discovery, capability reporting, configuration and event conversion against the existing libinput behavior.
-3. **Parallel observation gate:** compare old and new normalized events on real hardware without delivering duplicate events to the Wayland seat.
-4. **Compositor handoff gate:** switch the compositor to AureaOS event types while retaining Smithay only for protocol delivery; preserve all cleanup and resume behavior.
-5. **Retirement gate:** remove Smithay libinput backend features and Smithay input imports only after hardware validation of keyboard, mouse, touchpad, touchscreen, pen/tablet, hotplug and VT/session switching.
-6. **Capability honesty gate:** tablet pad controls and any other unsupported hardware features remain unavailable until their complete event and protocol paths are implemented and verified.
+2. **Provider foundation — source boundary present:** `aurea-input-linux` is in the workspace and creates a direct libinput context through the `LinuxInputSession` contract. The compositor session implementation, event-loop source, device discovery/configuration migration and event conversion remain pending.
+3. **Provider gate — pending:** prove device discovery, capability reporting, configuration and event conversion against the existing libinput behavior.
+4. **Parallel observation gate:** compare old and new normalized events on real hardware without delivering duplicate events to the Wayland seat.
+5. **Compositor handoff gate:** switch the compositor to AureaOS event types while retaining Smithay only for protocol delivery; preserve all cleanup and resume behavior.
+6. **Retirement gate:** remove Smithay libinput backend features and Smithay input imports only after hardware validation of keyboard, mouse, touchpad, touchscreen, pen/tablet, hotplug and VT/session switching.
+7. **Capability honesty gate:** tablet pad controls and any other unsupported hardware features remain unavailable until their complete event and protocol paths are implemented and verified.
 
-No live input code is removed by this audit. The next code change should implement the contract and adapter in small, compilable increments, beginning with device identity and event semantics rather than switching the active input backend in one step.
+No active Smithay input path has been removed. The native context/session boundary is now present as a separate crate, but it is not wired into the compositor and is not yet a replacement backend. Continue by implementing the DrmSession adapter and then a native Calloop event source, without switching the active input path in one step.
