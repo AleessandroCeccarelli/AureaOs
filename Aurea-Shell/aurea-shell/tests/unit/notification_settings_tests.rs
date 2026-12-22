@@ -108,3 +108,39 @@ fn clicks_change_do_not_disturb_and_remove_push_apps() {
     assert!(!controller.snapshot().push_available);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn confirmed_server_address_is_validated_and_applied() {
+    let notifications = NotificationManager::default();
+    let controller = NotificationSettingsController::default();
+    let (push, dir) = push_manager("server");
+
+    controller.request(NotificationSettingsRequest::SetPushServer(
+        "  https://push.example.org ".into(),
+    ));
+    sync_notification_settings(&controller, &notifications, Some(&push));
+    assert_eq!(push.server().as_str(), "https://push.example.org");
+    assert!(!controller.snapshot().push_server_rejected);
+    assert_eq!(controller.snapshot().push_server, "https://push.example.org");
+
+    // Plain http to a remote host is refused and the old server stays.
+    controller.request(NotificationSettingsRequest::SetPushServer(
+        "http://push.example.org".into(),
+    ));
+    sync_notification_settings(&controller, &notifications, Some(&push));
+    assert!(controller.snapshot().push_server_rejected);
+    assert_eq!(push.server().as_str(), "https://push.example.org");
+
+    // A valid one clears the refusal; without push service it is refused.
+    controller.request(NotificationSettingsRequest::SetPushServer(
+        "https://ntfy.sh".into(),
+    ));
+    sync_notification_settings(&controller, &notifications, Some(&push));
+    assert!(!controller.snapshot().push_server_rejected);
+    controller.request(NotificationSettingsRequest::SetPushServer(
+        "https://ntfy.sh".into(),
+    ));
+    sync_notification_settings(&controller, &notifications, None);
+    assert!(controller.snapshot().push_server_rejected);
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -35,6 +35,8 @@ struct Palette {
     border: [u8; 4],
     elevated: [u8; 4],
     accent: [u8; 4],
+    /// Color of the refusal message.
+    accent_text: [u8; 3],
 }
 
 fn card(pixels: &mut [u8], rect: DockPresentationRect, palette: &Palette) {
@@ -76,6 +78,54 @@ fn text(
     )
 }
 
+/// Characters of the address that fit the field.
+const FIELD_CHARS: usize = 36;
+
+/// The address field: accent outline and a caret while edited.
+fn draw_server_field(
+    pixels: &mut [u8],
+    locale: Locale,
+    page: &NotificationSettingsSnapshot,
+    palette: &Palette,
+) -> Result<(), String> {
+    let _ = locale;
+    let field = layout::server_field();
+    let (l, t) = (field.x as usize, field.y as usize);
+    let (r, b) = (
+        (field.x + field.width) as usize,
+        (field.y + field.height) as usize,
+    );
+    let editing = page.server_edit.is_some();
+    let outline = if editing {
+        palette.accent
+    } else {
+        palette.border
+    };
+    fill_rounded_panel_rect(pixels, l, t, r, b, 7, outline);
+    fill_rounded_panel_rect(pixels, l + 1, t + 1, r - 1, b - 1, 6, palette.elevated);
+    let shown = match page.server_edit.as_deref() {
+        // The tail stays visible while typing; a caret marks the end.
+        Some(value) => {
+            let count = value.chars().count();
+            let tail: String = value
+                .chars()
+                .skip(count.saturating_sub(FIELD_CHARS - 1))
+                .collect();
+            let lead = if count > FIELD_CHARS - 1 { "…" } else { "" };
+            format!("{lead}{tail}|")
+        }
+        None => clip(&page.push_server, FIELD_CHARS),
+    };
+    text(
+        pixels,
+        &shown,
+        field.x + 10.0,
+        field.y + 21.0,
+        12.0,
+        palette.primary,
+    )
+}
+
 pub(crate) fn draw_notifications_page(
     pixels: &mut [u8],
     theme: DesktopTheme,
@@ -88,6 +138,7 @@ pub(crate) fn draw_notifications_page(
         border: semantic_rgba(theme, SemanticColorRole::SubtleBorder),
         elevated: semantic_rgba(theme, SemanticColorRole::ElevatedSurface),
         accent: semantic_rgba(theme, SemanticColorRole::PrimaryAccent),
+        accent_text: semantic_rgb(theme, SemanticColorRole::PrimaryAccent),
     };
 
     // Do Not Disturb.
@@ -125,19 +176,28 @@ pub(crate) fn draw_notifications_page(
         15.0,
         palette.primary,
     )?;
-    let detail = if page.push_available {
-        clip(&page.push_server, DESCRIPTION_CHARS)
+    if !page.push_available {
+        text(
+            pixels,
+            Text::PushUnavailable.resolve(locale),
+            server.x + 30.0,
+            server.y + 50.0,
+            11.0,
+            palette.secondary,
+        )?;
     } else {
-        Text::PushUnavailable.resolve(locale).to_owned()
-    };
-    text(
-        pixels,
-        &detail,
-        server.x + 30.0,
-        server.y + 50.0,
-        11.0,
-        palette.secondary,
-    )?;
+        if page.push_server_rejected {
+            text(
+                pixels,
+                &clip(Text::PushServerInvalid.resolve(locale), 38),
+                server.x + 30.0,
+                server.y + 50.0,
+                11.0,
+                palette.accent_text,
+            )?;
+        }
+        draw_server_field(pixels, locale, page, &palette)?;
+    }
 
     // Registered applications.
     let heading = layout::apps_heading();

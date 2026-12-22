@@ -28,6 +28,7 @@ fn publish_reports_changes_and_bounds_the_list() {
         push_available: true,
         push_server: "https://ntfy.sh".into(),
         push_apps: (0..9).map(entry).collect(),
+        ..Default::default()
     };
     assert!(controller.publish(snapshot.clone()));
     assert!(!controller.publish(snapshot));
@@ -86,4 +87,31 @@ fn sidebar_order_and_hit_testing_agree() {
         assert!(row.y + row.height <= 600.0 - 18.0);
     }
     assert_eq!(section_at((500.0, 300.0)), None);
+}
+
+#[test]
+fn server_field_hit_wins_over_the_rest_only_when_push_is_available() {
+    use crate::desktop_interaction::notification_settings_layout::{server_field};
+    let field = server_field();
+    let point = (field.x + 5.0, field.y + 5.0);
+    assert_eq!(
+        hit_test(point, 0, true),
+        Some(NotificationSettingsHit::PushServerField)
+    );
+    assert_eq!(hit_test(point, 0, false), None);
+}
+
+#[test]
+fn rejection_flag_is_compositor_state_and_survives_publish() {
+    let controller = NotificationSettingsController::default();
+    controller.set_server_rejected(true);
+    let mut snapshot = NotificationSettingsSnapshot::default();
+    snapshot.server_edit = Some("shell cannot set this".into());
+    snapshot.push_server_rejected = false;
+    controller.publish(snapshot);
+    let shown = controller.snapshot();
+    assert!(shown.push_server_rejected);
+    assert_eq!(shown.server_edit, None);
+    controller.set_server_rejected(false);
+    assert!(!controller.snapshot().push_server_rejected);
 }

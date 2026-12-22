@@ -7,11 +7,11 @@
 //! page. Rectangles come from `aurea_desktop_api::desktop_interaction`.
 
 use aurea_desktop_api::desktop_interaction::notification_settings_layout::{
-    NotificationSettingsHit, hit_test,
+    self, NotificationSettingsHit, hit_test,
 };
 use aurea_desktop_api::desktop_interaction::settings_sidebar_layout::section_at;
 use aurea_desktop_api::desktop_interaction::{
-    DesktopPanelKind, NotificationSettingsRequest, SettingsSection,
+    DesktopPanelKind, NotificationSettingsRequest, SettingsField, SettingsSection,
 };
 
 use super::*;
@@ -55,9 +55,19 @@ impl AureaCompositor {
         if self.desktop_interactions.active_panel() != Some(DesktopPanelKind::SystemSettings) {
             return false;
         }
+        let text_field = self.desktop_interactions.settings_text_field_controller();
         let Some(point) = self.settings_panel_point(location) else {
+            text_field.cancel();
             return false;
         };
+        // A press anywhere but on the edited field ends the edit; the press
+        // itself still reaches whatever control it landed on.
+        let on_field = self.desktop_interactions.settings_section()
+            == SettingsSection::Notifications
+            && notification_settings_layout::server_field().contains(point);
+        if !on_field {
+            text_field.cancel();
+        }
         if let Some(section) = section_at(point) {
             if section != self.desktop_interactions.settings_section() {
                 let _ = self.desktop_interactions.open_settings_section(section);
@@ -75,6 +85,12 @@ impl AureaCompositor {
                 controller.request(NotificationSettingsRequest::SetDoNotDisturb(
                     !page.do_not_disturb,
                 ));
+            }
+            Some(NotificationSettingsHit::PushServerField) => {
+                if text_field.active() != Some(SettingsField::PushServer) {
+                    controller.set_server_rejected(false);
+                    text_field.begin(SettingsField::PushServer, &page.push_server);
+                }
             }
             Some(NotificationSettingsHit::RemoveApp(index)) => {
                 let Some(entry) = page.push_apps.get(index) else {

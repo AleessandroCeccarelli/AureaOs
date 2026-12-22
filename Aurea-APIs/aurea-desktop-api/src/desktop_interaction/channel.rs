@@ -26,6 +26,7 @@ pub struct DesktopInteractionSender {
     clipboard_history_panel: ClipboardHistoryPanelController,
     notification_toasts: NotificationToastController,
     notification_settings: NotificationSettingsController,
+    settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
     notification_center: NotificationCenterController,
     osd: OsdController,
@@ -165,6 +166,10 @@ impl DesktopInteractionSender {
 
     pub fn notification_settings_controller(&self) -> NotificationSettingsController {
         self.notification_settings.clone()
+    }
+
+    pub fn settings_text_field_controller(&self) -> SettingsTextFieldController {
+        self.settings_text_field.clone()
     }
 
     pub fn quick_tiles_controller(&self) -> QuickTilesController {
@@ -399,6 +404,7 @@ pub struct DesktopInteractionReceiver {
     clipboard_history_panel: ClipboardHistoryPanelController,
     notification_toasts: NotificationToastController,
     notification_settings: NotificationSettingsController,
+    settings_text_field: SettingsTextFieldController,
     quick_tiles: QuickTilesController,
     notification_center: NotificationCenterController,
     osd: OsdController,
@@ -455,6 +461,10 @@ impl DesktopInteractionReceiver {
 
     pub fn notification_settings_controller(&self) -> NotificationSettingsController {
         self.notification_settings.clone()
+    }
+
+    pub fn settings_text_field_controller(&self) -> SettingsTextFieldController {
+        self.settings_text_field.clone()
     }
 
     pub fn quick_tiles_controller(&self) -> QuickTilesController {
@@ -519,6 +529,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let clipboard_history_panel = ClipboardHistoryPanelController::default();
     let notification_toasts = NotificationToastController::default();
     let notification_settings = NotificationSettingsController::default();
+    let settings_text_field = SettingsTextFieldController::default();
     let quick_tiles = QuickTilesController::default();
     let notification_center = NotificationCenterController::default();
     let osd = OsdController::default();
@@ -543,6 +554,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             clipboard_history_panel: clipboard_history_panel.clone(),
             notification_toasts: notification_toasts.clone(),
             notification_settings: notification_settings.clone(),
+            settings_text_field: settings_text_field.clone(),
             quick_tiles: quick_tiles.clone(),
             notification_center: notification_center.clone(),
             osd: osd.clone(),
@@ -564,6 +576,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             clipboard_history_panel,
             notification_toasts,
             notification_settings,
+            settings_text_field,
             quick_tiles,
             notification_center,
             osd,

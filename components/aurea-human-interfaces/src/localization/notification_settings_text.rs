@@ -19,11 +19,12 @@ pub enum NotificationSettingsText {
     PushAppsEmpty,
     Remove,
     PushUnavailable,
+    PushServerInvalid,
 }
 
 impl NotificationSettingsText {
     /// Every identifier, for catalog completeness checks.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::SectionTitle,
         Self::DoNotDisturbTitle,
         Self::DoNotDisturbDescription,
@@ -33,6 +34,7 @@ impl NotificationSettingsText {
         Self::PushAppsEmpty,
         Self::Remove,
         Self::PushUnavailable,
+        Self::PushServerInvalid,
     ];
 
     /// Resolves the text for `locale`; UK English shares US English wording and
@@ -110,6 +112,14 @@ impl NotificationSettingsText {
                 "Le service push n’est pas disponible",
                 "El servicio push no está disponible",
                 "O serviço push não está disponível",
+            ],
+            Self::PushServerInvalid => [
+                "Indirizzo non valido: usa https:// (http solo per localhost)",
+                "Invalid address: use https:// (http only for localhost)",
+                "Ungültige Adresse: https:// verwenden (http nur für localhost)",
+                "Adresse invalide : utilisez https:// (http seulement pour localhost)",
+                "Dirección no válida: usa https:// (http solo para localhost)",
+                "Endereço inválido: use https:// (http só para localhost)",
             ],
         };
         let index = match locale {

@@ -65,5 +65,6 @@ pub fn build_snapshot(
                 token,
             })
             .collect(),
+        ..Default::default()
     }
 }

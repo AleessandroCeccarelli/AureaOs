@@ -31,9 +31,15 @@ pub const fn dnd_switch() -> DockPresentationRect {
     rect(RIGHT - 74.0, 104.0 + 22.0, 44.0, 20.0)
 }
 
-/// Push server row (read-only address).
+/// Push server row.
 pub const fn server_row() -> DockPresentationRect {
     rect(LEFT, 180.0, RIGHT - LEFT, 64.0)
+}
+
+/// Editable address field inside the push server row.
+pub const fn server_field() -> DockPresentationRect {
+    let row = server_row();
+    rect(RIGHT - 296.0, row.y + 16.0, 266.0, 32.0)
 }
 
 /// Heading above the registered applications.
@@ -64,6 +70,7 @@ pub const fn app_remove_button(index: usize) -> DockPresentationRect {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationSettingsHit {
     DoNotDisturb,
+    PushServerField,
     RemoveApp(usize),
 }
 
@@ -79,6 +86,9 @@ pub fn hit_test(
     }
     if !push_available {
         return None;
+    }
+    if server_field().contains(point) {
+        return Some(NotificationSettingsHit::PushServerField);
     }
     (0..app_count.min(super::SETTINGS_MAX_PUSH_APPS))
         .find(|index| app_remove_button(*index).contains(point))

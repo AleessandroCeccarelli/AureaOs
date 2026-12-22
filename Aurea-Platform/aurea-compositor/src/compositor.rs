@@ -102,6 +102,7 @@ mod pointing_devices;
 pub(crate) mod popup_placement;
 mod protocol_resources;
 mod rendering;
+mod settings_text_input;
 mod snap_assist;
 mod surface_output_reconciliation;
 mod surface_output_tracking;

@@ -619,7 +619,10 @@ impl SmithayDrmOutput {
 fn notification_settings_revision(
     page: &aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
 ) -> u64 {
-    let mut hash = u64::from(page.do_not_disturb) | (u64::from(page.push_available) << 1);
+    let mut hash = u64::from(page.do_not_disturb)
+        | (u64::from(page.push_available) << 1)
+        | (u64::from(page.push_server_rejected) << 2)
+        | (u64::from(page.server_edit.is_some()) << 3);
     let mut mix = |text: &str| {
         for byte in text.bytes() {
             hash = hash.wrapping_mul(1_099_511_628_211) ^ u64::from(byte);
@@ -627,6 +630,7 @@ fn notification_settings_revision(
         hash = hash.wrapping_mul(31).wrapping_add(0x9e37);
     };
     mix(&page.push_server);
+    mix(page.server_edit.as_deref().unwrap_or(""));
     for entry in &page.push_apps {
         mix(&entry.app);
         mix(&entry.token);

@@ -20,6 +20,7 @@ pub mod notification_center_layout;
 mod notification_center;
 pub mod notification_settings_layout;
 mod notification_settings;
+mod settings_text_field;
 pub mod notification_toast_layout;
 mod notification_toasts;
 pub mod osd;
@@ -50,6 +51,9 @@ mod quick_tiles_tests;
 #[path = "../tests/unit/notification_settings_tests.rs"]
 mod notification_settings_tests;
 #[cfg(test)]
+#[path = "../tests/unit/settings_text_field_tests.rs"]
+mod settings_text_field_tests;
+#[cfg(test)]
 #[path = "../tests/unit/notification_toast_tests.rs"]
 mod notification_toast_tests;
 
@@ -77,6 +81,9 @@ pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use notification_center::{
     CENTER_MAX_ENTRIES, CenterRequest, CenterSnapshot, NotificationCenterController,
+};
+pub use settings_text_field::{
+    SETTINGS_TEXT_FIELD_MAX_CHARS, SettingsField, SettingsTextFieldController,
 };
 pub use notification_settings::{
     NotificationSettingsController, NotificationSettingsRequest, NotificationSettingsSnapshot,

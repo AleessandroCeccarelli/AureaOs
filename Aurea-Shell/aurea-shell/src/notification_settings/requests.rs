@@ -10,7 +10,7 @@ use aurea_desktop_api::desktop_interaction::{
 };
 use aurea_desktop_api::notifications::{DoNotDisturbMode, NotificationCenterProvider};
 use aurea_notifications::NotificationManager;
-use aurea_push::{AppId, ConnectorToken, PushManager};
+use aurea_push::{AppId, ConnectorToken, PushManager, PushServer};
 
 /// Switch on means priority-only, the Windows 11 "Do not disturb" behavior.
 const DO_NOT_DISTURB_ON: DoNotDisturbMode = DoNotDisturbMode::PriorityOnly;
@@ -35,6 +35,22 @@ pub fn apply_settings_requests(
                     (push, AppId::new(app), ConnectorToken::new(token))
                 {
                     push.unregister(&app, &token);
+                }
+            }
+            NotificationSettingsRequest::SetPushServer(address) => {
+                let Some(push) = push else {
+                    controller.set_server_rejected(true);
+                    continue;
+                };
+                match PushServer::parse(address.trim()) {
+                    Ok(server) => {
+                        // An unchanged address must not restart the streams.
+                        if server != push.server() {
+                            push.set_server(server);
+                        }
+                        controller.set_server_rejected(false);
+                    }
+                    Err(_) => controller.set_server_rejected(true),
                 }
             }
         }

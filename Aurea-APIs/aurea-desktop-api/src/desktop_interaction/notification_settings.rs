@@ -37,6 +37,11 @@ pub struct NotificationSettingsSnapshot {
     pub push_available: bool,
     pub push_server: String,
     pub push_apps: Vec<PushAppEntry>,
+    /// Text being typed in the server field; `None` when it is not edited.
+    /// Filled by the compositor from the text field, never by the Shell.
+    pub server_edit: Option<String>,
+    /// The last address the user confirmed was refused.
+    pub push_server_rejected: bool,
 }
 
 /// What a click on the page asks the Shell to do.
@@ -44,12 +49,15 @@ pub struct NotificationSettingsSnapshot {
 pub enum NotificationSettingsRequest {
     SetDoNotDisturb(bool),
     RemovePushApp { app: String, token: String },
+    /// The user confirmed a new push server address (not yet validated).
+    SetPushServer(String),
 }
 
 #[derive(Debug, Default)]
 struct PageState {
     snapshot: NotificationSettingsSnapshot,
     revision: u64,
+    server_rejected: bool,
     requests: VecDeque<NotificationSettingsRequest>,
 }
 
@@ -70,6 +78,9 @@ impl NotificationSettingsController {
             app.description = app.description.chars().take(TEXT_LIMIT).collect();
         }
         snapshot.push_server = snapshot.push_server.chars().take(TEXT_LIMIT).collect();
+        // Edit state belongs to the compositor; the Shell cannot set it.
+        snapshot.server_edit = None;
+        snapshot.push_server_rejected = false;
         let mut state = self.lock();
         if state.snapshot == snapshot {
             return false;
@@ -80,7 +91,19 @@ impl NotificationSettingsController {
     }
 
     pub fn snapshot(&self) -> NotificationSettingsSnapshot {
-        self.lock().snapshot.clone()
+        let state = self.lock();
+        let mut snapshot = state.snapshot.clone();
+        snapshot.push_server_rejected = state.server_rejected;
+        snapshot
+    }
+
+    /// Records whether the last confirmed server address was refused.
+    pub fn set_server_rejected(&self, rejected: bool) {
+        let mut state = self.lock();
+        if state.server_rejected != rejected {
+            state.server_rejected = rejected;
+            state.revision = state.revision.wrapping_add(1);
+        }
     }
 
     pub fn revision(&self) -> u64 {

@@ -14,7 +14,7 @@ unsafe extern "C" {
     fn xkb_keysym_to_utf32(keysym: u32) -> u32;
 }
 
-fn keysym_to_unicode(keysym: u32) -> Option<char> {
+pub(super) fn keysym_to_unicode(keysym: u32) -> Option<char> {
     // XKB returns zero for keysyms without a Unicode representation.
     let codepoint = unsafe { xkb_keysym_to_utf32(keysym) };
     char::from_u32(codepoint).filter(|character| !character.is_control())
@@ -117,6 +117,8 @@ impl AureaCompositor {
             compose.reset();
         }
 
+        self.discard_stale_settings_text_field();
+
         let serial = SERIAL_COUNTER.next_serial();
         let mut num_lock_toggled = false;
 
@@ -213,6 +215,19 @@ impl AureaCompositor {
                 {
                     // Any intervening key means this is a chord, not a tap.
                     compositor.pending_launcher_key = None;
+                }
+
+                // An edited System Settings field owns the keyboard.
+                if compositor.settings_text_field_editing() {
+                    if state == KeyState::Pressed {
+                        compositor.handle_settings_text_key(
+                            key.modified_sym().raw(),
+                            modifiers.ctrl,
+                            modifiers.alt || modifiers.logo,
+                        );
+                    }
+                    compositor.consumed_shortcut_keys.insert(keycode);
+                    return FilterResult::Intercept(());
                 }
 
                 if compositor.desktop_interactions.active_panel()
