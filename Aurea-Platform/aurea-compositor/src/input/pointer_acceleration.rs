@@ -20,10 +20,10 @@ pub fn apply(device: &mut Device, settings: PointerSettings) {
         adaptive: supported.contains(&AccelProfile::Adaptive),
         flat: supported.contains(&AccelProfile::Flat),
     };
-    let current_profile = device.config_accel_profile().map(|profile| match profile {
-        AccelProfile::Adaptive => AccelerationProfile::Adaptive,
-        AccelProfile::Flat => AccelerationProfile::Flat,
-        _ => return None,
+    let current_profile = device.config_accel_profile().and_then(|profile| match profile {
+        AccelProfile::Adaptive => Some(AccelerationProfile::Adaptive),
+        AccelProfile::Flat => Some(AccelerationProfile::Flat),
+        _ => None,
     });
     let plan = aurea_input::MouseAccelerationManager::plan(
         settings,
