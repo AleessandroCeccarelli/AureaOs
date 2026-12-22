@@ -10,5 +10,10 @@
 pub enum MouseSample {
     Motion { delta_x: f64, delta_y: f64 },
     Button { code: u32, pressed: bool },
-    Scroll { delta_x: f64, delta_y: f64 },
+    Scroll {
+        delta_x: f64,
+        delta_y: f64,
+        horizontal_v120: Option<f64>,
+        vertical_v120: Option<f64>,
+    },
 }
