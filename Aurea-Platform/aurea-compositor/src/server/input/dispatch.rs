@@ -110,6 +110,7 @@ pub(super) fn dispatch_input_event(
                     device_id,
                     device.name().to_string(),
                     saved_geometry,
+                    identity.clone(),
                 );
                 if saved_geometry.is_none() {
                     // Keep one independent assistant per keyboard. The desktop
