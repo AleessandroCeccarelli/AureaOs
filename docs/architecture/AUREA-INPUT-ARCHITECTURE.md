@@ -8,7 +8,7 @@
 
 Aurea Input è il sottosistema proprietario di AureaOS per scoperta, identità, capacità, eventi, configurazione, profili e lifecycle di tutte le periferiche di puntamento e interazione.
 
-Il suo core non dipende da Smithay, dai suoi tipi, dal suo event loop o dai suoi oggetti Wayland. Smithay rimane un adapter del compositor durante la migrazione e non è il proprietario delle politiche input di AureaOS.
+Il core e il backend Linux di Aurea Input non dipendono da Smithay, dai suoi tipi o dal suo event loop. L'obiettivo finale è eliminare Smithay completamente. Durante la migrazione, il compositor può mantenere un ponte temporaneo verso il seat e i gestori Wayland esistenti; tale ponte resta confinato al compositor, non entra nel servizio Input e viene eliminato quando il compositor nativo AureaOS sarà pronto.
 
 Non si riscrivono i driver Linux e non si duplicano i protocolli hardware già gestiti dal kernel o da libinput. Il backend Linux iniziale usa kernel input/evdev, udev e libinput; il contratto interno di Aurea Input resta indipendente da questi dettagli.
 
@@ -41,12 +41,15 @@ Hardware
        -> Tablet Manager (Pen + Pad)
        -> Gesture / Mapping / Calibration / Profile services
   -> Aurea Input API
-  -> Smithay Compositor Adapter
-  -> Smithay seat + Wayland protocols
+  -> AureaOS Input Event API
+  -> AureaOS Compositor Input Router
+  -> AureaOS Wayland seat + protocols
   -> client applications
+
+Durante la transizione, il compositor attuale può usare un adapter temporaneo per consegnare gli eventi al seat Smithay. Questo percorso è esclusivamente transitorio e non fa parte dell'architettura finale.
 ```
 
-Aurea Input viene inizializzato dal bootstrap del server/compositor e posseduto dallo stato del servizio AureaOS, non distribuito in campi e funzioni del compositor. L'adapter traduce tra i tipi del backend e gli eventi tipizzati Aurea Input, e tra le decisioni Aurea Input e le operazioni necessarie a seat/protocolli Wayland.
+Aurea Input viene inizializzato dal bootstrap della piattaforma e posseduto dal servizio AureaOS, non distribuito in campi e funzioni del compositor. Il backend Linux traduce gli eventi libinput e le notifiche udev in eventi tipizzati AureaOS. Il compositor nativo consuma tali eventi e li instrada al proprio seat e ai protocolli Wayland. Il bridge Smithay esistente è temporaneo e non deve diventare una dipendenza del servizio.
 
 Le applicazioni usano le API pubbliche appropriate; non aprono direttamente i device node e non parlano con libinput.
 
@@ -195,11 +198,11 @@ aurea-input/
       atomic_store.rs
     adapters/
       mod.rs
-      smithay/
+      compositor/
         mod.rs
-        input_backend.rs
-        event_translation.rs
-        seat_delivery.rs
+        event_delivery.rs
+
+Il package backend Linux gestisce direttamente libinput/udev e produce eventi AureaOS. Gli eventuali adattatori temporanei specifici di Smithay risiedono nel crate compositor, fuori da `aurea-input`, e vengono rimossi con la migrazione del seat.
 ```
 
 I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare file vuoti solo per riempire l'albero. Ogni file deve avere una responsabilità effettiva. I manager di famiglia possiedono il proprio stato; `AureaInputManager` coordina registrazione, lifecycle, policy e accesso ai servizi, senza diventare un file monolitico.
@@ -218,7 +221,7 @@ I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare
 - `TouchscreenManager`: contatti multi-touch, slot, calibrazione e associazione monitor.
 - `TabletManager`: penna, eraser, pulsanti e Tablet Pad; Pad button, mode group, mode, ring e strip restano distinti.
 - `ProfileManager`: importazione, validazione, provenienza, persistenza e rollback.
-- `SmithayAdapter`: unico modulo autorizzato a conoscere tipi Smithay.
+- `CompositorInputBridge`: confine di consegna verso il compositor. Nella transizione può contenere un adapter Smithay temporaneo; il servizio Input non conosce Smithay e il bridge viene sostituito dal router del compositor AureaOS.
 
 Le API usano tipi AureaOS neutrali, identificativi fisici stabili e capacità esplicite. Gli ID runtime non vengono persistiti.
 
@@ -277,7 +280,7 @@ La migrazione è un trasferimento, non una riscrittura:
 1. Inventariare tutti i moduli input, manager, store, API, dispatcher, test e documenti esistenti.
 2. Creare il crate `aurea-input` e spostare prima tipi neutrali, eventi, identità, discovery e manager senza cambiare semantica.
 3. Spostare mouse, touchpad, touchscreen e tablet un gruppo alla volta, preservando i comportamenti e i profili già implementati.
-4. Lasciare nel compositor solo il bootstrap, il ciclo di vita della sessione, l'adapter Smithay e la consegna Wayland.
+4. Lasciare temporaneamente nel compositor il bootstrap, il ciclo di vita della sessione e il bridge verso il seat Smithay; in seguito sostituirli con il backend/session manager e il router Wayland nativi AureaOS.
 5. Rimuovere i vecchi duplicati soltanto quando tutti i call site sono migrati.
 6. Aggiornare API pubbliche, documentazione italiana/inglese, packaging e manifesti licenze dei dati upstream.
 7. Verificare in seguito build, test e hardware secondo la sequenza di sviluppo approvata; non dichiarare completato un percorso non verificato.
@@ -348,8 +351,9 @@ It has no Smithay, libinput, udev, DRM, or Wayland dependency.
 
 The compositor keeps a compatibility type alias while migrating its existing
 call sites. It remains responsible for guided physical-contact capture,
-Smithay touch-slot ownership, stable physical-identity persistence, monitor
-assignment, and output lifecycle. The extraction does not change the
+temporary touch-slot bridging, stable physical-identity persistence, monitor
+assignment, and output lifecycle. Touch contact and slot identifiers in the
+final path must be AureaOS-owned types, not Smithay types. The extraction does not change the
 five-target capture policy or imply that rotated-output and unusual-device
 calibration have been hardware-validated.
 
