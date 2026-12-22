@@ -378,6 +378,7 @@ impl WaylandServer {
         let selection = manager.active_selection();
         self.set_keyboard_layout(&selection.active)?;
         self.subscribe_keyboard_layout_changes(manager.subscribe());
+        self.state.compositor.attach_keyboard_layout_manager(manager.clone());
         self.keyboard_layout_manager = Some(manager);
         self.refresh_keyboard_layout_settings_snapshot();
         Ok(())
