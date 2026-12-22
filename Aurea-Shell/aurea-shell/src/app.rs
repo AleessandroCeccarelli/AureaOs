@@ -250,6 +250,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         runtime.attach_hardware_keys(
             interaction_receiver.hardware_key_controller(),
             std::sync::Arc::new(aurea_system_status::WpctlVolume::new()),
+            std::sync::Arc::new(aurea_system_status::SysfsBacklight::new()),
             interaction_receiver.osd_controller(),
         );
         runtime.attach_notification_settings(

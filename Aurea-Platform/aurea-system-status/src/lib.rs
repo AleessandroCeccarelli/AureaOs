@@ -11,6 +11,7 @@
 pub mod audio;
 pub mod bluetooth;
 pub mod network;
+pub mod display;
 
 pub use audio::{
     AudioServiceMonitor, AudioServiceStatus, CommandRunner, ProcessRunner, VolumeBackend,
@@ -25,3 +26,7 @@ pub use bluetooth::{
     PairingRequestError, read_bluetooth_inventory,
 };
 pub use network::{NetworkManagerMonitor, NetworkStatusEvent};
+pub use display::{
+    BacklightDevice, BacklightWriter, BrightnessBackend, BrightnessError, BrightnessState,
+    LogindBacklightWriter, SysfsBacklight,
+};

@@ -138,6 +138,7 @@ pub struct ShellRuntime {
     hardware_keys: Option<(
         aurea_desktop_api::desktop_interaction::HardwareKeyController,
         Arc<dyn aurea_system_status::VolumeBackend>,
+        Arc<dyn aurea_system_status::BrightnessBackend>,
         aurea_desktop_api::desktop_interaction::OsdController,
     )>,
     notification_settings: Option<aurea_desktop_api::desktop_interaction::NotificationSettingsController>,

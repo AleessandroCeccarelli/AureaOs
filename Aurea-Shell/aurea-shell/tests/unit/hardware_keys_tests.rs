@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex};
 use aurea_desktop_api::desktop_interaction::{
     HardwareKey, HardwareKeyController, OsdController, OsdKind,
 };
-use aurea_system_status::{VolumeBackend, VolumeError, VolumeState};
+use aurea_system_status::{
+    BrightnessBackend, BrightnessError, BrightnessState, VolumeBackend, VolumeError, VolumeState,
+};
 
 use super::sync_hardware_keys;
 
@@ -44,6 +46,62 @@ impl VolumeBackend for Fake {
     }
 }
 
+struct Screen(Mutex<Option<u8>>);
+
+impl BrightnessBackend for Screen {
+    fn state(&self) -> Result<BrightnessState, BrightnessError> {
+        self.0
+            .lock()
+            .unwrap()
+            .map(|percent| BrightnessState { percent })
+            .ok_or(BrightnessError::Unavailable)
+    }
+    fn set_percent(&self, percent: u8) -> Result<(), BrightnessError> {
+        let mut level = self.0.lock().unwrap();
+        level
+            .map(|_| *level = Some(percent))
+            .ok_or(BrightnessError::Unavailable)
+    }
+}
+
+fn press_brightness(level: Option<u8>, key: HardwareKey) -> (Arc<Screen>, OsdController) {
+    let controller = HardwareKeyController::default();
+    let osd = OsdController::default();
+    controller.press(key);
+    let screen = Arc::new(Screen(Mutex::new(level)));
+    let volume: Arc<dyn VolumeBackend> = Fake::new(0, false);
+    let display: Arc<dyn BrightnessBackend> = screen.clone();
+    sync_hardware_keys(&controller, &volume, &display, &osd);
+    (screen, osd)
+}
+
+#[test]
+fn brightness_steps_and_shows_the_real_level() {
+    let (screen, osd) = press_brightness(Some(50), HardwareKey::BrightnessUp);
+    assert_eq!(screen.state().unwrap().percent, 55);
+    let shown = osd.snapshot().unwrap().event;
+    assert_eq!(
+        (shown.kind, shown.level_percent),
+        (OsdKind::DisplayBrightness, 55)
+    );
+}
+
+#[test]
+fn brightness_never_goes_black_and_caps_at_full() {
+    let (screen, _) = press_brightness(Some(7), HardwareKey::BrightnessDown);
+    assert_eq!(screen.state().unwrap().percent, 5);
+    let (screen, _) = press_brightness(Some(5), HardwareKey::BrightnessDown);
+    assert_eq!(screen.state().unwrap().percent, 5);
+    let (screen, _) = press_brightness(Some(98), HardwareKey::BrightnessUp);
+    assert_eq!(screen.state().unwrap().percent, 100);
+}
+
+#[test]
+fn no_backlight_shows_nothing() {
+    let (_, osd) = press_brightness(None, HardwareKey::BrightnessUp);
+    assert!(osd.snapshot().is_none());
+}
+
 fn run(fake: Arc<Fake>, keys: &[HardwareKey]) -> (Arc<Fake>, OsdController) {
     let controller = HardwareKeyController::default();
     let osd = OsdController::default();
@@ -51,7 +109,8 @@ fn run(fake: Arc<Fake>, keys: &[HardwareKey]) -> (Arc<Fake>, OsdController) {
         controller.press(*key);
     }
     let backend: Arc<dyn VolumeBackend> = fake.clone();
-    sync_hardware_keys(&controller, &backend, &osd);
+    let display: Arc<dyn BrightnessBackend> = Arc::new(Screen(Mutex::new(None)));
+    sync_hardware_keys(&controller, &backend, &display, &osd);
     (fake, osd)
 }
 
@@ -85,7 +144,7 @@ fn changing_volume_unmutes_and_mute_toggles() {
 }
 
 #[test]
-fn unreachable_audio_shows_nothing_and_brightness_is_ignored() {
+fn unreachable_audio_shows_nothing() {
     let broken = Arc::new(Fake {
         state: Mutex::new(VolumeState {
             percent: 10,
@@ -94,7 +153,5 @@ fn unreachable_audio_shows_nothing_and_brightness_is_ignored() {
         broken: true,
     });
     let (_, osd) = run(broken, &[HardwareKey::VolumeUp]);
-    assert!(osd.snapshot().is_none());
-    let (_, osd) = run(Fake::new(10, false), &[HardwareKey::BrightnessUp]);
     assert!(osd.snapshot().is_none());
 }
