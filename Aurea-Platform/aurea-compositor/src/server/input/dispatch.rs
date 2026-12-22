@@ -71,17 +71,15 @@ fn is_registered_tablet_tool_device(state: &WaylandState, device: InputDeviceId)
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
     let mut pending = state.keyboard_identifications.iter()
         .filter_map(|(device, assistant)| {
-            match assistant.state() {
-                aurea_desktop_api::input::keyboard::KeyboardIdentificationState::AwaitingKey(prompt) => {
-                    Some((*device, prompt))
-                }
-                _ => None,
-            }
+            matches!(
+                assistant.state(),
+                aurea_desktop_api::input::keyboard::KeyboardIdentificationState::AwaitingKey(_)
+            ).then_some(*device)
         })
         .collect::<Vec<_>>();
-    pending.sort_by_key(|(device, _)| device.0);
+    pending.sort_by_key(|device| device.0);
 
-    let presentation = pending.first().and_then(|(device, _)| {
+    let presentation = pending.first().and_then(|device| {
         let keyboard = state.compositor.keyboard_layout_settings_snapshot()
             .physical_keyboards.iter()
             .find(|keyboard| keyboard.device == *device)?;
@@ -288,17 +286,24 @@ pub(super) fn dispatch_input_event(
             let device_id = pointing::id_for(&event.device());
             let pressed = event.state() == smithay::backend::input::KeyState::Pressed;
             let key_code = event.key_code();
-            let identification_outcome = state
-                .keyboard_identifications
-                .get_mut(&device_id)
-                .and_then(|assistant| {
-                    assistant.observe_key(
-                        device_id,
-                        key_code.raw(),
-                        pressed,
-                        &aurea_input_linux::LinuxKeyboardGeometryDetector,
-                    )
-                });
+            // Only the keyboard named by the visible prompt may complete
+            // the guided check. Other keyboards continue normal typing until
+            // their own prompt becomes active.
+            let identification_outcome = if state.compositor.keyboard_identification_device()
+                == Some(device_id)
+            {
+                state.keyboard_identifications.get_mut(&device_id)
+                    .and_then(|assistant| {
+                        assistant.observe_key(
+                            device_id,
+                            key_code.raw(),
+                            pressed,
+                            &aurea_input_linux::LinuxKeyboardGeometryDetector,
+                        )
+                    })
+            } else {
+                None
+            };
 
             if let Some(outcome) = identification_outcome {
                 // Retire only the assistant that completed; another connected
