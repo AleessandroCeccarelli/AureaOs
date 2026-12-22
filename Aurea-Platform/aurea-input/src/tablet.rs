@@ -107,6 +107,41 @@ impl TabletInputManager {
         }
     }
 
+    /// Validates normalized tablet-pad samples before compositor delivery.
+    ///
+    /// Button indices and mode are preserved verbatim. Ring/strip termination
+    /// sentinels (-1) are retained; all other axis values must be finite.
+    pub fn normalize_pad_event(
+        event: aurea_desktop_api::input::InputTabletPadEvent,
+    ) -> Option<aurea_desktop_api::input::InputTabletPadEvent> {
+        use aurea_desktop_api::input::InputTabletPadEvent as PadEvent;
+        match event {
+            PadEvent::Button { .. } => Some(event),
+            PadEvent::Ring { timestamp, ring, position_degrees, source, mode } => {
+                if !position_degrees.is_finite() {
+                    return None;
+                }
+                let position = if position_degrees < 0.0 {
+                    -1.0
+                } else {
+                    position_degrees.rem_euclid(360.0)
+                };
+                Some(PadEvent::Ring {
+                    timestamp, ring, position_degrees: position, source, mode,
+                })
+            }
+            PadEvent::Strip { timestamp, strip, position, source, mode } => {
+                if !position.is_finite() {
+                    return None;
+                }
+                let position = if position < 0.0 { -1.0 } else { position.clamp(0.0, 1.0) };
+                Some(PadEvent::Strip {
+                    timestamp, strip, position, source, mode,
+                })
+            }
+        }
+    }
+
     /// Records proximity entry for a physical tool.
     pub fn proximity_in(&mut self, id: TabletToolId) -> TabletToolTransition {
         let state = self.tools.entry(id).or_default();
@@ -262,6 +297,41 @@ mod tests {
 
     fn tool(device: u64) -> TabletToolId {
         TabletToolId { device: InputDeviceId(device), serial: 42, tool_id: 7 }
+    }
+
+    #[test]
+    fn tablet_pad_axis_policy_preserves_termination_and_bounds() {
+        use aurea_desktop_api::input::{InputTabletPadAxisSource, InputTabletPadEvent};
+        let ring = TabletInputManager::normalize_pad_event(InputTabletPadEvent::Ring {
+            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(1),
+            ring: 0,
+            position_degrees: 450.0,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 2,
+        }).unwrap();
+        assert!(matches!(ring, InputTabletPadEvent::Ring { position_degrees, .. } if position_degrees == 90.0));
+
+        let strip = TabletInputManager::normalize_pad_event(InputTabletPadEvent::Strip {
+            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(2),
+            strip: 1,
+            position: -1.0,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        }).unwrap();
+        assert!(matches!(strip, InputTabletPadEvent::Strip { position, .. } if position == -1.0));
+    }
+
+    #[test]
+    fn tablet_pad_axis_policy_rejects_non_finite_samples() {
+        use aurea_desktop_api::input::{InputTabletPadAxisSource, InputTabletPadEvent};
+        let event = InputTabletPadEvent::Ring {
+            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(1),
+            ring: 0,
+            position_degrees: f64::NAN,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        };
+        assert!(TabletInputManager::normalize_pad_event(event).is_none());
     }
 
     #[test]
