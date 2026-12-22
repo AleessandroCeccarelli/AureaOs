@@ -25,6 +25,7 @@ pub(super) fn dispatch(
     }
 
     let instance = envelope.device();
+    let sequence = envelope.sequence();
     let (device_id, _, _, message) = envelope.into_parts();
     match message {
         LinuxInputMessage::DeviceAdded { mut device, id } => {
@@ -114,7 +115,7 @@ pub(super) fn dispatch(
             tracing::trace!(
                 device_id = instance.key.device_id,
                 generation = instance.generation,
-                sequence = envelope.sequence().0,
+                sequence = sequence.0,
                 event = ?event,
                 "Native input sample awaiting AureaOS policy dispatch"
             );
