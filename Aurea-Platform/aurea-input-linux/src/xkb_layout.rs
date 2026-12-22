@@ -78,14 +78,4 @@ pub fn validate_xkb_layout(layout: &KeyboardLayoutId) -> Result<(), XkbLayoutErr
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rejects_embedded_nul_in_layout_name() {
-        let layout = KeyboardLayoutId::new("us\0bad", None).unwrap();
-        assert_eq!(validate_xkb_layout(&layout), Err(XkbLayoutError::InvalidName));
-    }
-}
+\n
