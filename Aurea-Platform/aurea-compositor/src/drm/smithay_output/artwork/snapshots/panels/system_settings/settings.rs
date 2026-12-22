@@ -256,8 +256,6 @@ pub(crate) fn system_settings_snapshot(
         draw_ui_text(&mut pixels, WIDTH, HEIGHT,
             if italian { "Layout disponibili" } else { "Available layouts" },
             326, 286, 12.0, primary)?;
-        let has_suggestion = !keyboard_layout_settings.suggestions.is_empty()
-            && keyboard_layout_settings.search_query.is_empty();
         let mut y = 314_i32;
         if let Some(suggestion) = keyboard_layout_settings.suggestions.first().filter(|_| keyboard_layout_settings.search_query.is_empty()) {
             if let Some(entry) = keyboard_layout_settings.available.iter()
