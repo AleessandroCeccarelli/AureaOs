@@ -285,6 +285,11 @@ pub(crate) fn system_settings_snapshot(
         const PAGE_SIZE: usize = 5;
         let page_count = filtered_layouts.len().div_ceil(PAGE_SIZE).max(1);
         let page = keyboard_layout_settings.page.min(page_count - 1);
+        if filtered_layouts.is_empty() {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                if italian { "Nessun layout corrispondente" } else { "No matching keyboard layouts" },
+                344, 350, 9.0, secondary)?;
+        }
         for entry in filtered_layouts.iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
             let is_active = active.is_some_and(|selection| selection.active == entry.id);
             fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
