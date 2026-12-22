@@ -167,7 +167,14 @@ impl AureaCompositor {
 
     /// Identifies a scroll sample at the provider boundary without changing
     /// its native axis source, direction, or high-resolution deltas.
-    pub(crate) fn track_pointer_scroll(&self, device: InputDeviceId, delta_x: f64, delta_y: f64) {
+    pub(crate) fn track_pointer_scroll(
+        &self,
+        device: InputDeviceId,
+        delta_x: f64,
+        delta_y: f64,
+        horizontal_v120: Option<f64>,
+        vertical_v120: Option<f64>,
+    ) {
         let Some(descriptor) = self.pointing_devices().device(device) else {
             return;
         };
@@ -178,11 +185,11 @@ impl AureaCompositor {
         };
         match source {
             InputSource::Mouse => {
-                let sample = MouseSample::Scroll { delta_x, delta_y };
+                let sample = MouseSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120 };
                 tracing::trace!(device = device.0, ?sample, "Mouse provider scroll sample");
             }
             InputSource::Touchpad => {
-                let sample = TouchpadSample::Scroll { delta_x, delta_y };
+                let sample = TouchpadSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120 };
                 tracing::trace!(
                     device = device.0,
                     ?sample,
