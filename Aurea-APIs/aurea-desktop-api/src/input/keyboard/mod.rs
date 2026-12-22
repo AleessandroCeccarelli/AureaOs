@@ -6,6 +6,11 @@
 //! Software-managed keyboard layout contracts.
 
 mod layout;
+mod identification_layout;
+
+pub use identification_layout::{
+    KeyboardIdentificationDialogLayout, KeyboardIdentificationRect,
+};
 
 pub use layout::{
     KeyboardIdentificationOutcome, KeyboardIdentificationPosition, KeyboardIdentificationPrompt,
