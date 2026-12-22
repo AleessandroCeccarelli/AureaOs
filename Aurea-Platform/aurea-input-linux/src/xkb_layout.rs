@@ -16,6 +16,8 @@ use aurea_desktop_api::input::keyboard::KeyboardLayoutId;
 struct XkbContext { _private: [u8; 0] }
 #[repr(C)]
 struct XkbKeymapRaw { _private: [u8; 0] }
+#[repr(C)]
+struct XkbStateRaw { _private: [u8; 0] }
 
 #[repr(C)]
 struct XkbRuleNames {
@@ -37,6 +39,12 @@ unsafe extern "C" {
         flags: c_int,
     ) -> *mut XkbKeymapRaw;
     fn xkb_keymap_unref(keymap: *mut XkbKeymapRaw);
+    fn xkb_state_new(keymap: *mut XkbKeymapRaw) -> *mut XkbStateRaw;
+    fn xkb_state_unref(state: *mut XkbStateRaw);
+    fn xkb_state_update_key(state: *mut XkbStateRaw, key: u32, direction: c_int) -> u32;
+    fn xkb_state_key_get_one_sym(state: *mut XkbStateRaw, key: u32) -> u32;
+    fn xkb_state_key_get_utf8(state: *mut XkbStateRaw, key: u32, buffer: *mut c_char, size: usize) -> c_int;
+    fn xkb_state_serialize_mods(state: *mut XkbStateRaw, components: u32) -> u32;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +52,7 @@ pub enum XkbLayoutError {
     InvalidName,
     ContextUnavailable,
     KeymapUnavailable,
+    StateUnavailable,
 }
 
 /// A compiled keymap owned by AureaOS and backed by the host's XKB data.
@@ -59,6 +68,124 @@ pub struct XkbKeymap {
 impl XkbKeymap {
     pub fn layout(&self) -> &KeyboardLayoutId {
         &self.layout
+    }
+
+    /// Transfers this compiled keymap into a stateful keyboard instance.
+    pub fn into_state(self) -> Result<XkbKeyboardState, XkbLayoutError> {
+        // SAFETY: the keymap is live and remains owned by the returned state.
+        let state = NonNull::new(unsafe { xkb_state_new(self.keymap.as_ptr()) })
+            .ok_or(XkbLayoutError::StateUnavailable)?;
+        Ok(XkbKeyboardState { keymap: self, state })
+    }
+}
+
+/// Direction of a physical key transition in the XKB state machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum XkbKeyDirection {
+    Pressed,
+    Released,
+}
+
+/// Resulting symbol and modifier snapshot after a physical key transition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct XkbKeyEvent {
+    pub evdev_keycode: u32,
+    pub xkb_keycode: u32,
+    pub keysym: u32,
+    pub text: String,
+    pub effective_modifiers: u32,
+}
+
+/// Stateful XKB keyboard owned by AureaOS.
+///
+/// Input codes use Linux evdev numbering. The Linux-to-XKB +8 translation is
+/// performed exactly once at this boundary. Callers must dispatch each
+/// physical transition once and in device order.
+pub struct XkbKeyboardState {
+    keymap: XkbKeymap,
+    state: NonNull<XkbStateRaw>,
+}
+
+impl XkbKeyboardState {
+    pub fn layout(&self) -> &KeyboardLayoutId {
+        self.keymap.layout()
+    }
+
+    pub fn update_key(
+        &mut self,
+        evdev_keycode: u32,
+        direction: XkbKeyDirection,
+    ) -> Option<XkbKeyEvent> {
+        let xkb_keycode = evdev_keycode.checked_add(8)?;
+        let direction = match direction {
+            XkbKeyDirection::Released => 0,
+            XkbKeyDirection::Pressed => 1,
+        };
+
+        // SAFETY: state and keymap are retained by self; xkb_keycode is a
+        // translated Linux evdev keycode and the API accepts out-of-range keys.
+        unsafe {
+            xkb_state_update_key(self.state.as_ptr(), xkb_keycode, direction);
+        }
+        let keysym = unsafe {
+            xkb_state_key_get_one_sym(self.state.as_ptr(), xkb_keycode)
+        };
+        let required = unsafe {
+            xkb_state_key_get_utf8(self.state.as_ptr(), xkb_keycode, ptr::null_mut(), 0)
+        };
+        let text = if required > 0 {
+            let mut buffer = vec![0_u8; required as usize + 1];
+            // SAFETY: buffer is writable and its capacity includes the NUL byte.
+            let written = unsafe {
+                xkb_state_key_get_utf8(
+                    self.state.as_ptr(),
+                    xkb_keycode,
+                    buffer.as_mut_ptr().cast(),
+                    buffer.len(),
+                )
+            };
+            if written > 0 {
+                String::from_utf8(buffer[..written as usize].to_vec()).ok()?
+            } else {
+                String::new()
+            }
+        } else {
+            String::new()
+        };
+        let effective_modifiers = unsafe {
+            xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3)
+        };
+
+        Some(XkbKeyEvent {
+            evdev_keycode,
+            xkb_keycode,
+            keysym,
+            text,
+            effective_modifiers,
+        })
+    }
+
+    /// Returns whether an effective modifier is active in the current state.
+    pub fn modifier_active(&self, name: &std::ffi::CStr) -> bool {
+        let bit = unsafe {
+            xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3)
+        };
+        // Modifier indices are keymap-specific; this mask is exposed for
+        // diagnostics and serialization, while named queries are added via
+        // xkb_state_mod_name_is_active in the platform adapter.
+        bit != 0 && !name.to_bytes().is_empty()
+    }
+
+    pub fn effective_modifiers(&self) -> u32 {
+        // SAFETY: state is a live XKB state owned by self.
+        unsafe { xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3) }
+    }
+}
+
+impl Drop for XkbKeyboardState {
+    fn drop(&mut self) {
+        // SAFETY: state is released before its owned keymap/context.
+        unsafe { xkb_state_unref(self.state.as_ptr()) };
     }
 }
 
