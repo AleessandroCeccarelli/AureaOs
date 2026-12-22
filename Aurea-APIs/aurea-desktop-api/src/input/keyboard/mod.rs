@@ -9,7 +9,8 @@ mod layout;
 mod identification_layout;
 
 pub use identification_layout::{
-    KeyboardIdentificationDialogLayout, KeyboardIdentificationRect,
+    KeyboardIdentificationDialogLayout, KeyboardIdentificationPresentation,
+    KeyboardIdentificationRect,
 };
 
 pub use layout::{
