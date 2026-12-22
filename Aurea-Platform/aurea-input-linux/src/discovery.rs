@@ -9,7 +9,7 @@ use std::{fs, path::{Path, PathBuf}};
 
 use aurea_desktop_api::input::{
     InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceId, InputDeviceKind,
-    StandardInputCapability, TouchpadCapabilities,
+    StandardInputCapability, TabletModelMetadata, TouchpadCapabilities,
 };
 use input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod, SendEventsMode};
 use sha2::{Digest, Sha256};
@@ -31,7 +31,7 @@ pub fn device_node_path(device: &Device) -> Option<PathBuf> {
 /// vendor/model metadata without making the generic Linux backend depend on libwacom.
 pub fn describe(
     device: &Device,
-    tablet_model: impl FnOnce(&Path) -> Option<String>,
+    tablet_model: impl FnOnce(&Path) -> Option<TabletModelMetadata>,
 ) -> Option<InputDeviceDescriptor> {
     let pointer = device.has_capability(DeviceCapability::Pointer);
     let touch = device.has_capability(DeviceCapability::Touch);
