@@ -167,6 +167,8 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         keyboard_identifications: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
+        keyboard_persistent_identities: std::collections::HashMap::new(),
+        #[cfg(feature = "drm")]
         mouse_devices: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]
