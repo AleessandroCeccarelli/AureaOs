@@ -20,7 +20,7 @@ impl<'a> RenderScene<'a> {
     ///
     /// Unlike shm_snapshots, this includes surfaces that currently have no
     /// attached SHM buffer and therefore cannot produce a render snapshot.
-    pub fn surface_ids(&self) -> Vec<smithay::reexports::wayland_server::backend::ObjectId> {
+    pub fn surface_ids(&self) -> Vec<wayland_server::backend::ObjectId> {
         let mut surface_ids = Vec::new();
         for toplevel in &self.toplevels {
             let root = toplevel.surface.wl_surface();
