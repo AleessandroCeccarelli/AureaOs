@@ -82,6 +82,11 @@ pub(super) fn dispatch_input_event(
                 let identity = keyboard_persistent_identity(&device);
                 let saved_geometry = identity.as_deref()
                     .and_then(|identity| state.compositor.saved_keyboard_geometry(identity));
+                state.compositor.register_physical_keyboard(
+                    device_id,
+                    device.name().to_string(),
+                    saved_geometry,
+                );
                 if saved_geometry.is_none() {
                     // The desktop presents one guided prompt at a time. Retire
                     // any older pending assistant before replacing its surface.
@@ -94,7 +99,7 @@ pub(super) fn dispatch_input_event(
                     state.keyboard_identifications.insert(device_id, identification);
                     tracing::info!(device_id = device_id.0, name = %device.name(), "Presented guided identification for unrecognized keyboard");
                 } else if let Some(geometry) = saved_geometry {
-                    state.compositor.set_keyboard_physical_geometry(geometry);
+                    state.compositor.update_physical_keyboard_geometry(device_id, geometry);
                     tracing::debug!(device_id = device_id.0, ?geometry, "Restored saved physical keyboard geometry");
                 }
             }
@@ -214,6 +219,9 @@ pub(super) fn dispatch_input_event(
             // re-read from the removal event: libinput may already have
             // withdrawn tablet metadata when DeviceRemoved is delivered.
             let id = pointing::id_for(&device);
+            if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
+                state.compositor.unregister_physical_keyboard(id);
+            }
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
                 state.compositor.dismiss_keyboard_identification_for(id);
