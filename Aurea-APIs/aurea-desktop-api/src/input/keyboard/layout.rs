@@ -103,6 +103,8 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub search_query: String,
     /// Last physically identified keyboard geometry; absent until identification.
     pub physical_geometry: Option<KeyboardGeometry>,
+    /// Connected physical keyboards, kept separate rather than collapsed into one geometry.
+    pub physical_keyboards: Vec<PhysicalKeyboardInfo>,
 }
 
 /// A family of XKB entries sharing one base layout identifier.
@@ -215,6 +217,14 @@ pub enum KeyboardGeometry {
     Iso,
     Jis,
     Unknown,
+}
+
+/// A connected physical keyboard and its confirmed geometry, if known.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhysicalKeyboardInfo {
+    pub device: super::super::InputDeviceId,
+    pub name: String,
+    pub geometry: Option<KeyboardGeometry>,
 }
 
 /// One physical key observation. The code is transient and must not be persisted.
