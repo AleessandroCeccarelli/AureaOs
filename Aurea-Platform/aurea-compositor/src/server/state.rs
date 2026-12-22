@@ -87,7 +87,7 @@ pub(super) struct WaylandState {
     /// Live libinput handles retained only while their devices remain connected.
     #[cfg(feature = "drm")]
     pub(super) touchpad_devices:
-        HashMap<aurea_desktop_api::input::InputDeviceId, smithay::reexports::input::Device>,
+        HashMap<aurea_desktop_api::input::InputDeviceId, input::Device>,
     /// One guided keyboard identification flow per connected keyboard.
     #[cfg(feature = "drm")]
     pub(super) keyboard_identifications: HashMap<
