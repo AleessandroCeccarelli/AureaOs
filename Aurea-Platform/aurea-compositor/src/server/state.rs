@@ -116,6 +116,10 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) keyboard_persistent_identities:
         HashMap<aurea_desktop_api::input::InputDeviceId, String>,
+    /// Independent native XKB state for each connected physical keyboard.
+    #[cfg(feature = "drm")]
+    pub(super) native_xkb_keyboards:
+        HashMap<aurea_desktop_api::input::InputDeviceId, aurea_input_linux::XkbKeyboardState>,
     /// Live mouse handles used to restore acceleration after session activation.
     #[cfg(feature = "drm")]
     pub(super) mouse_devices:
