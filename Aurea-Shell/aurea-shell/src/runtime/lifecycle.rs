@@ -61,6 +61,7 @@ impl ShellRuntime {
             }
 
             self.poll_accessibility_updates();
+            self.poll_keyboard_layout_results();
             self.receive_power_requests();
             self.poll_permission_consents();
             self.publish_permission_consent_presentation();
