@@ -101,7 +101,7 @@ pub(super) struct WaylandState {
     /// Live mouse handles used to restore acceleration after session activation.
     #[cfg(feature = "drm")]
     pub(super) mouse_devices:
-        HashMap<aurea_desktop_api::input::InputDeviceId, smithay::reexports::input::Device>,
+        HashMap<aurea_desktop_api::input::InputDeviceId, input::Device>,
 
     #[cfg(feature = "drm")]
     pub(super) drm_session: Option<DrmSession>,
