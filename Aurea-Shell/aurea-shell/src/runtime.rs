@@ -153,6 +153,7 @@ pub struct ShellRuntime {
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    keyboard_layout_results: Option<Receiver<aurea_desktop_api::input::keyboard::KeyboardLayoutApplyResult>>,
 }
 
 impl ShellRuntime {
@@ -604,6 +605,7 @@ impl ShellRuntime {
             pending_permission_consents: VecDeque::new(),
             emoji_recents_controller: None,
             keyboard_layout_manager: None,
+            keyboard_layout_results: None,
         };
         runtime.publish_dock_style();
         runtime
