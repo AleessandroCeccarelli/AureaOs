@@ -95,3 +95,18 @@ fn revision_moves_only_on_real_changes() {
     field.push_character('a');
     assert_ne!(field.revision(), before);
 }
+
+#[test]
+fn keyboard_layout_search_field_keeps_its_own_text() {
+    let field = SettingsTextFieldController::default();
+    field.begin(SettingsField::KeyboardLayoutSearch, "ital");
+    field.push_character('i');
+    assert_eq!(
+        field.text_of(SettingsField::KeyboardLayoutSearch).as_deref(),
+        Some("ital i")
+    );
+    assert_eq!(
+        field.submit(),
+        Some((SettingsField::KeyboardLayoutSearch, "ital i".to_owned()))
+    );
+}
