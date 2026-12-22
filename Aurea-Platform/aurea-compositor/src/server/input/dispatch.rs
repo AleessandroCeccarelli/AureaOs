@@ -163,6 +163,7 @@ pub(super) fn dispatch_input_event(
                 state
                     .compositor
                     .register_pointing_device(descriptor.clone());
+                state.linux_input_devices.insert(device_id, device.clone());
 
                 // Registration restores the saved physical-device profile.
                 // Configure only after that restore, so the device never
@@ -170,7 +171,7 @@ pub(super) fn dispatch_input_event(
                 let touchpad_report =
                     if descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad {
                         let settings = state.compositor.touchpad_settings_for(device_id);
-                        let report = pointing::configure_touchpad(&mut device, settings);
+                        let report = state.linux_input_devices.configure_touchpad(device_id, settings);
                         if let Some(report) = report {
                             tracing::info!(
                                 device_id = device_id.0,
@@ -197,13 +198,9 @@ pub(super) fn dispatch_input_event(
                     aurea_desktop_api::input::InputDeviceKind::Mouse
                 ) {
                     let settings = state.compositor.pointer_settings_for(device_id);
-                    crate::input::pointer_acceleration::apply(&mut device, settings);
+                    let _ = state.linux_input_devices.configure_pointer(device_id, settings);
                 }
 
-                // The provider owns the single retained libinput handle for
-                // every supported physical input device. Settings and session
-                // restoration access it only through the provider API.
-                state.linux_input_devices.insert(device_id, device.clone());
                 if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
                     state.applied_touchpad_settings.remove(device_id);
                 }
