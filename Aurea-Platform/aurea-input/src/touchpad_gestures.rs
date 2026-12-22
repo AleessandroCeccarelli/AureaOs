@@ -11,6 +11,13 @@ use aurea_desktop_api::input::{
     GestureProfile, GestureProfileError, InputDeviceId, InputDeviceKind, InputDeviceProvider,
 };
 
+/// Why a touchpad gesture profile update was rejected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TouchpadGestureManagerError {
+    InvalidProfile(GestureProfileError),
+    DeviceUnavailable,
+}
+
 /// Owns validated gesture policy independently from gesture event decoding and
 /// desktop action dispatch. Persistent storage remains an external adapter.
 #[derive(Debug, Clone, Default)]
@@ -44,13 +51,13 @@ impl TouchpadGestureManager {
         provider: &impl InputDeviceProvider,
         device: InputDeviceId,
         profile: GestureProfile,
-    ) -> Result<(), GestureProfileError> {
-        profile.validate()?;
+    ) -> Result<(), TouchpadGestureManagerError> {
+        profile.validate().map_err(TouchpadGestureManagerError::InvalidProfile)?;
         if !provider
             .device(device)
             .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Touchpad)
         {
-            return Err(GestureProfileError::InvalidFingerCount);
+            return Err(TouchpadGestureManagerError::DeviceUnavailable);
         }
         self.device_profiles.insert(device, profile);
         Ok(())
@@ -151,8 +158,8 @@ mod tests {
             descriptor(2, InputDeviceKind::Touchpad),
         ]);
         let mut manager = TouchpadGestureManager::new();
-        assert!(manager.set_device_profile(&devices, InputDeviceId(1), profile(4)).is_err());
-        assert!(manager.set_device_profile(&devices, InputDeviceId(2), profile(0)).is_err());
+        assert_eq!(manager.set_device_profile(&devices, InputDeviceId(1), profile(4)), Err(TouchpadGestureManagerError::DeviceUnavailable));
+        assert_eq!(manager.set_device_profile(&devices, InputDeviceId(2), profile(0)), Err(TouchpadGestureManagerError::InvalidProfile(GestureProfileError::InvalidFingerCount)));
         assert!(manager.is_empty());
     }
 
