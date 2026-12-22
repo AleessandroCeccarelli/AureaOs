@@ -5,7 +5,7 @@
 
 //! Pen tablet and tablet-pad device detection.
 
-use smithay::reexports::input::{Device, DeviceCapability};
+use input::{Device, DeviceCapability};
 
 pub(super) fn supports(device: &Device) -> bool {
     device.has_capability(DeviceCapability::TabletTool)
