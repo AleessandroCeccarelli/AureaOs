@@ -197,6 +197,19 @@ impl PointingDeviceService {
         self.state.lock().ok()?.instances.get(&id).copied()
     }
 
+    /// Returns whether an event stamped with this connection identity is current.
+    ///
+    /// Callers must capture the instance identity when the backend event enters
+    /// the AureaOS input pipeline, then validate it immediately before dispatch.
+    /// A reconnect with the same runtime device key invalidates the old identity.
+    pub fn accepts_instance(&self, id: InputDeviceId, instance: DeviceInstanceId) -> bool {
+        let Ok(state) = self.state.lock() else {
+            return false;
+        };
+        state.instances.get(&id).copied() == Some(instance)
+            && state.lifecycle.accepts(instance)
+    }
+
     /// Returns the number of currently registered pointing devices.
     pub fn device_count(&self) -> usize {
         self.state
