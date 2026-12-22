@@ -438,6 +438,21 @@ impl AureaCompositor {
         }
     }
 
+    /// Dismisses the identification prompt only when it belongs to the
+    /// disconnected physical keyboard. Other connected keyboards may own it.
+    pub(crate) fn dismiss_keyboard_identification_for(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> bool {
+        if self.keyboard_identification.as_ref()
+            .is_some_and(|presentation| presentation.prompt.device == device)
+        {
+            self.dismiss_keyboard_identification()
+        } else {
+            false
+        }
+    }
+
     /// Dismisses the active keyboard-identification prompt without changing
     /// the current software layout or guessing the keyboard's locale.
     pub(crate) fn dismiss_keyboard_identification(&mut self) -> bool {
