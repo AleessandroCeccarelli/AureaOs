@@ -69,7 +69,7 @@ impl AureaCompositor {
             }
             InputSource::Touchpad => {
                 let sample = TouchpadSample::Button {
-                    code: button,
+                    code: logical_button,
                     pressed,
                 };
                 tracing::trace!(
