@@ -34,6 +34,51 @@ impl AureaCompositor {
             return true;
         }
 
+        // Keyboard layout rows are explicit user actions. The hit map uses
+        // the same 960x600 logical artwork coordinates as the Settings renderer.
+        if state == ButtonState::Pressed
+            && button == BTN_LEFT
+            && self.desktop_interactions.active_panel()
+                == Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+            && self.desktop_interactions.settings_section()
+                == aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
+        {
+            let layout_index = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0)
+                        .min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if !(326.0..944.0).contains(&x) || !(284.0..=614.0).contains(&y) {
+                        return None;
+                    }
+                    let row = ((y - 284.0) / 42.0).floor() as usize;
+                    (row < 8).then_some(row)
+                });
+            if let Some(index) = layout_index {
+                if let Some(layout) = self.keyboard_layout_settings.available
+                    .get(index)
+                    .map(|entry| entry.id.clone())
+                {
+                    let already_active = self.keyboard_layout_settings.active.as_ref()
+                        .is_some_and(|selection| selection.active == layout);
+                    if !already_active {
+                        let _ = self.select_keyboard_layout_from_settings(layout);
+                    }
+                }
+                return true;
+            }
+        }
+
         // System Settings owns its controls. Snap is global; automatic
         // Tiling applies only to the currently selected virtual workspace.
         if state == ButtonState::Pressed
