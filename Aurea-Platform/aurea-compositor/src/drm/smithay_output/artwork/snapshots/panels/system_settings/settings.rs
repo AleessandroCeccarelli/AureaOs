@@ -268,7 +268,10 @@ pub(crate) fn system_settings_snapshot(
             }
         }
         let visible_layouts = if has_suggestion { 6 } else { 7 };
-        for entry in keyboard_layout_settings.available.iter().take(visible_layouts) {
+        for entry in keyboard_layout_settings.available.iter()
+            .filter(|entry| !keyboard_layout_settings.suggestions.iter().any(|item| item.layout == entry.id))
+            .take(visible_layouts)
+        {
             let is_active = active.is_some_and(|selection| selection.active == entry.id);
             fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
                 if is_active { [accent[0], accent[1], accent[2], 58] } else { border });
