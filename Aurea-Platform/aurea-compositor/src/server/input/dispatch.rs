@@ -26,7 +26,7 @@ use super::{refresh_touchpad_settings, wayland_time};
 
 /// Produces a stable, privacy-preserving keyboard identity. Runtime event IDs,
 /// display names and serial numbers are deliberately excluded.
-fn keyboard_persistent_identity(device: &smithay::reexports::input::Device) -> Option<String> {
+fn keyboard_persistent_identity(device: &input::Device) -> Option<String> {
     let physical_path = udev::Device::from_subsystem_sysname(
         "input".to_string(),
         device.sysname().to_string(),
@@ -102,7 +102,7 @@ pub(super) fn dispatch_input_event(
     match event {
         InputEvent::DeviceAdded { mut device } => {
             let device_id = pointing::id_for(&device);
-            if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
+            if device.has_capability(input::DeviceCapability::Keyboard) {
                 let identity = keyboard_persistent_identity(&device);
                 let saved_geometry = identity.as_deref()
                     .and_then(|identity| state.compositor.saved_keyboard_geometry(identity));
@@ -138,11 +138,11 @@ pub(super) fn dispatch_input_event(
                 device.name(),
                 device.sysname(),
                 device_id.0,
-                device.has_capability(smithay::reexports::input::DeviceCapability::Pointer),
-                device.has_capability(smithay::reexports::input::DeviceCapability::Touch),
-                device.has_capability(smithay::reexports::input::DeviceCapability::Gesture),
-                device.has_capability(smithay::reexports::input::DeviceCapability::TabletTool),
-                device.has_capability(smithay::reexports::input::DeviceCapability::TabletPad),
+                device.has_capability(input::DeviceCapability::Pointer),
+                device.has_capability(input::DeviceCapability::Touch),
+                device.has_capability(input::DeviceCapability::Gesture),
+                device.has_capability(input::DeviceCapability::TabletTool),
+                device.has_capability(input::DeviceCapability::TabletPad),
             );
             eprintln!(
                 "AureaOS input: touchpad indicators tap_fingers={} disable_while_typing_available={}",
