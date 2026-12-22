@@ -53,6 +53,12 @@ pub(super) fn dispatch_input_event(
     match event {
         InputEvent::DeviceAdded { mut device } => {
             let device_id = pointing::id_for(&device);
+            if device.has_capability(smithay::reexports::input::DeviceCapability::Keyboard) {
+                let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
+                identification.begin(device_id);
+                state.keyboard_identifications.insert(device_id, identification);
+                tracing::info!(device_id = device_id.0, name = %device.name(), "Started guided identification for newly connected keyboard");
+            }
             eprintln!(
                 "AureaOS input: device added name={:?} sysname={:?} id={} pointer={} touch={} gesture={} tablet_tool={} tablet_pad={}",
                 device.name(),
@@ -169,6 +175,10 @@ pub(super) fn dispatch_input_event(
             // re-read from the removal event: libinput may already have
             // withdrawn tablet metadata when DeviceRemoved is delivered.
             let id = pointing::id_for(&device);
+            if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
+                let _ = identification.device_disconnected(id);
+                tracing::info!(device_id = id.0, "Cancelled keyboard identification because its device was removed");
+            }
             let descriptor = state.compositor.pointing_devices().device(id);
             if descriptor.as_ref().is_some_and(|registered| {
                 matches!(
@@ -202,6 +212,17 @@ pub(super) fn dispatch_input_event(
             state.compositor.sync_touchscreen_capability();
         }
         InputEvent::Keyboard { event } => {
+            let device_id = pointing::id_for(&event.device());
+            if let Some(identification) = state.keyboard_identifications.get_mut(&device_id)
+                && let Some(outcome) = identification.observe_key(
+                    device_id,
+                    event.key_code(),
+                    event.state() == smithay::backend::input::KeyState::Pressed,
+                    &aurea_input_linux::LinuxKeyboardGeometryDetector,
+                )
+            {
+                tracing::info!(device_id = device_id.0, ?outcome, "Keyboard geometry identification completed");
+            }
             state.compositor.handle_keyboard_input(
                 event.key_code(),
                 event.state(),
