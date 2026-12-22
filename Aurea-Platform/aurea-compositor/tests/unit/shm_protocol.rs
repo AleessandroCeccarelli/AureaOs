@@ -5,7 +5,7 @@
 
 use crate::AureaCompositor;
 use aurea_desktop_api::desktop_interaction::{DesktopInteraction, desktop_interaction_channel};
-use smithay::reexports::wayland_server::Display;
+use wayland_server::Display;
 
 #[test]
 fn compositor_initializes_wayland_shared_memory_state() {
