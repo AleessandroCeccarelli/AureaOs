@@ -247,13 +247,32 @@ pub(crate) fn system_settings_snapshot(
         draw_ui_text(&mut pixels, WIDTH, HEIGHT,
             if italian { "Layout disponibili" } else { "Available layouts" },
             326, 274, 12.0, primary)?;
+        let has_suggestion = !keyboard_layout_settings.suggestions.is_empty();
         let mut y = 302_i32;
-        for entry in keyboard_layout_settings.available.iter().take(8) {
+        if let Some(suggestion) = keyboard_layout_settings.suggestions.first() {
+            if let Some(entry) = keyboard_layout_settings.available.iter()
+                .find(|entry| entry.id == suggestion.layout)
+            {
+                fill_rounded_panel_rect(&mut pixels, 326, 284, 944, 320, 7,
+                    [accent[0], accent[1], accent[2], 58]);
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                    if italian { "Consigliato per la lingua di sistema" } else { "Suggested for system language" },
+                    344, 300, 6.5, secondary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, 314, 8.5, primary)?;
+                let identifier = match entry.id.variant() {
+                    Some(variant) => format!("{} · {}", entry.id.layout(), variant),
+                    None => entry.id.layout().to_owned(),
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, 314, 7.0, secondary)?;
+                y = 344;
+            }
+        }
+        let visible_layouts = if has_suggestion { 6 } else { 7 };
+        for entry in keyboard_layout_settings.available.iter().take(visible_layouts) {
             let is_active = active.is_some_and(|selection| selection.active == entry.id);
             fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
                 if is_active { [accent[0], accent[1], accent[2], 58] } else { border });
-            let title = &entry.display_name;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, title, 344, y, 9.0,
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, y, 9.0,
                 if is_active { primary } else { secondary })?;
             let identifier = match entry.id.variant() {
                 Some(variant) => format!("{} · {}", entry.id.layout(), variant),
