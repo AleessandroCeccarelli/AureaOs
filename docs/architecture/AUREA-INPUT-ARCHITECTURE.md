@@ -335,3 +335,20 @@ discovery. Gesture event sequencing, interpretation into desktop intents, and
 actual desktop action dispatch remain separate compositor responsibilities.
 This extraction does not claim additional gesture hardware support: the Linux
 backend still reports only capabilities observed from the connected device.
+
+
+## Touchscreen calibration ownership
+
+The affine touchscreen calibration model and its runtime per-device profile
+manager are now owned by `aurea-input`. The service validates finite,
+invertible transforms, fits normalized measured/target samples using the
+existing least-squares algorithm, applies the transform with bounded normalized
+coordinates, and isolates active profiles by runtime `InputDeviceId`.
+It has no Smithay, libinput, udev, DRM, or Wayland dependency.
+
+The compositor keeps a compatibility type alias while migrating its existing
+call sites. It remains responsible for guided physical-contact capture,
+Smithay touch-slot ownership, stable physical-identity persistence, monitor
+assignment, and output lifecycle. The extraction does not change the
+five-target capture policy or imply that rotated-output and unusual-device
+calibration have been hardware-validated.
