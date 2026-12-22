@@ -267,11 +267,13 @@ pub(crate) fn system_settings_snapshot(
                 y = 344;
             }
         }
-        let visible_layouts = if has_suggestion { 6 } else { 7 };
-        for entry in keyboard_layout_settings.available.iter()
+        let filtered_layouts = keyboard_layout_settings.available.iter()
             .filter(|entry| !keyboard_layout_settings.suggestions.iter().any(|item| item.layout == entry.id))
-            .take(visible_layouts)
-        {
+            .collect::<Vec<_>>();
+        const PAGE_SIZE: usize = 5;
+        let page_count = filtered_layouts.len().div_ceil(PAGE_SIZE).max(1);
+        let page = keyboard_layout_settings.page.min(page_count - 1);
+        for entry in filtered_layouts.iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
             let is_active = active.is_some_and(|selection| selection.active == entry.id);
             fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
                 if is_active { [accent[0], accent[1], accent[2], 58] } else { border });
@@ -284,6 +286,16 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, y, 7.0, secondary)?;
             y += 42;
         }
+        let page_label = if italian {
+            format!("Pagina {} di {}", page + 1, page_count)
+        } else {
+            format!("Page {} of {}", page + 1, page_count)
+        };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &page_label, 744, 580, 7.0, secondary)?;
+        fill_rounded_panel_rect(&mut pixels, 864, 562, 898, 590, 6, border);
+        fill_rounded_panel_rect(&mut pixels, 904, 562, 938, 590, 6, border);
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 878, 581, 9.0, primary)?;
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 918, 581, 9.0, primary)?;
         if keyboard_layout_settings.available.is_empty() {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 326, 10.0, secondary)?;
         }
