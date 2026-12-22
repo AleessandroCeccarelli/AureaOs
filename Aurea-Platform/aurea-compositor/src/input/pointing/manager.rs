@@ -56,6 +56,21 @@ impl PointerManager {
         Self::default()
     }
 
+    /// Applies native tablet-tool lifecycle through AureaOS-owned policy.
+    pub fn apply_tablet_tool_transition(
+        &mut self,
+        id: aurea_input::TabletToolId,
+        kind: aurea_desktop_api::input::InputTabletEventKind,
+        button: Option<(u32, aurea_desktop_api::input::InputButtonState)>,
+    ) -> aurea_input::TabletToolTransition {
+        self.tablet.apply_native_transition(id, kind, button)
+    }
+
+    /// Ends all AureaOS tool sessions belonging to a removed tablet.
+    pub fn remove_tablet_tools(&mut self, device: InputDeviceId) -> usize {
+        self.tablet.remove_device(device)
+    }
+
     /// Applies a normalized tablet-pad event through AureaOS-owned state.
     pub fn apply_tablet_pad_event(
         &mut self,
