@@ -688,7 +688,7 @@ pub(crate) fn system_settings_snapshot(
                                 aurea_desktop_api::input::PointerButtonAction::Forward => "Avançar",
                                 aurea_desktop_api::input::PointerButtonAction::Disabled => "Desativado",
                             },
-                            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom | _ => match action {
+                            _ => match action {
                                 aurea_desktop_api::input::PointerButtonAction::PassThrough => "Default",
                                 aurea_desktop_api::input::PointerButtonAction::Primary => "Primary",
                                 aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondary",
