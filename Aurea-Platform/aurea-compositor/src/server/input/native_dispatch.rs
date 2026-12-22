@@ -658,7 +658,9 @@ pub(crate) fn dispatch(
 
             // Pen/tool lifecycle is owned by AureaOS policy before protocol adaptation.
             if let AureaInputEvent::TabletTool {
-                kind, tool_serial, tool_id, button_code, button_state, ..
+                kind, tool_serial, tool_id, button_code, button_state,
+                x, y, pressure, distance, tilt_x, tilt_y, rotation_degrees,
+                slider, wheel_delta_degrees, ..
             } = event {
                 if !state.compositor.pointing_devices().device(device_id).is_some_and(
                     |descriptor| descriptor.kind == InputDeviceKind::Tablet,
@@ -672,6 +674,41 @@ pub(crate) fn dispatch(
                 };
                 let button = button_code.zip(button_state);
                 let transition = state.compositor.apply_tablet_tool_transition(id, kind, button);
+                let sample = aurea_input::TabletToolSample {
+                    x,
+                    y,
+                    axes: aurea_input::TabletAxisSample {
+                        pressure_changed: pressure.is_some(),
+                        pressure: pressure.unwrap_or(0.0),
+                        distance_changed: distance.is_some(),
+                        distance: distance.unwrap_or(0.0),
+                        tilt_changed: tilt_x.is_some() && tilt_y.is_some(),
+                        tilt_x: tilt_x.unwrap_or(0.0),
+                        tilt_y: tilt_y.unwrap_or(0.0),
+                        rotation_changed: rotation_degrees.is_some(),
+                        rotation_degrees: rotation_degrees.unwrap_or(0.0),
+                        slider_changed: slider.is_some(),
+                        slider: slider.unwrap_or(0.0),
+                        wheel_changed: wheel_delta_degrees.is_some(),
+                        wheel_delta_degrees: wheel_delta_degrees.unwrap_or(0.0),
+                        wheel_delta_discrete: 0.0,
+                    },
+                };
+                let update = state.compositor.normalize_tablet_tool_sample(device_id, sample);
+                tracing::trace!(
+                    device_id = device_id.0,
+                    tool_serial,
+                    tool_id,
+                    x = ?update.position.x,
+                    y = ?update.position.y,
+                    pressure = ?update.axes.pressure,
+                    distance = ?update.axes.distance,
+                    tilt = ?update.axes.tilt,
+                    rotation = ?update.axes.rotation_degrees,
+                    slider = ?update.axes.slider,
+                    wheel = ?update.axes.wheel,
+                    "Validated native tablet coordinates and axes with AureaOS policy"
+                );
                 tracing::trace!(
                     device_id = device_id.0,
                     tool_serial,
