@@ -676,6 +676,7 @@ impl AureaCompositor {
                         .snapshot(),
                 )
                 .with_system_osd(self.desktop_interactions.osd_controller().snapshot())
+                .with_keyboard_identification(self.keyboard_identification.clone())
             .with_notification_center(
                 self.desktop_interactions
                     .notification_center_controller()
