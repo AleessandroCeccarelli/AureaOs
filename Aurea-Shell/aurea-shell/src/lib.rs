@@ -18,6 +18,7 @@ pub mod event_bus;
 pub mod hardware_keys;
 mod input_method;
 pub mod locale_preferences_store;
+pub mod keyboard_layout_store;
 pub mod notification_bus;
 pub mod notification_center;
 pub mod notification_settings;
