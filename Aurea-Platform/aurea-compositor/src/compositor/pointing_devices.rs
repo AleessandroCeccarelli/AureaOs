@@ -282,9 +282,9 @@ impl AureaCompositor {
     /// Validates normalized tablet coordinates and axes with AureaOS policy.
     pub(crate) fn normalize_tablet_tool_sample(
         &self,
+        device: aurea_desktop_api::input::InputDeviceId,
         sample: aurea_input::TabletToolSample,
-        settings: Option<aurea_desktop_api::input::PenSettings>,
     ) -> aurea_input::TabletToolUpdate {
-        self.pointer_manager.normalize_tablet_tool_sample(sample, settings)
+        self.pointer_manager.normalize_tablet_tool_sample(device, sample)
     }
 }
