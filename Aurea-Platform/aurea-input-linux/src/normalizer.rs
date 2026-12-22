@@ -25,6 +25,9 @@ use input::{
             GestureEndEvent, GestureEvent, GestureEventCoordinates, GestureEventTrait,
             GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
         },
+        tablet_tool::{
+            ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
+        },
     },
 };
 
@@ -57,11 +60,86 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
         }
         LibinputEvent::Touch(event) => normalize_touch_event(event),
         LibinputEvent::Gesture(event) => normalize_gesture_event(event),
+        LibinputEvent::Tablet(event) => normalize_tablet_event(event),
         _ => None,
     }
 }
 
 
+
+
+fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
+    use aurea_desktop_api::input::{InputTabletEventKind as Kind, InputTabletToolType as ToolType};
+
+    match event {
+        TabletToolEvent::Axis(event) => Some(tablet_sample(
+            &event, Kind::Axis,
+            (event.x_has_changed(), event.y_has_changed(), event.pressure_has_changed(),
+             event.distance_has_changed(), event.tilt_x_has_changed(), event.tilt_y_has_changed(),
+             event.rotation_has_changed(), event.slider_has_changed(), event.wheel_has_changed()),
+            None,
+        )),
+        TabletToolEvent::Proximity(event) => {
+            let kind = match event.proximity_state() {
+                ProximityState::In => Kind::ProximityIn,
+                ProximityState::Out => Kind::ProximityOut,
+            };
+            Some(tablet_sample(&event, kind, (true,true,true,true,true,true,true,true,true), None))
+        }
+        TabletToolEvent::Tip(event) => {
+            let kind = match event.tip_state() { TipState::Down => Kind::TipDown, TipState::Up => Kind::TipUp };
+            Some(tablet_sample(&event, kind, (true,true,true,true,true,true,true,true,true), None))
+        }
+        TabletToolEvent::Button(event) => {
+            let state = match event.button_state() {
+                ButtonState::Pressed => InputButtonState::Pressed,
+                ButtonState::Released => InputButtonState::Released,
+            };
+            Some(tablet_sample(&event, Kind::Button, (false,false,false,false,false,false,false,false,false), Some((event.button(), state))))
+        }
+    }
+}
+
+fn tablet_sample<T: TabletToolEventTrait>(
+    event: &T,
+    kind: aurea_desktop_api::input::InputTabletEventKind,
+    changed: (bool,bool,bool,bool,bool,bool,bool,bool,bool),
+    button: Option<(u32, InputButtonState)>,
+) -> AureaInputEvent {
+    use aurea_desktop_api::input::InputTabletToolType as ToolType;
+    let tool = event.tool();
+    let tool_type = match tool.tool_type() {
+        Some(TabletToolType::Pen) => ToolType::Pen,
+        Some(TabletToolType::Eraser) => ToolType::Eraser,
+        Some(TabletToolType::Brush) => ToolType::Brush,
+        Some(TabletToolType::Pencil) => ToolType::Pencil,
+        Some(TabletToolType::Airbrush) => ToolType::Airbrush,
+        Some(TabletToolType::Mouse) => ToolType::Mouse,
+        Some(TabletToolType::Lens) => ToolType::Lens,
+        #[cfg(feature = "libinput_1_14")]
+        Some(TabletToolType::Totem) => ToolType::Totem,
+        _ => ToolType::Unknown,
+    };
+    let (x,y,p,d,tx,ty,r,s,w) = changed;
+    AureaInputEvent::TabletTool {
+        timestamp: InputEventTimestampMicros(event.time_usec()),
+        kind,
+        tool_serial: tool.serial(),
+        tool_id: tool.tool_id(),
+        tool_type,
+        x: x.then(|| finite(event.x_transformed(1))).flatten(),
+        y: y.then(|| finite(event.y_transformed(1))).flatten(),
+        pressure: p.then(|| finite(event.pressure())).flatten(),
+        distance: d.then(|| finite(event.distance())).flatten(),
+        tilt_x: tx.then(|| finite(event.tilt_x())).flatten(),
+        tilt_y: ty.then(|| finite(event.tilt_y())).flatten(),
+        rotation_degrees: r.then(|| finite(event.rotation())).flatten(),
+        slider: s.then(|| finite(event.slider_position())).flatten(),
+        wheel_delta_degrees: w.then(|| finite(event.wheel_delta())).flatten(),
+        button_code: button.map(|value| value.0),
+        button_state: button.map(|value| value.1),
+    }
+}
 
 fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
     use aurea_desktop_api::input::{InputGestureKind, InputGesturePhase};
