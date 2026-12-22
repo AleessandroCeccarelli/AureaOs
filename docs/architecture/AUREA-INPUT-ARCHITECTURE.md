@@ -1,7 +1,7 @@
 # Architettura Aurea Input
 
 **Decisione architetturale — 21 dicembre 2026**  
-**Stato:** approvata; migrazione progressiva in corso. `MouseManager`, `MouseButtonManager` e `MouseScrollManager` sono già estratti nel crate `aurea-input`; inventario e adapter compositor restano in migrazione.  
+**Stato:** approvata; migrazione progressiva in corso. `MouseManager`, `MouseButtonManager`, `MouseScrollManager`, `MouseAccelerationManager` e `MouseShakeManager` sono già estratti nel crate `aurea-input`; inventario e adapter compositor restano in migrazione.  
 **Ambito:** mouse, touchpad, touchscreen, penne e Tablet Pad (Wacom e dispositivi compatibili).
 
 ## Obiettivo
@@ -63,6 +63,7 @@ aurea-input/
     mouse_acceleration.rs
     mouse_buttons.rs
     mouse_scroll.rs
+    mouse_shake.rs
     manager.rs
     error.rs
     core/
@@ -211,6 +212,7 @@ I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare
 - `MouseButtonManager`: pulsanti fisici, mapping e aggregazione seat;
 - `MouseScrollManager`: trasformazione hardware-neutral degli assi, velocità, high-resolution v120 e direzione naturale. L'adapter converte soltanto i tipi direzionali Smithay;
 - `MouseAccelerationManager`: pianifica le modifiche a profilo adaptive/flat e velocità in base alle capacità e allo stato riportati dal backend; l'adapter libinput applica solo le modifiche necessarie;
+- `MouseShakeManager`: riconosce il gesto intenzionale shake-to-locate su delta fisici non accelerati, con cronologia isolata per dispositivo; l'animazione del cursore resta responsabilità del compositor;
 - azioni avanzate restano da migrare.
 - `TouchpadManager`: tap, click method, scroll, gesture, DWT e opzioni realmente supportate.
 - `TouchscreenManager`: contatti multi-touch, slot, calibrazione e associazione monitor.
@@ -286,7 +288,7 @@ La migrazione procede direttamente su `main`, senza creare branch alternativi.
 
 Il repository contiene già implementazioni e API da riutilizzare, tra cui:
 - `Aurea-Platform/aurea-compositor/src/input/pointing/manager.rs` e i moduli `manager/{buttons,inventory,preferences}.rs` come facciata/adattatori durante la migrazione;
-- `Aurea-Platform/aurea-input/src/mouse.rs` (`MouseManager`) per i profili runtime del mouse, `mouse_buttons.rs` per pulsanti fisici e aggregazione seat, `mouse_scroll.rs` per la policy delle rotelle, `mouse_acceleration.rs` per il piano di accelerazione indipendente dal backend;
+- `Aurea-Platform/aurea-input/src/mouse.rs` (`MouseManager`) per i profili runtime del mouse, `mouse_buttons.rs` per pulsanti fisici e aggregazione seat, `mouse_scroll.rs` per la policy delle rotelle, `mouse_acceleration.rs` per il piano di accelerazione indipendente dal backend e `mouse_shake.rs` per il riconoscimento del gesto shake-to-locate;
 - provider normalizzati per mouse, touchpad e touchscreen;
 - preferenze e persistenza touchpad/mouse;
 - calibrazione touchscreen, mapping monitor e gestione degli slot multi-touch;

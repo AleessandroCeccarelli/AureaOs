@@ -70,6 +70,7 @@
 | `aurea-input/src/mouse_buttons.rs` | Mouse-button state, physical mapping latch and multi-device seat aggregation. |
 | `aurea-input/src/mouse_scroll.rs` | Hardware-neutral wheel scaling, natural direction and high-resolution v120 preservation. |
 | `aurea-input/src/mouse_acceleration.rs` | Backend-independent acceleration plan based on supported profiles and current device state. |
+| `aurea-input/src/mouse_shake.rs` | Per-device shake-to-locate gesture detection from unaccelerated motion deltas. |
 
 ## Dependency and ownership constraints
 
