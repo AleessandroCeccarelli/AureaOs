@@ -90,6 +90,15 @@ pub struct KeyboardLayoutSelection {
     pub device_override: Option<(super::super::InputDeviceId, KeyboardLayoutId)>,
 }
 
+/// Immutable keyboard-layout data prepared for the System Settings renderer.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct KeyboardLayoutSettingsSnapshot {
+    pub available: Vec<KeyboardLayoutInfo>,
+    pub active: Option<KeyboardLayoutSelection>,
+    pub pending: Vec<KeyboardLayoutId>,
+    pub suggestions: Vec<KeyboardLayoutSuggestion>,
+}
+
 /// Confidence assigned to a non-binding software layout detection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum KeyboardLayoutDetectionConfidence {
