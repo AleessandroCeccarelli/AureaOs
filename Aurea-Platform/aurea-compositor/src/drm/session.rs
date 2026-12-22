@@ -11,7 +11,7 @@ use aurea_input_linux::{LinuxInputBackend, LinuxInputError, LinuxInputSession};
 use rustix::fs::OFlags;
 
 use smithay::backend::session::{
-    Session,
+    AsErrno, Session,
     libseat::{LibSeatSession, LibSeatSessionNotifier},
 };
 
@@ -55,7 +55,7 @@ impl LinuxInputSession for DrmInputSession {
     fn open_device(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
         self.session
             .open(path, OFlags::from_bits_truncate(flags as u32))
-            .map_err(|_| -libc::EIO)
+            .map_err(|error| -error.as_errno().unwrap_or(libc::EIO))
     }
 
     fn close_device(&mut self, fd: OwnedFd) {
