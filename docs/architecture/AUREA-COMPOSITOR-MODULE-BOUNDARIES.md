@@ -68,6 +68,7 @@
 | `pointing/manager/tests.rs` | Inventory, preference and device-class behavior tests. |
 | `aurea-input/src/mouse.rs` | Per-mouse runtime profiles, kind validation and device cleanup. |
 | `aurea-input/src/mouse_buttons.rs` | Mouse-button state, physical mapping latch and multi-device seat aggregation. |
+| `aurea-input/src/mouse_scroll.rs` | Hardware-neutral wheel scaling, natural direction and high-resolution v120 preservation. |
 
 ## Dependency and ownership constraints
 
