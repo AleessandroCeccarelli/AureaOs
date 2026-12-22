@@ -539,23 +539,27 @@ impl WaylandServer {
 
                 // Apply user layout changes on the compositor thread. Never mutate
                 // Smithay's keyboard state from the settings/UI worker thread.
+                let mut latest_keyboard_selection = None;
+                let mut keyboard_layout_source_disconnected = false;
                 if let Some(receiver) = self.keyboard_layout_changes.as_ref() {
-                    let mut latest = None;
                     loop {
                         match receiver.try_recv() {
-                            Ok(selection) => latest = Some(selection),
+                            Ok(selection) => latest_keyboard_selection = Some(selection),
                             Err(std::sync::mpsc::TryRecvError::Empty) => break,
                             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                                self.keyboard_layout_changes = None;
+                                keyboard_layout_source_disconnected = true;
                                 break;
                             }
                         }
                     }
-                    if let Some(selection) = latest
-                        && let Err(error) = self.state.compositor.set_keyboard_layout(&selection.active)
-                    {
-                        eprintln!("AureaOS: unable to apply selected keyboard layout: {error}");
-                    }
+                }
+                if keyboard_layout_source_disconnected {
+                    self.keyboard_layout_changes = None;
+                }
+                if let Some(selection) = latest_keyboard_selection
+                    && let Err(error) = self.state.compositor.set_keyboard_layout(&selection.active)
+                {
+                    eprintln!("AureaOS: unable to apply selected keyboard layout: {error}");
                 }
 
                 // This deadline check runs independently of touch motion:
