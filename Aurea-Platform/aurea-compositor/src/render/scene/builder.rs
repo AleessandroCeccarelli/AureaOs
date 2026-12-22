@@ -48,6 +48,7 @@ impl<'a> RenderScene<'a> {
             active_panel: None,
             settings_section: SettingsSection::General,
             keyboard_layout_settings: Default::default(),
+            keyboard_identification: None,
             bluetooth_settings: BluetoothSettingsPresentation::default(),
             pointing_devices: Vec::new(),
             touchscreen_output_choices: Vec::new(),
