@@ -3,23 +3,21 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Per-device preferences for touchpad hardware.
-
-use std::collections::HashMap;
+//! Compositor compatibility adapter for AureaOS touchpad preferences.
 
 use aurea_desktop_api::input::{
     InputDeviceId, InputDeviceKind, InputDeviceProvider, TouchpadSettings,
 };
 
-/// Owns touchpad overrides independently from compositor protocol state.
+/// Delegates touchpad policy ownership to the hardware-neutral input service.
 #[derive(Default)]
 pub struct PointingDeviceSettings {
-    touchpads: HashMap<InputDeviceId, TouchpadSettings>,
+    touchpads: aurea_input::TouchpadManager,
 }
 
 impl PointingDeviceSettings {
     pub fn touchpad(&self, id: InputDeviceId) -> TouchpadSettings {
-        self.touchpads.get(&id).copied().unwrap_or_default()
+        self.touchpads.settings(id)
     }
 
     pub fn set_touchpad(
@@ -28,25 +26,15 @@ impl PointingDeviceSettings {
         id: InputDeviceId,
         settings: TouchpadSettings,
     ) -> bool {
-        if !provider
-            .device(id)
-            .is_some_and(|device| device.kind == InputDeviceKind::Touchpad)
-        {
-            return false;
-        }
-        self.touchpads.insert(id, settings);
-        true
+        self.touchpads.set_settings(provider, id, settings)
     }
 
-    /// Removes overrides that are no longer valid after device reclassification.
     pub fn reconcile_kind(&mut self, id: InputDeviceId, kind: InputDeviceKind) {
-        if kind != InputDeviceKind::Touchpad {
-            self.touchpads.remove(&id);
-        }
+        self.touchpads.reconcile_kind(id, kind);
     }
 
     pub fn remove(&mut self, id: InputDeviceId) {
-        self.touchpads.remove(&id);
+        self.touchpads.remove_device(id);
     }
 }
 
