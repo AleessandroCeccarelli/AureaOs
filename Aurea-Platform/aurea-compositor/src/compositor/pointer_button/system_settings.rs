@@ -181,6 +181,39 @@ impl AureaCompositor {
             && self.desktop_interactions.settings_section()
                 == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
         {
+            // The four workspace tabs share the same 960x600 artwork coordinate
+            // system used by every Settings hit target.
+            let selected_tab = self.output_manager.registry().iter()
+                .filter(|output| output.is_enabled())
+                .find_map(|output| {
+                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let origin = bounds.origin();
+                    let size = bounds.size();
+                    let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
+                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let left = (size.width as f32 - panel_width) / 2.0;
+                    let top = (size.height as f32 - panel_height) / 2.0;
+                    let sx = panel_width / 960.0;
+                    let sy = panel_height / 600.0;
+                    let x = ((location.x - origin.x as f64) as f32 - left) / sx;
+                    let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if !(84.0..104.0).contains(&y) || !(326.0..944.0).contains(&x) {
+                        return None;
+                    }
+                    Some(((x - 326.0) / 154.0).floor().clamp(0.0, 3.0) as usize)
+                });
+            if let Some(tab) = selected_tab {
+                self.pointing_settings_tab = match tab {
+                    0 => crate::render::PointingSettingsTab::Mouse,
+                    1 => crate::render::PointingSettingsTab::Touchpad,
+                    2 => crate::render::PointingSettingsTab::Touchscreen,
+                    _ => crate::render::PointingSettingsTab::TabletPen,
+                };
+                self.touchpad_speed_drag = None;
+                self.request_all_output_frames();
+                return true;
+            }
+
             // Pen-tip action is a real, per-device control. The artwork uses
             // the same 256x160 logical coordinate space as the panel hit map.
             let target = self
