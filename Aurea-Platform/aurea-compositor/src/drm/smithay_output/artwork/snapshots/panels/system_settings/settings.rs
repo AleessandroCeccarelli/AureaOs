@@ -251,12 +251,18 @@ pub(crate) fn system_settings_snapshot(
                 690, 168, 7.0, secondary)?;
             for (index, keyboard) in keyboard_layout_settings.physical_keyboards.iter().take(3).enumerate() {
                 let y = 184 + index * 16;
+                let selected = keyboard_layout_settings.selected_physical_keyboard == Some(keyboard.device);
+                if selected {
+                    fill_rounded_panel_rect(&mut pixels, 684, y - 10, 940, y + 5, 4,
+                        [accent[0], accent[1], accent[2], 48]);
+                }
                 let name = if keyboard.name.chars().count() > 19 {
                     format!("{}…", keyboard.name.chars().take(18).collect::<String>())
                 } else {
                     keyboard.name.clone()
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y, 7.0, primary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y, 7.0,
+                    if selected { primary } else { secondary })?;
                 let geometry = match keyboard.geometry {
                     Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => "ANSI",
                     Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso) => "ISO",
