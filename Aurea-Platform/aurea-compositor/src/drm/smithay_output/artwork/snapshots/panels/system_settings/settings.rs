@@ -1120,11 +1120,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian {
-                            "Scorrimento naturale"
-                        } else {
-                            "Natural scrolling"
-                        },
+                        pointing_text(locale, "natural_scrolling"),
                         500,
                         (top + 20) as i32,
                         7.0,
@@ -1199,11 +1195,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian {
-                            "Tap al tocco"
-                        } else {
-                            "Tap to click"
-                        },
+                        pointing_text(locale, "tap_to_click"),
                         748,
                         (top + 20) as i32,
                         7.0,
@@ -1228,11 +1220,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian {
-                            "Blocco in digitazione"
-                        } else {
-                            "Disable while typing"
-                        },
+                        pointing_text(locale, "disable_typing"),
                         590,
                         (top + 42) as i32,
                         7.0,
@@ -1257,11 +1245,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian {
-                            "Tap e trascina"
-                        } else {
-                            "Tap-and-drag"
-                        },
+                        pointing_text(locale, "tap_drag"),
                         748,
                         (top + 42) as i32,
                         7.0,
@@ -1284,11 +1268,7 @@ pub(crate) fn system_settings_snapshot(
                             &mut pixels,
                             WIDTH,
                             HEIGHT,
-                            if italian {
-                                "Metodo di clic"
-                            } else {
-                                "Click method"
-                            },
+                            pointing_text(locale, "click_method"),
                             390,
                             (top + 66) as i32,
                             6.5,
@@ -1382,11 +1362,7 @@ pub(crate) fn system_settings_snapshot(
                             &mut pixels,
                             WIDTH,
                             HEIGHT,
-                            if italian {
-                                "Mappa tocchi"
-                            } else {
-                                "Tap mapping"
-                            },
+                            pointing_text(locale, "tap_mapping"),
                             390,
                             (top + 87) as i32,
                             6.0,
@@ -1427,11 +1403,7 @@ pub(crate) fn system_settings_snapshot(
                             &mut pixels,
                             WIDTH,
                             HEIGHT,
-                            if italian {
-                                "Blocco trascinamento"
-                            } else {
-                                "Drag lock"
-                            },
+                            pointing_text(locale, "drag_lock"),
                             600,
                             (top + 87) as i32,
                             6.0,
@@ -1473,11 +1445,7 @@ pub(crate) fn system_settings_snapshot(
                             &mut pixels,
                             WIDTH,
                             HEIGHT,
-                            if italian {
-                                "Clic centrale"
-                            } else {
-                                "Middle click"
-                            },
+                            pointing_text(locale, "middle_click"),
                             840,
                             (top + 87) as i32,
                             5.5,
@@ -1764,7 +1732,7 @@ pub(crate) fn system_settings_snapshot(
                 let assignment_label = if unavailable || (assigned_output.is_some() && assigned_name.is_none()) {
                     if italian { "Schermo associato non disponibile".to_owned() } else { "Assigned display unavailable".to_owned() }
                 } else if let Some(name) = assigned_name {
-                    format!("{}: {}", if italian { "Schermo" } else { "Display" }, name.chars().take(22).collect::<String>())
+                    format!("{}: {}", match locale { Locale::Italian => "Schermo", Locale::German => "Bildschirm", Locale::French => "Écran", Locale::Spanish => "Pantalla", Locale::Portuguese => "Ecrã", _ => "Display" }, name.chars().take(22).collect::<String>())
                 } else {
                     if italian { "Schermo: non assegnato".to_owned() } else { "Display: not assigned".to_owned() }
                 };
@@ -1812,7 +1780,7 @@ pub(crate) fn system_settings_snapshot(
                     &mut pixels,
                     WIDTH,
                     HEIGHT,
-                    if italian { "Assegna schermo" } else { "Assign display" },
+                    match locale { Locale::Italian => "Assegna schermo", Locale::German => "Bildschirm zuweisen", Locale::French => "Attribuer un écran", Locale::Spanish => "Asignar pantalla", Locale::Portuguese => "Atribuir ecrã", _ => "Assign display" },
                     344,
                     (top + 50) as i32,
                     5.2,
