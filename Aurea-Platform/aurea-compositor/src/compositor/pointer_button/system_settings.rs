@@ -82,7 +82,11 @@ impl AureaCompositor {
                 let layout = if index == usize::MAX {
                     self.keyboard_layout_settings.suggestions.first().map(|item| item.layout.clone())
                 } else {
-                    self.keyboard_layout_settings.available.get(index).map(|entry| entry.id.clone())
+                    self.keyboard_layout_settings.available.iter()
+                        .filter(|entry| !self.keyboard_layout_settings.suggestions.iter()
+                            .any(|item| item.layout == entry.id))
+                        .nth(index)
+                        .map(|entry| entry.id.clone())
                 };
                 if let Some(layout) = layout {
                     let already_active = self.keyboard_layout_settings.active.as_ref()
