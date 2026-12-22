@@ -42,7 +42,7 @@ pub(crate) enum NativeTabletEvent {
     Tilt { id: NativeTabletToolId, x: f64, y: f64 },
     Rotation { id: NativeTabletToolId, degrees: f64 },
     Slider { id: NativeTabletToolId, value: f64 },
-    Wheel { id: NativeTabletToolId, degrees: f64 },
+    Wheel { id: NativeTabletToolId, degrees: f64, discrete: f64 },
     Tip { id: NativeTabletToolId, pressed: bool },
     Button { id: NativeTabletToolId, button: u32, state: InputButtonState },
     ToolRemoved { id: NativeTabletToolId },
@@ -154,9 +154,9 @@ impl NativeTabletProtocol {
             tool.last_update.axes.slider = Some(value);
             self.events.push_back(NativeTabletEvent::Slider { id, value });
         }
-        if let Some(degrees) = update.axes.wheel {
-            tool.last_update.axes.wheel = Some(degrees);
-            self.events.push_back(NativeTabletEvent::Wheel { id, degrees });
+        if let Some((degrees, discrete)) = update.axes.wheel {
+            tool.last_update.axes.wheel = Some((degrees, discrete));
+            self.events.push_back(NativeTabletEvent::Wheel { id, degrees, discrete });
         }
         true
     }
