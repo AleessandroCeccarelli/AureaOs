@@ -234,8 +234,14 @@ pub(crate) fn dispatch(
                 if state.compositor.pointing_devices().device(device_id).is_some_and(
                     |descriptor| descriptor.kind == InputDeviceKind::Touchpad,
                 ) {
-                    if let Some(device) = state.touchpad_devices.get_mut(&device_id) {
-                        super::refresh_touchpad_settings(state, device);
+                    let settings = state.compositor.touchpad_settings_for(device_id);
+                    let report = state.touchpad_devices.get_mut(&device_id)
+                        .and_then(|device| pointing::configure_touchpad(device, settings));
+                    if let Some(report) = report {
+                        state.compositor.record_touchpad_configuration(device_id, report);
+                        if !report.has_failures() {
+                            state.applied_touchpad_settings.mark_applied(device_id, settings);
+                        }
                     }
                 } else if state.compositor.pointing_devices().device(device_id).is_some_and(
                     |descriptor| descriptor.kind == InputDeviceKind::Mouse,
