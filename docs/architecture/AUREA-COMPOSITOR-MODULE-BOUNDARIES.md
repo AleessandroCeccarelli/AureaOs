@@ -64,7 +64,7 @@
 |---|---|
 | `pointing/manager/inventory.rs` | Device connect/disconnect and preference reconciliation. |
 | `pointing/manager/preferences.rs` | Per-device pointer/touchpad preferences and persistence. |
-| `pointing/manager/buttons.rs` | Cross-device physical button aggregation and release accounting. |
+| `pointing/manager/buttons.rs` | Compositor adapter for button mapping persistence and delegation to the `aurea-input` mouse-button service. |
 | `pointing/manager/tests.rs` | Inventory, preference and device-class behavior tests. |
 | `aurea-input/src/mouse_buttons.rs` | Mouse-button state and multi-device aggregation tests owned by the input service. |
 

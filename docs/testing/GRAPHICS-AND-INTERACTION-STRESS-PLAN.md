@@ -74,7 +74,7 @@ The compositor must keep geometry finite and inside the valid output/work-area b
 
 The manager source layout is intentionally split into focused implementation modules while retaining one authoritative state owner and the existing facade methods. The following deterministic suites protect those boundaries:
 
-- Pointer manager unit tests live in `input/pointing/manager/tests.rs`; stress scenarios live in `input/pointing/manager/stress.rs`. They cover cross-device button ownership, duplicate transitions, 10,000 repeated multi-device button cycles, and 5,000 connect/reclassify/disconnect cycles.
+- Pointer manager tests in `input/pointing/manager/tests.rs` cover inventory, preference isolation, reclassification and device-class coexistence. Mouse-button state tests are owned by `aurea-input/src/mouse_buttons.rs`; compositor-only button aggregation stress tests were removed after the service extraction.
 - Desktop manager unit tests live in `desktop/manager/tests.rs`; stress scenarios live in `desktop/manager/stress.rs`. They cover independent wallpaper state, invalid workspace selection, 20,000 workspace/snapshot switches and 10,000 theme/background updates.
 - Window-manager state and tab-group implementation files are nested below `window_manager/state/` and `window_manager/tab_groups/`; the public `window_manager` facade remains the entry point. Existing behavior tests continue to exercise that facade rather than depending on private implementation paths.
 - Render-scene tests are declared by `render/scene/mod.rs` and resolve to `render/scene/tests.rs`. Surface composition remains a facade whose implementation is split below `render/surface_composition/`.
