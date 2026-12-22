@@ -103,38 +103,21 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub search_query: String,
 }
 
+/// A family of XKB entries sharing one base layout identifier.
+/// Variants remain separate selectable entries; grouping never merges them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyboardLayoutFamily {
+    pub layout: String,
+    pub entries: Vec<KeyboardLayoutInfo>,
+}
+
 impl KeyboardLayoutSettingsSnapshot {
     /// Returns catalogue entries matching a user's search text.
     ///
     /// Search covers the visible name, XKB layout/variant identifiers and
     /// optional language tag. Matching is case-insensitive and does not
     /// mutate or reorder the authoritative catalogue.
-    /// Returns the number of pages for a given page size.
-    pub fn page_count(&self, page_size: usize) -> usize {
-        if page_size == 0 { return 1; }
-        self.available.len().div_ceil(page_size).max(1)
-    }
 
-    /// Returns the catalogue slice for the requested page.
-    pub fn page_items(&self, page: usize, page_size: usize) -> Vec<KeyboardLayoutInfo> {
-        if page_size == 0 { return Vec::new(); }
-        let start = page.min(self.page_count(page_size) - 1) * page_size;
-        self.available.iter().skip(start).take(page_size).cloned().collect()
-    }
-
-    pub fn search(&self, query: &str) -> Vec<KeyboardLayoutInfo> {
-        let query = query.trim();
-        if query.is_empty() {
-            return self.available.clone();
-        }
-        let query = query.to_lowercase();
-        self.available.iter().filter(|entry| {
-            entry.display_name.to_lowercase().contains(&query)
-                || entry.id.layout().to_lowercase().contains(&query)
-                || entry.id.variant().is_some_and(|variant| variant.to_lowercase().contains(&query))
-                || entry.language_tag.as_ref().is_some_and(|tag| tag.to_lowercase().contains(&query))
-        }).cloned().collect()
-    }
 }
 
 /// Confidence assigned to a non-binding software layout detection.
