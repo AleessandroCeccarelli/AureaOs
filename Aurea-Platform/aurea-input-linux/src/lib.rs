@@ -36,4 +36,4 @@ pub use xkb_catalogue::{
     XkbCatalogueError, load_validated_xkb_layout_catalogue, load_xkb_layout_catalogue,
     parse_xkb_layout_catalogue,
 };
-pub use xkb_layout::{XkbKeyDirection, XkbKeyEvent, XkbKeyboardState, XkbKeymap, XkbLayoutError, compile_xkb_keymap, keysym_to_unicode, validate_xkb_layout};
+pub use xkb_layout::{XkbKeyDirection, XkbKeyEvent, XkbKeyboardState, XkbKeymap, XkbLayoutError, XkbModifierSnapshot, compile_xkb_keymap, keysym_to_unicode, validate_xkb_layout};
