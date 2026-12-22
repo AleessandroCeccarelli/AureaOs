@@ -203,3 +203,21 @@ mod tests {
         assert!(layouts.iter().all(|entry| entry.language_tag.is_none()));
     }
 }
+
+/// Loads the platform catalogue and retains only layouts that libxkbcommon
+/// can compile on this installation.
+pub fn load_validated_xkb_layout_catalogue(
+    rules_path: &Path,
+) -> Result<Vec<KeyboardLayoutInfo>, XkbCatalogueError> {
+    let layouts = load_xkb_layout_catalogue(rules_path)?;
+    let available = layouts
+        .into_iter()
+        .filter(|layout| crate::validate_xkb_layout(&layout.id).is_ok())
+        .collect::<Vec<_>>();
+
+    if available.is_empty() {
+        return Err(XkbCatalogueError::EmptyCatalogue);
+    }
+
+    Ok(available)
+}
