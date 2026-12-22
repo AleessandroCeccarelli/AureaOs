@@ -9,11 +9,14 @@
 //! module does not assume Fedora paths or silently fall back to a fixed distro
 //! location.
 
+use std::{fs, io, path::Path};
+
 use aurea_desktop_api::input::keyboard::{KeyboardLayoutId, KeyboardLayoutInfo};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum XkbCatalogueError {
+    Io(io::ErrorKind),
     InvalidXml,
     EmptyCatalogue,
 }
@@ -117,4 +120,86 @@ pub fn parse_xkb_layout_catalogue(
     layouts.dedup_by(|left, right| left.id == right.id);
 
     Ok(layouts)
+}
+
+/// Loads a catalogue from a path chosen by the platform image and parses it.
+///
+/// The path is explicit: this adapter never assumes a distribution-specific
+/// location and never substitutes a hard-coded layout list.
+pub fn load_xkb_layout_catalogue(
+    rules_path: &Path,
+) -> Result<Vec<KeyboardLayoutInfo>, XkbCatalogueError> {
+    let xml = fs::read_to_string(rules_path)
+        .map_err(|error| XkbCatalogueError::Io(error.kind()))?;
+    parse_xkb_layout_catalogue(&xml)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RULES: &str = r#"
+        <xkbConfigRegistry>
+          <layoutList>
+            <layout>
+              <configItem>
+                <name>it</name>
+                <shortDescription>ita</shortDescription>
+                <description>Italiano</description>
+              </configItem>
+              <variantList>
+                <variant>
+                  <configItem>
+                    <name>nodeadkeys</name>
+                    <description>Italiano senza tasti morti</description>
+                  </configItem>
+                </variant>
+              </variantList>
+            </layout>
+            <layout>
+              <configItem>
+                <name>us</name>
+                <shortDescription>eng</shortDescription>
+                <description>English (US)</description>
+              </configItem>
+            </layout>
+          </layoutList>
+        </xkbConfigRegistry>
+    "#;
+
+    #[test]
+    fn parses_base_layouts_and_variants() {
+        let layouts = parse_xkb_layout_catalogue(RULES).unwrap();
+        assert_eq!(layouts.len(), 3);
+        assert!(layouts.iter().any(|entry| {
+            entry.id.layout() == "it"
+                && entry.id.variant().is_none()
+                && entry.display_name == "Italiano"
+        }));
+        assert!(layouts.iter().any(|entry| {
+            entry.id.layout() == "it"
+                && entry.id.variant() == Some("nodeadkeys")
+                && entry.display_name == "Italiano — Italiano senza tasti morti"
+        }));
+    }
+
+    #[test]
+    fn rejects_malformed_or_empty_catalogues() {
+        assert_eq!(
+            parse_xkb_layout_catalogue("<not-xkb/>"),
+            Err(XkbCatalogueError::InvalidXml)
+        );
+        assert_eq!(
+            parse_xkb_layout_catalogue(
+                "<xkbConfigRegistry><layoutList/></xkbConfigRegistry>"
+            ),
+            Err(XkbCatalogueError::EmptyCatalogue)
+        );
+    }
+
+    #[test]
+    fn does_not_invent_language_tags_from_xkb_metadata() {
+        let layouts = parse_xkb_layout_catalogue(RULES).unwrap();
+        assert!(layouts.iter().all(|entry| entry.language_tag.is_none()));
+    }
 }
