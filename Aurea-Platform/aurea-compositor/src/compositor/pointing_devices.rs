@@ -261,6 +261,30 @@ impl AureaCompositor {
         self.pointer_manager.remove_tablet_pad(device)
     }
 
+    /// Claims the active physical source for a native pen.
+    pub(crate) fn claim_native_tablet_source(
+        &mut self,
+        id: aurea_input::TabletToolId,
+    ) -> Option<aurea_input::TabletToolId> {
+        self.pointer_manager.claim_native_tablet_source(id)
+    }
+
+    /// Releases the active physical source for a native pen.
+    pub(crate) fn release_native_tablet_source(
+        &mut self,
+        id: aurea_input::TabletToolId,
+    ) -> bool {
+        self.pointer_manager.release_native_tablet_source(id)
+    }
+
+    /// Checks ownership of the active native pen source.
+    pub(crate) fn owns_native_tablet_source(
+        &self,
+        id: aurea_input::TabletToolId,
+    ) -> bool {
+        self.pointer_manager.owns_native_tablet_source(id)
+    }
+
     /// Registers physical tablet tool identity and hardware capabilities.
     pub(crate) fn register_native_tablet_tool(
         &mut self,
