@@ -56,6 +56,15 @@ impl PointerManager {
         Self::default()
     }
 
+    /// Validates native tablet coordinates and axes through AureaOS policy.
+    pub fn normalize_tablet_tool_sample(
+        &self,
+        sample: aurea_input::TabletToolSample,
+        settings: Option<aurea_desktop_api::input::PenSettings>,
+    ) -> aurea_input::TabletToolUpdate {
+        aurea_input::TabletInputManager::normalize_tool_sample(sample, settings)
+    }
+
     /// Applies native tablet-tool lifecycle through AureaOS-owned policy.
     pub fn apply_tablet_tool_transition(
         &mut self,
