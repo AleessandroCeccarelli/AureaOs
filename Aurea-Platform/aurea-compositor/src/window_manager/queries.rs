@@ -13,7 +13,7 @@ impl WindowManager {
     pub fn dock_window_snapshots(
         &self,
         focused_surface: Option<
-            &smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+            &wayland_server::protocol::wl_surface::WlSurface,
         >,
     ) -> Vec<aurea_desktop_api::desktop::DockWindowSnapshot> {
         self.toplevels
