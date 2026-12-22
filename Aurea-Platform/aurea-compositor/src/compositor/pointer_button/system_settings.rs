@@ -56,6 +56,12 @@ impl AureaCompositor {
                     let x = ((location.x - origin.x as f64) as f32 - left) / (panel_width / 960.0);
                     let y = ((location.y - origin.y as f64) as f32 - top) / (panel_height / 600.0);
                     if !(326.0..944.0).contains(&x) { return None; }
+                    if (184.0..=232.0).contains(&y) && (680.0..944.0).contains(&x) {
+                        let row = ((y - 184.0) / 16.0).floor() as usize;
+                        if row < self.keyboard_layout_settings.physical_keyboards.len().min(3) {
+                            return Some(100 + row);
+                        }
+                    }
                     if (244.0..=270.0).contains(&y) { return Some(0_usize); }
                     if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
                         return Some(if x < 900.0 { 1_usize } else { 2_usize });
@@ -74,7 +80,11 @@ impl AureaCompositor {
                     (row < 5).then_some(row + 10)
                 });
             if let Some(target) = hit {
-                if target == 0 {
+                if (100..103).contains(&target) {
+                    if let Some(keyboard) = self.keyboard_layout_settings.physical_keyboards.get(target - 100) {
+                        self.select_physical_keyboard(keyboard.device);
+                    }
+                } else if target == 0 {
                     self.desktop_interactions.settings_text_field_controller().begin(
                         aurea_desktop_api::desktop_interaction::SettingsField::KeyboardLayoutSearch,
                         &self.keyboard_layout_settings.search_query,
