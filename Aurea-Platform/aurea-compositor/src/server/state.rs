@@ -81,6 +81,9 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) desktop_pointer_behavior_store: DesktopPointerBehaviorStore,
 
+    /// Provider-owned registry of live Linux input handles. Kept on the Calloop thread.
+    #[cfg(feature = "drm")]
+    pub(super) linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry,
     /// Last successfully applied touchpad profile for each connected device.
     #[cfg(feature = "drm")]
     pub(super) applied_touchpad_settings: AppliedTouchpadSettings,
