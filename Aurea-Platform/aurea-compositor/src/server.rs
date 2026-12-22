@@ -16,6 +16,8 @@ mod display_inventory;
 mod display_manager;
 mod event_loop;
 mod text_insertion;
+#[cfg(feature = "drm")]
+mod tablet;
 
 #[cfg(feature = "drm")]
 mod drm_surface_lifecycle;
