@@ -524,22 +524,16 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Mouse {
+                        return None;
+                    }
                     if !(426.0..914.0).contains(&x) {
                         return None;
                     }
                     self.pointing_devices()
                         .devices()
                         .into_iter()
-                        .filter(|entry| {
-                            matches!(
-                                entry.kind,
-                                aurea_desktop_api::input::InputDeviceKind::Mouse
-                                    | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                    | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                    | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                            )
-                        })
+                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
