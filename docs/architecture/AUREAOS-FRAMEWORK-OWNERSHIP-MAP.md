@@ -20,7 +20,7 @@ The root Cargo workspace currently includes these relevant ownership areas:
 | Area | Current crate(s) | Current responsibility evidenced by source |
 |---|---|---|
 | Shared desktop contracts | `aurea-desktop-api` | Technology-independent desktop contracts, typed controllers/channels, shutdown signal and compositor service/factory interfaces. |
-| Input domain | `aurea-input` | Hardware-neutral device identity, lifecycle, pointing-device registry, mouse, acceleration, buttons, scroll, shake, touchpad, gestures, touchscreen calibration and absolute-output mapping. |
+| Input domain | `aurea-input` | Hardware-neutral device identity, lifecycle, pointing-device registry, mouse, acceleration, buttons, scroll, shake, touchpad, gestures, touchscreen calibration, absolute-output mapping, keyboard layout selection and guided keyboard geometry identification. |
 | Linux Input provider | `aurea-input-linux` | Direct libinput context, session-mediated device access and native Calloop event source; normalization into AureaOS event contracts and provider device/configuration migration remain pending. |
 | Compositor | `aurea-compositor` | Current Wayland compositor and desktop protocol integration; still has transitional Smithay dependencies for Wayland frontend, input, DRM/KMS, session and rendering. |
 | Shell/session | `aurea-shell` | Desktop session lifecycle, Shell runtime, desktop interaction, preferences and coordination of user-facing services. |
