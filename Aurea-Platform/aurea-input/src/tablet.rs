@@ -406,6 +406,29 @@ impl TabletInputManager {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn native_tool_sample_validates_coordinates_and_uses_pressure_policy() {
+        let update = TabletInputManager::normalize_tool_sample(
+            TabletToolSample {
+                x: Some(0.25),
+                y: Some(f64::NAN),
+                axes: TabletAxisSample {
+                    pressure_changed: true,
+                    pressure: 0.75,
+                    tilt_changed: true,
+                    tilt_x: 12.0,
+                    tilt_y: -18.0,
+                    ..TabletAxisSample::default()
+                },
+            },
+            None,
+        );
+        assert_eq!(update.position.x, Some(0.25));
+        assert_eq!(update.position.y, None);
+        assert_eq!(update.axes.pressure, Some(0.75));
+        assert_eq!(update.axes.tilt, Some((12.0, -18.0)));
+    }
+
+    #[test]
     fn axis_policy_preserves_change_flags_and_clamps_ranges() {
         let update = TabletInputManager::normalize_axes(
             TabletAxisSample {
@@ -541,7 +564,6 @@ mod tests {
         assert!(TabletInputManager::normalize_pad_event(event).is_none());
     }
 
-    #[test]
     #[test]
     fn tablet_pad_manager_tracks_buttons_and_axis_lifecycle() {
         use aurea_desktop_api::input::{InputButtonState, InputEventTimestampMicros, InputTabletPadAxisSource, InputTabletPadEvent as Event};
