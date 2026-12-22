@@ -2,21 +2,23 @@
 
 # Aurea Platform
 
-This directory contains AureaOS components that implement the native desktop platform boundary.
+This directory contains AureaOS-owned components that implement the native desktop platform boundary. The architectural end-state is a platform stack and Wayland compositor independent of Smithay.
 
 ## Current workspace crates
 
-- **`aurea-compositor`** — native Wayland compositor built on Smithay. It owns AureaOS compositor policy, surface lifecycle, scene composition, input integration, and the GLES2/EGL presentation adapter.
+- **`aurea-compositor`** — current Wayland compositor. It still uses Smithay for transitional protocol, input, DRM/KMS and rendering integration; Smithay is not the target architecture.
+- **`aurea-input`** — AureaOS-owned, hardware-neutral input services and managers. The Linux backend is being separated from the compositor and will use Linux/libinput interfaces directly, without a Smithay dependency.
 
 ## Ownership rules
 
 - Keep the compositor as an independent crate. Do not turn this directory into a single platform mega-crate.
-- Keep shared, technology-neutral contracts in `Aurea-APIs/`; platform-specific Smithay, DRM/KMS, GBM, libinput, Udev, and libseat integration belongs in the relevant platform adapter.
-- Fedora, Mesa, Smithay, and established Linux services remain responsible for their upstream infrastructure. AureaOS should add only the integration and product policy it owns.
+- Keep shared, technology-neutral contracts in `Aurea-APIs/`; platform-specific Linux integration belongs in dedicated AureaOS backend modules/crates.
+- Smithay is transitional and must not be introduced into new AureaOS services or public contracts. Remove it completely after Input, Video, compositor and Wayland protocol responsibilities have native AureaOS implementations.
+- Use upstream Linux infrastructure directly where appropriate: kernel drivers, libinput, udev, libseat, DRM/KMS, GBM, EGL and Mesa. Do not rewrite drivers, duplicate standard infrastructure, or make Smithay the owner of AureaOS behavior.
 - The desktop composition root remains in `components/aurea-desktop`; session lifecycle and desktop interaction coordination remain in `Aurea-Shell/`.
 - Add another crate here only when it has a distinct responsibility and a clear dependency boundary.
 
-The directory name describes an ownership boundary, not a promise that every low-level Linux service is reimplemented by AureaOS.
+The directory name describes an ownership boundary, not a promise that every low-level Linux service is reimplemented by AureaOS. AureaOS owns its integration, services, lifecycle and compositor; established kernel and userspace infrastructure remains reusable beneath that boundary.
 
 ## Compositor source boundaries
 
@@ -52,4 +54,4 @@ Do not duplicate state across modules or introduce extra managers merely to shor
 | `invalidation.rs` | Marking and recovering mode batches invalidated by device/output changes. |
 | `lifecycle.rs` | Presenter removal, device teardown, disable and registry clearing. |
 
-The registry remains the sole owner of presenter instances and transaction state. The modules do not create independent registries or parallel KMS state.
+The registry remains the sole owner of presenter instances and transaction state in the current implementation. This Smithay-backed registry is transitional: the Video migration will replace its ownership and backend mechanisms with AureaOS-native DRM/KMS services. The modules do not create independent registries or parallel KMS state.
