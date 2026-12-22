@@ -88,6 +88,12 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) touchpad_devices:
         HashMap<aurea_desktop_api::input::InputDeviceId, smithay::reexports::input::Device>,
+    /// One guided keyboard identification flow per connected keyboard.
+    #[cfg(feature = "drm")]
+    pub(super) keyboard_identifications: HashMap<
+        aurea_desktop_api::input::InputDeviceId,
+        aurea_input::KeyboardIdentificationAssistant,
+    >,
     /// Live mouse handles used to restore acceleration after session activation.
     #[cfg(feature = "drm")]
     pub(super) mouse_devices:
