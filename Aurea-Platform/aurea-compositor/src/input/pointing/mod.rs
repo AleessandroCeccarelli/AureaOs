@@ -49,6 +49,11 @@ pub use pen_settings_store::PenSettingsStore;
 pub use pointer_button_store::PointerButtonMappingStore;
 pub use pointer_store::PointerProfileStore;
 pub use aurea_input::PointingDeviceService;
+
+#[cfg(feature = "drm")]
+pub(crate) fn tablet_model_metadata(path: &std::path::Path) -> Option<aurea_desktop_api::input::TabletModelMetadata> {
+    libwacom::metadata_for_path(path)
+}
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
