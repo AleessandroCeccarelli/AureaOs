@@ -39,6 +39,7 @@ pub struct PointerManager {
     session_pens: HashMap<InputDeviceId, PenSettings>,
     mouse: aurea_input::MouseManager,
     mouse_buttons: aurea_input::MouseButtonManager,
+    tablet: aurea_input::TabletInputManager,
 }
 
 mod buttons;
