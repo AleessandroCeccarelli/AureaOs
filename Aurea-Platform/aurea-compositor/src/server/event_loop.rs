@@ -30,6 +30,8 @@ use aurea_desktop_api::{
 };
 use calloop::EventLoop;
 #[cfg(feature = "drm")]
+use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
+#[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 
 #[cfg(feature = "drm")]
@@ -367,6 +369,34 @@ impl WaylandServer {
         self.keyboard_layout_changes = Some(receiver);
     }
 
+    /// Rebuilds the native XKB state for every connected physical keyboard.
+    ///
+    /// Layout changes are applied on the compositor thread, preserving independent
+    /// state ownership per device and preventing stale keymaps after Settings changes.
+    #[cfg(feature = "drm")]
+    fn refresh_native_keyboard_keymaps(
+        &mut self,
+        layout: &KeyboardLayoutId,
+    ) {
+        let devices = self.state.native_xkb_keyboards.keys().copied().collect::<Vec<_>>();
+        for device in devices {
+            match compile_xkb_keymap(layout).and_then(XkbKeymap::into_state) {
+                Ok(keyboard) => {
+                    self.state.native_xkb_keyboards.insert(device, keyboard);
+                }
+                Err(error) => {
+                    self.state.native_xkb_keyboards.remove(&device);
+                    tracing::warn!(
+                        device_id = device.0,
+                        layout = %layout.layout(),
+                        ?error,
+                        "Could not replace native XKB keymap after layout change"
+                    );
+                }
+            }
+        }
+    }
+
     /// Connects the compositor to the AureaOS-owned keyboard layout manager.
     ///
     /// The current selection is applied immediately; subsequent selections are
@@ -377,6 +407,8 @@ impl WaylandServer {
     ) -> io::Result<()> {
         let selection = manager.active_selection();
         self.set_keyboard_layout(&selection.active)?;
+        #[cfg(feature = "drm")]
+        self.refresh_native_keyboard_keymaps(&selection.active);
         self.subscribe_keyboard_layout_changes(manager.subscribe());
         self.state.compositor.attach_keyboard_layout_manager(manager.clone());
         self.keyboard_layout_manager = Some(manager);
@@ -586,6 +618,10 @@ impl WaylandServer {
                                 let apply_result = self.state.compositor
                                     .set_keyboard_layout(&change.selection.active)
                                     .map_err(|_| aurea_desktop_api::input::keyboard::KeyboardLayoutError::BackendFailure);
+                                #[cfg(feature = "drm")]
+                                if apply_result.is_ok() {
+                                    self.refresh_native_keyboard_keymaps(&change.selection.active);
+                                }
                                 if let Some(manager) = self.keyboard_layout_manager.as_ref()
                                     && let Err(error) = manager.complete_layout_change(change.request_id, apply_result)
                                 {
