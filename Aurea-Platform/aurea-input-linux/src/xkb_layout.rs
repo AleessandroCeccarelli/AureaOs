@@ -45,6 +45,7 @@ unsafe extern "C" {
     fn xkb_state_key_get_one_sym(state: *mut XkbStateRaw, key: u32) -> u32;
     fn xkb_state_key_get_utf8(state: *mut XkbStateRaw, key: u32, buffer: *mut c_char, size: usize) -> c_int;
     fn xkb_state_serialize_mods(state: *mut XkbStateRaw, components: u32) -> u32;
+    fn xkb_state_mod_name_is_active(state: *mut XkbStateRaw, name: *const c_char, type_: u32) -> c_int;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,15 +166,12 @@ impl XkbKeyboardState {
         })
     }
 
-    /// Returns whether an effective modifier is active in the current state.
+    /// Returns whether a named effective modifier is active (for example
+    /// "Shift", "Control", "Mod1", "Mod4" or "Lock").
     pub fn modifier_active(&self, name: &std::ffi::CStr) -> bool {
-        let bit = unsafe {
-            xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3)
-        };
-        // Modifier indices are keymap-specific; this mask is exposed for
-        // diagnostics and serialization, while named queries are added via
-        // xkb_state_mod_name_is_active in the platform adapter.
-        bit != 0 && !name.to_bytes().is_empty()
+        // XKB_STATE_MODS_EFFECTIVE is the effective modifier component.
+        // SAFETY: name is NUL-terminated and state is owned by self.
+        unsafe { xkb_state_mod_name_is_active(self.state.as_ptr(), name.as_ptr(), 1 << 3) > 0 }
     }
 
     pub fn effective_modifiers(&self) -> u32 {
