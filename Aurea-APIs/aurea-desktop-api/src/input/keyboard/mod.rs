@@ -18,6 +18,6 @@ pub use layout::{
     KeyboardGeometryDetector, KeyboardIdentificationState, KeyboardGeometry, KeyboardKeyObservation,
     KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutDetection,
     KeyboardLayoutDetectionConfidence, KeyboardLayoutDetector, KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
-    KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
+    KeyboardLayoutFamily, KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
     KeyboardLayoutSuggestion,
 };
