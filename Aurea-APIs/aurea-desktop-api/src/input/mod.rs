@@ -35,7 +35,7 @@ pub use device::{
 pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensionDescriptor};
 pub use event::{
     InputAxisDirection, InputAxisSource, InputButtonState, InputEvent, InputEventEnvelope,
-    InputGestureKind, InputGesturePhase,
+    InputGestureKind, InputGesturePhase, InputTabletEventKind, InputTabletToolType,
     InputEventSequence, InputEventTimestampMicros, PointerAxis,
 };
 pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
