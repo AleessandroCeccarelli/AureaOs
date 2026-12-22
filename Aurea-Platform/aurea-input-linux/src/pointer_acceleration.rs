@@ -5,7 +5,7 @@
 
 //! Applies AureaOS pointer acceleration policy through native libinput.
 
-use aurea_input::pointer_settings::{AccelerationProfile, PointerSettings};
+use aurea_desktop_api::input::pointer::{PointerAccelerationProfile as AccelerationProfile, PointerSettings};
 use input::{AccelProfile, Device};
 
 /// Applies the backend-independent acceleration plan without resetting unchanged values.
