@@ -654,6 +654,34 @@ pub(crate) fn dispatch(
                 }
             }
 
+            // Tablet-pad samples pass through AureaOS validation before any
+            // protocol adapter can consume them. Invalid axis values are
+            // discarded here; the legacy Smithay delivery path remains active
+            // until native pad resource ownership is implemented.
+            if let AureaInputEvent::TabletPad(pad) = event {
+                if !state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::TabletPad
+                        || descriptor.kind == InputDeviceKind::Tablet,
+                ) {
+                    return;
+                }
+                if let Some(normalized) = aurea_input::TabletInputManager::normalize_pad_event(pad) {
+                    tracing::trace!(
+                        device_id = device_id.0,
+                        sequence = sequence.0,
+                        event = ?normalized,
+                        "Accepted tablet-pad sample through AureaOS input policy"
+                    );
+                } else {
+                    tracing::debug!(
+                        device_id = device_id.0,
+                        sequence = sequence.0,
+                        "Rejected invalid tablet-pad axis sample"
+                    );
+                }
+                return;
+            }
+
             // Other normalized event families remain queued for dedicated
             // policy adapters; they are never sent back to Smithay's backend.
             tracing::trace!(
