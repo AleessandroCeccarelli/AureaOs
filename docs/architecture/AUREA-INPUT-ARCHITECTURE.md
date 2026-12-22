@@ -352,3 +352,19 @@ Smithay touch-slot ownership, stable physical-identity persistence, monitor
 assignment, and output lifecycle. The extraction does not change the
 five-target capture policy or imply that rotated-output and unusual-device
 calibration have been hardware-validated.
+
+
+## Absolute-device display assignment ownership
+
+The shared `aurea_input::AbsoluteDeviceOutputMap<O>` now owns the
+hardware-neutral policy for assigning absolute input devices to display
+identities. It retains explicit targets, marks devices unavailable when a
+target disappears, supports explicit suspension, and permits automatic
+routing only when exactly one enabled output exists. A stale or ambiguous
+assignment never redirects input to another display.
+
+The compositor binds this generic service to its private runtime `OutputId`
+for both touchscreen and absolute-pointer routing. DRM output discovery,
+stable physical monitor identity, persistence, device-kind validation, and
+physical event dispatch remain outside the service. Runtime output IDs are
+not persisted and this extraction does not change monitor identity policy.
