@@ -658,7 +658,8 @@ pub(crate) fn dispatch(
 
             // Pen/tool lifecycle is owned by AureaOS policy before protocol adaptation.
             if let AureaInputEvent::TabletTool {
-                kind, tool_serial, tool_id, button_code, button_state,
+                kind, tool_serial, tool_id, hardware_serial, hardware_id_wacom,
+                has_pressure, has_tilt, tool_type, button_code, button_state,
                 x, y, pressure, distance, tilt_x, tilt_y, rotation_degrees,
                 slider, wheel_delta_degrees, ..
             } = event {
@@ -672,6 +673,14 @@ pub(crate) fn dispatch(
                     serial: tool_serial,
                     tool_id,
                 };
+                let metadata = aurea_input::TabletToolMetadata {
+                    tool_type,
+                    hardware_serial,
+                    hardware_id_wacom,
+                    has_pressure,
+                    has_tilt,
+                };
+                let metadata_changed = state.compositor.register_native_tablet_tool(id, metadata);
                 let button = button_code.zip(button_state);
                 let transition = state.compositor.apply_tablet_tool_transition(id, kind, button);
                 let sample = aurea_input::TabletToolSample {
@@ -715,6 +724,7 @@ pub(crate) fn dispatch(
                     tool_serial,
                     tool_id,
                     sequence = sequence.0,
+                    metadata_changed,
                     transition = ?transition,
                     "Applied tablet-tool lifecycle through AureaOS input policy"
                 );
