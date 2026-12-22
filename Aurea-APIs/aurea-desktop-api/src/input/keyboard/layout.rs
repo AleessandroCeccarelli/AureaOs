@@ -105,6 +105,8 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub physical_geometry: Option<KeyboardGeometry>,
     /// Connected physical keyboards, kept separate rather than collapsed into one geometry.
     pub physical_keyboards: Vec<PhysicalKeyboardInfo>,
+    /// Runtime identity of the keyboard currently selected for physical preview.
+    pub selected_physical_keyboard: Option<super::super::InputDeviceId>,
 }
 
 /// A family of XKB entries sharing one base layout identifier.
