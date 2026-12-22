@@ -89,7 +89,7 @@ impl AureaCompositor {
     }
 
     /// Drops the advertised tablet when its physical libinput device disappears.
-    pub fn remove_tablet_device(&mut self, device: &smithay::reexports::input::Device) {
+    pub fn remove_tablet_device(&mut self, device: &input::Device) {
         let device_id = id_for(device);
         let tablet_seat = self.seat.tablet_seat();
 
