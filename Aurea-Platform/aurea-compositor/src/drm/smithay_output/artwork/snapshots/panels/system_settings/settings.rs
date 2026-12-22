@@ -886,7 +886,6 @@ pub(crate) fn system_settings_snapshot(
 
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
         use aurea_desktop_api::input::{InputDeviceKind, StandardInputCapability as Capability};
-        let italian = locale.language_tag().starts_with("it");
         let tab_labels = match locale {
             Locale::Italian => ["Mouse", "Touchpad", "Schermo tattile", "Tavoletta e penna"],
             Locale::German => ["Maus", "Touchpad", "Touchscreen", "Stifttablett"],
