@@ -584,16 +584,38 @@ pub(crate) fn system_settings_snapshot(
                 } else {
                     let slot_width = 488.0 / buttons.len() as f32;
                     for (slot, (code, action)) in buttons.iter().enumerate() {
-                        let action_label = match action {
-                            aurea_desktop_api::input::PointerButtonAction::PassThrough => "RAW",
-                            aurea_desktop_api::input::PointerButtonAction::Primary => "SX",
-                            aurea_desktop_api::input::PointerButtonAction::Secondary => "DX",
-                            aurea_desktop_api::input::PointerButtonAction::Middle => "MID",
-                            aurea_desktop_api::input::PointerButtonAction::Back => "BACK",
-                            aurea_desktop_api::input::PointerButtonAction::Forward => "FWD",
-                            aurea_desktop_api::input::PointerButtonAction::Disabled => "OFF",
+                        let button_label = match code {
+                            0x113 => if italian { "Lato" } else { "Side" },
+                            0x114 => "Extra",
+                            0x115 => if italian { "Avanti" } else { "Forward" },
+                            0x116 => if italian { "Indietro" } else { "Back" },
+                            0x117 => "Task",
+                            _ => if italian { "Tasto" } else { "Button" },
                         };
-                        let entry = format!("{:03X}>{action_label}", code);
+                        let action_label = match action {
+                            aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                if italian { "Predef." } else { "Default" }
+                            }
+                            aurea_desktop_api::input::PointerButtonAction::Primary => {
+                                if italian { "Primario" } else { "Primary" }
+                            }
+                            aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                if italian { "Second." } else { "Secondary" }
+                            }
+                            aurea_desktop_api::input::PointerButtonAction::Middle => {
+                                if italian { "Centrale" } else { "Middle" }
+                            }
+                            aurea_desktop_api::input::PointerButtonAction::Back => {
+                                if italian { "Indietro" } else { "Back" }
+                            }
+                            aurea_desktop_api::input::PointerButtonAction::Forward => {
+                                if italian { "Avanti" } else { "Forward" }
+                            }
+                            aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                if italian { "Disatt." } else { "Disabled" }
+                            }
+                        };
+                        let entry = format!("{button_label}: {action_label}");
                         let x = 426 + (slot as f32 * slot_width).round() as usize;
                         draw_ui_text(
                             &mut pixels,
