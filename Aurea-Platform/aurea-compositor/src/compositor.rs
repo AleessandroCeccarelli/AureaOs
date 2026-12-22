@@ -426,7 +426,20 @@ impl AureaCompositor {
         let mut snapshot = snapshot;
         snapshot.page = self.keyboard_layout_settings.page;
         snapshot.search_query = self.keyboard_layout_settings.search_query.clone();
+        snapshot.physical_geometry = self.keyboard_layout_settings.physical_geometry;
         self.keyboard_layout_settings = snapshot;
+        self.request_all_output_frames();
+    }
+
+    /// Publishes the last physically identified keyboard geometry for its preview.
+    pub(crate) fn set_keyboard_physical_geometry(
+        &mut self,
+        geometry: aurea_desktop_api::input::keyboard::KeyboardGeometry,
+    ) {
+        if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
+            return;
+        }
+        self.keyboard_layout_settings.physical_geometry = Some(geometry);
         self.request_all_output_frames();
     }
 
