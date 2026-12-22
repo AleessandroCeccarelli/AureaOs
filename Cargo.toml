@@ -22,6 +22,7 @@ members = [
     "Aurea-Shell/aurea-shell",
     "Aurea-Platform/aurea-compositor",
     "Aurea-Platform/aurea-input",
+    "Aurea-Platform/aurea-input-linux",
     "components/aurea-desktop",
     "components/aurea-media",
     "Aurea-APIs/aurea-text-services",

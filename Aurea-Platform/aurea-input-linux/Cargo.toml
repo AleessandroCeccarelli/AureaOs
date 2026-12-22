@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Linux Input Backend
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-input-linux"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "AureaOS-owned Linux libinput backend and session boundary"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+input = { version = "=0.9.1", features = ["udev"] }
