@@ -7,7 +7,7 @@ use crate::drm::{
     device::DrmDeviceError,
     device_manager::{DrmDeviceManager, DrmDeviceManagerError, ManagedDrmDevice},
 };
-use smithay::reexports::calloop::{EventLoop, channel};
+use calloop::{EventLoop, channel};
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
 #[derive(Debug)]
