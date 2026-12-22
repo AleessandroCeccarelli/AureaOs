@@ -235,12 +235,14 @@ pub(crate) fn dispatch(
                     |descriptor| descriptor.kind == InputDeviceKind::Touchpad,
                 ) {
                     let settings = state.compositor.touchpad_settings_for(device_id);
-                    let report = state.touchpad_devices.get_mut(&device_id)
-                        .and_then(|device| pointing::configure_touchpad(device, settings));
-                    if let Some(report) = report {
-                        state.compositor.record_touchpad_configuration(device_id, report);
-                        if !report.has_failures() {
-                            state.applied_touchpad_settings.mark_applied(device_id, settings);
+                    if state.applied_touchpad_settings.needs_apply(device_id, settings) {
+                        let report = state.touchpad_devices.get_mut(&device_id)
+                            .and_then(|device| pointing::configure_touchpad(device, settings));
+                        if let Some(report) = report {
+                            state.compositor.record_touchpad_configuration(device_id, report);
+                            if !report.has_failures() {
+                                state.applied_touchpad_settings.mark_applied(device_id, settings);
+                            }
                         }
                     }
                 } else if state.compositor.pointing_devices().device(device_id).is_some_and(
