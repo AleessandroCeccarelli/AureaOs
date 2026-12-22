@@ -5,14 +5,18 @@
 
 //! Hardware-neutral keyboard layout catalogue and selection service.
 
-use std::sync::{
-    Mutex,
-    mpsc::{self, Receiver, Sender},
+use std::{
+    collections::BTreeMap,
+    sync::{
+        Mutex,
+        mpsc::{self, Receiver, Sender},
+    },
 };
 
 use aurea_desktop_api::input::keyboard::{
-    KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
-    KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSuggestion,
+    KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutError,
+    KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo, KeyboardLayoutManager,
+    KeyboardLayoutSelection, KeyboardLayoutSuggestion,
 };
 
 /// AureaOS-owned layout selection state.
@@ -27,7 +31,10 @@ pub struct KeyboardLayoutService {
 
 struct LayoutState {
     selection: KeyboardLayoutSelection,
-    subscribers: Vec<Sender<KeyboardLayoutSelection>>,
+    subscribers: Vec<Sender<KeyboardLayoutChange>>,
+    result_subscribers: Vec<Sender<KeyboardLayoutApplyResult>>,
+    pending: BTreeMap<u64, KeyboardLayoutId>,
+    next_request_id: u64,
 }
 
 impl KeyboardLayoutService {
@@ -54,6 +61,9 @@ impl KeyboardLayoutService {
                     device_override: None,
                 },
                 subscribers: Vec::new(),
+                result_subscribers: Vec::new(),
+                pending: BTreeMap::new(),
+                next_request_id: 1,
             }),
         })
     }
@@ -102,19 +112,51 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             return Err(KeyboardLayoutError::Unavailable);
         }
         let mut state = self.state.lock().map_err(|_| KeyboardLayoutError::BackendFailure)?;
-        if state.selection.active == layout {
+        if state.selection.active == layout || state.pending.values().any(|pending| pending == &layout) {
             return Ok(());
         }
-        state.selection.active = layout;
-        let selection = state.selection.clone();
-        state.subscribers.retain(|subscriber| subscriber.send(selection.clone()).is_ok());
+        let request_id = state.next_request_id;
+        state.next_request_id = state.next_request_id.checked_add(1)
+            .ok_or(KeyboardLayoutError::BackendFailure)?;
+        state.pending.insert(request_id, layout.clone());
+        let mut selection = state.selection.clone();
+        selection.active = layout;
+        let change = KeyboardLayoutChange { request_id, selection };
+        state.subscribers.retain(|subscriber| subscriber.send(change.clone()).is_ok());
+        if state.subscribers.is_empty() {
+            state.pending.remove(&request_id);
+            return Err(KeyboardLayoutError::BackendFailure);
+        }
         Ok(())
     }
 
-    fn subscribe(&self) -> Receiver<KeyboardLayoutSelection> {
+    fn subscribe(&self) -> Receiver<KeyboardLayoutChange> {
         let (sender, receiver) = mpsc::channel();
         if let Ok(mut state) = self.state.lock() {
             state.subscribers.push(sender);
+        }
+        receiver
+    }
+
+    fn complete_layout_change(
+        &self,
+        request_id: u64,
+        result: Result<(), KeyboardLayoutError>,
+    ) -> Result<(), KeyboardLayoutError> {
+        let mut state = self.state.lock().map_err(|_| KeyboardLayoutError::BackendFailure)?;
+        let layout = state.pending.remove(&request_id).ok_or(KeyboardLayoutError::Unavailable)?;
+        if result.is_ok() {
+            state.selection.active = layout.clone();
+        }
+        let acknowledgement = KeyboardLayoutApplyResult { request_id, layout, result };
+        state.result_subscribers.retain(|subscriber| subscriber.send(acknowledgement.clone()).is_ok());
+        Ok(())
+    }
+
+    fn subscribe_results(&self) -> Receiver<KeyboardLayoutApplyResult> {
+        let (sender, receiver) = mpsc::channel();
+        if let Ok(mut state) = self.state.lock() {
+            state.result_subscribers.push(sender);
         }
         receiver
     }
@@ -165,9 +207,15 @@ mod tests {
     fn selection_notifies_subscribers_and_rejects_unknown_layouts() {
         let service = service();
         let changes = service.subscribe();
+        let results = service.subscribe_results();
         let us = KeyboardLayoutId::new("us", None).unwrap();
         service.select_layout(us.clone()).unwrap();
-        assert_eq!(changes.recv().unwrap().active, us);
+        let change = changes.recv().unwrap();
+        assert_eq!(change.selection.active, us);
+        assert_eq!(service.active_selection().active.layout(), "it");
+        service.complete_layout_change(change.request_id, Ok(())).unwrap();
+        assert_eq!(results.recv().unwrap().result, Ok(()));
+        assert_eq!(service.active_selection().active, us);
         assert_eq!(
             service.select_layout(KeyboardLayoutId::new("fr", None).unwrap()),
             Err(KeyboardLayoutError::Unavailable)
