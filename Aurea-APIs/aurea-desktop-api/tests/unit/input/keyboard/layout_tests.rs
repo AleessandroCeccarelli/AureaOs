@@ -2,7 +2,7 @@
 // Migrated test module from Aurea-APIs/aurea-desktop-api/src/input/keyboard/layout.rs.
 use super::{
     KeyboardLayoutDetectionConfidence, KeyboardLayoutHintSource, KeyboardLayoutId,
-    KeyboardLayoutSuggestion,
+    KeyboardLayoutInfo, KeyboardLayoutSettingsSnapshot, KeyboardLayoutSuggestion,
 };
 
 #[test]
@@ -32,4 +32,53 @@ fn suggestions_are_explicitly_non_binding_values() {
     };
     assert_eq!(suggestion.source, KeyboardLayoutHintSource::SystemLocale);
     assert_eq!(suggestion.layout.layout(), "it");
+}
+
+#[test]
+fn keyboard_layout_search_matches_name_code_variant_and_language() {
+    let snapshot = KeyboardLayoutSettingsSnapshot {
+        available: vec![
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("it", None).unwrap(),
+                display_name: "Italiano".to_owned(),
+                language_tag: Some("it-IT".to_owned()),
+            },
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("us", Some("intl".to_owned())).unwrap(),
+                display_name: "English (US, intl.)".to_owned(),
+                language_tag: Some("en-US".to_owned()),
+            },
+        ],
+        ..Default::default()
+    };
+
+    assert_eq!(snapshot.search("ITALIANO").len(), 1);
+    assert_eq!(snapshot.search("intl")[0].id.layout(), "us");
+    assert_eq!(snapshot.search("en-us").len(), 1);
+    assert_eq!(snapshot.search("missing").len(), 0);
+    assert_eq!(snapshot.search("").len(), 2);
+}
+
+#[test]
+fn keyboard_layout_search_trims_whitespace_and_preserves_catalogue_order() {
+    let snapshot = KeyboardLayoutSettingsSnapshot {
+        available: vec![
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("us", None).unwrap(),
+                display_name: "English (US)".to_owned(),
+                language_tag: Some("en-US".to_owned()),
+            },
+            KeyboardLayoutInfo {
+                id: KeyboardLayoutId::new("gb", None).unwrap(),
+                display_name: "English (UK)".to_owned(),
+                language_tag: Some("en-GB".to_owned()),
+            },
+        ],
+        ..Default::default()
+    };
+
+    let results = snapshot.search("  english  ");
+    assert_eq!(results.len(), 2);
+    assert_eq!(results[0].id.layout(), "us");
+    assert_eq!(results[1].id.layout(), "gb");
 }
