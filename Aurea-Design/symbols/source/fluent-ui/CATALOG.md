@@ -1,38 +1,40 @@
 # Fluent UI System Icons — AureaOS source catalogue
 
-Original Microsoft Fluent UI System Icons SVG assets, retained as source artwork.
+AureaOS source catalogue for the Microsoft Fluent UI System Icons collection.
 
 ## Conventions
 
-- Native artwork size: 24 px.
+- Preferred base size: 24 px where the official asset exists.
 - Variants: `regular` for standard actions/navigation; `filled` for selected, active, or emphasized states.
-- Preserve the original artwork and filename. Do not redraw or synthesize missing variants.
+- Preserve upstream artwork and filenames. Do not redraw or synthesize missing variants.
 - Use accessible labels on icon-only controls; the SVG itself is not a substitute for an accessible control name.
-- Use only symbols that accurately represent the underlying feature and its real availability/state.
-- Source: https://github.com/microsoft/fluentui-system-icons
+- Use symbols only when they accurately represent the underlying feature and its real availability/state.
+- Upstream source: https://github.com/microsoft/fluentui-system-icons
 - License: MIT; see [LICENSE](LICENSE).
 
 ## Catalogue
 
 | Area | Symbols |
 |---|---|
-| Application navigation and settings | Apps, Apps List, Home, Search, Settings, Chevron Down, Chevron Up, Chevron Left, Chevron Right |
-| Window and desktop | Desktop, Laptop, Tablet, Phone, Arrow Maximize, Arrow Minimize |
-| Actions and editing | Add, Dismiss, Checkmark, Delete, Copy, Cut, Attach |
-| Clipboard | Clipboard, Clipboard Paste |
-| Files and transfer | Folder, Folder Open, Document, Document Text, Arrow Download, Arrow Upload |
-| Accessibility and input | Accessibility, Keyboard, Pen |
+| Application and navigation | App Store, Apps, Apps List, Grid, Home, Search, Settings, More Horizontal, More Vertical |
+| Navigation and movement | Arrow Clockwise, Arrow Forward, Arrow Left, Arrow Right, Arrow Redo, Arrow Reply, Arrow Sync, Arrow Undo, Chevron Down, Chevron Up, Chevron Left, Chevron Right |
+| Window management | Desktop, Laptop, Tablet, Phone, Window, Maximize, Arrow Maximize, Arrow Minimize |
+| Actions and editing | Add, Subtract, Dismiss, Checkmark, Edit, Delete, Copy, Cut, Save, Share, Link, Print |
+| Files and documents | Archive, Document, Document Add, Document Arrow Down, Document Arrow Up, Document Copy, Document Search, Document Text, Folder, Folder Add, Folder Open, Hard Drive, Notepad |
+| Clipboard and media | Clipboard, Clipboard Paste, Image, Video, Camera, Play, Pause, Stop |
+| Accessibility and input | Accessibility, Keyboard, Pen, Scan, Zoom In, Zoom Out |
+| Connectivity and devices | Airplane, Bluetooth, Bluetooth Searching, Network Check, USB, USB Plug, WiFi 2 |
+| Power and audio | Battery 0, Battery 1, Battery Saver, Battery Warning, Power, Headphones, Speaker 2, Speaker Mute, Mic |
+| Security and identity | Alert Off, Eye, Fingerprint, Key, Lock Closed, Lock Open, Person, People, Shield, Shield Checkmark, Sign Out |
 | Time and planning | Calendar, Calendar Month, Clock |
-| Communication and identity | Chat, Mail, Person, People, Checkmark Circle |
-| Notifications and focus | Alert Off |
-| Connectivity and cloud | Bluetooth, USB Plug, Globe, Location, Cloud, Cloud Sync, Arrow Sync |
-| Power and device state | Power, Battery 0, Battery 1, Battery Warning, Battery Saver |
-| Security and authentication | Shield, Shield Checkmark, Lock Closed, Lock Open, Key, Fingerprint |
-| Privacy and utilities | Scan, Flashlight, Lightbulb |
-| Weather and display context | Weather Sunny, Weather Cloudy, Weather Moon, Brightness High |
-| Media and capture | Camera, Mic, Headphones |
-| Developer and system data | Code, Bug, Database |
+| Communication and location | Chat, Mail, Globe, Location, Map |
+| Status and feedback | Alert, Checkmark Circle, Info, Question, Warning, Emoji |
+| Appearance and personalization | Brightness High, Weather Moon, Weather Sunny, Weather Cloudy, Star, Heart, Bookmark, Tag |
+| Developer and system data | Bug, Code, Database, Filter |
 | Storefront | Cart |
-| Flight mode | Airplane |
 
-The symbols added in this catalogue are supplied in both `regular` and `filled` variants where those official 24 px variants exist. The catalogue does not imply that every listed symbol is already wired to a live AureaOS feature.
+## Source fidelity note
+
+The Airplane regular SVG currently in this directory is a project reconstruction, not an upstream Microsoft asset. The filled Airplane SVG is the upstream asset. Do not treat the reconstructed regular variant as official Fluent artwork.
+
+The catalogue is an asset inventory, not a claim that every icon is already connected to a live AureaOS feature. The application must still expose truthful state and accessible names.
