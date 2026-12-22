@@ -5,11 +5,11 @@
 
 //! Adapter between the shared desktop API and the native Wayland server.
 
-use std::io;
+use std::{io, sync::Arc};
 
 use aurea_desktop_api::{
     CompositorCreateInfo, CompositorFactory, CompositorService, ShutdownSignal,
-    desktop::DesktopTrashState, keyboard::KeyboardLayoutId,
+    desktop::DesktopTrashState, keyboard::KeyboardLayoutId, input::keyboard::KeyboardLayoutManager,
 };
 
 use crate::WaylandServer;
@@ -21,11 +21,12 @@ pub const DEFAULT_WAYLAND_DISPLAY_NAME: &str = "wayland-0";
 pub const DEFAULT_WAYLAND_SEAT_NAME: &str = "seat0";
 
 /// Configuration and factory for the native Wayland compositor.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct WaylandCompositorFactory {
     socket_name: String,
     seat: String,
     keyboard_layout: Option<KeyboardLayoutId>,
+    keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
     initial_trash_state: Option<DesktopTrashState>,
     initial_wallpaper: Option<(
         crate::desktop::WallpaperAsset,
@@ -46,6 +47,7 @@ impl WaylandCompositorFactory {
             socket_name: socket_name.into(),
             seat: seat.into(),
             keyboard_layout: None,
+            keyboard_layout_manager: None,
             initial_trash_state: None,
             initial_wallpaper: None,
             initial_workspace_wallpapers: None,
@@ -83,6 +85,15 @@ impl WaylandCompositorFactory {
     /// Uses a persisted user-selected keyboard layout for the session.
     pub fn with_keyboard_layout(mut self, layout: KeyboardLayoutId) -> Self {
         self.keyboard_layout = Some(layout);
+        self
+    }
+
+    /// Connects an AureaOS-owned layout manager for live session changes.
+    pub fn with_keyboard_layout_manager(
+        mut self,
+        manager: Arc<dyn KeyboardLayoutManager>,
+    ) -> Self {
+        self.keyboard_layout_manager = Some(manager);
         self
     }
 }
@@ -151,6 +162,13 @@ impl CompositorFactory for WaylandCompositorFactory {
         {
             eprintln!(
                 "AureaOS: saved keyboard layout could not be applied; keeping the default XKB layout: {error}"
+            );
+        }
+        if let Some(manager) = self.keyboard_layout_manager.as_deref()
+            && let Err(error) = server.attach_keyboard_layout_manager(manager)
+        {
+            eprintln!(
+                "AureaOS: keyboard layout manager could not be attached; keeping the current XKB layout: {error}"
             );
         }
 
