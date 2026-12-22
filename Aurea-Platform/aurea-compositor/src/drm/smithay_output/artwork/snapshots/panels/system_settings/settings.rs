@@ -241,6 +241,12 @@ pub(crate) fn system_settings_snapshot(
         let selected_keyboard = keyboard_layout_settings.physical_keyboards.iter()
             .find(|keyboard| Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard);
         if let Some(keyboard) = selected_keyboard {
+            let software_layout = keyboard_layout_settings.active.as_ref()
+                .and_then(|selection| keyboard_layout_settings.available.iter()
+                    .find(|entry| entry.id == selection.active))
+                .map(|entry| entry.display_name.as_str())
+                .unwrap_or(if italian { "Layout non selezionato" } else { "No layout selected" });
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, software_layout, 490, 166, 6.0, secondary)?;
             let geometry = keyboard.geometry.unwrap_or(
                 aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown
             );
