@@ -5,9 +5,10 @@
 
 //! Wayland fractional-scale protocol registration.
 
+use wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface};
+
 use smithay::{
     delegate_fractional_scale,
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
     wayland::{
         compositor,
         fractional_scale::{self, FractionalScaleHandler, FractionalScaleManagerState},
@@ -33,7 +34,7 @@ delegate_fractional_scale!(AureaCompositor);
 
 /// Creates the fractional-scale manager global for a compositor display.
 pub(super) fn create_manager(
-    display: &smithay::reexports::wayland_server::DisplayHandle,
+    display: &DisplayHandle,
 ) -> FractionalScaleManagerState {
     FractionalScaleManagerState::new::<AureaCompositor>(display)
 }
