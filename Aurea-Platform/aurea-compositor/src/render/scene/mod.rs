@@ -60,6 +60,16 @@ use aurea_human_interfaces::{
 
 use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
 
+/// Active subpage in the unified Pointing Settings workspace.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PointingSettingsTab {
+    #[default]
+    Mouse,
+    Touchpad,
+    Touchscreen,
+    TabletPen,
+}
+
 type CursorSurfacePresentation = (WlSurface, Point<i32, Logical>, Point<i32, Logical>);
 
 /// Immutable desktop, context-menu, mapped-surface and pointer state for one rendering pass.
@@ -84,6 +94,7 @@ pub struct RenderScene<'a> {
     pub(super) application_menu_bar: Option<ApplicationMenuBarPresentation>,
     pub(super) active_panel: Option<DesktopPanelKind>,
     pub(super) settings_section: SettingsSection,
+    pub(super) pointing_settings_tab: PointingSettingsTab,
     /// Authoritative software keyboard layout state for Settings.
     pub(super) keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     /// Active guided keyboard-identification prompt rendered above the desktop.
