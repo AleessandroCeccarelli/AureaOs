@@ -49,6 +49,11 @@ impl AureaCompositor {
             .devices_assigned_to(output_id)
             .collect::<Vec<_>>();
         for device in disconnected_touchscreens {
+            // Smithay 0.7 exposes seat-wide wl_touch cancellation only.
+            // Close any active contact before removing the output mapping;
+            // otherwise a client can retain a contact whose future motion
+            // can no longer be transformed into a valid output coordinate.
+            self.handle_touch_cancel(device, 0);
             self.touchscreen_calibration_sessions.remove_device(device);
         }
         self.touchscreen_outputs.remove_output(output_id);
