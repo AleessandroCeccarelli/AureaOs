@@ -16,8 +16,8 @@ use std::{
 
 use aurea_desktop_api::input::{
     BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey, InputDeviceDescriptor,
-    InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider, StandardInputCapability,
-    InputEventEnvelope, InputEventSequence, TouchpadApplyReport,
+    InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider, InputEventEnvelope,
+    InputEventSequence, StandardInputCapability, TouchpadApplyReport,
 };
 
 use crate::lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
