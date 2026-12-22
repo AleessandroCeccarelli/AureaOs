@@ -79,7 +79,10 @@ impl ShellRuntime {
     ) -> Vec<aurea_desktop_api::input::keyboard::KeyboardLayoutSuggestion> {
         self.keyboard_layout_manager
             .as_ref()
-            .map(|manager| manager.suggested_layouts(Some(self.active_locale.as_str())))
+            .map(|manager| {
+                let locale = self.active_locale.snapshot();
+                manager.suggested_layouts(Some(&locale))
+            })
             .unwrap_or_default()
     }
 
