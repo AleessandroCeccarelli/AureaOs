@@ -148,6 +148,16 @@ pub struct TabletToolId {
     pub tool_id: u64,
 }
 
+/// Hardware identity and capabilities advertised for one native pen tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TabletToolMetadata {
+    pub tool_type: aurea_desktop_api::input::InputTabletToolType,
+    pub hardware_serial: u64,
+    pub hardware_id_wacom: u64,
+    pub has_pressure: bool,
+    pub has_tilt: bool,
+}
+
 /// A normalized position update for a physical tablet tool.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct TabletPositionUpdate {
@@ -190,6 +200,7 @@ struct ToolState {
     pressed_buttons: HashSet<u32>,
     last_position: TabletPositionUpdate,
     last_axes: TabletAxisUpdate,
+    metadata: Option<TabletToolMetadata>,
 }
 
 /// Owns tablet-tool lifecycle independently of libinput and Wayland.
@@ -341,6 +352,26 @@ impl TabletInputManager {
             position: state.last_position,
             axes: state.last_axes,
         })
+    }
+
+    /// Registers the physical tool identity before it enters proximity.
+    pub fn register_native_tool(
+        &mut self,
+        id: TabletToolId,
+        metadata: TabletToolMetadata,
+    ) -> bool {
+        let state = self.tools.entry(id).or_default();
+        let changed = state.metadata != Some(metadata);
+        state.metadata = Some(metadata);
+        changed
+    }
+
+    /// Returns hardware identity and capabilities for a registered tool.
+    pub fn native_tool_metadata(
+        &self,
+        id: TabletToolId,
+    ) -> Option<TabletToolMetadata> {
+        self.tools.get(&id)?.metadata
     }
 
     /// Applies a normalized lifecycle event for a physical tablet tool.
@@ -527,6 +558,27 @@ mod tests {
         assert_eq!(current.axes.tilt, Some((10.0, -5.0)));
         manager.proximity_out(id);
         assert_eq!(manager.native_sample_state(id), None);
+    }
+
+    #[test]
+    fn native_tool_metadata_is_device_scoped_and_survives_proximity() {
+        use aurea_desktop_api::input::InputTabletToolType;
+        let mut manager = TabletInputManager::default();
+        let id = tool(88);
+        let metadata = TabletToolMetadata {
+            tool_type: InputTabletToolType::Eraser,
+            hardware_serial: 1234,
+            hardware_id_wacom: 5678,
+            has_pressure: true,
+            has_tilt: false,
+        };
+        assert!(manager.register_native_tool(id, metadata));
+        assert_eq!(manager.native_tool_metadata(id), Some(metadata));
+        manager.proximity_in(id);
+        manager.proximity_out(id);
+        assert_eq!(manager.native_tool_metadata(id), Some(metadata));
+        manager.remove_device(id.device);
+        assert_eq!(manager.native_tool_metadata(id), None);
     }
 
     #[test]
