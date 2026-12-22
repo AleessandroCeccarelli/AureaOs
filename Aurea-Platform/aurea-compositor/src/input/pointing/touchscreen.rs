@@ -11,7 +11,7 @@ use aurea_desktop_api::input::InputDeviceId;
 pub type TouchscreenOutputMap = aurea_input::AbsoluteDeviceOutputMap<OutputId>;
 
 #[cfg(feature = "drm")]
-use smithay::reexports::input::{Device, DeviceCapability};
+use input::{Device, DeviceCapability};
 
 /// Returns whether a libinput device exposes direct-touch input.
 #[cfg(feature = "drm")]
