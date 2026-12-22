@@ -234,7 +234,7 @@ fn load(path: &Path) -> io::Result<HashMap<String, HashMap<u32, PointerButtonAct
         }
         let mut validated = HashMap::new();
         for (code, action) in entries {
-            if !matches!(code, 0x113..=0x11f) {
+            if !matches!(code, 0x113..=0x117) {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
                     format!("unsupported auxiliary pointer button code {code:#x}"),
