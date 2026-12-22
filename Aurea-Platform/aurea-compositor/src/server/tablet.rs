@@ -199,6 +199,7 @@ impl NativeTabletProtocol {
             self.events.push_back(NativeTabletEvent::ToolRemoved { id: *id });
         }
         self.devices.remove(&device);
+        self.pad_manager.remove_device(device);
         ids.len()
     }
 
