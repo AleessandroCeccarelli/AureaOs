@@ -56,7 +56,6 @@ use crate::{
         cursor_trail::CursorTrail,
         interaction::{GestureProfile, InteractionEngine},
         pointer_settings::PointerSettings,
-        pointer_shake::PointerShakeManager,
         pointing::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
             TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchContactTracker,
@@ -257,7 +256,7 @@ pub struct AureaCompositor {
     /// Touchpad whose pointer-speed slider currently owns a primary-button drag.
     touchpad_speed_drag: Option<aurea_desktop_api::input::InputDeviceId>,
     /// Independent shake-detection history for each physical pointer device.
-    pointer_shake: PointerShakeManager,
+    pointer_shake: aurea_input::MouseShakeManager,
     cursor_locate_animation: CursorLocateAnimation,
     cursor_trail: CursorTrail,
     /// Keeps frames flowing briefly while the first native cursor asset is decoded and uploaded.
@@ -549,7 +548,7 @@ impl AureaCompositor {
             desktop_click_tracker: DesktopClickTracker::default(),
             desktop_panel_consumed_buttons: HashSet::new(),
             touchpad_speed_drag: None,
-            pointer_shake: PointerShakeManager::default(),
+            pointer_shake: aurea_input::MouseShakeManager::default(),
             cursor_locate_animation: CursorLocateAnimation::default(),
             cursor_trail: CursorTrail::default(),
             // The DRM builder starts this only after outputs are ready.

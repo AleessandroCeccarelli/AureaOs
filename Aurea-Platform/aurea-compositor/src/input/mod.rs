@@ -13,7 +13,6 @@ pub mod interaction;
 #[cfg(feature = "drm")]
 pub mod pointer_acceleration;
 pub mod pointer_settings;
-pub mod pointer_shake;
 pub mod pointing;
 pub mod providers;
 pub mod shortcuts;

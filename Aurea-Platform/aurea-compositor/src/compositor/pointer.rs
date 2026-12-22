@@ -62,7 +62,7 @@ impl AureaCompositor {
         }
 
         if self.pointer_settings_for(device).shake_to_locate() {
-            if self.pointer_shake.update(device, unaccelerated_delta, time) {
+            if self.pointer_shake.update(device, aurea_input::MouseMotionDelta { x: unaccelerated_delta.x, y: unaccelerated_delta.y }, time) {
                 self.cursor_locate_animation.trigger();
             }
         } else {
