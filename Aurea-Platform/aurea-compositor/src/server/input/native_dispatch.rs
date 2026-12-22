@@ -134,9 +134,17 @@ pub(crate) fn dispatch(
             {
                 state.compositor.register_pointing_device(descriptor.clone());
 
+                // The Linux provider now retains the canonical device handle.
+                // Legacy maps remain temporarily as compatibility consumers until
+                // session reapply and all settings paths are migrated.
+                if let Some(previous) = state.linux_input_devices.insert(id, device.clone()) {
+                    tracing::warn!(device_id = id.0, "Replaced an existing provider-owned input handle");
+                    drop(previous);
+                }
+
                 if descriptor.kind == InputDeviceKind::Touchpad {
                     let settings = state.compositor.touchpad_settings_for(id);
-                    if let Some(report) = pointing::configure_touchpad(&mut device, settings) {
+                    if let Some(report) = state.linux_input_devices.configure_touchpad(id, settings) {
                         state.compositor.record_touchpad_configuration(id, report);
                         if !report.has_failures() {
                             state.applied_touchpad_settings.mark_applied(id, settings);
@@ -150,7 +158,7 @@ pub(crate) fn dispatch(
 
                 if descriptor.kind == InputDeviceKind::Mouse {
                     let settings = state.compositor.pointer_settings_for(id);
-                    crate::input::pointer_acceleration::apply(&mut device, settings);
+                    let _ = state.linux_input_devices.configure_pointer(id, settings);
                     state.mouse_devices.insert(id, device);
                 } else {
                     state.mouse_devices.remove(&id);
@@ -200,6 +208,7 @@ pub(crate) fn dispatch(
 
             state.compositor.disconnect_pointing_device(id);
             state.applied_touchpad_settings.remove(id);
+            state.linux_input_devices.remove(id);
             state.touchpad_devices.remove(&id);
             state.mouse_devices.remove(&id);
             state.compositor.sync_touchscreen_capability();
