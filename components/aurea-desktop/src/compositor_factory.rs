@@ -9,7 +9,8 @@ use std::{io, sync::Arc};
 
 use aurea_compositor::service::WaylandCompositorFactory;
 use aurea_desktop_api::{
-    CompositorCreateInfo, CompositorFactory, CompositorService, keyboard::KeyboardLayoutId,\n    input::keyboard::KeyboardLayoutManager,
+    CompositorCreateInfo, CompositorFactory, CompositorService, keyboard::KeyboardLayoutId,
+    input::keyboard::KeyboardLayoutManager,
 };
 
 /// Creates the native compositor service for the AureaOS desktop session.
@@ -32,7 +33,6 @@ impl DesktopCompositorFactory {
         Self { compositor }
     }
 
-    /// Starts each virtual workspace with its own persisted wallpaper.
     /// Attaches the validated AureaOS-owned keyboard layout service when available.
     pub fn with_keyboard_layout_manager(
         mut self,
