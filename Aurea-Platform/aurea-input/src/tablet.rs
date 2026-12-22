@@ -148,6 +148,28 @@ pub struct TabletToolId {
     pub tool_id: u64,
 }
 
+/// A normalized position update for a physical tablet tool.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TabletPositionUpdate {
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+}
+
+/// Complete hardware-neutral tablet sample before protocol adaptation.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TabletToolSample {
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub axes: TabletAxisSample,
+}
+
+/// Validated position and axis values accepted by AureaOS policy.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TabletToolUpdate {
+    pub position: TabletPositionUpdate,
+    pub axes: TabletAxisUpdate,
+}
+
 /// State transitions accepted by the tablet policy manager.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TabletToolTransition {
@@ -179,6 +201,23 @@ pub struct TabletInputManager {
 }
 
 impl TabletInputManager {
+    /// Validates one native tool sample without depending on Smithay or libinput.
+    pub fn normalize_tool_sample(
+        sample: TabletToolSample,
+        settings: Option<PenSettings>,
+    ) -> TabletToolUpdate {
+        let finite_coordinate = |value: Option<f64>| {
+            value.filter(|coordinate| coordinate.is_finite())
+        };
+        TabletToolUpdate {
+            position: TabletPositionUpdate {
+                x: finite_coordinate(sample.x),
+                y: finite_coordinate(sample.y),
+            },
+            axes: Self::normalize_axes(sample.axes, settings),
+        }
+    }
+
     /// Applies AureaOS pen-axis policy without depending on a hardware backend
     /// or Wayland protocol types. Unchanged axes remain absent.
     pub fn normalize_axes(
