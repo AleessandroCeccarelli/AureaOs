@@ -28,4 +28,6 @@ pub enum ShortcutAction {
     ToggleEmojiPicker,
     /// Show the clipboard-history flyout (Windows 11 `Win+V`).
     ShowClipboardHistory,
+    /// Toggle the notification center (Windows 11 `Win+N`).
+    ToggleNotificationCenter,
 }

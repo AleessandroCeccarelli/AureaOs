@@ -56,6 +56,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ShowClipboardHistory);
     }
 
+    // Windows 11 notification center. Plain Super+N only.
+    if keysym == keysyms::KEY_n
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleNotificationCenter);
+    }
+
     // Standalone Super is resolved on key release by the keyboard input path.
     // The initial key-down is held pending so modified chords remain available.
     if matches!(keysym, keysyms::KEY_Super_L | keysyms::KEY_Super_R)

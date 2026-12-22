@@ -70,6 +70,7 @@ use crate::{
 };
 
 mod clipboard_flyout_input;
+mod notification_center_input;
 mod notification_toasts_input;
 mod clipboard_flyout_keys;
 mod cursor;

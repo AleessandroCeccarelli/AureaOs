@@ -210,3 +210,15 @@ fn clearing_history_withdraws_what_is_shown() {
     assert!(manager.history().is_empty());
     assert_eq!(sink.withdrawn.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn center_lists_notifications_and_removal_works_once() {
+    let manager = NotificationManager::default();
+    let request =
+        NotificationRequest::new("Kept", None, NotificationUrgency::Normal, Vec::new()).unwrap();
+    let kept = manager.publish(request).unwrap();
+    assert_eq!(manager.center_entries().len(), 1);
+    manager.remove_from_center(&kept).unwrap();
+    assert!(manager.center_entries().is_empty());
+    assert!(manager.remove_from_center(&kept).is_err());
+}

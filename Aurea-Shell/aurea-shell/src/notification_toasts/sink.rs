@@ -14,9 +14,6 @@ use aurea_notifications::{NotificationRecord, PresentationSink};
 
 use super::names::ApplicationNames;
 
-/// Name shown for notifications raised by the system itself.
-const SYSTEM_NAME: &str = "AureaOS";
-
 pub struct ToastSink {
     controller: NotificationToastController,
     names: Arc<dyn ApplicationNames>,
@@ -33,19 +30,7 @@ impl ToastSink {
     }
 
     fn entry_for(&self, record: &NotificationRecord) -> ToastEntry {
-        let app_name = if record.source.is_system() {
-            Some(SYSTEM_NAME.to_owned())
-        } else {
-            self.names.display_name(record.source.app_id())
-        };
-        ToastEntry {
-            id: record.id.clone(),
-            app_name,
-            title: record.request.title().to_owned(),
-            body: record.request.body().map(str::to_owned),
-            urgency: record.request.urgency(),
-            actions: record.request.actions().to_vec(),
-        }
+        super::entry::entry_for(record, self.names.as_ref())
     }
 }
 

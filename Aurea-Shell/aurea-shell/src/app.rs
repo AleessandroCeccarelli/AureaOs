@@ -189,11 +189,13 @@ fn run_with_shutdown_handler(
     // shown as toasts on the right of the screen by the compositor.
     {
         let toasts = interaction_receiver.notification_toast_controller();
-        let sink = std::sync::Arc::new(crate::notification_toasts::ToastSink::new(
-            toasts.clone(),
+        let names: std::sync::Arc<dyn crate::notification_toasts::ApplicationNames> =
             std::sync::Arc::new(crate::notification_toasts::CatalogApplicationNames::new(
                 applications.clone(),
-            )),
+            ));
+        let sink = std::sync::Arc::new(crate::notification_toasts::ToastSink::new(
+            toasts.clone(),
+            std::sync::Arc::clone(&names),
         ));
         let manager = std::sync::Arc::new(aurea_notifications::NotificationManager::new(
             aurea_notifications::NotificationConfig::default(),
@@ -211,6 +213,10 @@ fn run_with_shutdown_handler(
             }
         };
         runtime.attach_notification_service(manager, toasts, bus);
+        runtime.attach_notification_center(
+            interaction_receiver.notification_center_controller(),
+            names,
+        );
         runtime.attach_quick_tiles(interaction_receiver.quick_tiles_controller());
         runtime.attach_notification_settings(
             interaction_receiver.notification_settings_controller(),

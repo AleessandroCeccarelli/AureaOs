@@ -31,6 +31,7 @@ mod desktop_overlays;
 mod dock;
 mod launcher;
 mod launcher_clipboard;
+mod notification_center;
 mod notifications;
 mod panels;
 mod touchscreen_calibration;

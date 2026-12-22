@@ -6,7 +6,7 @@
 //! Notification toasts and system OSD captured for one frame.
 
 use aurea_desktop_api::desktop_interaction::{
-    NotificationSettingsSnapshot, OsdSnapshot, QuickTilesSnapshot, ToastSnapshot,
+    CenterSnapshot, NotificationSettingsSnapshot, OsdSnapshot, QuickTilesSnapshot, ToastSnapshot,
 };
 
 use super::RenderScene;
@@ -42,6 +42,16 @@ impl RenderScene<'_> {
 
     pub fn quick_tiles(&self) -> QuickTilesSnapshot {
         self.quick_tiles
+    }
+
+    /// The notification center (Win+N) and what it lists.
+    pub fn with_notification_center(mut self, center: CenterSnapshot) -> Self {
+        self.notification_center = center;
+        self
+    }
+
+    pub fn notification_center(&self) -> &CenterSnapshot {
+        &self.notification_center
     }
 
     pub fn notification_toasts(&self) -> &ToastSnapshot {

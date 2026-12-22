@@ -54,9 +54,13 @@ Le notifiche attive sono disegnate dal compositor come toast sul bordo destro, l
 
 Il pannello che si apre dal contenitore di sistema della Dock (volume, Bluetooth, rete) inizia con i tile a interruttore: **Non disturbare** per primo, **Modalità aereo** di fianco. Non disturbare imposta la policy delle notifiche su solo prioritarie. Modalità aereo blocca o sblocca tutte le radio tramite rfkill di Linux (stato da `/sys/class/rfkill`, modifiche da `/dev/rfkill`); è indicata come non disponibile se la macchina non ha radio o se un interruttore hardware ne tiene una bloccata. Un tile che non può funzionare è disegnato disattivato, mai come controllo funzionante. La Shell pubblica lo stato (`QuickTilesController`), il compositor lo disegna e rimanda i clic; la geometria di pannello e tile (`quick_tiles_layout`) è condivisa da disegno e input. Gli altri slot sotto i tile (luminosità, volume, rete, Bluetooth, media) sono ancora segnaposto senza dati.
 
+## Centro notifiche
+
+Win+N apre (e chiude) il centro notifiche: un pannello sul bordo destro con tutto ciò che non è stato ancora chiuso, la più recente in alto, comprese le notifiche già uscite dallo schermo o trattenute da Non disturbare. Ogni riga ha la X Fluent; "Cancella tutto" nell'intestazione svuota il centro. Un clic fuori lo chiude. La Shell pubblica `NotificationCenterController` da `NotificationManager::center_entries()`; i clic tornano come `CenterRequest` (`remove_from_center`, `clear_history`). La geometria di pannello e righe (`notification_center_layout`) è condivisa da disegno e input. Il centro mostra le voci più recenti che entrano; scorrimento, raggruppamento e impostazioni per app non ci sono.
+
 ## Non ancora implementato
 
-Interfaccia del centro notifiche, cronologia durevole, ore silenziose e raggruppamento. I tasti hardware di volume/luminosità non sono ancora collegati ai backend audio/retroilluminazione: l'OSD si mostra solo tramite `OsdController`. L'OSD della luminosità usa un'icona provvisoria finché non si aggiungono le icone Fluent "Brightness High". Toast e OSD non sono ancora verificati in una sessione reale. La cronologia vive solo in memoria.
+Cronologia durevole, ore silenziose e raggruppamento. I tasti hardware di volume/luminosità non sono ancora collegati ai backend audio/retroilluminazione: l'OSD si mostra solo tramite `OsdController`. L'OSD della luminosità usa un'icona provvisoria finché non si aggiungono le icone Fluent "Brightness High". Toast e OSD non sono ancora verificati in una sessione reale. La cronologia vive solo in memoria.
 
 ## Primo produttore: Aurea Terminal
 

@@ -179,6 +179,54 @@ impl NotificationManager {
         Ok(())
     }
 
+    /// Removes `id` from the notification center on the user's behalf. Works
+    /// for active and for already expired notifications; an active one is also
+    /// withdrawn from the screen.
+    pub fn remove_from_center(&self, id: &NotificationId) -> Result<(), NotificationError> {
+        let was_active = {
+            let mut state = self.lock()?;
+            let record = state
+                .history
+                .get_mut(id)
+                .ok_or(NotificationError::NotFound)?;
+            let was_active = record.is_active();
+            match record.state {
+                NotificationState::Active | NotificationState::Expired => {
+                    record.state = NotificationState::Dismissed;
+                }
+                _ => return Err(NotificationError::NotFound),
+            }
+            was_active
+        };
+        if was_active {
+            self.sink.withdraw(id);
+            self.events
+                .emit(&NotificationLifecycleEvent::Dismissed { id: id.clone() });
+        }
+        Ok(())
+    }
+
+    /// What the notification center lists: notifications not yet dismissed or
+    /// acted on, still waiting or already expired from the screen, oldest first.
+    pub fn center_entries(&self) -> Vec<NotificationRecord> {
+        self.lock().map_or_else(
+            |_| Vec::new(),
+            |state| {
+                state
+                    .history
+                    .iter()
+                    .filter(|r| {
+                        matches!(
+                            r.state,
+                            NotificationState::Active | NotificationState::Expired
+                        )
+                    })
+                    .cloned()
+                    .collect()
+            },
+        )
+    }
+
     /// The user chose `action_id` on `id` (called by the presentation layer).
     pub fn invoke_action(&self, id: &NotificationId, action_id: &str) -> NotificationActionResult {
         {

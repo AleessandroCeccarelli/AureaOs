@@ -126,3 +126,19 @@ fn super_v_opens_clipboard_history_and_modified_variants_stay_free() {
         None
     );
 }
+
+#[test]
+fn super_n_toggles_the_notification_center_and_modified_variants_stay_free() {
+    assert_eq!(
+        resolve(keysyms::KEY_n, modifiers(true, false, false, false)),
+        Some(ShortcutAction::ToggleNotificationCenter)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_n, modifiers(false, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_n, modifiers(true, true, false, false)),
+        None
+    );
+}

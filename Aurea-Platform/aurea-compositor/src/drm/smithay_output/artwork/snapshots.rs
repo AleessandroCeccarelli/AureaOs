@@ -385,6 +385,7 @@ pub(super) fn context_menu_geometry(
 }
 
 mod clipboard_flyout;
+mod notification_center;
 mod notifications;
 mod text_canvas;
 mod launcher;
@@ -392,6 +393,7 @@ mod panels;
 mod snap_assist;
 
 pub(crate) use clipboard_flyout::*;
+pub(crate) use notification_center::*;
 pub(crate) use notifications::*;
 pub(crate) use launcher::*;
 pub(crate) use panels::*;

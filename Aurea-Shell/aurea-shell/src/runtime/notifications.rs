@@ -30,6 +30,15 @@ impl ShellRuntime {
         self.notification_settings = Some(controller);
     }
 
+    /// Connects the notification center (Win+N) to the service.
+    pub(crate) fn attach_notification_center(
+        &mut self,
+        controller: aurea_desktop_api::desktop_interaction::NotificationCenterController,
+        names: Arc<dyn crate::notification_toasts::ApplicationNames>,
+    ) {
+        self.notification_center = Some((controller, names));
+    }
+
     /// Connects the Quick Settings toggle tiles to the services they control.
     pub(crate) fn attach_quick_tiles(
         &mut self,
@@ -56,6 +65,9 @@ impl ShellRuntime {
         manager.expire_due();
         if let Some(toasts) = &self.notification_toasts {
             crate::notification_toasts::apply_toast_requests(toasts, manager);
+        }
+        if let Some((center, names)) = &self.notification_center {
+            crate::notification_center::sync_notification_center(center, manager, names.as_ref());
         }
         if let Some(tiles) = &self.quick_tiles {
             tiles

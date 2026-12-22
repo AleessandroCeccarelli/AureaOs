@@ -92,6 +92,10 @@ impl AureaCompositor {
         // System notifications are the top-most pointer target after the cursor.
         if state == ButtonState::Pressed {
             let location = pointer.current_location();
+            if self.handle_notification_center_press(location, button == BTN_LEFT) {
+                self.desktop_panel_consumed_buttons.insert((device, button));
+                return;
+            }
             if self.handle_notification_toast_press(location, button == BTN_LEFT) {
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return;

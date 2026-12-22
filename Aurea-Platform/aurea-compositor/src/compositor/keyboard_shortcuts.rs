@@ -45,7 +45,8 @@ impl AureaCompositor {
                     | ShortcutAction::ShowSnapLayouts
                     | ShortcutAction::ToggleLauncher
                     | ShortcutAction::ToggleEmojiPicker
-                    | ShortcutAction::ShowClipboardHistory => unreachable!(),
+                    | ShortcutAction::ShowClipboardHistory
+                    | ShortcutAction::ToggleNotificationCenter => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
@@ -105,6 +106,7 @@ impl AureaCompositor {
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleEmojiPicker)
                 .is_ok(),
             ShortcutAction::ShowClipboardHistory => self.show_clipboard_history(),
+            ShortcutAction::ToggleNotificationCenter => self.toggle_notification_center(),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)

@@ -27,6 +27,7 @@ pub struct DesktopInteractionSender {
     notification_toasts: NotificationToastController,
     notification_settings: NotificationSettingsController,
     quick_tiles: QuickTilesController,
+    notification_center: NotificationCenterController,
     osd: OsdController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
@@ -168,6 +169,10 @@ impl DesktopInteractionSender {
 
     pub fn quick_tiles_controller(&self) -> QuickTilesController {
         self.quick_tiles.clone()
+    }
+
+    pub fn notification_center_controller(&self) -> NotificationCenterController {
+        self.notification_center.clone()
     }
 
     /// Returns the shared system OSD controller.
@@ -395,6 +400,7 @@ pub struct DesktopInteractionReceiver {
     notification_toasts: NotificationToastController,
     notification_settings: NotificationSettingsController,
     quick_tiles: QuickTilesController,
+    notification_center: NotificationCenterController,
     osd: OsdController,
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
@@ -455,6 +461,10 @@ impl DesktopInteractionReceiver {
         self.quick_tiles.clone()
     }
 
+    pub fn notification_center_controller(&self) -> NotificationCenterController {
+        self.notification_center.clone()
+    }
+
     /// Returns the shared system OSD controller.
     pub fn osd_controller(&self) -> OsdController {
         self.osd.clone()
@@ -510,6 +520,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let notification_toasts = NotificationToastController::default();
     let notification_settings = NotificationSettingsController::default();
     let quick_tiles = QuickTilesController::default();
+    let notification_center = NotificationCenterController::default();
     let osd = OsdController::default();
     let input_method_availability = InputMethodAvailabilityController::default();
     let bluetooth_settings = BluetoothSettingsController::default();
@@ -533,6 +544,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             notification_toasts: notification_toasts.clone(),
             notification_settings: notification_settings.clone(),
             quick_tiles: quick_tiles.clone(),
+            notification_center: notification_center.clone(),
             osd: osd.clone(),
             input_method_availability: input_method_availability.clone(),
             bluetooth_settings: bluetooth_settings.clone(),
@@ -553,6 +565,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             notification_toasts,
             notification_settings,
             quick_tiles,
+            notification_center,
             osd,
             input_method_availability,
             bluetooth_settings,

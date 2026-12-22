@@ -16,6 +16,8 @@ mod emoji_picker;
 mod input_method;
 mod interaction;
 mod locale;
+pub mod notification_center_layout;
+mod notification_center;
 pub mod notification_settings_layout;
 mod notification_settings;
 pub mod notification_toast_layout;
@@ -38,6 +40,9 @@ mod tests;
 #[path = "../tests/unit/clipboard_history_panel_tests.rs"]
 mod clipboard_history_panel_tests;
 
+#[cfg(test)]
+#[path = "../tests/unit/notification_center_tests.rs"]
+mod notification_center_tests;
 #[cfg(test)]
 #[path = "../tests/unit/quick_tiles_tests.rs"]
 mod quick_tiles_tests;
@@ -70,6 +75,9 @@ pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
+pub use notification_center::{
+    CENTER_MAX_ENTRIES, CenterRequest, CenterSnapshot, NotificationCenterController,
+};
 pub use notification_settings::{
     NotificationSettingsController, NotificationSettingsRequest, NotificationSettingsSnapshot,
     PushAppEntry, SETTINGS_MAX_PUSH_APPS,

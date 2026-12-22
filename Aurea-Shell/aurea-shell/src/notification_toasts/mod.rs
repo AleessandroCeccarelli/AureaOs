@@ -9,6 +9,7 @@
 //! compositor draws; `names` resolves application display names; `requests`
 //! applies the user's close / close-all / action choices to the service.
 
+pub mod entry;
 pub mod names;
 pub mod requests;
 pub mod sink;

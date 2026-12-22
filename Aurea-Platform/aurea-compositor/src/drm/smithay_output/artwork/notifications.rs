@@ -31,11 +31,11 @@ fn hash_text(seed: u64, text: &str) -> u64 {
 }
 
 /// Per-call drawing context shared by the helpers below.
-struct Pass<'a> {
-    renderer: &'a mut GlesRenderer,
-    theme: DesktopTheme,
-    scale: f64,
-    elements: &'a mut Vec<AureaGlesRenderElement>,
+pub(super) struct Pass<'a> {
+    pub(super) renderer: &'a mut GlesRenderer,
+    pub(super) theme: DesktopTheme,
+    pub(super) scale: f64,
+    pub(super) elements: &'a mut Vec<AureaGlesRenderElement>,
 }
 
 impl SmithayDrmOutput {
@@ -54,6 +54,7 @@ impl SmithayDrmOutput {
             scale,
             elements,
         };
+        self.prepare_notification_center(&mut pass, scene, output_size)?;
         self.prepare_toasts(&mut pass, scene, output_size)?;
         self.prepare_osd(&mut pass, scene, output_size)
     }
@@ -182,7 +183,7 @@ impl SmithayDrmOutput {
     }
 
     /// Acrylic-style panel with soft shadow, as the Launcher flyouts do.
-    fn push_panel(
+    pub(super) fn push_panel(
         &mut self,
         pass: &mut Pass<'_>,
         rect: DockPresentationRect,
@@ -241,7 +242,7 @@ impl SmithayDrmOutput {
     }
 
     /// Uploads (if needed) and queues one cached snapshot over `rect`.
-    fn push_cached(
+    pub(super) fn push_cached(
         &mut self,
         pass: &mut Pass<'_>,
         key: DesktopIconTextureKey,
@@ -277,7 +278,7 @@ impl SmithayDrmOutput {
     }
 
     /// Draws a preloaded Fluent glyph centered in `rect` at `fraction` of its side.
-    fn push_symbol(
+    pub(super) fn push_symbol(
         &mut self,
         pass: &mut Pass<'_>,
         symbol: SymbolName,
