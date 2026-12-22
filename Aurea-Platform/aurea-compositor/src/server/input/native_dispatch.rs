@@ -11,6 +11,7 @@ use aurea_input_linux::LinuxInputMessage;
 use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 
 use crate::input::pointing;
+use crate::compositor::input_coordination::TouchpadGesture;
 use smithay::{
     backend::input::{AxisRelativeDirection, AxisSource, ButtonState},
     utils::Point,
@@ -498,6 +499,104 @@ pub(crate) fn dispatch(
                     unaccelerated_delta,
                     (timestamp.0 / 1_000) as u32,
                 );
+                return;
+            }
+
+            // Gesture lifecycle and interpretation are owned by AureaOS.
+            // Only recognized touchpads may begin or update these sequences;
+            // malformed/non-finite updates are rejected before reaching policy.
+            if let AureaInputEvent::Gesture {
+                timestamp,
+                kind,
+                phase,
+                fingers,
+                delta_x,
+                delta_y,
+                scale,
+                angle_delta_degrees,
+                cancelled,
+            } = event
+            {
+                if !state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::Touchpad,
+                ) {
+                    return;
+                }
+                let time = (timestamp.0 / 1_000) as u32;
+                let gesture = match kind {
+                    aurea_desktop_api::input::InputGestureKind::Swipe => TouchpadGesture::Swipe,
+                    aurea_desktop_api::input::InputGestureKind::Pinch => TouchpadGesture::Pinch,
+                };
+                match (kind, phase) {
+                    (_, aurea_desktop_api::input::InputGesturePhase::Begin) => {
+                        let sample = match kind {
+                            aurea_desktop_api::input::InputGestureKind::Swipe =>
+                                crate::input::providers::touchpad::TouchpadSample::SwipeBegin { fingers },
+                            aurea_desktop_api::input::InputGestureKind::Pinch =>
+                                crate::input::providers::touchpad::TouchpadSample::PinchBegin { fingers },
+                        };
+                        if state.compositor.begin_touchpad_gesture(device_id, gesture, sample) {
+                            let accepted = match kind {
+                                aurea_desktop_api::input::InputGestureKind::Swipe =>
+                                    state.compositor.handle_swipe_begin(device_id, fingers, time),
+                                aurea_desktop_api::input::InputGestureKind::Pinch =>
+                                    state.compositor.handle_pinch_begin(device_id, fingers, time),
+                            };
+                            if !accepted {
+                                state.compositor.cancel_touchpad_gesture(device_id, gesture);
+                            }
+                        }
+                    }
+                    (aurea_desktop_api::input::InputGestureKind::Swipe, aurea_desktop_api::input::InputGesturePhase::Update) => {
+                        let (Some(dx), Some(dy)) = (delta_x, delta_y) else { return; };
+                        if !dx.is_finite() || !dy.is_finite() { return; }
+                        if state.compositor.update_touchpad_gesture(
+                            device_id,
+                            gesture,
+                            crate::input::providers::touchpad::TouchpadSample::SwipeUpdate {
+                                delta_x: dx,
+                                delta_y: dy,
+                            },
+                        ) {
+                            state.compositor.handle_swipe_update(device_id, dx, dy, time);
+                        }
+                    }
+                    (aurea_desktop_api::input::InputGestureKind::Pinch, aurea_desktop_api::input::InputGesturePhase::Update) => {
+                        let (Some(dx), Some(dy), Some(scale), Some(rotation)) =
+                            (delta_x, delta_y, scale, angle_delta_degrees) else { return; };
+                        if ![dx, dy, scale, rotation].into_iter().all(f64::is_finite) || scale <= 0.0 {
+                            return;
+                        }
+                        if state.compositor.update_touchpad_gesture(
+                            device_id,
+                            gesture,
+                            crate::input::providers::touchpad::TouchpadSample::PinchUpdate {
+                                scale,
+                                rotation,
+                            },
+                        ) {
+                            state.compositor.handle_pinch_update(
+                                device_id, dx, dy, scale, rotation, time,
+                            );
+                        }
+                    }
+                    (_, aurea_desktop_api::input::InputGesturePhase::End) => {
+                        let was_cancelled = cancelled.unwrap_or(false);
+                        let accepted = match kind {
+                            aurea_desktop_api::input::InputGestureKind::Swipe =>
+                                state.compositor.handle_swipe_end(device_id, was_cancelled, time),
+                            aurea_desktop_api::input::InputGestureKind::Pinch =>
+                                state.compositor.handle_pinch_end(device_id, was_cancelled, time),
+                        };
+                        if accepted {
+                            state.compositor.finish_touchpad_gesture(
+                                device_id, gesture, was_cancelled,
+                            );
+                        } else {
+                            state.compositor.cancel_touchpad_gesture(device_id, gesture);
+                        }
+                    }
+                }
                 return;
             }
 
