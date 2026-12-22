@@ -26,17 +26,17 @@ pub(super) fn wayland_time(microseconds: u64) -> u32 {
     (microseconds / 1_000) as u32
 }
 
-/// Applies changed preferences without retaining libinput device handles.
+/// Reconciles changed preferences through the provider-owned device handle.
 fn refresh_touchpad_settings(
     state: &mut WaylandState,
-    device: &mut input::Device,
+    device: &input::Device,
 ) {
     let id = pointing::id_for(device);
     let settings = state.compositor.touchpad_settings_for(id);
     if !state.applied_touchpad_settings.needs_apply(id, settings) {
         return;
     }
-    if let Some(report) = pointing::configure_touchpad(device, settings) {
+    if let Some(report) = state.linux_input_devices.configure_touchpad(id, settings) {
         tracing::info!(device_id = id.0, ?report, "Updated touchpad preferences");
         state.compositor.record_touchpad_configuration(id, report);
         if !report.has_failures() {
