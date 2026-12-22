@@ -8,6 +8,8 @@
 mod layout;
 
 pub use layout::{
+    KeyboardIdentificationOutcome, KeyboardIdentificationPosition, KeyboardIdentificationPrompt,
+    KeyboardIdentificationState, KeyboardGeometry, KeyboardKeyObservation,
     KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutDetection,
     KeyboardLayoutDetectionConfidence, KeyboardLayoutDetector, KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
     KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
