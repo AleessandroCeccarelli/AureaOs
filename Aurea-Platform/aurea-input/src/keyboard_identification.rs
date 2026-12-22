@@ -78,6 +78,18 @@ impl KeyboardIdentificationAssistant {
         Some(outcome)
     }
 
+    /// Retires an in-progress identification when its physical keyboard is removed.
+    /// A removal for another device leaves the active prompt untouched.
+    pub fn device_disconnected(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+    ) -> Option<KeyboardIdentificationOutcome> {
+        if self.target_device != Some(device) {
+            return None;
+        }
+        Some(self.cancel())
+    }
+
     /// Cancels without changing the active software layout.
     pub fn cancel(&mut self) -> KeyboardIdentificationOutcome {
         self.target_device = None;
@@ -154,6 +166,28 @@ mod tests {
             assistant.observe_key(aurea_desktop_api::input::InputDeviceId(7), 0, true, &FixedDetector(KeyboardGeometry::Unknown)),
             Some(KeyboardIdentificationOutcome::NeedsManualSelection)
         );
+    }
+
+    #[test]
+    fn disconnecting_the_target_keyboard_cancels_identification() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assert_eq!(
+            assistant.device_disconnected(aurea_desktop_api::input::InputDeviceId(7)),
+            Some(KeyboardIdentificationOutcome::Cancelled)
+        );
+        assert_eq!(
+            assistant.state(),
+            KeyboardIdentificationState::Completed(KeyboardIdentificationOutcome::Cancelled)
+        );
+    }
+
+    #[test]
+    fn disconnecting_an_unrelated_keyboard_does_not_cancel_identification() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
+        assert_eq!(assistant.device_disconnected(aurea_desktop_api::input::InputDeviceId(8)), None);
+        assert!(matches!(assistant.state(), KeyboardIdentificationState::AwaitingKey(_)));
     }
 
     #[test]
