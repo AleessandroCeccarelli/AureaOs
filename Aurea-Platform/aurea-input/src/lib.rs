@@ -13,6 +13,7 @@ mod absolute_device_outputs;
 mod event_sequence;
 mod identity;
 mod lifecycle;
+mod keyboard_layout;
 mod mouse;
 mod mouse_acceleration;
 mod mouse_buttons;
@@ -27,6 +28,7 @@ pub use absolute_device_outputs::AbsoluteDeviceOutputMap;
 pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
+pub use keyboard_layout::KeyboardLayoutService;
 pub use mouse::MouseManager;
 pub use mouse_acceleration::{
     MouseAccelerationCapabilities, MouseAccelerationManager, MouseAccelerationPlan,

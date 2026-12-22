@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Input Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Hardware-neutral keyboard layout catalogue and selection service.
+
+use std::sync::{
+    Mutex,
+    mpsc::{self, Receiver, Sender},
+};
+
+use aurea_desktop_api::input::keyboard::{
+    KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
+    KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSuggestion,
+};
+
+/// AureaOS-owned layout selection state.
+///
+/// The service deliberately does not compile or apply XKB keymaps. That is a
+/// platform/compositor adapter responsibility; this core owns the validated
+/// catalogue, user choice and change notifications.
+pub struct KeyboardLayoutService {
+    layouts: Vec<KeyboardLayoutInfo>,
+    state: Mutex<LayoutState>,
+}
+
+struct LayoutState {
+    selection: KeyboardLayoutSelection,
+    subscribers: Vec<Sender<KeyboardLayoutSelection>>,
+}
+
+impl KeyboardLayoutService {
+    /// Creates a service from layouts actually available on the platform.
+    ///
+    /// The caller must populate the catalogue from the installed XKB data
+    /// provider; this service never invents or assumes installed layouts.
+    pub fn new(
+        layouts: Vec<KeyboardLayoutInfo>,
+        initial: KeyboardLayoutId,
+    ) -> Result<Self, KeyboardLayoutError> {
+        if layouts.is_empty() || !layouts.iter().any(|entry| entry.id == initial) {
+            return Err(KeyboardLayoutError::Unavailable);
+        }
+        if layouts.iter().any(|entry| entry.display_name.trim().is_empty()) {
+            return Err(KeyboardLayoutError::InvalidConfiguration);
+        }
+
+        Ok(Self {
+            layouts,
+            state: Mutex::new(LayoutState {
+                selection: KeyboardLayoutSelection {
+                    active: initial,
+                    device_override: None,
+                },
+                subscribers: Vec::new(),
+            }),
+        })
+    }
+
+    fn layout_for_language(&self, language: &str) -> Option<&KeyboardLayoutInfo> {
+        self.layouts.iter().find(|layout| {
+            layout.language_tag.as_deref().is_some_and(|tag| {
+                tag.split(['-', '_']).next().is_some_and(|part| part.eq_ignore_ascii_case(language))
+            }) || layout.id.layout().eq_ignore_ascii_case(language)
+        })
+    }
+}
+
+impl KeyboardLayoutManager for KeyboardLayoutService {
+    fn available_layouts(&self) -> Vec<KeyboardLayoutInfo> {
+        self.layouts.clone()
+    }
+
+    fn suggested_layouts(&self, system_locale: Option<&str>) -> Vec<KeyboardLayoutSuggestion> {
+        let Some(language) = system_locale
+            .and_then(|locale| locale.split(['-', '_', '.']).next())
+            .filter(|value| !value.is_empty())
+        else {
+            return Vec::new();
+        };
+        self.layout_for_language(language)
+            .map(|layout| vec![KeyboardLayoutSuggestion {
+                layout: layout.id.clone(),
+                source: KeyboardLayoutHintSource::SystemLocale,
+            }])
+            .unwrap_or_default()
+    }
+
+    fn active_selection(&self) -> KeyboardLayoutSelection {
+        self.state
+            .lock()
+            .map(|state| state.selection.clone())
+            .unwrap_or_else(|_| KeyboardLayoutSelection {
+                active: self.layouts[0].id.clone(),
+                device_override: None,
+            })
+    }
+
+    fn select_layout(&self, layout: KeyboardLayoutId) -> Result<(), KeyboardLayoutError> {
+        if !self.layouts.iter().any(|entry| entry.id == layout) {
+            return Err(KeyboardLayoutError::Unavailable);
+        }
+        let mut state = self.state.lock().map_err(|_| KeyboardLayoutError::BackendFailure)?;
+        if state.selection.active == layout {
+            return Ok(());
+        }
+        state.selection.active = layout;
+        state.subscribers.retain(|subscriber| subscriber.send(state.selection.clone()).is_ok());
+        Ok(())
+    }
+
+    fn subscribe(&self) -> Receiver<KeyboardLayoutSelection> {
+        let (sender, receiver) = mpsc::channel();
+        if let Ok(mut state) = self.state.lock() {
+            state.subscribers.push(sender);
+        }
+        receiver
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn layout(code: &str, name: &str, language: &str) -> KeyboardLayoutInfo {
+        KeyboardLayoutInfo {
+            id: KeyboardLayoutId::new(code, None).unwrap(),
+            display_name: name.to_owned(),
+            language_tag: Some(language.to_owned()),
+        }
+    }
+
+    fn service() -> KeyboardLayoutService {
+        KeyboardLayoutService::new(
+            vec![
+                layout("it", "Italiano", "it-IT"),
+                layout("us", "English (US)", "en-US"),
+                layout("de", "Deutsch", "de-DE"),
+            ],
+            KeyboardLayoutId::new("it", None).unwrap(),
+        ).unwrap()
+    }
+
+    #[test]
+    fn rejects_initial_layout_missing_from_real_catalogue() {
+        let result = KeyboardLayoutService::new(
+            vec![layout("it", "Italiano", "it-IT")],
+            KeyboardLayoutId::new("us", None).unwrap(),
+        );
+        assert!(matches!(result, Err(KeyboardLayoutError::Unavailable)));
+    }
+
+    #[test]
+    fn locale_suggestion_is_only_a_suggestion() {
+        let service = service();
+        let suggestions = service.suggested_layouts(Some("de-DE.UTF-8"));
+        assert_eq!(suggestions.len(), 1);
+        assert_eq!(suggestions[0].layout.layout(), "de");
+        assert_eq!(service.active_selection().active.layout(), "it");
+    }
+
+    #[test]
+    fn selection_notifies_subscribers_and_rejects_unknown_layouts() {
+        let service = service();
+        let changes = service.subscribe();
+        let us = KeyboardLayoutId::new("us", None).unwrap();
+        service.select_layout(us.clone()).unwrap();
+        assert_eq!(changes.recv().unwrap().active, us);
+        assert_eq!(
+            service.select_layout(KeyboardLayoutId::new("fr", None).unwrap()),
+            Err(KeyboardLayoutError::Unavailable)
+        );
+    }
+
+    #[test]
+    fn selecting_current_layout_does_not_emit_duplicate_change() {
+        let service = service();
+        let changes = service.subscribe();
+        service.select_layout(KeyboardLayoutId::new("it", None).unwrap()).unwrap();
+        assert!(changes.try_recv().is_err());
+    }
+}
