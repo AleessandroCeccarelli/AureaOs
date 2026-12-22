@@ -22,10 +22,11 @@ use aurea_desktop_api::clipboard::{
     CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardOfferId,
     ClipboardReadStream, ClipboardTransferEvent, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
+use wayland_server::{backend::ClientId, protocol::{wl_data_source::WlDataSource, wl_surface::WlSurface}};
+
 use smithay::{
     delegate_data_device,
     input::Seat,
-    reexports::wayland_server::{backend::ClientId, protocol::wl_surface::WlSurface},
     wayland::selection::{
         SelectionHandler, SelectionTarget,
         data_device::{
@@ -221,7 +222,7 @@ impl SelectionHandler for AureaCompositor {
 impl ClientDndGrabHandler for AureaCompositor {
     fn started(
         &mut self,
-        _source: Option<smithay::reexports::wayland_server::protocol::wl_data_source::WlDataSource>,
+        _source: Option<WlDataSource>,
         _icon: Option<WlSurface>,
         _seat: Seat<Self>,
     ) {
