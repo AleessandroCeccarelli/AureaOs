@@ -23,6 +23,8 @@ pub const SETTINGS_TEXT_FIELD_MAX_CHARS: usize = 120;
 pub enum SettingsField {
     /// Push server address on the Notifications page.
     PushServer,
+    /// Keyboard layout catalogue search query.
+    KeyboardLayoutSearch,
 }
 
 #[derive(Debug, Default)]
