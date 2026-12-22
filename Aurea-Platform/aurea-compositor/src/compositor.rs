@@ -435,6 +435,17 @@ impl AureaCompositor {
         }
     }
 
+    /// Dismisses the active keyboard-identification prompt without changing
+    /// the current software layout or guessing the keyboard's locale.
+    pub(crate) fn dismiss_keyboard_identification(&mut self) -> bool {
+        if self.keyboard_identification.take().is_some() {
+            self.request_all_output_frames();
+            true
+        } else {
+            false
+        }
+    }
+
     /// Returns the immutable keyboard layout state captured for Settings.
     pub(crate) fn keyboard_layout_settings_snapshot(
         &self,
