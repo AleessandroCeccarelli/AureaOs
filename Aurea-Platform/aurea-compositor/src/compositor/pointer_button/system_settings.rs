@@ -56,15 +56,27 @@ impl AureaCompositor {
                     let x = ((location.x - origin.x as f64) as f32 - left) / (panel_width / 960.0);
                     let y = ((location.y - origin.y as f64) as f32 - top) / (panel_height / 600.0);
                     if !(326.0..944.0).contains(&x) { return None; }
-                    if (184.0..=232.0).contains(&y) && (680.0..944.0).contains(&x) {
+                    let keyboards = &self.keyboard_layout_settings.physical_keyboards;
+                    let selected_index = keyboards.iter().position(|keyboard|
+                        Some(keyboard.device) == self.keyboard_layout_settings.selected_physical_keyboard
+                    ).unwrap_or(0);
+                    let inventory_page = selected_index / 3;
+                    let inventory_start = inventory_page * 3;
+                    if (184.0..=216.0).contains(&y) && (680.0..944.0).contains(&x) {
                         let row = ((y - 184.0) / 16.0).floor() as usize;
-                        if row < self.keyboard_layout_settings.physical_keyboards.len().min(3) {
+                        let index = inventory_start + row;
+                        if row < 3 && index < keyboards.len() {
                             // The geometry label is an explicit manual override control.
                             if (890.0..944.0).contains(&x) {
-                                return Some(200 + row);
+                                return Some(200 + index);
                             }
-                            return Some(100 + row);
+                            return Some(100 + index);
                         }
+                    }
+                    if (220.0..=240.0).contains(&y) && (870.0..940.0).contains(&x)
+                        && keyboards.len() > 3
+                    {
+                        return Some(if x < 906.0 { 300_usize } else { 301_usize });
                     }
                     if (244.0..=270.0).contains(&y) { return Some(0_usize); }
                     if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
@@ -84,13 +96,13 @@ impl AureaCompositor {
                     (row < 5).then_some(row + 10)
                 });
             if let Some(target) = hit {
-                if (100..103).contains(&target) {
+                if target >= 100 && target < 100 + self.keyboard_layout_settings.physical_keyboards.len() {
                     let device = self.keyboard_layout_settings.physical_keyboards
                         .get(target - 100).map(|keyboard| keyboard.device);
                     if let Some(device) = device {
                         self.select_physical_keyboard(device);
                     }
-                } else if (200..203).contains(&target) {
+                } else if target >= 200 && target < 200 + self.keyboard_layout_settings.physical_keyboards.len() {
                     let selected = self.keyboard_layout_settings.physical_keyboards
                         .get(target - 200)
                         .map(|keyboard| (keyboard.device, keyboard.geometry));
@@ -102,6 +114,21 @@ impl AureaCompositor {
                             Some(KeyboardGeometry::Jis) | Some(KeyboardGeometry::Unknown) | None => KeyboardGeometry::Ansi,
                         };
                         let _ = self.set_physical_keyboard_geometry(device, next);
+                    }
+                } else if target == 300 || target == 301 {
+                    let count = self.keyboard_layout_settings.physical_keyboards.len();
+                    let selected_index = self.keyboard_layout_settings.physical_keyboards.iter().position(|keyboard|
+                        Some(keyboard.device) == self.keyboard_layout_settings.selected_physical_keyboard
+                    ).unwrap_or(0);
+                    let page_count = count.div_ceil(3).max(1);
+                    let current_page = selected_index / 3;
+                    let next_page = if target == 300 {
+                        current_page.saturating_sub(1)
+                    } else {
+                        (current_page + 1).min(page_count - 1)
+                    };
+                    if let Some(keyboard) = self.keyboard_layout_settings.physical_keyboards.get(next_page * 3) {
+                        self.select_physical_keyboard(keyboard.device);
                     }
                 } else if target == 0 {
                     self.desktop_interactions.settings_text_field_controller().begin(
