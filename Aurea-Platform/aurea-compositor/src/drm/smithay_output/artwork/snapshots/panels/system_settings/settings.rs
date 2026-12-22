@@ -244,31 +244,43 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_label, 690, 168, 8.0, accent_rgb)?;
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_name, 690, 194, 10.0, primary)?;
         }
+        fill_rounded_panel_rect(&mut pixels, 326, 244, 944, 270, 7, border);
+        fill_rounded_panel_rect(&mut pixels, 328, 246, 942, 268, 6, elevated);
+        let search_text = if keyboard_layout_settings.search_query.is_empty() {
+            if italian { "Cerca lingua, layout o variante..." } else { "Search language, layout or variant..." }
+        } else {
+            keyboard_layout_settings.search_query.as_str()
+        };
+        draw_ui_text(&mut pixels, WIDTH, HEIGHT, search_text, 344, 261, 8.0,
+            if keyboard_layout_settings.search_query.is_empty() { secondary } else { primary })?;
         draw_ui_text(&mut pixels, WIDTH, HEIGHT,
             if italian { "Layout disponibili" } else { "Available layouts" },
-            326, 274, 12.0, primary)?;
-        let has_suggestion = !keyboard_layout_settings.suggestions.is_empty();
-        let mut y = 302_i32;
+            326, 286, 12.0, primary)?;
+        let has_suggestion = !keyboard_layout_settings.suggestions.is_empty()
+            && keyboard_layout_settings.search_query.is_empty();
+        let mut y = 314_i32;
         if let Some(suggestion) = keyboard_layout_settings.suggestions.first() {
             if let Some(entry) = keyboard_layout_settings.available.iter()
                 .find(|entry| entry.id == suggestion.layout)
             {
-                fill_rounded_panel_rect(&mut pixels, 326, 284, 944, 320, 7,
+                fill_rounded_panel_rect(&mut pixels, 326, 296, 944, 332, 7,
                     [accent[0], accent[1], accent[2], 58]);
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT,
                     if italian { "Consigliato per la lingua di sistema" } else { "Suggested for system language" },
-                    344, 300, 6.5, secondary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, 314, 8.5, primary)?;
+                    344, 312, 6.5, secondary)?;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, 326, 8.5, primary)?;
                 let identifier = match entry.id.variant() {
                     Some(variant) => format!("{} · {}", entry.id.layout(), variant),
                     None => entry.id.layout().to_owned(),
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, 314, 7.0, secondary)?;
-                y = 344;
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, 326, 7.0, secondary)?;
+                y = 356;
             }
         }
-        let filtered_layouts = keyboard_layout_settings.available.iter()
-            .filter(|entry| !keyboard_layout_settings.suggestions.iter().any(|item| item.layout == entry.id))
+        let filtered_layouts = keyboard_layout_settings.search(&keyboard_layout_settings.search_query)
+            .into_iter()
+            .filter(|entry| keyboard_layout_settings.search_query.len() > 0
+                || !keyboard_layout_settings.suggestions.iter().any(|item| item.layout == entry.id))
             .collect::<Vec<_>>();
         const PAGE_SIZE: usize = 5;
         let page_count = filtered_layouts.len().div_ceil(PAGE_SIZE).max(1);
