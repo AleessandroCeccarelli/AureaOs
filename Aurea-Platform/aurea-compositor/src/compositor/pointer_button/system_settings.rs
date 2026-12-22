@@ -731,14 +731,7 @@ impl AureaCompositor {
                         .devices()
                         .into_iter()
                         .filter(|entry| {
-                            matches!(
-                                entry.kind,
-                                aurea_desktop_api::input::InputDeviceKind::Mouse
-                                    | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                    | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                    | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                            )
+                            entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
                         })
                         .enumerate()
                         .find_map(|(index, entry)| {
