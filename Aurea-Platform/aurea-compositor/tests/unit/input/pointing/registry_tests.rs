@@ -212,3 +212,46 @@ fn service_publishes_connection_and_disconnection_events() {
         InputDeviceEvent::Disconnected(InputDeviceId(7))
     );
 }
+
+
+#[test]
+fn registry_assigns_stable_generation_until_disconnect() {
+    let service = PointingDeviceService::new();
+    let id = InputDeviceId(70);
+
+    assert!(service.connect(descriptor(70, InputDeviceKind::Mouse)));
+    let first = service.instance_id(id).expect("connected device has an instance");
+    assert!(service.connect(descriptor(70, InputDeviceKind::Mouse)));
+    assert_eq!(service.instance_id(id), Some(first));
+}
+
+#[test]
+fn registry_advances_generation_after_reconnect() {
+    let service = PointingDeviceService::new();
+    let id = InputDeviceId(71);
+
+    assert!(service.connect(descriptor(71, InputDeviceKind::Mouse)));
+    let first = service.instance_id(id).expect("connected device has an instance");
+    assert!(service.disconnect(id));
+    assert_eq!(service.instance_id(id), None);
+
+    assert!(service.connect(descriptor(71, InputDeviceKind::Mouse)));
+    let second = service.instance_id(id).expect("reconnected device has an instance");
+    assert_eq!(first.key, second.key);
+    assert_eq!(second.generation, first.generation + 1);
+}
+
+#[test]
+fn separate_registries_have_distinct_backend_scopes() {
+    let first_service = PointingDeviceService::new();
+    let second_service = PointingDeviceService::new();
+    let id = InputDeviceId(72);
+
+    assert!(first_service.connect(descriptor(72, InputDeviceKind::Mouse)));
+    assert!(second_service.connect(descriptor(72, InputDeviceKind::Mouse)));
+
+    let first = first_service.instance_id(id).unwrap();
+    let second = second_service.instance_id(id).unwrap();
+    assert_ne!(first.key.backend, second.key.backend);
+    assert_ne!(first, second);
+}
