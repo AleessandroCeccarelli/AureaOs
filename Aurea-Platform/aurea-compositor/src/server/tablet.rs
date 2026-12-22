@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use aurea_desktop_api::input::{
-    InputButtonState, InputDeviceId, InputTabletToolType,
+    InputButtonState, InputDeviceId, InputTabletPadEvent, InputTabletToolType,
 };
 use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
 
@@ -45,6 +45,9 @@ pub(crate) enum NativeTabletEvent {
     Wheel { id: NativeTabletToolId, degrees: f64, discrete: f64 },
     Tip { id: NativeTabletToolId, pressed: bool },
     Button { id: NativeTabletToolId, button: u32, state: InputButtonState },
+    PadButton { device: InputDeviceId, button: u32, state: InputButtonState, mode: u32 },
+    PadRing { device: InputDeviceId, ring: u32, position_degrees: f64, mode: u32 },
+    PadStrip { device: InputDeviceId, strip: u32, position: f64, mode: u32 },
     ToolRemoved { id: NativeTabletToolId },
 }
 
@@ -64,6 +67,7 @@ pub(crate) struct NativeTabletProtocol {
     devices: HashSet<InputDeviceId>,
     tools: HashMap<NativeTabletToolId, NativeTabletTool>,
     events: VecDeque<NativeTabletEvent>,
+    pad_manager: aurea_input::TabletPadManager,
 }
 
 impl NativeTabletProtocol {
@@ -196,6 +200,25 @@ impl NativeTabletProtocol {
         }
         self.devices.remove(&device);
         ids.len()
+    }
+
+    /// Validates and records tablet-pad controls using AureaOS-owned state.
+    pub fn apply_pad_event(&mut self, device: InputDeviceId, event: InputTabletPadEvent) -> bool {
+        if !self.devices.contains(&device) { return false; }
+        let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
+            return false;
+        };
+        let transition = self.pad_manager.apply(device, event);
+        if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
+        match event {
+            InputTabletPadEvent::Button { button, state, mode, .. } =>
+                self.events.push_back(NativeTabletEvent::PadButton { device, button, state, mode }),
+            InputTabletPadEvent::Ring { ring, position_degrees, mode, .. } =>
+                self.events.push_back(NativeTabletEvent::PadRing { device, ring, position_degrees, mode }),
+            InputTabletPadEvent::Strip { strip, position, mode, .. } =>
+                self.events.push_back(NativeTabletEvent::PadStrip { device, strip, position, mode }),
+        }
+        true
     }
 
     pub fn drain_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
