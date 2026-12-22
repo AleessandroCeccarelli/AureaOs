@@ -33,6 +33,22 @@ impl<'a> RenderScene<'a> {
         self.power_confirmation
     }
 
+    /// Attaches the active guided keyboard-identification prompt.
+    pub fn with_keyboard_identification(
+        mut self,
+        presentation: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+    ) -> Self {
+        self.keyboard_identification = presentation;
+        self
+    }
+
+    /// Returns the guided keyboard-identification prompt for this frame.
+    pub fn keyboard_identification(
+        &self,
+    ) -> Option<&aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation> {
+        self.keyboard_identification.as_ref()
+    }
+
     /// Captures the shared desktop reduced-motion preference for overlay rendering.
     pub fn with_reduced_motion(mut self, reduced: bool) -> Self {
         self.reduced_motion = reduced;
