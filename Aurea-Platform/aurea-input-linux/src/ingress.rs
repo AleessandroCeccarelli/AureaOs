@@ -56,6 +56,7 @@ impl LinuxInputIngress {
         &mut self,
         event: input::Event,
     ) -> Option<InputEventEnvelope<LinuxInputMessage>> {
+        let source_device = event.device();
         let lifecycle = normalize_device_event(event);
         match lifecycle {
             Some(LinuxInputDeviceEvent::Added(device)) => {
@@ -83,8 +84,7 @@ impl LinuxInputIngress {
             None => {
                 // Capture the source handle before normalization consumes the
                 // native event. Events without an active connection are stale.
-                let device = event.device();
-                let id = id_for(&device);
+                let id = id_for(&source_device);
                 let key = DeviceRuntimeKey::new(self.backend, id.0);
                 let instance = self.generations.current(key)?;
                 let payload = normalize_event(event)?;
