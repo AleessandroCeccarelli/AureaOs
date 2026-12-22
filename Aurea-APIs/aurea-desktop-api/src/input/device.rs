@@ -16,6 +16,40 @@ use super::TouchpadApplyReport;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct InputDeviceId(pub u64);
 
+/// Identifies one initialized backend instance within an AureaOS Input runtime.
+///
+/// The value is runtime-scoped and must never be persisted as hardware identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct BackendInstanceId(pub u64);
+
+/// Runtime device key scoped to the backend instance that discovered it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DeviceRuntimeKey {
+    pub backend: BackendInstanceId,
+    pub device_id: u64,
+}
+
+impl DeviceRuntimeKey {
+    pub const fn new(backend: BackendInstanceId, device_id: u64) -> Self {
+        Self { backend, device_id }
+    }
+}
+
+/// A runtime device key plus its monotonically increasing connection generation.
+///
+/// Events from an older generation are stale after disconnect/reconnect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DeviceInstanceId {
+    pub key: DeviceRuntimeKey,
+    pub generation: u64,
+}
+
+impl DeviceInstanceId {
+    pub const fn new(key: DeviceRuntimeKey, generation: u64) -> Self {
+        Self { key, generation }
+    }
+}
+
 /// Broad class of input hardware.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum InputDeviceKind {
