@@ -24,7 +24,8 @@ pub enum KeyboardLayoutBootstrapError {
 /// installed and successfully compilable XKB catalogue.
 ///
 /// The platform chooses the rules file; this function never guesses a path.
-/// The initial selection must be present in the validated catalogue.
+/// A preferred selection is used when available; otherwise the provider's default,
+/// the installed US layout, or the first validated entry is selected.
 pub fn create_keyboard_layout_service(
     rules_path: &Path,
     preferred: Option<KeyboardLayoutId>,
