@@ -37,9 +37,9 @@ use input::{
 /// Converts supported raw provider events into technology-independent payloads.
 ///
 /// Keyboard, relative pointer, pointer-axis, direct-touch, recognized gesture,
-/// and tablet-tool events are normalized here. Device lifecycle, absolute
-/// pointer motion, tablet-pad controls and switch events still require their
-/// AureaOS contracts and device-lineage handling. Touch coordinates are
+/// tablet-tool and tablet-pad events are normalized here. Device lifecycle,
+/// absolute pointer motion and switch events still require their AureaOS
+/// contracts and device-lineage handling. Touch coordinates are
 /// normalized to unit coordinates while tablet-tool coordinates deliberately
 /// retain out-of-bounds values reported by the hardware.
 pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
