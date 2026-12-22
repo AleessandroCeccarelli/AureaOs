@@ -80,9 +80,13 @@ impl TabletPadManager {
         };
         let mode_changed = pad.mode.is_some_and(|current| current != mode);
         if mode_changed {
+            // A mode switch invalidates all controls from the previous mode.
+            // Report the transition once; the next sample starts the new mode.
             pad.pressed_buttons.clear();
             pad.active_rings.clear();
             pad.active_strips.clear();
+            pad.mode = Some(mode);
+            return TabletPadTransition::ModeChanged;
         }
         pad.mode = Some(mode);
         match event {
@@ -92,8 +96,7 @@ impl TabletPadManager {
                     InputButtonState::Released => pad.pressed_buttons.remove(&button),
                 };
                 if !changed {
-                    if mode_changed { TabletPadTransition::ModeChanged }
-                    else { TabletPadTransition::Unchanged }
+                    TabletPadTransition::Unchanged}
                 } else if state == InputButtonState::Pressed {
                     TabletPadTransition::ButtonPressed
                 } else {
@@ -102,7 +105,7 @@ impl TabletPadManager {
             }
             Event::Ring { ring, position_degrees, .. } => {
                 let transition = update_axis_state(&mut pad.active_rings, ring, position_degrees);
-                if mode_changed { TabletPadTransition::ModeChanged } else { transition }
+                transition}
             }
             Event::Strip { strip, position, .. } => {
                 let transition = update_axis_state(&mut pad.active_strips, strip, position);
@@ -221,7 +224,10 @@ impl TabletInputManager {
                 if !position_degrees.is_finite() {
                     return None;
                 }
-                let position = if position_degrees < 0.0 {
+                if position_degrees < 0.0 && position_degrees != -1.0 {
+                    return None;
+                }
+                let position = if position_degrees == -1.0 {
                     -1.0
                 } else {
                     position_degrees.rem_euclid(360.0)
@@ -234,7 +240,10 @@ impl TabletInputManager {
                 if !position.is_finite() {
                     return None;
                 }
-                let position = if position < 0.0 { -1.0 } else { position.clamp(0.0, 1.0) };
+                if position < 0.0 && position != -1.0 {
+                    return None;
+                }
+                let position = if position == -1.0 { -1.0 } else { position.clamp(0.0, 1.0) };
                 Some(PadEvent::Strip {
                     timestamp, strip, position, source, mode,
                 })
@@ -419,6 +428,41 @@ mod tests {
             mode: 0,
         }).unwrap();
         assert!(matches!(strip, InputTabletPadEvent::Strip { position, .. } if position == -1.0));
+    }
+
+    #[test]
+    fn tablet_pad_policy_rejects_invalid_negative_axis_values() {
+        use aurea_desktop_api::input::{InputTabletPadAxisSource, InputTabletPadEvent};
+        let ring = InputTabletPadEvent::Ring {
+            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(1),
+            ring: 0,
+            position_degrees: -2.0,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        };
+        let strip = InputTabletPadEvent::Strip {
+            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(1),
+            strip: 0,
+            position: -0.5,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        };
+        assert!(TabletInputManager::normalize_pad_event(ring).is_none());
+        assert!(TabletInputManager::normalize_pad_event(strip).is_none());
+    }
+
+    #[test]
+    fn tablet_pad_mode_change_clears_previous_control_state() {
+        use aurea_desktop_api::input::{InputButtonState, InputEventTimestampMicros, InputTabletPadEvent as Event};
+        let mut manager = TabletPadManager::default();
+        let id = InputDeviceId(12);
+        let down = Event::Button { timestamp: InputEventTimestampMicros(1), button: 1, state: InputButtonState::Pressed, mode: 0 };
+        let switched = Event::Button { timestamp: InputEventTimestampMicros(2), button: 2, state: InputButtonState::Pressed, mode: 1 };
+        assert_eq!(manager.apply(id, down), TabletPadTransition::ButtonPressed);
+        assert_eq!(manager.pressed_button_count(id), 1);
+        assert_eq!(manager.apply(id, switched), TabletPadTransition::ModeChanged);
+        assert_eq!(manager.pressed_button_count(id), 0);
+        assert_eq!(manager.apply(id, switched), TabletPadTransition::ButtonPressed);
     }
 
     #[test]
