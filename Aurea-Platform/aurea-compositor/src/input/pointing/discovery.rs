@@ -12,7 +12,7 @@ use aurea_desktop_api::input::{
     InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceId, InputDeviceKind,
     StandardInputCapability,
 };
-use smithay::reexports::input::{Device, DeviceCapability};
+use input::{Device, DeviceCapability};
 
 use super::{mouse, tablet, touchpad, touchscreen};
 
