@@ -5,11 +5,12 @@
 
 //! AureaOS-native input ingress dispatch.
 
-use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputEventEnvelope};
+use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputEvent as AureaInputEvent, InputEventEnvelope};
 use aurea_desktop_api::input::keyboard::{KeyboardIdentificationOutcome, KeyboardIdentificationState};
 use aurea_input_linux::LinuxInputMessage;
 
 use crate::input::pointing;
+use smithay::utils::Point;
 
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
     let mut pending = state.keyboard_identifications.iter()
@@ -198,8 +199,59 @@ pub(crate) fn dispatch(
                 sequence,
             );
 
-            // The native API payload is already normalized. Its consumer is
-            // migrated incrementally; never feed it back into Smithay.
+            // Native relative pointer motion now enters the same AureaOS
+            // compositor policy path as the former provider adapter. Device
+            // identity and ordering have already been validated above.
+            if let AureaInputEvent::PointerMotion {
+                timestamp,
+                delta_x,
+                delta_y,
+                unaccelerated_delta_x,
+                unaccelerated_delta_y,
+            } = event
+            {
+                let device_id = InputDeviceId(instance.key.device_id);
+                if state.compositor.pointing_devices().device(device_id).is_none() {
+                    tracing::debug!(
+                        device_id = device_id.0,
+                        "Ignoring pointer motion from an unregistered pointing device"
+                    );
+                    return;
+                }
+
+                if ![delta_x, delta_y, unaccelerated_delta_x, unaccelerated_delta_y]
+                    .into_iter()
+                    .all(f64::is_finite)
+                {
+                    tracing::warn!(
+                        device_id = device_id.0,
+                        sequence = sequence.0,
+                        "Discarded non-finite native pointer motion"
+                    );
+                    return;
+                }
+
+                let delta = Point::from((delta_x, delta_y));
+                let unaccelerated_delta = Point::from((
+                    unaccelerated_delta_x,
+                    unaccelerated_delta_y,
+                ));
+                state.compositor.track_pointer_motion(
+                    device_id,
+                    (delta_x, delta_y),
+                    (unaccelerated_delta_x, unaccelerated_delta_y),
+                );
+                state.compositor.handle_pointer_motion(
+                    device_id,
+                    delta,
+                    unaccelerated_delta,
+                    (timestamp.0 / 1_000) as u32,
+                );
+                return;
+            }
+
+            // Other normalized event families remain queued for dedicated
+            // policy adapters; they are never sent back to Smithay's backend.
             tracing::trace!(
                 device_id = instance.key.device_id,
                 generation = instance.generation,
