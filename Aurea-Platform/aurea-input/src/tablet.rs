@@ -613,6 +613,29 @@ mod tests {
     }
 
     #[test]
+    fn native_pen_active_source_is_exclusive_by_hardware_identity() {
+        use aurea_desktop_api::input::InputTabletToolType;
+        let mut manager = TabletInputManager::default();
+        let first = tool(91);
+        let second = TabletToolId { device: InputDeviceId(92), serial: 42, tool_id: 8 };
+        let metadata = TabletToolMetadata {
+            tool_type: InputTabletToolType::Pen,
+            hardware_serial: 777,
+            hardware_id_wacom: 888,
+            has_pressure: true,
+            has_tilt: true,
+        };
+        manager.register_native_tool(first, metadata);
+        manager.register_native_tool(second, metadata);
+        assert_eq!(manager.claim_active_source(first), None);
+        assert_eq!(manager.claim_active_source(second), Some(first));
+        assert!(!manager.owns_active_source(first));
+        assert!(manager.owns_active_source(second));
+        assert!(!manager.release_active_source(first));
+        assert!(manager.release_active_source(second));
+    }
+
+    #[test]
     fn native_tool_metadata_is_device_scoped_and_survives_proximity() {
         use aurea_desktop_api::input::InputTabletToolType;
         let mut manager = TabletInputManager::default();
