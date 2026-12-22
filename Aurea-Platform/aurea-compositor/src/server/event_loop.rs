@@ -28,7 +28,7 @@ use aurea_desktop_api::{
         TouchpadSettingsCommand, TouchpadGestureProfileCommand, TouchscreenCommand,
     },
 };
-use smithay::reexports::calloop::EventLoop;
+use calloop::EventLoop;
 #[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 
