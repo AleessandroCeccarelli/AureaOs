@@ -8,14 +8,20 @@
 use std::{
     io,
     os::fd::{AsFd, BorrowedFd},
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 use calloop::{
     EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory,
 };
-use input::{Event, Libinput};
+use aurea_desktop_api::input::{BackendInstanceId, InputEventEnvelope};
+use input::Libinput;
 
-use crate::{LinuxInputError, LinuxInputSession, create_context};
+use crate::{
+    LinuxInputError, LinuxInputIngress, LinuxInputMessage, LinuxInputSession, create_context,
+};
+
+static NEXT_BACKEND_INSTANCE: AtomicU64 = AtomicU64::new(1);
 
 /// AureaOS-owned Calloop source for native libinput events.
 ///
@@ -24,6 +30,7 @@ use crate::{LinuxInputError, LinuxInputSession, create_context};
 /// each event into AureaOS contracts before passing it to compositor policy.
 pub struct LinuxInputBackend {
     context: Libinput,
+    ingress: LinuxInputIngress,
     token: Option<Token>,
 }
 
@@ -35,6 +42,9 @@ impl LinuxInputBackend {
     ) -> Result<Self, LinuxInputError> {
         Ok(Self {
             context: create_context(session, seat)?,
+            ingress: LinuxInputIngress::new(BackendInstanceId(
+                NEXT_BACKEND_INSTANCE.fetch_add(1, Ordering::Relaxed),
+            )),
             token: None,
         })
     }
@@ -53,7 +63,7 @@ impl AsFd for LinuxInputBackend {
 }
 
 impl EventSource for LinuxInputBackend {
-    type Event = Event;
+    type Event = InputEventEnvelope<LinuxInputMessage>;
     type Metadata = ();
     type Ret = ();
     type Error = io::Error;
@@ -70,7 +80,9 @@ impl EventSource for LinuxInputBackend {
         if self.token == Some(token) {
             self.context.dispatch()?;
             for event in &mut self.context {
-                callback(event, &mut ());
+                if let Some(envelope) = self.ingress.ingest(event) {
+                    callback(envelope, &mut ());
+                }
             }
         }
 
