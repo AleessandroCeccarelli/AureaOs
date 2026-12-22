@@ -26,6 +26,7 @@ drm = [
     "smithay/backend_gbm",
     "smithay/backend_libinput",
     "dep:aurea-input-linux",
+    "dep:input",
     "dep:rustix",
     "dep:udev",
     "dep:libloading",
@@ -39,6 +40,7 @@ drm = [
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-input = { path = "../aurea-input" }
 aurea-input-linux = { path = "../aurea-input-linux", optional = true }
+input = { version = "=0.9.1", optional = true }
 rustix = { version = "1.1", features = ["fs"], optional = true }
 aurea-text-services = { path = "../../Aurea-APIs/aurea-text-services" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
