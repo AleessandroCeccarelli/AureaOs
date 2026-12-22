@@ -18,5 +18,7 @@ mod xkb_layout;
 pub use backend::LinuxInputBackend;
 pub use normalizer::normalize_event;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
-pub use xkb_catalogue::{XkbCatalogueError, parse_xkb_layout_catalogue};
+pub use xkb_catalogue::{
+    XkbCatalogueError, load_xkb_layout_catalogue, parse_xkb_layout_catalogue,
+};
 pub use xkb_layout::{XkbLayoutError, validate_xkb_layout};
