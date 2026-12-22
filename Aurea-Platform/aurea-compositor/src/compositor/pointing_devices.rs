@@ -261,6 +261,23 @@ impl AureaCompositor {
         self.pointer_manager.remove_tablet_pad(device)
     }
 
+    /// Registers physical tablet tool identity and hardware capabilities.
+    pub(crate) fn register_native_tablet_tool(
+        &mut self,
+        id: aurea_input::TabletToolId,
+        metadata: aurea_input::TabletToolMetadata,
+    ) -> bool {
+        self.pointer_manager.register_native_tablet_tool(id, metadata)
+    }
+
+    /// Returns native tablet metadata for a registered physical tool.
+    pub(crate) fn native_tablet_tool_metadata(
+        &self,
+        id: aurea_input::TabletToolId,
+    ) -> Option<aurea_input::TabletToolMetadata> {
+        self.pointer_manager.native_tablet_tool_metadata(id)
+    }
+
     /// Stores validated native pen samples in the active AureaOS tool state.
     pub(crate) fn apply_native_tablet_sample(
         &mut self,
