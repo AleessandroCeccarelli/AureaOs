@@ -947,7 +947,17 @@ pub(crate) fn system_settings_snapshot(
         for (index, device) in relevant_devices.into_iter().take(4).enumerate() {
             let top = 140 + index * 100;
             let kind_label = match (locale, device.kind) {
+                (Locale::Italian, InputDeviceKind::Mouse) => "Mouse",
+                (Locale::German, InputDeviceKind::Mouse) => "Maus",
+                (Locale::French, InputDeviceKind::Mouse) => "Souris",
+                (Locale::Spanish, InputDeviceKind::Mouse) => "Ratón",
+                (Locale::Portuguese, InputDeviceKind::Mouse) => "Rato",
                 (_, InputDeviceKind::Mouse) => "Mouse",
+                (Locale::Italian, InputDeviceKind::Touchpad) => "Touchpad",
+                (Locale::German, InputDeviceKind::Touchpad) => "Touchpad",
+                (Locale::French, InputDeviceKind::Touchpad) => "Pavé tactile",
+                (Locale::Spanish, InputDeviceKind::Touchpad) => "Panel táctil",
+                (Locale::Portuguese, InputDeviceKind::Touchpad) => "Painel tátil",
                 (_, InputDeviceKind::Touchpad) => "Touchpad",
                 (Locale::Italian, InputDeviceKind::Touchscreen) => "Schermo tattile",
                 (Locale::German, InputDeviceKind::Touchscreen) => "Touchscreen",
