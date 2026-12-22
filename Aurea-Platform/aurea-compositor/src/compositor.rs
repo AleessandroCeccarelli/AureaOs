@@ -269,6 +269,7 @@ pub struct AureaCompositor {
     touchscreen_output_page: usize,
     /// Immutable keyboard layout catalogue and application state shown in Settings.
     keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    keyboard_layout_manager: Option<Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>>,
 }
 
 impl TabletSeatHandler for AureaCompositor {}
@@ -392,6 +393,24 @@ impl AureaCompositor {
             mime_types,
             offer.id(),
         );
+    }
+
+    /// Retains the shared manager so Settings can submit explicit layout choices.
+    pub(crate) fn attach_keyboard_layout_manager(
+        &mut self,
+        manager: Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>,
+    ) {
+        self.keyboard_layout_manager = Some(manager);
+    }
+
+    /// Requests a user-selected layout through the AureaOS-owned service.
+    pub(crate) fn select_keyboard_layout_from_settings(
+        &self,
+        layout: aurea_desktop_api::input::keyboard::KeyboardLayoutId,
+    ) -> bool {
+        self.keyboard_layout_manager
+            .as_ref()
+            .is_some_and(|manager| manager.select_layout(layout).is_ok())
     }
 
     /// Publishes the authoritative keyboard layout state for System Settings.
@@ -576,6 +595,7 @@ impl AureaCompositor {
             pointer_recenter_pending: false,
             touchscreen_output_page: 0,
             keyboard_layout_settings: Default::default(),
+            keyboard_layout_manager: None,
         };
         // Import persisted workspace layouts before the first event-loop sync.
         // The revision counters are initialized from the current controller,
