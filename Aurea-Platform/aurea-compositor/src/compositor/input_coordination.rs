@@ -40,7 +40,8 @@ impl AureaCompositor {
     pub(crate) fn track_pointer_button(
         &mut self,
         device: InputDeviceId,
-        button: u32,
+        physical_button: u32,
+        logical_button: u32,
         pressed: bool,
     ) {
         let Some(descriptor) = self.pointing_devices().device(device) else {
@@ -53,13 +54,15 @@ impl AureaCompositor {
         };
         let key = InteractionKey {
             device,
-            sequence: u64::from(button),
+            // Keep each physical control independent even when several buttons
+            // are mapped to the same logical wl_pointer button.
+            sequence: u64::from(physical_button),
         };
 
         match source {
             InputSource::Mouse => {
                 let sample = MouseSample::Button {
-                    code: button,
+                    code: logical_button,
                     pressed,
                 };
                 tracing::trace!(device = device.0, ?sample, "Mouse provider button sample");
@@ -93,7 +96,8 @@ impl AureaCompositor {
             if let Err(error) = self.interaction_coordinator.begin(key, source, owner) {
                 tracing::trace!(
                     device = device.0,
-                    button,
+                    physical_button,
+                    logical_button,
                     ?error,
                     "Pointer button sequence already owned"
                 );
