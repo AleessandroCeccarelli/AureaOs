@@ -1749,7 +1749,9 @@ pub(crate) fn system_settings_snapshot(
             }
         }
     }
-    if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing {
+    if section == aurea_desktop_api::desktop_interaction::SettingsSection::Pointing
+        && pointing_settings_tab == crate::render::PointingSettingsTab::TabletPen
+    {
         use aurea_desktop_api::input::{
             InputDeviceKind, PenButtonAction, StandardInputCapability as Capability,
         };
