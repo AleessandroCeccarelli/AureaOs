@@ -215,6 +215,17 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Selects the active subpage in the Pointing Settings workspace.
+    pub fn with_pointing_settings_tab(mut self, tab: PointingSettingsTab) -> Self {
+        self.pointing_settings_tab = tab;
+        self
+    }
+
+    /// Returns the active Pointing Settings subpage captured for this frame.
+    pub fn pointing_settings_tab(&self) -> PointingSettingsTab {
+        self.pointing_settings_tab
+    }
+
     /// Attaches the connected pointing-device inventory for this frame.
     pub fn with_pointing_devices(
         mut self,
