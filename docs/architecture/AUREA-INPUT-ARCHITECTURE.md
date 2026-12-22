@@ -60,6 +60,7 @@ aurea-input/
   src/
     lib.rs
     mouse.rs
+    mouse_acceleration.rs
     mouse_buttons.rs
     mouse_scroll.rs
     manager.rs
@@ -209,7 +210,8 @@ I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare
 - `MouseManager`: profili e preferenze runtime del mouse;
 - `MouseButtonManager`: pulsanti fisici, mapping e aggregazione seat;
 - `MouseScrollManager`: trasformazione hardware-neutral degli assi, velocità, high-resolution v120 e direzione naturale. L'adapter converte soltanto i tipi direzionali Smithay;
-- accelerazione e azioni avanzate restano adapter/servizi da migrare.
+- `MouseAccelerationManager`: pianifica le modifiche a profilo adaptive/flat e velocità in base alle capacità e allo stato riportati dal backend; l'adapter libinput applica solo le modifiche necessarie;
+- azioni avanzate restano da migrare.
 - `TouchpadManager`: tap, click method, scroll, gesture, DWT e opzioni realmente supportate.
 - `TouchscreenManager`: contatti multi-touch, slot, calibrazione e associazione monitor.
 - `TabletManager`: penna, eraser, pulsanti e Tablet Pad; Pad button, mode group, mode, ring e strip restano distinti.
@@ -284,7 +286,7 @@ La migrazione procede direttamente su `main`, senza creare branch alternativi.
 
 Il repository contiene già implementazioni e API da riutilizzare, tra cui:
 - `Aurea-Platform/aurea-compositor/src/input/pointing/manager.rs` e i moduli `manager/{buttons,inventory,preferences}.rs` come facciata/adattatori durante la migrazione;
-- `Aurea-Platform/aurea-input/src/mouse.rs` (`MouseManager`) per i profili runtime del mouse, `mouse_buttons.rs` per pulsanti fisici e aggregazione seat, `mouse_scroll.rs` per la policy delle rotelle;
+- `Aurea-Platform/aurea-input/src/mouse.rs` (`MouseManager`) per i profili runtime del mouse, `mouse_buttons.rs` per pulsanti fisici e aggregazione seat, `mouse_scroll.rs` per la policy delle rotelle, `mouse_acceleration.rs` per il piano di accelerazione indipendente dal backend;
 - provider normalizzati per mouse, touchpad e touchscreen;
 - preferenze e persistenza touchpad/mouse;
 - calibrazione touchscreen, mapping monitor e gestione degli slot multi-touch;
