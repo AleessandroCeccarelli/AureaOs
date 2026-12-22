@@ -247,47 +247,43 @@ impl AureaCompositor {
     ) where
         E: TabletToolEvent<LibinputInputBackend>,
     {
-        if event.pressure_has_changed() {
-            // Pressure curves are per physical tablet. Reject non-finite
-            // backend samples rather than forwarding invalid values to clients.
-            let pressure = self
-                .pointer_manager
-                .pen_settings(device_id)
-                .and_then(|settings| settings.pressure_curve().apply(event.pressure()))
-                .or_else(|| event.pressure().is_finite().then_some(event.pressure()));
-            if let Some(pressure) = pressure {
-                tool.pressure(pressure);
-            }
+        let sample = aurea_input::TabletAxisSample {
+            pressure_changed: event.pressure_has_changed(),
+            pressure: event.pressure(),
+            distance_changed: event.distance_has_changed(),
+            distance: event.distance(),
+            tilt_changed: event.tilt_has_changed(),
+            tilt_x: event.tilt().0,
+            tilt_y: event.tilt().1,
+            rotation_changed: event.rotation_has_changed(),
+            rotation_degrees: event.rotation(),
+            slider_changed: event.slider_has_changed(),
+            slider: event.slider_position(),
+            wheel_changed: event.wheel_has_changed(),
+            wheel_delta_degrees: event.wheel_delta(),
+            wheel_delta_discrete: event.wheel_delta_discrete(),
+        };
+        let update = aurea_input::TabletInputManager::normalize_axes(
+            sample,
+            self.pointer_manager.pen_settings(device_id),
+        );
+        if let Some(pressure) = update.pressure {
+            tool.pressure(pressure);
         }
-        if event.distance_has_changed() {
-            let distance = event.distance();
-            if distance.is_finite() {
-                tool.distance(distance.clamp(0.0, 1.0));
-            }
+        if let Some(distance) = update.distance {
+            tool.distance(distance);
         }
-        if event.tilt_has_changed() {
-            let (x, y) = event.tilt();
-            if x.is_finite() && y.is_finite() {
-                tool.tilt((x.clamp(-90.0, 90.0), y.clamp(-90.0, 90.0)));
-            }
+        if let Some(tilt) = update.tilt {
+            tool.tilt(tilt);
         }
-        if event.rotation_has_changed() {
-            let rotation = event.rotation();
-            if rotation.is_finite() {
-                tool.rotation(rotation.rem_euclid(360.0));
-            }
+        if let Some(rotation) = update.rotation_degrees {
+            tool.rotation(rotation);
         }
-        if event.slider_has_changed() {
-            let position = event.slider_position();
-            if position.is_finite() {
-                tool.slider_position(position.clamp(-1.0, 1.0));
-            }
+        if let Some(slider) = update.slider {
+            tool.slider_position(slider);
         }
-        if event.wheel_has_changed() {
-            let delta = event.wheel_delta();
-            if delta.is_finite() {
-                tool.wheel(delta, event.wheel_delta_discrete());
-            }
+        if let Some((delta, discrete)) = update.wheel {
+            tool.wheel(delta, discrete);
         }
     }
 
