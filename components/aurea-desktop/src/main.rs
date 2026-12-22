@@ -61,7 +61,7 @@ fn main() {
             );
             Default::default()
         });
-    let keyboard_layout_manager = selected_layout.as_ref().and_then(|initial| {
+    let keyboard_layout_manager = {
         let rules_path = std::env::var_os("AUREA_XKB_RULES_PATH")
             .filter(|value| !value.is_empty())
             .map(PathBuf::from);
@@ -73,7 +73,7 @@ fn main() {
             return None;
         };
 
-        match aurea_input_linux::create_keyboard_layout_service(&rules_path, initial.clone()) {
+        match aurea_input_linux::create_keyboard_layout_service(&rules_path, selected_layout.clone()) {
             Ok(service) => {
                 diagnostics::record(
                     "INFO",
@@ -89,7 +89,7 @@ fn main() {
                 None
             }
         }
-    });
+    };
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
             .with_keyboard_layout_manager(keyboard_layout_manager);
