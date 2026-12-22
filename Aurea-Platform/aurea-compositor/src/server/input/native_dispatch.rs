@@ -10,7 +10,10 @@ use aurea_desktop_api::input::keyboard::{KeyboardIdentificationOutcome, Keyboard
 use aurea_input_linux::LinuxInputMessage;
 
 use crate::input::pointing;
-use smithay::utils::Point;
+use smithay::{
+    backend::input::{AxisRelativeDirection, AxisSource, ButtonState},
+    utils::Point,
+};
 
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
     let mut pending = state.keyboard_identifications.iter()
@@ -198,6 +201,160 @@ pub(crate) fn dispatch(
                 InputDeviceId(instance.key.device_id),
                 sequence,
             );
+
+            let device_id = InputDeviceId(instance.key.device_id);
+            let event_time = match event {
+                AureaInputEvent::KeyboardKey { timestamp, .. }
+                | AureaInputEvent::PointerMotion { timestamp, .. }
+                | AureaInputEvent::PointerButton { timestamp, .. }
+                | AureaInputEvent::PointerAxis { timestamp, .. }
+                | AureaInputEvent::TouchDown { timestamp, .. }
+                | AureaInputEvent::TouchMotion { timestamp, .. }
+                | AureaInputEvent::TouchUp { timestamp, .. }
+                | AureaInputEvent::TouchCancel { timestamp }
+                | AureaInputEvent::TouchFrame { timestamp }
+                | AureaInputEvent::Gesture { timestamp, .. }
+                | AureaInputEvent::TabletTool { timestamp, .. } => timestamp.0,
+                AureaInputEvent::TabletPad(pad) => pad.timestamp().0,
+            };
+            let wayland_time = (event_time / 1_000) as u32;
+
+            // Physical buttons retain AureaOS mappings and ownership tracking;
+            // only the final protocol state is adapted at this boundary.
+            if let AureaInputEvent::PointerButton { button_code, state, .. } = event {
+                if state.compositor.pointing_devices().device(device_id).is_none() {
+                    return;
+                }
+                let pressed = state == aurea_desktop_api::input::InputButtonState::Pressed;
+                if state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::Mouse,
+                ) {
+                    let _ = state.compositor.record_observed_pointer_auxiliary_button(
+                        device_id,
+                        button_code,
+                    );
+                }
+                let Some(mapped_button) = state.compositor.resolve_pointer_button_event(
+                    device_id,
+                    button_code,
+                    pressed,
+                ) else {
+                    return;
+                };
+                state.compositor.track_pointer_button(
+                    device_id,
+                    button_code,
+                    mapped_button,
+                    pressed,
+                );
+                state.compositor.handle_pointer_button(
+                    device_id,
+                    button_code,
+                    mapped_button,
+                    if pressed { ButtonState::Pressed } else { ButtonState::Released },
+                    wayland_time,
+                );
+                return;
+            }
+
+            // Native scroll data is translated at the compositor boundary.
+            if let AureaInputEvent::PointerAxis { axis, .. } = event {
+                if state.compositor.pointing_devices().device(device_id).is_none() {
+                    return;
+                }
+                let mut horizontal = axis.horizontal;
+                let mut vertical = axis.vertical;
+                let mut horizontal_v120 = axis.horizontal_v120.map(f64::from);
+                let mut vertical_v120 = axis.vertical_v120.map(f64::from);
+                let horizontal_direction = match axis.horizontal_direction {
+                    aurea_desktop_api::input::InputAxisDirection::Identical => AxisRelativeDirection::Identical,
+                    aurea_desktop_api::input::InputAxisDirection::Inverted => AxisRelativeDirection::Inverted,
+                };
+                let vertical_direction = match axis.vertical_direction {
+                    aurea_desktop_api::input::InputAxisDirection::Identical => AxisRelativeDirection::Identical,
+                    aurea_desktop_api::input::InputAxisDirection::Inverted => AxisRelativeDirection::Inverted,
+                };
+                let source = match axis.source {
+                    aurea_desktop_api::input::InputAxisSource::Wheel => AxisSource::Wheel,
+                    aurea_desktop_api::input::InputAxisSource::Finger => AxisSource::Finger,
+                    aurea_desktop_api::input::InputAxisSource::Continuous => AxisSource::Continuous,
+                    aurea_desktop_api::input::InputAxisSource::WheelTilt => AxisSource::WheelTilt,
+                    aurea_desktop_api::input::InputAxisSource::Unknown => AxisSource::Wheel,
+                };
+                state.compositor.track_pointer_scroll(
+                    device_id,
+                    horizontal.unwrap_or(0.0),
+                    vertical.unwrap_or(0.0),
+                    horizontal_v120,
+                    vertical_v120,
+                    match axis.source {
+                        aurea_desktop_api::input::InputAxisSource::Wheel => crate::input::providers::ScrollSource::Wheel,
+                        aurea_desktop_api::input::InputAxisSource::Finger => crate::input::providers::ScrollSource::Finger,
+                        aurea_desktop_api::input::InputAxisSource::Continuous => crate::input::providers::ScrollSource::Continuous,
+                        aurea_desktop_api::input::InputAxisSource::WheelTilt => crate::input::providers::ScrollSource::WheelTilt,
+                        aurea_desktop_api::input::InputAxisSource::Unknown => crate::input::providers::ScrollSource::Wheel,
+                    },
+                    match horizontal_direction {
+                        AxisRelativeDirection::Identical => crate::input::providers::ScrollDirection::Identical,
+                        AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                    },
+                    match vertical_direction {
+                        AxisRelativeDirection::Identical => crate::input::providers::ScrollDirection::Identical,
+                        AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                    },
+                );
+                if state.compositor.pointing_devices().device(device_id).is_some_and(
+                    |descriptor| descriptor.kind == InputDeviceKind::Mouse,
+                ) {
+                    let settings = state.compositor.pointer_settings_for(device_id);
+                    let output = aurea_input::MouseScrollManager::apply(
+                        settings,
+                        aurea_input::MouseScrollInput {
+                            horizontal,
+                            vertical,
+                            horizontal_v120,
+                            vertical_v120,
+                            horizontal_direction: match horizontal_direction {
+                                AxisRelativeDirection::Identical => aurea_input::MouseScrollDirection::Identical,
+                                AxisRelativeDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                            },
+                            vertical_direction: match vertical_direction {
+                                AxisRelativeDirection::Identical => aurea_input::MouseScrollDirection::Identical,
+                                AxisRelativeDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                            },
+                        },
+                    );
+                    horizontal = output.horizontal;
+                    vertical = output.vertical;
+                    horizontal_v120 = output.horizontal_v120;
+                    vertical_v120 = output.vertical_v120;
+                }
+                let high_resolution = [horizontal_v120, vertical_v120]
+                    .into_iter().flatten().any(|value| {
+                        let value = value.abs();
+                        value > f64::EPSILON
+                            && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
+                    });
+                if state.compositor.record_observed_scroll_capabilities(
+                    device_id,
+                    horizontal.is_some(),
+                    vertical.is_some(),
+                    high_resolution,
+                ) {
+                    state.compositor.request_all_output_frames();
+                }
+                state.compositor.handle_pointer_axis(
+                    horizontal,
+                    vertical,
+                    horizontal_v120,
+                    vertical_v120,
+                    source,
+                    horizontal_direction,
+                    vertical_direction,
+                    wayland_time,
+                );
+                return;
+            }
 
             // Native relative pointer motion now enters the same AureaOS
             // compositor policy path as the former provider adapter. Device
