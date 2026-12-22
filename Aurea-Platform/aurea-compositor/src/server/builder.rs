@@ -171,15 +171,11 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         native_input_generation_highwater: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
-        touchpad_devices: std::collections::HashMap::new(),
-        #[cfg(feature = "drm")]
         keyboard_identifications: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
         keyboard_persistent_identities: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
         native_xkb_keyboards: std::collections::HashMap::new(),
-        #[cfg(feature = "drm")]
-        mouse_devices: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]
         drm_session,
