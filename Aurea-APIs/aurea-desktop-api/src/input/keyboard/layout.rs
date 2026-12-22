@@ -101,6 +101,8 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub page: usize,
     /// Current confirmed catalogue filter; empty means the complete catalogue.
     pub search_query: String,
+    /// Last physically identified keyboard geometry; absent until identification.
+    pub physical_geometry: Option<KeyboardGeometry>,
 }
 
 /// A family of XKB entries sharing one base layout identifier.
