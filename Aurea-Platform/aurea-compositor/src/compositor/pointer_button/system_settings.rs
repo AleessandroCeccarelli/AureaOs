@@ -62,8 +62,8 @@ impl AureaCompositor {
                     ).unwrap_or(0);
                     let inventory_page = selected_index / 3;
                     let inventory_start = inventory_page * 3;
-                    if (184.0..=216.0).contains(&y) && (680.0..944.0).contains(&x) {
-                        let row = ((y - 184.0) / 16.0).floor() as usize;
+                    if (176.0..218.0).contains(&y) && (680.0..944.0).contains(&x) {
+                        let row = ((y - 176.0) / 14.0).floor() as usize;
                         let index = inventory_start + row;
                         if row < 3 && index < keyboards.len() {
                             // The geometry label is an explicit manual override control.
