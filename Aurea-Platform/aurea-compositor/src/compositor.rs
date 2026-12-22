@@ -86,6 +86,7 @@ mod interaction;
 mod keyboard;
 mod keyboard_compose;
 mod keyboard_num_lock_store;
+mod keyboard_geometry_store;
 mod keyboard_shortcuts;
 mod output_configuration;
 mod output_membership;
@@ -170,6 +171,8 @@ pub struct AureaCompositor {
     consumed_shortcut_keys: HashSet<Keycode>,
     /// Durable default Num Lock preference, independent from the active XKB layout.
     keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore,
+    /// Durable physical ANSI/ISO/JIS geometry preferences keyed by stable device identity.
+    keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore,
     /// XKB Compose state used only for Emoji Picker search text composition.
     emoji_compose: Option<keyboard_compose::XkbComposeState>,
     /// Super opens the Launcher only when released without forming a key chord.
@@ -446,6 +449,23 @@ impl AureaCompositor {
         }
     }
 
+    /// Restores a previously confirmed physical geometry for a stable device identity.
+    pub(crate) fn saved_keyboard_geometry(
+        &self,
+        identity: &str,
+    ) -> Option<aurea_desktop_api::input::keyboard::KeyboardGeometry> {
+        self.keyboard_geometry_store.get(identity)
+    }
+
+    /// Persists a confirmed physical keyboard geometry without storing event codes or serials.
+    pub(crate) fn save_keyboard_geometry(
+        &mut self,
+        identity: String,
+        geometry: aurea_desktop_api::input::keyboard::KeyboardGeometry,
+    ) -> std::io::Result<()> {
+        self.keyboard_geometry_store.set(identity, geometry)
+    }
+
     /// Returns the immutable keyboard layout state captured for Settings.
     pub(crate) fn keyboard_layout_settings_snapshot(
         &self,
@@ -549,6 +569,7 @@ impl AureaCompositor {
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
             keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),
+            keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore::default(),
             emoji_compose: keyboard_compose::XkbComposeState::new(),
             pending_launcher_key: None,
             window_manager: WindowManager::new(),
