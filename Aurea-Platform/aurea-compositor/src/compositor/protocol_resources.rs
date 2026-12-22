@@ -77,7 +77,7 @@ impl AureaCompositor {
     #[cfg(feature = "drm")]
     pub(crate) fn dmabuf_buffer_destroyed(
         &mut self,
-        buffer: &smithay::reexports::wayland_server::protocol::wl_buffer::WlBuffer,
+        buffer: &wayland_server::protocol::wl_buffer::WlBuffer,
     ) {
         self.dmabuf_buffer_uses.buffer_destroyed(buffer);
     }
