@@ -372,7 +372,7 @@ pub(super) fn dispatch_input_event(
                 })
             {
                 let settings = state.compositor.pointer_settings_for(device_id);
-                crate::input::pointer_acceleration::apply(&mut device, settings);
+                let _ = state.linux_input_devices.configure_pointer(device_id, settings);
             }
 
             state.compositor.track_pointer_motion(
