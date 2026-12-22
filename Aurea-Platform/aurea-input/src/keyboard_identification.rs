@@ -68,12 +68,15 @@ impl KeyboardIdentificationAssistant {
             evdev_key_code,
         };
         let geometry = detector.detect_geometry(observation);
-        let outcome = match geometry {
-            aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown
-            | aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
-                KeyboardIdentificationOutcome::NeedsManualSelection
-            }
-            detected => KeyboardIdentificationOutcome::GeometryDetected(detected),
+        // An unrelated key must never be mistaken for the requested physical
+        // position. Keep the wizard open so the user can try again.
+        if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
+            return None;
+        }
+        let outcome = if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis {
+            KeyboardIdentificationOutcome::NeedsManualSelection
+        } else {
+            KeyboardIdentificationOutcome::GeometryDetected(geometry)
         };
         self.state = KeyboardIdentificationState::Completed(outcome);
         Some(outcome)
@@ -185,6 +188,18 @@ mod tests {
             assistant.observe_key(aurea_desktop_api::input::InputDeviceId(7), 0, true, &FixedDetector(KeyboardGeometry::Unknown)),
             Some(KeyboardIdentificationOutcome::NeedsManualSelection)
         );
+    }
+
+    #[test]
+    fn keeps_waiting_when_the_pressed_key_does_not_identify_geometry() {
+        let mut assistant = KeyboardIdentificationAssistant::new();
+        let device = aurea_desktop_api::input::InputDeviceId(7);
+        assistant.begin(device);
+        assert_eq!(
+            assistant.observe_key(device, 30, true, &FixedDetector(KeyboardGeometry::Unknown)),
+            None
+        );
+        assert!(matches!(assistant.state(), KeyboardIdentificationState::AwaitingKey(_)));
     }
 
     #[test]
