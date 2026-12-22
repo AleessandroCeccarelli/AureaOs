@@ -58,7 +58,7 @@ impl KeyboardIdentificationDialogLayout {
             return None;
         }
 
-        let margin = 16.0_f32.min(width / 12.0).min(height / 12.0);
+        let margin = 12.0_f32.min(width / 20.0).min(height / 20.0);
         let available_width = width - margin * 2.0;
         let available_height = height - margin * 2.0;
         let dialog_width = available_width.min(640.0);
@@ -66,10 +66,10 @@ impl KeyboardIdentificationDialogLayout {
         let x = (width - dialog_width) / 2.0;
         let y = (height - dialog_height) / 2.0;
         let compact = dialog_width < 520.0 || dialog_height < 360.0;
-        let inset = if compact { 16.0 } else { 28.0 };
+        let inset = if compact { 8.0 } else { 28.0 };
         let content_width = dialog_width - inset * 2.0;
-        let symbol_size = if compact { 40.0 } else { 56.0 };
-        let gap = if compact { 8.0 } else { 12.0 };
+        let symbol_size = if compact { 28.0 } else { 56.0 };
+        let gap = if compact { 4.0 } else { 12.0 };
         let top = y + inset;
 
         let symbol = KeyboardIdentificationRect::new(
@@ -79,12 +79,12 @@ impl KeyboardIdentificationDialogLayout {
             symbol_size,
         );
         let title_y = symbol.y + symbol.height + gap;
-        let title_height = if compact { 28.0 } else { 36.0 };
+        let title_height = if compact { 22.0 } else { 36.0 };
         let instruction_y = title_y + title_height + gap;
-        let instruction_height = if compact { 42.0 } else { 56.0 };
+        let instruction_height = if compact { 32.0 } else { 56.0 };
         let key_y = instruction_y + instruction_height + gap;
-        let key_height = if compact { 32.0 } else { 40.0 };
-        let footer_height = if compact { 36.0 } else { 42.0 };
+        let key_height = if compact { 24.0 } else { 40.0 };
+        let footer_height = if compact { 28.0 } else { 42.0 };
         let footer_y = y + dialog_height - inset - footer_height;
         let action_gap = 12.0;
         let action_width = (content_width - action_gap) / 2.0;
