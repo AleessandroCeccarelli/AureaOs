@@ -289,6 +289,66 @@ fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
         (Locale::Spanish, "calibration") => "Calibración",
         (Locale::Portuguese, "calibration") => "Calibração",
         (_, "calibration") => "Calibration",
+        (Locale::Italian, "assigned_display_unavailable") => "Schermo associato non disponibile",
+        (Locale::German, "assigned_display_unavailable") => "Zugeordneter Bildschirm nicht verfügbar",
+        (Locale::French, "assigned_display_unavailable") => "Écran associé indisponible",
+        (Locale::Spanish, "assigned_display_unavailable") => "Pantalla asignada no disponible",
+        (Locale::Portuguese, "assigned_display_unavailable") => "Ecrã atribuído indisponível",
+        (_, "assigned_display_unavailable") => "Assigned display unavailable",
+        (Locale::Italian, "display_not_assigned") => "Schermo: non assegnato",
+        (Locale::German, "display_not_assigned") => "Bildschirm: nicht zugewiesen",
+        (Locale::French, "display_not_assigned") => "Écran : non attribué",
+        (Locale::Spanish, "display_not_assigned") => "Pantalla: sin asignar",
+        (Locale::Portuguese, "display_not_assigned") => "Ecrã: não atribuído",
+        (_, "display_not_assigned") => "Display: not assigned",
+        (Locale::Italian, "preview_ready") => "Anteprima pronta · conferma per salvare",
+        (Locale::German, "preview_ready") => "Vorschau bereit · zum Speichern bestätigen",
+        (Locale::French, "preview_ready") => "Aperçu prêt · confirmer pour enregistrer",
+        (Locale::Spanish, "preview_ready") => "Vista previa lista · confirma para guardar",
+        (Locale::Portuguese, "preview_ready") => "Pré-visualização pronta · confirme para guardar",
+        (_, "preview_ready") => "Preview ready · confirm to save",
+        (Locale::Italian, "touch_target") => "Tocca il punto",
+        (Locale::German, "touch_target") => "Punkt berühren",
+        (Locale::French, "touch_target") => "Touchez le point",
+        (Locale::Spanish, "touch_target") => "Toca el punto",
+        (Locale::Portuguese, "touch_target") => "Toque no ponto",
+        (_, "touch_target") => "Touch target",
+        (Locale::Italian, "calibration_ready") => "Pronto per la calibrazione guidata",
+        (Locale::German, "calibration_ready") => "Bereit für die geführte Kalibrierung",
+        (Locale::French, "calibration_ready") => "Prêt pour le calibrage guidé",
+        (Locale::Spanish, "calibration_ready") => "Listo para la calibración guiada",
+        (Locale::Portuguese, "calibration_ready") => "Pronto para a calibração guiada",
+        (_, "calibration_ready") => "Ready for guided calibration",
+        (Locale::Italian, "calibration_in_progress") => "Calibrazione in corso",
+        (Locale::German, "calibration_in_progress") => "Kalibrierung läuft",
+        (Locale::French, "calibration_in_progress") => "Calibrage en cours",
+        (Locale::Spanish, "calibration_in_progress") => "Calibración en curso",
+        (Locale::Portuguese, "calibration_in_progress") => "Calibração em curso",
+        (_, "calibration_in_progress") => "Calibration in progress",
+        (Locale::Italian, "touchscreen_display") => "Schermo",
+        (Locale::German, "touchscreen_display") => "Bildschirm",
+        (Locale::French, "touchscreen_display") => "Écran",
+        (Locale::Spanish, "touchscreen_display") => "Pantalla",
+        (Locale::Portuguese, "touchscreen_display") => "Ecrã",
+        (_, "touchscreen_display") => "Display",
+        (Locale::Italian, "detected_buttons") => "Pulsanti rilevati:",
+        (Locale::German, "detected_buttons") => "Erkannte Tasten:",
+        (Locale::French, "detected_buttons") => "Boutons détectés :",
+        (Locale::Spanish, "detected_buttons") => "Botones detectados:",
+        (Locale::Portuguese, "detected_buttons") => "Botões detetados:",
+        (_, "detected_buttons") => "Detected buttons:",
+        (Locale::Italian, "press_button_detect") => "premi un pulsante per rilevarlo",
+        (Locale::German, "press_button_detect") => "Taste drücken, um sie zu erkennen",
+        (Locale::French, "press_button_detect") => "appuyez sur un bouton pour le détecter",
+        (Locale::Spanish, "press_button_detect") => "pulsa un botón para detectarlo",
+        (Locale::Portuguese, "press_button_detect") => "prima um botão para o detetar",
+        (_, "press_button_detect") => "press a button to detect it",
+        (Locale::Italian, "gestures") => "Gesti",
+        (Locale::German, "gestures") => "Gesten",
+        (Locale::French, "gestures") => "Gestes",
+        (Locale::Spanish, "gestures") => "Gestos",
+        (Locale::Portuguese, "gestures") => "Gestos",
+        (_, "gestures") => "Gestures",
         (Locale::Italian, "confirm") => "Conferma",
         (Locale::German, "confirm") => "Bestätigen",
         (Locale::French, "confirm") => "Confirmer",
@@ -794,11 +854,7 @@ pub(crate) fn system_settings_snapshot(
                         &mut pixels,
                         WIDTH,
                         HEIGHT,
-                        if italian {
-                            "premi un pulsante per rilevarlo"
-                        } else {
-                            "press a button to detect it"
-                        },
+                        pointing_text(locale, "press_button_detect"),
                         426,
                         (top + 84) as i32,
                         5.2,
@@ -1606,7 +1662,7 @@ pub(crate) fn system_settings_snapshot(
                     ),
                     (
                         touchpad.gestures,
-                        if italian { "Gesture" } else { "Gestures" },
+                        pointing_text(locale, "gestures"),
                     ),
                 ];
                 capabilities.extend(
@@ -1730,11 +1786,11 @@ pub(crate) fn system_settings_snapshot(
                         .find(|(choice_id, _)| *choice_id == output_id)
                         .map(|(_, name)| name.as_str()));
                 let assignment_label = if unavailable || (assigned_output.is_some() && assigned_name.is_none()) {
-                    if italian { "Schermo associato non disponibile".to_owned() } else { "Assigned display unavailable".to_owned() }
+                    pointing_text(locale, "assigned_display_unavailable").to_owned()
                 } else if let Some(name) = assigned_name {
                     format!("{}: {}", match locale { Locale::Italian => "Schermo", Locale::German => "Bildschirm", Locale::French => "Écran", Locale::Spanish => "Pantalla", Locale::Portuguese => "Ecrã", _ => "Display" }, name.chars().take(22).collect::<String>())
                 } else {
-                    if italian { "Schermo: non assegnato".to_owned() } else { "Display: not assigned".to_owned() }
+                    pointing_text(locale, "display_not_assigned").to_owned()
                 };
                 draw_ui_text(
                     &mut pixels,
@@ -1801,16 +1857,16 @@ pub(crate) fn system_settings_snapshot(
                     touchscreen_calibrations.iter().find(|(id, _, _, _)| *id == device.id)
                 {
                     let status = if *candidate_ready {
-                        (if italian { "Anteprima pronta · conferma per salvare" } else { "Preview ready · confirm to save" }).to_owned()
+                        (pointing_text(locale, "preview_ready")).to_owned()
                     } else if let Some((target_x, target_y)) = target {
-                        let point = format!("{} · {:.0}% / {:.0}%", if italian { "Tocca il punto" } else { "Touch target" }, target_x * 100.0, target_y * 100.0);
+                        let point = format!("{} · {:.0}% / {:.0}%", pointing_text(locale, "touch_target"), target_x * 100.0, target_y * 100.0);
                         point
                     } else if *progress == 0 {
-                        if italian { "Pronto per la calibrazione guidata" } else { "Ready for guided calibration" }.to_owned()
+                        pointing_text(locale, "calibration_ready").to_owned()
                     } else {
-                        if italian { "Calibrazione in corso" } else { "Calibration in progress" }.to_owned()
+                        pointing_text(locale, "calibration_in_progress").to_owned()
                     };
-                    let progress_label = format!("{}: {}/5", if italian { "Calibrazione" } else { "Calibration" }, progress);
+                    let progress_label = format!("{}: {}/5", pointing_text(locale, "calibration"), progress);
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &progress_label, 500, (top + 50) as i32, 6.0, accent_rgb)?;
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, &status, 500, (top + 62) as i32, 5.2, secondary)?;
 
