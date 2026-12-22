@@ -163,6 +163,10 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         applied_touchpad_settings: AppliedTouchpadSettings::default(),
         #[cfg(feature = "drm")]
+        native_input_instances: std::collections::HashMap::new(),
+        #[cfg(feature = "drm")]
+        native_input_sequences: std::collections::HashMap::new(),
+        #[cfg(feature = "drm")]
         touchpad_devices: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
         keyboard_identifications: std::collections::HashMap::new(),
