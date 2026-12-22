@@ -18,7 +18,7 @@ use aurea_desktop_api::input::{
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
     desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
-    display::DisplayColorController, keyboard::KeyboardLayoutId, input::keyboard::{KeyboardLayoutManager, KeyboardLayoutSelection}, tiling::TilingSettingsController,
+    display::DisplayColorController, keyboard::KeyboardLayoutId, input::keyboard::{KeyboardLayoutChange, KeyboardLayoutManager}, tiling::TilingSettingsController,
 };
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
@@ -45,7 +45,8 @@ pub struct WaylandServer {
     event_loop: EventLoop<'static, WaylandState>,
     state: WaylandState,
     /// Optional AureaOS layout-service subscription, consumed only by the Calloop thread.
-    keyboard_layout_changes: Option<Receiver<KeyboardLayoutSelection>>,
+    keyboard_layout_changes: Option<Receiver<KeyboardLayoutChange>>,
+    keyboard_layout_manager: Option<std::sync::Arc<dyn KeyboardLayoutManager>>,
 }
 
 impl WaylandServer {
@@ -118,7 +119,7 @@ impl WaylandServer {
 
         let (event_loop, state) = parts?;
 
-        Ok(Self { event_loop, state, keyboard_layout_changes: None })
+        Ok(Self { event_loop, state, keyboard_layout_changes: None, keyboard_layout_manager: None })
     }
 
     /// Creates a server with a native libseat session.
@@ -342,7 +343,7 @@ impl WaylandServer {
             clipboard,
         )?;
 
-        Ok(Self { event_loop, state })
+        Ok(Self { event_loop, state, keyboard_layout_changes: None, keyboard_layout_manager: None })
     }
 
     /// Transfers the private Shell endpoint for the trusted input-method client.
@@ -361,7 +362,7 @@ impl WaylandServer {
     /// arrive between dispatches, only the newest selection is applied.
     pub fn subscribe_keyboard_layout_changes(
         &mut self,
-        receiver: Receiver<KeyboardLayoutSelection>,
+        receiver: Receiver<KeyboardLayoutChange>,
     ) {
         self.keyboard_layout_changes = Some(receiver);
     }
@@ -372,11 +373,12 @@ impl WaylandServer {
     /// consumed by the Calloop thread through the manager's subscription stream.
     pub fn attach_keyboard_layout_manager(
         &mut self,
-        manager: &dyn KeyboardLayoutManager,
+        manager: std::sync::Arc<dyn KeyboardLayoutManager>,
     ) -> io::Result<()> {
         let selection = manager.active_selection();
         self.set_keyboard_layout(&selection.active)?;
         self.subscribe_keyboard_layout_changes(manager.subscribe());
+        self.keyboard_layout_manager = Some(manager);
         Ok(())
     }
 
@@ -553,12 +555,20 @@ impl WaylandServer {
 
                 // Apply user layout changes on the compositor thread. Never mutate
                 // Smithay's keyboard state from the settings/UI worker thread.
-                let mut latest_keyboard_selection = None;
                 let mut keyboard_layout_source_disconnected = false;
                 if let Some(receiver) = self.keyboard_layout_changes.as_ref() {
                     loop {
                         match receiver.try_recv() {
-                            Ok(selection) => latest_keyboard_selection = Some(selection),
+                            Ok(change) => {
+                                let apply_result = self.state.compositor
+                                    .set_keyboard_layout(&change.selection.active)
+                                    .map_err(|_| aurea_desktop_api::input::keyboard::KeyboardLayoutError::BackendFailure);
+                                if let Some(manager) = self.keyboard_layout_manager.as_ref()
+                                    && let Err(error) = manager.complete_layout_change(change.request_id, apply_result)
+                                {
+                                    eprintln!("AureaOS: unable to report keyboard layout result: {error:?}");
+                                }
+                            }
                             Err(std::sync::mpsc::TryRecvError::Empty) => break,
                             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                                 keyboard_layout_source_disconnected = true;
@@ -569,11 +579,6 @@ impl WaylandServer {
                 }
                 if keyboard_layout_source_disconnected {
                     self.keyboard_layout_changes = None;
-                }
-                if let Some(selection) = latest_keyboard_selection
-                    && let Err(error) = self.state.compositor.set_keyboard_layout(&selection.active)
-                {
-                    eprintln!("AureaOS: unable to apply selected keyboard layout: {error}");
                 }
 
                 // This deadline check runs independently of touch motion:
