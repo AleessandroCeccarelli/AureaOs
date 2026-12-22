@@ -9,6 +9,7 @@ mod action;
 mod desktop_pointer_behavior;
 mod device;
 mod extension;
+mod event;
 pub mod keyboard;
 pub mod pen;
 mod pen_controller;
@@ -32,6 +33,7 @@ pub use device::{
     TouchpadCapabilities,
 };
 pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensionDescriptor};
+pub use event::{InputEventEnvelope, InputEventSequence};
 pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
 pub use pen_controller::{PenSettingsCommand, PenSettingsController, pen_settings_channel};
 pub use pointer::{
