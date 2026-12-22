@@ -483,3 +483,10 @@ The service intentionally does not compile or apply XKB keymaps. The platform ad
 The Linux input adapter now exposes `validate_xkb_layout`. It asks the installed system `libxkbcommon` rules/data to compile the requested layout and optional variant into a temporary keymap, then releases the temporary XKB objects. This makes a layout selection verifiable against the actual platform installation instead of assuming that a syntactically valid code is installed.
 
 This operation validates only: it does not change the active keyboard, persist a preference, enumerate all installed layouts, or depend on Smithay. The compositor remains responsible for applying a validated selection through the current Wayland keyboard adapter. Build and runtime validation against the target image remain pending.
+
+
+### 12.12 Installed XKB layout catalogue discovery
+
+The Linux platform adapter now exposes `parse_xkb_layout_catalogue`, which reads the XKB rules XML selected by the platform image and produces AureaOS `KeyboardLayoutInfo` entries for each declared base layout and variant. It validates identifiers through the neutral `KeyboardLayoutId` contract, drops malformed/unnamed entries, sorts the user-facing catalogue and removes duplicate identifiers.
+
+The parser accepts XML content supplied by its caller rather than assuming a Fedora-specific filesystem path. Platform packaging is responsible for locating and supplying the appropriate XKB rules document. XKB's ISO 639 identifiers are not mislabeled as BCP-47 language tags; language metadata remains unset until a correct mapping source is provided. The resulting catalogue can be passed to `KeyboardLayoutService`; applying a selection and persistence are still separate steps. No build or test run is claimed for this source change.
