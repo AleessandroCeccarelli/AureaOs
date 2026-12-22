@@ -223,6 +223,22 @@ mod tests {
     }
 
     #[test]
+    fn rejected_compositor_change_keeps_previous_active_layout() {
+        let service = service();
+        let changes = service.subscribe();
+        let results = service.subscribe_results();
+        service.select_layout(KeyboardLayoutId::new("de", None).unwrap()).unwrap();
+        let change = changes.recv().unwrap();
+        service.complete_layout_change(
+            change.request_id,
+            Err(KeyboardLayoutError::BackendFailure),
+        ).unwrap();
+        let result = results.recv().unwrap();
+        assert_eq!(result.result, Err(KeyboardLayoutError::BackendFailure));
+        assert_eq!(service.active_selection().active.layout(), "it");
+    }
+
+    #[test]
     fn selecting_current_layout_does_not_emit_duplicate_change() {
         let service = service();
         let changes = service.subscribe();
