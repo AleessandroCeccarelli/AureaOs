@@ -461,6 +461,20 @@ pub(super) fn dispatch_input_event(
                 vertical.unwrap_or(0.0),
                 horizontal_v120,
                 vertical_v120,
+                match event.source() {
+                    smithay::backend::input::AxisSource::Wheel => crate::input::providers::ScrollSource::Wheel,
+                    smithay::backend::input::AxisSource::Finger => crate::input::providers::ScrollSource::Finger,
+                    smithay::backend::input::AxisSource::Continuous => crate::input::providers::ScrollSource::Continuous,
+                    smithay::backend::input::AxisSource::WheelTilt => crate::input::providers::ScrollSource::WheelTilt,
+                },
+                match horizontal_direction {
+                    AxisRelativeDirection::Identical => crate::input::providers::ScrollDirection::Identical,
+                    AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                },
+                match vertical_direction {
+                    AxisRelativeDirection::Identical => crate::input::providers::ScrollDirection::Identical,
+                    AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                },
             );
             // Detect hardware resolution from the raw libinput increment, before
             // user speed preferences scale the values sent to Wayland clients.
