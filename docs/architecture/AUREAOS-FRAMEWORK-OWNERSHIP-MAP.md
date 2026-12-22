@@ -490,3 +490,8 @@ This operation validates only: it does not change the active keyboard, persist a
 The Linux platform adapter now exposes `parse_xkb_layout_catalogue`, which reads the XKB rules XML selected by the platform image and produces AureaOS `KeyboardLayoutInfo` entries for each declared base layout and variant. It validates identifiers through the neutral `KeyboardLayoutId` contract, drops malformed/unnamed entries, sorts the user-facing catalogue and removes duplicate identifiers.
 
 The parser accepts XML content supplied by its caller rather than assuming a Fedora-specific filesystem path. Platform packaging is responsible for locating and supplying the appropriate XKB rules document. XKB's ISO 639 identifiers are not mislabeled as BCP-47 language tags; language metadata remains unset until a correct mapping source is provided. The resulting catalogue can be passed to `KeyboardLayoutService`; applying a selection and persistence are still separate steps. No build or test run is claimed for this source change.
+
+
+The loader now also accepts an explicit rules-file path selected by the platform image and reports filesystem failures separately from malformed or empty catalogues. A validated loader filters parsed entries through the native `libxkbcommon` keymap compiler, so the UI catalogue contains only entries that can actually produce a keymap on the running installation. No distribution-specific path is embedded in the Linux adapter.
+
+Parser tests cover base layouts, variants, malformed/empty input and conservative language metadata. They are authored but have not yet been executed. This still does not wire the service to the live compositor; keymap application remains a separate integration gate.
