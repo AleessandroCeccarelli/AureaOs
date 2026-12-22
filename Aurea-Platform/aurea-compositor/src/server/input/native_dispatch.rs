@@ -6,9 +6,28 @@
 //! AureaOS-native input ingress dispatch.
 
 use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputEventEnvelope};
+use aurea_desktop_api::input::keyboard::{KeyboardIdentificationOutcome, KeyboardIdentificationState};
 use aurea_input_linux::LinuxInputMessage;
 
 use crate::input::pointing;
+
+fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
+    let mut pending = state.keyboard_identifications.iter()
+        .filter_map(|(device, assistant)| {
+            matches!(assistant.state(), KeyboardIdentificationState::AwaitingKey(_))
+                .then_some(*device)
+        })
+        .collect::<Vec<_>>();
+    pending.sort_by_key(|device| device.0);
+
+    let presentation = pending.first().and_then(|device| {
+        let keyboard = state.compositor.keyboard_layout_settings_snapshot()
+            .physical_keyboards.iter()
+            .find(|keyboard| keyboard.device == *device)?;
+        state.keyboard_identifications.get(device)?.presentation(&keyboard.name)
+    });
+    state.compositor.set_keyboard_identification_presentation(presentation);
+}
 use super::super::state::WaylandState;
 
 /// Dispatches ordered native ingress messages after validating session state.
@@ -35,12 +54,32 @@ pub(crate) fn dispatch(
             }
 
             if device.has_capability(input::DeviceCapability::Keyboard) {
+                let identity = aurea_input_linux::keyboard_persistent_identity(&device);
+                let saved_geometry = identity.as_deref()
+                    .and_then(|identity| state.compositor.saved_keyboard_geometry(identity));
                 state.compositor.register_physical_keyboard(
                     id,
                     device.name().to_string(),
-                    None,
-                    None,
+                    saved_geometry,
+                    identity.clone(),
                 );
+                if let Some(identity) = identity {
+                    state.keyboard_persistent_identities.insert(id, identity);
+                } else {
+                    state.keyboard_persistent_identities.remove(&id);
+                }
+
+                if let Some(geometry) = saved_geometry {
+                    if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
+                        let _ = identification.device_disconnected(id);
+                    }
+                    state.compositor.update_physical_keyboard_geometry(id, geometry);
+                } else {
+                    let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
+                    identification.begin(id);
+                    state.keyboard_identifications.insert(id, identification);
+                }
+                refresh_keyboard_identification_prompt(state);
             }
 
             if let Some(descriptor) =
@@ -87,9 +126,11 @@ pub(crate) fn dispatch(
             }
 
             state.compositor.unregister_physical_keyboard(id);
+            state.keyboard_persistent_identities.remove(&id);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
             }
+            refresh_keyboard_identification_prompt(state);
 
             let descriptor = state.compositor.pointing_devices().device(id);
             if descriptor.as_ref().is_some_and(|descriptor| {
