@@ -52,6 +52,18 @@ pub(crate) fn dispatch(
                 tracing::warn!(device_id = id.0, "Rejected native input add with mismatched runtime identity");
                 return;
             }
+            if state.native_input_instances.get(&id).is_some_and(|current| {
+                current.key != instance.key || current.generation >= instance.generation
+            }) {
+                tracing::warn!(
+                    device_id = id.0,
+                    generation = instance.generation,
+                    "Rejected stale or duplicate native input device generation"
+                );
+                return;
+            }
+            state.native_input_instances.insert(id, instance);
+            state.native_input_sequences.insert(id, sequence);
 
             if device.has_capability(input::DeviceCapability::Keyboard) {
                 let identity = aurea_input_linux::keyboard_persistent_identity(&device);
@@ -124,6 +136,17 @@ pub(crate) fn dispatch(
                 tracing::warn!(device_id = id.0, "Rejected native input removal with mismatched runtime identity");
                 return;
             }
+            if state.native_input_instances.get(&id) != Some(&instance)
+                || state.native_input_sequences.get(&id).is_some_and(|last| sequence <= *last)
+            {
+                tracing::debug!(
+                    device_id = id.0,
+                    generation = instance.generation,
+                    sequence = sequence.0,
+                    "Rejected stale or out-of-order native input removal"
+                );
+                return;
+            }
 
             state.compositor.unregister_physical_keyboard(id);
             state.keyboard_persistent_identities.remove(&id);
@@ -144,6 +167,8 @@ pub(crate) fn dispatch(
             state.touchpad_devices.remove(&id);
             state.mouse_devices.remove(&id);
             state.compositor.sync_touchscreen_capability();
+            state.native_input_instances.remove(&id);
+            state.native_input_sequences.remove(&id);
             tracing::info!(
                 device_id = id.0,
                 generation = instance.generation,
@@ -151,6 +176,25 @@ pub(crate) fn dispatch(
             );
         }
         LinuxInputMessage::Input(event) => {
+            if state.native_input_instances.get(&InputDeviceId(instance.key.device_id))
+                != Some(&instance)
+                || state.native_input_sequences
+                    .get(&InputDeviceId(instance.key.device_id))
+                    .is_some_and(|last| sequence <= *last)
+            {
+                tracing::debug!(
+                    device_id = instance.key.device_id,
+                    generation = instance.generation,
+                    sequence = sequence.0,
+                    "Rejected stale or out-of-order native input sample"
+                );
+                return;
+            }
+            state.native_input_sequences.insert(
+                InputDeviceId(instance.key.device_id),
+                sequence,
+            );
+
             // The native API payload is already normalized. Its consumer is
             // migrated incrementally; never feed it back into Smithay.
             tracing::trace!(
