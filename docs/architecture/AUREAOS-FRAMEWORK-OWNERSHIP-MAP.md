@@ -477,3 +477,9 @@ This is deliberately a partial normalizer. Device add/remove, absolute motion, p
 The neutral `aurea-input` core now provides `KeyboardLayoutService`, an implementation of the public `KeyboardLayoutManager` contract. It owns a validated catalogue supplied by the platform, the active user selection and subscriber notifications. Locale matching produces a non-binding suggestion only; it never changes the active layout automatically. The service rejects an initial or selected layout that is absent from the supplied catalogue and does not claim that a layout is installed merely because it is a known country/language code.
 
 The service intentionally does not compile or apply XKB keymaps. The platform adapter must enumerate the layouts actually installed on the system, while the compositor adapter remains responsible for applying a selected keymap and reconciling modifier/lock state. The existing Smithay-backed keyboard path remains active until that adapter is connected and validated. This is a source-level service implementation; build, unit-test and hardware validation have not yet been run for this change.
+
+### 12.11 XKB availability validation at the Linux platform boundary
+
+The Linux input adapter now exposes `validate_xkb_layout`. It asks the installed system `libxkbcommon` rules/data to compile the requested layout and optional variant into a temporary keymap, then releases the temporary XKB objects. This makes a layout selection verifiable against the actual platform installation instead of assuming that a syntactically valid code is installed.
+
+This operation validates only: it does not change the active keyboard, persist a preference, enumerate all installed layouts, or depend on Smithay. The compositor remains responsible for applying a validated selection through the current Wayland keyboard adapter. Build and runtime validation against the target image remain pending.

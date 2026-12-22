@@ -11,8 +11,10 @@
 
 mod backend;
 mod normalizer;
+mod xkb_layout;
 mod session;
 
 pub use backend::LinuxInputBackend;
 pub use normalizer::normalize_event;
+pub use xkb_layout::{XkbLayoutError, validate_xkb_layout};
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
