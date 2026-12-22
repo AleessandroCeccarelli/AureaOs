@@ -14,6 +14,35 @@ use aurea_desktop_api::input::{
 use input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod, SendEventsMode};
 use sha2::{Digest, Sha256};
 
+
+/// Stable, privacy-preserving identity for restoring a physical keyboard profile.
+/// Runtime event IDs, display names and serial numbers are deliberately excluded.
+pub fn keyboard_persistent_identity(device: &Device) -> Option<String> {
+    let physical_path = udev::Device::from_subsystem_sysname(
+        "input".to_string(),
+        device.sysname().to_string(),
+    )
+    .ok()
+    .and_then(|udev_device| {
+        udev_device
+            .property_value("ID_PATH")
+            .map(|value| value.to_string_lossy().into_owned())
+    })
+    .or_else(|| {
+        let path = Path::new("/sys/class/input")
+            .join(device.sysname())
+            .join("device");
+        let resolved = fs::canonicalize(path).ok()?;
+        Some(resolved.parent()?.parent()?.to_string_lossy().into_owned())
+    })?;
+
+    Some(stable_hardware_identity_from_parts(
+        device.id_vendor(),
+        device.id_product(),
+        physical_path.as_bytes(),
+    ).replacen("libinput:", "keyboard:", 1))
+}
+
 /// Stable identifier for one currently connected kernel input node.
 pub fn id_for(device: &Device) -> InputDeviceId {
     InputDeviceId(stable_device_id(device.sysname()))
