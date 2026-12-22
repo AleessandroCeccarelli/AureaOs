@@ -391,6 +391,8 @@ impl TabletInputManager {
         state.in_proximity = false;
         state.tip_pressed = false;
         state.pressed_buttons.clear();
+        state.last_position = TabletPositionUpdate::default();
+        state.last_axes = TabletAxisUpdate::default();
         TabletToolTransition::LeftProximity
     }
 
@@ -482,6 +484,49 @@ mod tests {
         assert_eq!(update.position.y, None);
         assert_eq!(update.axes.pressure, Some(0.75));
         assert_eq!(update.axes.tilt, Some((12.0, -18.0)));
+    }
+
+    #[test]
+    fn native_tool_samples_persist_partial_axis_updates_until_proximity_ends() {
+        let mut manager = TabletInputManager::default();
+        let id = tool(77);
+        manager.proximity_in(id);
+        let first = manager.apply_native_sample(
+            id,
+            TabletToolSample {
+                x: Some(0.2),
+                y: Some(0.4),
+                axes: TabletAxisSample {
+                    pressure_changed: true,
+                    pressure: 0.6,
+                    ..TabletAxisSample::default()
+                },
+            },
+            None,
+        );
+        assert!(first.is_some());
+        let second = manager.apply_native_sample(
+            id,
+            TabletToolSample {
+                x: Some(0.3),
+                axes: TabletAxisSample {
+                    tilt_changed: true,
+                    tilt_x: 10.0,
+                    tilt_y: -5.0,
+                    ..TabletAxisSample::default()
+                },
+                ..TabletToolSample::default()
+            },
+            None,
+        );
+        assert!(second.is_some());
+        let current = manager.native_sample_state(id).unwrap();
+        assert_eq!(current.position.x, Some(0.3));
+        assert_eq!(current.position.y, Some(0.4));
+        assert_eq!(current.axes.pressure, Some(0.6));
+        assert_eq!(current.axes.tilt, Some((10.0, -5.0)));
+        manager.proximity_out(id);
+        assert_eq!(manager.native_sample_state(id), None);
     }
 
     #[test]
