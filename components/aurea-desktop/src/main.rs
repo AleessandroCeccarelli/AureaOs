@@ -11,6 +11,8 @@ mod diagnostics;
 use aurea_compositor::desktop::{WallpaperAsset, WallpaperFitMode};
 use aurea_desktop::wallpaper_preferences_store::WallpaperPreferencesStore;
 use aurea_desktop_api::desktop::WallpaperScaleMode;
+use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
+use std::{path::PathBuf, sync::Arc};
 
 use aurea_desktop::keyboard_layout_store::KeyboardLayoutStore;
 use aurea_shell::{app, config::ShellConfig, locale_preferences_store::LocalePreferencesStore};
@@ -59,8 +61,38 @@ fn main() {
             );
             Default::default()
         });
+    let keyboard_layout_manager = selected_layout.as_ref().and_then(|initial| {
+        let rules_path = std::env::var_os("AUREA_XKB_RULES_PATH")
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from);
+        let Some(rules_path) = rules_path else {
+            diagnostics::record(
+                "INFO",
+                "XKB layout manager not started: set AUREA_XKB_RULES_PATH to the platform rules XML",
+            );
+            return None;
+        };
+
+        match aurea_input_linux::create_keyboard_layout_service(&rules_path, initial.clone()) {
+            Ok(service) => {
+                diagnostics::record(
+                    "INFO",
+                    &format!("AureaOS keyboard layout catalogue loaded from {}", rules_path.display()),
+                );
+                Some(Arc::new(service) as Arc<dyn KeyboardLayoutManager>)
+            }
+            Err(error) => {
+                diagnostics::record(
+                    "WARN",
+                    &format!("AureaOS keyboard layout manager unavailable; retaining the current keyboard path: {error:?}"),
+                );
+                None
+            }
+        }
+    });
     let compositor_factory =
-        compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout);
+        compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
+            .with_keyboard_layout_manager(keyboard_layout_manager);
     let compositor_factory = match WallpaperAsset::default_wallpaper() {
         Some(default_asset) => {
             let wallpapers = wallpaper_preferences.map(|preferences| {
