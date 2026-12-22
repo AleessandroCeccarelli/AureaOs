@@ -14,6 +14,7 @@ mod discovery;
 mod keyboard_service;
 mod keyboard_geometry;
 mod normalizer;
+mod pointer_acceleration;
 mod session;
 mod touchpad_settings;
 mod xkb_catalogue;
@@ -25,6 +26,7 @@ pub use touchpad_settings::apply as configure_touchpad;
 pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
 pub use keyboard_geometry::LinuxKeyboardGeometryDetector;
 pub use normalizer::normalize_event;
+pub use pointer_acceleration::configure_pointer_acceleration;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
 pub use xkb_catalogue::{
     XkbCatalogueError, load_validated_xkb_layout_catalogue, load_xkb_layout_catalogue,
