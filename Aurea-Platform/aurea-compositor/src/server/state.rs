@@ -32,9 +32,9 @@ use std::{collections::HashMap, path::PathBuf};
 use smithay::backend::drm::DrmNode;
 
 #[cfg(feature = "drm")]
-use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
+use calloop::{LoopHandle, RegistrationToken};
 
-use smithay::reexports::wayland_server::{Client, Display, backend::ClientId};
+use wayland_server::{Client, Display, backend::ClientId};
 
 use crate::AureaCompositor;
 
