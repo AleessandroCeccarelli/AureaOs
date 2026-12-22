@@ -84,10 +84,7 @@ fn disconnect_removes_inventory_and_all_per_device_state() {
     let pointer = PointerSettings::new(PointerAccelerationProfile::Flat, 0.45, false)
         .expect("valid pointer profile");
     assert!(manager.set_pointer_settings(device, pointer));
-    manager.update_button(device, 0x110, true);
-
-    // The compositor drains this list into Wayland releases before disconnect.
-    assert_eq!(manager.take_buttons_released_by_device(device), vec![0x110]);
+    // Disconnect clears the device inventory and its preferences.
     assert!(manager.disconnect(device));
 
     assert!(manager.devices().device(device).is_none());
@@ -118,7 +115,6 @@ fn reconnecting_same_id_after_disconnect_starts_with_clean_runtime_state() {
         manager.touchpad_settings(device),
         TouchpadSettings::default()
     );
-    assert!(manager.take_buttons_released_by_device(device).is_empty());
     assert_eq!(
         manager.devices().device(device).unwrap().kind,
         InputDeviceKind::Mouse

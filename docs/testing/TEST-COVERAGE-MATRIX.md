@@ -38,8 +38,8 @@ Interfaces layout, and additional Desktop API contracts.
 
 | Compositor area | Test source | Coverage added |
 |---|---|---|
-| Pointer manager | `input/pointing/manager/tests.rs` | Button ownership across devices, duplicate transitions, preference isolation, reclassification and disconnect cleanup. |
-| Pointer manager stress | `input/pointing/manager/stress.rs` | 10,000 multi-device button cycles and 5,000 device connect/reclassify/disconnect cycles. |
+| Pointer manager | `input/pointing/manager/tests.rs` | Preference isolation, device reclassification, disconnect cleanup and coexistence of pointing-device classes. |
+| Mouse button service | `aurea-input/src/mouse_buttons.rs` | Auxiliary-button discovery, mapping latch across press/release, and shared-seat button aggregation. |
 | Desktop manager | `desktop/manager/tests.rs` | Workspace wallpaper isolation, initial wallpaper propagation, snapshot selection and theme/background independence. |
 | Desktop manager stress | `desktop/manager/stress.rs` | 20,000 workspace/snapshot switches and 10,000 appearance/workspace updates. |
 | Render scene | `render/scene/tests.rs` via `render/scene/mod.rs` | Existing scene snapshot behavior tests retained under the nested scene module. |
