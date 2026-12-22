@@ -270,6 +270,8 @@ pub struct AureaCompositor {
     /// Immutable keyboard layout catalogue and application state shown in Settings.
     keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     keyboard_layout_manager: Option<Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>>,
+    /// Active guided keyboard-identification prompt, if one is awaiting user input.
+    keyboard_identification: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
 }
 
 impl TabletSeatHandler for AureaCompositor {}
@@ -420,6 +422,17 @@ impl AureaCompositor {
     ) {
         self.keyboard_layout_settings = snapshot;
         self.request_all_output_frames();
+    }
+
+    /// Publishes or dismisses the active keyboard-identification prompt.
+    pub(crate) fn set_keyboard_identification_presentation(
+        &mut self,
+        presentation: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+    ) {
+        if self.keyboard_identification != presentation {
+            self.keyboard_identification = presentation;
+            self.request_all_output_frames();
+        }
     }
 
     /// Returns the immutable keyboard layout state captured for Settings.
@@ -596,6 +609,7 @@ impl AureaCompositor {
             touchscreen_output_page: 0,
             keyboard_layout_settings: Default::default(),
             keyboard_layout_manager: None,
+            keyboard_identification: None,
         };
         // Import persisted workspace layouts before the first event-loop sync.
         // The revision counters are initialized from the current controller,
