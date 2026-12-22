@@ -10,5 +10,6 @@ mod layout;
 pub use layout::{
     KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutDetection,
     KeyboardLayoutDetectionConfidence, KeyboardLayoutDetector, KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
-    KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSuggestion,
+    KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
+    KeyboardLayoutSuggestion,
 };
