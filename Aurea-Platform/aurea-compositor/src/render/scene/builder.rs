@@ -47,6 +47,7 @@ impl<'a> RenderScene<'a> {
             application_menu_bar: None,
             active_panel: None,
             settings_section: SettingsSection::General,
+            pointing_settings_tab: PointingSettingsTab::default(),
             keyboard_layout_settings: Default::default(),
             keyboard_identification: None,
             bluetooth_settings: BluetoothSettingsPresentation::default(),
