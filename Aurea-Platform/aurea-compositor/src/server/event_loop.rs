@@ -18,7 +18,7 @@ use aurea_desktop_api::input::{
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
     desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
-    display::DisplayColorController, keyboard::KeyboardLayoutId, input::keyboard::KeyboardLayoutSelection, tiling::TilingSettingsController,
+    display::DisplayColorController, keyboard::KeyboardLayoutId, input::keyboard::{KeyboardLayoutManager, KeyboardLayoutSelection}, tiling::TilingSettingsController,
 };
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
@@ -364,6 +364,20 @@ impl WaylandServer {
         receiver: Receiver<KeyboardLayoutSelection>,
     ) {
         self.keyboard_layout_changes = Some(receiver);
+    }
+
+    /// Connects the compositor to the AureaOS-owned keyboard layout manager.
+    ///
+    /// The current selection is applied immediately; subsequent selections are
+    /// consumed by the Calloop thread through the manager's subscription stream.
+    pub fn attach_keyboard_layout_manager(
+        &mut self,
+        manager: &dyn KeyboardLayoutManager,
+    ) -> io::Result<()> {
+        let selection = manager.active_selection();
+        self.set_keyboard_layout(&selection.active)?;
+        self.subscribe_keyboard_layout_changes(manager.subscribe());
+        Ok(())
     }
 
     /// Applies the user's selected keyboard layout before the event loop starts.
