@@ -11,9 +11,11 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
     path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
 };
 
 const FORMAT_VERSION: u32 = 1;
+static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -23,13 +25,15 @@ enum StoredGeometry {
     Jis,
 }
 
-impl From<aurea_desktop_api::input::keyboard::KeyboardGeometry> for StoredGeometry {
-    fn from(value: aurea_desktop_api::input::keyboard::KeyboardGeometry) -> Self {
+impl TryFrom<aurea_desktop_api::input::keyboard::KeyboardGeometry> for StoredGeometry {
+    type Error = ();
+
+    fn try_from(value: aurea_desktop_api::input::keyboard::KeyboardGeometry) -> Result<Self, Self::Error> {
         match value {
-            aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => Self::Ansi,
-            aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => Self::Iso,
-            aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => Self::Jis,
-            aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => Self::Ansi,
+            aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => Ok(Self::Ansi),
+            aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => Ok(Self::Iso),
+            aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => Ok(Self::Jis),
+            aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => Err(()),
         }
     }
 }
@@ -94,7 +98,9 @@ impl KeyboardGeometryStore {
         if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "unknown keyboard geometry cannot be persisted"));
         }
-        let value = StoredGeometry::from(geometry);
+        let value = StoredGeometry::try_from(geometry).map_err(|()| {
+            io::Error::new(io::ErrorKind::InvalidInput, "unknown keyboard geometry cannot be persisted")
+        })?;
         if self.devices.get(&identity) == Some(&value) {
             return Ok(());
         }
@@ -116,9 +122,9 @@ impl KeyboardGeometryStore {
         fs::create_dir_all(parent)?;
         let document = StoredDocument { format_version: FORMAT_VERSION, devices: self.devices.clone() };
         let encoded = toml::to_string_pretty(&document).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
-        let temporary = path.with_extension("toml.tmp");
+        let temporary = path.with_extension(format!("toml.{}.{}.tmp", std::process::id(), NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)));
         let mut options = OpenOptions::new();
-        options.create(true).truncate(true).write(true);
+        options.create_new(true).write(true);
         #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
         let mut file = options.open(&temporary)?;
         #[cfg(unix)] { use std::os::unix::fs::PermissionsExt; file.set_permissions(fs::Permissions::from_mode(0o600))?; }
