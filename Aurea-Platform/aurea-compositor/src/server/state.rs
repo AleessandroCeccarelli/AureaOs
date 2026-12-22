@@ -81,6 +81,10 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) desktop_pointer_behavior_store: DesktopPointerBehaviorStore,
 
+    /// AureaOS-owned tablet protocol state and ordered native event stream.
+    #[cfg(feature = "drm")]
+    pub(super) native_tablet_protocol: super::tablet::NativeTabletProtocol,
+
     /// Provider-owned registry of live Linux input handles. Kept on the Calloop thread.
     #[cfg(feature = "drm")]
     pub(super) linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry,
