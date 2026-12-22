@@ -18,6 +18,7 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub window_management: aurea_desktop_api::window_management::WindowManagementPreferences,
     pub active_workspace: usize,
     pub settings_section: aurea_desktop_api::desktop_interaction::SettingsSection,
+    pub pointing_settings_tab: crate::render::PointingSettingsTab,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
@@ -107,6 +108,7 @@ pub(crate) fn overview_panel_snapshot(
         window_management,
         active_workspace,
         settings_section,
+        pointing_settings_tab,
         bluetooth,
         keyboard_layout_settings,
         pointing_devices,
@@ -137,6 +139,7 @@ pub(crate) fn overview_panel_snapshot(
         return system_settings_snapshot(SystemSettingsSnapshotInput {
             theme,
             section: settings_section,
+            pointing_settings_tab,
             bluetooth,
             keyboard_layout_settings,
             pointing_devices,
