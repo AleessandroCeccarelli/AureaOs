@@ -3,35 +3,52 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Applies validated pointer preferences to one libinput device.
+//! libinput adapter for AureaOS-owned mouse acceleration policy.
 
 use smithay::reexports::input::{AccelProfile, Device};
 
 use super::pointer_settings::{AccelerationProfile, PointerSettings};
 
-/// Applies supported acceleration settings without resetting unchanged values.
+/// Applies the backend-independent acceleration plan without resetting unchanged values.
 pub fn apply(device: &mut Device, settings: PointerSettings) {
     if !device.config_accel_is_available() {
         return;
     }
 
-    let requested_profile = match settings.profile() {
-        AccelerationProfile::Adaptive => AccelProfile::Adaptive,
-        AccelerationProfile::Flat => AccelProfile::Flat,
+    let supported = device.config_accel_profiles();
+    let capabilities = aurea_input::MouseAccelerationCapabilities {
+        adaptive: supported.contains(&AccelProfile::Adaptive),
+        flat: supported.contains(&AccelProfile::Flat),
     };
+    let current_profile = device.config_accel_profile().map(|profile| match profile {
+        AccelProfile::Adaptive => AccelerationProfile::Adaptive,
+        AccelProfile::Flat => AccelerationProfile::Flat,
+        _ => return None,
+    });
+    let plan = aurea_input::MouseAccelerationManager::plan(
+        settings,
+        capabilities,
+        aurea_input::MouseAccelerationState {
+            profile: current_profile,
+            speed: device.config_accel_speed(),
+        },
+    );
 
-    if device.config_accel_profiles().contains(&requested_profile)
-        && device.config_accel_profile() != Some(requested_profile)
-        && let Err(error) = device.config_accel_set_profile(requested_profile)
-    {
-        eprintln!(
-            "AureaOS: could not set pointer acceleration profile for {}: {error:?}",
-            device.name()
-        );
+    if let Some(profile) = plan.profile {
+        let requested = match profile {
+            AccelerationProfile::Adaptive => AccelProfile::Adaptive,
+            AccelerationProfile::Flat => AccelProfile::Flat,
+        };
+        if let Err(error) = device.config_accel_set_profile(requested) {
+            eprintln!(
+                "AureaOS: could not set pointer acceleration profile for {}: {error:?}",
+                device.name()
+            );
+        }
     }
 
-    if (device.config_accel_speed() - settings.speed()).abs() > f64::EPSILON
-        && let Err(error) = device.config_accel_set_speed(settings.speed())
+    if let Some(speed) = plan.speed
+        && let Err(error) = device.config_accel_set_speed(speed)
     {
         eprintln!(
             "AureaOS: could not set pointer acceleration speed for {}: {error:?}",
