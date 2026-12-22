@@ -432,18 +432,6 @@ impl AureaCompositor {
         self.request_all_output_frames();
     }
 
-    /// Publishes the last physically identified keyboard geometry for its preview.
-    pub(crate) fn set_keyboard_physical_geometry(
-        &mut self,
-        geometry: aurea_desktop_api::input::keyboard::KeyboardGeometry,
-    ) {
-        if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
-            return;
-        }
-        self.keyboard_layout_settings.physical_geometry = Some(geometry);
-        self.request_all_output_frames();
-    }
-
     /// Registers a connected keyboard without assuming its physical geometry.
     pub(crate) fn register_physical_keyboard(
         &mut self,
