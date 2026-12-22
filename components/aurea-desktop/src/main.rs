@@ -14,7 +14,7 @@ use aurea_desktop_api::desktop::WallpaperScaleMode;
 use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 use std::{path::PathBuf, sync::Arc};
 
-use aurea_desktop::keyboard_layout_store::KeyboardLayoutStore;
+use aurea_shell::keyboard_layout_store::KeyboardLayoutStore;
 use aurea_shell::{app, config::ShellConfig, locale_preferences_store::LocalePreferencesStore};
 
 fn main() {
