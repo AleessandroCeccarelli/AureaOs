@@ -3,40 +3,12 @@
 // AureaOS — Input Services
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Backend-scoped runtime identity for input devices.
+//! Compatibility exports for shared Input runtime identity contracts.
+//!
+//! The identity types live in aurea-desktop-api so providers, the Input core
+//! and the compositor use exactly the same runtime identity vocabulary.
 
-/// Identifies the backend instance that produced a runtime device identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct BackendInstanceId(pub u64);
-
-/// Runtime identity that cannot collide across backend instances.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct DeviceRuntimeKey {
-    pub backend: BackendInstanceId,
-    pub device_id: u64,
-}
-
-impl DeviceRuntimeKey {
-    pub const fn new(backend: BackendInstanceId, device_id: u64) -> Self {
-        Self { backend, device_id }
-    }
-}
-
-/// A runtime key plus a monotonically increasing connection generation.
-///
-/// Events carrying an old generation are stale after disconnect/reconnect and
-/// must not recreate state for the new device instance.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct DeviceInstanceId {
-    pub key: DeviceRuntimeKey,
-    pub generation: u64,
-}
-
-impl DeviceInstanceId {
-    pub const fn new(key: DeviceRuntimeKey, generation: u64) -> Self {
-        Self { key, generation }
-    }
-}
+pub use aurea_desktop_api::input::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 
 #[cfg(test)]
 mod tests {
