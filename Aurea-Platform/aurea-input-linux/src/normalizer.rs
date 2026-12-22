@@ -82,6 +82,7 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
                 event.time_usec(), event.finger_count(), None, None, None,
                 Some(event.cancelled()),
             ),
+            _ => return None,
         },
         GestureEvent::Pinch(event) => match event {
             GesturePinchEvent::Begin(event) => (
@@ -100,7 +101,9 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
                 event.time_usec(), event.finger_count(), None, None, None,
                 Some(event.cancelled()),
             ),
+            _ => return None,
         },
+        _ => return None,
     };
 
     let (delta_x, delta_y) = delta
