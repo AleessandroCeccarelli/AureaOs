@@ -15,8 +15,8 @@ use input::{
         Event as LibinputEvent,
         keyboard::{KeyboardEvent, KeyboardEventTrait, KeyState},
         pointer::{
-            Axis, AxisRelativeDirection, AxisSource, ButtonState, PointerAxisEvent,
-            PointerButtonEvent, PointerEvent, PointerEventTrait, PointerMotionEvent,
+            Axis, AxisSource, ButtonState, PointerAxisEvent, PointerButtonEvent, PointerEvent,
+            PointerEventTrait, PointerMotionEvent,
         },
     },
 };
@@ -73,15 +73,13 @@ fn normalize_pointer_button(event: PointerButtonEvent) -> AureaInputEvent {
 }
 
 fn normalize_pointer_axis(event: input::event::pointer::PointerAxisEvent) -> AureaInputEvent {
-    let discrete = |axis| {
+    // input 0.9.1 exposes discrete wheel clicks, not Wayland v120 units.
+    // Convert each physical click to the protocol's 120-unit representation.
+    let discrete_v120 = |axis| {
         event
-            .amount_v120(axis)
+            .axis_value_discrete(axis)
             .filter(|value| value.is_finite())
-            .map(|value| value.round() as i32)
-    };
-    let direction = |axis| match event.relative_direction(axis) {
-        AxisRelativeDirection::Identical => InputAxisDirection::Identical,
-        AxisRelativeDirection::Inverted => InputAxisDirection::Inverted,
+            .map(|value| (value * 120.0).round() as i32)
     };
 
     let source = match event.axis_source() {
@@ -96,11 +94,12 @@ fn normalize_pointer_axis(event: input::event::pointer::PointerAxisEvent) -> Aur
         axis: PointerAxis {
             horizontal: finite(event.axis_value(Axis::Horizontal)),
             vertical: finite(event.axis_value(Axis::Vertical)),
-            horizontal_v120: discrete(Axis::Horizontal),
-            vertical_v120: discrete(Axis::Vertical),
+            horizontal_v120: discrete_v120(Axis::Horizontal),
+            vertical_v120: discrete_v120(Axis::Vertical),
             source,
-            horizontal_direction: direction(Axis::Horizontal),
-            vertical_direction: direction(Axis::Vertical),
+            // libinput 0.9.1 does not expose per-axis relative direction.
+            horizontal_direction: InputAxisDirection::Identical,
+            vertical_direction: InputAxisDirection::Identical,
         },
     }
 }
