@@ -22,7 +22,7 @@ impl MouseButtonManager {
     pub fn new() -> Self { Self::default() }
 
     pub fn observe(&mut self, provider: &impl InputDeviceProvider, device: InputDeviceId, physical: u32) -> bool {
-        if !(0x113..=0x11f).contains(&physical)
+        if !(0x113..=0x117).contains(&physical)
             || !provider.device(device).is_some_and(|d| d.kind == InputDeviceKind::Mouse) { return false; }
         self.observed.entry(device).or_default().insert(physical)
     }
@@ -132,7 +132,8 @@ mod tests {
         assert!(!m.observe(&p, InputDeviceId(4), 0x112));
         assert!(m.observe(&p, InputDeviceId(4), 0x113));
         assert!(m.can_map(InputDeviceId(4), 0x113));
-        assert!(!m.can_map(InputDeviceId(4), 0x114));
+        assert!(!m.can_map(InputDeviceId(4), 0x118));
+        assert!(!m.observe(&p, InputDeviceId(4), 0x118));
     }
 
     #[test]
