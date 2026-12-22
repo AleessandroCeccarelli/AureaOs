@@ -681,6 +681,29 @@ pub(crate) fn dispatch(
                     has_tilt,
                 };
                 let metadata_changed = state.compositor.register_native_tablet_tool(id, metadata);
+                let displaced_source = match kind {
+                    aurea_desktop_api::input::InputTabletEventKind::ProximityIn => {
+                        state.compositor.claim_native_tablet_source(id)
+                    }
+                    aurea_desktop_api::input::InputTabletEventKind::ProximityOut => {
+                        state.compositor.release_native_tablet_source(id);
+                        None
+                    }
+                    _ => None,
+                };
+                if let Some(previous) = displaced_source {
+                    let _ = state.compositor.apply_tablet_tool_transition(
+                        previous,
+                        aurea_desktop_api::input::InputTabletEventKind::ProximityOut,
+                        None,
+                    );
+                    tracing::debug!(
+                        previous_device = previous.device.0,
+                        previous_serial = previous.serial,
+                        previous_tool_id = previous.tool_id,
+                        "Transferred native pen source ownership to another tablet"
+                    );
+                }
                 let button = button_code.zip(button_state);
                 let transition = state.compositor.apply_tablet_tool_transition(id, kind, button);
                 let sample = aurea_input::TabletToolSample {
