@@ -46,8 +46,8 @@ impl KeyboardIdentificationAssistant {
 
     /// Supplies a key press from the keyboard being identified.
     ///
-    /// Releases and input from unrelated devices must be filtered by the
-    /// caller before invoking this method.
+    /// Releases and events from unrelated devices are ignored. Only the
+    /// selected device can complete this identification attempt.
     pub fn observe_key(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
@@ -114,7 +114,7 @@ mod tests {
     fn prompts_for_the_discriminating_key_next_to_left_shift() {
         let mut assistant = KeyboardIdentificationAssistant::new();
         assert_eq!(
-            assistant.begin(),
+            assistant.begin(aurea_desktop_api::input::InputDeviceId(7)),
             KeyboardIdentificationState::AwaitingKey(KeyboardIdentificationPrompt {
                 device: aurea_desktop_api::input::InputDeviceId(7),
                 position: KeyboardIdentificationPosition::RightOfLeftShift,
@@ -149,7 +149,7 @@ mod tests {
     #[test]
     fn unknown_geometry_requires_manual_selection() {
         let mut assistant = KeyboardIdentificationAssistant::new();
-        assistant.begin();
+        assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
         assert_eq!(
             assistant.observe_key(aurea_desktop_api::input::InputDeviceId(7), 0, true, &FixedDetector(KeyboardGeometry::Unknown)),
             Some(KeyboardIdentificationOutcome::NeedsManualSelection)
