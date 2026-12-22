@@ -78,8 +78,7 @@ impl TabletPadManager {
         let mode = match event {
             Event::Button { mode, .. } | Event::Ring { mode, .. } | Event::Strip { mode, .. } => mode,
         };
-        let mode_changed = pad.mode.is_some_and(|current| current != mode);
-        if mode_changed {
+        if pad.mode.is_some_and(|current| current != mode) {
             // A mode switch invalidates all controls from the previous mode.
             // Report the transition once; the next sample starts the new mode.
             pad.pressed_buttons.clear();
@@ -96,7 +95,7 @@ impl TabletPadManager {
                     InputButtonState::Released => pad.pressed_buttons.remove(&button),
                 };
                 if !changed {
-                    TabletPadTransition::Unchanged}
+                    TabletPadTransition::Unchanged
                 } else if state == InputButtonState::Pressed {
                     TabletPadTransition::ButtonPressed
                 } else {
@@ -104,12 +103,10 @@ impl TabletPadManager {
                 }
             }
             Event::Ring { ring, position_degrees, .. } => {
-                let transition = update_axis_state(&mut pad.active_rings, ring, position_degrees);
-                transition}
+                update_axis_state(&mut pad.active_rings, ring, position_degrees)
             }
             Event::Strip { strip, position, .. } => {
-                let transition = update_axis_state(&mut pad.active_strips, strip, position);
-                if mode_changed { TabletPadTransition::ModeChanged } else { transition }
+                update_axis_state(&mut pad.active_strips, strip, position)
             }
         }
     }
