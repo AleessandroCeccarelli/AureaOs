@@ -212,7 +212,7 @@ pub(super) fn dispatch_input_event(
             let id = pointing::id_for(&device);
             if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                 let _ = identification.device_disconnected(id);
-                state.compositor.dismiss_keyboard_identification();
+                state.compositor.dismiss_keyboard_identification_for(id);
                 tracing::info!(device_id = id.0, "Cancelled keyboard identification because its device was removed");
             }
             let descriptor = state.compositor.pointing_devices().device(id);
