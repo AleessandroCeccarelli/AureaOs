@@ -150,18 +150,17 @@ pub(crate) fn dispatch(
                             state.applied_touchpad_settings.mark_applied(id, settings);
                         }
                     }
-                    state.touchpad_devices.insert(id, device.clone());
+
                 } else {
-                    state.touchpad_devices.remove(&id);
                     state.applied_touchpad_settings.remove(id);
                 }
 
                 if descriptor.kind == InputDeviceKind::Mouse {
                     let settings = state.compositor.pointer_settings_for(id);
                     let _ = state.linux_input_devices.configure_pointer(id, settings);
-                    state.mouse_devices.insert(id, device);
+
                 } else {
-                    state.mouse_devices.remove(&id);
+
                 }
 
                 state.compositor.sync_touchscreen_capability();
@@ -209,8 +208,6 @@ pub(crate) fn dispatch(
             state.compositor.disconnect_pointing_device(id);
             state.applied_touchpad_settings.remove(id);
             state.linux_input_devices.remove(id);
-            state.touchpad_devices.remove(&id);
-            state.mouse_devices.remove(&id);
             state.compositor.sync_touchscreen_capability();
             state.native_input_instances.remove(&id);
             state.native_input_sequences.remove(&id);
@@ -470,8 +467,7 @@ pub(crate) fn dispatch(
                 ) {
                     let settings = state.compositor.touchpad_settings_for(device_id);
                     if state.applied_touchpad_settings.needs_apply(device_id, settings) {
-                        let report = state.touchpad_devices.get_mut(&device_id)
-                            .and_then(|device| pointing::configure_touchpad(device, settings));
+                        let report = state.linux_input_devices.configure_touchpad(device_id, settings);
                         if let Some(report) = report {
                             state.compositor.record_touchpad_configuration(device_id, report);
                             if !report.has_failures() {
@@ -483,9 +479,7 @@ pub(crate) fn dispatch(
                     |descriptor| descriptor.kind == InputDeviceKind::Mouse,
                 ) {
                     let settings = state.compositor.pointer_settings_for(device_id);
-                    if let Some(device) = state.mouse_devices.get_mut(&device_id) {
-                        crate::input::pointer_acceleration::apply(device, settings);
-                    }
+                    let _ = state.linux_input_devices.configure_pointer(device_id, settings);
                 }
 
                 let delta = Point::from((delta_x, delta_y));
