@@ -3,10 +3,11 @@
 // AureaOS — Linux Input Backend
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Converts the first supported libinput event families into AureaOS contracts.
+//! Converts supported native libinput event families into AureaOS contracts.
 
 use aurea_desktop_api::input::{
-    InputButtonState, InputEvent as AureaInputEvent, InputEventTimestampMicros,
+    InputAxisDirection, InputAxisSource, InputButtonState, InputEvent as AureaInputEvent,
+    InputEventTimestampMicros, PointerAxis,
 };
 use input::{
     Event,
@@ -14,18 +15,17 @@ use input::{
         Event as LibinputEvent,
         keyboard::{KeyboardEvent, KeyboardEventTrait, KeyState},
         pointer::{
-            ButtonState, PointerButtonEvent, PointerEvent, PointerEventTrait,
-            PointerMotionEvent,
+            Axis, AxisRelativeDirection, AxisSource, ButtonState, PointerAxisEvent,
+            PointerButtonEvent, PointerEvent, PointerEventTrait, PointerMotionEvent,
         },
     },
 };
 
 /// Converts supported raw provider events into technology-independent payloads.
 ///
-/// Device lifecycle, absolute motion, scroll-axis, touch, gesture, tablet and
-/// switch events intentionally return `None` until their complete AureaOS
-/// contracts and device-lineage handling are implemented. They are not
-/// rewritten as generic events or silently approximated.
+/// Device lifecycle, absolute motion, touch, gesture, tablet and switch events
+/// intentionally return `None` until their complete AureaOS contracts and
+/// device-lineage handling are implemented. They are not approximated.
 pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
     match event {
         LibinputEvent::Keyboard(KeyboardEvent::Key(event)) => {
@@ -43,6 +43,9 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
         }
         LibinputEvent::Pointer(PointerEvent::Button(event)) => {
             Some(normalize_pointer_button(event))
+        }
+        LibinputEvent::Pointer(PointerEvent::Axis(event)) => {
+            Some(normalize_pointer_axis(event))
         }
         _ => None,
     }
@@ -67,4 +70,41 @@ fn normalize_pointer_button(event: PointerButtonEvent) -> AureaInputEvent {
             ButtonState::Released => InputButtonState::Released,
         },
     }
+}
+
+fn normalize_pointer_axis(event: input::event::pointer::PointerAxisEvent) -> AureaInputEvent {
+    let discrete = |axis| {
+        event
+            .amount_v120(axis)
+            .filter(|value| value.is_finite())
+            .map(|value| value.round() as i32)
+    };
+    let direction = |axis| match event.relative_direction(axis) {
+        AxisRelativeDirection::Identical => InputAxisDirection::Identical,
+        AxisRelativeDirection::Inverted => InputAxisDirection::Inverted,
+    };
+
+    let source = match event.axis_source() {
+        AxisSource::Wheel => InputAxisSource::Wheel,
+        AxisSource::Finger => InputAxisSource::Finger,
+        AxisSource::Continuous => InputAxisSource::Continuous,
+        AxisSource::WheelTilt => InputAxisSource::WheelTilt,
+    };
+
+    AureaInputEvent::PointerAxis {
+        timestamp: InputEventTimestampMicros(event.time_usec()),
+        axis: PointerAxis {
+            horizontal: finite(event.axis_value(Axis::Horizontal)),
+            vertical: finite(event.axis_value(Axis::Vertical)),
+            horizontal_v120: discrete(Axis::Horizontal),
+            vertical_v120: discrete(Axis::Vertical),
+            source,
+            horizontal_direction: direction(Axis::Horizontal),
+            vertical_direction: direction(Axis::Vertical),
+        },
+    }
+}
+
+fn finite(value: f64) -> Option<f64> {
+    value.is_finite().then_some(value)
 }
