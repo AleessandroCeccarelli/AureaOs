@@ -6,7 +6,7 @@
 //! Touchpad-class device detection using libinput's capabilities.
 
 use aurea_desktop_api::input::TouchpadCapabilities;
-use smithay::reexports::input::{
+use input::{
     AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod,
 };
 
@@ -62,7 +62,7 @@ pub(super) fn capabilities(device: &Device) -> TouchpadCapabilities {
         adaptive_acceleration: acceleration_profiles.contains(&AccelProfile::Adaptive),
         disable_events: device
             .config_send_events_modes()
-            .contains(smithay::reexports::input::SendEventsMode::DISABLED),
+            .contains(input::SendEventsMode::DISABLED),
         disable_on_external_mouse: device
             .config_send_events_modes()
             .contains(smithay::reexports::input::SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE),
