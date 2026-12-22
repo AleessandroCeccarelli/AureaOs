@@ -15,12 +15,12 @@ use std::{
 };
 
 use aurea_desktop_api::input::{
-    BackendInstanceId, DeviceInstanceId, DeviceLifecycleTransition, DeviceRuntimeKey,
-    InputDeviceDescriptor, InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider,
-    StandardInputCapability, TouchpadApplyReport,
+    BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey, InputDeviceDescriptor,
+    InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider, StandardInputCapability,
+    TouchpadApplyReport,
 };
 
-use crate::lifecycle::DeviceLifecycleManager;
+use crate::lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 
 static NEXT_BACKEND_INSTANCE_ID: AtomicU64 = AtomicU64::new(1);
 
