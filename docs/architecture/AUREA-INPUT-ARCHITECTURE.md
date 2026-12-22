@@ -307,3 +307,16 @@ Questi moduli sono la base della migrazione: non vanno duplicati in un secondo s
 - libratbag device definition example: https://github.com/libratbag/libratbag/blob/master/data/devices/device.example
 - Wacom Linux integration: https://developer-docs.wacom.com/docs/icbt/linux/building-driver/bldg-driver-overview/
 
+## Touchpad preference ownership
+
+Per-device touchpad preference state is owned by `aurea-input::TouchpadManager`.
+The service accepts updates only for devices currently registered as touchpads,
+keeps profiles isolated by runtime device ID, and clears state on
+reclassification or disconnect. It has no Smithay, libinput, udev, or Wayland
+dependency.
+
+The compositor's `PointingDeviceSettings` is now a compatibility adapter over
+that service. Durable profile storage remains in the compositor persistence
+adapter, while live capability discovery and application remain in the Linux
+backend. A stored preference is not evidence that hardware supports it; the
+existing per-setting application report remains authoritative.
