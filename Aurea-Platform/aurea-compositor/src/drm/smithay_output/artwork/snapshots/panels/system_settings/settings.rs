@@ -230,7 +230,7 @@ pub(crate) fn system_settings_snapshot(
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, active_name, 350, 194, 15.0, primary)?;
             let code = match selection.active.variant() {
                 Some(variant) => format!("{} · {}: {}", selection.active.layout(), if italian { "variante" } else { "variant" }, variant),
-                None => selection.active.layout().to_owned(),
+                None => format!("{} · {}", selection.active.layout(), if italian { "predefinito" } else { "default" }),
             };
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, &code, 350, 216, 8.0, secondary)?;
         } else {
@@ -269,7 +269,7 @@ pub(crate) fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, 326, 8.5, primary)?;
                 let identifier = match entry.id.variant() {
                     Some(variant) => format!("{} · {}: {}", entry.id.layout(), if italian { "variante" } else { "variant" }, variant),
-                    None => entry.id.layout().to_owned(),
+                    None => format!("{} · {}", entry.id.layout(), if italian { "predefinito" } else { "default" }),
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, 326, 7.0, secondary)?;
                 y = 356;
