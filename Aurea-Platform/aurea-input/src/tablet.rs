@@ -7,7 +7,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use aurea_desktop_api::input::InputDeviceId;
+use aurea_desktop_api::input::{InputDeviceId, PenPressureCurve, PenSettings};
+
+/// Raw tablet-axis values and explicit provider change flags.\n#[derive(Debug, Clone, Copy, PartialEq, Default)]\npub struct TabletAxisSample {\n    pub pressure_changed: bool,\n    pub pressure: f64,\n    pub distance_changed: bool,\n    pub distance: f64,\n    pub tilt_changed: bool,\n    pub tilt_x: f64,\n    pub tilt_y: f64,\n    pub rotation_changed: bool,\n    pub rotation_degrees: f64,\n    pub slider_changed: bool,\n    pub slider: f64,\n    pub wheel_changed: bool,\n    pub wheel_delta_degrees: f64,\n    pub wheel_delta_discrete: f64,\n}\n\n/// Validated axis updates ready for the compositor protocol adapter.\n#[derive(Debug, Clone, Copy, PartialEq, Default)]\npub struct TabletAxisUpdate {\n    pub pressure: Option<f64>,\n    pub distance: Option<f64>,\n    pub tilt: Option<(f64, f64)>,\n    pub rotation_degrees: Option<f64>,\n    pub slider: Option<f64>,\n    pub wheel: Option<(f64, f64)>,\n}\n
 
 /// Stable identity of one physical tool reported by a tablet device.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -48,6 +50,34 @@ pub struct TabletInputManager {
 }
 
 impl TabletInputManager {
+    /// Applies AureaOS pen-axis policy without depending on a hardware backend
+    /// or Wayland protocol types. Unchanged axes remain absent.
+    pub fn normalize_axes(
+        sample: TabletAxisSample,
+        settings: Option<PenSettings>,
+    ) -> TabletAxisUpdate {
+        let pressure_curve = settings
+            .unwrap_or_default()
+            .pressure_curve();
+        TabletAxisUpdate {
+            pressure: sample.pressure_changed.then(|| {
+                pressure_curve.apply(sample.pressure)
+                    .or_else(|| sample.pressure.is_finite().then_some(sample.pressure))
+            }).flatten(),
+            distance: sample.distance_changed.then(|| sample.distance.is_finite()
+                .then_some(sample.distance.clamp(0.0, 1.0))).flatten(),
+            tilt: (sample.tilt_changed && sample.tilt_x.is_finite() && sample.tilt_y.is_finite())
+                .then_some((sample.tilt_x.clamp(-90.0, 90.0), sample.tilt_y.clamp(-90.0, 90.0))),
+            rotation_degrees: (sample.rotation_changed && sample.rotation_degrees.is_finite())
+                .then_some(sample.rotation_degrees.rem_euclid(360.0)),
+            slider: (sample.slider_changed && sample.slider.is_finite())
+                .then_some(sample.slider.clamp(-1.0, 1.0)),
+            wheel: (sample.wheel_changed && sample.wheel_delta_degrees.is_finite()
+                && sample.wheel_delta_discrete.is_finite())
+                .then_some((sample.wheel_delta_degrees, sample.wheel_delta_discrete)),
+        }
+    }
+
     /// Records proximity entry for a physical tool.
     pub fn proximity_in(&mut self, id: TabletToolId) -> TabletToolTransition {
         let state = self.tools.entry(id).or_default();
