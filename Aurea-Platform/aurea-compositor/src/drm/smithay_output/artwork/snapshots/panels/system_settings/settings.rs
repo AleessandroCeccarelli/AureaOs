@@ -584,36 +584,119 @@ pub(crate) fn system_settings_snapshot(
                 } else {
                     let slot_width = 488.0 / buttons.len() as f32;
                     for (slot, (code, action)) in buttons.iter().enumerate() {
-                        let button_label = match code {
-                            0x113 => if italian { "Lato" } else { "Side" },
-                            0x114 => "Extra",
-                            0x115 => if italian { "Avanti" } else { "Forward" },
-                            0x116 => if italian { "Indietro" } else { "Back" },
-                            0x117 => "Task",
-                            _ => if italian { "Tasto" } else { "Button" },
+                        let button_label = match locale {
+                            Locale::Italian => match code {
+                                0x113 => "Laterale",
+                                0x114 => "Extra",
+                                0x115 => "Avanti",
+                                0x116 => "Indietro",
+                                0x117 => "Attività",
+                                _ => "Pulsante",
+                            },
+                            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => match code {
+                                0x113 => "Side",
+                                0x114 => "Extra",
+                                0x115 => "Forward",
+                                0x116 => "Back",
+                                0x117 => "Task",
+                                _ => "Button",
+                            },
+                            Locale::German => match code {
+                                0x113 => "Seitlich",
+                                0x114 => "Extra",
+                                0x115 => "Vor",
+                                0x116 => "Zurück",
+                                0x117 => "Aufgabe",
+                                _ => "Taste",
+                            },
+                            Locale::French => match code {
+                                0x113 => "Latéral",
+                                0x114 => "Extra",
+                                0x115 => "Suivant",
+                                0x116 => "Précédent",
+                                0x117 => "Tâche",
+                                _ => "Bouton",
+                            },
+                            Locale::Spanish => match code {
+                                0x113 => "Lateral",
+                                0x114 => "Extra",
+                                0x115 => "Adelante",
+                                0x116 => "Atrás",
+                                0x117 => "Tarea",
+                                _ => "Botón",
+                            },
+                            Locale::Portuguese => match code {
+                                0x113 => "Lateral",
+                                0x114 => "Extra",
+                                0x115 => "Avançar",
+                                0x116 => "Voltar",
+                                0x117 => "Tarefa",
+                                _ => "Botão",
+                            },
+                            _ => match code {
+                                0x113 => "Side",
+                                0x114 => "Extra",
+                                0x115 => "Forward",
+                                0x116 => "Back",
+                                0x117 => "Task",
+                                _ => "Button",
+                            },
                         };
-                        let action_label = match action {
-                            aurea_desktop_api::input::PointerButtonAction::PassThrough => {
-                                if italian { "Predef." } else { "Default" }
-                            }
-                            aurea_desktop_api::input::PointerButtonAction::Primary => {
-                                if italian { "Primario" } else { "Primary" }
-                            }
-                            aurea_desktop_api::input::PointerButtonAction::Secondary => {
-                                if italian { "Second." } else { "Secondary" }
-                            }
-                            aurea_desktop_api::input::PointerButtonAction::Middle => {
-                                if italian { "Centrale" } else { "Middle" }
-                            }
-                            aurea_desktop_api::input::PointerButtonAction::Back => {
-                                if italian { "Indietro" } else { "Back" }
-                            }
-                            aurea_desktop_api::input::PointerButtonAction::Forward => {
-                                if italian { "Avanti" } else { "Forward" }
-                            }
-                            aurea_desktop_api::input::PointerButtonAction::Disabled => {
-                                if italian { "Disatt." } else { "Disabled" }
-                            }
+                        let action_label = match locale {
+                            Locale::Italian => match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Predefinito",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primario",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondario",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "Centrale",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "Indietro",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "Avanti",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Disattivato",
+                            },
+                            Locale::German => match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Standard",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primär",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Sekundär",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "Mittelklick",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "Zurück",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "Vor",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Deaktiviert",
+                            },
+                            Locale::French => match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Défaut",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "Principal",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondaire",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "Milieu",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "Précédent",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "Suivant",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Désactivé",
+                            },
+                            Locale::Spanish => match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Predeterm.",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primario",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secundario",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "Central",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "Atrás",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "Adelante",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Desactivado",
+                            },
+                            Locale::Portuguese => match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Predefinido",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primário",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secundário",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "Central",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "Voltar",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "Avançar",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Desativado",
+                            },
+                            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom | _ => match action {
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Default",
+                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primary",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondary",
+                                aurea_desktop_api::input::PointerButtonAction::Middle => "Middle",
+                                aurea_desktop_api::input::PointerButtonAction::Back => "Back",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => "Forward",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Disabled",
+                            },
                         };
                         let entry = format!("{button_label}: {action_label}");
                         let x = 426 + (slot as f32 * slot_width).round() as usize;
