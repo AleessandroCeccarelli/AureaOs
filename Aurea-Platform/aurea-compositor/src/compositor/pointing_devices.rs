@@ -261,6 +261,15 @@ impl AureaCompositor {
         self.pointer_manager.remove_tablet_pad(device)
     }
 
+    /// Stores validated native pen samples in the active AureaOS tool state.
+    pub(crate) fn apply_native_tablet_sample(
+        &mut self,
+        id: aurea_input::TabletToolId,
+        sample: aurea_input::TabletToolSample,
+    ) -> Option<aurea_input::TabletToolUpdate> {
+        self.pointer_manager.apply_native_tablet_sample(id, sample)
+    }
+
     /// Applies a normalized tablet-tool transition through AureaOS policy.
     pub(crate) fn apply_tablet_tool_transition(
         &mut self,
