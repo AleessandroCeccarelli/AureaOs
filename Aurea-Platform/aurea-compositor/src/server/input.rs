@@ -51,16 +51,13 @@ fn refresh_touchpad_settings(
 /// underlying kernel devices and libinput configuration may have been reset.
 /// Invalidate the cache first, then configure every retained touchpad handle.
 pub(super) fn reapply_touchpad_settings(state: &mut WaylandState) {
-    let devices = state.touchpad_devices.keys().copied().collect::<Vec<_>>();
+    let devices = state.linux_input_devices.device_ids();
 
     for id in devices {
         // Remove only this device's cached profile before restoring it.
         state.applied_touchpad_settings.remove(id);
         let settings = state.compositor.touchpad_settings_for(id);
-        let Some(device) = state.touchpad_devices.get_mut(&id) else {
-            continue;
-        };
-        let Some(report) = pointing::configure_touchpad(device, settings) else {
+        let Some(report) = state.linux_input_devices.configure_touchpad(id, settings) else {
             tracing::warn!(
                 device_id = id.0,
                 "Touchpad could not be reconfigured after session activation"
@@ -108,14 +105,14 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
             continue;
         }
 
-        let Some(device) = state.touchpad_devices.get_mut(&command.device) else {
+        if !state.linux_input_devices.contains(command.device) {
             tracing::warn!(
                 device_id = command.device.0,
                 "Touchpad has no live libinput handle"
             );
             continue;
         };
-        let Some(report) = pointing::configure_touchpad(device, command.settings) else {
+        let Some(report) = state.linux_input_devices.configure_touchpad(command.device, command.settings) else {
             tracing::warn!(
                 device_id = command.device.0,
                 "Live touchpad configuration is unavailable"
@@ -140,16 +137,13 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
     // Settings can also be changed by compositor-owned controls (without a
     // Shell command). Reconcile retained libinput handles against the current
     // per-device profile so those changes take effect on the physical device.
-    let device_ids = state.touchpad_devices.keys().copied().collect::<Vec<_>>();
+    let device_ids = state.linux_input_devices.device_ids().into_iter().filter(|id| state.compositor.pointing_devices().device(*id).is_some_and(|d| d.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)).collect::<Vec<_>>();
     for id in device_ids {
         let settings = state.compositor.touchpad_settings_for(id);
         if !state.applied_touchpad_settings.needs_apply(id, settings) {
             continue;
         }
-        let Some(device) = state.touchpad_devices.get_mut(&id) else {
-            continue;
-        };
-        let Some(report) = pointing::configure_touchpad(device, settings) else {
+        let Some(report) = state.linux_input_devices.configure_touchpad(id, settings) else {
             tracing::warn!(
                 device_id = id.0,
                 "Live touchpad configuration is unavailable"
@@ -283,11 +277,10 @@ pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
 /// Reapplies acceleration profiles after libseat reactivates the input session.
 /// libinput may reset device configuration while a different VT owns the seat.
 pub(super) fn reapply_pointer_acceleration(state: &mut WaylandState) {
-    let mouse_ids = state.mouse_devices.keys().copied().collect::<Vec<_>>();
+    let mouse_ids = state.linux_input_devices.device_ids().into_iter().filter(|id| state.compositor.pointing_devices().device(*id).is_some_and(|d| d.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)).collect::<Vec<_>>();
     for id in mouse_ids {
         let settings = state.compositor.pointer_settings_for(id);
-        if let Some(device) = state.mouse_devices.get_mut(&id) {
-            crate::input::pointer_acceleration::apply(device, settings);
+        if state.linux_input_devices.configure_pointer(id, settings) {
             tracing::info!(
                 device_id = id.0,
                 "Restored mouse acceleration after session activation"
@@ -325,14 +318,14 @@ pub(super) fn apply_pending_pointer_settings(state: &mut WaylandState) {
             );
             continue;
         }
-        let Some(device) = state.mouse_devices.get_mut(&command.device) else {
+        if !state.linux_input_devices.contains(command.device) {
             tracing::warn!(
                 device_id = command.device.0,
                 "Mouse has no live libinput handle"
             );
             continue;
         };
-        crate::input::pointer_acceleration::apply(device, command.settings);
+        let _ = state.linux_input_devices.configure_pointer(command.device, command.settings);
         tracing::info!(
             device_id = command.device.0,
             profile = ?command.settings.profile(),
