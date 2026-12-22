@@ -161,6 +161,8 @@ pub(super) fn build(
         desktop_pointer_behavior_store:
             crate::input::pointing::DesktopPointerBehaviorStore::default(),
         #[cfg(feature = "drm")]
+        native_tablet_protocol: super::tablet::NativeTabletProtocol::default(),
+        #[cfg(feature = "drm")]
         linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry::new(),
         #[cfg(feature = "drm")]
         applied_touchpad_settings: AppliedTouchpadSettings::default(),
