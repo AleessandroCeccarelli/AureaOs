@@ -99,6 +99,8 @@ pub struct KeyboardLayoutSettingsSnapshot {
     pub suggestions: Vec<KeyboardLayoutSuggestion>,
     /// Zero-based page currently displayed by System Settings.
     pub page: usize,
+    /// Current confirmed catalogue filter; empty means the complete catalogue.
+    pub search_query: String,
 }
 
 impl KeyboardLayoutSettingsSnapshot {
