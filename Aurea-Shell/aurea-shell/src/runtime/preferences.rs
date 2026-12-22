@@ -13,7 +13,34 @@ impl ShellRuntime {
         &mut self,
         manager: std::sync::Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>,
     ) {
+        self.keyboard_layout_results = Some(manager.subscribe_results());
         self.keyboard_layout_manager = Some(manager);
+    }
+
+    /// Persists only layout changes confirmed by the compositor.
+    pub(crate) fn poll_keyboard_layout_results(&mut self) {
+        let Some(receiver) = self.keyboard_layout_results.as_ref() else {
+            return;
+        };
+        loop {
+            match receiver.try_recv() {
+                Ok(result) if result.result.is_ok() => {
+                    if let Err(error) = KeyboardLayoutStore::new()
+                        .and_then(|store| store.save(&result.layout))
+                    {
+                        eprintln!("AureaOS: keyboard layout applied but preference could not be saved: {error}");
+                    }
+                }
+                Ok(result) => {
+                    eprintln!("AureaOS: keyboard layout {} was rejected by the compositor: {:?}", result.layout.layout(), result.result);
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.keyboard_layout_results = None;
+                    break;
+                }
+            }
+        }
     }
 
     /// Lists layouts validated against the platform's installed XKB catalogue.
