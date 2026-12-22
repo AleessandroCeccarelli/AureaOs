@@ -149,7 +149,7 @@ pub(super) fn dispatch_input_event(
                 device.config_tap_finger_count(),
                 device.config_dwt_is_available()
             );
-            if let Some(descriptor) = pointing::describe(&device) {
+            if let Some(descriptor) = aurea_input_linux::describe(&device, crate::input::pointing::tablet_model_metadata) {
                 eprintln!(
                     "AureaOS input: pointing device classified kind={:?} name={:?} id={}",
                     descriptor.kind, descriptor.name, descriptor.id.0
