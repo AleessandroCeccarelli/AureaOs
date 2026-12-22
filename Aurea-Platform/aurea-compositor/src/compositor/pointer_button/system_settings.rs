@@ -287,14 +287,19 @@ impl AureaCompositor {
                     outputs.sort();
                     if outputs.len() <= 4 || !(450.0..490.0).contains(&x) { return None; }
                     let touchscreen_card = self.pointing_devices().devices().into_iter()
-                        .filter(|entry| matches!(
-                            entry.kind,
-                            aurea_desktop_api::input::InputDeviceKind::Mouse
-                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                        ))
+                        .filter(|entry| match self.pointing_settings_tab {
+                            crate::render::PointingSettingsTab::Mouse =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
+                            crate::render::PointingSettingsTab::Touchpad =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
+                            crate::render::PointingSettingsTab::Touchscreen =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::TabletPen => matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            ),
+                        })
                         .enumerate()
                         .any(|(index, entry)| {
                             let card_top = 140.0 + index as f32 * 100.0;
@@ -332,14 +337,19 @@ impl AureaCompositor {
                     let slot_width = 146.0 / choices.len() as f32;
                     let slot = (((x - 344.0) / slot_width).floor() as usize).min(choices.len() - 1);
                     let touchscreen = self.pointing_devices().devices().into_iter()
-                        .filter(|entry| matches!(
-                            entry.kind,
-                            aurea_desktop_api::input::InputDeviceKind::Mouse
-                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                        ))
+                        .filter(|entry| match self.pointing_settings_tab {
+                            crate::render::PointingSettingsTab::Mouse =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
+                            crate::render::PointingSettingsTab::Touchpad =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
+                            crate::render::PointingSettingsTab::Touchscreen =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::TabletPen => matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            ),
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
@@ -397,14 +407,19 @@ impl AureaCompositor {
                         return None;
                     }
                     self.pointing_devices().devices().into_iter()
-                        .filter(|entry| matches!(
-                            entry.kind,
-                            aurea_desktop_api::input::InputDeviceKind::Mouse
-                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                        ))
+                        .filter(|entry| match self.pointing_settings_tab {
+                            crate::render::PointingSettingsTab::Mouse =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
+                            crate::render::PointingSettingsTab::Touchpad =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
+                            crate::render::PointingSettingsTab::Touchscreen =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::TabletPen => matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            ),
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
@@ -431,14 +446,19 @@ impl AureaCompositor {
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
                     self.pointing_devices().devices().into_iter()
-                        .filter(|entry| matches!(
-                            entry.kind,
-                            aurea_desktop_api::input::InputDeviceKind::Mouse
-                                | aurea_desktop_api::input::InputDeviceKind::Touchpad
-                                | aurea_desktop_api::input::InputDeviceKind::Touchscreen
-                                | aurea_desktop_api::input::InputDeviceKind::Tablet
-                                | aurea_desktop_api::input::InputDeviceKind::TabletPad
-                        ))
+                        .filter(|entry| match self.pointing_settings_tab {
+                            crate::render::PointingSettingsTab::Mouse =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
+                            crate::render::PointingSettingsTab::Touchpad =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
+                            crate::render::PointingSettingsTab::Touchscreen =>
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::TabletPen => matches!(
+                                entry.kind,
+                                aurea_desktop_api::input::InputDeviceKind::Tablet
+                                    | aurea_desktop_api::input::InputDeviceKind::TabletPad
+                            ),
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
