@@ -1,0 +1,160 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AureaOS Framework Ownership Map
+
+- Status: source-backed architecture audit; implementation status is intentionally distinguished from target architecture.
+- Branch: `main`.
+- Governing architecture: [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md).
+- Purpose: identify existing owners and real gaps before introducing shared framework infrastructure.
+
+## 1. Audit rules
+
+This map records what was visible in the current workspace manifests, source trees and inspected implementation files. A crate's presence proves that code exists, not that every planned behavior is complete. A documented target is not treated as an implemented feature.
+
+The map is not permission to duplicate existing managers. Before adding a shared primitive, identify at least two real consumers and verify that they need the same semantics.
+
+## 2. Current workspace inventory
+
+The root Cargo workspace currently includes these relevant ownership areas:
+
+| Area | Current crate(s) | Current responsibility evidenced by source |
+|---|---|---|
+| Shared desktop contracts | `aurea-desktop-api` | Technology-independent desktop contracts, typed controllers/channels, shutdown signal and compositor service/factory interfaces. |
+| Input domain | `aurea-input` | Hardware-neutral device identity, lifecycle, pointing-device registry, mouse, acceleration, buttons, scroll, shake, touchpad, gestures, touchscreen calibration and absolute-output mapping. |
+| Compositor | `aurea-compositor` | Current Wayland compositor and desktop protocol integration; still has transitional Smithay dependencies for Wayland frontend, input, DRM/KMS, session and rendering. |
+| Shell/session | `aurea-shell` | Desktop session lifecycle, Shell runtime, desktop interaction, preferences and coordination of user-facing services. |
+| Desktop composition | `aurea-desktop` | Process entry point/composition root, compositor factory, desktop preferences and persistent diagnostics. |
+| System status | `aurea-system-status` | Modular audio, Bluetooth and network status providers/adapters. |
+| Security | `aurea-security` | Application grants, cryptographic primitives, Linux integration, IPC, Shield and ClamAV-related integration. |
+| Storage | `aurea-storage`, `aurea-storage-local` | Shared storage contracts/service and local platform implementation. |
+| Clipboard | `aurea-clipboard`, `aurea-wayland-clipboard` | Clipboard service and Wayland integration boundary. Preserve as an existing domain; do not rebuild it as framework infrastructure. |
+| Notifications | `aurea-notifications`, `aurea-notification-client`, `aurea-push` | Notification service core, client contract and push integration. Shell contains presentation and session integration. |
+| Power | `aurea-power-manager` | Policy-driven power service core and logind integration. |
+| Media and capture | `aurea-media`, `aurea-capture` | Media pipeline and capture-session contracts/core. |
+| Color and appearance | `aurea-color`, appearance contracts/client | Color-management services and appearance preferences/contracts. |
+| Text and fonts | `aurea-text-services`, `aurea-font-services` | Shared text/input-content services and renderer-independent font services. |
+| Human interface | `aurea-human-interfaces` | Shared UI primitives, localization and interaction/design rules. |
+| Intelligence | `aurea-intelligence-host` | Host-side intelligence integration boundary. |
+| Terminal | `aurea-terminal-core`, `vt`, `screen`, `completion`, `runtime`, `app`, `wayland` | Modular terminal implementation. Its completed user-declared behavior is outside this framework migration. |
+
+This inventory is not an exhaustive audit of every source file in every crate. It is the workspace-level ownership baseline for the next implementation steps.
+
+## 3. Existing framework-like primitives: reuse, do not duplicate
+
+### 3.1 Shared contracts and shutdown
+
+`Aurea-APIs/aurea-desktop-api/src/lib.rs` already defines:
+- technology-independent shared API modules;
+- `ShutdownSignal`;
+- `CompositorService`;
+- `CompositorFactory`;
+- `CompositorCreateInfo`, the explicit transfer object for compositor dependencies.
+
+**Current owner:** `aurea-desktop-api` owns shared desktop contracts.  
+**Limit:** these interfaces do not yet constitute a system-wide service runtime, dependency graph, readiness protocol or supervision model.
+
+### 3.2 Desktop runtime and session lifecycle
+
+`Aurea-Shell/aurea-shell/src/runtime.rs` defines `ShellRuntime`, which coordinates Shell state and attaches existing domain services/controllers. `session.rs` defines the desktop session states Starting, Active, Locked, Stopping and Stopped.
+
+**Current owner:** Shell owns desktop-session and user-interaction lifecycle.  
+**Limit:** this is a Shell/session runtime, not a generic system framework runtime. It must remain the owner of Shell policy; it must not become the owner of unrelated platform service state.
+
+### 3.3 Shell event delivery
+
+`Aurea-Shell/aurea-shell/src/event_bus.rs` defines a Shell-internal event channel using `std::sync::mpsc::channel`.
+
+**Current owner:** Shell owns its internal `ShellEvent` channel.  
+**Limit:** the channel is unbounded and scoped to Shell. It is not a suitable default for a system-wide event fabric with explicit queue bounds, overflow policy, ordering scope, cancellation and subscriber lifecycle. Do not silently broaden its scope or replace it before real consumers and semantics are defined.
+
+### 3.4 Desktop composition and diagnostics
+
+`components/aurea-desktop/src/main.rs` is the process entry point. It initializes diagnostics, loads preferences, creates the compositor factory and starts the Shell/compositor application. `diagnostics.rs` provides persistent per-user logging and a panic hook.
+
+**Current owner:** Desktop composition root owns process-level assembly.  
+**Limit:** the inspected diagnostics implementation is a local persistent logger, not yet a shared structured tracing/health/metrics subsystem. The entry point is not yet a general dependency-aware service supervisor.
+
+### 3.5 Input domain
+
+`Aurea-Platform/aurea-input` has no Smithay, libinput, udev or Wayland dependency in its manifest. Its public modules already expose device identity/lifecycle, pointing-device registry, mouse, touchpad, gesture, calibration and output-assignment managers.
+
+**Current owner:** `aurea-input` owns hardware-neutral Input domain behavior.  
+**Limit:** the inspected workspace still places the live Linux/libinput event path inside the Smithay-backed compositor. The Linux adapter and event handoff must be migrated without moving hardware-specific dependencies into the neutral Input core.
+
+## 4. Ownership boundaries to preserve
+
+| Responsibility | Sole owner | Must not be duplicated in |
+|---|---|---|
+| Shared desktop contracts and controller channels | `aurea-desktop-api` | Shell, compositor or platform adapters |
+| Hardware-neutral Input state and policy | `aurea-input` | compositor or generic framework core |
+| Linux device/session mechanics | Dedicated AureaOS platform adapter boundary (migration target) | Input neutral core or public desktop API |
+| Wayland protocol dispatch and surface lifecycle | Compositor | Shell runtime or Input service |
+| Desktop session and user-facing interaction policy | Shell | generic framework runtime |
+| Process assembly and startup entry point | `aurea-desktop` | domain managers |
+| Notification policy/history/expiry | `aurea-notifications` | Shell toast/presentation modules |
+| Notification presentation | Shell/Human Interfaces | notification service core |
+| Clipboard ownership and data-transfer policy | Clipboard service | Terminal, Shell widgets or compositor |
+| Power policy and requests | `aurea-power-manager` | Shell UI |
+| System status provider mechanics | `aurea-system-status` | Shell UI and compositor |
+| Storage operations and persistence | storage services | each individual consumer's private duplicate store |
+| Security grants and enforcement | `aurea-security` and the owning domain's authorization checks | presentation visibility or generic runtime |
+
+The compositor may temporarily bridge Smithay-owned resources during migration. That transitional fact does not change the final AureaOS ownership listed above.
+
+## 5. Confirmed gaps versus existing implementations
+
+The following are framework-level gaps indicated by the inspected sources and manifests. They are not claims that no similar helper exists anywhere else in the repository; each must be checked against further consumers before implementation.
+
+| Capability | Current evidence | Next architectural action |
+|---|---|---|
+| System-wide runtime composition | Desktop entry point and Shell runtime exist, with different scopes. | Define the minimum system composition contract and lifecycle boundary; keep Shell runtime domain-scoped. |
+| Dependency ordering and readiness | No system-wide dependency/readiness contract was identified in the inspected shared API and entry-point files. | Audit all service startup paths; define only the lifecycle states and dependency declarations needed by real services. |
+| Supervision and failure propagation | Desktop entry point handles application failure; Shell has its own lifecycle. | Define required/optional service failure semantics and bounded shutdown; do not build a replacement for systemd. |
+| Typed cross-domain event delivery | Shared typed controllers/channels exist; Shell has a local unbounded event bus. | Inventory existing channels and consumers before designing a narrowly scoped shared event primitive. |
+| Resource ownership/revocation | Domain services and compositor own concrete handles today. | Preserve domain ownership; extract shared RAII/session-scoped resource helpers only where repeated semantics are demonstrated. |
+| Bounded task execution | No shared task-execution service was identified in inspected files. | Audit current thread/worker creation. Reuse async/runtime facilities already present before considering a new executor. |
+| Configuration and persistence | Multiple domain-specific stores and the storage services already exist. | Keep schemas and policy with their domain; centralize mechanisms only if there is proven duplication. |
+| Authorization/capability policy | Security grants and domain-specific permission controllers exist. | Map the existing authorization path end-to-end before proposing a common broker or capability type. |
+| Diagnostics/health | Desktop persistent log exists. | Audit tracing and health providers across services; do not replace working logging with an unneeded framework. |
+| Versioned IPC | D-Bus interfaces and IPC modules exist in several domains. | Identify actual process boundaries and clients first; do not add a universal IPC layer by default. |
+
+## 6. Modular growth model
+
+AureaOS should grow through domain services and small shared framework capabilities, not through a single central manager.
+
+- **Framework core:** owns only cross-domain lifecycle, composition and shared mechanisms with multiple proven consumers.
+- **Domain coordinator:** one coordinator per domain boundary; it owns that domain's lifecycle and authoritative state.
+- **Specialist managers:** own focused subdomains and are composed by the domain coordinator.
+- **Platform adapters:** translate Linux APIs and external service protocols into AureaOS-owned contracts.
+- **Presentation clients:** consume service contracts and own presentation, not privileged device state or service policy.
+
+A new shared module is admitted only when:
+1. at least two real domains need the same behavior;
+2. semantics are genuinely identical, not merely similar names;
+3. one authoritative owner can be named;
+4. lifecycle, error, concurrency and resource semantics are explicit;
+5. the abstraction removes coupling instead of adding another layer of indirection.
+
+Crate boundaries do not automatically require process boundaries. Use a separate process only for a concrete privilege, isolation, restart, multi-client or deployment requirement.
+
+## 7. Recommended implementation order
+
+1. **Finish the source-level ownership audit:** inspect startup, workers, channels, resource handles, settings and authorization paths in each active service. Extend this map only with verified facts.
+2. **Define the minimum system composition contract:** separate process startup from Shell session startup; declare required/optional services, dependency order, readiness, failure and shutdown semantics. Reuse existing contracts where they fit.
+3. **Implement one real consumer path:** wire the composition contract to existing services without relocating their domain state. Avoid speculative modules and generic plugin frameworks.
+4. **Complete Input as the first full vertical slice:** AureaOS-owned Linux adapter, neutral events, explicit device/session resource lifecycle, and a compositor handoff that no longer exposes Smithay types outside the transitional bridge.
+5. **Apply the same framework contracts to Video and Session:** only after the Input path demonstrates which shared primitives are truly reusable.
+6. **Migrate compositor and Wayland responsibilities:** remove Smithay only after each live path has a working AureaOS-owned replacement and hardware/client verification.
+
+## 8. Explicit non-goals
+
+- No replacement for systemd, D-Bus, the Linux scheduler, udev, libinput, libseat, DRM/KMS, GBM, EGL, Mesa or hardware drivers.
+- No new global event bus, executor, IPC daemon, service manager or plugin ABI without demonstrated need.
+- No duplication of Clipboard, Terminal, Input, notification, storage, security or power managers already present.
+- No X11/XWayland path.
+- No Smithay removal before functional replacement and verification.
+- No claim of cross-platform support based only on neutral Rust types.
+
+## 9. Audit limitations
+
+This first map inspected the workspace manifest, top-level crate inventories, selected crate manifests, the Input public module surface, shared desktop API surface, Shell runtime/event/session files and Desktop process entry point/diagnostics. It is a verified starting map, not a line-by-line audit of every workspace crate or every runtime path. In particular, authorization, worker creation, persistence, IPC and resource lifecycle require deeper consumer-by-consumer inspection before implementation decisions are finalized.
