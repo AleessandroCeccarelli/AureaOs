@@ -97,7 +97,7 @@ impl AureaCompositor {
         &self,
         location: Point<f64, smithay::utils::Logical>,
     ) -> Option<(
-        smithay::reexports::wayland_server::protocol::wl_surface::WlSurface,
+        wayland_server::protocol::wl_surface::WlSurface,
         Point<f64, smithay::utils::Logical>,
     )> {
         let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
