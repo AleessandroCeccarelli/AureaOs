@@ -68,6 +68,16 @@ impl PointerManager {
         )
     }
 
+    /// Stores validated native pen samples in the active AureaOS tool state.
+    pub fn apply_native_tablet_sample(
+        &mut self,
+        id: aurea_input::TabletToolId,
+        sample: aurea_input::TabletToolSample,
+    ) -> Option<aurea_input::TabletToolUpdate> {
+        let settings = self.pen_settings(id.device);
+        self.tablet.apply_native_sample(id, sample, settings)
+    }
+
     /// Applies native tablet-tool lifecycle through AureaOS-owned policy.
     pub fn apply_tablet_tool_transition(
         &mut self,
