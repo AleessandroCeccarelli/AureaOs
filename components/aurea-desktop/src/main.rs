@@ -65,15 +65,8 @@ fn main() {
         let rules_path = std::env::var_os("AUREA_XKB_RULES_PATH")
             .filter(|value| !value.is_empty())
             .map(PathBuf::from);
-        let Some(rules_path) = rules_path else {
-            diagnostics::record(
-                "INFO",
-                "XKB layout manager not started: set AUREA_XKB_RULES_PATH to the platform rules XML",
-            );
-            return None;
-        };
-
-        match aurea_input_linux::create_keyboard_layout_service(&rules_path, selected_layout.clone()) {
+        if let Some(rules_path) = rules_path {
+            match aurea_input_linux::create_keyboard_layout_service(&rules_path, selected_layout.clone()) {
             Ok(service) => {
                 diagnostics::record(
                     "INFO",
@@ -88,6 +81,13 @@ fn main() {
                 );
                 None
             }
+            }
+        } else {
+            diagnostics::record(
+                "INFO",
+                "XKB layout manager not started: set AUREA_XKB_RULES_PATH to the platform rules XML",
+            );
+            None
         }
     };
     let compositor_factory =
