@@ -173,6 +173,8 @@ pub struct AureaCompositor {
     keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore,
     /// Durable physical ANSI/ISO/JIS geometry preferences keyed by stable device identity.
     keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore,
+    /// Stable privacy-preserving identities for currently connected keyboards.
+    keyboard_device_identities: HashMap<aurea_desktop_api::input::InputDeviceId, String>,
     /// XKB Compose state used only for Emoji Picker search text composition.
     emoji_compose: Option<keyboard_compose::XkbComposeState>,
     /// Super opens the Launcher only when released without forming a key chord.
@@ -439,7 +441,11 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
         name: String,
         geometry: Option<aurea_desktop_api::input::keyboard::KeyboardGeometry>,
+        identity: Option<String>,
     ) {
+        if let Some(identity) = identity {
+            self.keyboard_device_identities.insert(device, identity);
+        }
         let keyboards = &mut self.keyboard_layout_settings.physical_keyboards;
         keyboards.retain(|keyboard| keyboard.device != device);
         keyboards.push(aurea_desktop_api::input::keyboard::PhysicalKeyboardInfo {
@@ -484,6 +490,33 @@ impl AureaCompositor {
         self.request_all_output_frames();
     }
 
+    /// Applies a manually selected physical geometry to one connected keyboard
+    /// and persists it under that device's stable privacy-preserving identity.
+    pub(crate) fn set_physical_keyboard_geometry(
+        &mut self,
+        device: aurea_desktop_api::input::InputDeviceId,
+        geometry: aurea_desktop_api::input::keyboard::KeyboardGeometry,
+    ) -> bool {
+        if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
+            return false;
+        }
+        let Some(identity) = self.keyboard_device_identities.get(&device).cloned() else {
+            tracing::warn!(device_id = device.0, "Cannot persist manual keyboard geometry without a stable device identity");
+            return false;
+        };
+        if !self.keyboard_layout_settings.physical_keyboards
+            .iter().any(|keyboard| keyboard.device == device)
+        {
+            return false;
+        }
+        if let Err(error) = self.keyboard_geometry_store.set(identity, geometry) {
+            tracing::warn!(device_id = device.0, %error, "Could not persist manually selected keyboard geometry");
+            return false;
+        }
+        self.update_physical_keyboard_geometry(device, geometry);
+        true
+    }
+
     /// Removes a disconnected keyboard from the live Settings inventory.
     pub(crate) fn unregister_physical_keyboard(
         &mut self,
@@ -491,6 +524,7 @@ impl AureaCompositor {
     ) {
         self.keyboard_layout_settings.physical_keyboards
             .retain(|keyboard| keyboard.device != device);
+        self.keyboard_device_identities.remove(&device);
         if self.keyboard_layout_settings.selected_physical_keyboard == Some(device) {
             self.keyboard_layout_settings.selected_physical_keyboard =
                 self.keyboard_layout_settings.physical_keyboards.first().map(|keyboard| keyboard.device);
@@ -673,6 +707,7 @@ impl AureaCompositor {
             consumed_shortcut_keys: HashSet::new(),
             keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),
             keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore::default(),
+            keyboard_device_identities: HashMap::new(),
             emoji_compose: keyboard_compose::XkbComposeState::new(),
             pending_launcher_key: None,
             window_manager: WindowManager::new(),
