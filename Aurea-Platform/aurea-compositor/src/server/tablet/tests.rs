@@ -43,6 +43,15 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     }
 
     #[test]
+    fn pen_tools_cannot_be_registered_against_a_tablet_pad_descriptor() {
+        let mut protocol = NativeTabletProtocol::default();
+        let id = tool(90);
+        protocol.add_device(descriptor(id.device, InputDeviceKind::TabletPad));
+        assert!(!protocol.register_tool(id, metadata()));
+        assert!(protocol.devices.descriptor(id.device).is_some());
+    }
+
+    #[test]
     fn native_protocol_requires_device_registration_and_tracks_proximity() {
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(1);
