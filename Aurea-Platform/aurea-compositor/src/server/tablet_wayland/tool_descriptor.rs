@@ -48,6 +48,22 @@ pub(crate) struct TabletToolWireDescriptor {
     pub capabilities: Vec<u32>,
 }
 
+impl TabletToolWireDescriptor {
+    /// Splits a 64-bit protocol value into its most- and least-significant
+    /// 32-bit event arguments, as required by tablet-v2.
+    pub(crate) const fn hardware_serial_parts(&self) -> (u32, u32) {
+        split_u64(self.hardware_serial)
+    }
+
+    pub(crate) const fn hardware_id_wacom_parts(&self) -> (u32, u32) {
+        split_u64(self.hardware_id_wacom)
+    }
+}
+
+const fn split_u64(value: u64) -> (u32, u32) {
+    ((value >> 32) as u32, value as u32)
+}
+
 /// Builds a protocol descriptor without inventing tool types or capabilities.
 pub(crate) fn tool_wire_descriptor(
     metadata: aurea_input::TabletToolMetadata,
@@ -96,6 +112,18 @@ mod tests {
     fn wire_descriptor_omits_unknown_and_unsupported_tools() {
         assert!(tool_wire_descriptor(metadata(Tool::Unknown, true, true)).is_none());
         assert!(tool_wire_descriptor(metadata(Tool::Totem, true, true)).is_none());
+    }
+
+    #[test]
+    fn wire_descriptor_splits_hardware_ids_into_protocol_halves() {
+        let descriptor = TabletToolWireDescriptor {
+            tool_type: 0x140,
+            hardware_serial: 0x1122_3344_5566_7788,
+            hardware_id_wacom: 0x99aa_bbcc_ddee_ff00,
+            capabilities: Vec::new(),
+        };
+        assert_eq!(descriptor.hardware_serial_parts(), (0x1122_3344, 0x5566_7788));
+        assert_eq!(descriptor.hardware_id_wacom_parts(), (0x99aa_bbcc, 0xddee_ff00));
     }
 
     #[test]
