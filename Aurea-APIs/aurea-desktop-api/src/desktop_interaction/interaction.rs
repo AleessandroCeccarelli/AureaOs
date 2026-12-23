@@ -38,6 +38,8 @@ pub enum DesktopInteraction {
     DismissActivePanel,
     /// Toggles the application launcher from the Dock's Aurea mark.
     ToggleLauncher,
+    /// Requests the installed Fides file manager by its product identity.
+    OpenFides,
     /// Requests launching a user-pinned Quick Launch entry by its stable index.
     LaunchQuickLaunchEntry {
         index: usize,
