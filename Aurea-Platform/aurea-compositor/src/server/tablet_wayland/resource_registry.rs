@@ -11,7 +11,7 @@ use std::hash::Hash;
 use crate::server::tablet::NativeTabletToolId;
 
 /// Stable compositor-side identity for one client-owned tablet-seat resource.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct TabletSeatId(u64);
 
 #[derive(Debug, Default)]
@@ -73,6 +73,9 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
                 }
             }
         }
+        // Seat IDs are globally unique, so this gives callers a stable
+        // notification order without requiring ClientKey to implement Ord.
+        published.sort_by_key(|(_, seat)| *seat);
         published
     }
 
@@ -106,6 +109,8 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
                 }
             }
         }
+        // Keep protocol teardown ordering reproducible across runs.
+        removed.sort_by_key(|(_, seat)| *seat);
         removed
     }
 
