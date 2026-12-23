@@ -12,6 +12,7 @@
 mod event;
 mod identity;
 mod manager;
+mod pad_manager;
 mod tool_state;
 
 #[cfg(test)]
@@ -20,4 +21,5 @@ mod tests;
 pub(crate) use event::NativeTabletEvent;
 pub(crate) use identity::NativeTabletToolId;
 pub(crate) use manager::NativeTabletProtocol;
+pub(crate) use pad_manager::NativeTabletPadManager;
 pub(super) use tool_state::NativeTabletTool;
