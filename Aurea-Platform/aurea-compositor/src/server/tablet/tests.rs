@@ -102,3 +102,46 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert_eq!(protocol.tool_type(id), Some(InputTabletToolType::Eraser));
         assert!(protocol.proximity_in(id));
     }
+
+    #[test]
+    fn native_protocol_releases_multiple_buttons_in_stable_order() {
+        let mut protocol = NativeTabletProtocol::default();
+        let id = tool(6);
+        protocol.add_device(id.device);
+        protocol.register_tool(id, metadata());
+        protocol.proximity_in(id);
+        for button in [9, 2, 7] {
+            assert!(protocol.set_button(id, button, InputButtonState::Pressed));
+        }
+
+        assert!(protocol.proximity_out(id));
+        let events = protocol.drain_events().collect::<Vec<_>>();
+        let released = events.iter().filter_map(|event| match event {
+            NativeTabletEvent::Button {
+                button,
+                state: InputButtonState::Released,
+                ..
+            } => Some(*button),
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(released, vec![2, 7, 9]);
+    }
+
+    #[test]
+    fn native_protocol_removes_multiple_tools_in_stable_identity_order() {
+        let mut protocol = NativeTabletProtocol::default();
+        let first = TabletToolId { device: InputDeviceId(7), serial: 20, tool_id: 3 };
+        let second = TabletToolId { device: InputDeviceId(7), serial: 10, tool_id: 8 };
+        let third = TabletToolId { device: InputDeviceId(7), serial: 10, tool_id: 2 };
+        protocol.add_device(first.device);
+        for id in [first, second, third] {
+            assert!(protocol.register_tool(id, metadata()));
+        }
+
+        assert_eq!(protocol.remove_device(first.device), 3);
+        let removed = protocol.drain_events().filter_map(|event| match event {
+            NativeTabletEvent::ToolRemoved { id } => Some((id.serial, id.tool_id)),
+            _ => None,
+        }).collect::<Vec<_>>();
+        assert_eq!(removed, vec![(10, 2), (10, 8), (20, 3)]);
+    }
