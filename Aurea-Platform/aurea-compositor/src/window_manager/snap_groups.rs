@@ -46,6 +46,7 @@ impl WindowManager {
         self.next_snap_group_id = self.next_snap_group_id.saturating_add(1);
         self.snap_groups.push(SnapGroup {
             id,
+            workspace_id: self.workspace_registry.active(),
             workspace: self.active_workspace,
             output,
             members,
