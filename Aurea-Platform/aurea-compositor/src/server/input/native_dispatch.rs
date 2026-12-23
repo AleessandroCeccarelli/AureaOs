@@ -665,7 +665,7 @@ pub(crate) fn dispatch(
 
             // Pen/tool lifecycle is owned by AureaOS policy before protocol adaptation.
             if let AureaInputEvent::TabletTool {
-                kind, tool_serial, tool_id, hardware_serial, hardware_id_wacom,
+                timestamp, kind, tool_serial, tool_id, hardware_serial, hardware_id_wacom,
                 has_pressure, has_tilt, tool_type, button_code, button_state,
                 x, y, pressure, distance, tilt_x, tilt_y, rotation_degrees,
                 slider, wheel_delta_degrees, ..
@@ -705,7 +705,7 @@ pub(crate) fn dispatch(
                         aurea_desktop_api::input::InputTabletEventKind::ProximityOut,
                         None,
                     );
-                    state.native_tablet_protocol.proximity_out(previous);
+                    state.native_tablet_protocol.proximity_out(previous, timestamp.0);
                     tracing::debug!(
                         previous_device = previous.device.0,
                         previous_serial = previous.serial,
@@ -738,25 +738,25 @@ pub(crate) fn dispatch(
                 let update = state.compositor.apply_native_tablet_sample(id, sample);
                 match kind {
                     aurea_desktop_api::input::InputTabletEventKind::ProximityIn => {
-                        state.native_tablet_protocol.proximity_in(id);
+                        state.native_tablet_protocol.proximity_in(id, timestamp.0);
                     }
                     aurea_desktop_api::input::InputTabletEventKind::ProximityOut => {
-                        state.native_tablet_protocol.proximity_out(id);
+                        state.native_tablet_protocol.proximity_out(id, timestamp.0);
                     }
                     aurea_desktop_api::input::InputTabletEventKind::TipDown => {
-                        state.native_tablet_protocol.set_tip(id, true);
+                        state.native_tablet_protocol.set_tip(id, timestamp.0, true);
                     }
                     aurea_desktop_api::input::InputTabletEventKind::TipUp => {
-                        state.native_tablet_protocol.set_tip(id, false);
+                        state.native_tablet_protocol.set_tip(id, timestamp.0, false);
                     }
                     aurea_desktop_api::input::InputTabletEventKind::Button => {
                         if let Some((button, state_value)) = button {
-                            state.native_tablet_protocol.set_button(id, button, state_value);
+                            state.native_tablet_protocol.set_button(id, timestamp.0, button, state_value);
                         }
                     }
                     aurea_desktop_api::input::InputTabletEventKind::Axis => {
                         if let Some(update) = update {
-                            state.native_tablet_protocol.apply_sample(id, update);
+                            state.native_tablet_protocol.apply_sample(id, timestamp.0, update);
                         }
                     }
                 }
