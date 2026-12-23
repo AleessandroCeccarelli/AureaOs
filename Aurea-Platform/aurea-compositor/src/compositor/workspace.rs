@@ -575,6 +575,39 @@ impl AureaCompositor {
         true
     }
 
+    /// Restores stable workspace IDs, ordering and active selection before clients connect.
+    pub fn restore_workspace_registry(
+        &mut self,
+        ids: &[u64],
+        active_id: u64,
+    ) -> bool {
+        let Some(registry) = crate::window_manager::WorkspaceRegistry::from_persisted(ids, active_id)
+        else {
+            return false;
+        };
+        if !self.restore_workspace_count(ids.len()) {
+            return false;
+        }
+        let Some(active_index) = registry.index_of(registry.active()) else {
+            return false;
+        };
+        if !self.window_manager.restore_workspace_registry(registry) {
+            return false;
+        }
+        if !self.desktop_manager.switch_workspace(active_index) {
+            return false;
+        }
+        self.persist_workspace_wallpaper_preferences();
+        let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
+            index: active_index as u8,
+            count: ids.len() as u8,
+        });
+        self.snap_assist = None;
+        self.workspace_osd_until = None;
+        self.workspace_transition = None;
+        true
+    }
+
     /// Creates a fully initialized virtual workspace and activates it.
     pub fn create_workspace(&mut self) -> Option<usize> {
         let index = self.append_workspace_state()?;
