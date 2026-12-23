@@ -131,7 +131,7 @@ impl WallpaperPreferencesStore {
 
 
     /// Loads the stable workspace ordering and active workspace identity.
-    pub fn load_workspace_registry(&self) -> io::Result<Option<(Vec<u64>, u64)>> {
+    pub fn load_workspace_registry(&self) -> io::Result<Option<(Vec<u64>, u64, u64)>> {
         let path = self.path.with_file_name("workspaces.conf");
         let content = match fs::read_to_string(path) {
             Ok(content) => content,
@@ -144,16 +144,18 @@ impl WallpaperPreferencesStore {
     }
 
     /// Persists stable IDs in display order and the active workspace ID.
-    pub fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64) -> io::Result<()> {
+    pub fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> io::Result<()> {
         if !(1..=16).contains(&ordered_ids.len())
             || ordered_ids.iter().any(|id| *id == 0)
             || ordered_ids.iter().copied().collect::<std::collections::HashSet<_>>().len() != ordered_ids.len()
             || !ordered_ids.contains(&active_id)
+            || next_id <= ordered_ids.iter().copied().max().unwrap_or(0)
         {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace registry"));
         }
         let mut content = String::from("AUREAOS-WORKSPACES\\t1\\n");
         content.push_str(&format!("active={active_id}\\n"));
+        content.push_str(&format!("next={next_id}\\n"));
         for id in ordered_ids {
             content.push_str(&format!("workspace={id}\\n"));
         }
@@ -184,22 +186,24 @@ fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
 }
 
 
-fn parse_workspace_registry(content: &str) -> Option<(Vec<u64>, u64)> {
+fn parse_workspace_registry(content: &str) -> Option<(Vec<u64>, u64, u64)> {
     let mut lines = content.lines();
     if lines.next()? != "AUREAOS-WORKSPACES\\t1" {
         return None;
     }
     let active = lines.next()?.strip_prefix("active=")?.parse::<u64>().ok()?;
+    let next_id = lines.next()?.strip_prefix("next=")?.parse::<u64>().ok()?;
     let ids = lines.map(|line| line.strip_prefix("workspace=")?.parse::<u64>().ok())
         .collect::<Option<Vec<_>>>()?;
     if !(1..=16).contains(&ids.len())
         || ids.iter().any(|id| *id == 0)
         || ids.iter().copied().collect::<std::collections::HashSet<_>>().len() != ids.len()
         || !ids.contains(&active)
+        || next_id <= ids.iter().copied().max().unwrap_or(0)
     {
         return None;
     }
-    Some((ids, active))
+    Some((ids, active, next_id))
 }
 
 fn parse_workspace_preferences(content: &str) -> Option<Vec<WallpaperPreferences>> {
@@ -321,7 +325,7 @@ mod tests;
 
 
 impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferencesStore {
-    fn load_workspace_registry(&self) -> Result<Option<(Vec<u64>, u64)>, String> {
+    fn load_workspace_registry(&self) -> Result<Option<(Vec<u64>, u64, u64)>, String> {
         WallpaperPreferencesStore::load_workspace_registry(self)
             .map_err(|error| error.to_string())
     }
@@ -331,8 +335,8 @@ impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferenc
             .map_err(|error| error.to_string())
     }
 
-    fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64) -> Result<(), String> {
-        WallpaperPreferencesStore::save_workspace_registry(self, ordered_ids, active_id)
+    fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> Result<(), String> {
+        WallpaperPreferencesStore::save_workspace_registry(self, ordered_ids, active_id, next_id)
             .map_err(|error| error.to_string())
     }
 }
