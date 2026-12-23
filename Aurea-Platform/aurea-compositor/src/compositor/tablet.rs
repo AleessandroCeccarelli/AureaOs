@@ -319,7 +319,7 @@ impl AureaCompositor {
         E: TabletToolProximityEvent<LibinputInputBackend>,
     {
         let tool_descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
         let device_id = id_for(&event.device());
         let time = wayland_time(event.time());
 
@@ -481,7 +481,7 @@ impl AureaCompositor {
         E: TabletToolAxisEvent<LibinputInputBackend>,
     {
         let tool_descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
         let device_id = id_for(&event.device());
         if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
@@ -527,7 +527,7 @@ impl AureaCompositor {
         E: TabletToolTipEvent<LibinputInputBackend> + AbsolutePositionEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
         let device_id = id_for(&event.device());
         if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
@@ -676,7 +676,7 @@ impl AureaCompositor {
         E: TabletToolButtonEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
         let device_id = id_for(&event.device());
         if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
