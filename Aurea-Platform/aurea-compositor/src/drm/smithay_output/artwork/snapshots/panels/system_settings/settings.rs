@@ -748,6 +748,12 @@ pub(crate) fn system_settings_snapshot(
                 }).unwrap_or_else(|| if italian { "Disattivata".to_owned() } else { "Disabled".to_owned() });
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &binding, 790, (top + 9) as i32, 6.5,
                     if shortcut.current_binding.is_some() { accent_rgb } else { secondary })?;
+                if shortcut.user_configurable {
+                    fill_rounded_panel_rect(&mut pixels, 902, top + 1, 920, top + 12, 2, border);
+                    fill_rounded_panel_rect(&mut pixels, 922, top + 1, 940, top + 12, 2, border);
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 908, (top + 9) as i32, 6.0, secondary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "↺", 927, (top + 9) as i32, 6.0, secondary)?;
+                }
             }
             let capture_hint = if keyboard_shortcut_capture_id.is_some() {
                 if italian { "Premi la nuova combinazione · Esc annulla" } else { "Press the new key chord · Esc cancels" }
