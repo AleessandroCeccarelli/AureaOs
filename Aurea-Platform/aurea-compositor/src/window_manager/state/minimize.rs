@@ -27,7 +27,7 @@ impl WindowManager {
                 window.surface.alive()
                     && window.mapped
                     && !window.minimized
-                    && window.workspace == self.active_workspace
+                    && window.workspace_id == self.workspace_registry.active()
                     && self.is_active_tab_member(window.surface.wl_surface())
             })
             .map(|window| window.surface.wl_surface().clone())
@@ -51,7 +51,7 @@ impl WindowManager {
         let Some(window) = self.toplevels.iter_mut().find(|window| {
             window.surface.alive()
                 && window.mapped
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && window.surface.wl_surface() == surface
         }) else {
             return false;
@@ -66,7 +66,7 @@ impl WindowManager {
         // If the minimized surface was the visible tab, promote the first
         // mapped, non-minimized member so the group keeps its tile.
         if let Some(group) = self.tab_groups.iter_mut().find(|group| {
-            group.workspace == self.active_workspace
+            group.workspace_id == self.workspace_registry.active()
                 && &group.active == surface
                 && group.members.iter().any(|member| member == surface)
         }) && let Some(next) = group.members.iter().find(|member| {
@@ -100,7 +100,7 @@ impl WindowManager {
         // hidden member. Make the restored surface visible again in that case;
         // otherwise preserve the user's currently selected tab.
         if let Some(group) = self.tab_groups.iter_mut().find(|group| {
-            group.workspace == self.active_workspace
+            group.workspace_id == self.workspace_registry.active()
                 && group.members.iter().any(|member| member == surface)
         }) {
             let active_is_visible = self.toplevels.iter().any(|candidate| {
@@ -127,7 +127,7 @@ impl WindowManager {
             .filter(|window| {
                 window.surface.alive()
                     && window.mapped
-                    && window.workspace == self.active_workspace
+                    && window.workspace_id == self.workspace_registry.active()
                     && window.minimized
             })
             .map(|window| window.surface.wl_surface().clone())
