@@ -220,13 +220,9 @@ impl WaylandState {
             self.compositor.synchronize_tablet_pad_lifecycle(lifecycle_events),
         );
 
-        let native_events = self
-            .native_tablet_protocol
-            .drain_pad_events()
-            .collect::<Vec<_>>();
-        self.pending_tablet_pad_events.extend(
-            self.compositor.route_tablet_pad_events(native_events),
-        );
+        // Do not drain native pad input until the live tablet-v2 resource
+        // dispatcher is installed. Routing without published Wayland pad
+        // resources would discard otherwise valid physical input events.
     }
 
     pub(super) fn synchronize_tablet_publications(&mut self) {
