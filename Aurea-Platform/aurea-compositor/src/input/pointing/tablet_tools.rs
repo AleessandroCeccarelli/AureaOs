@@ -39,10 +39,7 @@ pub struct TabletToolRegistry {
     /// Whether the pen tip is physically held for each tool source.
     pressed_tips: HashSet<(InputDeviceId, TabletToolDescriptor)>,
     /// Last calibrated desktop position reported by each active physical tool.
-    locations: HashMap<
-        (InputDeviceId, TabletToolDescriptor),
-        smithay::utils::Point<f64, smithay::utils::Logical>,
-    >,
+    locations: HashMap<(InputDeviceId, TabletToolDescriptor), (f64, f64)>,
 }
 
 impl TabletToolRegistry {
@@ -125,7 +122,7 @@ impl TabletToolRegistry {
         &mut self,
         device: InputDeviceId,
         tool: &TabletToolDescriptor,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: (f64, f64),
     ) {
         self.locations.insert((device, tool.clone()), location);
     }
@@ -135,7 +132,7 @@ impl TabletToolRegistry {
         &self,
         device: InputDeviceId,
         tool: &TabletToolDescriptor,
-    ) -> Option<smithay::utils::Point<f64, smithay::utils::Logical>> {
+    ) -> Option<(f64, f64)> {
         self.locations.get(&(device, tool.clone())).copied()
     }
 
