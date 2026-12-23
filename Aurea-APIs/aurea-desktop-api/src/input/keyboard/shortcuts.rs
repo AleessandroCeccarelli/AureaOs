@@ -153,7 +153,12 @@ impl ShortcutSettingsStore {
             let mut persisted = self.persisted.lock().unwrap_or_else(PoisonError::into_inner);
             let mut next = persisted.clone();
             for shortcut in &snapshot.shortcuts {
-                if shortcut.user_configurable {
+                if !shortcut.user_configurable { continue; }
+                if shortcut.current_binding == Some(shortcut.default_binding) {
+                    // Keep the catalogue's future defaults authoritative unless the
+                    // user has actually overridden or disabled this shortcut.
+                    next.remove(&shortcut.id);
+                } else {
                     next.insert(shortcut.id.clone(), shortcut.current_binding);
                 }
             }
