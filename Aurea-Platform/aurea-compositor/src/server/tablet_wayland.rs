@@ -21,6 +21,39 @@ use wayland_server::{
 /// AureaOS tablet-v2 dispatch implementation, awaiting the atomic cutover.
 pub(crate) struct TabletWaylandProtocol;
 
+/// Converts AureaOS tool identity to the stable wire values defined by
+/// wp_tablet_tool_v2.type. Keep this mapping independent from libinput enums.
+pub(crate) const fn tool_type_wire_value(
+    tool_type: aurea_desktop_api::input::InputTabletToolType,
+) -> u32 {
+    use aurea_desktop_api::input::InputTabletToolType as Tool;
+    match tool_type {
+        Tool::Pen => 0,
+        Tool::Eraser => 1,
+        Tool::Brush => 2,
+        Tool::Pencil => 3,
+        Tool::Airbrush => 4,
+        Tool::Mouse => 6,
+        Tool::Lens => 7,
+        Tool::Totem | Tool::Unknown => 0,
+    }
+}
+
+/// Returns only capabilities that the physical device actually reports.
+/// The order is deterministic for reproducible Wayland event streams.
+pub(crate) fn capability_wire_values(
+    metadata: aurea_input::TabletToolMetadata,
+) -> Vec<u32> {
+    let mut capabilities = Vec::with_capacity(2);
+    if metadata.has_tilt {
+        capabilities.push(0); // tilt
+    }
+    if metadata.has_pressure {
+        capabilities.push(1); // pressure
+    }
+    capabilities
+}
+
 impl<D> GlobalDispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
 where
     D: Dispatch<ZwpTabletManagerV2, ()> + Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
