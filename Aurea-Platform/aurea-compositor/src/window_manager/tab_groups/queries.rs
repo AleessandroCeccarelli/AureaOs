@@ -20,7 +20,7 @@ impl WindowManager {
     pub fn active_workspace_tab_groups(&self) -> impl Iterator<Item = &TilingTabGroup> {
         self.tab_groups
             .iter()
-            .filter(|group| group.workspace == self.active_workspace)
+            .filter(|group| group.workspace_id == self.workspace_registry.active())
     }
 
     /// Returns the logical tile bounds and active tab index for each visible group.
