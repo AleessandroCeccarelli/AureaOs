@@ -34,6 +34,7 @@ impl WindowManager {
         surface: &WlSurface,
         location: (i32, i32),
         requested_size: (i32, i32),
+        restore_size: (i32, i32),
     ) -> bool {
         self.remove_dead_toplevels();
 
@@ -147,7 +148,7 @@ impl WindowManager {
         }
         toplevel.vertical_restore_geometry = Some((
             toplevel.location,
-            Size::from((width.min(i32::MAX), height.min(i32::MAX))),
+            Size::from(Self::bounded_window_size(restore_size)),
         ));
         toplevel.location = Point::from(location);
         toplevel.surface.with_pending_state(|state| {
