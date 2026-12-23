@@ -32,6 +32,7 @@ pub struct WaylandCompositorFactory {
         crate::desktop::WallpaperAsset,
         crate::desktop::WallpaperFitMode,
     )>,
+    wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     initial_workspace_wallpapers: Option<Vec<(
         crate::desktop::WallpaperAsset,
         crate::desktop::WallpaperFitMode,
@@ -49,6 +50,7 @@ impl WaylandCompositorFactory {
             initial_trash_state: None,
             initial_wallpaper: None,
             initial_workspace_wallpapers: None,
+            wallpaper_preferences_sink: None,
         }
     }
 
@@ -77,6 +79,15 @@ impl WaylandCompositorFactory {
         )>
     ) -> Self {
         self.initial_workspace_wallpapers = Some(wallpapers);
+        self
+    }
+
+    /// Persists wallpaper changes and workspace lifecycle updates through the desktop owner.
+    pub fn with_wallpaper_preferences_sink(
+        mut self,
+        sink: Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>,
+    ) -> Self {
+        self.wallpaper_preferences_sink = Some(sink);
         self
     }
 
@@ -145,6 +156,7 @@ impl CompositorFactory for WaylandCompositorFactory {
             tiling_settings,
             text_insertion,
             clipboard,
+            self.wallpaper_preferences_sink.clone(),
         )?;
         if let Some(state) = self.initial_trash_state {
             server.set_trash_state(state);
