@@ -70,4 +70,6 @@ pub enum ShortcutAction {
     SnapActiveWindowBottom,
     /// Open Fides, the system file manager (`Win+E`).
     OpenFides,
+    /// Open the native Run dialog (`Win+R`).
+    OpenRunDialog,
 }
