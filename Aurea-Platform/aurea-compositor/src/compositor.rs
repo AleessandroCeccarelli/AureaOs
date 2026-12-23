@@ -222,6 +222,8 @@ pub struct AureaCompositor {
     wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     /// Lazily created animated-media decoder/cache; no worker exists until UI requests media.
     animated_media: Option<crate::render::text::AnimatedMediaRenderer>,
+    /// Stable identity parallel to each per-workspace desktop-state slot.
+    workspace_state_ids: Vec<u64>,
     desktop_items: Vec<DesktopItemsManager>,
     desktop_selections: Vec<Option<String>>,
     workspace_osd_until: Option<std::time::Instant>,
@@ -808,6 +810,7 @@ impl AureaCompositor {
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
             wallpaper_preferences_sink,
             animated_media: None,
+            workspace_state_ids: (1..=WindowManager::WORKSPACE_COUNT as u64).collect(),
             desktop_items: (0..WindowManager::WORKSPACE_COUNT)
                 .map(|_| DesktopItemsManager::default())
                 .collect(),
