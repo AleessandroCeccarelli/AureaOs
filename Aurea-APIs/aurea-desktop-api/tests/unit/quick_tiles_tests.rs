@@ -62,7 +62,7 @@ fn tiles_fit_the_panel_and_do_not_overlap() {
         assert!(tile.x + tile.width <= REFERENCE_WIDTH - 8.0);
         assert!(tile.y + tile.height < MODULES_TOP);
     }
-    assert!(MODULES_TOP < REFERENCE_HEIGHT);
+    const { assert!(MODULES_TOP < REFERENCE_HEIGHT); }
 }
 
 #[test]
