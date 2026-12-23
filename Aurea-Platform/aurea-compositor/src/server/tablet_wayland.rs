@@ -3,11 +3,12 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! AureaOS-owned Wayland tablet-v2 manager and client-scoped seat resources.
+//! Staged AureaOS tablet-v2 dispatch logic.
 //!
-//! This module deliberately does not depend on Smithay's tablet manager.
-//! Its global is registered only when the complete tablet/tool/pad event path
-//! is ready and the competing Smithay global has been removed.
+//! The dispatch implementation is parameterized over the eventual compositor
+//! state so it can be wired in during the protocol cutover. It is intentionally
+//! not delegated to AureaCompositor yet: Smithay currently owns the live
+//! tablet-v2 Dispatch implementations, and registering both would conflict.
 
 use wayland_protocols::wp::tablet::zv2::server::{
     zwp_tablet_manager_v2::{Request as TabletManagerRequest, ZwpTabletManagerV2},
@@ -17,37 +18,37 @@ use wayland_server::{
     backend::ClientId, Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
 };
 
-use crate::AureaCompositor;
+/// AureaOS tablet-v2 dispatch implementation, awaiting the atomic cutover.
+pub(crate) struct TabletWaylandProtocol;
 
-/// Advertise the standard tablet-v2 manager at protocol version 1.
-///
-/// Do not call while Smithay's tablet-manager global is still registered.
-pub(crate) fn register(display: &DisplayHandle) {
-    display.create_global::<AureaCompositor, ZwpTabletManagerV2, ()>(1, ());
-}
-
-impl GlobalDispatch<ZwpTabletManagerV2, (), AureaCompositor> for AureaCompositor {
+impl<D> GlobalDispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
+where
+    D: Dispatch<ZwpTabletManagerV2, ()> + 'static,
+{
     fn bind(
-        _state: &mut AureaCompositor,
+        _state: &mut D,
         _handle: &DisplayHandle,
         _client: &Client,
         resource: New<ZwpTabletManagerV2>,
         _global_data: &(),
-        data_init: &mut DataInit<'_, AureaCompositor>,
+        data_init: &mut DataInit<'_, D>,
     ) {
         data_init.init(resource, ());
     }
 }
 
-impl Dispatch<ZwpTabletManagerV2, (), AureaCompositor> for AureaCompositor {
+impl<D> Dispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
+where
+    D: Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
+{
     fn request(
-        _state: &mut AureaCompositor,
+        _state: &mut D,
         client: &Client,
         resource: &ZwpTabletManagerV2,
         request: TabletManagerRequest,
         _data: &(),
         _display: &DisplayHandle,
-        data_init: &mut DataInit<'_, AureaCompositor>,
+        data_init: &mut DataInit<'_, D>,
     ) {
         match request {
             TabletManagerRequest::GetTabletSeat { tablet_seat, seat } => {
@@ -69,15 +70,15 @@ impl Dispatch<ZwpTabletManagerV2, (), AureaCompositor> for AureaCompositor {
     }
 }
 
-impl Dispatch<ZwpTabletSeatV2, ClientId, AureaCompositor> for AureaCompositor {
+impl<D> Dispatch<ZwpTabletSeatV2, ClientId, D> for TabletWaylandProtocol {
     fn request(
-        _state: &mut AureaCompositor,
+        _state: &mut D,
         _client: &Client,
         _resource: &ZwpTabletSeatV2,
         request: TabletSeatRequest,
         _data: &ClientId,
         _display: &DisplayHandle,
-        _data_init: &mut DataInit<'_, AureaCompositor>,
+        _data_init: &mut DataInit<'_, D>,
     ) {
         match request {
             TabletSeatRequest::Destroy => {}
