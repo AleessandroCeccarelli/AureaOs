@@ -15,7 +15,7 @@ use crate::appearance::MotionStyle;
 pub struct DockPreviewWindow {
     pub window_id: DockWindowId,
     pub title: String,
-    pub workspace: usize,
+    /// Stable compositor-owned workspace identity.\n    pub workspace_id: u64,\n    pub workspace: usize,
     pub focused: bool,
     pub minimized: bool,
 }
