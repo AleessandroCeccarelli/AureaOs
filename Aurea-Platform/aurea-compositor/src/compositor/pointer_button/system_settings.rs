@@ -116,6 +116,7 @@ impl AureaCompositor {
             if let Some(target) = hit {
                 if target == 4_000_000 || target == 4_000_001 {
                     self.keyboard_settings_tab = if target == 4_000_000 {
+                        self.keyboard_shortcut_capture = None;
                         crate::render::KeyboardSettingsTab::Layout
                     } else {
                         crate::render::KeyboardSettingsTab::Shortcuts
