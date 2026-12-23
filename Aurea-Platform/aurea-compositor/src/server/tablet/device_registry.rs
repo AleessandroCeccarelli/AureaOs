@@ -59,8 +59,8 @@ mod tests {
     fn physical_device_registration_is_idempotent() {
         let device = InputDeviceId(41);
         let mut registry = TabletDeviceRegistry::default();
-        assert!(registry.register(device));
-        assert!(!registry.register(device));
+        assert!(registry.register(descriptor(device)));
+        assert!(!registry.register(descriptor(device)));
         assert!(registry.contains(device));
         assert_eq!(registry.len(), 1);
     }
