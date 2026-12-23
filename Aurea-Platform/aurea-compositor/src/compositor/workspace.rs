@@ -491,6 +491,89 @@ impl AureaCompositor {
         self.window_manager.active_workspace()
     }
 
+    /// Creates a fully initialized virtual workspace and activates it.
+    ///
+    /// All per-workspace compositor and Shell settings are extended as one
+    /// compositor-thread operation. The initial four workspaces remain intact.
+    pub fn create_workspace(&mut self) -> Option<usize> {
+        let count = self.window_manager.workspace_count();
+        if count >= crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES
+            || self.tiling_configs.len() != count
+            || self.desktop_items.len() != count
+            || self.desktop_selections.len() != count
+            || self.desktop_manager.workspace_count() != count
+            || self.tiling_settings.snapshot().len() != count
+        {
+            return None;
+        }
+
+        let index = self.window_manager.create_workspace()?;
+        if !self.tiling_settings.append_workspace() {
+            tracing::error!("Shared tiling settings rejected workspace creation");
+            return None;
+        }
+        if !self.desktop_manager.append_workspace() {
+            tracing::error!("Desktop appearance rejected workspace creation");
+            return None;
+        }
+        self.tiling_configs.push(crate::tiling::TilingConfig::default());
+        self.desktop_items.push(DesktopItemsManager::default());
+        self.desktop_selections.push(None);
+        self.snap_assist = None;
+        self.workspace_osd_until = Some(
+            std::time::Instant::now() + std::time::Duration::from_millis(2500),
+        );
+        self.request_all_output_frames();
+        Some(index)
+    }
+
+    /// Removes a workspace, moving its windows to the active replacement.
+    ///
+    /// The last workspace cannot be removed. Per-workspace state is shifted
+    /// together so no settings, wallpaper or desktop selection becomes orphaned.
+    pub fn remove_workspace(&mut self, workspace: usize) -> Option<usize> {
+        let count = self.window_manager.workspace_count();
+        if count <= crate::window_manager::WorkspaceRegistry::MIN_WORKSPACES
+            || workspace >= count
+            || self.tiling_configs.len() != count
+            || self.desktop_items.len() != count
+            || self.desktop_selections.len() != count
+            || self.desktop_manager.workspace_count() != count
+            || self.tiling_settings.snapshot().len() != count
+        {
+            return None;
+        }
+
+        let active_before = self.window_manager.active_workspace();
+        let selection = self.desktop_selection.selected_item();
+        self.desktop_selections[active_before] = selection;
+        let active_after = self.window_manager.remove_workspace(workspace)?;
+        if !self.tiling_settings.remove_workspace(workspace) {
+            tracing::error!(workspace, "Shared tiling settings rejected workspace removal");
+            return None;
+        }
+        if !self.desktop_manager.remove_workspace(workspace, active_after) {
+            tracing::error!(workspace, "Desktop appearance rejected workspace removal");
+            return None;
+        }
+        self.tiling_configs.remove(workspace);
+        self.desktop_items.remove(workspace);
+        self.desktop_selections.remove(workspace);
+        self.desktop_selection.set_selected_item(
+            self.desktop_selections[active_after].clone(),
+        );
+        self.snap_assist = None;
+        self.workspace_transition = Some((std::time::Instant::now(), 1));
+        self.workspace_osd_until = Some(
+            std::time::Instant::now() + std::time::Duration::from_millis(2500),
+        );
+        super::tiling::retile_active_workspace(self);
+        self.focus_surface(self.window_manager.active_workspace_surface());
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        Some(active_after)
+    }
+
     /// Switches the visible scene to a workspace by its zero-based index.
     ///
     /// Returns `false` when the index is outside the four-workspace set.
