@@ -111,6 +111,20 @@ pub(crate) fn dispatch(
                         "Native XKB state deferred until an active layout is published"
                     );
                 }
+                if state.native_xkb_seat.is_none()
+                    && let Some(layout) = state.compositor.keyboard_layout_settings_snapshot()
+                        .active.as_ref().map(|selection| selection.active.clone())
+                {
+                    match compile_xkb_keymap(&layout).and_then(XkbKeymap::into_state) {
+                        Ok(seat_keyboard) => state.native_xkb_seat = Some(seat_keyboard),
+                        Err(error) => tracing::warn!(
+                            layout = %layout.layout(),
+                            ?error,
+                            "Could not initialize shared logical-seat XKB state"
+                        ),
+                    }
+                }
+
                 if let Some(identity) = identity {
                     state.keyboard_persistent_identities.insert(id, identity);
                 } else {
@@ -209,6 +223,12 @@ pub(crate) fn dispatch(
             // Only transitions whose final physical owner disappeared are emitted
             // by the logical seat aggregator.
             for keycode in state.native_keyboard_seat.remove_device(id) {
+                if let Some(seat_keyboard) = state.native_xkb_seat.as_mut() {
+                    let _ = seat_keyboard.update_key(
+                        keycode,
+                        aurea_input_linux::XkbKeyDirection::Released,
+                    );
+                }
                 tracing::trace!(
                     device_id = id.0,
                     evdev_keycode = keycode,
@@ -304,7 +324,7 @@ pub(crate) fn dispatch(
                     aurea_desktop_api::input::InputButtonState::Released =>
                         aurea_input_linux::XkbKeyDirection::Released,
                 };
-                let Some(key_event) = keyboard.update_key(key_code, direction) else {
+                let Some(physical_key_event) = keyboard.update_key(key_code, direction) else {
                     tracing::debug!(
                         device_id = device_id.0,
                         evdev_keycode = key_code,
@@ -314,25 +334,56 @@ pub(crate) fn dispatch(
                 };
                 let transition = state.native_keyboard_seat.update(
                     device_id,
-                    key_event.evdev_keycode,
+                    physical_key_event.evdev_keycode,
                     key_state == aurea_desktop_api::input::InputButtonState::Pressed,
                 );
-                let modifiers = keyboard.modifier_snapshot();
-                tracing::trace!(
-                    device_id = device_id.0,
-                    evdev_keycode = key_event.evdev_keycode,
-                    xkb_keycode = key_event.xkb_keycode,
-                    keysym = key_event.keysym,
-                    text = %key_event.text,
-                    shift = modifiers.shift,
-                    control = modifiers.control,
-                    alt = modifiers.alt,
-                    logo = modifiers.logo,
-                    caps_lock = modifiers.caps_lock,
-                    num_lock = modifiers.num_lock,
-                    ?transition,
-                    "Updated AureaOS per-device XKB and logical seat keyboard state"
-                );
+
+                // Only first logical presses and final logical releases mutate
+                // the shared XKB machine. Duplicate physical ownership must not
+                // toggle modifiers or lock keys a second time.
+                let logical_key_event = match transition {
+                    aurea_input::KeyboardTransition::Pressed => state.native_xkb_seat
+                        .as_mut()
+                        .and_then(|seat| seat.update_key(
+                            physical_key_event.evdev_keycode,
+                            aurea_input_linux::XkbKeyDirection::Pressed,
+                        )),
+                    aurea_input::KeyboardTransition::Released => state.native_xkb_seat
+                        .as_mut()
+                        .and_then(|seat| seat.update_key(
+                            physical_key_event.evdev_keycode,
+                            aurea_input_linux::XkbKeyDirection::Released,
+                        )),
+                    _ => state.native_xkb_seat.as_ref()
+                        .and_then(|seat| seat.key_event(physical_key_event.evdev_keycode)),
+                };
+                let modifiers = state.native_xkb_seat.as_ref()
+                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
+                    .unwrap_or_default();
+                if let Some(key_event) = logical_key_event {
+                    tracing::trace!(
+                        device_id = device_id.0,
+                        evdev_keycode = key_event.evdev_keycode,
+                        xkb_keycode = key_event.xkb_keycode,
+                        keysym = key_event.keysym,
+                        text = %key_event.text,
+                        shift = modifiers.shift,
+                        control = modifiers.control,
+                        alt = modifiers.alt,
+                        logo = modifiers.logo,
+                        caps_lock = modifiers.caps_lock,
+                        num_lock = modifiers.num_lock,
+                        ?transition,
+                        "Updated shared AureaOS logical-seat XKB state"
+                    );
+                } else {
+                    tracing::debug!(
+                        device_id = device_id.0,
+                        evdev_keycode = physical_key_event.evdev_keycode,
+                        ?transition,
+                        "Logical keyboard transition has no shared XKB state"
+                    );
+                }
                 return;
             }
 
