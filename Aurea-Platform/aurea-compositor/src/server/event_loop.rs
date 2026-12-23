@@ -389,8 +389,25 @@ impl WaylandServer {
     ) {
         let devices = self.state.native_xkb_keyboards.keys().copied().collect::<Vec<_>>();
         for device in devices {
+            // A layout change must not make a physically held modifier disappear
+            // from the per-device XKB machine. Preserve lock state and replay the
+            // keys that this physical keyboard still owns before publishing it.
+            let locked_modifiers = self.state.native_xkb_keyboards.get(&device)
+                .map(aurea_input_linux::XkbKeyboardState::locked_modifier_snapshot)
+                .unwrap_or_default();
+            let held_keys = self.state.native_keyboard_seat.pressed_for_device(device);
             match compile_xkb_keymap(layout).and_then(XkbKeymap::into_state) {
-                Ok(keyboard) => {
+                Ok(mut keyboard) => {
+                    keyboard.restore_locked_modifiers(locked_modifiers);
+                    for keycode in held_keys {
+                        if matches!(keycode, 58 | 69 | 70) {
+                            continue;
+                        }
+                        let _ = keyboard.update_key(
+                            keycode,
+                            aurea_input_linux::XkbKeyDirection::Pressed,
+                        );
+                    }
                     self.state.native_xkb_keyboards.insert(device, keyboard);
                 }
                 Err(error) => {
