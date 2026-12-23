@@ -108,6 +108,7 @@ pub struct RenderScene<'a> {
     pub(super) keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     /// Shared user-editable global shortcut catalogue captured for this frame.
     pub(super) keyboard_shortcut_settings: aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
+    pub(super) keyboard_shortcut_capture_id: Option<String>,
     /// Active guided keyboard-identification prompt rendered above the desktop.
     pub(super) keyboard_identification: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
     pub(super) bluetooth_settings: BluetoothSettingsPresentation,
