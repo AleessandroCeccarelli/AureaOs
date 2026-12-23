@@ -141,6 +141,29 @@ mod configured_tests {
     }
 
     #[test]
+    fn every_published_default_shortcut_resolves_to_a_real_compositor_action() {
+        let settings = KeyboardShortcutSettingsController::default();
+        settings.publish_catalogue(default_keyboard_shortcut_catalogue());
+        let snapshot = settings.snapshot();
+
+        for shortcut in &snapshot.shortcuts {
+            let binding = shortcut.current_binding.expect("default shortcut is enabled");
+            let modifiers = ModifiersState {
+                logo: binding.modifiers.super_key,
+                ctrl: binding.modifiers.ctrl,
+                alt: binding.modifiers.alt,
+                shift: binding.modifiers.shift,
+                ..ModifiersState::default()
+            };
+            assert!(
+                resolve_from_snapshot(binding.keysym, modifiers, &snapshot).is_some(),
+                "published shortcut has no compositor action: {}",
+                shortcut.id.as_str(),
+            );
+        }
+    }
+
+    #[test]
     fn disabled_shortcuts_are_not_consumed() {
         let settings = KeyboardShortcutSettingsController::default();
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
