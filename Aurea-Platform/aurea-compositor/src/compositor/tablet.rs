@@ -80,7 +80,7 @@ impl AureaCompositor {
             if let Some(tool) = tablet_seat.get_tool(&smithay_descriptor) {
                 tool.proximity_out(time);
             }
-            let sequence = self.tablet_tools.sequence_id(device, &descriptor);
+            let sequence = self.tablet_tools.sequence_id(device, &tool_identity);
             self.tablet_tools.set_tip_pressed(device, &tool_identity, false);
             self.finish_pen_contact(device, pen_contact_sequence(sequence));
             for button in self.tablet_tools.take_pressed_buttons(device, &tool_identity) {
@@ -116,7 +116,7 @@ impl AureaCompositor {
                 );
             }
             if let Some(time) = removed.active_time
-                && let Some(tool) = tablet_seat.get_tool(&removed.descriptor)
+                && let Some(tool) = tablet_seat.get_tool(&removed.descriptor.to_smithay())
             {
                 tool.proximity_out(time);
             }
