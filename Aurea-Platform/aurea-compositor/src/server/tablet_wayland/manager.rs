@@ -5,7 +5,7 @@
 
 //! Owns tablet tool descriptors and per-client publication bookkeeping.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use aurea_desktop_api::input::InputDeviceId;
@@ -36,6 +36,7 @@ pub(crate) enum TabletPadPublication<ClientKey> {
 #[derive(Debug)]
 pub(crate) struct TabletWaylandManager<ClientKey> {
     tools: HashMap<NativeTabletToolId, TabletToolWireDescriptor>,
+    pads: HashSet<InputDeviceId>,
     resources: TabletResourceRegistry<ClientKey>,
 }
 
@@ -43,6 +44,7 @@ impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
     fn default() -> Self {
         Self {
             tools: HashMap::new(),
+            pads: HashSet::new(),
             resources: TabletResourceRegistry::default(),
         }
     }
@@ -138,10 +140,25 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
     }
 
     /// Announces a newly discovered physical pad to every existing seat.
+    pub(crate) fn publish_pad_snapshot_to_seat(
+        &mut self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+    ) -> Vec<InputDeviceId> {
+        let mut pads: Vec<_> = self.pads.iter().copied().collect();
+        pads.sort_by_key(|device| device.0);
+        pads.into_iter()
+            .filter(|device| self.resources.publish_pad(client, seat, *device))
+            .collect()
+    }
+
     pub(crate) fn register_pad_for_existing_clients(
         &mut self,
         device: InputDeviceId,
     ) -> Vec<TabletPadPublication<ClientKey>> {
+        if !self.pads.insert(device) {
+            return Vec::new();
+        }
         self.resources
             .publish_pad_to_all_seats(device)
             .into_iter()
@@ -154,6 +171,7 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         &mut self,
         device: InputDeviceId,
     ) -> Vec<TabletPadPublication<ClientKey>> {
+        self.pads.remove(&device);
         self.resources
             .unpublish_pad(device)
             .into_iter()
