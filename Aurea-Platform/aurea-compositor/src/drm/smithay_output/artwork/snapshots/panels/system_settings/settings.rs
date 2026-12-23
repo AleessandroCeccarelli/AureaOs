@@ -855,13 +855,13 @@ pub(crate) fn system_settings_snapshot(
             let is_active = active.is_some_and(|selection| selection.active == entry.id);
             fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
                 if is_active { [accent[0], accent[1], accent[2], 58] } else { border });
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, y, 9.0,
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, y as i32, 9.0,
                 if is_active { primary } else { secondary })?;
             let identifier = match entry.id.variant() {
                 Some(variant) => format!("{} · {}: {}", entry.id.layout(), if italian { "variante" } else { "variant" }, variant),
                 None => entry.id.layout().to_owned(),
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, y, 7.0, secondary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, y as i32, 7.0, secondary)?;
             y += 42;
         }
         let page_label = if italian {
@@ -904,7 +904,7 @@ pub(crate) fn system_settings_snapshot(
                 if selected { [accent[0], accent[1], accent[2], 72] } else { elevated },
             );
             draw_ui_text(
-                &mut pixels, WIDTH, HEIGHT, label, left + 9, 97, 6.2,
+                &mut pixels, WIDTH, HEIGHT, label, (left + 9) as i32, 97, 6.2,
                 if selected { primary } else { secondary },
             )?;
         }
