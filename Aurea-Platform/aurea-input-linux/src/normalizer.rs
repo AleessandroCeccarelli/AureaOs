@@ -273,9 +273,12 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
         _ => return None,
     };
 
-    let (delta_x, delta_y) = delta
-        .map(|(x, y)| (finite(x), finite(y)))
-        .unwrap_or((None, None));
+    // Gesture deltas are one two-dimensional sample. Reject the whole
+    // sample if either coordinate is non-finite; partial motion is ambiguous.
+    let (delta_x, delta_y) = match delta {
+        Some((x, y)) => (Some(finite(x)?), Some(finite(y)?)),
+        None => (None, None),
+    };
 
     Some(AureaInputEvent::Gesture {
         timestamp: InputEventTimestampMicros(timestamp),
@@ -427,5 +430,13 @@ mod tests {
         assert_eq!(finite(f64::NAN), None);
         assert_eq!(finite(f64::NEG_INFINITY), None);
         assert_eq!(finite(12.5), Some(12.5));
+    }
+
+    #[test]
+    fn gesture_delta_components_must_both_be_finite() {
+        let invalid = Some((2.0_f64, f64::INFINITY));
+        assert!(invalid.and_then(|(x, y)| Some((finite(x)?, finite(y)?))).is_none());
+        let valid = Some((2.0_f64, -3.0_f64));
+        assert_eq!(valid.and_then(|(x, y)| Some((finite(x)?, finite(y)?))), Some((2.0, -3.0)));
     }
 }
