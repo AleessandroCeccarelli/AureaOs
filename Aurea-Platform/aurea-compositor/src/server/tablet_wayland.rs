@@ -122,17 +122,17 @@ mod tests {
     #[test]
     fn wire_descriptor_preserves_identity_and_only_real_capabilities() {
         let descriptor = tool_wire_descriptor(metadata(Tool::Pen, true, false)).unwrap();
-        assert_eq!(descriptor.tool_type, 0);
+        assert_eq!(descriptor.tool_type, 0x140);
         assert_eq!(descriptor.hardware_serial, 0x1234);
         assert_eq!(descriptor.hardware_id_wacom, 0x5678);
-        assert_eq!(descriptor.capabilities, vec![1]);
+        assert_eq!(descriptor.capabilities, vec![2]);
     }
 
     #[test]
     fn wire_descriptor_orders_tilt_before_pressure() {
         let descriptor = tool_wire_descriptor(metadata(Tool::Eraser, true, true)).unwrap();
-        assert_eq!(descriptor.tool_type, 1);
-        assert_eq!(descriptor.capabilities, vec![0, 1]);
+        assert_eq!(descriptor.tool_type, 0x141);
+        assert_eq!(descriptor.capabilities, vec![1, 2]);
     }
 
     #[test]
