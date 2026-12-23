@@ -306,6 +306,23 @@ mod tests {
         NativeTabletToolId { device: InputDeviceId(device), serial: 10, tool_id: 1 }
     }
 
+    fn pad_topology() -> aurea_input_linux::TabletPadDescriptor {
+        aurea_input_linux::TabletPadDescriptor {
+            button_count: 2,
+            ring_count: 1,
+            strip_count: 0,
+            groups: vec![aurea_input_linux::TabletPadModeGroupDescriptor {
+                index: 0,
+                current_mode: 0,
+                mode_count: 1,
+                buttons: vec![0, 1],
+                rings: vec![0],
+                strips: vec![],
+                mode_switch_buttons: vec![],
+            }],
+        }
+    }
+
     fn metadata(tool_type: InputTabletToolType) -> TabletToolMetadata {
         TabletToolMetadata {
             tool_type,
@@ -323,7 +340,7 @@ mod tests {
         let first = manager.create_client_seat(7).unwrap();
         let second = manager.create_client_seat(8).unwrap();
 
-        let added = manager.register_pad_for_existing_clients(device, None);
+        let added = manager.register_pad_for_existing_clients(device, Some(pad_topology()));
         assert_eq!(added.len(), 2);
         assert!(added.iter().all(|item| matches!(
             item,
@@ -348,8 +365,8 @@ mod tests {
         let first_pad = InputDeviceId(4);
         let second_pad = InputDeviceId(2);
         let mut manager = TabletWaylandManager::<u64>::default();
-        manager.register_pad_for_existing_clients(first_pad, None);
-        manager.register_pad_for_existing_clients(second_pad, None);
+        manager.register_pad_for_existing_clients(first_pad, Some(pad_topology()));
+        manager.register_pad_for_existing_clients(second_pad, Some(pad_topology()));
 
         let seat = manager.create_client_seat(42).unwrap();
         let snapshot = manager.publish_pad_snapshot_to_seat(&42, seat);
@@ -361,6 +378,26 @@ mod tests {
         assert!(manager.publish_pad_snapshot_to_seat(&42, seat).is_empty());
         assert!(manager.is_pad_published(&42, seat, first_pad));
         assert!(manager.is_pad_published(&42, seat, second_pad));
+    }
+
+    #[test]
+    fn pad_without_valid_topology_is_not_published_and_can_be_retried() {
+        let device = InputDeviceId(11);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let seat = manager.create_client_seat(42).unwrap();
+
+        assert!(manager.register_pad_for_existing_clients(device, None).is_empty());
+        assert!(!manager.is_pad_published(&42, seat, device));
+        assert!(manager.publish_pad_snapshot_to_seat(&42, seat).is_empty());
+
+        let added = manager.register_pad_for_existing_clients(device, Some(pad_topology()));
+        assert_eq!(added.len(), 1);
+        assert!(matches!(
+            &added[0],
+            TabletPadPublication::Added { client: 42, seat: published_seat, descriptor: Some(_), .. }
+                if *published_seat == seat
+        ));
+        assert!(manager.is_pad_published(&42, seat, device));
     }
 
     #[test]
@@ -396,7 +433,7 @@ mod tests {
         let device = InputDeviceId(93);
         let mut manager = TabletWaylandManager::<u64>::default();
         let owning_seat = manager.create_client_seat(7).unwrap();
-        manager.register_pad_for_existing_clients(device, None);
+        manager.register_pad_for_existing_clients(device, Some(pad_topology()));
         let _unrelated_seat = manager.create_client_seat(8).unwrap();
 
         let event = super::super::pad_event_translation::TabletPadWireEvent::Key {
