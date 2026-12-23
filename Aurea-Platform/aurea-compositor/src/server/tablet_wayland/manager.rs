@@ -305,9 +305,8 @@ mod tests {
         let device = InputDeviceId(93);
         let mut manager = TabletWaylandManager::<u64>::default();
         let owning_seat = manager.create_client_seat(7).unwrap();
-        let unrelated_seat = manager.create_client_seat(8).unwrap();
         manager.register_pad_for_existing_clients(device);
-        manager.destroy_client_seat(&8, unrelated_seat);
+        let _unrelated_seat = manager.create_client_seat(8).unwrap();
 
         let event = super::super::pad_event_translation::TabletPadWireEvent::Key {
             device,
