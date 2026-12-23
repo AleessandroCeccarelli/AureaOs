@@ -118,6 +118,29 @@ mod configured_tests {
     }
 
     #[test]
+    fn windows_virtual_desktop_shortcuts_resolve_to_lifecycle_actions() {
+        let settings = KeyboardShortcutSettingsController::default();
+        settings.publish_catalogue(default_keyboard_shortcut_catalogue());
+        let snapshot = settings.snapshot();
+        assert_eq!(
+            resolve_from_snapshot(
+                0x64,
+                ModifiersState { logo: true, ctrl: true, ..ModifiersState::default() },
+                &snapshot,
+            ),
+            Some(ShortcutAction::CreateWorkspace),
+        );
+        assert_eq!(
+            resolve_from_snapshot(
+                0xffc1,
+                ModifiersState { logo: true, ctrl: true, ..ModifiersState::default() },
+                &snapshot,
+            ),
+            Some(ShortcutAction::RemoveWorkspace),
+        );
+    }
+
+    #[test]
     fn disabled_shortcuts_are_not_consumed() {
         let settings = KeyboardShortcutSettingsController::default();
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
