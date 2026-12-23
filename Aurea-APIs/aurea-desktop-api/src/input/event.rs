@@ -87,6 +87,12 @@ pub enum InputTabletPadEvent {
         state: InputButtonState,
         mode: u32,
     },
+    /// Semantic Linux key exposed by a tablet pad (distinct from sequential pad buttons).
+    Key {
+        timestamp: InputEventTimestampMicros,
+        key_code: u32,
+        state: InputButtonState,
+    },
     Ring {
         timestamp: InputEventTimestampMicros,
         ring: u32,
@@ -107,6 +113,7 @@ impl InputTabletPadEvent {
     pub const fn timestamp(self) -> InputEventTimestampMicros {
         match self {
             Self::Button { timestamp, .. }
+            | Self::Key { timestamp, .. }
             | Self::Ring { timestamp, .. }
             | Self::Strip { timestamp, .. } => timestamp,
         }
