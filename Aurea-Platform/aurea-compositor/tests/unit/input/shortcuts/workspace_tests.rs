@@ -152,6 +152,18 @@ fn super_a_opens_quick_settings() {
 }
 
 #[test]
+fn win_e_requests_the_fides_file_manager() {
+    assert_eq!(
+        resolve(keysyms::KEY_e, modifiers(true, false, false, false)),
+        Some(ShortcutAction::OpenFides)
+    );
+    assert_eq!(resolve(keysyms::KEY_e, modifiers(false, true, false, false)), None);
+    assert_eq!(resolve(keysyms::KEY_e, modifiers(true, true, false, false)), None);
+    assert_eq!(resolve(keysyms::KEY_e, modifiers(true, false, true, false)), None);
+    assert_eq!(resolve(keysyms::KEY_e, modifiers(true, false, false, true)), None);
+}
+
+#[test]
 fn super_i_opens_system_settings() {
     assert_eq!(
         resolve(keysyms::KEY_i, modifiers(true, false, false, false)),
