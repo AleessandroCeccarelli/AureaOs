@@ -145,6 +145,9 @@ impl WindowManager {
             }
         }
 
+        let Some(workspace_id) = self.workspace_registry.id_at(workspace) else {
+            return false;
+        };
         let Some(toplevel) = self
             .toplevels
             .iter_mut()
@@ -154,7 +157,7 @@ impl WindowManager {
         };
 
         toplevel.workspace = workspace;
-        toplevel.workspace_id = self.workspace_registry.id_at(workspace).expect("validated workspace index");
+        toplevel.workspace_id = workspace_id;
         true
     }
 }
