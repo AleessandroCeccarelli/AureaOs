@@ -25,17 +25,17 @@ pub(crate) struct TabletWaylandProtocol;
 /// wp_tablet_tool_v2.type. Keep this mapping independent from libinput enums.
 pub(crate) const fn tool_type_wire_value(
     tool_type: aurea_desktop_api::input::InputTabletToolType,
-) -> u32 {
+) -> Option<u32> {
     use aurea_desktop_api::input::InputTabletToolType as Tool;
     match tool_type {
-        Tool::Pen => 0,
-        Tool::Eraser => 1,
-        Tool::Brush => 2,
-        Tool::Pencil => 3,
-        Tool::Airbrush => 4,
-        Tool::Mouse => 6,
-        Tool::Lens => 7,
-        Tool::Totem | Tool::Unknown => 0,
+        Tool::Pen => Some(0),
+        Tool::Eraser => Some(1),
+        Tool::Brush => Some(2),
+        Tool::Pencil => Some(3),
+        Tool::Airbrush => Some(4),
+        Tool::Mouse => Some(6),
+        Tool::Lens => Some(7),
+        Tool::Totem | Tool::Unknown => None,
     }
 }
 
