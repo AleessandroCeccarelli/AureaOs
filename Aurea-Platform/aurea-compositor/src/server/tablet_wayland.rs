@@ -12,8 +12,11 @@
 mod tool_descriptor;
 #[path = "tablet_wayland/client_registry.rs"]
 mod client_registry;
+#[path = "tablet_wayland/manager.rs"]
+mod manager;
 
 pub(crate) use client_registry::TabletClientRegistry;
+pub(crate) use manager::TabletWaylandManager;
 pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
 
 
