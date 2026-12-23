@@ -44,4 +44,8 @@ pub enum ShortcutAction {
     MinimizeAllWindows,
     /// Restore windows minimized on the active desktop (`Win+Shift+M`).
     RestoreMinimizedWindows,
+    /// Toggle Show Desktop (`Win+D`).
+    ToggleShowDesktop,
+    /// Minimize every window except the active one (`Win+Home`).
+    MinimizeOtherWindows,
 }
