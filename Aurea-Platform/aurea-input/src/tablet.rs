@@ -60,6 +60,15 @@ struct PadState {
     active_strips: HashSet<u32>,
 }
 
+/// Snapshot of controls that must receive terminal events when a pad disconnects.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TabletPadReleaseState {
+    pub mode: Option<u32>,
+    pub buttons: Vec<u32>,
+    pub rings: Vec<u32>,
+    pub strips: Vec<u32>,
+}
+
 /// Hardware-neutral state owner for physical tablet-pad controls.
 #[derive(Debug, Default)]
 pub struct TabletPadManager {
@@ -117,9 +126,22 @@ impl TabletPadManager {
         }
     }
 
+    /// Extracts held controls before a pad is disconnected so protocol
+    /// adapters can publish deterministic terminal events before removal.
+    pub fn take_device_release_state(&mut self, device: InputDeviceId) -> Option<TabletPadReleaseState> {
+        let mut pad = self.pads.remove(&device)?;
+        let mut buttons = pad.pressed_buttons.drain().collect::<Vec<_>>();
+        let mut rings = pad.active_rings.drain().collect::<Vec<_>>();
+        let mut strips = pad.active_strips.drain().collect::<Vec<_>>();
+        buttons.sort_unstable();
+        rings.sort_unstable();
+        strips.sort_unstable();
+        Some(TabletPadReleaseState { mode: pad.mode, buttons, rings, strips })
+    }
+
     /// Releases all held controls when a pad is disconnected.
     pub fn remove_device(&mut self, device: InputDeviceId) -> bool {
-        self.pads.remove(&device).is_some()
+        self.take_device_release_state(device).is_some()
     }
 
     pub fn pressed_button_count(&self, device: InputDeviceId) -> usize {
