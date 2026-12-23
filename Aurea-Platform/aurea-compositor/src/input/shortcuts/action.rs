@@ -68,4 +68,6 @@ pub enum ShortcutAction {
     SnapActiveWindowTop,
     /// Snap the active window to the lower half of its output (`Win+Alt+Down`).
     SnapActiveWindowBottom,
+    /// Open Fides, the system file manager (`Win+E`).
+    OpenFides,
 }
