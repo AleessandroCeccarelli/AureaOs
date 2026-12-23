@@ -36,9 +36,15 @@ pub struct DesktopInteractionSender {
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
     application_menus: crate::desktop::ApplicationMenuBarController,
+    keyboard_shortcuts: crate::input::keyboard::KeyboardShortcutSettingsController,
 }
 
 impl DesktopInteractionSender {
+    /// Returns the session-wide configurable global keyboard shortcut controller.
+    pub fn keyboard_shortcut_settings_controller(&self) -> crate::input::keyboard::KeyboardShortcutSettingsController {
+        self.keyboard_shortcuts.clone()
+    }
+
     /// Returns the shared Shell-to-compositor application menu publication endpoint.
     pub fn application_menu_controller(&self) -> crate::desktop::ApplicationMenuBarController {
         self.application_menus.clone()
@@ -436,9 +442,15 @@ pub struct DesktopInteractionReceiver {
     input_method_availability: InputMethodAvailabilityController,
     bluetooth_settings: BluetoothSettingsController,
     secret_input: crate::credential_interaction::SecretInputController,
+    keyboard_shortcuts: crate::input::keyboard::KeyboardShortcutSettingsController,
 }
 
 impl DesktopInteractionReceiver {
+    /// Returns the Shell endpoint for editing the session-wide global shortcuts.
+    pub fn keyboard_shortcut_settings_controller(&self) -> crate::input::keyboard::KeyboardShortcutSettingsController {
+        self.keyboard_shortcuts.clone()
+    }
+
     /// Returns the Shell endpoint for the transient secure credential surface.
     pub fn secret_input_controller(&self) -> crate::credential_interaction::SecretInputController {
         self.secret_input.clone()
@@ -572,6 +584,8 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let bluetooth_settings = BluetoothSettingsController::default();
     let secret_input = crate::credential_interaction::SecretInputController::default();
     let application_menus = crate::desktop::ApplicationMenuBarController::new();
+    let keyboard_shortcuts = crate::input::keyboard::KeyboardShortcutSettingsController::default();
+    keyboard_shortcuts.publish_catalogue(crate::input::keyboard::default_keyboard_shortcut_catalogue());
     (
         DesktopInteractionSender {
             sender,
@@ -599,6 +613,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             bluetooth_settings: bluetooth_settings.clone(),
             secret_input: secret_input.clone(),
             application_menus,
+            keyboard_shortcuts: keyboard_shortcuts.clone(),
         },
         DesktopInteractionReceiver {
             receiver,
@@ -622,6 +637,7 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
             input_method_availability,
             bluetooth_settings,
             secret_input,
+            keyboard_shortcuts,
         },
     )
 }
