@@ -166,14 +166,30 @@ mod tests {
     }
 
     #[test]
-    fn manager_requires_registered_supported_tool_before_publication() {
+    fn registering_tool_publishes_to_existing_seats_exactly_once() {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
         let seat = manager.create_client_seat(7).unwrap();
         assert!(manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen)).iter().any(|item| matches!(item, TabletToolPublication::Added { .. })));
         assert!(manager.is_published(&7, seat, &id));
-        assert!(manager.is_published(&7, seat, &id));
+        assert!(manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen)).is_empty());
         assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![2]);
+    }
+
+    #[test]
+    fn unsupported_tool_is_never_published_to_existing_seats() {
+        let id = tool(8);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let seat = manager.create_client_seat(7).unwrap();
+
+        let notifications = manager.register_tool_for_existing_clients(
+            id,
+            metadata(InputTabletToolType::Unknown),
+        );
+
+        assert!(notifications.is_empty());
+        assert!(manager.descriptor(&id).is_none());
+        assert!(!manager.is_published(&7, seat, &id));
     }
 
     #[test]
