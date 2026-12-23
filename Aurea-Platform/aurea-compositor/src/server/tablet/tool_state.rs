@@ -17,5 +17,7 @@ pub(super) struct NativeTabletTool {
     pub(super) tip_pressed: bool,
     pub(super) pressed_buttons: HashSet<u32>,
     pub(super) last_update: TabletToolUpdate,
+    /// Last source timestamp, retained for synthetic releases during unplug.
+    pub(super) last_timestamp: u64,
 }
 
