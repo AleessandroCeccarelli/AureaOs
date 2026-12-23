@@ -786,9 +786,11 @@ pub(crate) fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &binding, 790, (top + 9) as i32, 6.5,
                     if shortcut.current_binding.is_some() { accent_rgb } else { secondary })?;
                 if shortcut.user_configurable {
-                    fill_rounded_panel_rect(&mut pixels, 902, top + 1, 920, top + 12, 2, border);
+                    if shortcut.can_disable {
+                        fill_rounded_panel_rect(&mut pixels, 902, top + 1, 920, top + 12, 2, border);
+                        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 908, (top + 9) as i32, 6.0, secondary)?;
+                    }
                     fill_rounded_panel_rect(&mut pixels, 922, top + 1, 940, top + 12, 2, border);
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 908, (top + 9) as i32, 6.0, secondary)?;
                     draw_ui_text(&mut pixels, WIDTH, HEIGHT, "↺", 927, (top + 9) as i32, 6.0, secondary)?;
                 }
             }
