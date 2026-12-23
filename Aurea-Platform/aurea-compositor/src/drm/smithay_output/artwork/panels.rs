@@ -268,6 +268,7 @@ impl SmithayDrmOutput {
                 pointing_settings_tab: scene.pointing_settings_tab(),
                 bluetooth: scene.bluetooth_settings(),
                 keyboard_layout_settings: scene.keyboard_layout_settings(),
+                keyboard_shortcut_settings: scene.keyboard_shortcut_settings(),
                 pointing_devices: scene.pointing_devices(),
                 touchscreen_output_choices: scene.touchscreen_output_choices(),
                 touchscreen_all_output_choices: scene.touchscreen_all_output_choices(),
