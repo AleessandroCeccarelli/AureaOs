@@ -7,7 +7,7 @@
 
 use super::*;
 use aurea_desktop_api::input::{
-    InputButtonState, InputDeviceId, InputTabletToolType,
+    InputButtonState, InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceId, InputDeviceKind, InputTabletToolType,
 };
 use aurea_input::{TabletToolId, TabletToolMetadata};
 
@@ -21,6 +21,23 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         }
     }
 
+    fn descriptor(device: InputDeviceId, kind: InputDeviceKind) -> InputDeviceDescriptor {
+        InputDeviceDescriptor {
+            id: device,
+            kind,
+            name: format!("Test tablet {}", device.0),
+            vendor_id: None,
+            product_id: None,
+            persistent_id: None,
+            tablet_model: None,
+            capabilities: InputDeviceCapabilities::default(),
+        }
+    }
+
+    fn register_tablet(protocol: &mut NativeTabletProtocol, device: InputDeviceId) {
+        protocol.add_device(descriptor(device, InputDeviceKind::Tablet));
+    }
+
     fn tool(device: u64) -> TabletToolId {
         TabletToolId { device: InputDeviceId(device), serial: 100, tool_id: 1 }
     }
@@ -30,7 +47,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(1);
         assert!(!protocol.register_tool(id, metadata()));
-        protocol.add_device(id.device);
+        register_tablet(&mut protocol, id.device);
         assert!(protocol.register_tool(id, metadata()));
         assert!(protocol.proximity_in(id, 10));
         assert!(!protocol.proximity_in(id, 10));
@@ -84,8 +101,8 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let mut protocol = NativeTabletProtocol::default();
         let first = tool(3);
         let second = tool(4);
-        protocol.add_device(first.device);
-        protocol.add_device(second.device);
+        register_tablet(&mut protocol, first.device);
+        register_tablet(&mut protocol, second.device);
         protocol.register_tool(first, metadata());
         protocol.register_tool(second, metadata());
         assert_eq!(protocol.remove_device(first.device), 1);
