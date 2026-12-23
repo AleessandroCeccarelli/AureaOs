@@ -63,7 +63,9 @@ impl AureaCompositor {
                     | ShortcutAction::MoveActiveWindowToPreviousOutput
                     | ShortcutAction::MoveActiveWindowToNextOutput
                     | ShortcutAction::MaximizeActiveWindowVertically
-                    | ShortcutAction::RestoreActiveWindowVerticalGeometry => unreachable!(),
+                    | ShortcutAction::RestoreActiveWindowVerticalGeometry
+                    | ShortcutAction::SnapActiveWindowTop
+                    | ShortcutAction::SnapActiveWindowBottom => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
@@ -162,6 +164,8 @@ impl AureaCompositor {
             ShortcutAction::MoveActiveWindowToNextOutput => self.move_active_window_to_adjacent_output(true),
             ShortcutAction::MaximizeActiveWindowVertically => self.maximize_active_window_vertically(),
             ShortcutAction::RestoreActiveWindowVerticalGeometry => self.restore_active_window_vertical_geometry(),
+            ShortcutAction::SnapActiveWindowTop => self.snap_active_window_vertical_half(false),
+            ShortcutAction::SnapActiveWindowBottom => self.snap_active_window_vertical_half(true),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
