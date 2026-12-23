@@ -723,9 +723,46 @@ pub(crate) fn system_settings_snapshot(
                     aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Media => if italian { "Multimedia" } else { "Media" },
                 };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, category, 334, (top + 9) as i32, 5.5, secondary)?;
-                let label = if shortcut.label.chars().count() > 35 {
-                    format!("{}…", shortcut.label.chars().take(34).collect::<String>())
-                } else { shortcut.label.clone() };
+                let localized_label = if italian {
+                    match shortcut.id.as_str() {
+                        "windows.task-view" => "Visualizzazione attività",
+                        "windows.snap-layouts" => "Layout di ancoraggio",
+                        "windows.quick-settings" => "Impostazioni rapide",
+                        "windows.clipboard-history" => "Cronologia appunti",
+                        "windows.notifications" => "Centro notifiche",
+                        "windows.settings" => "Impostazioni di sistema",
+                        "windows.accessibility" => "Accessibilità",
+                        "windows.display" => "Impostazioni schermo",
+                        "windows.sound" => "Impostazioni audio",
+                        "windows.file-manager" => "Apri Fides",
+                        "windows.run" => "Esegui",
+                        "windows.show-desktop" => "Mostra desktop",
+                        "windows.minimize-all" => "Riduci tutte le finestre",
+                        "windows.restore-all" => "Ripristina finestre",
+                        "windows.minimize-others" => "Riduci altre finestre",
+                        "windows.snap-left" => "Ancora finestra a sinistra",
+                        "windows.snap-right" => "Ancora finestra a destra",
+                        "windows.maximize" => "Massimizza finestra",
+                        "windows.minimize-restore" => "Riduci o ripristina finestra",
+                        "windows.move-monitor-left" => "Sposta al monitor precedente",
+                        "windows.move-monitor-right" => "Sposta al monitor successivo",
+                        "windows.maximize-vertical" => "Massimizza in verticale",
+                        "windows.restore-vertical" => "Ripristina dimensione verticale",
+                        "windows.snap-top" => "Ancora finestra in alto",
+                        "windows.snap-bottom" => "Ancora finestra in basso",
+                        "workspaces.previous" => "Spazio di lavoro precedente",
+                        "workspaces.next" => "Spazio di lavoro successivo",
+                        "workspaces.move-window-previous" => "Sposta finestra allo spazio precedente",
+                        "workspaces.move-window-next" => "Sposta finestra allo spazio successivo",
+                        "windows.emoji-picker" => "Selettore emoji",
+                        _ => shortcut.label.as_str(),
+                    }
+                } else {
+                    shortcut.label.as_str()
+                };
+                let label = if localized_label.chars().count() > 35 {
+                    format!("{}…", localized_label.chars().take(34).collect::<String>())
+                } else { localized_label.to_owned() };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &label, 430, (top + 9) as i32, 6.5, primary)?;
                 let binding = shortcut.current_binding.map(|binding| {
                     let mut parts: Vec<String> = Vec::new();
