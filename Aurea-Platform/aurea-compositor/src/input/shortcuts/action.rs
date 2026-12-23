@@ -64,4 +64,8 @@ pub enum ShortcutAction {
     MaximizeActiveWindowVertically,
     /// Restore the geometry saved by vertical maximize (`Win+Shift+Down`).
     RestoreActiveWindowVerticalGeometry,
+    /// Snap the active window to the upper half of its output (`Win+Alt+Up`).
+    SnapActiveWindowTop,
+    /// Snap the active window to the lower half of its output (`Win+Alt+Down`).
+    SnapActiveWindowBottom,
 }
