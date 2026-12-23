@@ -266,3 +266,11 @@ fn parse_preferences(content: &str) -> Option<WallpaperPreferences> {
 #[cfg(test)]
 #[path = "../tests/unit/wallpaper_preferences_store_tests.rs"]
 mod tests;
+
+
+impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferencesStore {
+    fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String> {
+        WallpaperPreferencesStore::save_workspaces(self, preferences)
+            .map_err(|error| error.to_string())
+    }
+}
