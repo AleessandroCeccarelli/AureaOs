@@ -70,8 +70,8 @@ use crate::{
 
 #[cfg(feature = "drm")]
 use crate::server::{
-    NativeTabletEvent, NativeTabletPadLifecycleEvent, TabletPadDelivery,
-    TabletPadPublication, TabletToolPublication, TabletWaylandManager,
+    NativeTabletEvent, NativeTabletPadLifecycleEvent, TabletPadPublication,
+    TabletToolPublication, TabletWaylandManager,
 };
 
 mod clipboard_flyout_input;
@@ -368,19 +368,6 @@ impl AureaCompositor {
             publications.extend(next);
         }
         publications
-    }
-
-    /// Routes native tablet-pad events only to client seats that own the pad.
-    #[cfg(feature = "drm")]
-    pub(crate) fn route_tablet_pad_events(
-        &self,
-        events: impl IntoIterator<Item = NativeTabletEvent>,
-    ) -> Vec<TabletPadDelivery<ClientId>> {
-        let wire_events = crate::server::translate_pad_events(events);
-        wire_events
-            .into_iter()
-            .flat_map(|event| self.tablet_wayland_manager.route_pad_event(event))
-            .collect()
     }
 
     /// Applies native pen lifecycle changes to the compositor-owned
