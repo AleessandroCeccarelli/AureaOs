@@ -82,13 +82,13 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
             Some(normalize_pointer_button(event))
         }
         LibinputEvent::Pointer(PointerEvent::ScrollWheel(event)) => {
-            Some(normalize_pointer_scroll_wheel(event))
+            normalize_pointer_scroll_wheel(event)
         }
         LibinputEvent::Pointer(PointerEvent::ScrollFinger(event)) => {
-            Some(normalize_pointer_scroll(event, InputAxisSource::Finger))
+            normalize_pointer_scroll(event, InputAxisSource::Finger)
         }
         LibinputEvent::Pointer(PointerEvent::ScrollContinuous(event)) => {
-            Some(normalize_pointer_scroll(event, InputAxisSource::Continuous))
+            normalize_pointer_scroll(event, InputAxisSource::Continuous)
         }
         LibinputEvent::Touch(event) => normalize_touch_event(event),
         LibinputEvent::Gesture(event) => normalize_gesture_event(event),
@@ -355,7 +355,7 @@ fn normalize_pointer_button(event: PointerButtonEvent) -> AureaInputEvent {
     }
 }
 
-fn normalize_pointer_scroll_wheel(event: PointerScrollWheelEvent) -> AureaInputEvent {
+fn normalize_pointer_scroll_wheel(event: PointerScrollWheelEvent) -> Option<AureaInputEvent> {
     let horizontal_v120 = finite(event.scroll_value_v120(Axis::Horizontal))
         .map(|value| value.round() as i32);
     let vertical_v120 = finite(event.scroll_value_v120(Axis::Vertical))
@@ -374,7 +374,7 @@ fn normalize_pointer_scroll_wheel(event: PointerScrollWheelEvent) -> AureaInputE
 fn normalize_pointer_scroll<T: PointerScrollEvent + PointerEventTrait>(
     event: T,
     source: InputAxisSource,
-) -> AureaInputEvent {
+ ) -> Option<AureaInputEvent> {
     normalize_pointer_scroll_values(
         event.time_usec(),
         event.scroll_value(Axis::Horizontal),
@@ -392,20 +392,27 @@ fn normalize_pointer_scroll_values(
     horizontal_v120: Option<i32>,
     vertical_v120: Option<i32>,
     source: InputAxisSource,
-) -> AureaInputEvent {
-    AureaInputEvent::PointerAxis {
+) -> Option<AureaInputEvent> {
+    let horizontal = finite(horizontal);
+    let vertical = finite(vertical);
+    if horizontal.is_none() && vertical.is_none()
+        && horizontal_v120.is_none() && vertical_v120.is_none()
+    {
+        return None;
+    }
+
+    Some(AureaInputEvent::PointerAxis {
         timestamp: InputEventTimestampMicros(timestamp),
         axis: PointerAxis {
-            horizontal: finite(horizontal),
-            vertical: finite(vertical),
+            horizontal,
+            vertical,
             horizontal_v120,
             vertical_v120,
             source,
             horizontal_direction: InputAxisDirection::Identical,
             vertical_direction: InputAxisDirection::Identical,
         },
-    }
-}
+    })
 
 fn finite(value: f64) -> Option<f64> {
     value.is_finite().then_some(value)
