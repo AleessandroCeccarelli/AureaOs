@@ -38,6 +38,7 @@ impl NativeTabletProtocol {
             if existing.metadata == metadata {
                 return false;
             }
+            let last_timestamp = existing.last_timestamp;
 
             // tablet-v2 descriptive events are immutable for a published tool
             // object. Retire the old identity (including held state) before
@@ -47,7 +48,7 @@ impl NativeTabletProtocol {
                 serial: id.serial,
                 tool_id: id.tool_id,
             };
-            self.proximity_out(tablet_id, existing.last_timestamp);
+            self.proximity_out(tablet_id, last_timestamp);
             self.tools.remove(&id);
             self.events.push_back(NativeTabletEvent::ToolRemoved { id });
         }
