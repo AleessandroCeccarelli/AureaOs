@@ -43,16 +43,16 @@ impl AureaCompositor {
     pub fn handle_pointer_motion(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
-        delta: Point<f64, smithay::utils::Logical>,
-        unaccelerated_delta: Point<f64, smithay::utils::Logical>,
+        delta: (f64, f64),
+        unaccelerated_delta: (f64, f64),
         time: u32,
     ) {
         // Preserve sub-pixel precision, but never allow invalid backend values
         // to poison the shared seat cursor position.
-        if !delta.x.is_finite()
-            || !delta.y.is_finite()
-            || !unaccelerated_delta.x.is_finite()
-            || !unaccelerated_delta.y.is_finite()
+        if !delta.0.is_finite()
+            || !delta.1.is_finite()
+            || !unaccelerated_delta.0.is_finite()
+            || !unaccelerated_delta.1.is_finite()
         {
             tracing::warn!(
                 device_id = device.0,
@@ -62,7 +62,7 @@ impl AureaCompositor {
         }
 
         if self.pointer_settings_for(device).shake_to_locate() {
-            if self.pointer_shake.update(device, aurea_input::MouseMotionDelta { x: unaccelerated_delta.x, y: unaccelerated_delta.y }, time) {
+            if self.pointer_shake.update(device, aurea_input::MouseMotionDelta { x: unaccelerated_delta.0, y: unaccelerated_delta.1 }, time) {
                 self.cursor_locate_animation.trigger();
             }
         } else {
@@ -74,7 +74,7 @@ impl AureaCompositor {
         };
 
         let current = pointer.current_location();
-        let requested = Point::from((current.x + delta.x, current.y + delta.y));
+        let requested = Point::from((current.x + delta.0, current.y + delta.1));
         let Some(location) = super::pointer_bounds::constrain_to_outputs(
             requested,
             self.output_manager
