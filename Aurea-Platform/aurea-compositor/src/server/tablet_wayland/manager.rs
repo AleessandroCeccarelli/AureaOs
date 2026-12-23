@@ -208,7 +208,7 @@ mod tests {
         assert!(manager.publish_to_client_seat(&7, seat, id));
         assert!(!manager.publish_to_client_seat(&7, seat, id));
         assert!(manager.is_published(&7, seat, &id));
-        assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![1]);
+        assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![2]);
     }
 
     #[test]
@@ -225,6 +225,57 @@ mod tests {
         assert!(snapshot.iter().any(|(id, _)| *id == first));
         assert!(snapshot.iter().any(|(id, _)| *id == second));
         assert!(manager.publish_snapshot_to_seat(&7, seat).is_empty());
+    }
+
+    #[test]
+    fn metadata_replacement_retires_old_publications_before_republishing() {
+        let id = tool(4);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let first_seat = manager.create_client_seat(7).unwrap();
+        let second_seat = manager.create_client_seat(8).unwrap();
+
+        let initial = manager.register_tool_for_existing_clients(
+            id,
+            metadata(InputTabletToolType::Pen),
+        );
+        assert_eq!(initial.len(), 2);
+        assert!(initial.iter().all(|item| matches!(item, TabletToolPublication::Added { .. })));
+
+        let replacement = manager.register_tool_for_existing_clients(
+            id,
+            TabletToolMetadata {
+                tool_type: InputTabletToolType::Eraser,
+                hardware_serial: 100,
+                hardware_id_wacom: 200,
+                has_pressure: true,
+                has_tilt: true,
+            },
+        );
+        assert_eq!(replacement.len(), 4);
+        assert!(matches!(replacement[0], TabletToolPublication::Removed { .. }));
+        assert!(matches!(replacement[1], TabletToolPublication::Removed { .. }));
+        assert!(replacement[2..].iter().all(|item| matches!(item, TabletToolPublication::Added { .. })));
+        assert!(manager.is_published(&7, first_seat, &id));
+        assert!(manager.is_published(&8, second_seat, &id));
+        assert_eq!(manager.descriptor(&id).unwrap().tool_type, 0x141);
+        assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![1, 2]);
+    }
+
+    #[test]
+    fn unsupported_replacement_emits_removals_for_all_seats() {
+        let id = tool(5);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let seat = manager.create_client_seat(7).unwrap();
+        manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen));
+
+        let removed = manager.register_tool_for_existing_clients(
+            id,
+            metadata(InputTabletToolType::Unknown),
+        );
+        assert_eq!(removed.len(), 1);
+        assert!(matches!(removed[0], TabletToolPublication::Removed { .. }));
+        assert!(manager.descriptor(&id).is_none());
+        assert!(!manager.is_published(&7, seat, &id));
     }
 
     #[test]
