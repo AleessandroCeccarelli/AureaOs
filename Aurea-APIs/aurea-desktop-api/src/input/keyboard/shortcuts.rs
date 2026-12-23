@@ -184,6 +184,74 @@ impl KeyboardShortcutSettingsController {
     }
 }
 
+/// Returns the authoritative catalogue of currently implemented global shortcuts.
+///
+/// Modifier-only keys and application-owned chords are deliberately excluded:
+/// the former need a dedicated capture model, while the latter belong to clients.
+pub fn default_keyboard_shortcut_catalogue() -> Vec<KeyboardShortcutDescriptor> {
+    use KeyboardShortcutCategory as Category;
+    use KeyboardShortcutModifiers as Mods;
+
+    fn item(
+        id: &str,
+        category: KeyboardShortcutCategory,
+        label: &str,
+        keysym: u32,
+        modifiers: KeyboardShortcutModifiers,
+    ) -> KeyboardShortcutDescriptor {
+        let binding = KeyboardShortcutBinding { keysym, modifiers };
+        KeyboardShortcutDescriptor {
+            id: KeyboardShortcutId::new(id).expect("static shortcut id is valid"),
+            category,
+            label: label.to_owned(),
+            description: None,
+            default_binding: binding,
+            current_binding: Some(binding),
+            can_disable: true,
+            user_configurable: true,
+        }
+    }
+
+    let win = Mods { super_key: true, ..Mods::default() };
+    let win_shift = Mods { super_key: true, shift: true, ..Mods::default() };
+    let win_ctrl = Mods { super_key: true, ctrl: true, ..Mods::default() };
+    let win_ctrl_shift = Mods { super_key: true, ctrl: true, shift: true, ..Mods::default() };
+    let win_alt = Mods { super_key: true, alt: true, ..Mods::default() };
+
+    vec![
+        item("windows.task-view", Category::Windows, "Task View", 0xff09, win),
+        item("windows.snap-layouts", Category::Windows, "Snap Layouts", 0x7a, win),
+        item("windows.quick-settings", Category::System, "Quick Settings", 0x61, win),
+        item("windows.clipboard-history", Category::System, "Clipboard history", 0x76, win),
+        item("windows.notifications", Category::System, "Notification center", 0x6e, win),
+        item("windows.settings", Category::System, "System Settings", 0x69, win),
+        item("windows.accessibility", Category::Accessibility, "Accessibility settings", 0x75, win),
+        item("windows.display", Category::System, "Display settings", 0x70, win),
+        item("windows.sound", Category::System, "Sound settings", 0x76, win_ctrl),
+        item("windows.file-manager", Category::Windows, "Open Fides", 0x65, win),
+        item("windows.run", Category::System, "Run", 0x72, win),
+        item("windows.show-desktop", Category::Windows, "Show desktop", 0x64, win),
+        item("windows.minimize-all", Category::Windows, "Minimize all windows", 0x6d, win),
+        item("windows.restore-all", Category::Windows, "Restore minimized windows", 0x6d, win_shift),
+        item("windows.minimize-others", Category::Windows, "Minimize other windows", 0xff50, win),
+        item("windows.snap-left", Category::Windows, "Snap window left", 0xff51, win),
+        item("windows.snap-right", Category::Windows, "Snap window right", 0xff53, win),
+        item("windows.maximize", Category::Windows, "Maximize window", 0xff52, win),
+        item("windows.minimize-restore", Category::Windows, "Minimize or restore window", 0xff54, win),
+        item("windows.move-monitor-left", Category::Windows, "Move window to previous monitor", 0xff51, win_shift),
+        item("windows.move-monitor-right", Category::Windows, "Move window to next monitor", 0xff53, win_shift),
+        item("windows.maximize-vertical", Category::Windows, "Maximize window vertically", 0xff52, win_shift),
+        item("windows.restore-vertical", Category::Windows, "Restore vertical window size", 0xff54, win_shift),
+        item("windows.snap-top", Category::Windows, "Snap window to top", 0xff52, win_alt),
+        item("windows.snap-bottom", Category::Windows, "Snap window to bottom", 0xff54, win_alt),
+        item("workspaces.previous", Category::Workspaces, "Previous workspace", 0xff51, win_ctrl),
+        item("workspaces.next", Category::Workspaces, "Next workspace", 0xff53, win_ctrl),
+        item("workspaces.move-window-previous", Category::Workspaces, "Move window to previous workspace", 0xff51, win_ctrl_shift),
+        item("workspaces.move-window-next", Category::Workspaces, "Move window to next workspace", 0xff53, win_ctrl_shift),
+        item("windows.emoji-picker", Category::Input, "Emoji picker", 0x2e, win),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
