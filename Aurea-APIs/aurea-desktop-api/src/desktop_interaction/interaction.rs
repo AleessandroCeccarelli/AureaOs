@@ -14,6 +14,7 @@ use crate::power::PowerAction;
 /// Typed compositor-to-Shell desktop interaction.
 pub enum DesktopInteraction {
     WorkspaceChanged {
+        workspace_id: u64,
         index: u8,
         count: u8,
     },
