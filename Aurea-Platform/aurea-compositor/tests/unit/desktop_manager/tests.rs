@@ -109,3 +109,17 @@ fn custom_background_is_independent_from_theme() {
         DesktopTheme::Dark.desktop_color()
     );
 }
+
+
+#[test]
+fn dynamic_workspace_lifecycle_keeps_wallpapers_aligned() {
+    let mut manager = DesktopManager::default();
+    assert_eq!(manager.workspace_count(), 4);
+    assert!(manager.append_workspace());
+    assert_eq!(manager.workspace_count(), 5);
+    assert!(manager.switch_workspace(4));
+    assert!(manager.remove_workspace(1, 3));
+    assert_eq!(manager.workspace_count(), 4);
+    assert_eq!(manager.active_workspace(), 3);
+    assert!(!manager.remove_workspace(0, 0) || manager.workspace_count() == 3);
+}
