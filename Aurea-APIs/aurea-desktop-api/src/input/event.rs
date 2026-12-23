@@ -322,7 +322,7 @@ mod tests {
     fn touch_events_preserve_slot_coordinates_and_timestamp() {
         let down = InputEvent::TouchDown {
             timestamp: InputEventTimestampMicros(987_654),
-            slot: 2,
+            slot: u32::MAX,
             x: 0.25,
             y: 0.75,
         };
@@ -330,8 +330,16 @@ mod tests {
         assert_eq!(down.timestamp(), InputEventTimestampMicros(987_654));
         assert!(matches!(
             down,
-            InputEvent::TouchDown { slot: 2, x: 0.25, y: 0.75, .. }
+            InputEvent::TouchDown { slot: u32::MAX, x: 0.25, y: 0.75, .. }
         ));
+
+        let motion = InputEvent::TouchMotion {
+            timestamp: InputEventTimestampMicros(987_777),
+            slot: u32::MAX,
+            x: 0.5,
+            y: 0.5,
+        };
+        assert!(matches!(motion, InputEvent::TouchMotion { slot: u32::MAX, .. }));
 
         let up = InputEvent::TouchUp {
             timestamp: InputEventTimestampMicros(987_999),
