@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-desktop/src/wallpaper_preferences_store.rs.
-use super::{parse_preferences, parse_workspace_preferences, parse_workspace_registry};
+use super::{parse_preferences, parse_workspace_preferences, parse_workspace_registry, parse_workspace_tiling};
 use aurea_desktop_api::desktop::WallpaperScaleMode;
+use aurea_desktop_api::tiling::{TilingAxis, TilingMode};
 
 #[test]
 fn workspace_preferences_are_independent_and_round_trip_escaped_paths() {
@@ -117,3 +118,36 @@ fn workspace_registry_parser_rejects_duplicate_or_unknown_ids() {
         "AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=0\n"
     ).is_none());
 }
+
+#[test]
+fn workspace_tiling_parser_preserves_stable_ids_and_all_settings() {
+    let content = "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t42\tmanual\tvertical\t650\t12\t1\nworkspace\t7\tstacking\thorizontal\t500\t4\t0\n";
+    let preferences = parse_workspace_tiling(content).unwrap();
+    assert_eq!(preferences.len(), 2);
+    assert_eq!(preferences[0].workspace_id, 42);
+    assert_eq!(preferences[0].settings.mode, TilingMode::Manual);
+    assert_eq!(preferences[0].settings.axis, TilingAxis::Vertical);
+    assert_eq!(preferences[0].settings.master_ratio, 650);
+    assert_eq!(preferences[0].settings.gap, 12);
+    assert!(preferences[0].automatic_enabled);
+    assert_eq!(preferences[1].workspace_id, 7);
+    assert_eq!(preferences[1].settings.mode, TilingMode::Stacking);
+    assert!(!preferences[1].automatic_enabled);
+}
+
+#[test]
+fn workspace_tiling_parser_rejects_duplicate_ids_and_invalid_values() {
+    assert!(parse_workspace_tiling(
+        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t500\t8\t0\nworkspace\t1\tfloating\tvertical\t500\t8\t1\n"
+    ).is_none());
+    assert!(parse_workspace_tiling(
+        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t99\t8\t0\n"
+    ).is_none());
+    assert!(parse_workspace_tiling(
+        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\tdiagonal\t500\t8\t0\n"
+    ).is_none());
+    assert!(parse_workspace_tiling(
+        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t500\t8\t2\n"
+    ).is_none());
+}
+
