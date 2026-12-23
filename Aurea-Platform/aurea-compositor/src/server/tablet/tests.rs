@@ -38,8 +38,8 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert!(!protocol.proximity_out(id, 20));
         let events = protocol.drain_events().collect::<Vec<_>>();
         assert!(matches!(events[0], NativeTabletEvent::ToolRegistered { .. }));
-        assert!(matches!(events[1], NativeTabletEvent::ProximityIn { .. }));
-        assert!(matches!(events[2], NativeTabletEvent::ProximityOut { .. }));
+        assert!(matches!(events[1], NativeTabletEvent::ProximityIn { timestamp: 10, .. }));
+        assert!(matches!(events[2], NativeTabletEvent::ProximityOut { timestamp: 20, .. }));
     }
 
     #[test]
@@ -54,9 +54,9 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert!(protocol.proximity_out(id, 20));
         let events = protocol.drain_events().collect::<Vec<_>>();
         let tail = &events[events.len() - 3..];
-        assert!(matches!(tail[0], NativeTabletEvent::Tip { pressed: false, .. }));
-        assert!(matches!(tail[1], NativeTabletEvent::Button { state: InputButtonState::Released, .. }));
-        assert!(matches!(tail[2], NativeTabletEvent::ProximityOut { .. }));
+        assert!(matches!(tail[0], NativeTabletEvent::Tip { timestamp: 20, pressed: false, .. }));
+        assert!(matches!(tail[1], NativeTabletEvent::Button { timestamp: 20, state: InputButtonState::Released, .. }));
+        assert!(matches!(tail[2], NativeTabletEvent::ProximityOut { timestamp: 20, .. }));
     }
 
     #[test]
