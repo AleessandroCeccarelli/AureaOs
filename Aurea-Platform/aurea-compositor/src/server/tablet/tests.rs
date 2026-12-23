@@ -139,12 +139,14 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert!(protocol.register_tool(id, replacement));
 
         let events = protocol.drain_events().collect::<Vec<_>>();
-        let tail = &events[events.len() - 4..];
+        // Retirement emits the held-state releases and proximity exit before
+        // removing the old identity; the replacement is registered afterward.
+        let tail = &events[events.len() - 5..];
         assert!(matches!(tail[0], NativeTabletEvent::Tip { pressed: false, .. }));
         assert!(matches!(tail[1], NativeTabletEvent::Button { state: InputButtonState::Released, .. }));
         assert!(matches!(tail[2], NativeTabletEvent::ProximityOut { .. }));
         assert!(matches!(tail[3], NativeTabletEvent::ToolRemoved { .. }));
-        assert!(matches!(events.last(), Some(NativeTabletEvent::ToolRegistered { metadata, .. }) if *metadata == replacement));
+        assert!(matches!(tail[4], NativeTabletEvent::ToolRegistered { metadata, .. } if metadata == replacement));
         assert_eq!(protocol.tool_type(id), Some(InputTabletToolType::Eraser));
         assert!(protocol.proximity_in(id, 10));
     }
