@@ -348,7 +348,7 @@ mod tests {
         )));
         assert!(manager.is_pad_published(&7, first, device));
         assert!(manager.is_pad_published(&8, second, device));
-        assert!(manager.register_pad_for_existing_clients(device, None).is_empty());
+        assert!(manager.register_pad_for_existing_clients(device, Some(pad_topology())).is_empty());
 
         let removed = manager.remove_pad_for_existing_clients(device);
         assert_eq!(removed.len(), 2);
@@ -374,7 +374,7 @@ mod tests {
             snapshot.iter().map(|entry| entry.device).collect::<Vec<_>>(),
             vec![second_pad, first_pad],
         );
-        assert!(snapshot.iter().all(|entry| entry.descriptor.is_none()));
+        assert!(snapshot.iter().all(|entry| entry.descriptor.is_some()));
         assert!(manager.publish_pad_snapshot_to_seat(&42, seat).is_empty());
         assert!(manager.is_pad_published(&42, seat, first_pad));
         assert!(manager.is_pad_published(&42, seat, second_pad));
