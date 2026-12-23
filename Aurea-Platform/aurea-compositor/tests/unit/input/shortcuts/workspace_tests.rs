@@ -195,3 +195,21 @@ fn windows_settings_shortcuts_leave_other_modifier_combinations_to_apps() {
         assert_eq!(resolve(keysym, mods), None);
     }
 }
+
+#[test]
+fn win_m_minimizes_all_and_win_shift_m_restores_minimized_windows() {
+    assert_eq!(
+        resolve(keysyms::KEY_m, modifiers(true, false, false, false)),
+        Some(ShortcutAction::MinimizeAllWindows)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_m, modifiers(true, false, false, true)),
+        Some(ShortcutAction::RestoreMinimizedWindows)
+    );
+}
+
+#[test]
+fn minimize_restore_shortcuts_do_not_consume_modified_variants() {
+    assert_eq!(resolve(keysyms::KEY_m, modifiers(true, true, false, false)), None);
+    assert_eq!(resolve(keysyms::KEY_m, modifiers(true, false, true, false)), None);
+}
