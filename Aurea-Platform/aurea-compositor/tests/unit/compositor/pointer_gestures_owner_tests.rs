@@ -118,7 +118,7 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
     );
     assert_eq!(
         receiver.try_recv(),
-        Ok(DesktopInteraction::WorkspaceChanged { index: 1 })
+        Ok(DesktopInteraction::WorkspaceChanged { index: 1, count: 4 })
     );
 }
 
