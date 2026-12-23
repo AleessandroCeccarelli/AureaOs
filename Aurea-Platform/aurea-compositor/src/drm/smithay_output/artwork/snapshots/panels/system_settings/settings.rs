@@ -2017,7 +2017,7 @@ pub(crate) fn system_settings_snapshot(
                         let color = if index < *progress {
                             accent
                         } else if target.is_some_and(|(cx, cy)| (cx - tx).abs() < 0.001 && (cy - ty).abs() < 0.001) {
-                            accent_rgb
+                            accent
                         } else {
                             border
                         };
@@ -2034,8 +2034,8 @@ pub(crate) fn system_settings_snapshot(
                     if let Some((tx, ty)) = target {
                         let px = map_left + 4 + (tx * 25.0).round() as usize;
                         let py = map_top + 4 + (ty * 25.0).round() as usize;
-                        fill_panel_rect(&mut pixels, px.saturating_sub(3), py, px + 4, py + 1, accent_rgb);
-                        fill_panel_rect(&mut pixels, px, py.saturating_sub(3), px + 1, py + 4, accent_rgb);
+                        fill_panel_rect(&mut pixels, px.saturating_sub(3), py, px + 4, py + 1, accent);
+                        fill_panel_rect(&mut pixels, px, py.saturating_sub(3), px + 1, py + 4, accent);
                     }
                 }
                 // One state-aware control: start, cancel while capturing, confirm when ready.
