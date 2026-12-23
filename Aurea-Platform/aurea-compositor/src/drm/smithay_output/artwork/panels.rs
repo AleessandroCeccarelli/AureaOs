@@ -128,6 +128,10 @@ impl SmithayDrmOutput {
                 hash.wrapping_mul(71).wrapping_add(u64::from(byte))
             });
         let keyboard_shortcut_revision = scene.keyboard_shortcut_settings().revision;
+        let keyboard_shortcut_capture_revision = scene.keyboard_shortcut_capture_id()
+            .unwrap_or_default()
+            .bytes()
+            .fold(0_u64, |hash, byte| hash.wrapping_mul(43).wrapping_add(u64::from(byte)));
         let touchscreen_output_choices_revision = format!("{:?}", scene.touchscreen_output_choices())
             .bytes()
             .fold(0_u64, |hash, byte| hash.wrapping_mul(59).wrapping_add(u64::from(byte)));
@@ -220,6 +224,7 @@ impl SmithayDrmOutput {
             ^ pointing_devices_revision.rotate_left(7)
             ^ keyboard_layout_revision.rotate_left(17)
             ^ keyboard_shortcut_revision.rotate_left(23)
+            ^ keyboard_shortcut_capture_revision.rotate_left(31)
             ^ (scene.keyboard_settings_tab() as u64).rotate_left(27)
             ^ touchscreen_calibration_revision.rotate_left(19)
             ^ touchscreen_output_choices_revision.rotate_left(31)
