@@ -50,7 +50,7 @@ impl WindowManager {
             window.surface.alive()
                 && window.mapped
                 && !window.minimized
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && self.is_active_tab_member(window.surface.wl_surface())
         }) {
             let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
@@ -79,7 +79,7 @@ impl WindowManager {
             window.surface.alive()
                 && window.mapped
                 && !window.minimized
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && self.is_active_tab_member(window.surface.wl_surface())
         }) {
             let geometry = Window::new_wayland_window(window.surface.clone()).geometry();
