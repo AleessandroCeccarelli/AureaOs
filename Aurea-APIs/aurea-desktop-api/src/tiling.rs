@@ -140,6 +140,23 @@ impl TilingSettingsController {
     }
 }
 
+/// Stable-ID keyed tiling preference persisted independently of workspace order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorkspaceTilingPreference {
+    pub workspace_id: u64,
+    pub settings: WorkspaceTilingSettings,
+    pub automatic_enabled: bool,
+}
+
+impl WorkspaceTilingPreference {
+    pub fn new(workspace_id: u64, settings: WorkspaceTilingSettings, automatic_enabled: bool) -> Option<Self> {
+        (workspace_id != 0
+            && (100..=900).contains(&settings.master_ratio)
+            && settings.gap <= 128)
+            .then_some(Self { workspace_id, settings, automatic_enabled })
+    }
+}
+
 #[cfg(test)]
 #[path = "../tests/unit/tiling_tests.rs"]
 mod tests;
