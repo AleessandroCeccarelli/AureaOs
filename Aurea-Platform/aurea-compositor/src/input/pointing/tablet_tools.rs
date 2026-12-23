@@ -20,7 +20,7 @@ pub struct AureaTabletToolDescriptor {
     pub has_tilt: bool,
 }
 
-impl From<&AureaTabletToolDescriptor> for AureaTabletToolDescriptor {
+impl From<&TabletToolDescriptor> for AureaTabletToolDescriptor {
     fn from(value: &TabletToolDescriptor) -> Self {
         let tool_type = match value.tool_type {
             TabletToolType::Pen => InputTabletToolType::Pen,
