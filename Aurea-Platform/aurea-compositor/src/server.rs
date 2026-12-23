@@ -26,8 +26,6 @@ mod tablet_wayland;
 pub(crate) use tablet::{NativeTabletEvent, NativeTabletPadLifecycleEvent};
 #[cfg(feature = "drm")]
 pub(crate) use tablet_wayland::{TabletPadDelivery, TabletPadPublication, TabletToolPublication, TabletWaylandManager};
-#[cfg(feature = "drm")]
-pub(crate) use tablet_wayland::translate_pad_events;
 
 #[cfg(feature = "drm")]
 mod drm_surface_lifecycle;
