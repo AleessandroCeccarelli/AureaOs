@@ -531,8 +531,11 @@ impl AureaCompositor {
         {
             return false;
         }
-        if count < self.window_manager.workspace_count() {
-            return false;
+        while self.window_manager.workspace_count() > count {
+            let last = self.window_manager.workspace_count() - 1;
+            if self.remove_workspace(last).is_none() {
+                return false;
+            }
         }
         while self.window_manager.workspace_count() < count {
             if self.append_workspace_state().is_none() {
