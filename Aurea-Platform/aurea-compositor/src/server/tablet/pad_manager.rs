@@ -221,4 +221,82 @@ mod tests {
             state: InputButtonState::Released,
         }));
     }
+
+    #[test]
+    fn disconnect_emits_releases_for_every_held_pad_control_before_removal() {
+        let device = InputDeviceId(21);
+        let mut manager = NativeTabletPadManager::default();
+        manager.add_device(device, None);
+
+        for event in [
+            InputTabletPadEvent::Key {
+                timestamp: InputEventTimestampMicros(100),
+                key_code: 0x1008,
+                state: InputButtonState::Pressed,
+            },
+            InputTabletPadEvent::Button {
+                timestamp: InputEventTimestampMicros(101),
+                button: 3,
+                state: InputButtonState::Pressed,
+                mode: 2,
+            },
+            InputTabletPadEvent::Ring {
+                timestamp: InputEventTimestampMicros(102),
+                ring: 1,
+                position_degrees: 90.0,
+                source: InputTabletPadAxisSource::Finger,
+                mode: 2,
+            },
+            InputTabletPadEvent::Strip {
+                timestamp: InputEventTimestampMicros(103),
+                strip: 4,
+                position: 0.5,
+                source: InputTabletPadAxisSource::Finger,
+                mode: 2,
+            },
+        ] {
+            assert!(manager.apply_pad_event(device, event));
+        }
+        let _ = manager.drain_events().count();
+
+        assert!(manager.remove_device(device));
+        let releases = manager.drain_events().collect::<Vec<_>>();
+        assert_eq!(releases.len(), 4);
+        assert!(matches!(releases[0], NativeTabletEvent::PadKey {
+            device: event_device, timestamp: 103, key_code: 0x1008,
+            state: InputButtonState::Released,
+        } if event_device == device));
+        assert!(matches!(releases[1], NativeTabletEvent::PadButton {
+            device: event_device, timestamp: 103, button: 3, mode: 2,
+            state: InputButtonState::Released,
+        } if event_device == device));
+        assert!(matches!(releases[2], NativeTabletEvent::PadRing {
+            device: event_device, timestamp: 103, ring: 1, position_degrees: -1.0,
+            mode: 2, ..
+        } if event_device == device));
+        assert!(matches!(releases[3], NativeTabletEvent::PadStrip {
+            device: event_device, timestamp: 103, strip: 4, position: -1.0,
+            mode: 2, ..
+        } if event_device == device));
+        assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Key {
+            timestamp: InputEventTimestampMicros(104),
+            key_code: 0x1008,
+            state: InputButtonState::Released,
+        }));
+    }
+
+    #[test]
+    fn duplicate_pad_key_transitions_are_suppressed() {
+        let device = InputDeviceId(22);
+        let mut manager = NativeTabletPadManager::default();
+        manager.add_device(device, None);
+        let pressed = InputTabletPadEvent::Key {
+            timestamp: InputEventTimestampMicros(1),
+            key_code: 0x1008,
+            state: InputButtonState::Pressed,
+        };
+        assert!(manager.apply_pad_event(device, pressed));
+        assert!(!manager.apply_pad_event(device, pressed));
+        assert_eq!(manager.drain_events().count(), 1);
+    }
 }
