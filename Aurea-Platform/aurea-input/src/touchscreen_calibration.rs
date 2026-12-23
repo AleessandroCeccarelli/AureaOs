@@ -61,12 +61,15 @@ impl TouchscreenCalibration {
                 if matrix[best][pivot].abs() < 1.0e-10 { return None; }
                 matrix.swap(pivot,best); rhs.swap(pivot,best);
                 let divisor = matrix[pivot][pivot];
-                for column in pivot..3 { matrix[pivot][column] /= divisor; }
+                for value in &mut matrix[pivot][pivot..] { *value /= divisor; }
                 rhs[pivot] /= divisor;
                 for row in 0..3 {
                     if row == pivot { continue; }
                     let factor = matrix[row][pivot];
-                    for column in pivot..3 { matrix[row][column] -= factor * matrix[pivot][column]; }
+                    let pivot_values = matrix[pivot];
+                    for (offset, value) in matrix[row][pivot..].iter_mut().enumerate() {
+                        *value -= factor * pivot_values[pivot + offset];
+                    }
                     rhs[row] -= factor * rhs[pivot];
                 }
             }
