@@ -389,7 +389,7 @@ pub(crate) fn dispatch(
                         }
                         aurea_input::KeyboardTransition::Released => {
                             state.compositor.handle_native_keyboard_input(
-                                key_event.evdev_keycode,
+                                key_event.evdev_keycode.into(),
                                 smithay::backend::input::KeyState::Released,
                                 wayland_time,
                                 modifiers_before,
