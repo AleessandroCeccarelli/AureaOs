@@ -333,6 +333,7 @@ fn command_exists(command: &str) -> bool {
 #[cfg(test)]
 mod run_dialog_resolution_tests {
     use super::*;
+    use super::super::run_dialog::RunDialogResolution;
 
     fn application(id: &str, name: &str, keywords: &[&str]) -> InstalledApplication {
         InstalledApplication {
