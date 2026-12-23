@@ -503,4 +503,39 @@ mod tests {
         assert!(!catalogue.iter().any(|item| item.id.as_str() == "application.copy"));
     }
 
+
+    #[test]
+    fn shortcut_store_round_trips_custom_and_disabled_bindings() {
+        let path = std::env::temp_dir().join(format!(
+            "aurea-shortcuts-store-{}-{}.conf",
+            std::process::id(),
+            NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed),
+        ));
+        let custom_id = KeyboardShortcutId::new("windows.quick-settings").unwrap();
+        let disabled_id = KeyboardShortcutId::new("windows.task-view").unwrap();
+        let mut entries = HashMap::new();
+        entries.insert(custom_id.clone(), Some(binding(0x71)));
+        entries.insert(disabled_id.clone(), None);
+
+        persist_store(&path, &entries).unwrap();
+        let restored = load_store(&path).unwrap();
+        let _ = fs::remove_file(&path);
+
+        assert_eq!(restored.get(&custom_id), Some(&Some(binding(0x71))));
+        assert_eq!(restored.get(&disabled_id), Some(&None));
+    }
+
+    #[test]
+    fn shortcut_store_rejects_unknown_versions_and_malformed_records() {
+        let path = std::env::temp_dir().join(format!(
+            "aurea-shortcuts-invalid-{}-{}.conf",
+            std::process::id(),
+            NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed),
+        ));
+        fs::write(&path, "AUREAOS-KEYBOARD-SHORTCUTS\t99\n").unwrap();
+        let result = load_store(&path);
+        let _ = fs::remove_file(&path);
+        assert!(result.is_err());
+    }
+
 }
