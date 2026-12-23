@@ -68,6 +68,8 @@ impl AureaCompositor {
                     if self.keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
                         if (146.0..=552.0).contains(&y) {
                             let row = ((y - 146.0) / 14.0).floor() as usize;
+                            if x >= 922.0 { return Some(5_000_000 + row * 2 + 1); }
+                            if x >= 902.0 { return Some(5_000_000 + row * 2); }
                             return Some(4_000_100 + row);
                         }
                         return (130.0..=590.0).contains(&y).then_some(4_000_002_usize);
@@ -119,6 +121,22 @@ impl AureaCompositor {
                         crate::render::KeyboardSettingsTab::Shortcuts
                     };
                     self.request_all_output_frames();
+                } else if target >= 5_000_000 {
+                    let encoded = target - 5_000_000;
+                    let index = encoded / 2;
+                    let reset = encoded % 2 == 1;
+                    let id = self.keyboard_shortcut_settings.snapshot().shortcuts.get(index)
+                        .filter(|shortcut| shortcut.user_configurable)
+                        .map(|shortcut| shortcut.id.clone());
+                    if let Some(id) = id {
+                        let _ = if reset {
+                            self.keyboard_shortcut_settings.reset(&id)
+                        } else {
+                            self.keyboard_shortcut_settings.disable(&id)
+                        };
+                        self.keyboard_shortcut_capture = None;
+                        self.request_all_output_frames();
+                    }
                 } else if target >= 4_000_100 {
                     let index = target - 4_000_100;
                     self.keyboard_shortcut_capture = self.keyboard_shortcut_settings
