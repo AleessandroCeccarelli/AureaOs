@@ -497,10 +497,10 @@ impl WaylandServer {
     /// Sets an independent initial wallpaper for each virtual workspace.
     pub fn set_workspace_wallpapers(
         &mut self,
-        wallpapers: [(
+        wallpapers: Vec<(
             crate::desktop::WallpaperAsset,
             crate::desktop::WallpaperFitMode,
-        ); 4],
+        )>,
     ) {
         for (workspace, (asset, fit_mode)) in wallpapers.into_iter().enumerate() {
             self.state
