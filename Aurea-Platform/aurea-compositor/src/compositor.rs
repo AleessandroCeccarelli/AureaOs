@@ -101,6 +101,7 @@ mod output_reconciliation;
 mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
+mod pointer_position;
 mod pointer_button;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
@@ -234,6 +235,8 @@ pub struct AureaCompositor {
     surface_output_tracker: SurfaceOutputTracker,
     cursor_image: CursorImageStatus,
     pointer_settings: PointerSettings,
+    /// AureaOS-owned cursor position; the Wayland seat is a temporary protocol adapter.
+    pointer_position: pointer_position::PointerPositionState,
     _pointer_gestures_state: smithay::wayland::pointer_gestures::PointerGesturesState,
     /// Lets clients ask for a cursor by name (`wp_cursor_shape_v1`); the
     /// request lands in `cursor_image` as `CursorImageStatus::Named`.
@@ -823,6 +826,7 @@ impl AureaCompositor {
             surface_output_tracker: SurfaceOutputTracker::new(),
             cursor_image: CursorImageStatus::default_named(),
             pointer_settings: PointerSettings::default(),
+            pointer_position: pointer_position::PointerPositionState::default(),
             _pointer_gestures_state: pointer_gestures_state,
             _cursor_shape_state: cursor_shape_state,
             notification_seen: (0, 0),
