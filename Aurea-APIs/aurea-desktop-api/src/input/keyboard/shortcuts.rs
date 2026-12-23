@@ -8,7 +8,19 @@
 //! The API stores semantic shortcut identities and physical keysyms; it does
 //! not know compositor actions or intercept application-owned key sequences.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::{
+    collections::HashMap,
+    fs::{self, OpenOptions},
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex, PoisonError,
+    },
+};
+
+static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
+const STORE_HEADER: &str = "AUREAOS-KEYBOARD-SHORTCUTS\\t1";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct KeyboardShortcutId(String);
@@ -93,12 +105,15 @@ impl KeyboardShortcutSettingsController {
     /// Replaces the system catalogue and preserves still-valid user choices.
     pub fn publish_catalogue(&self, descriptors: Vec<KeyboardShortcutDescriptor>) {
         let mut state = self.lock();
-        let previous: std::collections::HashMap<_, _> = state.shortcuts.iter()
+        let previous: HashMap<_, _> = state.shortcuts.iter()
             .map(|item| (item.id.clone(), item.current_binding)).collect();
+        let persisted = self.store.load_bindings();
         let mut next = Vec::with_capacity(descriptors.len());
         for mut descriptor in descriptors {
             if descriptor.user_configurable {
-                if let Some(binding) = previous.get(&descriptor.id) {
+                if let Some(binding) = persisted.get(&descriptor.id) {
+                    descriptor.current_binding = *binding;
+                } else if let Some(binding) = previous.get(&descriptor.id) {
                     descriptor.current_binding = *binding;
                 }
             } else {
@@ -131,19 +146,25 @@ impl KeyboardShortcutSettingsController {
         if state.shortcuts.iter().enumerate().any(|(other, item)|
             other != index && item.current_binding == Some(binding))
         { return Err(KeyboardShortcutEditError::BindingConflict); }
-        state.shortcuts[index].current_binding = Some(binding);
-        state.revision = state.revision.wrapping_add(1);
+        let mut next = state.clone();
+        next.shortcuts[index].current_binding = Some(binding);
+        next.revision = next.revision.wrapping_add(1);
+        self.store.save(&next)?;
+        *state = next;
         Ok(state.revision)
     }
 
     pub fn disable(&self, id: &KeyboardShortcutId) -> Result<u64, KeyboardShortcutEditError> {
         let mut state = self.lock();
-        let item = state.shortcuts.iter_mut().find(|item| &item.id == id)
+        let index = state.shortcuts.iter().position(|item| &item.id == id)
             .ok_or(KeyboardShortcutEditError::UnknownShortcut)?;
-        if !item.user_configurable { return Err(KeyboardShortcutEditError::NotConfigurable); }
-        if !item.can_disable { return Err(KeyboardShortcutEditError::CannotDisable); }
-        item.current_binding = None;
-        state.revision = state.revision.wrapping_add(1);
+        if !state.shortcuts[index].user_configurable { return Err(KeyboardShortcutEditError::NotConfigurable); }
+        if !state.shortcuts[index].can_disable { return Err(KeyboardShortcutEditError::CannotDisable); }
+        let mut next = state.clone();
+        next.shortcuts[index].current_binding = None;
+        next.revision = next.revision.wrapping_add(1);
+        self.store.save(&next)?;
+        *state = next;
         Ok(state.revision)
     }
 
@@ -158,8 +179,11 @@ impl KeyboardShortcutSettingsController {
         if state.shortcuts.iter().enumerate().any(|(other, item)|
             other != index && item.current_binding == Some(binding))
         { return Err(KeyboardShortcutEditError::BindingConflict); }
-        state.shortcuts[index].current_binding = Some(binding);
-        state.revision = state.revision.wrapping_add(1);
+        let mut next = state.clone();
+        next.shortcuts[index].current_binding = Some(binding);
+        next.revision = next.revision.wrapping_add(1);
+        self.store.save(&next)?;
+        *state = next;
         Ok(state.revision)
     }
 
@@ -176,10 +200,13 @@ impl KeyboardShortcutSettingsController {
                 return Err(KeyboardShortcutEditError::BindingConflict);
             }
         }
-        for item in &mut state.shortcuts {
+        let mut next = state.clone();
+        for item in &mut next.shortcuts {
             if item.user_configurable { item.current_binding = Some(item.default_binding); }
         }
-        state.revision = state.revision.wrapping_add(1);
+        next.revision = next.revision.wrapping_add(1);
+        self.store.save(&next)?;
+        *state = next;
         Ok(state.revision)
     }
 }
