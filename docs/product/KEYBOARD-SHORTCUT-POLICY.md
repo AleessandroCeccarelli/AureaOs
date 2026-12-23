@@ -66,7 +66,7 @@ These are the preferred AureaOS system-wide defaults. The Windows logo key is re
 | Super + Right | Snap the active window to the right | Planned |
 | Super + Z | Open Snap Layouts | Initial picker presentation |
 | Super + Ctrl + Left | Switch to the previous virtual desktop | Implemented |
-| Super + Ctrl + Right | Switch to the next virtual desktop | Implemented |
+| Super + Ctrl + Right | Switch to the next virtual desktop | Implemented (four-workspace model) |
 | Super + . | Toggle the system Emoji Picker | Implemented foundation; complete accessibility and hardware validation pending |
 | Ctrl + Alt + T | Open the terminal, when installed and enabled | Planned |
 
@@ -92,6 +92,19 @@ Fides should preserve familiar file-management shortcuts where the corresponding
 | Shift + Delete | Permanently delete, with an appropriate confirmation |
 
 These bindings belong to Fides and must not be intercepted as global desktop shortcuts.
+
+### Virtual desktop compatibility still to implement
+
+The current compositor exposes a fixed set of four workspaces. The following Windows desktop-management shortcuts are therefore not published as active bindings yet:
+
+| Shortcut | Expected action | Dependency |
+|---|---|---|
+| Super + Ctrl + D | Create a new virtual desktop and switch to it | Dynamic workspace lifecycle |
+| Super + Ctrl + F4 | Close the current virtual desktop and move its windows safely | Dynamic workspace lifecycle and window reassignment |
+| Super + Ctrl + Left / Right | Move to the adjacent virtual desktop | Must navigate the current dynamic workspace list rather than wrap over a compile-time constant |
+| Super + Shift + Left / Right | Move the active window to the adjacent virtual desktop | Dynamic workspace lifecycle and window reassignment |
+
+Dynamic workspaces must be introduced as a compositor-owned model, not by changing only the workspace count constant. The current fixed-size dependencies include per-workspace tiling configuration, desktop item managers and selections, wallpaper managers, wallpaper settings and their persisted four-entry format. All of these must migrate to a consistent dynamic representation before workspace creation or deletion is exposed to users. Removing a workspace must define a deterministic destination for its windows and preserve wallpaper, tiling, desktop-item and selection state for the remaining workspaces.
 
 ## Accessibility and input
 
@@ -129,7 +142,7 @@ The global shortcut catalogue is shared by the Shell and compositor through one 
 - `$XDG_CONFIG_HOME/aureaos/keyboard-shortcuts.conf`, when `XDG_CONFIG_HOME` is set;
 - otherwise `~/.config/aureaos/keyboard-shortcuts.conf`.
 
-The versioned file stores stable shortcut IDs, keysyms and modifier flags. Writes use a same-directory temporary file, restrictive file permissions and atomic replacement. Catalogue refreshes preserve saved entries for IDs that are not currently published, so a temporary removal does not silently erase a user's preference. A failed or invalid store is not overwritten; edits fail rather than claiming they were saved. This persistence implementation is in the shared keyboard shortcut settings controller. The graphical shortcut editor and end-to-end restart verification remain pending.
+The versioned file stores stable shortcut IDs, keysyms and modifier flags. Writes use a same-directory temporary file, restrictive file permissions and atomic replacement. Catalogue refreshes preserve saved entries for IDs that are not currently published, so a temporary removal does not silently erase a user's preference. A failed or invalid store is not overwritten; edits fail rather than claiming they were saved. This persistence implementation is in the shared keyboard shortcut settings controller. The graphical shortcut editor is now connected to the live catalogue: users can select the Layout and Scorciatoie tabs, capture a replacement chord, disable eligible bindings and restore defaults. The capture path handles modifier keys and Escape cancellation, rejects conflicts, and reports persistence failures. End-to-end verification across session restart and physical keyboards remains pending.
 
 ## Out of scope
 
