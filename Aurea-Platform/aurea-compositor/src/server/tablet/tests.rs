@@ -32,10 +32,10 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert!(!protocol.register_tool(id, metadata()));
         protocol.add_device(id.device);
         assert!(protocol.register_tool(id, metadata()));
-        assert!(protocol.proximity_in(id));
-        assert!(!protocol.proximity_in(id));
-        assert!(protocol.proximity_out(id));
-        assert!(!protocol.proximity_out(id));
+        assert!(protocol.proximity_in(id, 10));
+        assert!(!protocol.proximity_in(id, 10));
+        assert!(protocol.proximity_out(id, 20));
+        assert!(!protocol.proximity_out(id, 20));
         let events = protocol.drain_events().collect::<Vec<_>>();
         assert!(matches!(events[0], NativeTabletEvent::ToolRegistered { .. }));
         assert!(matches!(events[1], NativeTabletEvent::ProximityIn { .. }));
@@ -48,10 +48,10 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let id = tool(2);
         protocol.add_device(id.device);
         protocol.register_tool(id, metadata());
-        protocol.proximity_in(id);
-        assert!(protocol.set_tip(id, true));
-        assert!(protocol.set_button(id, 3, InputButtonState::Pressed));
-        assert!(protocol.proximity_out(id));
+        protocol.proximity_in(id, 10);
+        assert!(protocol.set_tip(id, 11, true));
+        assert!(protocol.set_button(id, 12, 3, InputButtonState::Pressed));
+        assert!(protocol.proximity_out(id, 20));
         let events = protocol.drain_events().collect::<Vec<_>>();
         let tail = &events[events.len() - 3..];
         assert!(matches!(tail[0], NativeTabletEvent::Tip { pressed: false, .. }));
@@ -79,9 +79,9 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let id = tool(5);
         protocol.add_device(id.device);
         assert!(protocol.register_tool(id, metadata()));
-        assert!(protocol.proximity_in(id));
-        assert!(protocol.set_tip(id, true));
-        assert!(protocol.set_button(id, 2, InputButtonState::Pressed));
+        assert!(protocol.proximity_in(id, 10));
+        assert!(protocol.set_tip(id, 11, true));
+        assert!(protocol.set_button(id, 12, 2, InputButtonState::Pressed));
 
         let replacement = TabletToolMetadata {
             tool_type: InputTabletToolType::Eraser,
@@ -100,7 +100,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert!(matches!(tail[3], NativeTabletEvent::ToolRemoved { .. }));
         assert!(matches!(events.last(), Some(NativeTabletEvent::ToolRegistered { metadata, .. }) if *metadata == replacement));
         assert_eq!(protocol.tool_type(id), Some(InputTabletToolType::Eraser));
-        assert!(protocol.proximity_in(id));
+        assert!(protocol.proximity_in(id, 10));
     }
 
     #[test]
@@ -109,12 +109,12 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let id = tool(6);
         protocol.add_device(id.device);
         protocol.register_tool(id, metadata());
-        protocol.proximity_in(id);
+        protocol.proximity_in(id, 10);
         for button in [9, 2, 7] {
             assert!(protocol.set_button(id, button, InputButtonState::Pressed));
         }
 
-        assert!(protocol.proximity_out(id));
+        assert!(protocol.proximity_out(id, 20));
         let events = protocol.drain_events().collect::<Vec<_>>();
         let released = events.iter().filter_map(|event| match event {
             NativeTabletEvent::Button {
