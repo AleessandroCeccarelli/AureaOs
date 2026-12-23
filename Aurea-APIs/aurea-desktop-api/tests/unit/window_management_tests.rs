@@ -22,7 +22,7 @@ fn changing_snap_does_not_change_automatic_tiling() {
         controller.snapshot(),
         WindowManagementPreferences {
             snap_enabled: false,
-            automatic_tiling_enabled: [false; 4],
+            automatic_tiling_enabled: vec![false; 4],
         }
     );
 }
@@ -51,4 +51,17 @@ fn revision_changes_only_when_a_preference_changes() {
     assert!(controller.set_automatic_tiling_enabled(0, true));
     assert_eq!(controller.revision(), 2);
     assert!(!controller.set_automatic_tiling_enabled(4, true));
+}
+
+
+#[test]
+fn workspace_preferences_can_be_appended_and_removed_without_reordering_survivors() {
+    let controller = WindowManagementSettingsController::default();
+    controller.set_automatic_tiling_enabled(1, true);
+    controller.append_workspace();
+    assert_eq!(controller.snapshot().automatic_tiling_enabled.len(), 5);
+    assert!(controller.remove_workspace(0));
+    let snapshot = controller.snapshot();
+    assert_eq!(snapshot.automatic_tiling_enabled, vec![true, false, false, false]);
+    assert!(!controller.remove_workspace(99));
 }
