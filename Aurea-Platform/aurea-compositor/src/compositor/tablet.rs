@@ -71,8 +71,8 @@ impl AureaCompositor {
         for (descriptor, time) in active {
             let policy_id = aurea_input::TabletToolId {
                 device,
-                serial: descriptor.serial(),
-                tool_id: descriptor.tool_id(),
+                serial: descriptor.hardware_serial,
+                tool_id: descriptor.hardware_id_wacom,
             };
             let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
             if let Some(tool) = tablet_seat.get_tool(&descriptor) {
@@ -261,7 +261,7 @@ impl AureaCompositor {
             slider: event.slider_position(),
             wheel_changed: event.wheel_has_changed(),
             wheel_delta_degrees: event.wheel_delta(),
-            wheel_delta_discrete: event.wheel_delta_discrete(),
+            wheel_delta_discrete: f64::from(event.wheel_delta_discrete()),
         };
         let update = aurea_input::TabletInputManager::normalize_axes(
             sample,
@@ -283,7 +283,7 @@ impl AureaCompositor {
             tool.slider_position(slider);
         }
         if let Some((delta, discrete)) = update.wheel {
-            tool.wheel(delta, discrete);
+            tool.wheel(delta, discrete.round() as i32);
         }
     }
 
@@ -333,8 +333,8 @@ impl AureaCompositor {
                     if self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
                         let policy_id = aurea_input::TabletToolId {
                             device: device_id,
-                            serial: tool_descriptor.serial(),
-                            tool_id: tool_descriptor.tool_id(),
+                            serial: tool_descriptor.hardware_serial,
+                            tool_id: tool_descriptor.hardware_id_wacom,
                         };
                         let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
                         if let Some(tool) =
@@ -370,8 +370,8 @@ impl AureaCompositor {
                 };
                 let policy_id = aurea_input::TabletToolId {
                     device: device_id,
-                    serial: tool_descriptor.serial(),
-                    tool_id: tool_descriptor.tool_id(),
+                    serial: tool_descriptor.hardware_serial,
+                    tool_id: tool_descriptor.hardware_id_wacom,
                 };
                 let _ = self.pointer_manager.tablet_input_mut().proximity_in(policy_id);
                 self.tablet_tools
@@ -392,8 +392,8 @@ impl AureaCompositor {
                     }
                     let previous_policy_id = aurea_input::TabletToolId {
                         device: previous_device,
-                        serial: tool_descriptor.serial(),
-                        tool_id: tool_descriptor.tool_id(),
+                        serial: tool_descriptor.hardware_serial,
+                        tool_id: tool_descriptor.hardware_id_wacom,
                     };
                     let _ = self.pointer_manager.tablet_input_mut().proximity_out(previous_policy_id);
                     let previous_sequence = self
@@ -439,8 +439,8 @@ impl AureaCompositor {
             smithay::backend::input::ProximityState::Out => {
                 let policy_id = aurea_input::TabletToolId {
                     device: device_id,
-                    serial: tool_descriptor.serial(),
-                    tool_id: tool_descriptor.tool_id(),
+                    serial: tool_descriptor.hardware_serial,
+                    tool_id: tool_descriptor.hardware_id_wacom,
                 };
                 let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
                 if !self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
@@ -551,8 +551,8 @@ impl AureaCompositor {
                 // contact or send another native tip-down transition.
                 let policy_id = aurea_input::TabletToolId {
                     device: device_id,
-                    serial: descriptor.serial(),
-                    tool_id: descriptor.tool_id(),
+                    serial: descriptor.hardware_serial,
+                    tool_id: descriptor.hardware_id_wacom,
                 };
                 if self.pointer_manager.tablet_input_mut().set_tip(policy_id, true)
                     != aurea_input::TabletToolTransition::TipPressed
@@ -587,8 +587,8 @@ impl AureaCompositor {
                 // tip can close the native and semantic contact.
                 let policy_id = aurea_input::TabletToolId {
                     device: device_id,
-                    serial: descriptor.serial(),
-                    tool_id: descriptor.tool_id(),
+                    serial: descriptor.hardware_serial,
+                    tool_id: descriptor.hardware_id_wacom,
                 };
                 if self.pointer_manager.tablet_input_mut().set_tip(policy_id, false)
                     != aurea_input::TabletToolTransition::TipReleased
@@ -687,8 +687,8 @@ impl AureaCompositor {
         // unmatched releases must not reach Wayland clients as extra clicks.
         let policy_id = aurea_input::TabletToolId {
             device: device_id,
-            serial: descriptor.serial(),
-            tool_id: descriptor.tool_id(),
+            serial: descriptor.hardware_serial,
+            tool_id: descriptor.hardware_id_wacom,
         };
         let expected = if pressed {
             aurea_input::TabletToolTransition::ButtonPressed
