@@ -11,7 +11,7 @@ use aurea_input::{TabletToolMetadata, TabletToolUpdate};
 
 /// State retained for one advertised physical tool.
 #[derive(Debug, Clone)]
-pub(super) struct NativeTabletTool {
+pub(crate) struct NativeTabletTool {
     pub(super) metadata: TabletToolMetadata,
     pub(super) in_proximity: bool,
     pub(super) tip_pressed: bool,
