@@ -26,7 +26,7 @@ impl TabletDeviceRegistry {
     }
 
     pub(crate) fn remove(&mut self, device: InputDeviceId) -> bool {
-        self.devices.remove(&device)
+        self.devices.remove(&device).is_some()
     }
 
     pub(crate) fn contains(&self, device: InputDeviceId) -> bool {
@@ -76,5 +76,18 @@ mod tests {
         assert!(!registry.contains(first));
         assert!(registry.contains(second));
         assert_eq!(registry.len(), 1);
+    }
+
+    #[test]
+    fn registry_retains_the_latest_physical_descriptor() {
+        let device = InputDeviceId(43);
+        let mut registry = TabletDeviceRegistry::default();
+        let mut first = descriptor(device);
+        first.name = "Tablet initial".to_string();
+        assert!(registry.register(first));
+        let mut updated = descriptor(device);
+        updated.name = "Tablet refreshed".to_string();
+        assert!(!registry.register(updated));
+        assert_eq!(registry.descriptor(device).map(|value| value.name.as_str()), Some("Tablet refreshed"));
     }
 }
