@@ -54,18 +54,18 @@ pub struct TabletToolRegistry {
 impl TabletToolRegistry {
     /// Records that a physical tablet has reported this tool.
     pub fn observe(&mut self, device: InputDeviceId, tool: AureaTabletToolDescriptor) {
-        self.owners.entry(device).or_default().insert(tool.clone());
+        self.owners.entry(device).or_default().insert(tool);
         self.sequence_id(device, &tool);
     }
 
     /// Returns a stable coordinator sequence for this physical tool/device pair.
     pub fn sequence_id(&mut self, device: InputDeviceId, tool: &AureaTabletToolDescriptor) -> u64 {
-        if let Some(sequence) = self.sequence_ids.get(&(device, tool.clone())) {
+        if let Some(sequence) = self.sequence_ids.get(&(device, tool)) {
             return *sequence;
         }
         self.next_sequence = self.next_sequence.wrapping_add(1).max(1);
         let sequence = self.next_sequence;
-        self.sequence_ids.insert((device, tool.clone()), sequence);
+        self.sequence_ids.insert((device, tool), sequence);
         sequence
     }
 
@@ -78,7 +78,7 @@ impl TabletToolRegistry {
         tool: AureaTabletToolDescriptor,
         time: u32,
     ) -> Option<(InputDeviceId, u32)> {
-        self.observe(device, tool.clone());
+        self.observe(device, tool);
         let previous = self.active.insert(tool, (device, time));
         previous.filter(|(previous_device, _)| *previous_device != device)
     }
@@ -133,7 +133,7 @@ impl TabletToolRegistry {
         tool: &AureaTabletToolDescriptor,
         location: (f64, f64),
     ) {
-        self.locations.insert((device, tool.clone()), location);
+        self.locations.insert((device, tool), location);
     }
 
     /// Returns the last calibrated position for one physical tool.
@@ -142,7 +142,7 @@ impl TabletToolRegistry {
         device: InputDeviceId,
         tool: &AureaTabletToolDescriptor,
     ) -> Option<(f64, f64)> {
-        self.locations.get(&(device, tool.clone())).copied()
+        self.locations.get(&(device, tool)).copied()
     }
 
     /// Invalidates the cached desktop position when output mapping is unavailable.
@@ -150,7 +150,7 @@ impl TabletToolRegistry {
     /// A later barrel-button event must never act on an older position after
     /// calibration or monitor geometry temporarily stops producing coordinates.
     pub fn clear_location(&mut self, device: InputDeviceId, tool: &AureaTabletToolDescriptor) {
-        self.locations.remove(&(device, tool.clone()));
+        self.locations.remove(&(device, tool));
     }
 
     /// Records a pen-tip transition and returns whether the state changed.
@@ -163,7 +163,7 @@ impl TabletToolRegistry {
         tool: &AureaTabletToolDescriptor,
         pressed: bool,
     ) -> bool {
-        let key = (device, tool.clone());
+        let key = (device, tool);
         if pressed {
             self.pressed_tips.insert(key)
         } else {
@@ -179,7 +179,7 @@ impl TabletToolRegistry {
         button: u32,
         pressed: bool,
     ) -> bool {
-        let key = (device, tool.clone());
+        let key = (device, tool);
         if pressed {
             self.pressed_buttons.entry(key).or_default().insert(button)
         } else {
@@ -201,7 +201,7 @@ impl TabletToolRegistry {
         tool: &AureaTabletToolDescriptor,
     ) -> Vec<u32> {
         self.pressed_buttons
-            .remove(&(device, tool.clone()))
+            .remove(&(device, tool))
             .unwrap_or_default()
             .into_iter()
             .collect()
@@ -215,17 +215,17 @@ impl TabletToolRegistry {
             .map(|descriptor| {
                 let sequence_id = self
                     .sequence_ids
-                    .remove(&(device, descriptor.clone()))
+                    .remove(&(device, descriptor))
                     .unwrap_or_default();
                 let active_time = self.deactivate(device, &descriptor);
-                self.locations.remove(&(device, descriptor.clone()));
+                self.locations.remove(&(device, descriptor));
                 let pressed_buttons = self
                     .pressed_buttons
-                    .remove(&(device, descriptor.clone()))
+                    .remove(&(device, descriptor))
                     .unwrap_or_default()
                     .into_iter()
                     .collect();
-                self.pressed_tips.remove(&(device, descriptor.clone()));
+                self.pressed_tips.remove(&(device, descriptor));
                 let still_owned = self
                     .owners
                     .values()
@@ -252,7 +252,7 @@ impl TabletToolRegistry {
         self.active
             .iter()
             .filter_map(|(descriptor, (active_device, time))| {
-                (*active_device == device).then_some((descriptor.clone(), *time))
+                (*active_device == device).then_some((descriptor, *time))
             })
             .collect()
     }
