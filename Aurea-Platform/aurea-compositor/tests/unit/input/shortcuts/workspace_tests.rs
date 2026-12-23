@@ -299,3 +299,15 @@ fn win_shift_arrows_maximize_vertically_and_preserve_control_variants() {
     assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace));
     assert_eq!(resolve(keysyms::KEY_Right, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToNextWorkspace));
 }
+
+#[test]
+fn win_r_opens_the_shell_owned_run_dialog_without_consuming_modified_variants() {
+    assert_eq!(
+        resolve(keysyms::KEY_r, modifiers(true, false, false, false)),
+        Some(ShortcutAction::OpenRunDialog)
+    );
+    assert_eq!(resolve(keysyms::KEY_r, modifiers(false, true, false, false)), None);
+    assert_eq!(resolve(keysyms::KEY_r, modifiers(true, true, false, false)), None);
+    assert_eq!(resolve(keysyms::KEY_r, modifiers(true, false, true, false)), None);
+    assert_eq!(resolve(keysyms::KEY_r, modifiers(true, false, false, true)), None);
+}
