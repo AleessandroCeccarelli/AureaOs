@@ -5,19 +5,24 @@
 
 //! Inventory of physical tablet and tablet-pad devices.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
-use aurea_desktop_api::input::InputDeviceId;
+use aurea_desktop_api::input::{InputDeviceDescriptor, InputDeviceId};
 
 /// Tracks physical devices independently from protocol resources and tools.
 #[derive(Debug, Default)]
 pub(crate) struct TabletDeviceRegistry {
-    devices: HashSet<InputDeviceId>,
+    devices: HashMap<InputDeviceId, InputDeviceDescriptor>,
 }
 
 impl TabletDeviceRegistry {
-    pub(crate) fn register(&mut self, device: InputDeviceId) -> bool {
-        self.devices.insert(device)
+    pub(crate) fn register(&mut self, descriptor: InputDeviceDescriptor) -> bool {
+        let id = descriptor.id;
+        self.devices.insert(id, descriptor).is_none()
+    }
+
+    pub(crate) fn descriptor(&self, device: InputDeviceId) -> Option<&InputDeviceDescriptor> {
+        self.devices.get(&device)
     }
 
     pub(crate) fn remove(&mut self, device: InputDeviceId) -> bool {
@@ -25,7 +30,7 @@ impl TabletDeviceRegistry {
     }
 
     pub(crate) fn contains(&self, device: InputDeviceId) -> bool {
-        self.devices.contains(&device)
+        self.devices.contains_key(&device)
     }
 
     pub(crate) fn len(&self) -> usize {
@@ -40,6 +45,15 @@ impl TabletDeviceRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aurea_desktop_api::input::{InputDeviceCapabilities, InputDeviceKind};
+
+    fn descriptor(id: InputDeviceId) -> InputDeviceDescriptor {
+        InputDeviceDescriptor {
+            id, kind: InputDeviceKind::Tablet, name: format!("Tablet {}", id.0),
+            vendor_id: None, product_id: None, persistent_id: None,
+            tablet_model: None, capabilities: InputDeviceCapabilities::default(),
+        }
+    }
 
     #[test]
     fn physical_device_registration_is_idempotent() {
@@ -56,8 +70,8 @@ mod tests {
         let first = InputDeviceId(41);
         let second = InputDeviceId(42);
         let mut registry = TabletDeviceRegistry::default();
-        registry.register(first);
-        registry.register(second);
+        registry.register(descriptor(first));
+        registry.register(descriptor(second));
         assert!(registry.remove(first));
         assert!(!registry.contains(first));
         assert!(registry.contains(second));
