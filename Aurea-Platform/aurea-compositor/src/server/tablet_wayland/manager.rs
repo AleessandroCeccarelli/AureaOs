@@ -13,16 +13,14 @@ use aurea_input::TabletToolMetadata;
 use crate::server::tablet::NativeTabletToolId;
 
 use super::{
-    tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor},
     resource_registry::{TabletResourceRegistry, TabletSeatId},
-    TabletClientRegistry,
+    tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor},
 };
 
 /// Coordinates tool eligibility, protocol descriptors and client publication.
 #[derive(Debug)]
 pub(crate) struct TabletWaylandManager<ClientKey> {
     tools: HashMap<NativeTabletToolId, TabletToolWireDescriptor>,
-    clients: TabletClientRegistry<ClientKey>,
     resources: TabletResourceRegistry<ClientKey>,
 }
 
@@ -30,7 +28,6 @@ impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
     fn default() -> Self {
         Self {
             tools: HashMap::new(),
-            clients: TabletClientRegistry::default(),
             resources: TabletResourceRegistry::default(),
         }
     }
@@ -51,21 +48,22 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
     }
 
     /// Publishes an already registered tool to one client exactly once.
-    pub(crate) fn publish_to_client(
+    pub(crate) fn publish_to_client_seat(
         &mut self,
-        client: ClientKey,
+        client: &ClientKey,
+        seat: TabletSeatId,
         tool: NativeTabletToolId,
     ) -> bool {
         if !self.tools.contains_key(&tool) {
             return false;
         }
-        self.clients.publish(client, tool)
+        self.resources.publish_tool(client, seat, tool)
     }
 
     /// Removes a physical tool and every client's publication record.
     pub(crate) fn remove_tool(&mut self, tool: NativeTabletToolId) -> bool {
         let removed = self.tools.remove(&tool).is_some();
-        self.clients.unpublish_tool(tool);
+        self.resources.unpublish_tool(tool);
         removed
     }
 
@@ -80,14 +78,12 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
         client: &ClientKey,
         seat: TabletSeatId,
     ) -> bool {
-        self.resources.destroy_seat(client, seat)
+        self.resources.destroy_seat(client, seat).is_some()
     }
 
     /// Clears tool publication and tablet-seat state on client disconnect.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
-        let removed_tools = self.clients.remove_client(client);
-        self.resources.remove_client(client);
-        removed_tools
+        self.resources.remove_client(client)
     }
 
     pub(crate) fn descriptor(
@@ -100,9 +96,10 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
     pub(crate) fn is_published(
         &self,
         client: &ClientKey,
+        seat: TabletSeatId,
         tool: &NativeTabletToolId,
     ) -> bool {
-        self.clients.contains(client, tool)
+        self.resources.is_published(client, seat, tool)
     }
 }
 
@@ -129,11 +126,12 @@ mod tests {
     fn manager_requires_registered_supported_tool_before_publication() {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
-        assert!(!manager.publish_to_client(7, id));
+        let seat = manager.create_client_seat(7).unwrap();
+        assert!(!manager.publish_to_client_seat(&7, seat, id));
         assert!(manager.register_tool(id, metadata(InputTabletToolType::Pen)));
-        assert!(manager.publish_to_client(7, id));
-        assert!(!manager.publish_to_client(7, id));
-        assert!(manager.is_published(&7, &id));
+        assert!(manager.publish_to_client_seat(&7, seat, id));
+        assert!(!manager.publish_to_client_seat(&7, seat, id));
+        assert!(manager.is_published(&7, seat, &id));
         assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![1]);
     }
 
@@ -142,10 +140,11 @@ mod tests {
         let id = tool(2);
         let mut manager = TabletWaylandManager::<u64>::default();
         manager.register_tool(id, metadata(InputTabletToolType::Pen));
-        manager.publish_to_client(7, id);
+        let seat = manager.create_client_seat(7).unwrap();
+        manager.publish_to_client_seat(&7, seat, id);
         assert!(!manager.register_tool(id, metadata(InputTabletToolType::Unknown)));
         assert!(manager.descriptor(&id).is_none());
-        assert!(!manager.is_published(&7, &id));
+        assert!(!manager.is_published(&7, seat, &id));
     }
 
     #[test]
@@ -153,10 +152,12 @@ mod tests {
         let id = tool(3);
         let mut manager = TabletWaylandManager::<u64>::default();
         manager.register_tool(id, metadata(InputTabletToolType::Eraser));
-        manager.publish_to_client(7, id);
-        manager.publish_to_client(8, id);
+        let first_seat = manager.create_client_seat(7).unwrap();
+        let second_seat = manager.create_client_seat(8).unwrap();
+        manager.publish_to_client_seat(&7, first_seat, id);
+        manager.publish_to_client_seat(&8, second_seat, id);
         assert_eq!(manager.remove_client(&7), 1);
         assert!(!manager.is_published(&7, &id));
-        assert!(manager.is_published(&8, &id));
+        assert!(manager.is_published(&8, second_seat, &id));
     }
 }
