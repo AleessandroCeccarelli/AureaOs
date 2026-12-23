@@ -76,6 +76,36 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::OpenSystemSettings);
     }
 
+    // Windows 11 audio output settings.
+    if keysym == keysyms::KEY_v
+        && modifiers.logo
+        && modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::OpenSoundSettings);
+    }
+
+    // Windows 11 Accessibility settings.
+    if keysym == keysyms::KEY_u
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::OpenAccessibilitySettings);
+    }
+
+    // Windows 11 display projection shortcut opens AureaOS display controls.
+    if keysym == keysyms::KEY_p
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::OpenDisplaySettings);
+    }
+
     // Windows 11 notification center. Plain Super+N only.
     if keysym == keysyms::KEY_n
         && modifiers.logo
