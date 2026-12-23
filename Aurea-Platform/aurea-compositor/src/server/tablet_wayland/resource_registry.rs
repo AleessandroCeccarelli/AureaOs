@@ -75,8 +75,8 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     {
         let mut published = Vec::new();
         for (client, resources) in &mut self.clients {
-            for (seat, published) in &mut resources.seats {
-                if published.tools.insert(tool) {
+            for (seat, seat_publications) in &mut resources.seats {
+                if seat_publications.tools.insert(tool) {
                     published.push((client.clone(), *seat));
                 }
             }
@@ -313,6 +313,37 @@ mod tests {
         let removed = registry.unpublish_tool(pen);
         let removed_seats: Vec<_> = removed.iter().map(|(_, seat)| *seat).collect();
         assert_eq!(removed_seats, vec![first, second, third]);
+    }
+
+    #[test]
+    fn pad_publications_are_client_and_seat_scoped() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let first = registry.create_seat(10).unwrap();
+        let second = registry.create_seat(20).unwrap();
+        let pad = InputDeviceId(77);
+
+        assert!(registry.publish_pad(&10, first, pad));
+        assert!(!registry.publish_pad(&10, first, pad));
+        assert!(!registry.is_pad_published(&20, second, pad));
+        assert!(registry.is_pad_published(&10, first, pad));
+        assert_eq!(registry.unpublish_pad(pad), vec![(10, first)]);
+        assert!(!registry.is_pad_published(&10, first, pad));
+    }
+
+    #[test]
+    fn newly_discovered_pad_is_published_in_stable_seat_order() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let first = registry.create_seat(30).unwrap();
+        let second = registry.create_seat(10).unwrap();
+        let third = registry.create_seat(20).unwrap();
+        let pad = InputDeviceId(88);
+
+        let added = registry.publish_pad_to_all_seats(pad);
+        assert_eq!(
+            added.iter().map(|(_, seat)| *seat).collect::<Vec<_>>(),
+            vec![first, second, third],
+        );
+        assert!(registry.publish_pad_to_all_seats(pad).is_empty());
     }
 
     #[test]
