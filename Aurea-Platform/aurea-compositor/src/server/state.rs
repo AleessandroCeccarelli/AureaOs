@@ -85,6 +85,16 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) native_tablet_protocol: super::tablet::NativeTabletProtocol,
 
+    /// Client-scoped tablet-v2 publication model, synchronized from native
+    /// tablet lifecycle events on the Calloop thread.
+    #[cfg(feature = "drm")]
+    pub(super) tablet_wayland_manager:
+        super::tablet_wayland::TabletWaylandManager<ClientId>,
+    /// Ordered notifications awaiting delivery by the live tablet-v2 resources.
+    #[cfg(feature = "drm")]
+    pub(super) pending_tablet_publications:
+        std::collections::VecDeque<super::tablet_wayland::TabletToolPublication<ClientId>>,
+
     /// Provider-owned registry of live Linux input handles. Kept on the Calloop thread.
     #[cfg(feature = "drm")]
     pub(super) linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry,
@@ -190,4 +200,29 @@ pub(super) struct WaylandState {
     /// Smithay GLES2/EGL renderers keyed by the DRM device that owns their GBM display.
     #[cfg(feature = "gles")]
     pub(super) gles_backends: HashMap<DrmNode, GlesBackend>,
+}
+
+#[cfg(feature = "drm")]
+impl WaylandState {
+    /// Transfers native tablet lifecycle changes into the client publication
+    /// model. The actual Wayland send path consumes the resulting actions.
+    pub(super) fn synchronize_tablet_publications(&mut self) {
+        use super::tablet::NativeTabletEvent;
+
+        let mut events = self.native_tablet_protocol.drain_events().collect::<Vec<_>>();
+        events.extend(self.native_tablet_protocol.drain_pad_events());
+
+        for event in events {
+            let publications = match event {
+                NativeTabletEvent::ToolRegistered { id, metadata } => self
+                    .tablet_wayland_manager
+                    .register_tool_for_existing_clients(id, metadata),
+                NativeTabletEvent::ToolRemoved { id } => self
+                    .tablet_wayland_manager
+                    .remove_tool_for_existing_clients(id),
+                _ => continue,
+            };
+            self.pending_tablet_publications.extend(publications);
+        }
+    }
 }
