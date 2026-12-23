@@ -5,7 +5,7 @@
 
 //! AureaOS-native input ingress dispatch.
 
-use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputEvent as AureaInputEvent, InputEventEnvelope};
+use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputDeviceProvider, InputEvent as AureaInputEvent, InputEventEnvelope};
 use aurea_desktop_api::input::keyboard::{KeyboardIdentificationOutcome, KeyboardIdentificationState};
 use aurea_input_linux::LinuxInputMessage;
 use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
