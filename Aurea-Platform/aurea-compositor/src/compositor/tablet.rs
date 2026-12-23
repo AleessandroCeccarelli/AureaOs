@@ -80,14 +80,14 @@ impl AureaCompositor {
             if let Some(tool) = tablet_seat.get_tool(&smithay_descriptor) {
                 tool.proximity_out(time);
             }
-            let sequence = self.tablet_tools.sequence_id(device, &tool_identity);
-            self.tablet_tools.set_tip_pressed(device, &tool_identity, false);
+            let sequence = self.tablet_tools.sequence_id(device, &descriptor);
+            self.tablet_tools.set_tip_pressed(device, &descriptor, false);
             self.finish_pen_contact(device, pen_contact_sequence(sequence));
-            for button in self.tablet_tools.take_pressed_buttons(device, &tool_identity) {
+            for button in self.tablet_tools.take_pressed_buttons(device, &descriptor) {
                 self.finish_pen_contact(device, pen_button_sequence(sequence, button));
             }
-            self.tablet_tools.deactivate(device, &tool_identity);
-            self.tablet_tools.clear_location(device, &tool_identity);
+            self.tablet_tools.deactivate(device, &descriptor);
+            self.tablet_tools.clear_location(device, &descriptor);
             self.finish_pen_proximity(device, sequence);
         }
 
@@ -105,6 +105,7 @@ impl AureaCompositor {
         // End proximity before removing the tablet/tool resources. Smithay's
         // tool handle synthesizes releases for a held pen button and tip.
         for removed in self.tablet_tools.remove_device(device_id) {
+            let smithay_descriptor = removed.descriptor.to_smithay();
             if removed.active_time.is_some() {
                 self.finish_pen_proximity(device_id, removed.sequence_id);
                 self.finish_pen_contact(device_id, pen_contact_sequence(removed.sequence_id));
@@ -116,7 +117,7 @@ impl AureaCompositor {
                 );
             }
             if let Some(time) = removed.active_time
-                && let Some(tool) = tablet_seat.get_tool(&removed.descriptor.to_smithay())
+                && let Some(tool) = tablet_seat.get_tool(&smithay_descriptor)
             {
                 tool.proximity_out(time);
             }
@@ -480,7 +481,7 @@ impl AureaCompositor {
         E: TabletToolAxisEvent<LibinputInputBackend>,
     {
         let tool_descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
         let device_id = id_for(&event.device());
         if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
