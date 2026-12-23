@@ -41,7 +41,7 @@ pub use panel_geometry::DesktopPanelPlacement;
 pub use preferences::{DesktopPreferences, StackGrouping};
 pub use stacks::{DesktopStack, DesktopStackCategory, DesktopStackId};
 pub use trash_state::DesktopTrashState;
-pub use wallpaper_preferences::{WallpaperPreferences, WallpaperScaleMode};
+pub use wallpaper_preferences::{WallpaperPreferences, WallpaperPreferencesSink, WallpaperScaleMode};
 pub use window_preview_layout::{
     DesktopWindowPreview, DesktopWindowPreviewInput, DesktopWindowPreviewLayout,
 };
