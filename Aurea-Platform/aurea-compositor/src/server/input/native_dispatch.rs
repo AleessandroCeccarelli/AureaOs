@@ -758,10 +758,6 @@ pub(crate) fn dispatch(
             if touchscreen {
                 match event {
                     AureaInputEvent::TouchDown { timestamp, slot, x, y } => {
-                        let Ok(slot) = u32::try_from(slot) else {
-                            tracing::debug!(device_id = device_id.0, slot, "Rejected negative touchscreen slot");
-                            return;
-                        };
                         if let Some((width, height)) = state.compositor.touchscreen_extent(device_id) {
                             if x.is_finite() && y.is_finite() {
                                 state.compositor.handle_touch_down(
@@ -776,10 +772,6 @@ pub(crate) fn dispatch(
                         return;
                     }
                     AureaInputEvent::TouchMotion { timestamp, slot, x, y } => {
-                        let Ok(slot) = u32::try_from(slot) else {
-                            tracing::debug!(device_id = device_id.0, slot, "Rejected negative touchscreen slot");
-                            return;
-                        };
                         if let Some((width, height)) = state.compositor.touchscreen_extent(device_id) {
                             if x.is_finite() && y.is_finite() {
                                 state.compositor.handle_touch_motion(
@@ -794,10 +786,6 @@ pub(crate) fn dispatch(
                         return;
                     }
                     AureaInputEvent::TouchUp { timestamp, slot } => {
-                        let Ok(slot) = u32::try_from(slot) else {
-                            tracing::debug!(device_id = device_id.0, slot, "Rejected negative touchscreen slot");
-                            return;
-                        };
                         state.compositor.handle_touch_up(
                             device_id,
                             TouchSlot::from(Some(slot)),
