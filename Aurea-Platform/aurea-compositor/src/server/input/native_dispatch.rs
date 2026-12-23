@@ -524,13 +524,13 @@ pub(crate) fn dispatch(
                             vertical,
                             horizontal_v120,
                             vertical_v120,
-                            horizontal_direction: match horizontal_direction {
-                                AxisRelativeDirection::Identical => aurea_input::MouseScrollDirection::Identical,
-                                AxisRelativeDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                            horizontal_direction: match axis.horizontal_direction {
+                                aurea_desktop_api::input::InputAxisDirection::Identical => aurea_input::MouseScrollDirection::Identical,
+                                aurea_desktop_api::input::InputAxisDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
                             },
-                            vertical_direction: match vertical_direction {
-                                AxisRelativeDirection::Identical => aurea_input::MouseScrollDirection::Identical,
-                                AxisRelativeDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                            vertical_direction: match axis.vertical_direction {
+                                aurea_desktop_api::input::InputAxisDirection::Identical => aurea_input::MouseScrollDirection::Identical,
+                                aurea_desktop_api::input::InputAxisDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
                             },
                         },
                     );
