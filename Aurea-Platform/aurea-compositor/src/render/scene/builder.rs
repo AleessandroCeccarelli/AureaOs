@@ -51,6 +51,7 @@ impl<'a> RenderScene<'a> {
             keyboard_settings_tab: KeyboardSettingsTab::default(),
             keyboard_layout_settings: Default::default(),
             keyboard_shortcut_settings: Default::default(),
+            keyboard_shortcut_capture_id: None,
             keyboard_identification: None,
             bluetooth_settings: BluetoothSettingsPresentation::default(),
             pointing_devices: Vec::new(),
