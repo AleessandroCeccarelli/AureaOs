@@ -74,10 +74,14 @@ impl TabletPadManager {
         event: aurea_desktop_api::input::InputTabletPadEvent,
     ) -> TabletPadTransition {
         use aurea_desktop_api::input::{InputButtonState, InputTabletPadEvent as Event};
+        if matches!(event, Event::Key { .. }) {
+            // Semantic keys have no mode-group index and must not mutate pad mode state.
+            return TabletPadTransition::Unchanged;
+        }
         let pad = self.pads.entry(device).or_default();
         let mode = match event {
             Event::Button { mode, .. } | Event::Ring { mode, .. } | Event::Strip { mode, .. } => mode,
-            Event::Key { .. } => pad.mode.unwrap_or(0),
+            Event::Key { .. } => unreachable!("semantic pad keys are handled above"),
         };
         if pad.mode.is_some_and(|current| current != mode) {
             // A mode switch invalidates all controls from the previous mode.
