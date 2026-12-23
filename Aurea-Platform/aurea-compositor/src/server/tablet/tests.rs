@@ -48,7 +48,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let id = tool(90);
         protocol.add_device(descriptor(id.device, InputDeviceKind::TabletPad));
         assert!(!protocol.register_tool(id, metadata()));
-        assert!(protocol.devices.descriptor(id.device).is_some());
+        assert!(protocol.has_device(id.device));
     }
 
     #[test]
