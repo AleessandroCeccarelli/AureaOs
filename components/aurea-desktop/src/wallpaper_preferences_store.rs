@@ -161,7 +161,8 @@ impl WallpaperPreferencesStore {
         }
         self.write_atomic_at(&self.path.with_file_name("workspaces.conf"), &content)
     }
-\n    /// Persists the legacy single-wallpaper preference format.
+
+    /// Persists the legacy single-wallpaper preference format.
     ///
     /// Kept for callers that still manage one global desktop background.
     pub fn save(&self, preferences: &WallpaperPreferences) -> io::Result<()> {
@@ -173,7 +174,7 @@ impl WallpaperPreferencesStore {
 }
 
 fn encode_path(path: &str) -> String {
-    path.replace('\\', "\\\\").replace('\n', "\n")
+    path.replace('\\', "\\\\").replace('\n', "\\n")
 }
 
 fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
