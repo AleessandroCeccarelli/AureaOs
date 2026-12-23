@@ -58,6 +58,11 @@ impl PenPressureCurve {
             return None;
         }
         let target = pressure.clamp(0.0, 1.0);
+        // Preserve exact endpoints and avoid numerical drift for the default
+        // linear curve; this path runs for every native pen sample.
+        if target == 0.0 || target == 1.0 || self == Self::LINEAR {
+            return Some(target);
+        }
         let [x1, y1] = self.control_1;
         let [x2, y2] = self.control_2;
         let bezier = |t: f64, a: f64, b: f64| {
