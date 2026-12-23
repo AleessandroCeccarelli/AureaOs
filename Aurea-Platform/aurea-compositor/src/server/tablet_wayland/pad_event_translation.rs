@@ -112,6 +112,7 @@ pub(crate) fn translate_pad_events(
             }),
             _ => None,
         })
+        .collect()
 }
 
 #[cfg(test)]
