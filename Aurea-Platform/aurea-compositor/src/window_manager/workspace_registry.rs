@@ -5,10 +5,9 @@
 
 //! Stable identity and ordered lifecycle for virtual workspaces.
 //!
-//! This registry is the identity layer for the dynamic-workspace migration.
-//! Existing compositor state remains index-based until each per-workspace
-//! subsystem has been migrated. Do not expose create/remove actions until
-//! windows and desktop state can be migrated atomically.
+//! The registry owns stable identities and ordered membership. WindowManager
+//! coordinates each create/remove operation with index-based windows and groups;
+//! AureaCompositor extends or removes the matching per-workspace desktop state.
 
 /// Stable identity of a virtual workspace. IDs are never reused in a session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
