@@ -223,20 +223,21 @@ pub(crate) fn dispatch(
             // Only transitions whose final physical owner disappeared are emitted
             // by the logical seat aggregator.
             for keycode in state.native_keyboard_seat.remove_device(id) {
+                let modifiers_before = state.native_xkb_seat.as_ref()
+                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
+                    .unwrap_or_default();
                 if let Some(seat_keyboard) = state.native_xkb_seat.as_mut() {
                     let _ = seat_keyboard.update_key(
                         keycode,
                         aurea_input_linux::XkbKeyDirection::Released,
                     );
                 }
-                if let Some(modifiers) = state.native_xkb_seat.as_ref()
-                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
-                {
+                if state.native_xkb_seat.is_some() {
                     state.compositor.handle_native_keyboard_input(
                         keycode,
                         smithay::backend::input::KeyState::Released,
                         0,
-                        modifiers,
+                        modifiers_before,
                     );
                 }
                 tracing::trace!(
@@ -334,6 +335,9 @@ pub(crate) fn dispatch(
                     aurea_desktop_api::input::InputButtonState::Released =>
                         aurea_input_linux::XkbKeyDirection::Released,
                 };
+                let modifiers_before = state.native_xkb_seat.as_ref()
+                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
+                    .unwrap_or_default();
                 let Some(physical_key_event) = keyboard.update_key(key_code, direction) else {
                     tracing::debug!(
                         device_id = device_id.0,
@@ -377,7 +381,7 @@ pub(crate) fn dispatch(
                                 key_event.evdev_keycode,
                                 smithay::backend::input::KeyState::Pressed,
                                 wayland_time,
-                                modifiers,
+                                modifiers_before,
                             );
                         }
                         aurea_input::KeyboardTransition::Released => {
@@ -385,7 +389,7 @@ pub(crate) fn dispatch(
                                 key_event.evdev_keycode,
                                 smithay::backend::input::KeyState::Released,
                                 wayland_time,
-                                modifiers,
+                                modifiers_before,
                             );
                         }
                         _ => {}
