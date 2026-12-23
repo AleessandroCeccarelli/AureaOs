@@ -235,7 +235,7 @@ fn persist_store(
             }
             None => ("-".to_owned(), 0),
         };
-        content.push_str(&format!("{}\\t{}\\t{:02x}\\n", id.as_str(), key, flags));
+        content.push_str(&format!("{}\t{}\t{:02x}\n", id.as_str(), key, flags));
     }
     let temporary = path.with_extension(format!("conf.{}.{}.tmp", std::process::id(), NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)));
     let write_result = (|| {
