@@ -153,11 +153,11 @@ impl WallpaperPreferencesStore {
         {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace registry"));
         }
-        let mut content = String::from("AUREAOS-WORKSPACES\\t1\\n");
-        content.push_str(&format!("active={active_id}\\n"));
-        content.push_str(&format!("next={next_id}\\n"));
+        let mut content = String::from("AUREAOS-WORKSPACES\t1\n");
+        content.push_str(&format!("active={active_id}\n"));
+        content.push_str(&format!("next={next_id}\n"));
         for id in ordered_ids {
-            content.push_str(&format!("workspace={id}\\n"));
+            content.push_str(&format!("workspace={id}\n"));
         }
         self.write_atomic_at(&self.path.with_file_name("workspaces.conf"), &content)
     }
@@ -173,7 +173,7 @@ impl WallpaperPreferencesStore {
 }
 
 fn encode_path(path: &str) -> String {
-    path.replace('\\', "\\\\").replace('\n', "\\n")
+    path.replace('\\', "\\\\").replace('\n', "\n")
 }
 
 fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
@@ -188,7 +188,7 @@ fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
 
 fn parse_workspace_registry(content: &str) -> Option<(Vec<u64>, u64, u64)> {
     let mut lines = content.lines();
-    if lines.next()? != "AUREAOS-WORKSPACES\\t1" {
+    if lines.next()? != "AUREAOS-WORKSPACES\t1" {
         return None;
     }
     let active = lines.next()?.strip_prefix("active=")?.parse::<u64>().ok()?;
