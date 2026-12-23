@@ -38,6 +38,9 @@ pub(crate) fn pad_wire_descriptor(
     }
 
     let mut groups = Vec::with_capacity(topology.groups.len());
+    let mut assigned_buttons = std::collections::HashSet::new();
+    let mut assigned_rings = std::collections::HashSet::new();
+    let mut assigned_strips = std::collections::HashSet::new();
     for group in &topology.groups {
         if group.mode_count == 0 || group.current_mode >= group.mode_count {
             return None;
@@ -46,6 +49,13 @@ pub(crate) fn pad_wire_descriptor(
             || group.rings.iter().any(|ring| *ring >= topology.ring_count)
             || group.strips.iter().any(|strip| *strip >= topology.strip_count)
             || group.mode_switch_buttons.iter().any(|button| !group.buttons.contains(button))
+        {
+            return None;
+        }
+
+        if group.buttons.iter().any(|value| !assigned_buttons.insert(*value))
+            || group.rings.iter().any(|value| !assigned_rings.insert(*value))
+            || group.strips.iter().any(|value| !assigned_strips.insert(*value))
         {
             return None;
         }
@@ -146,6 +156,13 @@ mod tests {
     fn descriptor_rejects_controls_outside_physical_topology() {
         let mut invalid = topology();
         invalid.groups[0].rings.push(1);
+        assert!(pad_wire_descriptor(&invalid).is_none());
+    }
+
+    #[test]
+    fn descriptor_rejects_controls_assigned_to_multiple_groups() {
+        let mut invalid = topology();
+        invalid.groups[0].buttons.push(0);
         assert!(pad_wire_descriptor(&invalid).is_none());
     }
 
