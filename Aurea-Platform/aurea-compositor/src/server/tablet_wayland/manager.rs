@@ -48,7 +48,8 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         metadata: TabletToolMetadata,
     ) -> bool {
         let Some(descriptor) = tool_wire_descriptor(metadata) else {
-            self.remove_tool(tool);
+            // Unsupported metadata must use the lifecycle API so every
+            // published client receives an explicit Removed notification.
             return false;
         };
         match self.tools.get(&tool) {
@@ -316,7 +317,12 @@ mod tests {
         manager.register_tool(id, metadata(InputTabletToolType::Pen));
         let seat = manager.create_client_seat(7).unwrap();
         manager.publish_to_client_seat(&7, seat, id);
-        assert!(!manager.register_tool(id, metadata(InputTabletToolType::Unknown)));
+        let removed = manager.register_tool_for_existing_clients(
+            id,
+            metadata(InputTabletToolType::Unknown),
+        );
+        assert_eq!(removed.len(), 1);
+        assert!(matches!(removed[0], TabletToolPublication::Removed { .. }));
         assert!(manager.descriptor(&id).is_none());
         assert!(!manager.is_published(&7, seat, &id));
     }
