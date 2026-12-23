@@ -176,6 +176,7 @@ pub(crate) fn overview_panel_snapshot(
         | DesktopPanelKind::AppExpose
         | DesktopPanelKind::EmojiPicker
         | DesktopPanelKind::DockQuickSettings
+        | DesktopPanelKind::RunDialog
         | DesktopPanelKind::ContextMenu => MaterialRole::FloatingAcrylic,
     };
     let (floating_fill, floating_border) = floating_panel_material(theme, reduced_transparency);
