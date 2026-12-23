@@ -286,14 +286,49 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
         _ => return None,
     };
 
+    normalize_gesture_sample(
+        kind, phase, timestamp, fingers, delta, scale, angle, cancelled,
+    )
+}
+
+/// Builds a validated technology-independent gesture sample. Kept separate
+/// from libinput event decoding so lifecycle semantics can be tested without
+/// constructing provider-owned FFI event handles.
+fn normalize_gesture_sample(
+    kind: aurea_desktop_api::input::InputGestureKind,
+    phase: aurea_desktop_api::input::InputGesturePhase,
+    timestamp: u64,
+    fingers: i32,
+    delta: Option<(f64, f64)>,
+    scale: Option<f64>,
+    angle: Option<f64>,
+    cancelled: Option<bool>,
+) -> Option<AureaInputEvent> {
+    use aurea_desktop_api::input::{InputEventTimestampMicros, InputGesturePhase};
+
     // Gesture deltas are one two-dimensional sample. Reject the whole
     // sample if either coordinate is non-finite; partial motion is ambiguous.
     let (delta_x, delta_y) = match delta {
         Some((x, y)) => (Some(finite(x)?), Some(finite(y)?)),
         None => (None, None),
     };
-
+    let scale = match scale {
+        Some(value) => Some(finite(value).filter(|value| *value > 0.0)?),
+        None => None,
+    };
+    let angle = match angle {
+        Some(value) => Some(finite(value)?),
+        None => None,
+    };
     let fingers = positive_finger_count(fingers)?;
+
+    // The provider exposes Hold Begin/End only. Reject any fabricated
+    // Hold Update if a future adapter accidentally supplies one.
+    if kind == aurea_desktop_api::input::InputGestureKind::Hold
+        && phase == InputGesturePhase::Update
+    {
+        return None;
+    }
 
     Some(AureaInputEvent::Gesture {
         timestamp: InputEventTimestampMicros(timestamp),
@@ -451,6 +486,54 @@ fn finite_i32(value: f64) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hold_gesture_normalization_preserves_begin_and_cancelled_end() {
+        use aurea_desktop_api::input::{InputGestureKind as Kind, InputGesturePhase as Phase};
+
+        let begin = normalize_gesture_sample(
+            Kind::Hold, Phase::Begin, 100, 3, None, None, None, None,
+        ).expect("valid hold begin must be retained");
+        assert!(matches!(
+            begin,
+            AureaInputEvent::Gesture {
+                kind: Kind::Hold,
+                phase: Phase::Begin,
+                fingers: 3,
+                delta_x: None,
+                delta_y: None,
+                scale: None,
+                angle_delta_degrees: None,
+                cancelled: None,
+                ..
+            }
+        ));
+
+        let end = normalize_gesture_sample(
+            Kind::Hold, Phase::End, 120, 3, None, None, None, Some(true),
+        ).expect("cancelled hold end must be retained");
+        assert!(matches!(
+            end,
+            AureaInputEvent::Gesture {
+                kind: Kind::Hold,
+                phase: Phase::End,
+                cancelled: Some(true),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn hold_gesture_rejects_synthetic_updates_and_invalid_finger_counts() {
+        use aurea_desktop_api::input::{InputGestureKind as Kind, InputGesturePhase as Phase};
+
+        assert!(normalize_gesture_sample(
+            Kind::Hold, Phase::Update, 101, 3, None, None, None, None,
+        ).is_none());
+        assert!(normalize_gesture_sample(
+            Kind::Hold, Phase::Begin, 102, 0, None, None, None, None,
+        ).is_none());
+    }
 
     #[test]
     fn gesture_finger_count_rejects_zero_and_negative_provider_values() {
