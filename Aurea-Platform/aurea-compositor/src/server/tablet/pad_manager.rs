@@ -41,7 +41,7 @@ impl NativeTabletPadManager {
             });
             return true;
         }
-        let transition = self.pad_manager.apply(device, event);
+        let transition = self.manager.apply(device, event);
         if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
         match event {
             InputTabletPadEvent::Key { .. } => unreachable!("semantic pad keys are queued above"),
@@ -56,4 +56,75 @@ impl NativeTabletPadManager {
     }
 
 
+    pub(crate) fn drain_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
+        self.events.drain(..)
+    }
+
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aurea_desktop_api::input::{
+        InputButtonState, InputEventTimestampMicros, InputTabletPadAxisSource,
+    };
+
+    #[test]
+    fn pad_manager_validates_axis_events_and_preserves_values() {
+        let device = InputDeviceId(9);
+        let mut manager = NativeTabletPadManager::default();
+        manager.add_device(device);
+        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Ring {
+            timestamp: InputEventTimestampMicros(10),
+            ring: 0,
+            position_degrees: 90.0,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        }));
+        assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Strip {
+            timestamp: InputEventTimestampMicros(11),
+            strip: 0,
+            position: f64::NAN,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        }));
+        assert!(matches!(
+            manager.drain_events().next(),
+            Some(NativeTabletEvent::PadRing { position_degrees: 90.0, .. })
+        ));
+    }
+
+    #[test]
+    fn pad_manager_preserves_semantic_keys_without_mode_state() {
+        let device = InputDeviceId(19);
+        let mut manager = NativeTabletPadManager::default();
+        manager.add_device(device);
+        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Key {
+            timestamp: InputEventTimestampMicros(42),
+            key_code: 0x1008,
+            state: InputButtonState::Pressed,
+        }));
+        assert!(matches!(
+            manager.drain_events().next(),
+            Some(NativeTabletEvent::PadKey {
+                timestamp: 42,
+                key_code: 0x1008,
+                state: InputButtonState::Pressed,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn pad_manager_removes_device_state() {
+        let device = InputDeviceId(20);
+        let mut manager = NativeTabletPadManager::default();
+        manager.add_device(device);
+        assert!(!manager.remove_device(device));
+        assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Key {
+            timestamp: InputEventTimestampMicros(1),
+            key_code: 10,
+            state: InputButtonState::Released,
+        }));
+    }
 }
