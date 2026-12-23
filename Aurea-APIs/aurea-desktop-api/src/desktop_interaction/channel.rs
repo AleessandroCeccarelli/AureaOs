@@ -255,6 +255,19 @@ impl DesktopInteractionSender {
                     self.context_menu_open
                         .store(false, std::sync::atomic::Ordering::Release);
                 }
+                DesktopInteraction::OpenRunDialog => {
+                    *self
+                        .active_panel
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                        Some(DesktopPanelKind::RunDialog);
+                    *self
+                        .context_menu_position
+                        .write()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                    self.context_menu_open
+                        .store(false, std::sync::atomic::Ordering::Release);
+                }
                 DesktopInteraction::OpenSystemSettings => {
                     *self
                         .active_panel
