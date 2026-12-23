@@ -106,6 +106,17 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::OpenDisplaySettings);
     }
 
+    // Windows 11 window snapping and maximize/minimize controls.
+    if modifiers.logo && !modifiers.ctrl && !modifiers.alt && !modifiers.shift {
+        return match keysym {
+            keysyms::KEY_Left => Some(ShortcutAction::SnapActiveWindowLeft),
+            keysyms::KEY_Right => Some(ShortcutAction::SnapActiveWindowRight),
+            keysyms::KEY_Up => Some(ShortcutAction::MaximizeActiveWindow),
+            keysyms::KEY_Down => Some(ShortcutAction::MinimizeOrRestoreActiveWindow),
+            _ => None,
+        };
+    }
+
     // Windows 11 Show Desktop.
     if keysym == keysyms::KEY_d
         && modifiers.logo
