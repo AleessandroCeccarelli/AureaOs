@@ -324,8 +324,11 @@ fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
     }
 }
 
-fn positive_finger_count(fingers: i32) -> Option<u32> {
-    u32::try_from(fingers).ok().filter(|count| *count > 0)
+fn positive_finger_count<T>(fingers: T) -> Option<u32>
+where
+    T: TryInto<u32>,
+{
+    fingers.try_into().ok().filter(|count| *count > 0)
 }
 
 fn unit_coordinate(value: f64) -> Option<f64> {
@@ -442,7 +445,8 @@ mod tests {
         assert_eq!(positive_finger_count(-1), None);
         assert_eq!(positive_finger_count(0), None);
         assert_eq!(positive_finger_count(1), Some(1));
-        assert_eq!(positive_finger_count(5), Some(5));
+        assert_eq!(positive_finger_count(5_i32), Some(5));
+        assert_eq!(positive_finger_count(5_u32), Some(5));
     }
 
     #[test]
