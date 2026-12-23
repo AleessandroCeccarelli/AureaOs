@@ -169,6 +169,8 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         pending_tablet_pad_events: std::collections::VecDeque::new(),
         #[cfg(feature = "drm")]
+        pending_tablet_pad_publications: std::collections::VecDeque::new(),
+        #[cfg(feature = "drm")]
         linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry::new(),
         #[cfg(feature = "drm")]
         applied_touchpad_settings: AppliedTouchpadSettings::default(),
