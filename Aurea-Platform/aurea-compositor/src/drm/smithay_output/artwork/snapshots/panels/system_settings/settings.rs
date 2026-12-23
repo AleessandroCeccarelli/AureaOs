@@ -2059,7 +2059,9 @@ pub(crate) fn system_settings_snapshot(
                         pointing_text(locale, "confirm")
                     } else if calibration_active {
                         pointing_text(locale, "cancel")
-                    } else pointing_text(locale, "calibrate"),
+                    } else {
+                        pointing_text(locale, "calibrate")
+                    },
                     704,
                     (top + 73) as i32,
                     6.0,
