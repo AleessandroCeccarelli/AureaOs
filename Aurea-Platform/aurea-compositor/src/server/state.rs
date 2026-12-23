@@ -136,6 +136,9 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) native_xkb_keyboards:
         HashMap<aurea_desktop_api::input::InputDeviceId, aurea_input_linux::XkbKeyboardState>,
+    /// One XKB state machine shared by every physical keyboard on the logical seat.
+    #[cfg(feature = "drm")]
+    pub(super) native_xkb_seat: Option<aurea_input_linux::XkbKeyboardState>,
     /// AureaOS-owned aggregation of physical key ownership into the logical seat.
     #[cfg(feature = "drm")]
     pub(super) native_keyboard_seat: aurea_input::KeyboardSeatState,
