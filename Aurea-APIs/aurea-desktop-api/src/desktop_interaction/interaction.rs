@@ -15,6 +15,7 @@ use crate::power::PowerAction;
 pub enum DesktopInteraction {
     WorkspaceChanged {
         index: u8,
+        count: u8,
     },
     ShowOverview,
     ShowAppExpose,
