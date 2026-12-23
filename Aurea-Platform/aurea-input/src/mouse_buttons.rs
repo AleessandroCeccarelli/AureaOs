@@ -201,4 +201,21 @@ mod tests {
         assert_eq!(m.resolve(device, 0x113, false), None);
         assert_eq!(m.resolve(device, 0x113, true), Some(0x113));
     }
+
+    #[test]
+    fn removing_device_discards_button_latches_and_device_scoped_state() {
+        let p = provider();
+        let mut m = MouseButtonManager::new();
+        let device = InputDeviceId(4);
+        assert!(m.observe(&p, device, 0x113));
+        assert!(m.set_mapping(device, 0x113, PointerButtonAction::Primary));
+        assert_eq!(m.resolve(device, 0x113, true), Some(0x110));
+        assert!(m.update_physical(device, 0x113, 0x110, true));
+
+        m.remove_device(device);
+
+        assert!(m.observed(device).is_empty());
+        assert_eq!(m.resolve(device, 0x113, true), Some(0x113));
+        assert!(m.take_released_by_device(device).is_empty());
+    }
 }
