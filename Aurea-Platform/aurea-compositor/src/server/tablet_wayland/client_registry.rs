@@ -11,7 +11,6 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
-use super::tool_descriptor::TabletToolWireDescriptor;
 use crate::server::tablet::NativeTabletToolId;
 
 /// Tracks which physical tools have been published to each client.
