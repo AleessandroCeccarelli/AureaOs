@@ -67,6 +67,11 @@ pub(super) struct ManagedToplevel {
         Point<i32, smithay::utils::Logical>,
         Size<i32, smithay::utils::Logical>,
     )>,
+    /// Geometry saved while the window is vertically maximized.
+    pub(super) vertical_restore_geometry: Option<(
+        Point<i32, smithay::utils::Logical>,
+        Size<i32, smithay::utils::Logical>,
+    )>,
 }
 
 impl TilingTabGroup {
