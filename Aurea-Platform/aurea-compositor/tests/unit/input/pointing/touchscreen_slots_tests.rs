@@ -2,8 +2,8 @@
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/pointing/touchscreen_slots.rs.
 use super::*;
 
-fn slot(id: u32) -> TouchSlot {
-    TouchSlot::from(Some(id))
+fn slot(id: u32) -> u32 {
+    id
 }
 
 #[test]
@@ -13,7 +13,7 @@ fn identical_physical_slots_from_different_devices_are_distinct() {
     let first = slots.acquire(InputDeviceId(1), slot(0)).unwrap();
     let second = slots.acquire(InputDeviceId(2), slot(0)).unwrap();
 
-    assert_ne!(i32::from(first), i32::from(second));
+    assert_ne!(first as i32, second as i32);
     assert_eq!(slots.active_count(), 2);
 }
 
