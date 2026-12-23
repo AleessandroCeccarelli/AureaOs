@@ -225,10 +225,8 @@ impl AureaCompositor {
             .window_manager
             .dock_window_snapshots(focused_window.as_ref());
         self.dock_windows.publish(dock_snapshot);
-        let pointer_location = self
-            .seat
-            .get_pointer()
-            .map(|pointer| pointer.current_location());
+        let pointer_location = self.pointer_position.current()
+            .map(|position| smithay::utils::Point::from(position.coordinates()));
         let context_menu = self
             .desktop_interactions
             .context_menu_position()
@@ -659,12 +657,10 @@ impl AureaCompositor {
                 }
                 aurea_desktop_api::desktop::DockPresentationMode::Intelligent => {
                     let fullscreen = self.window_manager.active_window_is_fullscreen();
-                    let pointer_at_bottom_edge = self
-                        .seat
-                        .get_pointer()
-                        .map(|pointer| pointer.current_location())
+                    let pointer_at_bottom_edge = self.pointer_position.current()
+                        .map(|position| position.coordinates())
                         .zip(self.output_manager.logical_bounds(output_id).ok().flatten())
-                        .is_some_and(|(location, bounds)| {
+                        .is_some_and(|((pointer_x, pointer_y), bounds)| {
                             let origin = bounds.origin();
                             let size = bounds.size();
                             let left = origin.x as f64;
