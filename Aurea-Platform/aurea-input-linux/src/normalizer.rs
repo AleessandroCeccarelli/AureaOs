@@ -357,10 +357,8 @@ fn normalize_pointer_button(event: PointerButtonEvent) -> AureaInputEvent {
 }
 
 fn normalize_pointer_scroll_wheel(event: PointerScrollWheelEvent) -> Option<AureaInputEvent> {
-    let horizontal_v120 = finite(event.scroll_value_v120(Axis::Horizontal))
-        .map(|value| value.round() as i32);
-    let vertical_v120 = finite(event.scroll_value_v120(Axis::Vertical))
-        .map(|value| value.round() as i32);
+    let horizontal_v120 = finite_i32(event.scroll_value_v120(Axis::Horizontal));
+    let vertical_v120 = finite_i32(event.scroll_value_v120(Axis::Vertical));
 
     normalize_pointer_scroll_values(
         event.time_usec(),
@@ -420,6 +418,14 @@ fn finite(value: f64) -> Option<f64> {
     value.is_finite().then_some(value)
 }
 
+/// Converts a provider's high-resolution wheel value without silently
+/// saturating out-of-range samples during the floating-point to i32 cast.
+fn finite_i32(value: f64) -> Option<i32> {
+    let rounded = finite(value)?.round();
+    (rounded >= i32::MIN as f64 && rounded <= i32::MAX as f64)
+        .then_some(rounded as i32)
+}
+
 
 #[cfg(test)]
 mod tests {
@@ -432,6 +438,16 @@ mod tests {
         assert_eq!(unit_coordinate(-0.25), Some(0.0));
         assert_eq!(unit_coordinate(1.25), Some(1.0));
         assert_eq!(unit_coordinate(0.375), Some(0.375));
+    }
+
+    #[test]
+    fn high_resolution_wheel_values_reject_non_finite_and_out_of_range_samples() {
+        assert_eq!(finite_i32(f64::NAN), None);
+        assert_eq!(finite_i32(f64::INFINITY), None);
+        assert_eq!(finite_i32(i32::MAX as f64 + 4096.0), None);
+        assert_eq!(finite_i32(i32::MIN as f64 - 4096.0), None);
+        assert_eq!(finite_i32(119.6), Some(120));
+        assert_eq!(finite_i32(-119.6), Some(-120));
     }
 
     #[test]
