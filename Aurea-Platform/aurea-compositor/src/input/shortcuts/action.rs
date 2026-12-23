@@ -8,6 +8,10 @@
 /// Desktop action triggered by a registered global shortcut.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShortcutAction {
+    /// Create a virtual workspace (`Win+Ctrl+D`).
+    CreateWorkspace,
+    /// Close the active virtual workspace (`Win+Ctrl+F4`).
+    RemoveWorkspace,
     /// Move to the previous virtual workspace.
     PreviousWorkspace,
     /// Move to the next virtual workspace.
