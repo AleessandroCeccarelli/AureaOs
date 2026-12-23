@@ -10,13 +10,10 @@ fn captures_five_targets_and_exposes_only_a_provisional_candidate() {
     let mut sessions = TouchscreenCalibrationSessions::default();
     sessions.begin(FIRST).unwrap();
 
-    let measured = [
-        (0.0, 0.0),
-        (1.0, 0.0),
-        (1.0, 1.0),
-        (0.0, 1.0),
-        (0.5, 0.5),
-    ];
+    // The physical measurements match the five inset targets exactly.
+    // Using screen corners (0.0/1.0) here would correctly produce a scale
+    // and translation because the targets are intentionally inset by 8%.
+    let measured = TOUCHSCREEN_CALIBRATION_TARGETS;
     for (index, point) in measured.into_iter().enumerate() {
         assert_eq!(
             sessions.next_target(FIRST).unwrap(),
