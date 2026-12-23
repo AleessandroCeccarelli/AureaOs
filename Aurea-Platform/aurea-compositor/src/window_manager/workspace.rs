@@ -42,6 +42,24 @@ impl WindowManager {
         true
     }
 
+    /// Replaces generated startup identities with a validated persisted ordering.
+    /// This is restricted to an empty manager before clients are admitted.
+    pub fn restore_workspace_registry(&mut self, registry: WorkspaceRegistry) -> bool {
+        if !self.toplevels.is_empty()
+            || !self.tab_groups.is_empty()
+            || !self.snap_groups.is_empty()
+            || registry.is_empty()
+        {
+            return false;
+        }
+        let Some(active_index) = registry.index_of(registry.active()) else {
+            return false;
+        };
+        self.active_workspace = active_index;
+        self.workspace_registry = registry;
+        true
+    }
+
     /// Creates a workspace and activates it, retaining legacy zero-based indices.
     pub fn create_workspace(&mut self) -> Option<usize> {
         let id = self.workspace_registry.create()?;
