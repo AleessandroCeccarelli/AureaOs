@@ -42,7 +42,7 @@ aurea-input = { path = "../aurea-input" }
 # Direct Wayland protocol and event-loop dependencies; never consume these through Smithay re-exports.
 calloop = "=0.14.5"
 wayland-server = "=0.31.14"
-wayland-protocols = { version = "=0.32.13", features = ["server"] }
+wayland-protocols = { version = "=0.32.13", features = ["server", "unstable"] }
 aurea-input-linux = { path = "../aurea-input-linux", optional = true }
 input = { version = "=0.9.1", optional = true }
 rustix = { version = "1.1", features = ["fs"], optional = true }
