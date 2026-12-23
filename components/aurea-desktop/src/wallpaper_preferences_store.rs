@@ -59,7 +59,7 @@ impl WallpaperPreferencesStore {
     /// Loads a separate preference set for each virtual workspace.
     ///
     /// Existing single-wallpaper files are migrated in memory by applying the
-    /// same preference to all four workspaces.
+    /// same preference to the four initial workspaces.
     pub fn load_workspaces(&self) -> io::Result<Vec<WallpaperPreferences>> {
         let content = match fs::read_to_string(&self.path) {
             Ok(content) => content,
