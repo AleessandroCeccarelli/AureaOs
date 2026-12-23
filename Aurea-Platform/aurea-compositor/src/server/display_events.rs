@@ -28,6 +28,17 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
         state
             .compositor
             .unregister_clipboard_client(client_id.clone());
+
+        #[cfg(feature = "drm")]
+        {
+            state.tablet_wayland_manager.remove_client(client_id);
+            state.pending_tablet_publications.retain(|publication| match publication {
+                super::tablet_wayland::TabletToolPublication::Added { client, .. }
+                | super::tablet_wayland::TabletToolPublication::Removed { client, .. } => {
+                    client != client_id
+                }
+            });
+        }
     }
 
     state.clients.retain(|client| {
