@@ -34,7 +34,7 @@ impl<'a> RenderScene<'a> {
     pub fn window_management(
         &self,
     ) -> aurea_desktop_api::window_management::WindowManagementPreferences {
-        self.window_management
+        self.window_management.clone()
     }
 
     /// Returns the active workspace captured for this frame.
