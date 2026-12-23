@@ -5,7 +5,7 @@
 
 //! Owns tablet-pad validation, mode transitions and ordered pad events.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use aurea_desktop_api::input::{InputDeviceId, InputTabletPadEvent};
 
@@ -20,15 +20,23 @@ pub(crate) enum NativeTabletPadLifecycleEvent {
 /// Owns the state of physical tablet pads independently from pen tools.
 #[derive(Debug, Default)]
 pub(crate) struct NativeTabletPadManager {
-    devices: std::collections::HashSet<InputDeviceId>,
+    devices: HashSet<InputDeviceId>,
+    topology: HashMap<InputDeviceId, aurea_input_linux::TabletPadDescriptor>,
     manager: aurea_input::TabletPadManager,
     events: VecDeque<NativeTabletEvent>,
     lifecycle_events: VecDeque<NativeTabletPadLifecycleEvent>,
 }
 
 impl NativeTabletPadManager {
-    pub(crate) fn add_device(&mut self, device: InputDeviceId) -> bool {
+    pub(crate) fn add_device(
+        &mut self,
+        device: InputDeviceId,
+        topology: Option<aurea_input_linux::TabletPadDescriptor>,
+    ) -> bool {
         if self.devices.insert(device) {
+            if let Some(topology) = topology {
+                self.topology.insert(device, topology);
+            }
             self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Added(device));
             true
         } else {
@@ -39,13 +47,14 @@ impl NativeTabletPadManager {
     pub(crate) fn remove_device(&mut self, device: InputDeviceId) -> bool {
         let removed = self.devices.remove(&device);
         self.manager.remove_device(device);
+        self.topology.remove(&device);
         if removed {
             self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Removed(device));
         }
         removed
     }
 
-    /// Validates and records tablet-pad controls using AureaOS-owned state.
+    /// Returns the observed physical topology for a connected pad.\n    pub(crate) fn topology(&self, device: InputDeviceId) -> Option<&aurea_input_linux::TabletPadDescriptor> {\n        self.topology.get(&device)\n    }\n\n    /// Validates and records tablet-pad controls using AureaOS-owned state.
     pub(crate) fn apply_pad_event(&mut self, device: InputDeviceId, event: InputTabletPadEvent) -> bool {
         if !self.devices.contains(&device) { return false; }
         let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
@@ -93,7 +102,7 @@ mod tests {
     fn pad_manager_validates_axis_events_and_preserves_values() {
         let device = InputDeviceId(9);
         let mut manager = NativeTabletPadManager::default();
-        manager.add_device(device);
+        manager.add_device(device, None);
         assert!(manager.apply_pad_event(device, InputTabletPadEvent::Ring {
             timestamp: InputEventTimestampMicros(10),
             ring: 0,
