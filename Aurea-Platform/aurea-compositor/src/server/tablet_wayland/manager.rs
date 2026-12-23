@@ -14,6 +14,7 @@ use crate::server::tablet::NativeTabletToolId;
 
 use super::{
     tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor},
+    resource_registry::{TabletResourceRegistry, TabletSeatId},
     TabletClientRegistry,
 };
 
@@ -22,6 +23,7 @@ use super::{
 pub(crate) struct TabletWaylandManager<ClientKey> {
     tools: HashMap<NativeTabletToolId, TabletToolWireDescriptor>,
     clients: TabletClientRegistry<ClientKey>,
+    resources: TabletResourceRegistry<ClientKey>,
 }
 
 impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
@@ -29,6 +31,7 @@ impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
         Self {
             tools: HashMap::new(),
             clients: TabletClientRegistry::default(),
+            resources: TabletResourceRegistry::default(),
         }
     }
 }
@@ -66,9 +69,25 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
         removed
     }
 
-    /// Clears all publication records when a Wayland client disconnects.
+    /// Creates a tablet-seat resource identity owned by one client.
+    pub(crate) fn create_client_seat(&mut self, client: ClientKey) -> Option<TabletSeatId> {
+        self.resources.create_seat(client)
+    }
+
+    /// Destroys a seat only when the requesting client owns it.
+    pub(crate) fn destroy_client_seat(
+        &mut self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+    ) -> bool {
+        self.resources.destroy_seat(client, seat)
+    }
+
+    /// Clears tool publication and tablet-seat state on client disconnect.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
-        self.clients.remove_client(client)
+        let removed_tools = self.clients.remove_client(client);
+        self.resources.remove_client(client);
+        removed_tools
     }
 
     pub(crate) fn descriptor(
