@@ -236,6 +236,26 @@ mod tests {
         assert!(matches!(replacement[0], TabletToolPublication::Removed { .. }));
         assert!(matches!(replacement[1], TabletToolPublication::Removed { .. }));
         assert!(replacement[2..].iter().all(|item| matches!(item, TabletToolPublication::Added { .. })));
+
+        // Every removal is sent before any replacement announcement, and
+        // both phases follow the globally allocated seat identity.
+        let removed_seats: Vec<_> = replacement[..2]
+            .iter()
+            .map(|item| match item {
+                TabletToolPublication::Removed { seat, .. } => *seat,
+                TabletToolPublication::Added { .. } => unreachable!("removals precede additions"),
+            })
+            .collect();
+        let added_seats: Vec<_> = replacement[2..]
+            .iter()
+            .map(|item| match item {
+                TabletToolPublication::Added { seat, .. } => *seat,
+                TabletToolPublication::Removed { .. } => unreachable!("additions follow removals"),
+            })
+            .collect();
+        assert_eq!(removed_seats, vec![first_seat, second_seat]);
+        assert_eq!(added_seats, vec![first_seat, second_seat]);
+
         assert!(manager.is_published(&7, first_seat, &id));
         assert!(manager.is_published(&8, second_seat, &id));
         assert_eq!(manager.descriptor(&id).unwrap().tool_type, 0x141);
