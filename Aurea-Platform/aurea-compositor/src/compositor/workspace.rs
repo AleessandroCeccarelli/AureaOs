@@ -544,6 +544,16 @@ impl AureaCompositor {
         {
             return false;
         }
+        if let Err(error) = self.window_management_store.set(
+            self.tiling_settings.window_management().snapshot(),
+        ) {
+            tracing::warn!(%error, "Could not persist restored workspace window preferences");
+        }
+        let count = self.window_manager.workspace_count();
+        let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
+            index: 0,
+            count: count as u8,
+        });
         self.snap_assist = None;
         self.workspace_osd_until = None;
         self.workspace_transition = None;
