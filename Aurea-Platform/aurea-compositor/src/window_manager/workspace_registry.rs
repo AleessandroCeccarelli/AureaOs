@@ -81,8 +81,8 @@ impl WorkspaceRegistry {
         Some(id)
     }
 
-    /// Removes an entry. Callers must migrate windows and per-workspace state
-    /// to the replacement before invoking this operation.
+    /// Removes an entry and returns the replacement active identity. The
+    /// owning WindowManager migrates index-based window/group state in the same operation.
     pub fn remove(&mut self, id: WorkspaceId) -> Option<RemovedWorkspace> {
         if self.entries.len() <= Self::MIN_WORKSPACES { return None; }
         let index = self.index_of(id)?;
