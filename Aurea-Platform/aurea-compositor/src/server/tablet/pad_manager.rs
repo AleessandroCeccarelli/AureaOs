@@ -11,22 +11,38 @@ use aurea_desktop_api::input::{InputDeviceId, InputTabletPadEvent};
 
 use super::NativeTabletEvent;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NativeTabletPadLifecycleEvent {
+    Added(InputDeviceId),
+    Removed(InputDeviceId),
+}
+
 /// Owns the state of physical tablet pads independently from pen tools.
 #[derive(Debug, Default)]
 pub(crate) struct NativeTabletPadManager {
     devices: std::collections::HashSet<InputDeviceId>,
     manager: aurea_input::TabletPadManager,
     events: VecDeque<NativeTabletEvent>,
+    lifecycle_events: VecDeque<NativeTabletPadLifecycleEvent>,
 }
 
 impl NativeTabletPadManager {
-    pub(crate) fn add_device(&mut self, device: InputDeviceId) {
-        self.devices.insert(device);
+    pub(crate) fn add_device(&mut self, device: InputDeviceId) -> bool {
+        if self.devices.insert(device) {
+            self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Added(device));
+            true
+        } else {
+            false
+        }
     }
 
     pub(crate) fn remove_device(&mut self, device: InputDeviceId) -> bool {
-        self.devices.remove(&device);
-        self.manager.remove_device(device)
+        let removed = self.devices.remove(&device);
+        self.manager.remove_device(device);
+        if removed {
+            self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Removed(device));
+        }
+        removed
     }
 
     /// Validates and records tablet-pad controls using AureaOS-owned state.
@@ -55,6 +71,10 @@ impl NativeTabletPadManager {
         true
     }
 
+
+    pub(crate) fn drain_lifecycle_events(&mut self) -> impl Iterator<Item = NativeTabletPadLifecycleEvent> + '_ {
+        self.lifecycle_events.drain(..)
+    }
 
     pub(crate) fn drain_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
         self.events.drain(..)
@@ -120,6 +140,7 @@ mod tests {
         let device = InputDeviceId(20);
         let mut manager = NativeTabletPadManager::default();
         manager.add_device(device);
+        assert!(manager.remove_device(device));
         assert!(!manager.remove_device(device));
         assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Key {
             timestamp: InputEventTimestampMicros(1),
