@@ -127,7 +127,7 @@ mod tests {
     fn pad_manager_preserves_semantic_keys_without_mode_state() {
         let device = InputDeviceId(19);
         let mut manager = NativeTabletPadManager::default();
-        manager.add_device(device);
+        manager.add_device(device, None);
         assert!(manager.apply_pad_event(device, InputTabletPadEvent::Key {
             timestamp: InputEventTimestampMicros(42),
             key_code: 0x1008,
