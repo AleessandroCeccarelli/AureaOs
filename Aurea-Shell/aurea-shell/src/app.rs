@@ -210,6 +210,9 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
+    runtime.attach_keyboard_shortcut_settings_controller(
+        interaction_receiver.keyboard_shortcut_settings_controller(),
+    );
     runtime.attach_permission_consent_presentation_controller(
         interaction_receiver.permission_consent_controller(),
     );
