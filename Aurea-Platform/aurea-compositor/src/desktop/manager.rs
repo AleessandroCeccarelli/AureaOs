@@ -18,7 +18,7 @@ use super::{
 pub struct DesktopManager {
     theme: DesktopTheme,
     background: DesktopBackground,
-    wallpapers: [WallpaperManager; crate::window_manager::WindowManager::WORKSPACE_COUNT],
+    wallpapers: Vec<WallpaperManager>,
     active_workspace: usize,
 }
 
@@ -47,7 +47,9 @@ impl Default for DesktopManager {
         Self {
             theme: DesktopTheme::default(),
             background: DesktopBackground::default(),
-            wallpapers: std::array::from_fn(|_| WallpaperManager::default()),
+            wallpapers: (0..crate::window_manager::WindowManager::WORKSPACE_COUNT)
+                .map(|_| WallpaperManager::default())
+                .collect(),
             active_workspace: 0,
         }
     }
