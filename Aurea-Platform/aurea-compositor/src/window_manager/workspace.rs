@@ -105,6 +105,7 @@ impl WindowManager {
         for group in &mut self.snap_groups {
             if group.workspace == workspace {
                 group.workspace = replacement_index;
+                group.workspace_id = replacement_id;
             } else if group.workspace > workspace {
                 group.workspace -= 1;
             }
