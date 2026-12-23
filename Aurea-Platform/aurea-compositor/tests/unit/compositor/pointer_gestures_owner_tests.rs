@@ -22,7 +22,9 @@ fn different_gesture_kind_cannot_interrupt_active_sequence() {
 
     assert!(owner.begin(device, PointerGestureKind::Swipe));
     assert!(!owner.begin(device, PointerGestureKind::Pinch));
+    assert!(!owner.begin(device, PointerGestureKind::Hold));
     assert!(!owner.end(device, PointerGestureKind::Pinch));
+    assert!(!owner.end(device, PointerGestureKind::Hold));
     assert!(owner.owns(device, PointerGestureKind::Swipe));
 }
 
