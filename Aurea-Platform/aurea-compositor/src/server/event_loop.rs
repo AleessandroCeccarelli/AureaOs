@@ -494,7 +494,7 @@ impl WaylandServer {
             .set_initial_wallpaper_for_all(asset, fit_mode);
     }
 
-    /// Sets an independent initial wallpaper for each virtual workspace.
+    /// Sets independent initial wallpapers for the supplied initial workspaces.
     pub fn set_workspace_wallpapers(
         &mut self,
         wallpapers: Vec<(
