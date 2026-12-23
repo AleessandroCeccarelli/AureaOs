@@ -156,6 +156,29 @@ impl WallpaperSettingsView {
         &self.choices
     }
 
+    /// Adds the default wallpaper profile for a newly created workspace.
+    pub fn append_workspace(&mut self) -> bool {
+        if self.workspaces.len() >= MAX_WORKSPACE_COUNT {
+            return false;
+        }
+        self.workspaces.push(WorkspaceWallpaperSettings::default());
+        self.active_workspace = self.workspaces.len() - 1;
+        true
+    }
+
+    /// Removes one workspace profile and selects the caller's replacement index.
+    pub fn remove_workspace(&mut self, workspace: usize, replacement: usize) -> bool {
+        if self.workspaces.len() <= 1
+            || workspace >= self.workspaces.len()
+            || replacement >= self.workspaces.len() - 1
+        {
+            return false;
+        }
+        self.workspaces.remove(workspace);
+        self.active_workspace = replacement;
+        true
+    }
+
     pub fn select_wallpaper(&mut self, id: &str) -> bool {
         if !self.choices.iter().any(|choice| choice.id == id) {
             return false;
