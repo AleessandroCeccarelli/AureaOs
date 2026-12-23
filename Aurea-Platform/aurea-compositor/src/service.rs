@@ -33,6 +33,7 @@ pub struct WaylandCompositorFactory {
         crate::desktop::WallpaperFitMode,
     )>,
     wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+    initial_workspace_registry: Option<(Vec<u64>, u64)>,
     initial_workspace_wallpapers: Option<Vec<(
         crate::desktop::WallpaperAsset,
         crate::desktop::WallpaperFitMode,
@@ -50,6 +51,7 @@ impl WaylandCompositorFactory {
             initial_trash_state: None,
             initial_wallpaper: None,
             initial_workspace_wallpapers: None,
+            initial_workspace_registry: None,
             wallpaper_preferences_sink: None,
         }
     }
@@ -79,6 +81,12 @@ impl WaylandCompositorFactory {
         )>
     ) -> Self {
         self.initial_workspace_wallpapers = Some(wallpapers);
+        self
+    }
+
+    /// Supplies persisted workspace IDs, ordering and active selection.
+    pub fn with_workspace_registry(mut self, ordered_ids: Vec<u64>, active_id: u64) -> Self {
+        self.initial_workspace_registry = Some((ordered_ids, active_id));
         self
     }
 
@@ -166,6 +174,11 @@ impl CompositorFactory for WaylandCompositorFactory {
         }
         if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
             server.set_workspace_wallpapers(wallpapers);
+        }
+        if let Some((ordered_ids, active_id)) = self.initial_workspace_registry.as_ref()
+            && !server.set_workspace_registry(ordered_ids, *active_id)
+        {
+            eprintln!("AureaOS: persisted workspace registry rejected; retaining generated defaults");
         }
         if let Some(layout) = self.keyboard_layout.as_ref()
             && let Err(error) = server.set_keyboard_layout(layout)
