@@ -6,8 +6,8 @@
 //! AureaOS-owned Wayland tablet-v2 manager and client-scoped seat resources.
 //!
 //! This module deliberately does not depend on Smithay's tablet manager.
-//! Registration is kept explicit so the compositor can switch the advertised
-//! global only when the complete tablet/tool/pad event path is ready.
+//! Its global is registered only when the complete tablet/tool/pad event path
+//! is ready and the competing Smithay global has been removed.
 
 use wayland_protocols::wp::tablet::zv2::server::{
     zwp_tablet_manager_v2::{Request as TabletManagerRequest, ZwpTabletManagerV2},
@@ -17,51 +17,37 @@ use wayland_server::{
     backend::ClientId, Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
 };
 
-/// Protocol dispatch implementation kept separate from compositor state.
-pub(crate) struct TabletWaylandProtocol;
+use crate::AureaCompositor;
 
 /// Advertise the standard tablet-v2 manager at protocol version 1.
 ///
-/// The caller must first remove the competing Smithay tablet-manager global
-/// and delegate implementations; registering both would publish duplicate
-/// globals with the same interface name.
-pub(crate) fn register<D>(display: &DisplayHandle)
-where
-    D: GlobalDispatch<ZwpTabletManagerV2, (), D> + 'static,
-{
-    display.create_global::<D, ZwpTabletManagerV2, ()>(1, ());
+/// Do not call while Smithay's tablet-manager global is still registered.
+pub(crate) fn register(display: &DisplayHandle) {
+    display.create_global::<AureaCompositor, ZwpTabletManagerV2, ()>(1, ());
 }
 
-impl<D> GlobalDispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
-where
-    D: Dispatch<ZwpTabletManagerV2, ()> + 'static,
-{
+impl GlobalDispatch<ZwpTabletManagerV2, (), AureaCompositor> for AureaCompositor {
     fn bind(
-        _state: &mut D,
+        _state: &mut AureaCompositor,
         _handle: &DisplayHandle,
         _client: &Client,
         resource: New<ZwpTabletManagerV2>,
         _global_data: &(),
-        data_init: &mut DataInit<'_, D>,
+        data_init: &mut DataInit<'_, AureaCompositor>,
     ) {
         data_init.init(resource, ());
     }
 }
 
-impl<D> Dispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
-where
-    D: Dispatch<ZwpTabletManagerV2, ()>
-        + Dispatch<ZwpTabletSeatV2, ClientId>
-        + 'static,
-{
+impl Dispatch<ZwpTabletManagerV2, (), AureaCompositor> for AureaCompositor {
     fn request(
-        _state: &mut D,
+        _state: &mut AureaCompositor,
         client: &Client,
         resource: &ZwpTabletManagerV2,
         request: TabletManagerRequest,
         _data: &(),
         _display: &DisplayHandle,
-        data_init: &mut DataInit<'_, D>,
+        data_init: &mut DataInit<'_, AureaCompositor>,
     ) {
         match request {
             TabletManagerRequest::GetTabletSeat { tablet_seat, seat } => {
@@ -74,35 +60,27 @@ where
                     return;
                 }
 
-                // Keep the owning client on the child resource. This is the
-                // isolation key for subsequent tablet/tool/pad publication.
+                // ClientId scopes every child resource created for this seat.
                 data_init.init(tablet_seat, client.id());
             }
-            TabletManagerRequest::Destroy => {
-                // Wayland destroys destructor-request resources after dispatch.
-            }
+            TabletManagerRequest::Destroy => {}
             _ => {}
         }
     }
 }
 
-impl<D> Dispatch<ZwpTabletSeatV2, ClientId, D> for TabletWaylandProtocol
-where
-    D: 'static,
-{
+impl Dispatch<ZwpTabletSeatV2, ClientId, AureaCompositor> for AureaCompositor {
     fn request(
-        _state: &mut D,
+        _state: &mut AureaCompositor,
         _client: &Client,
         _resource: &ZwpTabletSeatV2,
         request: TabletSeatRequest,
         _data: &ClientId,
         _display: &DisplayHandle,
-        _data_init: &mut DataInit<'_, D>,
+        _data_init: &mut DataInit<'_, AureaCompositor>,
     ) {
         match request {
-            TabletSeatRequest::Destroy => {
-                // The resource's destructor request is finalized by Wayland.
-            }
+            TabletSeatRequest::Destroy => {}
             _ => {}
         }
     }
