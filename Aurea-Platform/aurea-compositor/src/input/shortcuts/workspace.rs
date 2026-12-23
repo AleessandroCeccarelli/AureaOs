@@ -106,6 +106,26 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::OpenDisplaySettings);
     }
 
+    // Windows 11 minimize all windows.
+    if keysym == keysyms::KEY_m
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::MinimizeAllWindows);
+    }
+
+    // Windows 11 restore minimized windows.
+    if keysym == keysyms::KEY_m
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && modifiers.shift
+    {
+        return Some(ShortcutAction::RestoreMinimizedWindows);
+    }
+
     // Windows 11 notification center. Plain Super+N only.
     if keysym == keysyms::KEY_n
         && modifiers.logo
