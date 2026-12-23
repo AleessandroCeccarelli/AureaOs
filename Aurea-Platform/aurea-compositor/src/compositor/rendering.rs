@@ -83,6 +83,21 @@ impl<E: Error + 'static> std::fmt::Display for CompositorRenderError<E> {
 impl<E: Error + 'static> Error for CompositorRenderError<E> {}
 
 impl AureaCompositor {
+    /// Schedules fresh Settings frames when the Shell edits global keyboard shortcuts.
+    ///
+    /// The Shell and compositor share one controller; this revision check keeps
+    /// the compositor's cached panel artwork synchronized without polling the
+    /// settings file or introducing a second shortcut catalogue.
+    pub fn poll_keyboard_shortcut_settings_updates(&mut self) -> bool {
+        let revision = self.keyboard_shortcut_settings.snapshot().revision;
+        if revision == self.keyboard_shortcut_settings_revision {
+            return false;
+        }
+        self.keyboard_shortcut_settings_revision = revision;
+        self.request_all_output_frames();
+        true
+    }
+
     /// Schedules output frames and invalidates menu navigation when ownership changes.
     ///
     /// Pending commands are already cleared by the shared controller when a new
