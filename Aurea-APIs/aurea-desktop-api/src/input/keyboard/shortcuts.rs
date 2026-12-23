@@ -143,6 +143,7 @@ impl ShortcutSettingsStore {
         #[cfg(test)]
         {
             let _ = snapshot;
+            let _ = (&self.path, self.writable);
             return Ok(());
         }
         #[cfg(not(test))]
