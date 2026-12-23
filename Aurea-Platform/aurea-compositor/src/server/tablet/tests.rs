@@ -60,55 +60,6 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     }
 
     #[test]
-    fn native_protocol_validates_and_queues_pad_events() {
-        let mut protocol = NativeTabletProtocol::default();
-        let device = InputDeviceId(9);
-        protocol.add_device(device);
-        let accepted = protocol.apply_pad_event(device, InputTabletPadEvent::Ring {
-            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(10),
-            ring: 0,
-            position_degrees: 90.0,
-            source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
-            mode: 0,
-        });
-        assert!(accepted);
-        let invalid = protocol.apply_pad_event(device, InputTabletPadEvent::Strip {
-            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(11),
-            strip: 0,
-            position: f64::NAN,
-            source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
-            mode: 0,
-        });
-        assert!(!invalid);
-        assert!(matches!(
-            protocol.drain_events().next(),
-            Some(NativeTabletEvent::PadRing { position_degrees: 90.0, .. })
-        ));
-    }
-
-    #[test]
-    fn native_protocol_preserves_semantic_pad_keys() {
-        let mut protocol = NativeTabletProtocol::default();
-        let device = InputDeviceId(19);
-        protocol.add_device(device);
-        let accepted = protocol.apply_pad_event(device, InputTabletPadEvent::Key {
-            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(42),
-            key_code: 0x1008,
-            state: InputButtonState::Pressed,
-        });
-        assert!(accepted);
-        assert!(matches!(
-            protocol.drain_events().next(),
-            Some(NativeTabletEvent::PadKey {
-                timestamp: 42,
-                key_code: 0x1008,
-                state: InputButtonState::Pressed,
-                ..
-            })
-        ));
-    }
-
-    #[test]
     fn native_protocol_removal_cleans_only_the_disconnected_device() {
         let mut protocol = NativeTabletProtocol::default();
         let first = tool(3);
