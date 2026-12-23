@@ -422,7 +422,8 @@ impl ShellRuntime {
                 .map(|window| aurea_desktop_api::desktop::DockPreviewWindow {
                     window_id: window.window_id,
                     title: window.title,
-                    workspace_id: window.workspace_id,\n                    workspace_id: window.workspace_id,\n                workspace: window.workspace,
+                workspace_id: window.workspace_id,
+                workspace: window.workspace,
                     focused: window.focused,
                     minimized: window.minimized,
                 })
