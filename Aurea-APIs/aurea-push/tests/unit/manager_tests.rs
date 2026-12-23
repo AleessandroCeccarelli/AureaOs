@@ -7,10 +7,12 @@ use std::sync::{Arc, Mutex};
 
 use crate::*;
 
+type TransportEventHandler = Arc<dyn Fn(TransportEvent) + Send + Sync>;
+
 #[derive(Default)]
 struct FakeTransport {
     urls: Mutex<Vec<String>>,
-    handlers: Mutex<Vec<Arc<dyn Fn(TransportEvent) + Send + Sync>>>,
+    handlers: Mutex<Vec<TransportEventHandler>>,
 }
 
 struct NoopSubscription;
