@@ -47,10 +47,10 @@ impl DesktopCompositorFactory {
     /// Starts each virtual workspace with its own persisted wallpaper.
     pub fn with_workspace_wallpapers(
         mut self,
-        wallpapers: [(
+        wallpapers: Vec<(
             aurea_compositor::desktop::WallpaperAsset,
             aurea_compositor::desktop::WallpaperFitMode,
-        ); 4],
+        )>,
     ) -> Self {
         self.compositor = self.compositor.with_workspace_wallpapers(wallpapers);
         self
