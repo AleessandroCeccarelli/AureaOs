@@ -126,6 +126,35 @@ impl ShellRuntime {
                         .show(crate::desktop::DesktopPanel::DockQuickSettings);
                 }
             }
+            DesktopInteraction::OpenFides => {
+                // Resolve Fides only from the installed application catalog.
+                // The product is planned but may not yet be installed on this image.
+                let desktop_entry_id = self.desktop.launcher.applications()
+                    .iter()
+                    .find(|application| application.name().eq_ignore_ascii_case("Fides"))
+                    .map(|application| application.desktop_entry_id().to_owned());
+                if let Some(desktop_entry_id) = desktop_entry_id {
+                    match std::process::Command::new("gtk-launch")
+                        .arg(&desktop_entry_id)
+                        .spawn()
+                    {
+                        Ok(mut child) => {
+                            let _ = std::thread::Builder::new()
+                                .name("aurea-fides-launch-reaper".to_owned())
+                                .spawn(move || {
+                                    if let Err(error) = child.wait() {
+                                        eprintln!("AureaOS: unable to reap Fides launcher: {error}");
+                                    }
+                                });
+                        }
+                        Err(error) => {
+                            eprintln!("AureaOS: unable to launch Fides: {error}");
+                        }
+                    }
+                } else {
+                    eprintln!("AureaOS: Fides is not present in the installed application catalog");
+                }
+            }
             DesktopInteraction::ToggleLauncher => {
                 self.desktop.toggle_launcher();
             }
