@@ -177,6 +177,9 @@ impl CompositorFactory for WaylandCompositorFactory {
         {
             eprintln!("AureaOS: persisted workspace registry rejected; retaining generated defaults");
         }
+        if !server.restore_workspace_tiling_preferences() {
+            eprintln!("AureaOS: workspace tiling preferences could not be fully restored; retaining defaults for unavailable entries");
+        }
         if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
             server.set_workspace_wallpapers(wallpapers);
         }
