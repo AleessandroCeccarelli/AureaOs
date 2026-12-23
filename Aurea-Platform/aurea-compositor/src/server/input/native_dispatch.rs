@@ -354,7 +354,10 @@ pub(crate) fn dispatch(
 
                 // Only first logical presses and final logical releases mutate
                 // the shared XKB machine. Duplicate physical ownership must not
-                // toggle modifiers or lock keys a second time.
+                // toggle modifiers or lock keys a second time. `Repeat` is
+                // deliberately not forwarded: Smithay owns the Wayland keyboard
+                // repeat timer and advertises repeat_info to clients. Forwarding
+                // synthetic repeat presses here would create duplicate repeats.
                 let logical_key_event = match transition {
                     aurea_input::KeyboardTransition::Pressed => state.native_xkb_seat
                         .as_mut()
