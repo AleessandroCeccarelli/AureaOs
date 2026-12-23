@@ -74,6 +74,72 @@ impl AureaCompositor {
         changed
     }
 
+    /// Snaps the focused window to one half of the output containing its origin.
+    pub fn snap_active_window_to_side(&mut self, right: bool) -> bool {
+        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+            return false;
+        };
+        let Some(((x, y), _)) = self.window_manager.mapped_toplevel_drag_geometry(&surface) else {
+            return false;
+        };
+        let area = self.output_manager.registry().iter()
+            .filter(|output| output.is_enabled())
+            .find_map(|output| {
+                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let contains = i64::from(x) >= origin.x && i64::from(y) >= origin.y
+                    && i64::from(x) < origin.x.saturating_add(i64::from(size.width))
+                    && i64::from(y) < origin.y.saturating_add(i64::from(size.height));
+                contains.then(|| crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)).flatten()
+            });
+        let Some(area) = area else { return false; };
+        let half_width = area.width / 2;
+        if half_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH {
+            return false;
+        }
+        let target_x = if right { area.x.saturating_add(half_width) } else { area.x };
+        let target_width = if right { area.width - half_width } else { half_width };
+        if !self.window_manager.set_toplevel_floating(&surface, true)
+            || !self.window_manager.set_toplevel_geometry(&surface, (target_x, area.y), (target_width, area.height))
+        {
+            return false;
+        }
+        self.window_manager.raise_toplevel(&surface);
+        self.focus_surface(Some(surface));
+        self.refresh_pointer_focus_at_current_location();
+        self.request_all_output_frames();
+        true
+    }
+
+    /// Maximizes the focused window without toggling an already maximized one.
+    pub fn maximize_active_window(&mut self) -> bool {
+        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+            return false;
+        };
+        if self.window_manager.is_toplevel_maximized(&surface) {
+            return true;
+        }
+        self.toggle_window_maximized(&surface)
+    }
+
+    /// Implements Win+Down: restore a maximized window, otherwise minimize it.
+    pub fn minimize_or_restore_active_window(&mut self) -> bool {
+        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+            return false;
+        };
+        if self.window_manager.is_toplevel_maximized(&surface) {
+            let restored = self.window_manager.restore_maximized_toplevel(&surface);
+            if restored {
+                super::tiling::retile_active_workspace(self);
+                self.reconcile_snap_assist_candidates();
+                self.request_all_output_frames();
+            }
+            return restored;
+        }
+        self.minimize_window(&surface)
+    }
+
     /// Minimizes every visible application except the currently focused window.
     pub fn minimize_other_windows(&mut self) -> bool {
         let active = self
