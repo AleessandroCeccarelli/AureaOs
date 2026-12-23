@@ -20,7 +20,7 @@ mod manager;
 #[path = "tablet_wayland/resource_registry.rs"]
 mod resource_registry;
 
-pub(crate) use manager::TabletWaylandManager;
+pub(crate) use manager::{TabletToolPublication, TabletWaylandManager};
 pub(crate) use resource_registry::{TabletResourceRegistry, TabletSeatId};
 pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
 
