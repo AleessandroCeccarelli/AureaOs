@@ -32,12 +32,10 @@ pub struct WaylandCompositorFactory {
         crate::desktop::WallpaperAsset,
         crate::desktop::WallpaperFitMode,
     )>,
-    initial_workspace_wallpapers: Option<
-        [(
-            crate::desktop::WallpaperAsset,
-            crate::desktop::WallpaperFitMode,
-        )>,
-    >,
+    initial_workspace_wallpapers: Option<Vec<(
+        crate::desktop::WallpaperAsset,
+        crate::desktop::WallpaperFitMode,
+    )>>,
 }
 
 impl WaylandCompositorFactory {
