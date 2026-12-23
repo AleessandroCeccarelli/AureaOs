@@ -66,6 +66,10 @@ impl AureaCompositor {
                         return Some(if x < 858.0 { 4_000_000_usize } else { 4_000_001_usize });
                     }
                     if self.keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
+                        if (146.0..=552.0).contains(&y) {
+                            let row = ((y - 146.0) / 14.0).floor() as usize;
+                            return Some(4_000_100 + row);
+                        }
                         return (130.0..=590.0).contains(&y).then_some(4_000_002_usize);
                     }
                     let keyboards = &self.keyboard_layout_settings.physical_keyboards;
@@ -115,9 +119,15 @@ impl AureaCompositor {
                         crate::render::KeyboardSettingsTab::Shortcuts
                     };
                     self.request_all_output_frames();
+                } else if target >= 4_000_100 {
+                    let index = target - 4_000_100;
+                    self.keyboard_shortcut_capture = self.keyboard_shortcut_settings
+                        .snapshot().shortcuts.get(index)
+                        .filter(|shortcut| shortcut.user_configurable)
+                        .map(|shortcut| shortcut.id.clone());
+                    self.request_all_output_frames();
                 } else if target == 4_000_002 {
-                    // The shortcut catalogue is read-only until a focused key-capture
-                    // interaction is active; never let clicks fall through to layout controls.
+                    // Consume clicks in the shortcut workspace without activating layout controls.
                 } else if target >= 1_000_000 && target < 1_000_000 + self.keyboard_layout_settings.physical_keyboards.len() {
                     let device = self.keyboard_layout_settings.physical_keyboards
                         .get(target - 1_000_000).map(|keyboard| keyboard.device);
