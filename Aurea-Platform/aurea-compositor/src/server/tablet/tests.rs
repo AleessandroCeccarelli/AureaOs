@@ -63,7 +63,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     fn lifecycle_sync_leaves_pen_input_events_queued_in_order() {
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(22);
-        protocol.add_device(id.device);
+        register_tablet(&mut protocol, id.device);
         protocol.register_tool(id, metadata());
         protocol.proximity_in(id, 42);
 
@@ -83,7 +83,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     fn native_protocol_releases_tip_and_buttons_before_proximity_exit() {
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(2);
-        protocol.add_device(id.device);
+        register_tablet(&mut protocol, id.device);
         protocol.register_tool(id, metadata());
         protocol.proximity_in(id, 10);
         assert!(protocol.set_tip(id, 11, true));
@@ -114,7 +114,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     fn metadata_replacement_retires_old_tool_after_releasing_active_state() {
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(5);
-        protocol.add_device(id.device);
+        register_tablet(&mut protocol, id.device);
         assert!(protocol.register_tool(id, metadata()));
         assert!(protocol.proximity_in(id, 10));
         assert!(protocol.set_tip(id, 11, true));
@@ -144,7 +144,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     fn native_protocol_releases_multiple_buttons_in_stable_order() {
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(6);
-        protocol.add_device(id.device);
+        register_tablet(&mut protocol, id.device);
         protocol.register_tool(id, metadata());
         protocol.proximity_in(id, 10);
         for button in [9, 2, 7] {
@@ -170,7 +170,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         let first = TabletToolId { device: InputDeviceId(7), serial: 20, tool_id: 3 };
         let second = TabletToolId { device: InputDeviceId(7), serial: 10, tool_id: 8 };
         let third = TabletToolId { device: InputDeviceId(7), serial: 10, tool_id: 2 };
-        protocol.add_device(first.device);
+        register_tablet(&mut protocol, first.device);
         for id in [first, second, third] {
             assert!(protocol.register_tool(id, metadata()));
         }
