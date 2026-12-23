@@ -371,7 +371,8 @@ pub(super) fn register_input_backend(
 
     loop_handle
         .insert_source(backend, |event, _, state| {
-            native_dispatch::dispatch(event, state)
+            native_dispatch::dispatch(event, state);
+            state.synchronize_tablet_publications();
         })
         .map_err(|error| io::Error::other(error.to_string()))?;
 
