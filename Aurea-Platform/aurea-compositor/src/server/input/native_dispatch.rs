@@ -13,7 +13,7 @@ use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 use crate::input::pointing;
 use crate::compositor::input_coordination::TouchpadGesture;
 use smithay::{
-    backend::input::{AxisRelativeDirection, AxisSource, ButtonState},
+    backend::input::{AxisRelativeDirection, AxisSource, ButtonState, TouchSlot},
     utils::Point,
 };
 
@@ -629,7 +629,7 @@ pub(crate) fn dispatch(
                             if x.is_finite() && y.is_finite() {
                                 state.compositor.handle_touch_down(
                                     device_id,
-                                    slot,
+                                    TouchSlot::from(u32::try_from(slot).ok()),
                                     x * f64::from(width.saturating_sub(1)),
                                     y * f64::from(height.saturating_sub(1)),
                                     (timestamp.0 / 1_000) as u32,
@@ -643,7 +643,7 @@ pub(crate) fn dispatch(
                             if x.is_finite() && y.is_finite() {
                                 state.compositor.handle_touch_motion(
                                     device_id,
-                                    slot,
+                                    TouchSlot::from(u32::try_from(slot).ok()),
                                     x * f64::from(width.saturating_sub(1)),
                                     y * f64::from(height.saturating_sub(1)),
                                     (timestamp.0 / 1_000) as u32,
@@ -655,7 +655,7 @@ pub(crate) fn dispatch(
                     AureaInputEvent::TouchUp { timestamp, slot } => {
                         state.compositor.handle_touch_up(
                             device_id,
-                            slot,
+                            TouchSlot::from(u32::try_from(slot).ok()),
                             (timestamp.0 / 1_000) as u32,
                         );
                         return;
