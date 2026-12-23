@@ -25,6 +25,8 @@ pub(crate) struct NativeTabletPadManager {
     manager: aurea_input::TabletPadManager,
     events: VecDeque<NativeTabletEvent>,
     lifecycle_events: VecDeque<NativeTabletPadLifecycleEvent>,
+    pressed_keys: HashMap<InputDeviceId, HashSet<u32>>,
+    last_timestamps: HashMap<InputDeviceId, u64>,
 }
 
 impl NativeTabletPadManager {
@@ -49,12 +51,49 @@ impl NativeTabletPadManager {
 
     pub(crate) fn remove_device(&mut self, device: InputDeviceId) -> bool {
         let removed = self.devices.remove(&device);
-        self.manager.remove_device(device);
-        self.topology.remove(&device);
-        if removed {
-            self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Removed(device));
+        if !removed {
+            return false;
         }
-        removed
+
+        // Publish terminal releases before the lifecycle removal event. This
+        // prevents clients from retaining logically pressed pad controls.
+        let timestamp = self.last_timestamps.remove(&device).unwrap_or_default();
+        let mut keys = self.pressed_keys.remove(&device).unwrap_or_default()
+            .into_iter().collect::<Vec<_>>();
+        keys.sort_unstable();
+        for key_code in keys {
+            self.events.push_back(NativeTabletEvent::PadKey {
+                device, timestamp, key_code,
+                state: aurea_desktop_api::input::InputButtonState::Released,
+            });
+        }
+        if let Some(state) = self.manager.take_device_release_state(device) {
+            let mode = state.mode.unwrap_or_default();
+            for button in state.buttons {
+                self.events.push_back(NativeTabletEvent::PadButton {
+                    device, timestamp, button,
+                    state: aurea_desktop_api::input::InputButtonState::Released,
+                    mode,
+                });
+            }
+            for ring in state.rings {
+                self.events.push_back(NativeTabletEvent::PadRing {
+                    device, timestamp, ring, position_degrees: -1.0,
+                    source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
+                    mode,
+                });
+            }
+            for strip in state.strips {
+                self.events.push_back(NativeTabletEvent::PadStrip {
+                    device, timestamp, strip, position: -1.0,
+                    source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
+                    mode,
+                });
+            }
+        }
+        self.topology.remove(&device);
+        self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Removed(device));
+        true
     }
 
     /// Returns the observed physical topology for a connected pad.
@@ -70,9 +109,24 @@ impl NativeTabletPadManager {
         let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
             return false;
         };
-        if let InputTabletPadEvent::Key { timestamp, key_code, state } = event {
+        let timestamp = match event {
+            InputTabletPadEvent::Key { timestamp, .. }
+            | InputTabletPadEvent::Button { timestamp, .. }
+            | InputTabletPadEvent::Ring { timestamp, .. }
+            | InputTabletPadEvent::Strip { timestamp, .. } => timestamp.0,
+        };
+        self.last_timestamps.insert(device, timestamp);
+        if let InputTabletPadEvent::Key { key_code, state, .. } = event {
+            let pressed = self.pressed_keys.entry(device).or_default();
+            let changed = match state {
+                aurea_desktop_api::input::InputButtonState::Pressed => pressed.insert(key_code),
+                aurea_desktop_api::input::InputButtonState::Released => pressed.remove(&key_code),
+            };
+            if !changed {
+                return false;
+            }
             self.events.push_back(NativeTabletEvent::PadKey {
-                device, timestamp: timestamp.0, key_code, state,
+                device, timestamp, key_code, state,
             });
             return true;
         }
