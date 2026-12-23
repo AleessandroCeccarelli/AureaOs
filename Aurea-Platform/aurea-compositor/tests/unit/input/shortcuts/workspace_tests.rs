@@ -251,3 +251,23 @@ fn win_arrow_modified_variants_remain_available() {
         assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
     }
 }
+
+#[test]
+fn win_shift_left_right_moves_window_between_outputs() {
+    assert_eq!(
+        resolve(keysyms::KEY_Left, modifiers(true, false, false, true)),
+        Some(ShortcutAction::MoveActiveWindowToPreviousOutput)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Right, modifiers(true, false, false, true)),
+        Some(ShortcutAction::MoveActiveWindowToNextOutput)
+    );
+}
+
+#[test]
+fn win_shift_arrows_do_not_consume_vertical_or_control_modified_variants() {
+    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, false, false, true)), None);
+    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, false, true)), None);
+    assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace));
+    assert_eq!(resolve(keysyms::KEY_Right, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToNextWorkspace));
+}
