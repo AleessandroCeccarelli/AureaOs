@@ -185,6 +185,8 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         native_xkb_keyboards: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
+        native_xkb_seat: None,
+        #[cfg(feature = "drm")]
         native_keyboard_seat: aurea_input::KeyboardSeatState::new(),
 
         #[cfg(feature = "drm")]
