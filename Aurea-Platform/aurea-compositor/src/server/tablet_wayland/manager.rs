@@ -17,6 +17,13 @@ use super::{
     tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor},
 };
 
+/// One client-seat notification produced by a physical tool lifecycle change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TabletToolPublication<ClientKey> {
+    Added { client: ClientKey, seat: TabletSeatId, tool: NativeTabletToolId, descriptor: TabletToolWireDescriptor },
+    Removed { client: ClientKey, seat: TabletSeatId, tool: NativeTabletToolId },
+}
+
 /// Coordinates tool eligibility, protocol descriptors and client publication.
 #[derive(Debug)]
 pub(crate) struct TabletWaylandManager<ClientKey> {
@@ -77,6 +84,51 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
         );
         let published: std::collections::HashSet<_> = newly_published.into_iter().collect();
         tools.into_iter().filter(|(id, _)| published.contains(id)).collect()
+    }
+
+    /// Registers or refreshes a tool and prepares announcements for every
+    /// already-bound tablet seat. The caller sends each Added action on the
+    /// owning Wayland client connection.
+    pub(crate) fn register_tool_for_existing_clients(
+        &mut self,
+        tool: NativeTabletToolId,
+        metadata: TabletToolMetadata,
+    ) -> Vec<TabletToolPublication<ClientKey>>
+    where
+        ClientKey: Clone,
+    {
+        if tool_wire_descriptor(metadata).is_none() {
+            self.remove_tool(tool);
+            return Vec::new();
+        }
+        self.register_tool(tool, metadata);
+        let Some(descriptor) = self.tools.get(&tool).cloned() else {
+            return Vec::new();
+        };
+        self.resources
+            .publish_tool_to_all_seats(tool)
+            .into_iter()
+            .map(|(client, seat)| TabletToolPublication::Added {
+                client, seat, tool, descriptor: descriptor.clone(),
+            })
+            .collect()
+    }
+
+    /// Removes a physical tool and prepares removal notifications for every
+    /// seat that had previously received it.
+    pub(crate) fn remove_tool_for_existing_clients(
+        &mut self,
+        tool: NativeTabletToolId,
+    ) -> Vec<TabletToolPublication<ClientKey>>
+    where
+        ClientKey: Clone,
+    {
+        self.tools.remove(&tool);
+        self.resources
+            .unpublish_tool(tool)
+            .into_iter()
+            .map(|(client, seat)| TabletToolPublication::Removed { client, seat, tool })
+            .collect()
     }
 
     /// Removes a physical tool and every client's publication record.
