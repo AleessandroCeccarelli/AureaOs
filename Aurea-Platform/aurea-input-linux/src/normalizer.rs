@@ -128,7 +128,7 @@ fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> 
             InputTabletPadEvent::Ring {
                 timestamp: InputEventTimestampMicros(event.time_usec()),
                 ring: event.number(),
-                position_degrees: event.position(),
+                position_degrees: finite(event.position())?,
                 source: match event.source() {
                     RingAxisSource::Finger => InputTabletPadAxisSource::Finger,
                     _ => InputTabletPadAxisSource::Unknown,
@@ -140,7 +140,7 @@ fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> 
             InputTabletPadEvent::Strip {
                 timestamp: InputEventTimestampMicros(event.time_usec()),
                 strip: event.number(),
-                position: event.position(),
+                position: finite(event.position())?,
                 source: match event.source() {
                     StripAxisSource::Finger => InputTabletPadAxisSource::Finger,
                     _ => InputTabletPadAxisSource::Unknown,
