@@ -98,6 +98,31 @@ impl AureaCompositor {
         }
     }
 
+    /// Bridges AureaOS logical-seat XKB modifiers into the existing single
+    /// Smithay wl_keyboard adapter before delivering one logical key transition.
+    ///
+    /// The native XKB state remains authoritative for cross-device modifiers;
+    /// Smithay continues to own the already-published Wayland seat resource.
+    pub fn handle_native_keyboard_input(
+        &mut self,
+        keycode: Keycode,
+        state: KeyState,
+        time_millis: u32,
+        modifiers: aurea_input_linux::XkbModifierSnapshot,
+    ) {
+        if let Some(keyboard) = self.seat.get_keyboard() {
+            keyboard.set_modifier_state(ModifiersState {
+                shift: modifiers.shift,
+                ctrl: modifiers.control,
+                alt: modifiers.alt,
+                logo: modifiers.logo,
+                caps_lock: modifiers.caps_lock,
+                num_lock: modifiers.num_lock,
+            });
+        }
+        self.handle_keyboard_input(keycode, state, time_millis);
+    }
+
     /// Feeds one backend key event through the compositor shortcut filter and
     /// forwards unhandled events to the focused Wayland client.
     pub fn handle_keyboard_input(&mut self, keycode: Keycode, state: KeyState, time_millis: u32) {
