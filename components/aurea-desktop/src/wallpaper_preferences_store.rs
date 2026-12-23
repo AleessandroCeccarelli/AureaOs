@@ -162,6 +162,50 @@ impl WallpaperPreferencesStore {
         self.write_atomic_at(&self.path.with_file_name("workspaces.conf"), &content)
     }
 
+    /// Loads tiling settings by stable workspace ID, independent of display order.
+    pub fn load_workspace_tiling(&self) -> io::Result<Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>>> {
+        let path = self.path.with_file_name("workspace-tiling.conf");
+        let content = match fs::read_to_string(path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        parse_workspace_tiling(&content).map(Some).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "invalid workspace tiling configuration")
+        })
+    }
+
+    /// Atomically stores one validated tiling preference per stable workspace ID.
+    pub fn save_workspace_tiling(&self, preferences: &[aurea_desktop_api::tiling::WorkspaceTilingPreference]) -> io::Result<()> {
+        use std::collections::HashSet;
+        if !(1..=16).contains(&preferences.len()) {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "workspace tiling count must be between 1 and 16"));
+        }
+        let mut ids = HashSet::new();
+        let mut content = String::from("AUREAOS-WORKSPACE-TILING\t1\n");
+        for preference in preferences {
+            let settings = preference.settings;
+            if preference.workspace_id == 0 || !ids.insert(preference.workspace_id)
+                || !(100..=900).contains(&settings.master_ratio) || settings.gap > 128 {
+                return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace tiling preference"));
+            }
+            let mode = match settings.mode {
+                aurea_desktop_api::tiling::TilingMode::Automatic => "automatic",
+                aurea_desktop_api::tiling::TilingMode::Manual => "manual",
+                aurea_desktop_api::tiling::TilingMode::Stacking => "stacking",
+                aurea_desktop_api::tiling::TilingMode::Floating => "floating",
+            };
+            let axis = match settings.axis {
+                aurea_desktop_api::tiling::TilingAxis::Horizontal => "horizontal",
+                aurea_desktop_api::tiling::TilingAxis::Vertical => "vertical",
+            };
+            content.push_str(&format!("workspace\t{}\t{}\t{}\t{}\t{}\n",
+                preference.workspace_id, mode, axis, settings.master_ratio, settings.gap));
+            content.push_str(if preference.automatic_enabled { "1\n" } else { "0\n" });
+        }
+        self.write_atomic_at(&self.path.with_file_name("workspace-tiling.conf"), &content)
+    }
+
     /// Persists the legacy single-wallpaper preference format.
     ///
     /// Kept for callers that still manage one global desktop background.
@@ -186,6 +230,35 @@ fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
     }
 }
 
+
+fn parse_workspace_tiling(content: &str) -> Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>> {
+    use aurea_desktop_api::tiling::{TilingAxis, TilingMode, WorkspaceTilingPreference, WorkspaceTilingSettings};
+    use std::collections::HashSet;
+    let mut lines = content.lines();
+    if lines.next()? != "AUREAOS-WORKSPACE-TILING\t1" { return None; }
+    let mut ids = HashSet::new();
+    let mut preferences = Vec::new();
+    for line in lines {
+        let fields = line.split('\t').collect::<Vec<_>>();
+        if fields.len() != 7 || fields[0] != "workspace" { return None; }
+        let id = fields[1].parse::<u64>().ok()?;
+        if id == 0 || !ids.insert(id) { return None; }
+        let mode = match fields[2] {
+            "automatic" => TilingMode::Automatic, "manual" => TilingMode::Manual,
+            "stacking" => TilingMode::Stacking, "floating" => TilingMode::Floating, _ => return None,
+        };
+        let axis = match fields[3] {
+            "horizontal" => TilingAxis::Horizontal, "vertical" => TilingAxis::Vertical, _ => return None,
+        };
+        let ratio = fields[4].parse::<u16>().ok()?;
+        let gap = fields[5].parse::<u16>().ok()?;
+        let automatic_enabled = match fields[6] { "1" => true, "0" => false, _ => return None };
+        let settings = WorkspaceTilingSettings::new(mode, axis, ratio, gap)?;
+        preferences.push(WorkspaceTilingPreference::new(id, settings, automatic_enabled)?);
+    }
+    if !(1..=16).contains(&preferences.len()) { return None; }
+    Some(preferences)
+}
 
 fn parse_workspace_registry(content: &str) -> Option<(Vec<u64>, u64, u64)> {
     let mut lines = content.lines();
