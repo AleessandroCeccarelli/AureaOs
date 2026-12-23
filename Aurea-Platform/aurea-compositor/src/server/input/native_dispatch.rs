@@ -732,6 +732,17 @@ pub(crate) fn dispatch(
                             );
                         }
                     }
+                    (
+                        aurea_desktop_api::input::InputGestureKind::Hold,
+                        aurea_desktop_api::input::InputGesturePhase::Update,
+                    ) => {
+                        // libinput hold gestures have Begin/End only. Never
+                        // synthesize an update for a provider event that does not exist.
+                        tracing::trace!(
+                            device_id = device_id.0,
+                            "Ignored unsupported native hold gesture update"
+                        );
+                    }
                     (_, aurea_desktop_api::input::InputGesturePhase::End) => {
                         let was_cancelled = cancelled.unwrap_or(false);
                         let accepted = match kind {
