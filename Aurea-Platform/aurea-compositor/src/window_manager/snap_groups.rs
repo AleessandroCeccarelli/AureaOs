@@ -30,7 +30,7 @@ impl WindowManager {
                     window.surface.alive()
                         && window.mapped
                         && !window.minimized
-                        && window.workspace == self.active_workspace
+                        && window.workspace_id == self.workspace_registry.active()
                         && window.surface.wl_surface() == surface
                 })
                 || self
@@ -58,7 +58,7 @@ impl WindowManager {
     pub fn active_snap_groups(&self) -> impl Iterator<Item = &SnapGroup> {
         self.snap_groups
             .iter()
-            .filter(|group| group.workspace == self.active_workspace)
+            .filter(|group| group.workspace_id == self.workspace_registry.active())
     }
 
     /// Returns the active-workspace Snap group containing a surface.
@@ -110,7 +110,7 @@ impl WindowManager {
         else {
             return false;
         };
-        if group.workspace != self.active_workspace
+        if group.workspace_id != self.workspace_registry.active()
             || group.members.len() < 2
             || group.members.iter().any(|(surface, bounds)| {
                 bounds.width <= 0
@@ -118,7 +118,7 @@ impl WindowManager {
                     || !self.toplevels.iter().any(|window| {
                         window.surface.alive()
                             && window.mapped
-                            && window.workspace == group.workspace
+                            && window.workspace_id == group.workspace_id
                             && window.surface.wl_surface() == surface
                     })
             })
