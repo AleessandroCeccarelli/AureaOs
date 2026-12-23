@@ -40,7 +40,7 @@ impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
     }
 }
 
-impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
+impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
     /// Stores metadata only when AureaOS can represent its tool type in tablet-v2.
     pub(crate) fn register_tool(
         &mut self,
@@ -94,8 +94,6 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
         tool: NativeTabletToolId,
         metadata: TabletToolMetadata,
     ) -> Vec<TabletToolPublication<ClientKey>>
-    where
-        ClientKey: Clone,
     {
         if tool_wire_descriptor(metadata).is_none() {
             self.remove_tool(tool);
