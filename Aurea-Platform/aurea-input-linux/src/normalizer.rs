@@ -209,9 +209,10 @@ fn tablet_sample<T: TabletToolEventTrait>(
         kind,
         tool_serial: tool.serial(),
         tool_id: tool.tool_id(),
-        // libinput's Rust binding exposes the physical tool serial and axis
-        // capabilities, but not the Wacom hardware ID in this pinned version.
-        hardware_serial: tool.serial(),
+        // The pinned libinput Rust binding exposes the tool serial, but not
+        // the separate hardware serial or Wacom hardware ID. Keep unavailable
+        // metadata explicitly zero instead of fabricating it from tool.serial.
+        hardware_serial: 0,
         hardware_id_wacom: 0,
         has_pressure: tool.has_pressure(),
         has_tilt: tool.has_tilt(),
