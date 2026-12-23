@@ -103,6 +103,9 @@ impl ShellRuntime {
                     DesktopPanel::DockQuickSettings => {
                         aurea_desktop_api::desktop_interaction::DesktopPanelKind::DockQuickSettings
                     }
+                    DesktopPanel::RunDialog => {
+                        aurea_desktop_api::desktop_interaction::DesktopPanelKind::RunDialog
+                    }
                 })
             };
             interactions.set_active_panel(active_panel);
