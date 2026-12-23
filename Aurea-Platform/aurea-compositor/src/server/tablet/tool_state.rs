@@ -7,7 +7,6 @@
 
 use std::collections::HashSet;
 
-use aurea_desktop_api::input::InputButtonState;
 use aurea_input::{TabletToolMetadata, TabletToolUpdate};
 
 /// State retained for one advertised physical tool.
