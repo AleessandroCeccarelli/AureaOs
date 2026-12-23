@@ -59,6 +59,33 @@ impl WorkspaceRegistry {
     pub const MAX_WORKSPACES: usize = 16;
     pub const INITIAL_WORKSPACES: usize = 4;
 
+    /// Restores an ordered registry from persisted stable IDs.
+    /// Rejects empty/oversized lists, zero or duplicate IDs, and unknown active IDs.
+    pub fn from_persisted(ids: &[u64], active_id: u64) -> Option<Self> {
+        if !(Self::MIN_WORKSPACES..=Self::MAX_WORKSPACES).contains(&ids.len())
+            || ids.iter().any(|id| *id == 0)
+        {
+            return None;
+        }
+        let mut unique = std::collections::HashSet::with_capacity(ids.len());
+        if ids.iter().any(|id| !unique.insert(*id)) || !unique.contains(&active_id) {
+            return None;
+        }
+        let next_id = ids.iter().copied().max()?.checked_add(1)?;
+        Some(Self {
+            entries: ids.iter().copied()
+                .map(|id| WorkspaceEntry { id: WorkspaceId(id) })
+                .collect(),
+            active: WorkspaceId(active_id),
+            next_id,
+        })
+    }
+
+    /// Returns stable IDs in their current user-visible order.
+    pub fn ordered_ids(&self) -> Vec<u64> {
+        self.entries.iter().map(|entry| entry.id.get()).collect()
+    }
+
     pub fn len(&self) -> usize { self.entries.len() }
     pub fn is_empty(&self) -> bool { self.entries.is_empty() }
     pub fn active(&self) -> WorkspaceId { self.active }
@@ -103,6 +130,24 @@ impl WorkspaceRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restores_persisted_order_and_active_identity() {
+        let registry = WorkspaceRegistry::from_persisted(&[9, 3, 12], 3)
+            .expect("valid persisted registry");
+        assert_eq!(registry.ordered_ids(), vec![9, 3, 12]);
+        assert_eq!(registry.active(), WorkspaceId(3));
+        assert_eq!(registry.create(), Some(WorkspaceId(13)));
+    }
+
+    #[test]
+    fn rejects_invalid_persisted_registry() {
+        assert!(WorkspaceRegistry::from_persisted(&[], 1).is_none());
+        assert!(WorkspaceRegistry::from_persisted(&[1, 1], 1).is_none());
+        assert!(WorkspaceRegistry::from_persisted(&[0, 2], 2).is_none());
+        assert!(WorkspaceRegistry::from_persisted(&[1, 2], 3).is_none());
+        assert!(WorkspaceRegistry::from_persisted(&[u64::MAX], u64::MAX).is_none());
+    }
 
     #[test]
     fn starts_with_four_stable_workspaces() {
