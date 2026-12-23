@@ -45,6 +45,7 @@ pub(crate) struct TabletPadDelivery<ClientKey> {
 pub(crate) struct TabletWaylandManager<ClientKey> {
     tools: HashMap<NativeTabletToolId, TabletToolWireDescriptor>,
     pads: HashSet<InputDeviceId>,
+    pad_topology: HashMap<InputDeviceId, aurea_input_linux::TabletPadDescriptor>,
     resources: TabletResourceRegistry<ClientKey>,
 }
 
@@ -53,6 +54,7 @@ impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
         Self {
             tools: HashMap::new(),
             pads: HashSet::new(),
+            pad_topology: HashMap::new(),
             resources: TabletResourceRegistry::default(),
         }
     }
@@ -163,9 +165,13 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
     pub(crate) fn register_pad_for_existing_clients(
         &mut self,
         device: InputDeviceId,
+        topology: Option<aurea_input_linux::TabletPadDescriptor>,
     ) -> Vec<TabletPadPublication<ClientKey>> {
         if !self.pads.insert(device) {
             return Vec::new();
+        }
+        if let Some(topology) = topology {
+            self.pad_topology.insert(device, topology);
         }
         self.resources
             .publish_pad_to_all_seats(device)
@@ -180,6 +186,7 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         device: InputDeviceId,
     ) -> Vec<TabletPadPublication<ClientKey>> {
         self.pads.remove(&device);
+        self.pad_topology.remove(&device);
         self.resources
             .unpublish_pad(device)
             .into_iter()
@@ -208,6 +215,13 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
                 event: event.clone(),
             })
             .collect()
+    }
+
+    pub(crate) fn pad_topology(
+        &self,
+        device: InputDeviceId,
+    ) -> Option<&aurea_input_linux::TabletPadDescriptor> {
+        self.pad_topology.get(&device)
     }
 
     pub(crate) fn is_pad_published(
@@ -262,7 +276,7 @@ mod tests {
         let first = manager.create_client_seat(7).unwrap();
         let second = manager.create_client_seat(8).unwrap();
 
-        let added = manager.register_pad_for_existing_clients(device);
+        let added = manager.register_pad_for_existing_clients(device, None);
         assert_eq!(added.len(), 2);
         assert!(added.iter().all(|item| matches!(
             item,
