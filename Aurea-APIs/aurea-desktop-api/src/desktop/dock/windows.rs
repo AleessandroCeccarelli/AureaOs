@@ -16,7 +16,7 @@ pub struct DockWindowSnapshot {
     pub window_id: DockWindowId,
     pub app_id: String,
     pub title: String,
-    pub workspace: usize,
+    /// Stable compositor-owned workspace identity; `workspace` remains display order.\n    pub workspace_id: u64,\n    pub workspace: usize,
     pub focused: bool,
     pub minimized: bool,
 }
