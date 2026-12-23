@@ -19,6 +19,7 @@ mod text_insertion;
 #[cfg(feature = "drm")]
 mod tablet;
 #[cfg(feature = "drm")]
+#[allow(dead_code)] // Activated together with the complete tablet/tool/pad publication path.
 mod tablet_wayland;
 
 #[cfg(feature = "drm")]
