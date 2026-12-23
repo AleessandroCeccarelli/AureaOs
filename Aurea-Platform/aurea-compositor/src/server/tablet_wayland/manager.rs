@@ -32,6 +32,13 @@ pub(crate) enum TabletPadPublication<ClientKey> {
     Removed { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
 }
 
+/// Complete per-seat snapshot entry for a physical tablet pad.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TabletPadSnapshot {
+    pub device: InputDeviceId,
+    pub descriptor: Option<super::pad_descriptor::TabletPadWireDescriptor>,
+}
+
 /// One translated pad operation routed only to seats that own its pad.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct TabletPadDelivery<ClientKey> {
@@ -156,11 +163,15 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         &mut self,
         client: &ClientKey,
         seat: TabletSeatId,
-    ) -> Vec<InputDeviceId> {
+    ) -> Vec<TabletPadSnapshot> {
         let mut pads: Vec<_> = self.pads.iter().copied().collect();
         pads.sort_by_key(|device| device.0);
         pads.into_iter()
             .filter(|device| self.resources.publish_pad(client, seat, *device))
+            .map(|device| TabletPadSnapshot {
+                device,
+                descriptor: self.pad_descriptors.get(&device).cloned(),
+            })
             .collect()
     }
 
@@ -319,13 +330,43 @@ mod tests {
         manager.register_pad_for_existing_clients(second_pad, None);
 
         let seat = manager.create_client_seat(42).unwrap();
+        let snapshot = manager.publish_pad_snapshot_to_seat(&42, seat);
         assert_eq!(
-            manager.publish_pad_snapshot_to_seat(&42, seat),
+            snapshot.iter().map(|entry| entry.device).collect::<Vec<_>>(),
             vec![second_pad, first_pad],
         );
+        assert!(snapshot.iter().all(|entry| entry.descriptor.is_none()));
         assert!(manager.publish_pad_snapshot_to_seat(&42, seat).is_empty());
         assert!(manager.is_pad_published(&42, seat, first_pad));
         assert!(manager.is_pad_published(&42, seat, second_pad));
+    }
+
+    #[test]
+    fn late_client_receives_full_pad_descriptor_snapshot() {
+        let device = InputDeviceId(12);
+        let topology = aurea_input_linux::TabletPadDescriptor {
+            button_count: 2,
+            ring_count: 1,
+            strip_count: 0,
+            groups: vec![aurea_input_linux::TabletPadModeGroupDescriptor {
+                index: 0,
+                current_mode: 0,
+                mode_count: 1,
+                buttons: vec![0, 1],
+                rings: vec![0],
+                strips: vec![],
+                mode_switch_buttons: vec![],
+            }],
+        };
+        let mut manager = TabletWaylandManager::<u64>::default();
+        manager.register_pad_for_existing_clients(device, Some(topology));
+        let seat = manager.create_client_seat(42).unwrap();
+
+        let snapshot = manager.publish_pad_snapshot_to_seat(&42, seat);
+        assert_eq!(snapshot.len(), 1);
+        assert_eq!(snapshot[0].device, device);
+        assert_eq!(snapshot[0].descriptor.as_ref().unwrap().groups.len(), 1);
+        assert_eq!(snapshot[0].descriptor.as_ref().unwrap().button_count, 2);
     }
 
     #[test]
