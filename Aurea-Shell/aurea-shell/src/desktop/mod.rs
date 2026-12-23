@@ -11,6 +11,7 @@ mod dock;
 mod launcher;
 mod night_light;
 mod panels;
+mod run_dialog;
 mod settings_registry;
 mod system_settings;
 mod trash;
@@ -37,6 +38,7 @@ pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
 };
 pub use panels::{DesktopPanel, DesktopPanelState};
+pub use run_dialog::{RunDialogResolution, RUN_DIALOG_MAX_QUERY_CHARS, resolve_application_query};
 pub use settings_registry::{
     SettingsModuleAvailability, SettingsModuleDescriptor, SettingsModuleRegistry,
 };
