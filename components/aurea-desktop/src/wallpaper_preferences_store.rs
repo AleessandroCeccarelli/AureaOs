@@ -413,4 +413,12 @@ impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferenc
         WallpaperPreferencesStore::save_workspace_registry(self, ordered_ids, active_id, next_id)
             .map_err(|error| error.to_string())
     }
+
+    fn load_workspace_tiling(&self) -> Result<Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>>, String> {
+        WallpaperPreferencesStore::load_workspace_tiling(self).map_err(|error| error.to_string())
+    }
+
+    fn save_workspace_tiling(&self, preferences: &[aurea_desktop_api::tiling::WorkspaceTilingPreference]) -> Result<(), String> {
+        WallpaperPreferencesStore::save_workspace_tiling(self, preferences).map_err(|error| error.to_string())
+    }
 }
