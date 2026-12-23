@@ -172,13 +172,13 @@ impl CompositorFactory for WaylandCompositorFactory {
         if let Some((asset, fit_mode)) = self.initial_wallpaper.clone() {
             server.set_wallpaper(asset, fit_mode);
         }
-        if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
-            server.set_workspace_wallpapers(wallpapers);
-        }
         if let Some((ordered_ids, active_id)) = self.initial_workspace_registry.as_ref()
             && !server.set_workspace_registry(ordered_ids, *active_id)
         {
             eprintln!("AureaOS: persisted workspace registry rejected; retaining generated defaults");
+        }
+        if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
+            server.set_workspace_wallpapers(wallpapers);
         }
         if let Some(layout) = self.keyboard_layout.as_ref()
             && let Err(error) = server.set_keyboard_layout(layout)
