@@ -508,6 +508,8 @@ mod tests {
             assert!(shortcut.current_binding == Some(shortcut.default_binding));
         }
         assert!(catalogue.iter().any(|item| item.id.as_str() == "windows.run"));
+        assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.create"));
+        assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.close"));
         assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.move-window-next"));
         assert!(!catalogue.iter().any(|item| item.id.as_str() == "application.copy"));
     }
