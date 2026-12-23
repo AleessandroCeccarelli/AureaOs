@@ -56,6 +56,26 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ShowClipboardHistory);
     }
 
+    // Windows 11 Quick Settings. The notification center remains on Super+N.
+    if keysym == keysyms::KEY_a
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleQuickSettings);
+    }
+
+    // Windows 11 Settings.
+    if keysym == keysyms::KEY_i
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::OpenSystemSettings);
+    }
+
     // Windows 11 notification center. Plain Super+N only.
     if keysym == keysyms::KEY_n
         && modifiers.logo
