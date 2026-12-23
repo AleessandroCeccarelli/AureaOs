@@ -665,13 +665,14 @@ impl AureaCompositor {
         let Some(active_index) = registry.index_of(registry.active()) else {
             return false;
         };
+        let ordered_ids = registry.ordered_ids();
         if !self.window_manager.restore_workspace_registry(registry) {
             return false;
         }
         if !self.desktop_manager.switch_workspace(active_index) {
             return false;
         }
-        self.workspace_state_ids = registry.ordered_ids();
+        self.workspace_state_ids = ordered_ids;
         self.persist_workspace_wallpaper_and_registry();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
             workspace_id: active_id,
