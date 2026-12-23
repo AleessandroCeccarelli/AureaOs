@@ -43,6 +43,26 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
     }
 
     #[test]
+    fn lifecycle_sync_leaves_pen_input_events_queued_in_order() {
+        let mut protocol = NativeTabletProtocol::default();
+        let id = tool(22);
+        protocol.add_device(id.device);
+        protocol.register_tool(id, metadata());
+        protocol.proximity_in(id, 42);
+
+        let lifecycle = protocol.drain_lifecycle_events().collect::<Vec<_>>();
+        assert_eq!(lifecycle.len(), 1);
+        assert!(matches!(lifecycle[0], NativeTabletEvent::ToolRegistered { .. }));
+
+        let pending_input = protocol.drain_events().collect::<Vec<_>>();
+        assert_eq!(pending_input.len(), 1);
+        assert!(matches!(
+            pending_input[0],
+            NativeTabletEvent::ProximityIn { timestamp: 42, .. }
+        ));
+    }
+
+    #[test]
     fn native_protocol_releases_tip_and_buttons_before_proximity_exit() {
         let mut protocol = NativeTabletProtocol::default();
         let id = tool(2);
@@ -111,7 +131,7 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         protocol.register_tool(id, metadata());
         protocol.proximity_in(id, 10);
         for button in [9, 2, 7] {
-            assert!(protocol.set_button(id, button, InputButtonState::Pressed));
+            assert!(protocol.set_button(id, 12, button, InputButtonState::Pressed));
         }
 
         assert!(protocol.proximity_out(id, 20));
