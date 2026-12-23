@@ -721,6 +721,7 @@ impl AureaCompositor {
         let active_workspace = self.window_manager.active_workspace();
         self.desktop_selection
             .set_selected_item(self.desktop_selections[active_workspace].clone());
+        self.persist_workspace_wallpaper_preferences();
         let now = std::time::Instant::now();
         self.workspace_osd_until = Some(now + std::time::Duration::from_millis(2500));
         self.workspace_transition = Some((
