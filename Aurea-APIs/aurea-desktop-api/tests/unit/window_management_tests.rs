@@ -9,7 +9,7 @@ fn snap_and_tiling_have_independent_defaults() {
         controller.snapshot(),
         WindowManagementPreferences {
             snap_enabled: true,
-            automatic_tiling_enabled: [false; 4],
+            automatic_tiling_enabled: vec![false; 4],
         }
     );
 }
@@ -35,7 +35,7 @@ fn changing_tiling_does_not_change_snap() {
         controller.snapshot(),
         WindowManagementPreferences {
             snap_enabled: true,
-            automatic_tiling_enabled: [true, false, false, false],
+            automatic_tiling_enabled: vec![true, false, false, false],
         }
     );
 }
