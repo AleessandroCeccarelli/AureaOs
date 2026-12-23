@@ -5,19 +5,19 @@
 
 //! Coordinates tablet lifecycle, tool state and the ordered event queue.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 
 use aurea_desktop_api::input::{
     InputButtonState, InputDeviceId, InputTabletToolType,
 };
 use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
 
-use super::{NativeTabletEvent, NativeTabletPadManager, NativeTabletTool, NativeTabletToolId};
+use super::{NativeTabletEvent, NativeTabletPadManager, NativeTabletTool, NativeTabletToolId, TabletDeviceRegistry};
 
 /// Owns the tablet-tool lifecycle and protocol event queue for AureaOS.
 #[derive(Debug, Default)]
 pub(crate) struct NativeTabletProtocol {
-    devices: HashSet<InputDeviceId>,
+    devices: TabletDeviceRegistry,
     tools: HashMap<NativeTabletToolId, NativeTabletTool>,
     events: VecDeque<NativeTabletEvent>,
     pads: NativeTabletPadManager,
@@ -25,12 +25,12 @@ pub(crate) struct NativeTabletProtocol {
 
 impl NativeTabletProtocol {
     pub fn add_device(&mut self, device: InputDeviceId) {
-        self.devices.insert(device);
+        self.devices.register(device);
         self.pads.add_device(device);
     }
 
     pub fn register_tool(&mut self, id: TabletToolId, metadata: TabletToolMetadata) -> bool {
-        if !self.devices.contains(&id.device) {
+        if !self.devices.contains(id.device) {
             return false;
         }
         let id = NativeTabletToolId::from(id);
@@ -152,7 +152,7 @@ impl NativeTabletProtocol {
             self.tools.remove(id);
             self.events.push_back(NativeTabletEvent::ToolRemoved { id: *id });
         }
-        self.devices.remove(&device);
+        self.devices.remove(device);
         self.pads.remove_device(device);
         ids.len()
     }
