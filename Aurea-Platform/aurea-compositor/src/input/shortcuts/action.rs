@@ -56,4 +56,8 @@ pub enum ShortcutAction {
     MaximizeActiveWindow,
     /// Restore a maximized window or minimize a normal window (`Win+Down`).
     MinimizeOrRestoreActiveWindow,
+    /// Move the active window to the adjacent output on the left (`Win+Shift+Left`).
+    MoveActiveWindowToPreviousOutput,
+    /// Move the active window to the adjacent output on the right (`Win+Shift+Right`).
+    MoveActiveWindowToNextOutput,
 }
