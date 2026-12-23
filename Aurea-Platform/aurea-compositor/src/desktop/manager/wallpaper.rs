@@ -75,8 +75,7 @@ impl DesktopManager {
     pub(crate) fn remove_workspace(&mut self, workspace: usize, replacement: usize) -> bool {
         if self.wallpapers.len() <= crate::window_manager::WorkspaceRegistry::MIN_WORKSPACES
             || workspace >= self.wallpapers.len()
-            || replacement >= self.wallpapers.len()
-            || workspace == replacement
+            || replacement >= self.wallpapers.len() - 1
         {
             return false;
         }
