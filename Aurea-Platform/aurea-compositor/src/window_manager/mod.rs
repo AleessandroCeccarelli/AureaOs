@@ -33,6 +33,8 @@ mod state;
 mod tab_groups;
 mod tiling;
 mod workspace;
+mod workspace_registry;
+pub use workspace_registry::{RemovedWorkspace, WorkspaceEntry, WorkspaceId, WorkspaceRegistry};
 
 impl WindowManager {
     /// Number of virtual workspaces provided by the initial desktop model.
