@@ -106,6 +106,15 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::OpenDisplaySettings);
     }
 
+    // Windows 11 upper/lower window snapping.
+    if modifiers.logo && modifiers.alt && !modifiers.ctrl && !modifiers.shift {
+        return match keysym {
+            keysyms::KEY_Up => Some(ShortcutAction::SnapActiveWindowTop),
+            keysyms::KEY_Down => Some(ShortcutAction::SnapActiveWindowBottom),
+            _ => return None,
+        };
+    }
+
     // Windows 11 move the active window to the adjacent monitor.
     if modifiers.logo && !modifiers.ctrl && !modifiers.alt && modifiers.shift {
         return match keysym {
