@@ -231,6 +231,27 @@ mod tests {
     }
 
     #[test]
+    fn repeat_and_disconnect_preserve_the_remaining_keyboard_owner() {
+        let mut seat = KeyboardSeatState::new();
+        let first = InputDeviceId(41);
+        let second = InputDeviceId(42);
+
+        assert_eq!(seat.update(first, 29, true), KeyboardTransition::Pressed);
+        assert_eq!(seat.update(second, 29, true), KeyboardTransition::SuppressedPress);
+        assert_eq!(seat.update(second, 29, true), KeyboardTransition::Repeat);
+        assert_eq!(seat.update(first, 29, false), KeyboardTransition::SuppressedRelease);
+
+        // A repeat is not a new ownership claim; disconnecting the second
+        // keyboard must release exactly one final logical key transition.
+        assert_eq!(seat.remove_device(second), vec![29]);
+        assert!(seat.pressed_keys().is_empty());
+        assert_eq!(
+            seat.update(first, 29, false),
+            KeyboardTransition::UnmatchedRelease
+        );
+    }
+
+    #[test]
     fn reconnect_after_disconnect_starts_with_clean_key_ownership() {
         let mut seat = KeyboardSeatState::new();
         let device = InputDeviceId(31);
