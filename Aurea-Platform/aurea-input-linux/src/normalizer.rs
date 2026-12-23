@@ -298,19 +298,19 @@ fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
     match event {
         TouchEvent::Down(event) => Some(AureaInputEvent::TouchDown {
             timestamp: InputEventTimestampMicros(event.time_usec()),
-            slot: touch_slot(event.seat_slot()),
+            slot: event.seat_slot(),
             x: unit_coordinate(event.x_transformed(1))?,
             y: unit_coordinate(event.y_transformed(1))?,
         }),
         TouchEvent::Motion(event) => Some(AureaInputEvent::TouchMotion {
             timestamp: InputEventTimestampMicros(event.time_usec()),
-            slot: touch_slot(event.seat_slot()),
+            slot: event.seat_slot(),
             x: unit_coordinate(event.x_transformed(1))?,
             y: unit_coordinate(event.y_transformed(1))?,
         }),
         TouchEvent::Up(event) => Some(AureaInputEvent::TouchUp {
             timestamp: InputEventTimestampMicros(event.time_usec()),
-            slot: touch_slot(event.seat_slot()),
+            slot: event.seat_slot(),
         }),
         TouchEvent::Cancel(event) => Some(AureaInputEvent::TouchCancel {
             timestamp: InputEventTimestampMicros(event.time_usec()),
@@ -320,10 +320,6 @@ fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
         }),
         _ => None,
     }
-}
-
-fn touch_slot(slot: u32) -> i32 {
-    slot.min(i32::MAX as u32) as i32
 }
 
 fn unit_coordinate(value: f64) -> Option<f64> {
