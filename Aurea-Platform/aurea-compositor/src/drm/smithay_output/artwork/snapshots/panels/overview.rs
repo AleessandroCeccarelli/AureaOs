@@ -923,6 +923,38 @@ pub(crate) fn overview_panel_snapshot(
                 )?;
             }
         }
+        DesktopPanelKind::RunDialog => {
+            let language = locale.language_tag().split('-').next().unwrap_or("en");
+            let (title, status) = match language {
+                "it" => ("Esegui", "Ricerca ed esecuzione comandi in preparazione"),
+                "de" => ("Ausführen", "Befehlssuche wird vorbereitet"),
+                "fr" => ("Exécuter", "La recherche de commandes est en préparation"),
+                "es" => ("Ejecutar", "La búsqueda de comandos está en preparación"),
+                "pt" => ("Executar", "A pesquisa de comandos está em preparação"),
+                _ => ("Run", "Command search is being prepared"),
+            };
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                title,
+                24,
+                42,
+                13.0,
+                primary_text,
+            )?;
+            fill_panel_rect(&mut pixels, 22, 58, 234, 91, elevated_surface);
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                status,
+                28,
+                78,
+                7.0,
+                secondary_text,
+            )?;
+        }
         DesktopPanelKind::ApplicationPermissionConsent | DesktopPanelKind::ContextMenu => {}
     }
     // The panel plate remains neutral; real application thumbnails are
