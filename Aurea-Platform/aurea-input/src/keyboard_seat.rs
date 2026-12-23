@@ -231,6 +231,26 @@ mod tests {
     }
 
     #[test]
+    fn reconnect_after_disconnect_starts_with_clean_key_ownership() {
+        let mut seat = KeyboardSeatState::new();
+        let device = InputDeviceId(31);
+
+        assert_eq!(seat.update(device, 30, true), KeyboardTransition::Pressed);
+        assert_eq!(seat.remove_device(device), vec![30]);
+        assert!(!seat.is_pressed(30));
+
+        // The same runtime device ID may be reused after a new connection
+        // generation; its old pressed-key ownership must not survive.
+        assert_eq!(
+            seat.update(device, 30, false),
+            KeyboardTransition::UnmatchedRelease
+        );
+        assert_eq!(seat.update(device, 30, true), KeyboardTransition::Pressed);
+        assert_eq!(seat.pressed_for_device(device), vec![30]);
+        assert_eq!(seat.update(device, 30, false), KeyboardTransition::Released);
+    }
+
+    #[test]
     fn unmatched_release_does_not_change_seat_state() {
         let mut seat = KeyboardSeatState::new();
         assert_eq!(
