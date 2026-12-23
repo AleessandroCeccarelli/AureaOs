@@ -327,6 +327,7 @@ impl WaylandServer {
         tiling_settings: TilingSettingsController,
         text_insertion: Option<TextInsertionReceiver>,
         clipboard: Option<std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+        wallpaper_preferences_sink: Option<std::sync::Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     ) -> io::Result<Self> {
         let (event_loop, state) = super::builder::build(
             socket_name,
@@ -349,6 +350,7 @@ impl WaylandServer {
             tiling_settings,
             text_insertion,
             clipboard,
+            wallpaper_preferences_sink,
         )?;
 
         Ok(Self { event_loop, state, keyboard_layout_changes: None, keyboard_layout_manager: None })
