@@ -34,20 +34,31 @@ impl NativeTabletProtocol {
             return false;
         }
         let id = NativeTabletToolId::from(id);
-        if let Some(tool) = self.tools.get_mut(&id) {
-            if tool.metadata == metadata {
+        if let Some(existing) = self.tools.get(&id) {
+            if existing.metadata == metadata {
                 return false;
             }
-            tool.metadata = metadata;
-        } else {
-            self.tools.insert(id, NativeTabletTool {
-                metadata,
-                in_proximity: false,
-                tip_pressed: false,
-                pressed_buttons: HashSet::new(),
-                last_update: TabletToolUpdate::default(),
-            });
+
+            // tablet-v2 descriptive events are immutable for a published tool
+            // object. Retire the old identity (including held state) before
+            // announcing a replacement with new hardware metadata.
+            let tablet_id = TabletToolId {
+                device: id.device,
+                serial: id.serial,
+                tool_id: id.tool_id,
+            };
+            self.proximity_out(tablet_id);
+            self.tools.remove(&id);
+            self.events.push_back(NativeTabletEvent::ToolRemoved { id });
         }
+
+        self.tools.insert(id, NativeTabletTool {
+            metadata,
+            in_proximity: false,
+            tip_pressed: false,
+            pressed_buttons: HashSet::new(),
+            last_update: TabletToolUpdate::default(),
+        });
         self.events.push_back(NativeTabletEvent::ToolRegistered { id, metadata });
         true
     }
