@@ -28,7 +28,7 @@ pub(crate) enum TabletToolPublication<ClientKey> {
 /// One client-seat notification produced by a physical pad lifecycle change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TabletPadPublication<ClientKey> {
-    Added { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
+    Added { client: ClientKey, seat: TabletSeatId, device: InputDeviceId, descriptor: Option<super::pad_descriptor::TabletPadWireDescriptor> },
     Removed { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
 }
 
@@ -46,6 +46,7 @@ pub(crate) struct TabletWaylandManager<ClientKey> {
     tools: HashMap<NativeTabletToolId, TabletToolWireDescriptor>,
     pads: HashSet<InputDeviceId>,
     pad_topology: HashMap<InputDeviceId, aurea_input_linux::TabletPadDescriptor>,
+    pad_descriptors: HashMap<InputDeviceId, super::pad_descriptor::TabletPadWireDescriptor>,
     resources: TabletResourceRegistry<ClientKey>,
 }
 
@@ -55,6 +56,7 @@ impl<ClientKey> Default for TabletWaylandManager<ClientKey> {
             tools: HashMap::new(),
             pads: HashSet::new(),
             pad_topology: HashMap::new(),
+            pad_descriptors: HashMap::new(),
             resources: TabletResourceRegistry::default(),
         }
     }
@@ -170,13 +172,17 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         if !self.pads.insert(device) {
             return Vec::new();
         }
+        let descriptor = topology.as_ref().and_then(super::pad_descriptor::pad_wire_descriptor);
         if let Some(topology) = topology {
             self.pad_topology.insert(device, topology);
+        }
+        if let Some(descriptor) = descriptor.clone() {
+            self.pad_descriptors.insert(device, descriptor);
         }
         self.resources
             .publish_pad_to_all_seats(device)
             .into_iter()
-            .map(|(client, seat)| TabletPadPublication::Added { client, seat, device })
+            .map(|(client, seat)| TabletPadPublication::Added { client, seat, device, descriptor: descriptor.clone() })
             .collect()
     }
 
@@ -187,6 +193,7 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
     ) -> Vec<TabletPadPublication<ClientKey>> {
         self.pads.remove(&device);
         self.pad_topology.remove(&device);
+        self.pad_descriptors.remove(&device);
         self.resources
             .unpublish_pad(device)
             .into_iter()
@@ -215,6 +222,13 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
                 event: event.clone(),
             })
             .collect()
+    }
+
+    pub(crate) fn pad_descriptor(
+        &self,
+        device: InputDeviceId,
+    ) -> Option<&super::pad_descriptor::TabletPadWireDescriptor> {
+        self.pad_descriptors.get(&device)
     }
 
     pub(crate) fn pad_topology(
