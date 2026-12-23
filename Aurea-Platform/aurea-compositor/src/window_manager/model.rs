@@ -40,6 +40,8 @@ pub struct WindowManager {
 #[derive(Clone)]
 pub struct TilingTabGroup {
     pub id: u64,
+    /// Stable owner identity; `workspace` is only the current display-order projection.
+    pub workspace_id: super::WorkspaceId,
     pub workspace: usize,
     pub(super) members: Vec<WlSurface>,
     pub(super) active: WlSurface,
@@ -50,6 +52,8 @@ pub struct TilingTabGroup {
 #[derive(Clone)]
 pub struct SnapGroup {
     pub id: u64,
+    /// Stable owner identity; `workspace` is only the current display-order projection.
+    pub workspace_id: super::WorkspaceId,
     pub workspace: usize,
     pub output: TileRect,
     pub(super) members: Vec<(WlSurface, TileRect)>,
@@ -60,6 +64,8 @@ pub(super) struct ManagedToplevel {
     pub(super) surface: ToplevelSurface,
     pub(super) mapped: bool,
     pub(super) location: Point<i32, smithay::utils::Logical>,
+    /// Stable workspace owner; the index is retained as a fast scene projection.
+    pub(super) workspace_id: super::WorkspaceId,
     pub(super) workspace: usize,
     pub(super) tiling_order: u64,
     /// User-detached windows are excluded from automatic tiling until reattached.
