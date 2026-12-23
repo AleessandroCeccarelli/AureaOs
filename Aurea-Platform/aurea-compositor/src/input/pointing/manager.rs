@@ -151,6 +151,11 @@ impl PointerManager {
         self.tablet_pad.remove_device(device)
     }
 
+    /// Provides controlled mutable access to AureaOS tablet-tool lifecycle state.
+    pub(crate) fn tablet_input_mut(&mut self) -> &mut aurea_input::TabletInputManager {
+        &mut self.tablet
+    }
+
     /// Returns the connected pointing-device inventory.
     pub fn devices(&self) -> &PointingDeviceService {
         &self.devices
