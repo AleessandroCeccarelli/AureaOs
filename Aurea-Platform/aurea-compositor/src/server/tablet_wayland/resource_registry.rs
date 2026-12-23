@@ -217,6 +217,26 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         removed
     }
 
+    /// Returns only client seats that own the requested physical pad.
+    pub(crate) fn seats_publishing_pad(
+        &self,
+        device: InputDeviceId,
+    ) -> Vec<(ClientKey, TabletSeatId)>
+    where
+        ClientKey: Clone,
+    {
+        let mut owners = Vec::new();
+        for (client, resources) in &self.clients {
+            for (seat, published) in &resources.seats {
+                if published.pads.contains(&device) {
+                    owners.push((client.clone(), *seat));
+                }
+            }
+        }
+        owners.sort_by_key(|(_, seat)| *seat);
+        owners
+    }
+
     pub(crate) fn is_pad_published(
         &self,
         client: &ClientKey,
