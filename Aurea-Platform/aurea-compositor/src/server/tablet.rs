@@ -20,3 +20,4 @@ mod tests;
 pub(crate) use event::NativeTabletEvent;
 pub(crate) use identity::NativeTabletToolId;
 pub(crate) use manager::NativeTabletProtocol;
+pub(super) use tool_state::NativeTabletTool;
