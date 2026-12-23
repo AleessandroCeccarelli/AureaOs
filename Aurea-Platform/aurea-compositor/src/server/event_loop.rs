@@ -94,6 +94,8 @@ impl WaylandServer {
             TilingSettingsController::default(),
             None,
             None,
+            None,
+            None,
         );
 
         #[cfg(not(feature = "drm"))]
@@ -186,6 +188,7 @@ impl WaylandServer {
         tiling_settings: TilingSettingsController,
         text_insertion: TextInsertionReceiver,
         clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
+        wallpaper_preferences_sink: Option<std::sync::Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     ) -> io::Result<Self> {
         let mut drm_session = session::create_session()?;
         let drm_device = session::open_primary_device(&mut drm_session, seat)?;
@@ -211,6 +214,7 @@ impl WaylandServer {
             tiling_settings,
             Some(text_insertion),
             Some(clipboard),
+            wallpaper_preferences_sink,
         )
     }
 
