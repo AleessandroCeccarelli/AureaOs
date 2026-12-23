@@ -34,7 +34,7 @@ impl AureaCompositor {
             }
             ShortcutAction::PreviousWorkspace | ShortcutAction::NextWorkspace => {
                 let current = self.window_manager.active_workspace();
-                let count = crate::window_manager::WindowManager::WORKSPACE_COUNT;
+                let count = self.window_manager.workspace_count();
                 let next = match action {
                     ShortcutAction::PreviousWorkspace => (current + count - 1) % count,
                     ShortcutAction::NextWorkspace => (current + 1) % count,
@@ -76,7 +76,7 @@ impl AureaCompositor {
             ShortcutAction::MoveActiveWindowToPreviousWorkspace
             | ShortcutAction::MoveActiveWindowToNextWorkspace => {
                 let current = self.window_manager.active_workspace();
-                let count = crate::window_manager::WindowManager::WORKSPACE_COUNT;
+                let count = self.window_manager.workspace_count();
                 let target = match action {
                     ShortcutAction::MoveActiveWindowToPreviousWorkspace => {
                         (current + count - 1) % count
