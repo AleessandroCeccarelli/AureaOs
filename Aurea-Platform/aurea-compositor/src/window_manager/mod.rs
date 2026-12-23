@@ -66,6 +66,7 @@ impl WindowManager {
             floating: false,
             minimized: false,
             restore_geometry: None,
+            vertical_restore_geometry: None,
         });
     }
 }
