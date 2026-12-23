@@ -9,12 +9,7 @@ use std::io;
 
 use aurea_desktop_api::input::InputDeviceProvider;
 
-use smithay::{
-    backend::libinput::{LibinputInputBackend, LibinputSessionInterface},
-    reexports::{calloop::LoopHandle, input::Libinput},
-};
 
-use crate::{drm::session::DrmSession, input::pointing};
 
 mod dispatch;
 mod native_dispatch;
@@ -370,23 +365,16 @@ pub(super) fn register_input_backend(
     loop_handle: &LoopHandle<'_, WaylandState>,
     session: &DrmSession,
 ) -> io::Result<()> {
-    let interface = LibinputSessionInterface::from(session.session_handle());
-    let mut context = Libinput::new_with_udev(interface);
-    context
-        .udev_assign_seat(&session.seat())
-        .map_err(|_| io::Error::other("Failed to assign libinput to the active seat"))?;
+    let backend = session
+        .create_input_backend()
+        .map_err(|error| io::Error::other(error.to_string()))?;
 
-    eprintln!(
-        "AureaOS input: libinput context created and assigned to seat {}",
-        session.seat()
-    );
-
-    let backend = LibinputInputBackend::new(context);
     loop_handle
         .insert_source(backend, |event, _, state| {
-            dispatch::dispatch_input_event(event, state)
+            native_dispatch::dispatch(event, state)
         })
         .map_err(|error| io::Error::other(error.to_string()))?;
-    eprintln!("AureaOS input: libinput backend registered in Calloop event loop");
+
+    eprintln!("AureaOS native libinput backend registered in Calloop event loop");
     Ok(())
 }
