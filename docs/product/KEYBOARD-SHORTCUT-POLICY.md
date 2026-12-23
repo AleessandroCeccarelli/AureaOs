@@ -104,6 +104,20 @@ The current compositor exposes a fixed set of four workspaces. The following Win
 | Super + Ctrl + Left / Right | Move to the adjacent virtual desktop | Must navigate the current dynamic workspace list rather than wrap over a compile-time constant |
 | Super + Shift + Left / Right | Move the active window to the adjacent virtual desktop | Dynamic workspace lifecycle and window reassignment |
 
+Dynamic workspace lifecycle design requirements:
+
+1. Each workspace receives a stable, compositor-owned identifier. Its display position is derived from the ordered workspace collection and is never used as persistent identity.
+2. The collection has a documented minimum and maximum. The initial session starts with four workspaces; creation must fail cleanly at the maximum and deletion must never remove the final workspace.
+3. Creating a workspace appends a fresh identity with default per-workspace state, then activates it. Existing workspaces and their state remain unchanged.
+4. Deleting the active workspace first chooses a deterministic survivor (the previous workspace when available, otherwise the next), transfers all managed windows to that survivor, and only then removes the workspace record. Window focus, stacking, minimized state, Snap groups, tab groups and Show Desktop restore state must be reconciled in the same operation.
+5. Deleting an inactive workspace must not change the active workspace identity. If it precedes the active workspace in display order, only the derived display position changes.
+6. Per-workspace tiling, wallpaper, desktop items and selection state must be keyed by stable workspace identity. Removing a workspace removes only its own state; it must not shift or overwrite another workspace's settings.
+7. Persistence must use a versioned format and migrate the existing four-workspace configuration without losing wallpaper preferences. Invalid or partially written data must not replace a valid configuration.
+8. Navigation and window-transfer shortcuts operate on the ordered collection. At either edge, navigation does not wrap unless that behavior is explicitly selected as the product policy.
+9. Workspace lifecycle changes are atomic from the compositor's point of view: render snapshots, focus, pointer focus, output frames and Shell notifications must observe either the state before or the state after the change, never an intermediate state.
+
+The migration order is: introduce the stable workspace identity and ordered registry in the window manager; migrate compositor per-workspace state and desktop wallpaper ownership; migrate Shell and settings view models; migrate persistence; only then publish create/close actions and bind Super + Ctrl + D / Super + Ctrl + F4. Until that sequence is complete, the four-workspace runtime remains unchanged and those two shortcuts stay unavailable.
+
 Dynamic workspaces must be introduced as a compositor-owned model, not by changing only the workspace count constant. The current fixed-size dependencies include per-workspace tiling configuration, desktop item managers and selections, wallpaper managers, wallpaper settings and their persisted four-entry format. All of these must migrate to a consistent dynamic representation before workspace creation or deletion is exposed to users. Removing a workspace must define a deterministic destination for its windows and preserve wallpaper, tiling, desktop-item and selection state for the remaining workspaces.
 
 ## Accessibility and input
