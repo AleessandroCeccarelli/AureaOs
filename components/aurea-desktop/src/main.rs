@@ -90,9 +90,19 @@ fn main() {
             None
         }
     };
+    let wallpaper_preferences_sink = WallpaperPreferencesStore::new()
+        .ok()
+        .map(|store| Arc::new(store) as Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>);
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
             .with_keyboard_layout_manager(keyboard_layout_manager.clone());
+    let compositor_factory = match wallpaper_preferences_sink {
+        Some(sink) => compositor_factory.with_wallpaper_preferences_sink(sink),
+        None => {
+            diagnostics::record("WARN", "Wallpaper preferences cannot be saved during this session");
+            compositor_factory
+        }
+    };
     let compositor_factory = match WallpaperAsset::default_wallpaper() {
         Some(default_asset) => {
             let wallpapers = wallpaper_preferences.map(|preferences| {
