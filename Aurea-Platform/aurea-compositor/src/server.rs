@@ -18,6 +18,8 @@ mod event_loop;
 mod text_insertion;
 #[cfg(feature = "drm")]
 mod tablet;
+#[cfg(feature = "drm")]
+mod tablet_wayland;
 
 #[cfg(feature = "drm")]
 mod drm_surface_lifecycle;
