@@ -21,6 +21,7 @@ use crate::tiling::{
 };
 
 use super::AureaCompositor;
+use crate::window_manager::WorkspaceId;
 
 /// A compositor-owned offer retained after a successful Snap Bar placement.
 ///
@@ -30,7 +31,7 @@ use super::AureaCompositor;
 pub(super) struct SnapAssistSession {
     pub(super) output_id: crate::output::OutputId,
     pub(super) output: TileRect,
-    pub(super) workspace: usize,
+    pub(super) workspace_id: WorkspaceId,
     pub(super) offer: SnapAssistOffer,
     pub(super) selection: SnapAssistSelection,
     candidates: Vec<(String, WlSurface, TileRect)>,
@@ -45,7 +46,7 @@ pub(super) struct SnapAssistSession {
 struct SnapAssistSessionInit {
     output_id: crate::output::OutputId,
     output: TileRect,
-    workspace: usize,
+    workspace_id: WorkspaceId,
     offer: SnapAssistOffer,
     candidates: Vec<(String, WlSurface, TileRect)>,
     preset: SnapLayoutPreset,
@@ -60,7 +61,7 @@ impl SnapAssistSession {
         let SnapAssistSessionInit {
             output_id,
             output,
-            workspace,
+            workspace_id,
             offer,
             candidates,
             preset,
@@ -73,7 +74,7 @@ impl SnapAssistSession {
         Some(Self {
             output_id,
             output,
-            workspace,
+            workspace_id,
             offer,
             selection,
             candidates,
@@ -387,7 +388,7 @@ impl AureaCompositor {
         let Some(session) = self.snap_assist.as_ref() else {
             return false;
         };
-        if session.workspace != self.window_manager.active_workspace() {
+        if session.workspace_id != self.window_manager.active_workspace_id() {
             self.snap_assist = None;
             self.request_all_output_frames();
             return true;
@@ -464,7 +465,7 @@ impl AureaCompositor {
             return;
         };
         let output_id = *output_id;
-        let workspace = self.window_manager.active_workspace();
+        let workspace_id = self.window_manager.active_workspace_id();
         let visible: Vec<_> = self
             .window_manager
             .visible_toplevels_with_location()
@@ -519,7 +520,7 @@ impl AureaCompositor {
         self.snap_assist = SnapAssistSession::new(SnapAssistSessionInit {
             output_id,
             output,
-            workspace,
+            workspace_id,
             offer,
             candidates: retained_candidates,
             preset,
