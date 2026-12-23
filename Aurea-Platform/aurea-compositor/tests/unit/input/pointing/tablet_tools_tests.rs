@@ -134,3 +134,31 @@ fn removing_tablet_returns_held_barrel_buttons_for_coordinator_cleanup() {
     assert_eq!(buttons, vec![2, 3]);
     assert!(registry.take_pressed_buttons(device, &pen).is_empty());
 }
+
+#[test]
+fn calibrated_location_is_device_scoped_and_invalidated_on_clear() {
+    let mut registry = TabletToolRegistry::default();
+    let first = InputDeviceId(21);
+    let second = InputDeviceId(22);
+    let pen = tool(90);
+
+    registry.update_location(first, &pen, (120.5, 340.25));
+    assert_eq!(registry.location(first, &pen), Some((120.5, 340.25)));
+    assert_eq!(registry.location(second, &pen), None);
+
+    registry.clear_location(first, &pen);
+    assert_eq!(registry.location(first, &pen), None);
+}
+
+#[test]
+fn removing_tablet_discards_its_calibrated_location() {
+    let mut registry = TabletToolRegistry::default();
+    let device = InputDeviceId(23);
+    let pen = tool(91);
+
+    registry.observe(device, pen.clone());
+    registry.update_location(device, &pen, (10.0, 20.0));
+    assert_eq!(registry.remove_device(device).len(), 1);
+    assert_eq!(registry.location(device, &pen), None);
+}
+
