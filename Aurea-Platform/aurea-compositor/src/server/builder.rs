@@ -184,6 +184,8 @@ pub(super) fn build(
         keyboard_persistent_identities: std::collections::HashMap::new(),
         #[cfg(feature = "drm")]
         native_xkb_keyboards: std::collections::HashMap::new(),
+        #[cfg(feature = "drm")]
+        native_keyboard_seat: aurea_input::KeyboardSeatState::new(),
 
         #[cfg(feature = "drm")]
         drm_session,
