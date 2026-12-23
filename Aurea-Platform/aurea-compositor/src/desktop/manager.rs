@@ -47,7 +47,7 @@ impl Default for DesktopManager {
         Self {
             theme: DesktopTheme::default(),
             background: DesktopBackground::default(),
-            wallpapers: (0..crate::window_manager::WindowManager::WORKSPACE_COUNT)
+            wallpapers: (0..crate::window_manager::WorkspaceRegistry::INITIAL_WORKSPACES)
                 .map(|_| WallpaperManager::default())
                 .collect(),
             active_workspace: 0,
