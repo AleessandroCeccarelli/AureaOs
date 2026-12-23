@@ -27,7 +27,7 @@ use input::{
             GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
         },
         tablet_tool::{
-            ProximityState, TabletToolCapabilities, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
+            ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
         },
         tablet_pad::{
             RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait,
@@ -45,7 +45,7 @@ pub enum LinuxInputDeviceEvent {
 
 /// Extracts device lifecycle notifications without flattening them into an
 /// ordinary input sample. The caller must process these in queue order.
-pub fn normalize_device_event(event: Event) -> Option<LinuxInputDeviceEvent> {
+pub fn normalize_device_event(event: &Event) -> Option<LinuxInputDeviceEvent> {
     match event {
         LibinputEvent::Device(DeviceEvent::Added(event)) => {
             Some(LinuxInputDeviceEvent::Added(event.device()))
@@ -177,6 +177,7 @@ fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
             };
             Some(tablet_sample(&event, Kind::Button, (false,false,false,false,false,false,false,false,false), Some((event.button(), state))))
         }
+        _ => None,
     }
 }
 
@@ -188,7 +189,6 @@ fn tablet_sample<T: TabletToolEventTrait>(
 ) -> AureaInputEvent {
     use aurea_desktop_api::input::InputTabletToolType as ToolType;
     let tool = event.tool();
-    let capabilities = tool.capabilities;
     let tool_type = match tool.tool_type() {
         Some(TabletToolType::Pen) => ToolType::Pen,
         Some(TabletToolType::Eraser) => ToolType::Eraser,
@@ -205,10 +205,12 @@ fn tablet_sample<T: TabletToolEventTrait>(
         kind,
         tool_serial: tool.serial(),
         tool_id: tool.tool_id(),
-        hardware_serial: tool.hardware_serial,
-        hardware_id_wacom: tool.hardware_id_wacom,
-        has_pressure: capabilities.contains(TabletToolCapabilities::PRESSURE),
-        has_tilt: capabilities.contains(TabletToolCapabilities::TILT),
+        // libinput's Rust binding exposes the physical tool serial and axis
+        // capabilities, but not the Wacom hardware ID in this pinned version.
+        hardware_serial: tool.serial(),
+        hardware_id_wacom: 0,
+        has_pressure: tool.has_pressure(),
+        has_tilt: tool.has_tilt(),
         tool_type,
         x: x.then(|| finite(event.x_transformed(1))).flatten(),
         y: y.then(|| finite(event.y_transformed(1))).flatten(),
@@ -308,6 +310,7 @@ fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
         TouchEvent::Frame(event) => Some(AureaInputEvent::TouchFrame {
             timestamp: InputEventTimestampMicros(event.time_usec()),
         }),
+        _ => None,
     }
 }
 
