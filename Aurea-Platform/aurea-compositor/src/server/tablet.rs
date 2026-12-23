@@ -46,6 +46,7 @@ pub(crate) enum NativeTabletEvent {
     Tip { id: NativeTabletToolId, pressed: bool },
     Button { id: NativeTabletToolId, button: u32, state: InputButtonState },
     PadButton { device: InputDeviceId, timestamp: u64, button: u32, state: InputButtonState, mode: u32 },
+    PadKey { device: InputDeviceId, timestamp: u64, key_code: u32, state: InputButtonState },
     PadRing { device: InputDeviceId, timestamp: u64, ring: u32, position_degrees: f64, source: InputTabletPadAxisSource, mode: u32 },
     PadStrip { device: InputDeviceId, timestamp: u64, strip: u32, position: f64, source: InputTabletPadAxisSource, mode: u32 },
     ToolRemoved { id: NativeTabletToolId },
@@ -209,6 +210,12 @@ impl NativeTabletProtocol {
         let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
             return false;
         };
+        if let InputTabletPadEvent::Key { timestamp, key_code, state } = event {
+            self.events.push_back(NativeTabletEvent::PadKey {
+                device, timestamp: timestamp.0, key_code, state,
+            });
+            return true;
+        }
         let transition = self.pad_manager.apply(device, event);
         if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
         match event {
