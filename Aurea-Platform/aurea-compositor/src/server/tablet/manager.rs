@@ -5,7 +5,7 @@
 
 //! Coordinates tablet lifecycle, tool state and the ordered event queue.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use aurea_desktop_api::input::{
     InputButtonState, InputDeviceId, InputTabletToolType,
