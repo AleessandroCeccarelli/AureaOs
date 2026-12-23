@@ -87,6 +87,8 @@ impl WorkspaceRegistry {
         self.entries.iter().map(|entry| entry.id.get()).collect()
     }
 
+    pub const fn next_id(&self) -> u64 { self.next_id }
+
     pub fn len(&self) -> usize { self.entries.len() }
     pub fn is_empty(&self) -> bool { self.entries.is_empty() }
     pub fn active(&self) -> WorkspaceId { self.active }
