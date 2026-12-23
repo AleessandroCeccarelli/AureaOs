@@ -9,13 +9,6 @@
 //! third-party compositor abstractions. It owns the protocol-facing identity,
 //! lifecycle and ordered event stream for physical tablet tools.
 
-use std::collections::{HashMap, HashSet, VecDeque};
-
-use aurea_desktop_api::input::{
-    InputButtonState, InputDeviceId, InputTabletPadAxisSource, InputTabletPadEvent, InputTabletToolType,
-};
-use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
-
 mod event;
 mod identity;
 mod manager;
