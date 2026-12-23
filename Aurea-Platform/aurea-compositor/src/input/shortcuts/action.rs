@@ -40,4 +40,8 @@ pub enum ShortcutAction {
     OpenAccessibilitySettings,
     /// Open the Display settings page (`Win+P`).
     OpenDisplaySettings,
+    /// Minimize every window on the active desktop (`Win+M`).
+    MinimizeAllWindows,
+    /// Restore windows minimized on the active desktop (`Win+Shift+M`).
+    RestoreMinimizedWindows,
 }
