@@ -904,6 +904,41 @@ impl AureaCompositor {
         self.persist_workspace_wallpaper_preferences();
     }
 
+    /// Resolves a stable workspace identity to its current display-order index.
+    ///
+    /// The index is intentionally derived on demand: removing an earlier workspace
+    /// must never change the identity used by callers to address persistent state.
+    pub fn workspace_index_by_id(&self, workspace_id: u64) -> Option<usize> {
+        if workspace_id == 0 {
+            return None;
+        }
+        self.window_manager
+            .workspace_ids()
+            .iter()
+            .position(|id| *id == workspace_id)
+    }
+
+    /// Returns tiling preferences through the stable workspace identity.
+    pub fn workspace_tiling_config_by_id(
+        &self,
+        workspace_id: u64,
+    ) -> Option<crate::tiling::TilingConfig> {
+        let index = self.workspace_index_by_id(workspace_id)?;
+        self.workspace_tiling_config(index)
+    }
+
+    /// Updates tiling preferences through the stable workspace identity.
+    pub fn set_workspace_tiling_config_by_id(
+        &mut self,
+        workspace_id: u64,
+        config: crate::tiling::TilingConfig,
+    ) -> bool {
+        let Some(index) = self.workspace_index_by_id(workspace_id) else {
+            return false;
+        };
+        self.set_workspace_tiling_config(index, config)
+    }
+
     /// Returns the tiling preferences for a workspace.
     ///
     /// Invalid workspace indices return None.
