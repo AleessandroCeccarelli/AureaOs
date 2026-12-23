@@ -28,6 +28,45 @@ impl AureaCompositor {
         }
     }
 
+    /// Restores tiling preferences by stable workspace ID after registry restoration.
+    pub fn restore_workspace_tiling_preferences(&mut self) -> bool {
+        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else {
+            return false;
+        };
+        let preferences = match sink.load_workspace_tiling() {
+            Ok(Some(preferences)) => preferences,
+            Ok(None) => return true,
+            Err(error) => {
+                tracing::warn!(%error, "Workspace tiling preferences unavailable; retaining defaults");
+                return false;
+            }
+        };
+        let workspace_ids = self.window_manager.workspace_ids();
+        let mut seen = std::collections::HashSet::new();
+        if preferences.iter().any(|preference| {
+            preference.workspace_id == 0
+                || !seen.insert(preference.workspace_id)
+                || !workspace_ids.contains(&preference.workspace_id)
+        }) {
+            tracing::warn!("Workspace tiling preferences contain duplicate or unknown workspace IDs");
+            return false;
+        }
+        for preference in preferences {
+            let Some(index) = workspace_ids.iter().position(|id| *id == preference.workspace_id) else {
+                continue;
+            };
+            if !self.tiling_settings.set_workspace(index, preference.settings)
+                || !self.tiling_settings.window_management().set_automatic_tiling_enabled(index, preference.automatic_enabled)
+            {
+                tracing::warn!(workspace_id = preference.workspace_id, "Could not apply persisted workspace tiling preference");
+                return false;
+            }
+        }
+        self.tiling_settings_initialized = false;
+        self.sync_tiling_settings();
+        true
+    }
+
     /// Toggles Show Desktop while retaining an exact restore set.
     pub fn toggle_show_desktop(&mut self) -> bool {
         if !self.window_manager.toggle_show_desktop() {
