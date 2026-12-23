@@ -44,7 +44,7 @@ impl From<&TabletToolDescriptor> for AureaTabletToolDescriptor {
 
 impl AureaTabletToolDescriptor {
     /// Rebuilds the Smithay adapter value only at the Wayland boundary.
-    pub fn to_smithay(self) -> TabletToolDescriptor {
+    pub fn to_smithay(self) -> Option<TabletToolDescriptor> {
         let tool_type = match self.tool_type {
             InputTabletToolType::Pen => TabletToolType::Pen,
             InputTabletToolType::Eraser => TabletToolType::Eraser,
@@ -53,7 +53,8 @@ impl AureaTabletToolDescriptor {
             InputTabletToolType::Airbrush => TabletToolType::Airbrush,
             InputTabletToolType::Mouse => TabletToolType::Mouse,
             InputTabletToolType::Lens => TabletToolType::Lens,
-            InputTabletToolType::Totem | InputTabletToolType::Unknown => TabletToolType::Pen,
+            InputTabletToolType::Totem => TabletToolType::Totem,
+            InputTabletToolType::Unknown => return None,
         };
         let mut capabilities = TabletToolCapabilities::empty();
         if self.has_pressure {
@@ -62,19 +63,19 @@ impl AureaTabletToolDescriptor {
         if self.has_tilt {
             capabilities |= TabletToolCapabilities::TILT;
         }
-        TabletToolDescriptor {
+        Some(TabletToolDescriptor {
             tool_type,
             hardware_serial: self.hardware_serial,
             hardware_id_wacom: self.hardware_id_wacom,
             capabilities,
-        }
+        })
     }
 }
 
 /// Result of removing one physical tablet from the tool registry.
 #[derive(Debug)]
 pub struct RemovedTabletTool {
-    pub descriptor: AureaTabletToolDescriptor,
+    pub descriptor: AureaAureaTabletToolDescriptor,
     /// Last event time when this tablet owned the active proximity session.
     pub active_time: Option<u32>,
     /// Stable coordinator sequence for the removed physical tool.
@@ -90,28 +91,28 @@ pub struct RemovedTabletTool {
 /// only one physical tablet can be the active source for that pen at a time.
 #[derive(Debug, Default)]
 pub struct TabletToolRegistry {
-    owners: HashMap<InputDeviceId, HashSet<AureaTabletToolDescriptor>>,
-    active: HashMap<AureaTabletToolDescriptor, (InputDeviceId, u32)>,
+    owners: HashMap<InputDeviceId, HashSet<AureaAureaTabletToolDescriptor>>,
+    active: HashMap<AureaAureaTabletToolDescriptor, (InputDeviceId, u32)>,
     /// Device-local coordinator identities, stable for each observed tool.
-    sequence_ids: HashMap<(InputDeviceId, AureaTabletToolDescriptor), u64>,
+    sequence_ids: HashMap<(InputDeviceId, AureaAureaTabletToolDescriptor), u64>,
     next_sequence: u64,
     /// Barrel buttons currently held by each physical tool source.
-    pressed_buttons: HashMap<(InputDeviceId, TabletToolDescriptor), HashSet<u32>>,
+    pressed_buttons: HashMap<(InputDeviceId, AureaTabletToolDescriptor), HashSet<u32>>,
     /// Whether the pen tip is physically held for each tool source.
-    pressed_tips: HashSet<(InputDeviceId, TabletToolDescriptor)>,
+    pressed_tips: HashSet<(InputDeviceId, AureaTabletToolDescriptor)>,
     /// Last calibrated desktop position reported by each active physical tool.
-    locations: HashMap<(InputDeviceId, TabletToolDescriptor), (f64, f64)>,
+    locations: HashMap<(InputDeviceId, AureaTabletToolDescriptor), (f64, f64)>,
 }
 
 impl TabletToolRegistry {
     /// Records that a physical tablet has reported this tool.
-    pub fn observe(&mut self, device: InputDeviceId, tool: AureaTabletToolDescriptor) {
+    pub fn observe(&mut self, device: InputDeviceId, tool: AureaAureaTabletToolDescriptor) {
         self.owners.entry(device).or_default().insert(tool.clone());
         self.sequence_id(device, &tool);
     }
 
     /// Returns a stable coordinator sequence for this physical tool/device pair.
-    pub fn sequence_id(&mut self, device: InputDeviceId, tool: &TabletToolDescriptor) -> u64 {
+    pub fn sequence_id(&mut self, device: InputDeviceId, tool: &AureaTabletToolDescriptor) -> u64 {
         if let Some(sequence) = self.sequence_ids.get(&(device, tool.clone())) {
             return *sequence;
         }
@@ -127,7 +128,7 @@ impl TabletToolRegistry {
     pub fn activate(
         &mut self,
         device: InputDeviceId,
-        tool: TabletToolDescriptor,
+        tool: AureaTabletToolDescriptor,
         time: u32,
     ) -> Option<(InputDeviceId, u32)> {
         self.observe(device, tool.clone());
@@ -136,14 +137,14 @@ impl TabletToolRegistry {
     }
 
     /// Checks whether the tool belongs to the physical tablet.
-    pub fn is_owned_by(&self, device: InputDeviceId, tool: &TabletToolDescriptor) -> bool {
+    pub fn is_owned_by(&self, device: InputDeviceId, tool: &AureaTabletToolDescriptor) -> bool {
         self.owners
             .get(&device)
             .is_some_and(|tools| tools.contains(tool))
     }
 
     /// Checks whether the tablet currently owns the tool's active proximity.
-    pub fn is_active_on(&self, device: InputDeviceId, tool: &TabletToolDescriptor) -> bool {
+    pub fn is_active_on(&self, device: InputDeviceId, tool: &AureaTabletToolDescriptor) -> bool {
         self.active
             .get(tool)
             .is_some_and(|(active_device, _)| *active_device == device)
@@ -153,7 +154,7 @@ impl TabletToolRegistry {
     pub fn update_time(
         &mut self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
         time: u32,
     ) -> bool {
         let Some((active_device, last_time)) = self.active.get_mut(tool) else {
@@ -170,7 +171,7 @@ impl TabletToolRegistry {
     pub fn deactivate(
         &mut self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
     ) -> Option<u32> {
         if !self.is_active_on(device, tool) {
             return None;
@@ -182,7 +183,7 @@ impl TabletToolRegistry {
     pub fn update_location(
         &mut self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
         location: (f64, f64),
     ) {
         self.locations.insert((device, tool.clone()), location);
@@ -192,7 +193,7 @@ impl TabletToolRegistry {
     pub fn location(
         &self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
     ) -> Option<(f64, f64)> {
         self.locations.get(&(device, tool.clone())).copied()
     }
@@ -201,7 +202,7 @@ impl TabletToolRegistry {
     ///
     /// A later barrel-button event must never act on an older position after
     /// calibration or monitor geometry temporarily stops producing coordinates.
-    pub fn clear_location(&mut self, device: InputDeviceId, tool: &TabletToolDescriptor) {
+    pub fn clear_location(&mut self, device: InputDeviceId, tool: &AureaTabletToolDescriptor) {
         self.locations.remove(&(device, tool.clone()));
     }
 
@@ -212,7 +213,7 @@ impl TabletToolRegistry {
     pub fn set_tip_pressed(
         &mut self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
         pressed: bool,
     ) -> bool {
         let key = (device, tool.clone());
@@ -227,7 +228,7 @@ impl TabletToolRegistry {
     pub fn set_button_pressed(
         &mut self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
         button: u32,
         pressed: bool,
     ) -> bool {
@@ -250,7 +251,7 @@ impl TabletToolRegistry {
     pub fn take_pressed_buttons(
         &mut self,
         device: InputDeviceId,
-        tool: &TabletToolDescriptor,
+        tool: &AureaTabletToolDescriptor,
     ) -> Vec<u32> {
         self.pressed_buttons
             .remove(&(device, tool.clone()))
@@ -300,7 +301,7 @@ impl TabletToolRegistry {
     pub fn active_tools_for_device(
         &self,
         device: InputDeviceId,
-    ) -> Vec<(AureaTabletToolDescriptor, u32)> {
+    ) -> Vec<(AureaAureaTabletToolDescriptor, u32)> {
         self.active
             .iter()
             .filter_map(|(descriptor, (active_device, time))| {
