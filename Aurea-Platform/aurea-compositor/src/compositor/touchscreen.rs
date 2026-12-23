@@ -6,7 +6,6 @@
 //! Route absolute touchscreen contacts to their mapped Wayland output.
 
 use smithay::{
-    backend::input::TouchSlot,
     input::touch::{DownEvent, MotionEvent, UpEvent},
     utils::{Point, SERIAL_COUNTER},
 };
@@ -140,7 +139,7 @@ impl AureaCompositor {
     pub fn handle_touch_down(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
-        physical_slot: TouchSlot,
+        physical_slot: u32,
         x: f64,
         y: f64,
         time: u32,
@@ -243,7 +242,7 @@ impl AureaCompositor {
             self,
             focus,
             &DownEvent {
-                slot,
+                slot: smithay::backend::input::TouchSlot::from(Some(slot)),
                 location,
                 serial: SERIAL_COUNTER.next_serial(),
                 time,
@@ -256,7 +255,7 @@ impl AureaCompositor {
     pub fn handle_touch_motion(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
-        physical_slot: TouchSlot,
+        physical_slot: u32,
         x: f64,
         y: f64,
         time: u32,
@@ -310,7 +309,7 @@ impl AureaCompositor {
             self,
             self.touchscreen_focus(location),
             &MotionEvent {
-                slot,
+                slot: smithay::backend::input::TouchSlot::from(Some(slot)),
                 location,
                 time,
             },
@@ -322,7 +321,7 @@ impl AureaCompositor {
     pub fn handle_touch_up(
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
-        physical_slot: TouchSlot,
+        physical_slot: u32,
         time: u32,
     ) {
         if self.touchscreen_calibration_sessions.is_active(device) {
@@ -374,7 +373,7 @@ impl AureaCompositor {
         touch.up(
             self,
             &UpEvent {
-                slot,
+                slot: smithay::backend::input::TouchSlot::from(Some(slot)),
                 serial: SERIAL_COUNTER.next_serial(),
                 time,
             },
