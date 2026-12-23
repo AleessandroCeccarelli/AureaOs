@@ -49,6 +49,7 @@ impl AureaCompositor {
         };
 
         self.pointer_recenter_pending = false;
+        self.pointer_position.set(location.x, location.y);
 
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
@@ -100,8 +101,13 @@ impl AureaCompositor {
             return false;
         };
 
-        let current_location = pointer.current_location();
-        let requested = (current_location.x, current_location.y);
+        let current_location = self.pointer_position.current()
+            .map(|position| position.coordinates())
+            .unwrap_or_else(|| {
+                let location = pointer.current_location();
+                (location.x, location.y)
+            });
+        let requested = current_location;
         let output_geometry = self
             .output_manager
             .registry()
@@ -137,6 +143,8 @@ impl AureaCompositor {
             }
             return false;
         }
+
+        self.pointer_position.set(location.0, location.1);
 
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
