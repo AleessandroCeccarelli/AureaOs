@@ -221,9 +221,9 @@ impl WaylandState {
 
         for lifecycle in self.native_tablet_protocol.drain_pad_lifecycle_events() {
             let publications = match lifecycle {
-                NativeTabletPadLifecycleEvent::Added(device) => self
+                NativeTabletPadLifecycleEvent::Added { device, topology } => self
                     .tablet_wayland_manager
-                    .register_pad_for_existing_clients(device),
+                    .register_pad_for_existing_clients(device, topology),
                 NativeTabletPadLifecycleEvent::Removed(device) => self
                     .tablet_wayland_manager
                     .remove_pad_for_existing_clients(device),
