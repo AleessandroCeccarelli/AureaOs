@@ -155,7 +155,7 @@ mod tests {
     fn pad_manager_removes_device_state() {
         let device = InputDeviceId(20);
         let mut manager = NativeTabletPadManager::default();
-        manager.add_device(device);
+        manager.add_device(device, None);
         assert!(manager.remove_device(device));
         assert!(!manager.remove_device(device));
         assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Key {
