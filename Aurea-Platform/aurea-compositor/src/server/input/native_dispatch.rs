@@ -138,7 +138,7 @@ pub(crate) fn dispatch(
                 // Tablet protocol ownership starts in AureaOS, independently
                 // of the Linux provider's device handle.
                 if matches!(descriptor.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
-                    state.native_tablet_protocol.add_device(id);
+                    state.native_tablet_protocol.add_device(descriptor.clone());
                 }
                 if descriptor.kind == InputDeviceKind::TabletPad {
                     // Capture physical controls while the live libinput handle
