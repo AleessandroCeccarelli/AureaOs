@@ -142,3 +142,29 @@ fn super_n_toggles_the_notification_center_and_modified_variants_stay_free() {
         None
     );
 }
+
+#[test]
+fn super_a_opens_quick_settings() {
+    assert_eq!(
+        resolve(keysyms::KEY_a, modifiers(true, false, false, false)),
+        Some(ShortcutAction::ToggleQuickSettings)
+    );
+}
+
+#[test]
+fn super_i_opens_system_settings() {
+    assert_eq!(
+        resolve(keysyms::KEY_i, modifiers(true, false, false, false)),
+        Some(ShortcutAction::OpenSystemSettings)
+    );
+}
+
+#[test]
+fn quick_settings_and_settings_shortcuts_do_not_consume_modified_variants() {
+    for keysym in [keysyms::KEY_a, keysyms::KEY_i] {
+        assert_eq!(resolve(keysym, modifiers(false, true, false, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, false, true, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
+    }
+}
