@@ -5,10 +5,8 @@
 
 //! Pointer axis and scroll frame delivery.
 
-use smithay::{
-    backend::input::{Axis, AxisRelativeDirection, AxisSource},
-    input::pointer::AxisFrame,
-};
+use aurea_desktop_api::input::{InputAxisDirection, InputAxisSource};
+use smithay::{backend::input::{Axis, AxisRelativeDirection, AxisSource}, input::pointer::AxisFrame};
 
 use super::AureaCompositor;
 
@@ -36,9 +34,9 @@ impl AureaCompositor {
         vertical: Option<f64>,
         horizontal_v120: Option<f64>,
         vertical_v120: Option<f64>,
-        source: AxisSource,
-        horizontal_direction: AxisRelativeDirection,
-        vertical_direction: AxisRelativeDirection,
+        source: InputAxisSource,
+        horizontal_direction: InputAxisDirection,
+        vertical_direction: InputAxisDirection,
         time: u32,
     ) {
         let Some(pointer) = self.seat.get_pointer() else {
@@ -129,10 +127,27 @@ impl AureaCompositor {
             }
         }
 
+        let horizontal_direction = match horizontal_direction {
+            InputAxisDirection::Identical => AxisRelativeDirection::Identical,
+            InputAxisDirection::Inverted => AxisRelativeDirection::Inverted,
+        };
+        let vertical_direction = match vertical_direction {
+            InputAxisDirection::Identical => AxisRelativeDirection::Identical,
+            InputAxisDirection::Inverted => AxisRelativeDirection::Inverted,
+        };
+        let source = match source {
+            InputAxisSource::Wheel => Some(AxisSource::Wheel),
+            InputAxisSource::Finger => Some(AxisSource::Finger),
+            InputAxisSource::Continuous => Some(AxisSource::Continuous),
+            InputAxisSource::WheelTilt => Some(AxisSource::WheelTilt),
+            InputAxisSource::Unknown => None,
+        };
         let mut frame = AxisFrame::new(time)
-            .source(source)
             .relative_direction(Axis::Horizontal, horizontal_direction)
             .relative_direction(Axis::Vertical, vertical_direction);
+        if let Some(source) = source {
+            frame = frame.source(source);
+        }
 
         if let Some(value) = finite_axis_value(horizontal) {
             frame = frame.value(Axis::Horizontal, value);
