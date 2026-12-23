@@ -51,7 +51,9 @@ impl AureaCompositor {
                     | ShortcutAction::ToggleQuickSettings
                     | ShortcutAction::OpenSoundSettings
                     | ShortcutAction::OpenAccessibilitySettings
-                    | ShortcutAction::OpenDisplaySettings => unreachable!(),
+                    | ShortcutAction::OpenDisplaySettings
+                    | ShortcutAction::MinimizeAllWindows
+                    | ShortcutAction::RestoreMinimizedWindows => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
@@ -138,6 +140,8 @@ impl AureaCompositor {
                     section: aurea_desktop_api::desktop_interaction::SettingsSection::DisplayVideo,
                 })
                 .is_ok(),
+            ShortcutAction::MinimizeAllWindows => self.minimize_all_windows(),
+            ShortcutAction::RestoreMinimizedWindows => self.restore_active_workspace_minimized_windows(),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleLauncher)
