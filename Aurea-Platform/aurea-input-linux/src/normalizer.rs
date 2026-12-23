@@ -17,8 +17,7 @@ use input::{
         keyboard::{KeyboardEvent, KeyboardEventTrait, KeyState},
         pointer::{
             Axis, ButtonState, PointerButtonEvent, PointerEvent, PointerEventTrait,
-            PointerMotionEvent, PointerScrollContinuousEvent, PointerScrollEvent,
-            PointerScrollFingerEvent, PointerScrollWheelEvent,
+            PointerMotionEvent, PointerScrollEvent, PointerScrollWheelEvent,
         },
         touch::{
             TouchEvent, TouchEventPosition, TouchEventSlot, TouchEventTrait,
