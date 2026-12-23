@@ -8,20 +8,11 @@
 //! The manager and resource dispatch are staged for the eventual atomic
 //! cutover from the current Smithay-owned tablet global.
 
-use wayland_protocols::wp::tablet::zv2::server::{
-    zwp_tablet_manager_v2::{Request as TabletManagerRequest, ZwpTabletManagerV2},
-    zwp_tablet_seat_v2::{Request as TabletSeatRequest, ZwpTabletSeatV2},
-};
-use wayland_server::{
-    Client, ClientId, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New,
-};
-
-/// Dispatch implementation for AureaOS-owned tablet-v2 resources.
+/// Protocol-independent tablet-v2 publication model.
 ///
-/// This marker keeps protocol dispatch separate from the compositor state;
-/// the real global is registered only during the atomic Smithay cutover.
-pub(crate) struct TabletWaylandProtocol;
-
+/// Wayland resource dispatch is intentionally not declared here: it must be
+/// implemented on the actual compositor state during the atomic replacement
+/// of Smithay's tablet-manager delegation, never on a detached marker type.
 #[path = "tablet_wayland/tool_descriptor.rs"]
 mod tool_descriptor;
 #[path = "tablet_wayland/manager.rs"]
@@ -33,72 +24,6 @@ pub(crate) use manager::TabletWaylandManager;
 pub(crate) use resource_registry::{TabletResourceRegistry, TabletSeatId};
 pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
 
-
-impl<D> GlobalDispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
-where
-    D: Dispatch<ZwpTabletManagerV2, ()> + Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
-{
-    fn bind(
-        _state: &mut D,
-        _handle: &DisplayHandle,
-        _client: &Client,
-        resource: New<ZwpTabletManagerV2>,
-        _global_data: &(),
-        data_init: &mut DataInit<'_, D>,
-    ) {
-        data_init.init(resource, ());
-    }
-}
-
-impl<D> Dispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
-where
-    D: Dispatch<ZwpTabletManagerV2, ()> + Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
-{
-    fn request(
-        _state: &mut D,
-        client: &Client,
-        resource: &ZwpTabletManagerV2,
-        request: TabletManagerRequest,
-        _data: &(),
-        _display: &DisplayHandle,
-        data_init: &mut DataInit<'_, D>,
-    ) {
-        match request {
-            TabletManagerRequest::GetTabletSeat { tablet_seat, seat } => {
-                let belongs_to_client = seat
-                    .client()
-                    .is_some_and(|owner| owner.id() == client.id());
-
-                if !belongs_to_client {
-                    resource.post_error(0, "wl_seat belongs to a different client");
-                    return;
-                }
-
-                // ClientId scopes every child resource created for this seat.
-                data_init.init(tablet_seat, client.id());
-            }
-            TabletManagerRequest::Destroy => {}
-            _ => {}
-        }
-    }
-}
-
-impl<D> Dispatch<ZwpTabletSeatV2, ClientId, D> for TabletWaylandProtocol {
-    fn request(
-        _state: &mut D,
-        _client: &Client,
-        _resource: &ZwpTabletSeatV2,
-        request: TabletSeatRequest,
-        _data: &ClientId,
-        _display: &DisplayHandle,
-        _data_init: &mut DataInit<'_, D>,
-    ) {
-        match request {
-            TabletSeatRequest::Destroy => {}
-            _ => {}
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {
