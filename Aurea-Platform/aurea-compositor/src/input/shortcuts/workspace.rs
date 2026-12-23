@@ -111,6 +111,8 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return match keysym {
             keysyms::KEY_Left => Some(ShortcutAction::MoveActiveWindowToPreviousOutput),
             keysyms::KEY_Right => Some(ShortcutAction::MoveActiveWindowToNextOutput),
+            keysyms::KEY_Up => Some(ShortcutAction::MaximizeActiveWindowVertically),
+            keysyms::KEY_Down => Some(ShortcutAction::RestoreActiveWindowVerticalGeometry),
             _ => None,
         };
     }
