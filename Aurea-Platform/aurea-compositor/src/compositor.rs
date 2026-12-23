@@ -193,7 +193,7 @@ pub struct AureaCompositor {
     pending_launcher_key: Option<Keycode>,
     window_manager: WindowManager,
     /// Independent tiling preferences retained for each virtual workspace.
-    tiling_configs: [crate::tiling::TilingConfig; WindowManager::WORKSPACE_COUNT],
+    tiling_configs: Vec<crate::tiling::TilingConfig>,
     /// Shared Shell-owned tiling preferences sampled on the compositor thread.
     tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     tiling_settings_revision: u64,
@@ -221,8 +221,8 @@ pub struct AureaCompositor {
     wallpaper_runtime: std::sync::Mutex<WallpaperRuntime>,
     /// Lazily created animated-media decoder/cache; no worker exists until UI requests media.
     animated_media: Option<crate::render::text::AnimatedMediaRenderer>,
-    desktop_items: [DesktopItemsManager; WindowManager::WORKSPACE_COUNT],
-    desktop_selections: [Option<String>; WindowManager::WORKSPACE_COUNT],
+    desktop_items: Vec<DesktopItemsManager>,
+    desktop_selections: Vec<Option<String>>,
     workspace_osd_until: Option<std::time::Instant>,
     workspace_transition: Option<(std::time::Instant, i8)>,
     output_manager: OutputManager,
@@ -787,7 +787,7 @@ impl AureaCompositor {
             emoji_compose: keyboard_compose::XkbComposeState::new(),
             pending_launcher_key: None,
             window_manager: WindowManager::new(),
-            tiling_configs: [crate::tiling::TilingConfig::default();
+            tiling_configs: vec![crate::tiling::TilingConfig::default();
                 WindowManager::WORKSPACE_COUNT],
             tiling_settings_revision: tiling_settings.revision(),
             window_management_revision: tiling_settings.window_management().revision(),
@@ -804,8 +804,10 @@ impl AureaCompositor {
             desktop_manager: DesktopManager::default(),
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
             animated_media: None,
-            desktop_items: std::array::from_fn(|_| DesktopItemsManager::default()),
-            desktop_selections: std::array::from_fn(|_| None),
+            desktop_items: (0..WindowManager::WORKSPACE_COUNT)
+                .map(|_| DesktopItemsManager::default())
+                .collect(),
+            desktop_selections: vec![None; WindowManager::WORKSPACE_COUNT],
             workspace_osd_until: None,
             workspace_transition: None,
             output_manager: OutputManager::new(),
