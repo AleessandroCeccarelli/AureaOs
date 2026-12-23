@@ -540,6 +540,11 @@ impl WaylandServer {
         self.state.compositor.restore_workspace_registry(ordered_ids, active_id, next_id)
     }
 
+    /// Restores saved per-workspace tiling preferences after stable IDs are installed.
+    pub fn restore_workspace_tiling_preferences(&mut self) -> bool {
+        self.state.compositor.restore_workspace_tiling_preferences()
+    }
+
     /// Changes one workspace wallpaper while the server is running.
     pub fn set_workspace_wallpaper(
         &mut self,
