@@ -611,7 +611,7 @@ impl WaylandServer {
                 // Apply user layout changes on the compositor thread. Never mutate
                 // Smithay's keyboard state from the settings/UI worker thread.
                 let mut keyboard_layout_source_disconnected = false;
-                if let Some(receiver) = self.keyboard_layout_changes.as_ref() {
+                if let Some(receiver) = self.keyboard_layout_changes.take() {
                     loop {
                         match receiver.try_recv() {
                             Ok(change) => {
@@ -635,6 +635,9 @@ impl WaylandServer {
                                 break;
                             }
                         }
+                    }
+                    if !keyboard_layout_source_disconnected {
+                        self.keyboard_layout_changes = Some(receiver);
                     }
                 }
                 if keyboard_layout_source_disconnected {
