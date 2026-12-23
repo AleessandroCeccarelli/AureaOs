@@ -85,11 +85,6 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) native_tablet_protocol: super::tablet::NativeTabletProtocol,
 
-    /// Client-scoped tablet-v2 publication model, synchronized from native
-    /// tablet lifecycle events on the Calloop thread.
-    #[cfg(feature = "drm")]
-    pub(super) tablet_wayland_manager:
-        super::tablet_wayland::TabletWaylandManager<ClientId>,
     /// Ordered notifications awaiting delivery by the live tablet-v2 resources.
     #[cfg(feature = "drm")]
     pub(super) pending_tablet_publications:
@@ -219,27 +214,21 @@ impl WaylandState {
     pub(super) fn synchronize_tablet_pad_events(&mut self) {
         use super::tablet::NativeTabletPadLifecycleEvent;
 
-        for lifecycle in self.native_tablet_protocol.drain_pad_lifecycle_events() {
-            let publications = match lifecycle {
-                NativeTabletPadLifecycleEvent::Added { device, topology } => self
-                    .tablet_wayland_manager
-                    .register_pad_for_existing_clients(device, topology),
-                NativeTabletPadLifecycleEvent::Removed(device) => self
-                    .tablet_wayland_manager
-                    .remove_pad_for_existing_clients(device),
-            };
-            self.pending_tablet_pad_publications.extend(publications);
-        }
+        let lifecycle_events = self
+            .native_tablet_protocol
+            .drain_pad_lifecycle_events()
+            .collect::<Vec<_>>();
+        self.pending_tablet_pad_publications.extend(
+            self.compositor.synchronize_tablet_pad_lifecycle(lifecycle_events),
+        );
 
         let native_events = self
             .native_tablet_protocol
             .drain_pad_events()
             .collect::<Vec<_>>();
-        for event in super::tablet_wayland::translate_pad_events(native_events) {
-            self.pending_tablet_pad_events.extend(
-                self.tablet_wayland_manager.route_pad_event(event),
-            );
-        }
+        self.pending_tablet_pad_events.extend(
+            self.compositor.route_tablet_pad_events(native_events),
+        );
     }
 
     pub(super) fn synchronize_tablet_publications(&mut self) {
@@ -254,16 +243,9 @@ impl WaylandState {
             .collect::<Vec<_>>();
 
         for event in events {
-            let publications = match event {
-                NativeTabletEvent::ToolRegistered { id, metadata } => self
-                    .tablet_wayland_manager
-                    .register_tool_for_existing_clients(id, metadata),
-                NativeTabletEvent::ToolRemoved { id } => self
-                    .tablet_wayland_manager
-                    .remove_tool_for_existing_clients(id),
-                _ => continue,
-            };
-            self.pending_tablet_publications.extend(publications);
+            self.pending_tablet_publications.extend(
+                self.compositor.synchronize_tablet_tool_lifecycle([event]),
+            );
         }
     }
 }
