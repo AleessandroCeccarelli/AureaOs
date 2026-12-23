@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/pointing/touchscreen_calibration.rs.
 use super::*;
+use aurea_desktop_api::input::InputDeviceId;
 
 const FIRST: InputDeviceId = InputDeviceId(11);
 const SECOND: InputDeviceId = InputDeviceId(22);
