@@ -623,6 +623,7 @@ pub(crate) fn system_settings_snapshot(
     let elevated = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
     let accent_rgb = [accent[0], accent[1], accent[2]];
+    let accent_rgba = [accent[0], accent[1], accent[2], 255];
     let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
     for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
         pixel.copy_from_slice(&background);
@@ -732,15 +733,15 @@ pub(crate) fn system_settings_snapshot(
             match geometry {
                 aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => {
                     // ISO's additional key beside the left Shift is physically distinct.
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 499, 221, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 499, 221, 2, accent_rgba);
                 }
                 aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
                     // JIS includes additional conversion/non-conversion key positions.
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 500, 221, 2, accent_rgb);
-                    fill_rounded_panel_rect(&mut pixels, 502, 210, 512, 221, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 500, 221, 2, accent_rgba);
+                    fill_rounded_panel_rect(&mut pixels, 502, 210, 512, 221, 2, accent_rgba);
                 }
                 aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => {
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, accent_rgb);
+                    fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, accent_rgba);
                 }
                 aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => {
                     fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, key_color);
