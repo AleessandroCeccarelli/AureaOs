@@ -12,13 +12,11 @@ use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 use super::AureaCompositor;
 
 impl AureaCompositor {
-    /// Writes the current per-workspace wallpaper choices through the desktop-owned store.
-    fn persist_workspace_wallpaper_preferences(&self) {
-        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else {
-            return;
-        };
-        let preferences = self.desktop_manager.wallpaper_preferences();
-        if let Err(error) = sink.save_workspaces(&preferences) {
+    /// Persists wallpaper preferences and stable workspace identities.
+    fn persist_workspace_wallpaper_and_registry(&self) {
+        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else { return; };
+        let wallpapers = self.desktop_manager.wallpaper_preferences();
+        if let Err(error) = sink.save_workspaces(&wallpapers) {
             tracing::warn!(%error, "Could not persist workspace wallpaper preferences");
         }
         let ordered_ids = self.window_manager.workspace_ids();
@@ -26,6 +24,12 @@ impl AureaCompositor {
         if let Err(error) = sink.save_workspace_registry(&ordered_ids, active_id, self.window_manager.next_workspace_id()) {
             tracing::warn!(%error, "Could not persist stable workspace identities");
         }
+    }
+
+    /// Persists tiling preferences paired with their stable workspace identities.
+    fn persist_workspace_tiling_preferences(&self) {
+        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else { return; };
+        let ordered_ids = self.window_manager.workspace_ids();
         let tiling = self.tiling_settings.snapshot();
         let automatic = self.tiling_settings.window_management().snapshot().automatic_tiling_enabled;
         let preferences = ordered_ids.iter().copied()
@@ -42,6 +46,12 @@ impl AureaCompositor {
         {
             tracing::warn!(%error, "Could not persist workspace tiling preferences");
         }
+    }
+
+    /// Persists the complete set of workspace appearance, identity and tiling preferences.
+    fn persist_workspace_wallpaper_preferences(&self) {
+        self.persist_workspace_wallpaper_and_registry();
+        self.persist_workspace_tiling_preferences();
     }
 
     /// Restores tiling preferences by stable workspace ID after registry restoration.
@@ -623,7 +633,7 @@ impl AureaCompositor {
         ) {
             tracing::warn!(%error, "Could not persist restored workspace window preferences");
         }
-        self.persist_workspace_wallpaper_preferences();
+        self.persist_workspace_wallpaper_and_registry();
         let count = self.window_manager.workspace_count();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
             index: 0,
@@ -658,7 +668,7 @@ impl AureaCompositor {
         if !self.desktop_manager.switch_workspace(active_index) {
             return false;
         }
-        self.persist_workspace_wallpaper_preferences();
+        self.persist_workspace_wallpaper_and_registry();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
             index: active_index as u8,
             count: ids.len() as u8,
