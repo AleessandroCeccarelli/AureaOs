@@ -183,3 +183,55 @@ impl KeyboardShortcutSettingsController {
         Ok(state.revision)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn binding(keysym: u32) -> KeyboardShortcutBinding {
+        KeyboardShortcutBinding::new(keysym, KeyboardShortcutModifiers { super_key: true, ..Default::default() }).unwrap()
+    }
+
+    fn descriptor(id: &str, key: u32) -> KeyboardShortcutDescriptor {
+        KeyboardShortcutDescriptor {
+            id: KeyboardShortcutId::new(id).unwrap(),
+            category: KeyboardShortcutCategory::System,
+            label: id.to_owned(),
+            description: None,
+            default_binding: binding(key),
+            current_binding: Some(binding(key)),
+            can_disable: true,
+            user_configurable: true,
+        }
+    }
+
+    #[test]
+    fn rejects_duplicate_bindings_without_mutating_the_existing_assignment() {
+        let controller = KeyboardShortcutSettingsController::default();
+        controller.publish_catalogue(vec![descriptor("system.settings", 0x69), descriptor("system.run", 0x72)]);
+        let result = controller.set_binding(&KeyboardShortcutId::new("system.run").unwrap(), binding(0x69));
+        assert_eq!(result, Err(KeyboardShortcutEditError::BindingConflict));
+        assert_eq!(controller.snapshot().shortcuts[1].current_binding, Some(binding(0x72)));
+    }
+
+    #[test]
+    fn supports_disable_and_reset_of_configurable_shortcuts() {
+        let controller = KeyboardShortcutSettingsController::default();
+        controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
+        let id = KeyboardShortcutId::new("system.settings").unwrap();
+        assert!(controller.disable(&id).is_ok());
+        assert_eq!(controller.snapshot().shortcuts[0].current_binding, None);
+        assert!(controller.reset(&id).is_ok());
+        assert_eq!(controller.snapshot().shortcuts[0].current_binding, Some(binding(0x69)));
+    }
+
+    #[test]
+    fn preserves_user_binding_when_catalogue_is_refreshed() {
+        let controller = KeyboardShortcutSettingsController::default();
+        controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
+        let id = KeyboardShortcutId::new("system.settings").unwrap();
+        controller.set_binding(&id, binding(0x6a)).unwrap();
+        controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
+        assert_eq!(controller.snapshot().shortcuts[0].current_binding, Some(binding(0x6a)));
+    }
+}
