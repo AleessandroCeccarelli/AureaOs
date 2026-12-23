@@ -409,7 +409,7 @@ impl WaylandServer {
                 for keycode in self.state.native_keyboard_seat.pressed_keys() {
                     // Lock keys are restored from the locked-modifier snapshot;
                     // replaying their physical press would toggle them again.
-                    if matches!(keycode, 58 | 69) {
+                    if matches!(keycode, 58 | 69 | 70) {
                         continue;
                     }
                     let _ = seat_keyboard.update_key(
