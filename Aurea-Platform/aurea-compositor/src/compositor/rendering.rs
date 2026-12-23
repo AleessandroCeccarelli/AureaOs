@@ -352,6 +352,7 @@ impl AureaCompositor {
             .with_keyboard_settings_tab(self.keyboard_settings_tab)
             .with_keyboard_layout_settings(keyboard_layout_settings)
             .with_keyboard_shortcut_settings(self.keyboard_shortcut_settings.snapshot())
+            .with_keyboard_shortcut_capture_id(self.keyboard_shortcut_capture.as_ref().map(|id| id.as_str().to_owned()))
             .with_pointing_devices(self.pointing_devices().devices())
             .with_touchscreen_all_output_choices({
                 let mut outputs = self.output_manager.registry().iter()
