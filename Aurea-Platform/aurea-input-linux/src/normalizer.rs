@@ -281,11 +281,13 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
         None => (None, None),
     };
 
+    let fingers = positive_finger_count(fingers)?;
+
     Some(AureaInputEvent::Gesture {
         timestamp: InputEventTimestampMicros(timestamp),
         kind,
         phase,
-        fingers: fingers.max(0) as u32,
+        fingers,
         delta_x,
         delta_y,
         scale,
@@ -320,6 +322,10 @@ fn normalize_touch_event(event: TouchEvent) -> Option<AureaInputEvent> {
         }),
         _ => None,
     }
+}
+
+fn positive_finger_count(fingers: i32) -> Option<u32> {
+    u32::try_from(fingers).ok().filter(|count| *count > 0)
 }
 
 fn unit_coordinate(value: f64) -> Option<f64> {
@@ -430,6 +436,14 @@ fn finite_i32(value: f64) -> Option<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gesture_finger_count_rejects_zero_and_negative_provider_values() {
+        assert_eq!(positive_finger_count(-1), None);
+        assert_eq!(positive_finger_count(0), None);
+        assert_eq!(positive_finger_count(1), Some(1));
+        assert_eq!(positive_finger_count(5), Some(5));
+    }
 
     #[test]
     fn normalized_unit_coordinates_reject_non_finite_values_and_clamp_edges() {
