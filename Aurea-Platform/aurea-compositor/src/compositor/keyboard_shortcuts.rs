@@ -22,6 +22,11 @@ impl AureaCompositor {
         };
 
         match action {
+            ShortcutAction::CreateWorkspace => self.create_workspace().is_some(),
+            ShortcutAction::RemoveWorkspace => {
+                let active = self.window_manager.active_workspace();
+                self.remove_workspace(active).is_some()
+            }
             ShortcutAction::DismissPanel => {
                 // Escape belongs to the focused client unless compositor-owned
                 // desktop chrome is currently visible.
@@ -38,7 +43,9 @@ impl AureaCompositor {
                 let next = match action {
                     ShortcutAction::PreviousWorkspace => (current + count - 1) % count,
                     ShortcutAction::NextWorkspace => (current + 1) % count,
-                    ShortcutAction::ShowOverview
+                    ShortcutAction::CreateWorkspace
+                    | ShortcutAction::RemoveWorkspace
+                    | ShortcutAction::ShowOverview
                     | ShortcutAction::DismissPanel
                     | ShortcutAction::MoveActiveWindowToPreviousWorkspace
                     | ShortcutAction::MoveActiveWindowToNextWorkspace
