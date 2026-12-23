@@ -750,6 +750,8 @@ pub(crate) fn system_settings_snapshot(
                         "windows.restore-vertical" => "Ripristina dimensione verticale",
                         "windows.snap-top" => "Ancora finestra in alto",
                         "windows.snap-bottom" => "Ancora finestra in basso",
+                        "workspaces.create" => "Crea spazio di lavoro",
+                        "workspaces.close" => "Chiudi spazio di lavoro corrente",
                         "workspaces.previous" => "Spazio di lavoro precedente",
                         "workspaces.next" => "Spazio di lavoro successivo",
                         "workspaces.move-window-previous" => "Sposta finestra allo spazio precedente",
