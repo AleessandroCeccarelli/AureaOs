@@ -213,3 +213,24 @@ fn minimize_restore_shortcuts_do_not_consume_modified_variants() {
     assert_eq!(resolve(keysyms::KEY_m, modifiers(true, true, false, false)), None);
     assert_eq!(resolve(keysyms::KEY_m, modifiers(true, false, true, false)), None);
 }
+
+#[test]
+fn win_d_toggles_show_desktop_and_win_home_minimizes_other_windows() {
+    assert_eq!(
+        resolve(keysyms::KEY_d, modifiers(true, false, false, false)),
+        Some(ShortcutAction::ToggleShowDesktop)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Home, modifiers(true, false, false, false)),
+        Some(ShortcutAction::MinimizeOtherWindows)
+    );
+}
+
+#[test]
+fn show_desktop_and_minimize_other_shortcuts_leave_modified_variants_free() {
+    for keysym in [keysyms::KEY_d, keysyms::KEY_Home] {
+        assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, false, true, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
+    }
+}
