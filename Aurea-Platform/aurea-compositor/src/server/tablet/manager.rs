@@ -12,7 +12,7 @@ use aurea_desktop_api::input::{
 };
 use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
 
-use super::{NativeTabletEvent, NativeTabletPadManager, NativeTabletTool, NativeTabletToolId, TabletDeviceRegistry};
+use super::{NativeTabletEvent, NativeTabletPadLifecycleEvent, NativeTabletPadManager, NativeTabletTool, NativeTabletToolId, TabletDeviceRegistry};
 
 /// Owns the tablet-tool lifecycle and protocol event queue for AureaOS.
 #[derive(Debug, Default)]
@@ -26,7 +26,14 @@ pub(crate) struct NativeTabletProtocol {
 impl NativeTabletProtocol {
     pub fn add_device(&mut self, device: InputDeviceId) {
         self.devices.register(device);
-        self.pads.add_device(device);
+    }
+
+    pub fn add_pad_device(&mut self, device: InputDeviceId) -> bool {
+        self.pads.add_device(device)
+    }
+
+    pub fn drain_pad_lifecycle_events(&mut self) -> impl Iterator<Item = NativeTabletPadLifecycleEvent> + '_ {
+        self.pads.drain_lifecycle_events()
     }
 
     pub fn register_tool(&mut self, id: TabletToolId, metadata: TabletToolMetadata) -> bool {
