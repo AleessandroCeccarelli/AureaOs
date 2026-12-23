@@ -247,6 +247,7 @@ impl SmithayDrmOutput {
                 }
                 DesktopPanelKind::EmojiPicker => "system:emoji-picker-panel",
                 DesktopPanelKind::DockQuickSettings => "system:dock-quick-settings-panel",
+                DesktopPanelKind::RunDialog => "system:run-dialog-panel",
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
