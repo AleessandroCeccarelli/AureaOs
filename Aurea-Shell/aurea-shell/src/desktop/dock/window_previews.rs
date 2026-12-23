@@ -30,7 +30,7 @@ pub struct WindowPreviewRequest {
 pub struct WindowPreviewItem {
     pub window_id: DockWindowId,
     pub title: String,
-    pub workspace: usize,
+    pub workspace_id: u64,\n    pub workspace: usize,
     pub focused: bool,
     pub minimized: bool,
 }
@@ -221,7 +221,7 @@ impl WindowPreviews {
                     .map(|window| WindowPreviewItem {
                         window_id: window.window_id,
                         title: window.title.clone(),
-                        workspace: window.workspace,
+                        workspace_id: window.workspace_id,\n                        workspace: window.workspace,
                         focused: window.focused,
                         minimized: window.minimized,
                     })
