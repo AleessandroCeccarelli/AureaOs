@@ -5,8 +5,10 @@
 
 //! Four-workspace navigation model.
 
-/// AureaOS currently defines four virtual workspaces.
+/// Number of virtual workspaces created for a new session.
 pub const WORKSPACE_COUNT: u8 = 4;
+/// Maximum number of virtual workspaces supported by the compositor.
+pub const MAX_WORKSPACE_COUNT: u8 = 16;
 
 /// Zero-based workspace identifier.
 pub type WorkspaceId = u8;
@@ -24,7 +26,7 @@ impl WorkspaceManager {
 
     /// Selects a workspace, returning false when the identifier is invalid.
     pub fn switch_to(&mut self, workspace: WorkspaceId) -> bool {
-        if workspace >= WORKSPACE_COUNT {
+        if workspace >= MAX_WORKSPACE_COUNT {
             return false;
         }
         self.active = workspace;
