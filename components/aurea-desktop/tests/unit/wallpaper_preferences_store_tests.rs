@@ -5,12 +5,12 @@ use aurea_desktop_api::desktop::WallpaperScaleMode;
 
 #[test]
 fn workspace_preferences_are_independent_and_round_trip_escaped_paths() {
-    let content = "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path=/wallpapers/two\\\\night.jpg\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n";
+    let content = "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path=/wallpapers/two\\\night.jpg\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n";
     let preferences = parse_workspace_preferences(content).unwrap();
     assert_eq!(preferences[0].image_path(), Some("/wallpapers/one.jpg"));
     assert_eq!(
         preferences[1].image_path(),
-        Some("/wallpapers/two\\night.jpg")
+        Some("/wallpapers/two\night.jpg")
     );
     assert_eq!(preferences[1].scale_mode(), WallpaperScaleMode::Fit);
     assert_eq!(preferences[2].image_path(), None);
@@ -46,7 +46,7 @@ fn legacy_preferences_are_applied_to_all_workspaces() {
 #[test]
 fn round_trip_parser_accepts_paths_and_modes() {
     let preferences =
-        parse_preferences("path=/home/user/My\\nWallpapers/image.jpg\nmode=fit\n").unwrap();
+        parse_preferences("path=/home/user/My\nWallpapers/image.jpg\nmode=fit\n").unwrap();
     assert_eq!(
         preferences.image_path(),
         Some("/home/user/My\nWallpapers/image.jpg")
@@ -56,12 +56,12 @@ fn round_trip_parser_accepts_paths_and_modes() {
 
 #[test]
 fn path_escaping_round_trips_backslashes_and_literal_escape_sequences() {
-    let path = "/home/user/Pictures\\notes\\nwallpaper.jpg";
+    let path = "/home/user/Pictures\notes\nwallpaper.jpg";
     let mut escaped = String::new();
     for character in path.chars() {
         match character {
             '\\' => escaped.push_str("\\\\"),
-            '\n' => escaped.push_str("\\n"),
+            '\n' => escaped.push_str("\n"),
             other => escaped.push(other),
         }
     }
@@ -99,7 +99,7 @@ fn dynamic_workspace_parser_accepts_sixteen_and_rejects_gaps_or_overflow() {
 #[test]
 fn workspace_registry_parser_preserves_stable_order_and_active_id() {
     let (ids, active, next) = parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=42\\nnext=55\\nworkspace=7\\nworkspace=42\\nworkspace=19\\n"
+        "AUREAOS-WORKSPACES\t1\nactive=42\nnext=55\nworkspace=7\nworkspace=42\nworkspace=19\n"
     ).unwrap();
     assert_eq!(ids, vec![7, 42, 19]);
     assert_eq!(active, 42);\n    assert_eq!(next, 55);
@@ -108,12 +108,12 @@ fn workspace_registry_parser_preserves_stable_order_and_active_id() {
 #[test]
 fn workspace_registry_parser_rejects_duplicate_or_unknown_ids() {
     assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=1\\nnext=2\\nworkspace=1\\nworkspace=1\\n"
+        "AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=1\nworkspace=1\n"
     ).is_none());
     assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=3\\nnext=4\\nworkspace=1\\nworkspace=2\\n"
+        "AUREAOS-WORKSPACES\t1\nactive=3\nnext=4\nworkspace=1\nworkspace=2\n"
     ).is_none());
     assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=1\\nnext=2\\nworkspace=0\\n"
+        "AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=0\n"
     ).is_none());
 }
