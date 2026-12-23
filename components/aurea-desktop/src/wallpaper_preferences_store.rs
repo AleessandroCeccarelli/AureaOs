@@ -60,11 +60,11 @@ impl WallpaperPreferencesStore {
     ///
     /// Existing single-wallpaper files are migrated in memory by applying the
     /// same preference to all four workspaces.
-    pub fn load_workspaces(&self) -> io::Result<[WallpaperPreferences; 4]> {
+    pub fn load_workspaces(&self) -> io::Result<Vec<WallpaperPreferences>> {
         let content = match fs::read_to_string(&self.path) {
             Ok(content) => content,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                return Ok(std::array::from_fn(|_| WallpaperPreferences::default()));
+                return Ok(vec![WallpaperPreferences::default(); 4]);
             }
             Err(error) => return Err(error),
         };
@@ -77,7 +77,10 @@ impl WallpaperPreferencesStore {
     }
 
     /// Persists one preference set per virtual workspace.
-    pub fn save_workspaces(&self, preferences: &[WallpaperPreferences; 4]) -> io::Result<()> {
+    pub fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> io::Result<()> {
+        if preferences.is_empty() || preferences.len() > 16 {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "workspace wallpaper count must be between 1 and 16"));
+        }
         let mut content = String::new();
         for (index, preference) in preferences.iter().enumerate() {
             let path = preference.image_path().unwrap_or("");
@@ -147,18 +150,21 @@ fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
     }
 }
 
-fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4]> {
+fn parse_workspace_preferences(content: &str) -> Option<Vec<WallpaperPreferences>> {
     if content.lines().any(|line| line.starts_with("workspace.")) {
-        let mut entries: [Option<WallpaperPreferences>; 4] = std::array::from_fn(|_| None);
-        let mut paths = [false; 4];
-        let mut modes = [false; 4];
+        let mut entries: Vec<Option<WallpaperPreferences>> = Vec::new();
+        let mut paths = Vec::new();
+        let mut modes = Vec::new();
         for line in content.lines() {
             let (key, value) = line.split_once('=')?;
             let rest = key.strip_prefix("workspace.")?;
             let (index, field) = rest.split_once('.')?;
             let index: usize = index.parse().ok()?;
-            if index >= entries.len() {
-                return None;
+            if index >= 16 { return None; }
+            if entries.len() <= index {
+                entries.resize_with(index + 1, || None);
+                paths.resize(index + 1, false);
+                modes.resize(index + 1, false);
             }
             let preferences = entries[index].get_or_insert_with(WallpaperPreferences::default);
             match field {
@@ -173,24 +179,21 @@ fn parse_workspace_preferences(content: &str) -> Option<[WallpaperPreferences; 4
                 _ => return None,
             }
         }
-        if paths
-            .iter()
-            .zip(modes.iter())
-            .any(|(path, mode)| !path || !mode)
+        if entries.is_empty()
+            || paths.iter().zip(modes.iter()).any(|(path, mode)| !path || !mode)
+            || entries.iter().any(Option::is_none)
         {
             return None;
         }
-        return Some(std::array::from_fn(|index| {
-            entries[index].take().unwrap_or_default()
-        }));
+        return Some(entries.into_iter().map(Option::unwrap).collect());
     }
     let legacy = parse_preferences(content)?;
-    Some(std::array::from_fn(|_| {
+    Some((0..4).map(|_| {
         let mut preferences = WallpaperPreferences::default();
         preferences.set_image_path(legacy.image_path().map(str::to_owned));
         preferences.set_scale_mode(legacy.scale_mode());
         preferences
-    }))
+    }).collect())
 }
 
 fn parse_mode(value: &str) -> Option<WallpaperScaleMode> {
