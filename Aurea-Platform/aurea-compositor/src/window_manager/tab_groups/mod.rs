@@ -55,7 +55,7 @@ impl WindowManager {
         let eligible = self.toplevels.iter().any(|window| {
             window.surface.alive()
                 && window.mapped
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && !window.floating
                 && !window.minimized
                 && window.surface.wl_surface() == surface
@@ -96,7 +96,7 @@ impl WindowManager {
     /// Detaches a member; a group with fewer than two members is dissolved.
     pub fn detach_from_tab_group(&mut self, surface: &WlSurface) -> Option<u64> {
         let index = self.tab_groups.iter().position(|group| {
-            group.workspace == self.active_workspace
+            group.workspace_id == self.workspace_registry.active()
                 && group.members.iter().any(|member| member == surface)
         })?;
         let group = &mut self.tab_groups[index];
