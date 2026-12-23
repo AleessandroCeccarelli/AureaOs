@@ -76,7 +76,7 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         seat: TabletSeatId,
     ) -> Vec<(NativeTabletToolId, TabletToolWireDescriptor)> {
         let mut tools: Vec<_> = self.tools.iter().map(|(id, descriptor)| (*id, descriptor.clone())).collect();
-        tools.sort_by_key(|(id, _)| (format!("{:?}", id.device), id.serial, id.tool_id));
+        tools.sort_by_key(|(id, _)| (id.device.0, id.serial, id.tool_id));
         let newly_published = self.resources.publish_tools(
             client,
             seat,
