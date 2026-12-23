@@ -76,8 +76,9 @@ A migration step is complete only when:
 
 - `aurea-compositor` still declares Smithay as a Git dependency.
 - Its `drm` feature activates Smithay DRM, GBM, libinput, udev and libseat backends; `gles` activates Smithay EGL/GLES renderer features.
-- `server/input.rs` still registers `LibinputInputBackend` from Smithay.
-- `server/input/dispatch.rs` still owns the live input event path; the native dispatcher is not yet registered with Calloop and does not yet consume ordinary input samples.
+- `server/input.rs` registers the AureaOS-owned `aurea_input_linux::LinuxInputBackend` as the active Calloop libinput source. The old `server/input/dispatch.rs` path is absent from the current tree; `server/input/native_dispatch.rs` consumes the native event envelopes.
+- The native dispatcher already applies AureaOS policy for selected event families (including keyboard transitions, relative pointer motion/buttons, touchpad gestures, touchscreen contacts and tablet-tool/pad state), but other normalized families still reach an explicit "awaiting AureaOS policy dispatch" path. This is not a complete Input migration.
+- Smithay types still cross Input/compositor boundaries (for example touch slots, pointer/axis state and tablet descriptors), and the compositor manifest still activates Smithay features. These are remaining extraction tasks, not evidence that the old Smithay input event source is active.
 - Wayland display/client/protocol state, rendering, surface composition, popup/window management, DRM presentation and output lifecycle still contain Smithay-backed production paths.
 
 ## Working policy
