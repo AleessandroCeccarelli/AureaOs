@@ -61,7 +61,7 @@ impl WindowManager {
             return false;
         };
 
-        if self.toplevels[index].workspace != self.active_workspace {
+        if self.toplevels[index].workspace_id != self.workspace_registry.active() {
             return false;
         }
 
