@@ -26,9 +26,8 @@ impl ShellRuntime {
     pub fn handle_desktop_interaction(&mut self, interaction: DesktopInteraction) {
         let retained_interaction = interaction.clone();
         match interaction {
-            DesktopInteraction::WorkspaceChanged { index, count } => {
-                self.desktop.workspaces.set_count(count);
-                self.desktop.workspaces.switch_to(index);
+            DesktopInteraction::WorkspaceChanged { workspace_id, index, count } => {
+                self.desktop.workspaces.synchronize(workspace_id, index, count);
             }
             DesktopInteraction::ShowOverview => {
                 self.desktop.panels.show(DesktopPanel::Overview);
