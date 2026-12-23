@@ -636,6 +636,7 @@ impl AureaCompositor {
         self.persist_workspace_wallpaper_and_registry();
         let count = self.window_manager.workspace_count();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
+            workspace_id: self.window_manager.active_workspace_id().get(),
             index: 0,
             count: count as u8,
         });
@@ -670,6 +671,7 @@ impl AureaCompositor {
         }
         self.persist_workspace_wallpaper_and_registry();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
+            workspace_id: active_id,
             index: active_index as u8,
             count: ids.len() as u8,
         });
@@ -693,7 +695,7 @@ impl AureaCompositor {
             std::time::Instant::now() + std::time::Duration::from_millis(2500),
         );
         if let Ok(index) = u8::try_from(index) {
-            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index, count: self.window_manager.workspace_count() as u8 });
+            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { workspace_id: self.window_manager.active_workspace_id().get(), index, count: self.window_manager.workspace_count() as u8 });
         }
         self.request_all_output_frames();
         Some(index)
@@ -749,7 +751,7 @@ impl AureaCompositor {
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         if let Ok(index) = u8::try_from(active_after) {
-            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index, count: self.window_manager.workspace_count() as u8 });
+            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { workspace_id: self.window_manager.active_workspace_id().get(), index, count: self.window_manager.workspace_count() as u8 });
         }
         self.request_all_output_frames();
         Some(active_after)
@@ -816,7 +818,7 @@ impl AureaCompositor {
         if let Ok(index) = u8::try_from(self.window_manager.active_workspace())
             && self
                 .desktop_interactions
-                .send(DesktopInteraction::WorkspaceChanged { index, count: self.window_manager.workspace_count() as u8 })
+                .send(DesktopInteraction::WorkspaceChanged { workspace_id: self.window_manager.active_workspace_id().get(), index, count: self.window_manager.workspace_count() as u8 })
                 .is_err()
         {
             tracing::debug!("Shell workspace receiver is no longer available");
