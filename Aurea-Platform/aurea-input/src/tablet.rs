@@ -139,6 +139,23 @@ impl TabletPadManager {
         Some(TabletPadReleaseState { mode: pad.mode, buttons, rings, strips })
     }
 
+    /// Clears controls from the previous mode while retaining the pad device.
+    pub fn take_mode_release_state(&mut self, device: InputDeviceId) -> Option<TabletPadReleaseState> {
+        let pad = self.pads.get_mut(&device)?;
+        let mut buttons = pad.pressed_buttons.drain().collect::<Vec<_>>();
+        let mut rings = pad.active_rings.drain().collect::<Vec<_>>();
+        let mut strips = pad.active_strips.drain().collect::<Vec<_>>();
+        buttons.sort_unstable();
+        rings.sort_unstable();
+        strips.sort_unstable();
+        let mode = pad.mode.take();
+        Some(TabletPadReleaseState { mode, buttons, rings, strips })
+    }
+
+    pub fn current_pad_mode(&self, device: InputDeviceId) -> Option<u32> {
+        self.pads.get(&device).and_then(|pad| pad.mode)
+    }
+
     /// Releases all held controls when a pad is disconnected.
     pub fn remove_device(&mut self, device: InputDeviceId) -> bool {
         self.take_device_release_state(device).is_some()
