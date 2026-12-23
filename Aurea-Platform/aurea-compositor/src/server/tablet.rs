@@ -219,6 +219,7 @@ impl NativeTabletProtocol {
         let transition = self.pad_manager.apply(device, event);
         if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
         match event {
+            InputTabletPadEvent::Key { .. } => unreachable!("semantic pad keys are queued above"),
             InputTabletPadEvent::Button { timestamp, button, state, mode } =>
                 self.events.push_back(NativeTabletEvent::PadButton { device, timestamp: timestamp.0, button, state, mode }),
             InputTabletPadEvent::Ring { timestamp, ring, position_degrees, source, mode } =>
