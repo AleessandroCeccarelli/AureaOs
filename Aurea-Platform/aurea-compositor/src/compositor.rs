@@ -68,6 +68,12 @@ use crate::{
     window_manager::WindowManager,
 };
 
+#[cfg(feature = "drm")]
+use crate::server::{
+    NativeTabletEvent, NativeTabletPadLifecycleEvent, TabletPadDelivery,
+    TabletPadPublication, TabletToolPublication, TabletWaylandManager,
+};
+
 mod clipboard_flyout_input;
 mod notification_center_input;
 mod notification_toasts_input;
@@ -227,6 +233,9 @@ pub struct AureaCompositor {
     notification_seen: (u64, u64),
     notification_osd_was_active: bool,
     _tablet_manager_state: TabletManagerState,
+    /// AureaOS-owned client/resource registry for tablet-v2 publication.
+    #[cfg(feature = "drm")]
+    tablet_wayland_manager: TabletWaylandManager<ClientId>,
     pointer_manager: PointerManager,
     touchscreen_outputs: TouchscreenOutputMap,
     /// Stable physical monitor keys used to restore touchscreen assignments.
@@ -339,6 +348,70 @@ pub(crate) struct CompositorSessionServices {
 }
 
 impl AureaCompositor {
+    /// Applies native tablet-pad lifecycle changes to the compositor-owned
+    /// tablet-v2 publication registry.
+    #[cfg(feature = "drm")]
+    pub(crate) fn synchronize_tablet_pad_lifecycle(
+        &mut self,
+        events: impl IntoIterator<Item = NativeTabletPadLifecycleEvent>,
+    ) -> Vec<TabletPadPublication<ClientId>> {
+        let mut publications = Vec::new();
+        for event in events {
+            let next = match event {
+                NativeTabletPadLifecycleEvent::Added { device, topology } => self
+                    .tablet_wayland_manager
+                    .register_pad_for_existing_clients(device, topology),
+                NativeTabletPadLifecycleEvent::Removed(device) => self
+                    .tablet_wayland_manager
+                    .remove_pad_for_existing_clients(device),
+            };
+            publications.extend(next);
+        }
+        publications
+    }
+
+    /// Routes native tablet-pad events only to client seats that own the pad.
+    #[cfg(feature = "drm")]
+    pub(crate) fn route_tablet_pad_events(
+        &self,
+        events: impl IntoIterator<Item = NativeTabletEvent>,
+    ) -> Vec<TabletPadDelivery<ClientId>> {
+        let wire_events = crate::server::tablet_wayland::translate_pad_events(events);
+        wire_events
+            .into_iter()
+            .flat_map(|event| self.tablet_wayland_manager.route_pad_event(event))
+            .collect()
+    }
+
+    /// Applies native pen lifecycle changes to the compositor-owned
+    /// tablet-v2 publication registry.
+    #[cfg(feature = "drm")]
+    pub(crate) fn synchronize_tablet_tool_lifecycle(
+        &mut self,
+        events: impl IntoIterator<Item = NativeTabletEvent>,
+    ) -> Vec<TabletToolPublication<ClientId>> {
+        let mut publications = Vec::new();
+        for event in events {
+            let next = match event {
+                NativeTabletEvent::ToolRegistered { id, metadata } => self
+                    .tablet_wayland_manager
+                    .register_tool_for_existing_clients(id, metadata),
+                NativeTabletEvent::ToolRemoved { id } => self
+                    .tablet_wayland_manager
+                    .remove_tool_for_existing_clients(id),
+                _ => continue,
+            };
+            publications.extend(next);
+        }
+        publications
+    }
+
+    /// Retires every tablet-v2 resource identity belonging to a disconnected client.
+    #[cfg(feature = "drm")]
+    pub(crate) fn remove_tablet_client(&mut self, client: &ClientId) -> usize {
+        self.tablet_wayland_manager.remove_client(client)
+    }
+
     /// Publishes provider-owned application selections into Smithay's native
     /// data-device. Native Wayland selections remain owned by Smithay and are
     /// never mirrored back into the provider.
@@ -747,6 +820,8 @@ impl AureaCompositor {
             notification_seen: (0, 0),
             notification_osd_was_active: false,
             _tablet_manager_state: tablet_manager_state,
+            #[cfg(feature = "drm")]
+            tablet_wayland_manager: TabletWaylandManager::default(),
             pointer_manager: PointerManager::new(),
             touchscreen_outputs: TouchscreenOutputMap::new(),
             display_unit_keys: HashMap::new(),
