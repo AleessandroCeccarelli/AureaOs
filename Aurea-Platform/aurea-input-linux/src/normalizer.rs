@@ -24,7 +24,7 @@ use input::{
         },
         gesture::{
             GestureEndEvent, GestureEvent, GestureEventCoordinates, GestureEventTrait,
-            GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
+            GestureHoldEvent, GestureHoldEventTrait, GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
         },
         tablet_tool::{
             ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
@@ -247,6 +247,18 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
             ),
             GestureSwipeEvent::End(event) => (
                 InputGestureKind::Swipe, InputGesturePhase::End,
+                event.time_usec(), event.finger_count(), None, None, None,
+                Some(event.cancelled()),
+            ),
+            _ => return None,
+        },
+        GestureEvent::Hold(event) => match event {
+            GestureHoldEvent::Begin(event) => (
+                InputGestureKind::Hold, InputGesturePhase::Begin,
+                event.time_usec(), event.finger_count(), None, None, None, None,
+            ),
+            GestureHoldEvent::End(event) => (
+                InputGestureKind::Hold, InputGesturePhase::End,
                 event.time_usec(), event.finger_count(), None, None, None,
                 Some(event.cancelled()),
             ),
