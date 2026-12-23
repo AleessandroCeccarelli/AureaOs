@@ -26,6 +26,11 @@ impl AureaCompositor {
         location: Point<f64, Logical>,
         track_activation: bool,
     ) {
+        let active_workspace_id = self.window_manager.active_workspace_id().get();
+        let Some(state_index) = self.workspace_index_by_id(active_workspace_id) else {
+            tracing::error!(active_workspace_id, "Desktop state is not aligned with the active workspace");
+            return;
+        };
         let logical = location.to_i32_round::<i32>();
         let selected = DesktopHitTest::item_id_at(
             self.desktop_items().items(),
@@ -37,7 +42,7 @@ impl AureaCompositor {
         match selected {
             Some(id) => {
                 let id = id.as_str().to_owned();
-                self.desktop_selections[self.window_manager.active_workspace()] = Some(id.clone());
+                self.desktop_selections[state_index] = Some(id.clone());
                 let activated = if track_activation {
                     self.desktop_click_tracker
                         .record(&id, location.x, location.y, Instant::now())
@@ -64,7 +69,7 @@ impl AureaCompositor {
                 }
             }
             None => {
-                self.desktop_selections[self.window_manager.active_workspace()] = None;
+                self.desktop_selections[state_index] = None;
                 self.desktop_click_tracker.reset();
                 if self
                     .desktop_interactions
