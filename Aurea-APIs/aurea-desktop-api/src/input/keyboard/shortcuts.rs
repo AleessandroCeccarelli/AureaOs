@@ -108,6 +108,7 @@ impl Default for KeyboardShortcutSettingsController {
     }
 }
 
+#[derive(Debug)]
 struct ShortcutSettingsStore {
     path: Option<PathBuf>,
     persisted: Mutex<HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>>,
