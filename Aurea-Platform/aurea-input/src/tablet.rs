@@ -77,6 +77,7 @@ impl TabletPadManager {
         let pad = self.pads.entry(device).or_default();
         let mode = match event {
             Event::Button { mode, .. } | Event::Ring { mode, .. } | Event::Strip { mode, .. } => mode,
+            Event::Key { .. } => pad.mode.unwrap_or(0),
         };
         if pad.mode.is_some_and(|current| current != mode) {
             // A mode switch invalidates all controls from the previous mode.
@@ -269,7 +270,7 @@ impl TabletInputManager {
     ) -> Option<aurea_desktop_api::input::InputTabletPadEvent> {
         use aurea_desktop_api::input::InputTabletPadEvent as PadEvent;
         match event {
-            PadEvent::Button { .. } => Some(event),
+            PadEvent::Button { .. } | PadEvent::Key { .. } => Some(event),
             PadEvent::Ring { timestamp, ring, position_degrees, source, mode } => {
                 if !position_degrees.is_finite() {
                     return None;
