@@ -70,7 +70,9 @@ impl AureaCompositor {
         let tablet_seat = self.seat.tablet_seat();
 
         for (descriptor, time) in active {
-            let smithay_descriptor = descriptor.to_smithay();
+            let Some(smithay_descriptor) = descriptor.to_smithay() else {
+                continue;
+            };
             let policy_id = aurea_input::TabletToolId {
                 device,
                 serial: descriptor.hardware_serial,
@@ -105,7 +107,9 @@ impl AureaCompositor {
         // End proximity before removing the tablet/tool resources. Smithay's
         // tool handle synthesizes releases for a held pen button and tip.
         for removed in self.tablet_tools.remove_device(device_id) {
-            let smithay_descriptor = removed.descriptor.to_smithay();
+            let Some(smithay_descriptor) = removed.descriptor.to_smithay() else {
+                continue;
+            };
             if removed.active_time.is_some() {
                 self.finish_pen_proximity(device_id, removed.sequence_id);
                 self.finish_pen_contact(device_id, pen_contact_sequence(removed.sequence_id));
