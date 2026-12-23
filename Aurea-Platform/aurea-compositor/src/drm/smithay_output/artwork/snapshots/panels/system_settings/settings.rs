@@ -91,6 +91,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub pointing_settings_tab: crate::render::PointingSettingsTab,
     pub keyboard_settings_tab: crate::render::KeyboardSettingsTab,
+    pub keyboard_shortcut_capture_id: Option<&'a str>,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     pub keyboard_shortcut_settings: &'a aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
@@ -597,6 +598,7 @@ pub(crate) fn system_settings_snapshot(
         section,
         pointing_settings_tab,
         keyboard_settings_tab,
+        keyboard_shortcut_capture_id,
         bluetooth,
         keyboard_layout_settings,
         keyboard_shortcut_settings,
@@ -709,7 +711,8 @@ pub(crate) fn system_settings_snapshot(
             for (index, shortcut) in shortcuts.iter().enumerate() {
                 let top = 146 + index * 14;
                 if top + 13 > 570 { break; }
-                let row_color = if index % 2 == 0 { elevated } else { border };
+                let selected = keyboard_shortcut_capture_id == Some(shortcut.id.as_str());
+                let row_color = if selected { [accent[0], accent[1], accent[2], 72] } else if index % 2 == 0 { elevated } else { border };
                 fill_rounded_panel_rect(&mut pixels, 326, top, 944, top + 13, 3, row_color);
                 let category = match shortcut.category {
                     aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::System => if italian { "Sistema" } else { "System" },
@@ -746,9 +749,15 @@ pub(crate) fn system_settings_snapshot(
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &binding, 790, (top + 9) as i32, 6.5,
                     if shortcut.current_binding.is_some() { accent_rgb } else { secondary })?;
             }
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                if italian { "Seleziona una riga per modificare la combinazione" } else { "Select a row to edit its binding" },
-                326, 584, 6.5, secondary)?;
+            let capture_hint = if keyboard_shortcut_capture_id.is_some() {
+                if italian { "Premi la nuova combinazione · Esc annulla" } else { "Press the new key chord · Esc cancels" }
+            } else if italian {
+                "Seleziona una riga configurabile per modificarla"
+            } else {
+                "Select a configurable row to change its binding"
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, capture_hint, 326, 584, 6.5,
+                if keyboard_shortcut_capture_id.is_some() { accent_rgb } else { secondary })?;
         } else {
         let active = keyboard_layout_settings.active.as_ref();
         let pending = keyboard_layout_settings.pending.last();
