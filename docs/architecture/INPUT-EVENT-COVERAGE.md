@@ -65,6 +65,32 @@ This is a Smithay integration limitation, not a Linux/libinput hardware limitati
 3. Revisit tablet-pad support only if Smithay adds a supported event path or AureaOS adopts a separately verified libinput integration that does not fork/patch blindly.
 4. Keep tool buttons distinct from tablet-pad buttons: current tablet-tool button routing does not imply pad support.
 
+## Native ingress and keyboard seat boundary — 23 December 2026
+
+The Linux-native input backend now carries device-generation identity and
+per-device event sequence numbers into the compositor. The native dispatcher
+rejects stale generations, out-of-order samples and events from devices that
+are no longer registered. Relative pointer motion, pointer buttons and axes,
+keyboard transitions, touch, recognized gestures and tablet-tool samples have
+native routing paths; tablet-pad samples are available only through the
+separate libinput integration and must not be confused with Smithay 0.7's
+missing tablet-pad event variants.
+
+Keyboard ownership is split deliberately at the protocol boundary:
+AureaOS owns per-device XKB interpretation, shared logical-seat XKB state,
+multi-keyboard physical ownership and disconnect release synthesis. The
+existing Smithay keyboard object still owns the published Wayland keyboard
+resource, focus, serial generation, shortcut filtering, client delivery and
+repeat advertisement. Native logical transitions are adapted into that
+resource through `handle_native_keyboard_input`. This is an incremental
+ownership boundary, not a completed Smithay keyboard-seat replacement.
+
+Do not remove the Smithay keyboard adapter until AureaOS has an interoperable
+Wayland resource/focus/serial/repeat implementation and end-to-end coverage
+for multiple keyboards, modifier changes, lock keys, client focus changes,
+shortcut consumption, key repeat and hot-unplug. No build, test, CI or
+hardware validation is claimed by this audit entry.
+
 ## Verification
 
 
