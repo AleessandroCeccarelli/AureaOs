@@ -44,6 +44,9 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
                     client != client_id
                 }
             });
+            state.pending_tablet_pad_events.retain(|delivery| {
+                &delivery.client != client_id
+            });
         }
     }
 
