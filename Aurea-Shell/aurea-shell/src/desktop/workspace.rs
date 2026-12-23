@@ -17,12 +17,13 @@ pub type WorkspaceId = u8;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WorkspaceManager {
     active: WorkspaceId,
+    active_stable_id: u64,
     count: u8,
 }
 
 impl Default for WorkspaceManager {
     fn default() -> Self {
-        Self { active: 0, count: WORKSPACE_COUNT }
+        Self { active: 0, active_stable_id: 1, count: WORKSPACE_COUNT }
     }
 }
 
@@ -31,7 +32,7 @@ impl WorkspaceManager {
         self.active
     }
 
-    pub fn count(&self) -> u8 {
+    /// Stable compositor-owned identity of the active workspace.\n    pub fn active_stable_id(&self) -> u64 {\n        self.active_stable_id\n    }\n\n    /// Synchronizes the ordered Shell projection with a compositor event.\n    pub fn synchronize(&mut self, stable_id: u64, index: u8, count: u8) -> bool {\n        if stable_id == 0 || count == 0 || count > MAX_WORKSPACE_COUNT || index >= count {\n            return false;\n        }\n        self.count = count;\n        self.active = index;\n        self.active_stable_id = stable_id;\n        true\n    }\n\n    pub fn count(&self) -> u8 {
         self.count
     }
 
