@@ -18,7 +18,7 @@ fn one_tablet_cannot_send_events_for_another_tablets_active_pen() {
     let second = InputDeviceId(2);
     let pen = tool(10);
 
-    registry.activate(first, pen.clone(), 100);
+    registry.activate(first, pen, 100);
     assert!(registry.is_active_on(first, &pen));
     assert!(!registry.is_active_on(second, &pen));
     assert!(!registry.update_time(second, &pen, 200));
@@ -31,9 +31,9 @@ fn same_unique_pen_can_move_between_tablets_without_duplicate_ownership() {
     let second = InputDeviceId(4);
     let pen = tool(20);
 
-    registry.activate(first, pen.clone(), 100);
+    registry.activate(first, pen, 100);
     assert_eq!(
-        registry.activate(second, pen.clone(), 200),
+        registry.activate(second, pen, 200),
         Some((first, 100))
     );
     assert!(!registry.is_active_on(first, &pen));
@@ -49,8 +49,8 @@ fn disconnecting_one_tablet_preserves_a_pen_owned_by_another() {
     let second = InputDeviceId(6);
     let pen = tool(30);
 
-    registry.observe(first, pen.clone());
-    registry.activate(second, pen.clone(), 300);
+    registry.observe(first, pen);
+    registry.activate(second, pen, 300);
 
     let removed = registry.remove_device(first);
     assert_eq!(removed.len(), 1);
@@ -66,8 +66,8 @@ fn disconnecting_active_tablet_ends_only_its_tool_session() {
     let second = InputDeviceId(8);
     let first_pen = tool(40);
     let second_pen = tool(41);
-    registry.activate(first, first_pen.clone(), 400);
-    registry.activate(second, second_pen.clone(), 500);
+    registry.activate(first, first_pen, 400);
+    registry.activate(second, second_pen, 500);
 
     let removed = registry.remove_device(first);
     assert_eq!(removed.len(), 1);
@@ -109,7 +109,7 @@ fn removing_tablet_clears_its_held_tip_state() {
     let device = InputDeviceId(12);
     let pen = tool(80);
 
-    registry.activate(device, pen.clone(), 800);
+    registry.activate(device, pen, 800);
     assert!(registry.set_tip_pressed(device, &pen, true));
     let removed = registry.remove_device(device);
 
@@ -122,7 +122,7 @@ fn removing_tablet_returns_held_barrel_buttons_for_coordinator_cleanup() {
     let mut registry = TabletToolRegistry::default();
     let device = InputDeviceId(10);
     let pen = tool(60);
-    registry.activate(device, pen.clone(), 600);
+    registry.activate(device, pen, 600);
     registry.set_button_pressed(device, &pen, 2, true);
     registry.set_button_pressed(device, &pen, 3, true);
 
@@ -155,7 +155,7 @@ fn removing_tablet_discards_its_calibrated_location() {
     let device = InputDeviceId(23);
     let pen = tool(91);
 
-    registry.observe(device, pen.clone());
+    registry.observe(device, pen);
     registry.update_location(device, &pen, (10.0, 20.0));
     assert_eq!(registry.remove_device(device).len(), 1);
     assert_eq!(registry.location(device, &pen), None);
