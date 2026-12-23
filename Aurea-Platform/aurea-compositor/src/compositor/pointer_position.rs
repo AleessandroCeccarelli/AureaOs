@@ -40,10 +40,6 @@ impl PointerPositionState {
         self.position = Some(position);
         true
     }
-
-    pub(super) fn clear(&mut self) {
-        self.position = None;
-    }
 }
 
 #[cfg(test)]
