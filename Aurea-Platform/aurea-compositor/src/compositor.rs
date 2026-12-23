@@ -219,6 +219,7 @@ pub struct AureaCompositor {
     desktop_manager: DesktopManager,
     /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
     wallpaper_runtime: std::sync::Mutex<WallpaperRuntime>,
+    wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     /// Lazily created animated-media decoder/cache; no worker exists until UI requests media.
     animated_media: Option<crate::render::text::AnimatedMediaRenderer>,
     desktop_items: Vec<DesktopItemsManager>,
@@ -354,6 +355,7 @@ pub(crate) struct CompositorSessionServices {
     pub applications: aurea_desktop_api::desktop::DesktopApplicationsController,
     pub tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     pub clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+    pub wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
 }
 
 impl AureaCompositor {
@@ -694,6 +696,7 @@ impl AureaCompositor {
             applications,
             tiling_settings,
             clipboard_provider,
+            wallpaper_preferences_sink,
         } = services;
         let clipboard_selection_events = clipboard_provider
             .as_ref()
@@ -803,6 +806,7 @@ impl AureaCompositor {
             popup_placement_registry: popup_placement::PopupPlacementRegistry::default(),
             desktop_manager: DesktopManager::default(),
             wallpaper_runtime: std::sync::Mutex::new(WallpaperRuntime::new()),
+            wallpaper_preferences_sink,
             animated_media: None,
             desktop_items: (0..WindowManager::WORKSPACE_COUNT)
                 .map(|_| DesktopItemsManager::default())
