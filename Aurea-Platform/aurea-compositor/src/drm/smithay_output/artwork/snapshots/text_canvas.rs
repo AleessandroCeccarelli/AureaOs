@@ -7,6 +7,7 @@
 //! (clipboard flyout, notification toasts, system OSD).
 
 use super::*;
+use aurea_desktop_api::desktop::DockPresentationRect;
 
 /// Raster density relative to logical pixels.
 pub(super) const RASTER_SCALE: usize = 2;
