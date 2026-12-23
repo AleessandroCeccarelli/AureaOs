@@ -19,8 +19,13 @@ mod text_insertion;
 #[cfg(feature = "drm")]
 mod tablet;
 #[cfg(feature = "drm")]
-#[allow(dead_code)] // Activated together with the complete tablet/tool/pad publication path.
+#[allow(dead_code)] // Dispatch is activated during the native tablet-v2 cutover.
 mod tablet_wayland;
+
+#[cfg(feature = "drm")]
+pub(crate) use tablet::{NativeTabletEvent, NativeTabletPadLifecycleEvent};
+#[cfg(feature = "drm")]
+pub(crate) use tablet_wayland::{TabletPadDelivery, TabletPadPublication, TabletToolPublication, TabletWaylandManager};
 
 #[cfg(feature = "drm")]
 mod drm_surface_lifecycle;
