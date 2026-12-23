@@ -9,7 +9,7 @@ use aurea_desktop_api::input::{
     BackendInstanceId, DeviceRuntimeKey, InputDeviceId, InputEvent,
     InputEventEnvelope,
 };
-use input::event::{Event as LibinputEvent, EventTrait};
+use input::event::EventTrait;
 
 use crate::{
     DeviceGenerationTracker, LinuxInputDeviceEvent, id_for,
@@ -57,7 +57,7 @@ impl LinuxInputIngress {
         event: input::Event,
     ) -> Option<InputEventEnvelope<LinuxInputMessage>> {
         let source_device = event.device();
-        let lifecycle = normalize_device_event(event);
+        let lifecycle = normalize_device_event(&event);
         match lifecycle {
             Some(LinuxInputDeviceEvent::Added(device)) => {
                 let id = id_for(&device);
