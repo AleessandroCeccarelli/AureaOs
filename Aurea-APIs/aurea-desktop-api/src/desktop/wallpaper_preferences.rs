@@ -46,7 +46,7 @@ impl WallpaperPreferences {
 }
 
 
-/// Persistence boundary for workspace wallpaper preferences.
+/// Persistence boundary for desktop workspace preferences.
 /// Implementations own filesystem access; the compositor only publishes values.
 pub trait WallpaperPreferencesSink: Send + Sync {
     fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String>;
@@ -54,4 +54,8 @@ pub trait WallpaperPreferencesSink: Send + Sync {
     fn load_workspace_registry(&self) -> Result<Option<(Vec<u64>, u64, u64)>, String>;
 
     fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> Result<(), String>;
+
+    fn load_workspace_tiling(&self) -> Result<Option<Vec<crate::tiling::WorkspaceTilingPreference>>, String>;
+
+    fn save_workspace_tiling(&self, preferences: &[crate::tiling::WorkspaceTilingPreference]) -> Result<(), String>;
 }
