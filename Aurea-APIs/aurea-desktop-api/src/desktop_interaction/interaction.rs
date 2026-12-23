@@ -40,6 +40,8 @@ pub enum DesktopInteraction {
     ToggleLauncher,
     /// Requests the installed Fides file manager by its product identity.
     OpenFides,
+    /// Opens the Shell-owned Run dialog; input is resolved by the Shell, never as a shell command.
+    OpenRunDialog,
     /// Requests launching a user-pinned Quick Launch entry by its stable index.
     LaunchQuickLaunchEntry {
         index: usize,
