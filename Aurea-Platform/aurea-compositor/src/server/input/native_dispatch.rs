@@ -12,7 +12,7 @@ use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 
 use crate::input::pointing;
 use crate::compositor::input_coordination::TouchpadGesture;
-use smithay::{backend::input::ButtonState, utils::Point};
+use smithay::backend::input::ButtonState;
 
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
     let mut pending = state.keyboard_identifications.iter()
