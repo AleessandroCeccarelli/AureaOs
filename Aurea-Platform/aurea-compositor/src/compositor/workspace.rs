@@ -585,8 +585,9 @@ impl AureaCompositor {
         &mut self,
         ids: &[u64],
         active_id: u64,
+        next_id: u64,
     ) -> bool {
-        let Some(registry) = crate::window_manager::WorkspaceRegistry::from_persisted(ids, active_id)
+        let Some(registry) = crate::window_manager::WorkspaceRegistry::from_persisted(ids, active_id, next_id)
         else {
             return false;
         };
