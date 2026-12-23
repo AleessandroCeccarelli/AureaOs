@@ -109,6 +109,7 @@ impl TabletPadManager {
             Event::Strip { strip, position, .. } => {
                 update_axis_state(&mut pad.active_strips, strip, position)
             }
+            Event::Key { .. } => TabletPadTransition::Unchanged,
         }
     }
 
