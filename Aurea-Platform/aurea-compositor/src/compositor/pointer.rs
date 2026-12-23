@@ -74,9 +74,9 @@ impl AureaCompositor {
         };
 
         let current = pointer.current_location();
-        let requested = Point::from((current.x + delta.0, current.y + delta.1));
+        let requested = (current.x + delta.0, current.y + delta.1);
         let Some(location) = super::pointer_bounds::constrain_to_outputs(
-            requested,
+            (requested.0, requested.1),
             self.output_manager
                 .registry()
                 .iter()
@@ -101,7 +101,7 @@ impl AureaCompositor {
             return;
         };
 
-        self.commit_pointer_location(location, time);
+        self.commit_pointer_location(Point::from(location), time);
         let trail_sample_time = std::time::Instant::now();
         if self.cursor_locate_animation.is_active(trail_sample_time) {
             self.cursor_trail.record(location, trail_sample_time);
@@ -151,12 +151,12 @@ impl AureaCompositor {
         else {
             return false;
         };
-        let requested = Point::from((
+        let requested = (
             origin.x as f64
                 + event.x_transformed(event_width) / f64::from(width) * f64::from(width - 1),
             origin.y as f64
                 + event.y_transformed(event_height) / f64::from(height) * f64::from(height - 1),
-        ));
+        );
         let Some(output_geometry) = OutputGeometry::new(
             origin.x as f64,
             origin.y as f64,
@@ -171,7 +171,7 @@ impl AureaCompositor {
             return false;
         };
 
-        self.commit_pointer_location(location, time)
+        self.commit_pointer_location(Point::from(location), time)
     }
 
     /// Commits a validated global pointer location to Smithay and schedules
