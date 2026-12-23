@@ -24,14 +24,11 @@ pub(crate) struct TabletWaylandProtocol;
 
 #[path = "tablet_wayland/tool_descriptor.rs"]
 mod tool_descriptor;
-#[path = "tablet_wayland/client_registry.rs"]
-mod client_registry;
 #[path = "tablet_wayland/manager.rs"]
 mod manager;
 #[path = "tablet_wayland/resource_registry.rs"]
 mod resource_registry;
 
-pub(crate) use client_registry::TabletClientRegistry;
 pub(crate) use manager::TabletWaylandManager;
 pub(crate) use resource_registry::{TabletResourceRegistry, TabletSeatId};
 pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
