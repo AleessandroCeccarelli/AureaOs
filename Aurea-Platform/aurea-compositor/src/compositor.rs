@@ -376,7 +376,7 @@ impl AureaCompositor {
         &self,
         events: impl IntoIterator<Item = NativeTabletEvent>,
     ) -> Vec<TabletPadDelivery<ClientId>> {
-        let wire_events = crate::server::tablet_wayland::translate_pad_events(events);
+        let wire_events = crate::server::translate_pad_events(events);
         wire_events
             .into_iter()
             .flat_map(|event| self.tablet_wayland_manager.route_pad_event(event))
