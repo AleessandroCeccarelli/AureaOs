@@ -233,7 +233,8 @@ pub struct AureaCompositor {
     notification_seen: (u64, u64),
     notification_osd_was_active: bool,
     _tablet_manager_state: TabletManagerState,
-    /// AureaOS-owned client/resource registry for tablet-v2 publication.
+    /// AureaOS-owned tablet-v2 publication bookkeeping; live Wayland resources
+    /// remain on Smithay until the atomic protocol-dispatch cutover.
     #[cfg(feature = "drm")]
     tablet_wayland_manager: TabletWaylandManager<ClientId>,
     pointer_manager: PointerManager,
@@ -393,7 +394,7 @@ impl AureaCompositor {
         publications
     }
 
-    /// Retires every tablet-v2 resource identity belonging to a disconnected client.
+    /// Retires every tablet-v2 publication record belonging to a disconnected client.
     #[cfg(feature = "drm")]
     pub(crate) fn remove_tablet_client(&mut self, client: &ClientId) -> usize {
         self.tablet_wayland_manager.remove_client(client)
