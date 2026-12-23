@@ -75,7 +75,7 @@ impl AureaTabletToolDescriptor {
 /// Result of removing one physical tablet from the tool registry.
 #[derive(Debug)]
 pub struct RemovedTabletTool {
-    pub descriptor: AureaAureaTabletToolDescriptor,
+    pub descriptor: AureaTabletToolDescriptor,
     /// Last event time when this tablet owned the active proximity session.
     pub active_time: Option<u32>,
     /// Stable coordinator sequence for the removed physical tool.
@@ -91,10 +91,10 @@ pub struct RemovedTabletTool {
 /// only one physical tablet can be the active source for that pen at a time.
 #[derive(Debug, Default)]
 pub struct TabletToolRegistry {
-    owners: HashMap<InputDeviceId, HashSet<AureaAureaTabletToolDescriptor>>,
-    active: HashMap<AureaAureaTabletToolDescriptor, (InputDeviceId, u32)>,
+    owners: HashMap<InputDeviceId, HashSet<AureaTabletToolDescriptor>>,
+    active: HashMap<AureaTabletToolDescriptor, (InputDeviceId, u32)>,
     /// Device-local coordinator identities, stable for each observed tool.
-    sequence_ids: HashMap<(InputDeviceId, AureaAureaTabletToolDescriptor), u64>,
+    sequence_ids: HashMap<(InputDeviceId, AureaTabletToolDescriptor), u64>,
     next_sequence: u64,
     /// Barrel buttons currently held by each physical tool source.
     pressed_buttons: HashMap<(InputDeviceId, AureaTabletToolDescriptor), HashSet<u32>>,
@@ -106,7 +106,7 @@ pub struct TabletToolRegistry {
 
 impl TabletToolRegistry {
     /// Records that a physical tablet has reported this tool.
-    pub fn observe(&mut self, device: InputDeviceId, tool: AureaAureaTabletToolDescriptor) {
+    pub fn observe(&mut self, device: InputDeviceId, tool: AureaTabletToolDescriptor) {
         self.owners.entry(device).or_default().insert(tool.clone());
         self.sequence_id(device, &tool);
     }
@@ -301,7 +301,7 @@ impl TabletToolRegistry {
     pub fn active_tools_for_device(
         &self,
         device: InputDeviceId,
-    ) -> Vec<(AureaAureaTabletToolDescriptor, u32)> {
+    ) -> Vec<(AureaTabletToolDescriptor, u32)> {
         self.active
             .iter()
             .filter_map(|(descriptor, (active_device, time))| {
