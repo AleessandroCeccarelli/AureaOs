@@ -28,6 +28,10 @@ impl NativeTabletProtocol {
         self.devices.register(descriptor);
     }
 
+    pub fn has_device(&self, device: InputDeviceId) -> bool {
+        self.devices.contains(device)
+    }
+
     pub fn add_pad_device(
         &mut self,
         device: InputDeviceId,
