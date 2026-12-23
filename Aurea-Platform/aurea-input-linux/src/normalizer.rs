@@ -77,9 +77,7 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
                 },
             })
         }
-        LibinputEvent::Pointer(PointerEvent::Motion(event)) => {
-            Some(normalize_pointer_motion(event))
-        }
+        LibinputEvent::Pointer(PointerEvent::Motion(event)) => normalize_pointer_motion(event)
         LibinputEvent::Pointer(PointerEvent::Button(event)) => {
             Some(normalize_pointer_button(event))
         }
@@ -328,14 +326,19 @@ fn unit_coordinate(value: f64) -> Option<f64> {
     value.is_finite().then_some(value.clamp(0.0, 1.0))
 }
 
-fn normalize_pointer_motion(event: PointerMotionEvent) -> AureaInputEvent {
-    AureaInputEvent::PointerMotion {
+fn normalize_pointer_motion(event: PointerMotionEvent) -> Option<AureaInputEvent> {
+    let delta_x = finite(event.dx())?;
+    let delta_y = finite(event.dy())?;
+    let unaccelerated_delta_x = finite(event.dx_unaccelerated())?;
+    let unaccelerated_delta_y = finite(event.dy_unaccelerated())?;
+
+    Some(AureaInputEvent::PointerMotion {
         timestamp: InputEventTimestampMicros(event.time_usec()),
-        delta_x: event.dx(),
-        delta_y: event.dy(),
-        unaccelerated_delta_x: event.dx_unaccelerated(),
-        unaccelerated_delta_y: event.dy_unaccelerated(),
-    }
+        delta_x,
+        delta_y,
+        unaccelerated_delta_x,
+        unaccelerated_delta_y,
+    })
 }
 
 fn normalize_pointer_button(event: PointerButtonEvent) -> AureaInputEvent {
@@ -403,4 +406,26 @@ fn normalize_pointer_scroll_values(
 
 fn finite(value: f64) -> Option<f64> {
     value.is_finite().then_some(value)
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalized_unit_coordinates_reject_non_finite_values_and_clamp_edges() {
+        assert_eq!(unit_coordinate(f64::NAN), None);
+        assert_eq!(unit_coordinate(f64::INFINITY), None);
+        assert_eq!(unit_coordinate(-0.25), Some(0.0));
+        assert_eq!(unit_coordinate(1.25), Some(1.0));
+        assert_eq!(unit_coordinate(0.375), Some(0.375));
+    }
+
+    #[test]
+    fn optional_numeric_samples_reject_non_finite_values() {
+        assert_eq!(finite(f64::NAN), None);
+        assert_eq!(finite(f64::NEG_INFINITY), None);
+        assert_eq!(finite(12.5), Some(12.5));
+    }
 }
