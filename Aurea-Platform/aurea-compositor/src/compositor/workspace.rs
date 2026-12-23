@@ -600,6 +600,8 @@ impl AureaCompositor {
         self.tiling_configs.push(crate::tiling::TilingConfig::default());
         self.desktop_items.push(DesktopItemsManager::default());
         self.desktop_selections.push(None);
+        let stable_id = self.window_manager.workspace_id_at(index)?.get();
+        self.workspace_state_ids.push(stable_id);
         Some(index)
     }
 
@@ -669,6 +671,7 @@ impl AureaCompositor {
         if !self.desktop_manager.switch_workspace(active_index) {
             return false;
         }
+        self.workspace_state_ids = registry.ordered_ids();
         self.persist_workspace_wallpaper_and_registry();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
             workspace_id: active_id,
@@ -739,6 +742,7 @@ impl AureaCompositor {
         self.desktop_items.remove(workspace);
         self.persist_workspace_wallpaper_preferences();
         self.desktop_selections.remove(workspace);
+        self.workspace_state_ids.remove(workspace);
         self.desktop_selection.set_selected_item(
             self.desktop_selections[active_after].clone(),
         );
@@ -937,6 +941,26 @@ impl AureaCompositor {
             return false;
         };
         self.set_workspace_tiling_config(index, config)
+    }
+
+    /// Resolves a stable workspace identity to its aligned compositor-state slot.
+    /// Returns None if the registry and per-workspace state have diverged.
+    pub fn workspace_index_by_id(&self, workspace_id: u64) -> Option<usize> {
+        if workspace_id == 0
+            || self.workspace_state_ids.len() != self.window_manager.workspace_count()
+            || self.desktop_items.len() != self.workspace_state_ids.len()
+            || self.desktop_selections.len() != self.workspace_state_ids.len()
+        {
+            return None;
+        }
+        let index = self.workspace_state_ids.iter().position(|id| *id == workspace_id)?;
+        (self.window_manager.workspace_id_at(index)?.get() == workspace_id).then_some(index)
+    }
+
+    /// Returns the stable identity associated with a compositor-state slot.
+    pub fn workspace_state_id_at(&self, index: usize) -> Option<u64> {
+        self.workspace_index_by_id(*self.workspace_state_ids.get(index)?)
+            .map(|_| self.workspace_state_ids[index])
     }
 
     /// Returns the tiling preferences for a workspace.
