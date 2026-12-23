@@ -12,7 +12,8 @@ use crate::{
     geometry::Rect,
 };
 
-pub const WORKSPACE_COUNT: usize = 4;
+pub const INITIAL_WORKSPACE_COUNT: usize = 4;
+pub const MAX_WORKSPACE_COUNT: usize = 16;
 
 /// Wallpaper placement offered by the settings view.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -99,29 +100,29 @@ impl WorkspaceWallpaperSettings {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WallpaperSettingsView {
     active_workspace: usize,
-    workspaces: [WorkspaceWallpaperSettings; WORKSPACE_COUNT],
+    workspaces: Vec<WorkspaceWallpaperSettings>,
     choices: Vec<WallpaperChoice>,
 }
 
 impl WallpaperSettingsView {
-    /// Creates a view from the persisted four-workspace preference snapshot.
+    /// Creates a view from the persisted per-workspace preference snapshot.
     pub fn from_preferences(
-        preferences: &[WallpaperPreferences; WORKSPACE_COUNT],
+        preferences: &[WallpaperPreferences],
         choices: Vec<WallpaperChoice>,
     ) -> Self {
-        let workspaces = std::array::from_fn(|index| {
-            WorkspaceWallpaperSettings::from_preferences(&preferences[index], &choices)
-        });
+        let workspaces = preferences.iter().take(MAX_WORKSPACE_COUNT)
+            .map(|preference| WorkspaceWallpaperSettings::from_preferences(preference, &choices))
+            .collect();
         Self::new(workspaces, choices)
     }
 
     /// Converts the edited view back to the persistent desktop API contract.
-    pub fn to_preferences(&self) -> [WallpaperPreferences; WORKSPACE_COUNT] {
-        std::array::from_fn(|index| self.workspaces[index].to_preferences(&self.choices))
+    pub fn to_preferences(&self) -> Vec<WallpaperPreferences> {
+        self.workspaces.iter().map(|workspace| workspace.to_preferences(&self.choices)).collect()
     }
 
     pub fn new(
-        workspaces: [WorkspaceWallpaperSettings; WORKSPACE_COUNT],
+        workspaces: Vec<WorkspaceWallpaperSettings>,
         choices: Vec<WallpaperChoice>,
     ) -> Self {
         Self {
@@ -136,7 +137,7 @@ impl WallpaperSettingsView {
     }
 
     pub fn select_workspace(&mut self, workspace: usize) -> bool {
-        if workspace >= WORKSPACE_COUNT {
+        if workspace >= self.workspaces.len() {
             return false;
         }
         self.active_workspace = workspace;
@@ -147,7 +148,7 @@ impl WallpaperSettingsView {
         self.workspaces.get(workspace)
     }
 
-    pub fn workspaces(&self) -> &[WorkspaceWallpaperSettings; WORKSPACE_COUNT] {
+    pub fn workspaces(&self) -> &[WorkspaceWallpaperSettings] {
         &self.workspaces
     }
 
@@ -173,7 +174,7 @@ impl WallpaperSettingsView {
     /// 300..303 select its placement. Unknown IDs are ignored.
     pub fn activate_control(&mut self, id: ControlId) -> bool {
         match id.0 {
-            100..=103 => self.select_workspace((id.0 - 100) as usize),
+            100..116 => self.select_workspace((id.0 - 100) as usize),
             200..300 => {
                 let Some(choice) = self.choices.get((id.0 - 200) as usize) else {
                     return false;
@@ -197,8 +198,8 @@ impl WallpaperSettingsView {
     }
 
     /// Builds the keyboard/accessibility order for the workspace selector.
-    pub fn workspace_widgets(&self, origin: (i32, i32)) -> [Widget; WORKSPACE_COUNT] {
-        std::array::from_fn(|index| {
+    pub fn workspace_widgets(&self, origin: (i32, i32)) -> Vec<Widget> {
+        (0..self.workspaces.len()).map(|index| {
             let mut widget = Widget::new(
                 ControlId(100 + index as u64),
                 ControlRole::RadioOption,
@@ -209,7 +210,7 @@ impl WallpaperSettingsView {
             .with_focus_order(index as u16);
             widget.state.selected = self.active_workspace == index;
             widget
-        })
+        }).collect()
     }
 }
 
