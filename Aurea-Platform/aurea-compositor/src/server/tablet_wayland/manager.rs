@@ -252,6 +252,24 @@ mod tests {
     }
 
     #[test]
+    fn late_client_receives_snapshot_of_already_connected_pads() {
+        let first_pad = InputDeviceId(4);
+        let second_pad = InputDeviceId(2);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        manager.register_pad_for_existing_clients(first_pad);
+        manager.register_pad_for_existing_clients(second_pad);
+
+        let seat = manager.create_client_seat(42).unwrap();
+        assert_eq!(
+            manager.publish_pad_snapshot_to_seat(&42, seat),
+            vec![second_pad, first_pad],
+        );
+        assert!(manager.publish_pad_snapshot_to_seat(&42, seat).is_empty());
+        assert!(manager.is_pad_published(&42, seat, first_pad));
+        assert!(manager.is_pad_published(&42, seat, second_pad));
+    }
+
+    #[test]
     fn registering_tool_publishes_to_existing_seats_exactly_once() {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
