@@ -212,8 +212,6 @@ impl WaylandState {
     /// Transfers native pad events into the tablet-v2 wire-operation queue.
     /// The queue is retained until live per-client pad resources are connected.
     pub(super) fn synchronize_tablet_pad_events(&mut self) {
-        use super::tablet::NativeTabletPadLifecycleEvent;
-
         let lifecycle_events = self
             .native_tablet_protocol
             .drain_pad_lifecycle_events()
@@ -233,8 +231,6 @@ impl WaylandState {
 
     pub(super) fn synchronize_tablet_publications(&mut self) {
         self.synchronize_tablet_pad_events();
-        use super::tablet::NativeTabletEvent;
-
         // Publication bookkeeping must not consume motion, axis, button,
         // proximity or pad input before the live tablet-v2 dispatcher exists.
         let events = self
