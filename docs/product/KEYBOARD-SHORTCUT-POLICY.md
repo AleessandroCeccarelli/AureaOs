@@ -122,6 +122,15 @@ New shortcut families must be added in their own module when they introduce real
 
 A shortcut family must have focused resolver tests for its accepted modifiers, rejected combinations and key mapping. Action execution must be tested at the compositor/service boundary before its runtime status is promoted to fully implemented.
 
+## User shortcut settings and persistence
+
+The global shortcut catalogue is shared by the Shell and compositor through one session controller. User edits are validated against the live catalogue before they become active. Custom bindings and disabled configurable shortcuts are stored per user in:
+
+- `$XDG_CONFIG_HOME/aureaos/keyboard-shortcuts.conf`, when `XDG_CONFIG_HOME` is set;
+- otherwise `~/.config/aureaos/keyboard-shortcuts.conf`.
+
+The versioned file stores stable shortcut IDs, keysyms and modifier flags. Writes use a same-directory temporary file, restrictive file permissions and atomic replacement. Catalogue refreshes preserve saved entries for IDs that are not currently published, so a temporary removal does not silently erase a user's preference. A failed or invalid store is not overwritten; edits fail rather than claiming they were saved. This persistence implementation is in the shared keyboard shortcut settings controller. The graphical shortcut editor and end-to-end restart verification remain pending.
+
 ## Out of scope
 
 AureaOS does not adopt shortcuts for Microsoft-only applications or Windows-specific products and services that are not part of the AureaOS product plan. Examples include Copilot, Xbox Game Bar, Windows Mixed Reality, Microsoft 365-specific commands, and Windows-only diagnostic or management tools.
