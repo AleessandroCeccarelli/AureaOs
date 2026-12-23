@@ -127,6 +127,16 @@ impl KeyboardSeatState {
         keys
     }
 
+    /// Returns whether this physical device currently owns the key.
+    ///
+    /// This is distinct from logical seat state: another keyboard may also
+    /// hold the same key while this device remains an owner.
+    pub fn owns_key(&self, device: InputDeviceId, keycode: u32) -> bool {
+        self.pressed_by_device
+            .get(&device)
+            .is_some_and(|keys| keys.contains(&keycode))
+    }
+
     pub fn is_pressed(&self, keycode: u32) -> bool {
         self.pressed_by_device
             .values()
@@ -269,6 +279,22 @@ mod tests {
         assert_eq!(seat.update(device, 30, true), KeyboardTransition::Pressed);
         assert_eq!(seat.pressed_for_device(device), vec![30]);
         assert_eq!(seat.update(device, 30, false), KeyboardTransition::Released);
+    }
+
+    #[test]
+    fn physical_key_ownership_is_scoped_to_its_device() {
+        let mut seat = KeyboardSeatState::new();
+        let first = InputDeviceId(51);
+        let second = InputDeviceId(52);
+
+        assert!(!seat.owns_key(first, 30));
+        seat.update(first, 30, true);
+        seat.update(second, 30, true);
+        assert!(seat.owns_key(first, 30));
+        assert!(seat.owns_key(second, 30));
+        seat.update(first, 30, false);
+        assert!(!seat.owns_key(first, 30));
+        assert!(seat.owns_key(second, 30));
     }
 
     #[test]
