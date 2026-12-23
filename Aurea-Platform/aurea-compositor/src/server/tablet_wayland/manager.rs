@@ -207,6 +207,33 @@ mod tests {
     }
 
     #[test]
+    fn registering_pad_publishes_once_to_each_existing_seat() {
+        let device = InputDeviceId(91);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let first = manager.create_client_seat(7).unwrap();
+        let second = manager.create_client_seat(8).unwrap();
+
+        let added = manager.register_pad_for_existing_clients(device);
+        assert_eq!(added.len(), 2);
+        assert!(added.iter().all(|item| matches!(
+            item,
+            TabletPadPublication::Added { device: published, .. } if *published == device
+        )));
+        assert!(manager.is_pad_published(&7, first, device));
+        assert!(manager.is_pad_published(&8, second, device));
+        assert!(manager.register_pad_for_existing_clients(device).is_empty());
+
+        let removed = manager.remove_pad_for_existing_clients(device);
+        assert_eq!(removed.len(), 2);
+        assert!(removed.iter().all(|item| matches!(
+            item,
+            TabletPadPublication::Removed { device: published, .. } if *published == device
+        )));
+        assert!(!manager.is_pad_published(&7, first, device));
+        assert!(!manager.is_pad_published(&8, second, device));
+    }
+
+    #[test]
     fn registering_tool_publishes_to_existing_seats_exactly_once() {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
