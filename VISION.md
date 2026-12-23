@@ -105,9 +105,9 @@ AureaOS follows a modular architecture and uses Rust as its primary programming 
 Its technical direction includes:
 
 - Fedora Linux 45.
-- Wayland and Smithay for the desktop graphics architecture.
-- OpenGL ES 2 through EGL as the compositor rendering API, integrated through Smithay.
-- Smithay GLES2/EGL as the sole compositor renderer and presentation path; no software-renderer fallback is planned.
+- Wayland as the application/compositor protocol standard, implemented by the native AureaOS compositor.
+- AureaOS-owned compositor, input, video and rendering services, integrated directly with Fedora/Linux APIs.
+- OpenGL ES 2 through EGL using Fedora/Mesa for graphics implementation; Smithay is a temporary migration dependency and is not part of the target architecture.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
