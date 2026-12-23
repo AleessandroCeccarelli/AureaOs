@@ -7,7 +7,6 @@
 
 use super::AureaCompositor;
 use aurea_desktop_api::input::InputDeviceProvider;
-use smithay::backend::input::TouchSlot;
 use crate::input::pointing::{
     TouchscreenCalibration, TouchscreenCalibrationSessionError,
     TOUCHSCREEN_CALIBRATION_TARGETS,
