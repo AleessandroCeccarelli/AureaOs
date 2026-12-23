@@ -66,7 +66,8 @@ impl AureaCompositor {
                     | ShortcutAction::RestoreActiveWindowVerticalGeometry
                     | ShortcutAction::SnapActiveWindowTop
                     | ShortcutAction::SnapActiveWindowBottom
-                    | ShortcutAction::OpenFides => unreachable!(),
+                    | ShortcutAction::OpenFides
+                    | ShortcutAction::OpenRunDialog => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
@@ -169,6 +170,9 @@ impl AureaCompositor {
             ShortcutAction::SnapActiveWindowBottom => self.snap_active_window_vertical_half(true),
             ShortcutAction::OpenFides => self.desktop_interactions.send(
                 aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenFides,
+            ).is_ok(),
+            ShortcutAction::OpenRunDialog => self.desktop_interactions.send(
+                aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenRunDialog,
             ).is_ok(),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
