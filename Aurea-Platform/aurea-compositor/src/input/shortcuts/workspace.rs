@@ -66,6 +66,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::ToggleQuickSettings);
     }
 
+    // Windows 11 File Explorer equivalent: Fides.
+    if keysym == keysyms::KEY_e
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::OpenFides);
+    }
+
     // Windows 11 Settings.
     if keysym == keysyms::KEY_i
         && modifiers.logo
