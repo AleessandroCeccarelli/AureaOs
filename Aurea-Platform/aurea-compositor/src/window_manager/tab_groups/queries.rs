@@ -52,7 +52,7 @@ impl WindowManager {
     /// Finds the active-workspace group containing a surface.
     pub fn tab_group_for_surface(&self, surface: &WlSurface) -> Option<&TilingTabGroup> {
         self.tab_groups.iter().find(|group| {
-            group.workspace == self.active_workspace
+            group.workspace_id == self.workspace_registry.active()
                 && group.members.iter().any(|member| member == surface)
         })
     }
