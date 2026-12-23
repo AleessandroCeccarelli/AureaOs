@@ -3,78 +3,19 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Staged AureaOS tablet-v2 dispatch logic.
+//! Tablet-v2 Wayland protocol modules.
 //!
-//! The dispatch implementation is parameterized over the eventual compositor
-//! state so it can be wired in during the protocol cutover. It is intentionally
-//! not delegated to AureaCompositor yet: Smithay currently owns the live
-//! tablet-v2 Dispatch implementations, and registering both would conflict.
+//! The manager and resource dispatch are staged for the eventual atomic
+//! cutover from the current Smithay-owned tablet global.
 
-use wayland_protocols::wp::tablet::zv2::server::{
-    zwp_tablet_manager_v2::{Request as TabletManagerRequest, ZwpTabletManagerV2},
-    zwp_tablet_seat_v2::{Request as TabletSeatRequest, ZwpTabletSeatV2},
-};
-use wayland_server::{
-    backend::ClientId, Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-};
+#[path = "tablet_wayland/tool_descriptor.rs"]
+mod tool_descriptor;
+#[path = "tablet_wayland/client_registry.rs"]
+mod client_registry;
 
-/// AureaOS tablet-v2 dispatch implementation, awaiting the atomic cutover.
-pub(crate) struct TabletWaylandProtocol;
+pub(crate) use client_registry::TabletClientRegistry;
+pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
 
-/// Converts AureaOS tool identity to the stable wire values defined by
-/// wp_tablet_tool_v2.type. Keep this mapping independent from libinput enums.
-pub(crate) const fn tool_type_wire_value(
-    tool_type: aurea_desktop_api::input::InputTabletToolType,
-) -> Option<u32> {
-    use aurea_desktop_api::input::InputTabletToolType as Tool;
-    match tool_type {
-        Tool::Pen => Some(0),
-        Tool::Eraser => Some(1),
-        Tool::Brush => Some(2),
-        Tool::Pencil => Some(3),
-        Tool::Airbrush => Some(4),
-        Tool::Mouse => Some(6),
-        Tool::Lens => Some(7),
-        Tool::Totem | Tool::Unknown => None,
-    }
-}
-
-/// Returns only capabilities that the physical device actually reports.
-/// The order is deterministic for reproducible Wayland event streams.
-pub(crate) fn capability_wire_values(
-    metadata: aurea_input::TabletToolMetadata,
-) -> Vec<u32> {
-    let mut capabilities = Vec::with_capacity(2);
-    if metadata.has_tilt {
-        capabilities.push(0); // tilt
-    }
-    if metadata.has_pressure {
-        capabilities.push(1); // pressure
-    }
-    capabilities
-}
-
-/// Complete, validated description needed to publish one tablet tool to a
-/// Wayland client. Unsupported tool identities are deliberately not published.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct TabletToolWireDescriptor {
-    pub tool_type: u32,
-    pub hardware_serial: u64,
-    pub hardware_id_wacom: u64,
-    pub capabilities: Vec<u32>,
-}
-
-/// Builds a protocol descriptor without inventing tool types or capabilities.
-pub(crate) fn tool_wire_descriptor(
-    metadata: aurea_input::TabletToolMetadata,
-) -> Option<TabletToolWireDescriptor> {
-    Some(TabletToolWireDescriptor {
-        tool_type: tool_type_wire_value(metadata.tool_type)?,
-        hardware_serial: metadata.hardware_serial,
-        hardware_id_wacom: metadata.hardware_id_wacom,
-        capabilities: capability_wire_values(metadata),
-    })
-}
 
 impl<D> GlobalDispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
 where
