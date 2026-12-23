@@ -782,7 +782,7 @@ pub(crate) fn system_settings_snapshot(
                 } else {
                     keyboard.name.clone()
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y, 7.0,
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y as i32, 7.0,
                     if selected { primary } else { secondary })?;
                 let geometry = match keyboard.geometry {
                     Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => "ANSI ↻",
@@ -791,7 +791,7 @@ pub(crate) fn system_settings_snapshot(
                     Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown) | None =>
                         if italian { "Da identificare ↻" } else { "Identify ↻" },
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 896, y, 6.5,
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 896, y as i32, 6.5,
                     if keyboard.geometry.is_some() { accent_rgb } else { secondary })?;
             }
             if page_count > 1 {
