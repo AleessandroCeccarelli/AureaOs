@@ -87,14 +87,16 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         published
     }
 
-    /// Removes one seat and all tools published through it.
+    /// Removes one seat and all tool/pad publications owned by it.
     pub(crate) fn destroy_seat(
         &mut self,
         client: &ClientKey,
         seat: TabletSeatId,
     ) -> Option<usize> {
         let resources = self.clients.get_mut(client)?;
-        let removed = resources.seats.remove(&seat)?.tools.len();
+        let removed = resources.seats.remove(&seat).map(|published| {
+            published.tools.len() + published.pads.len()
+        })?;
         if resources.seats.is_empty() {
             self.clients.remove(client);
         }
@@ -122,10 +124,12 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         removed
     }
 
-    /// Removes all tablet-seat resources owned by a disconnected client.
+    /// Removes all tablet-seat resources and their tool/pad publications on disconnect.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
         self.clients.remove(client).map_or(0, |resources| {
-            resources.seats.values().map(|published| published.tools.len()).sum()
+            resources.seats.values().map(|published| {
+                published.tools.len() + published.pads.len()
+            }).sum()
         })
     }
 
@@ -302,6 +306,28 @@ mod tests {
         assert_eq!(registry.destroy_seat(&20, seat), None);
         assert_eq!(registry.destroy_seat(&10, seat), Some(1));
         assert!(!registry.owns(&10, seat));
+    }
+
+    #[test]
+    fn destroying_seat_counts_and_releases_tools_and_pads() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let seat = registry.create_seat(10).unwrap();
+        registry.publish_tool(&10, seat, tool(1));
+        registry.publish_pad(&10, seat, InputDeviceId(77));
+
+        assert_eq!(registry.destroy_seat(&10, seat), Some(2));
+        assert!(!registry.owns(&10, seat));
+    }
+
+    #[test]
+    fn disconnect_counts_both_tool_and_pad_publications() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let seat = registry.create_seat(10).unwrap();
+        registry.publish_tool(&10, seat, tool(1));
+        registry.publish_pad(&10, seat, InputDeviceId(78));
+
+        assert_eq!(registry.remove_client(&10), 2);
+        assert_eq!(registry.seat_count(&10), 0);
     }
 
     #[test]
