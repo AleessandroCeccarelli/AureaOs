@@ -329,28 +329,44 @@ pub(crate) fn dispatch(
                     );
                     return;
                 };
-                let direction = match key_state {
-                    aurea_desktop_api::input::InputButtonState::Pressed =>
-                        aurea_input_linux::XkbKeyDirection::Pressed,
-                    aurea_desktop_api::input::InputButtonState::Released =>
-                        aurea_input_linux::XkbKeyDirection::Released,
-                };
-                let modifiers_before = state.native_xkb_seat.as_ref()
-                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
-                    .unwrap_or_default();
-                let Some(physical_key_event) = keyboard.update_key(key_code, direction) else {
+                // Validate the evdev-to-XKB translation before mutating seat
+                // ownership. This keeps malformed keycodes from becoming stuck.
+                if key_code.checked_add(8).is_none() {
                     tracing::debug!(
                         device_id = device_id.0,
                         evdev_keycode = key_code,
                         "Rejected native keyboard transition with an invalid keycode"
                     );
                     return;
+                }
+                let modifiers_before = state.native_xkb_seat.as_ref()
+                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
+                    .unwrap_or_default();
+                let pressed = key_state == aurea_desktop_api::input::InputButtonState::Pressed;
+                let transition = state.native_keyboard_seat.update(device_id, key_code, pressed);
+                let direction = if pressed {
+                    aurea_input_linux::XkbKeyDirection::Pressed
+                } else {
+                    aurea_input_linux::XkbKeyDirection::Released
                 };
-                let transition = state.native_keyboard_seat.update(
-                    device_id,
-                    physical_key_event.evdev_keycode,
-                    key_state == aurea_desktop_api::input::InputButtonState::Pressed,
-                );
+                // A repeat is a logical classification, not a new physical
+                // transition. Read its current symbol without updating XKB again;
+                // all genuine per-device presses/releases still update that
+                // keyboard's state, including ownership suppressed by the seat.
+                let physical_key_event = if transition == aurea_input::KeyboardTransition::Repeat {
+                    keyboard.key_event(key_code)
+                } else {
+                    keyboard.update_key(key_code, direction)
+                };
+                let Some(physical_key_event) = physical_key_event else {
+                    tracing::debug!(
+                        device_id = device_id.0,
+                        evdev_keycode = key_code,
+                        ?transition,
+                        "Could not resolve native keyboard transition in XKB"
+                    );
+                    return;
+                };
 
                 // Only first logical presses and final logical releases mutate
                 // the shared XKB machine. Duplicate physical ownership must not
