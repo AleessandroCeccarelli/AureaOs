@@ -8,6 +8,62 @@
 use super::*;
 
 impl ShellRuntime {
+
+    /// Attaches the session-wide global shortcut registry shared with the compositor.
+    pub fn attach_keyboard_shortcut_settings_controller(
+        &mut self,
+        controller: aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController,
+    ) {
+        self.keyboard_shortcuts = Some(controller);
+    }
+
+    /// Returns the current global shortcut catalogue for the Keyboard Settings page.
+    pub fn keyboard_shortcut_settings(
+        &self,
+    ) -> Option<aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot> {
+        self.keyboard_shortcuts.as_ref().map(|controller| controller.snapshot())
+    }
+
+    /// Changes one global shortcut after the shared controller validates conflicts.
+    pub fn set_keyboard_shortcut_binding(
+        &self,
+        id: &aurea_desktop_api::input::keyboard::KeyboardShortcutId,
+        binding: aurea_desktop_api::input::keyboard::KeyboardShortcutBinding,
+    ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
+        self.keyboard_shortcuts.as_ref()
+            .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
+            .set_binding(id, binding)
+    }
+
+    /// Disables one configurable global shortcut.
+    pub fn disable_keyboard_shortcut(
+        &self,
+        id: &aurea_desktop_api::input::keyboard::KeyboardShortcutId,
+    ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
+        self.keyboard_shortcuts.as_ref()
+            .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
+            .disable(id)
+    }
+
+    /// Restores one global shortcut to its system default.
+    pub fn reset_keyboard_shortcut(
+        &self,
+        id: &aurea_desktop_api::input::keyboard::KeyboardShortcutId,
+    ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
+        self.keyboard_shortcuts.as_ref()
+            .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
+            .reset(id)
+    }
+
+    /// Restores every configurable global shortcut to its system default.
+    pub fn reset_all_keyboard_shortcuts(
+        &self,
+    ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
+        self.keyboard_shortcuts.as_ref()
+            .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
+            .reset_all()
+    }
+
     /// Attaches the session's shared AureaOS keyboard layout manager.
     pub fn attach_keyboard_layout_manager(
         &mut self,
