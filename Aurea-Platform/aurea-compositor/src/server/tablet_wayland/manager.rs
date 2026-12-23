@@ -157,7 +157,7 @@ mod tests {
         manager.publish_to_client_seat(&7, first_seat, id);
         manager.publish_to_client_seat(&8, second_seat, id);
         assert_eq!(manager.remove_client(&7), 1);
-        assert!(!manager.is_published(&7, &id));
+        assert!(!manager.is_published(&7, first_seat, &id));
         assert!(manager.is_published(&8, second_seat, &id));
     }
 }
