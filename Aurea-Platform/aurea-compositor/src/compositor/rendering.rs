@@ -89,13 +89,26 @@ impl AureaCompositor {
     /// the compositor's cached panel artwork synchronized without polling the
     /// settings file or introducing a second shortcut catalogue.
     pub fn poll_keyboard_shortcut_settings_updates(&mut self) -> bool {
-        let revision = self.keyboard_shortcut_settings.snapshot().revision;
-        if revision == self.keyboard_shortcut_settings_revision {
-            return false;
+        let mut changed = false;
+        if self.keyboard_shortcut_capture.is_some()
+            && (self.desktop_interactions.active_panel()
+                != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+                || self.desktop_interactions.settings_section()
+                    != aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
+                || self.keyboard_settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
+        {
+            self.keyboard_shortcut_capture = None;
+            changed = true;
         }
-        self.keyboard_shortcut_settings_revision = revision;
-        self.request_all_output_frames();
-        true
+        let revision = self.keyboard_shortcut_settings.snapshot().revision;
+        if revision != self.keyboard_shortcut_settings_revision {
+            self.keyboard_shortcut_settings_revision = revision;
+            changed = true;
+        }
+        if changed {
+            self.request_all_output_frames();
+        }
+        changed
     }
 
     /// Schedules output frames and invalidates menu navigation when ownership changes.
