@@ -193,6 +193,26 @@ mod tests {
     }
 
     #[test]
+    fn held_key_snapshots_are_unique_sorted_and_scoped_per_device() {
+        let mut seat = KeyboardSeatState::new();
+        let first = InputDeviceId(11);
+        let second = InputDeviceId(12);
+
+        seat.update(first, 42, true);
+        seat.update(first, 30, true);
+        seat.update(second, 42, true);
+        seat.update(second, 20, true);
+
+        assert_eq!(seat.pressed_keys(), vec![20, 30, 42]);
+        assert_eq!(seat.pressed_for_device(first), vec![30, 42]);
+        assert_eq!(seat.pressed_for_device(second), vec![20, 42]);
+
+        seat.update(first, 30, false);
+        assert_eq!(seat.pressed_keys(), vec![20, 42]);
+        assert_eq!(seat.pressed_for_device(first), vec![42]);
+    }
+
+    #[test]
     fn unmatched_release_does_not_change_seat_state() {
         let mut seat = KeyboardSeatState::new();
         assert_eq!(
