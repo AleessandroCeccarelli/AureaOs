@@ -65,7 +65,7 @@ impl AureaCompositor {
             self,
             focus,
             &MotionEvent {
-                location,
+                location: Point::from(location),
                 serial: SERIAL_COUNTER.next_serial(),
                 time,
             },
@@ -100,7 +100,8 @@ impl AureaCompositor {
             return false;
         };
 
-        let requested = pointer.current_location();
+        let current_location = pointer.current_location();
+        let requested = (current_location.x, current_location.y);
         let output_geometry = self
             .output_manager
             .registry()
