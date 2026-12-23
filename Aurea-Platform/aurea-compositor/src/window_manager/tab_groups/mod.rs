@@ -41,6 +41,7 @@ impl WindowManager {
         self.next_tab_group_id = self.next_tab_group_id.saturating_add(1);
         self.tab_groups.push(TilingTabGroup {
             id,
+            workspace_id: self.workspace_registry.active(),
             workspace: self.active_workspace,
             members: vec![first.clone(), second.clone()],
             active: first.clone(),
