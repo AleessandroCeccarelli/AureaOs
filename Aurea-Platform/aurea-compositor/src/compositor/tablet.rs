@@ -538,7 +538,7 @@ impl AureaCompositor {
         }
         let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
         self.update_pen_proximity(device_id, sequence);
-        let Some(tool) = self.seat.tablet_seat().get_tool(&tool_descriptor) else {
+        let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
 
@@ -687,7 +687,7 @@ impl AureaCompositor {
         }
         let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
         self.update_pen_proximity(device_id, sequence);
-        let Some(tool) = self.seat.tablet_seat().get_tool(&tool_descriptor) else {
+        let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
             return;
         };
         let time = wayland_time(event.time());
