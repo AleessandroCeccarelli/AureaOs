@@ -579,6 +579,7 @@ impl AureaCompositor {
             || self.tiling_configs.len() != count
             || self.desktop_items.len() != count
             || self.desktop_selections.len() != count
+            || self.workspace_state_ids.len() != count
             || self.desktop_manager.workspace_count() != count
             || self.tiling_settings.snapshot().len() != count
         {
@@ -716,13 +717,15 @@ impl AureaCompositor {
             || self.tiling_configs.len() != count
             || self.desktop_items.len() != count
             || self.desktop_selections.len() != count
+            || self.workspace_state_ids.len() != count
             || self.desktop_manager.workspace_count() != count
             || self.tiling_settings.snapshot().len() != count
         {
             return None;
         }
 
-        let active_before = self.window_manager.active_workspace();
+        let active_id = self.window_manager.active_workspace_id().get();
+        let active_before = self.workspace_index_by_id(active_id)?;
         let selection = self.desktop_selection.selected_item();
         self.desktop_selections[active_before] = selection;
         let active_after = self.window_manager.remove_workspace(workspace)?;
@@ -774,7 +777,11 @@ impl AureaCompositor {
         if previous_workspace == workspace {
             return false;
         }
-        self.desktop_selections[previous_workspace] = self.desktop_selection.selected_item();
+        let previous_id = self.window_manager.active_workspace_id().get();
+        let Some(previous_state_index) = self.workspace_index_by_id(previous_id) else {
+            return false;
+        };
+        self.desktop_selections[previous_state_index] = self.desktop_selection.selected_item();
         if !self.window_manager.switch_workspace(workspace) {
             return false;
         }
@@ -791,9 +798,12 @@ impl AureaCompositor {
             return false;
         }
 
-        let active_workspace = self.window_manager.active_workspace();
+        let active_workspace_id = self.window_manager.active_workspace_id().get();
+        let Some(active_state_index) = self.workspace_index_by_id(active_workspace_id) else {
+            return false;
+        };
         self.desktop_selection
-            .set_selected_item(self.desktop_selections[active_workspace].clone());
+            .set_selected_item(self.desktop_selections[active_state_index].clone());
         self.persist_workspace_wallpaper_preferences();
         let now = std::time::Instant::now();
         self.workspace_osd_until = Some(now + std::time::Duration::from_millis(2500));
@@ -805,7 +815,7 @@ impl AureaCompositor {
                 -1
             },
         ));
-        let selection_interaction = match self.desktop_selections[active_workspace].clone() {
+        let selection_interaction = match self.desktop_selections[active_state_index].clone() {
             Some(id) => DesktopInteraction::DesktopItemSelected { id },
             None => DesktopInteraction::DesktopSelectionCleared,
         };
@@ -907,20 +917,6 @@ impl AureaCompositor {
             self.request_all_output_frames();
         }
         self.persist_workspace_wallpaper_preferences();
-    }
-
-    /// Resolves a stable workspace identity to its current display-order index.
-    ///
-    /// The index is intentionally derived on demand: removing an earlier workspace
-    /// must never change the identity used by callers to address persistent state.
-    pub fn workspace_index_by_id(&self, workspace_id: u64) -> Option<usize> {
-        if workspace_id == 0 {
-            return None;
-        }
-        self.window_manager
-            .workspace_ids()
-            .iter()
-            .position(|id| *id == workspace_id)
     }
 
     /// Returns tiling preferences through the stable workspace identity.
