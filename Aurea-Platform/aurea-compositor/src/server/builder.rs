@@ -71,6 +71,7 @@ pub(super) fn build(
     tiling_settings: TilingSettingsController,
     text_insertion_receiver: Option<TextInsertionReceiver>,
     clipboard: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
+    wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
 ) -> io::Result<(EventLoop<'static, WaylandState>, WaylandState)> {
     let event_loop = EventLoop::<WaylandState>::try_new().map_err(io::Error::other)?;
 
@@ -88,6 +89,7 @@ pub(super) fn build(
             applications,
             tiling_settings,
             clipboard_provider: clipboard,
+            wallpaper_preferences_sink,
         },
     );
 
