@@ -12,6 +12,11 @@ impl WindowManager {
         self.active_workspace
     }
 
+    /// Returns the current number of registered virtual workspaces.
+    pub fn workspace_count(&self) -> usize {
+        self.workspace_registry.len()
+    }
+
     /// Returns the stable identity for a workspace in display order.
     pub fn workspace_id_at(&self, index: usize) -> Option<WorkspaceId> {
         self.workspace_registry.id_at(index)
