@@ -62,6 +62,12 @@ impl AureaCompositor {
                     let x = ((location.x - origin.x as f64) as f32 - left) / (panel_width / 960.0);
                     let y = ((location.y - origin.y as f64) as f32 - top) / (panel_height / 600.0);
                     if !(326.0..944.0).contains(&x) { return None; }
+                    if (84.0..=120.0).contains(&y) && (770.0..=944.0).contains(&x) {
+                        return Some(if x < 858.0 { 4_000_000_usize } else { 4_000_001_usize });
+                    }
+                    if self.keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
+                        return (130.0..=590.0).contains(&y).then_some(4_000_002_usize);
+                    }
                     let keyboards = &self.keyboard_layout_settings.physical_keyboards;
                     let selected_index = keyboards.iter().position(|keyboard|
                         Some(keyboard.device) == self.keyboard_layout_settings.selected_physical_keyboard
@@ -102,7 +108,17 @@ impl AureaCompositor {
                     (row < 5).then_some(row + 10)
                 });
             if let Some(target) = hit {
-                if target >= 1_000_000 && target < 1_000_000 + self.keyboard_layout_settings.physical_keyboards.len() {
+                if target == 4_000_000 || target == 4_000_001 {
+                    self.keyboard_settings_tab = if target == 4_000_000 {
+                        crate::render::KeyboardSettingsTab::Layout
+                    } else {
+                        crate::render::KeyboardSettingsTab::Shortcuts
+                    };
+                    self.request_all_output_frames();
+                } else if target == 4_000_002 {
+                    // The shortcut catalogue is read-only until a focused key-capture
+                    // interaction is active; never let clicks fall through to layout controls.
+                } else if target >= 1_000_000 && target < 1_000_000 + self.keyboard_layout_settings.physical_keyboards.len() {
                     let device = self.keyboard_layout_settings.physical_keyboards
                         .get(target - 1_000_000).map(|keyboard| keyboard.device);
                     if let Some(device) = device {
