@@ -563,7 +563,7 @@ impl AureaCompositor {
             std::time::Instant::now() + std::time::Duration::from_millis(2500),
         );
         if let Ok(index) = u8::try_from(index) {
-            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index });
+            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index, count: self.window_manager.workspace_count() as u8 });
         }
         self.request_all_output_frames();
         Some(index)
