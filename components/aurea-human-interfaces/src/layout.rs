@@ -73,18 +73,24 @@ impl PersonalizationLayout {
         y += 30;
 
         let workspace_gap = CONTROL_GAP;
-        let workspace_width = content_width.saturating_sub(workspace_gap * 3) / 4;
+        let workspace_columns = view.workspaces().len().clamp(1, 4) as u32;
+        let workspace_width = content_width.saturating_sub(
+            workspace_gap * workspace_columns.saturating_sub(1),
+        ) / workspace_columns;
         for (index, mut widget) in view.workspace_widgets((left, y)).into_iter().enumerate() {
+            let column = index as u32 % workspace_columns;
+            let row = index as u32 / workspace_columns;
             widget.bounds = Rect::new(
-                left + index as i32 * (workspace_width as i32 + workspace_gap as i32),
-                y,
+                left + (column * (workspace_width + workspace_gap)) as i32,
+                y + (row * (ROW_HEIGHT + workspace_gap)) as i32,
                 workspace_width,
                 ROW_HEIGHT,
             );
             widget.focus_order = Some(crate::controls::FocusOrder(index as u16));
             widgets.push(widget);
         }
-        y += ROW_HEIGHT as i32 + SECTION_GAP;
+        let workspace_rows = view.workspaces().len().div_ceil(workspace_columns as usize);
+        y += (workspace_rows as u32 * (ROW_HEIGHT + workspace_gap)) as i32 + SECTION_GAP;
 
         widgets.push(Widget::new(
             ControlId(3),
