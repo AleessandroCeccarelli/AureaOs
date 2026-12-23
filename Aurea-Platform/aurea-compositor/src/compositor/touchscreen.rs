@@ -400,17 +400,29 @@ impl AureaCompositor {
             self.request_all_output_frames();
             return;
         }
+        // Smithay 0.7 exposes only seat-wide wl_touch.cancel. A device-local
+        // cancellation must therefore retire only this device's contacts as
+        // individual releases; cancelling the whole seat would interrupt
+        // independent contacts coming from other touchscreens.
         let cancelled_device_slots = self.touchscreen_slots.remove_device(device);
         if cancelled_device_slots.is_empty() {
             return;
         }
 
-        self.touchscreen_slots.clear_all();
-        self.interaction_coordinator.cancel_all();
-        self.touch_contact_tracker.cancel_all();
+        self.interaction_coordinator.cancel_device(device);
+        self.touch_contact_tracker.cancel_device(device);
 
         if let Some(touch) = self.touch.clone() {
-            touch.cancel(self);
+            for slot in cancelled_device_slots {
+                touch.up(
+                    self,
+                    &UpEvent {
+                        slot,
+                        serial: SERIAL_COUNTER.next_serial(),
+                        time: _time,
+                    },
+                );
+            }
             self.request_all_output_frames();
         }
     }
