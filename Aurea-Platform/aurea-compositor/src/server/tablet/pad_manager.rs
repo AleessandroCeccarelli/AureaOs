@@ -54,7 +54,14 @@ impl NativeTabletPadManager {
         removed
     }
 
-    /// Returns the observed physical topology for a connected pad.\n    pub(crate) fn topology(&self, device: InputDeviceId) -> Option<&aurea_input_linux::TabletPadDescriptor> {\n        self.topology.get(&device)\n    }\n\n    /// Validates and records tablet-pad controls using AureaOS-owned state.
+    /// Returns the observed physical topology for a connected pad.
+    pub(crate) fn topology(
+        &self,
+        device: InputDeviceId,
+    ) -> Option<&aurea_input_linux::TabletPadDescriptor> {
+        self.topology.get(&device)
+    }
+
     pub(crate) fn apply_pad_event(&mut self, device: InputDeviceId, event: InputTabletPadEvent) -> bool {
         if !self.devices.contains(&device) { return false; }
         let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
