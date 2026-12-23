@@ -13,7 +13,7 @@ use super::NativeTabletEvent;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NativeTabletPadLifecycleEvent {
-    Added(InputDeviceId),
+    Added { device: InputDeviceId, topology: Option<aurea_input_linux::TabletPadDescriptor> },
     Removed(InputDeviceId),
 }
 
@@ -37,7 +37,10 @@ impl NativeTabletPadManager {
             if let Some(topology) = topology {
                 self.topology.insert(device, topology);
             }
-            self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Added(device));
+            self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Added {
+                device,
+                topology: self.topology.get(&device).cloned(),
+            });
             true
         } else {
             false
