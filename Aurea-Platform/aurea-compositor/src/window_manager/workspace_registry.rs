@@ -43,8 +43,14 @@ pub struct WorkspaceRegistry {
 
 impl Default for WorkspaceRegistry {
     fn default() -> Self {
-        let entries = (1..=4).map(|id| WorkspaceEntry { id: WorkspaceId(id) }).collect();
-        Self { entries, active: WorkspaceId(1), next_id: 5 }
+        let entries = (1..=Self::INITIAL_WORKSPACES as u64)
+            .map(|id| WorkspaceEntry { id: WorkspaceId(id) })
+            .collect();
+        Self {
+            entries,
+            active: WorkspaceId(1),
+            next_id: Self::INITIAL_WORKSPACES as u64 + 1,
+        }
     }
 }
 
