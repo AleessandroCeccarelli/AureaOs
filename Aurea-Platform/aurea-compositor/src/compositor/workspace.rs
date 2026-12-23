@@ -23,7 +23,7 @@ impl AureaCompositor {
         }
         let ordered_ids = self.window_manager.workspace_ids();
         let active_id = self.window_manager.active_workspace_id().get();
-        if let Err(error) = sink.save_workspace_registry(&ordered_ids, active_id) {
+        if let Err(error) = sink.save_workspace_registry(&ordered_ids, active_id, self.window_manager.next_workspace_id()) {
             tracing::warn!(%error, "Could not persist stable workspace identities");
         }
     }
