@@ -20,7 +20,7 @@ use std::{
 };
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
-const STORE_HEADER: &str = "AUREAOS-KEYBOARD-SHORTCUTS\\t1";
+const STORE_HEADER: &str = "AUREAOS-KEYBOARD-SHORTCUTS\t1";
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct KeyboardShortcutId(String);
@@ -222,8 +222,7 @@ fn persist_store(
     let mut rows: Vec<_> = entries.iter().collect();
     rows.sort_by(|left, right| left.0.cmp(right.0));
     let mut content = String::from(STORE_HEADER);
-    content.push('
-');
+    content.push('\n');
     for (id, binding) in rows {
         let (key, flags) = match binding {
             Some(binding) => {
@@ -236,8 +235,7 @@ fn persist_store(
             }
             None => ("-".to_owned(), 0),
         };
-        content.push_str(&format!("{}\t{}\t{:02x}
-", id.as_str(), key, flags));
+        content.push_str(&format!("{}\\t{}\\t{:02x}\\n", id.as_str(), key, flags));
     }
     let temporary = path.with_extension(format!("conf.{}.{}.tmp", std::process::id(), NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)));
     let write_result = (|| {
