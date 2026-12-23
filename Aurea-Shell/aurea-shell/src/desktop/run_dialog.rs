@@ -38,7 +38,7 @@ pub fn resolve_application_query(
         || query.chars().any(|character| {
             matches!(
                 character,
-                '/' | '\\\\' | ';' | '|' | '&' | '$' | '`' | '\'' | '"' | '<' | '>' | '(' | ')'
+                '/' | '\\' | ';' | '|' | '&' | '$' | '`' | '\'' | '"' | '<' | '>' | '(' | ')'
             )
         })
     {
