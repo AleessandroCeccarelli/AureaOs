@@ -6,6 +6,7 @@
 //! Software-managed keyboard layout contracts.
 
 mod layout;
+mod shortcuts;
 mod identification_layout;
 
 pub use identification_layout::{
@@ -21,3 +22,10 @@ pub use layout::{
     KeyboardLayoutFamily, KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
     KeyboardLayoutSuggestion, PhysicalKeyboardInfo,
 };
+
+pub use shortcuts::{
+    KeyboardShortcutBinding, KeyboardShortcutCategory, KeyboardShortcutDescriptor,
+    KeyboardShortcutEditError, KeyboardShortcutId, KeyboardShortcutModifiers,
+    KeyboardShortcutSettingsController, KeyboardShortcutSettingsSnapshot,
+};
+
