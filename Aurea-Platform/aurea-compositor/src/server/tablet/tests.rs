@@ -7,7 +7,7 @@
 
 use super::*;
 use aurea_desktop_api::input::{
-    InputButtonState, InputDeviceId, InputTabletPadEvent, InputTabletToolType,
+    InputButtonState, InputDeviceId, InputTabletToolType,
 };
 use aurea_input::{TabletToolId, TabletToolMetadata};
 
