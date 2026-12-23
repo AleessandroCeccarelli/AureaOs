@@ -321,4 +321,33 @@ mod tests {
         assert!(!manager.apply_pad_event(device, pressed));
         assert_eq!(manager.drain_events().count(), 1);
     }
+
+    #[test]
+    fn mode_change_releases_old_controls_before_accepting_new_mode_input() {
+        let device = InputDeviceId(23);
+        let mut manager = NativeTabletPadManager::default();
+        manager.add_device(device, None);
+        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Button {
+            timestamp: InputEventTimestampMicros(10),
+            button: 1,
+            state: InputButtonState::Pressed,
+            mode: 0,
+        }));
+        let _ = manager.drain_events().count();
+
+        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Button {
+            timestamp: InputEventTimestampMicros(11),
+            button: 2,
+            state: InputButtonState::Pressed,
+            mode: 1,
+        }));
+        let events = manager.drain_events().collect::<Vec<_>>();
+        assert_eq!(events.len(), 2);
+        assert!(matches!(&events[0], NativeTabletEvent::PadButton {
+            button: 1, state: InputButtonState::Released, mode: 0, ..
+        }));
+        assert!(matches!(&events[1], NativeTabletEvent::PadButton {
+            button: 2, state: InputButtonState::Pressed, mode: 1, ..
+        }));
+    }
 }
