@@ -5,7 +5,6 @@
 
 //! Pure pointer-coordinate constraints derived from the enabled output layout.
 
-use smithay::utils::{Logical, Point};
 
 /// One enabled output rectangle in global logical compositor coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,18 +40,18 @@ impl OutputGeometry {
         })
     }
 
-    fn clamp(self, point: Point<f64, Logical>) -> Point<f64, Logical> {
-        Point::from((
-            point.x.clamp(self.x, self.x + self.width - 1.0),
-            point.y.clamp(self.y, self.y + self.height - 1.0),
-        ))
+    fn clamp(self, point: (f64, f64)) -> (f64, f64) {
+        (
+            point.0.clamp(self.x, self.x + self.width - 1.0),
+            point.1.clamp(self.y, self.y + self.height - 1.0),
+        )
     }
 
-    fn contains(self, point: Point<f64, Logical>) -> bool {
-        point.x >= self.x
-            && point.y >= self.y
-            && point.x < self.x + self.width
-            && point.y < self.y + self.height
+    fn contains(self, point: (f64, f64)) -> bool {
+        point.0 >= self.x
+            && point.1 >= self.y
+            && point.0 < self.x + self.width
+            && point.1 < self.y + self.height
     }
 }
 
@@ -61,14 +60,14 @@ impl OutputGeometry {
 /// If the requested location falls into a gap between monitors, the nearest
 /// valid point on any output is selected. Returns None when no output is active.
 pub(super) fn constrain_to_outputs(
-    point: Point<f64, Logical>,
+    point: (f64, f64),
     outputs: impl IntoIterator<Item = OutputGeometry>,
-) -> Option<Point<f64, Logical>> {
-    if !point.x.is_finite() || !point.y.is_finite() {
+) -> Option<(f64, f64)> {
+    if !point.0.is_finite() || !point.1.is_finite() {
         return None;
     }
 
-    let mut nearest: Option<(Point<f64, Logical>, f64)> = None;
+    let mut nearest: Option<((f64, f64), f64)> = None;
 
     for output in outputs {
         if output.contains(point) {
@@ -86,9 +85,9 @@ pub(super) fn constrain_to_outputs(
     nearest.map(|(location, _)| location)
 }
 
-fn distance_squared(left: Point<f64, Logical>, right: Point<f64, Logical>) -> f64 {
-    let dx = left.x - right.x;
-    let dy = left.y - right.y;
+fn distance_squared(left: (f64, f64), right: (f64, f64)) -> f64 {
+    let dx = left.0 - right.0;
+    let dy = left.1 - right.1;
     dx.mul_add(dx, dy * dy)
 }
 
