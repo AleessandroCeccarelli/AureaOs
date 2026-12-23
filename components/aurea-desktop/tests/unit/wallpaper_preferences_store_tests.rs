@@ -76,3 +76,21 @@ fn rejects_unknown_keys_and_modes() {
     assert!(parse_preferences("path=/tmp/a.jpg\nmode=fill\nextra=x\n").is_none());
     assert!(parse_preferences("path=/tmp/a.jpg\\q\nmode=fill\n").is_none());
 }
+
+#[test]
+fn dynamic_workspace_parser_accepts_sixteen_and_rejects_gaps_or_overflow() {
+    let mut content = String::new();
+    for index in 0..16 {
+        content.push_str(&format!("workspace.{index}.path=/wallpapers/{index}.jpg\n"));
+        content.push_str(&format!("workspace.{index}.mode=fill\n"));
+    }
+    let preferences = parse_workspace_preferences(&content).unwrap();
+    assert_eq!(preferences.len(), 16);
+    assert_eq!(preferences[15].image_path(), Some("/wallpapers/15.jpg"));
+    assert!(parse_workspace_preferences(
+        "workspace.0.path=/one.jpg\nworkspace.0.mode=fill\nworkspace.2.path=/three.jpg\nworkspace.2.mode=fit\n"
+    ).is_none());
+    assert!(parse_workspace_preferences(
+        "workspace.16.path=/overflow.jpg\nworkspace.16.mode=fill\n"
+    ).is_none());
+}
