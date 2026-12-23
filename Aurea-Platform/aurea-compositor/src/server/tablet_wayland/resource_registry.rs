@@ -3,25 +3,32 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Tracks tablet-seat resources created by individual Wayland clients.
+//! Tracks tablet-seat resources and published tools per Wayland client.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
+
+use crate::server::tablet::NativeTabletToolId;
 
 /// Stable compositor-side identity for one client-owned tablet-seat resource.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) struct TabletSeatId(u64);
 
-/// Owns the client-to-tablet-seat relationship, independent of Wayland objects.
+#[derive(Debug, Default)]
+struct ClientTabletResources {
+    seats: HashMap<TabletSeatId, HashSet<NativeTabletToolId>>,
+}
+
+/// Owns the client-to-seat and seat-to-tool relationships.
 #[derive(Debug)]
 pub(crate) struct TabletResourceRegistry<ClientKey> {
     next_seat_id: u64,
-    seats: HashMap<ClientKey, HashSet<TabletSeatId>>,
+    clients: HashMap<ClientKey, ClientTabletResources>,
 }
 
 impl<ClientKey> Default for TabletResourceRegistry<ClientKey> {
     fn default() -> Self {
-        Self { next_seat_id: 1, seats: HashMap::new() }
+        Self { next_seat_id: 1, clients: HashMap::new() }
     }
 }
 
@@ -29,77 +36,144 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     /// Allocates a unique seat identity for the requesting client.
     /// Exhaustion is reported instead of reusing an identity.
     pub(crate) fn create_seat(&mut self, client: ClientKey) -> Option<TabletSeatId> {
+        let next = self.next_seat_id.checked_add(1)?;
         let id = TabletSeatId(self.next_seat_id);
-        self.next_seat_id = self.next_seat_id.checked_add(1)?;
-        self.seats.entry(client).or_default().insert(id);
+        self.next_seat_id = next;
+        self.clients.entry(client).or_default().seats.insert(id, HashSet::new());
         Some(id)
     }
 
-    /// Removes one seat only from the client that owns it.
+    /// Publishes a tool only through a seat owned by the target client.
+    pub(crate) fn publish_tool(
+        &mut self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+        tool: NativeTabletToolId,
+    ) -> bool {
+        self.clients
+            .get_mut(client)
+            .and_then(|resources| resources.seats.get_mut(&seat))
+            .is_some_and(|tools| tools.insert(tool))
+    }
+
+    /// Removes one seat and all tools published through it.
     pub(crate) fn destroy_seat(
         &mut self,
         client: &ClientKey,
         seat: TabletSeatId,
-    ) -> bool {
-        let Some(seats) = self.seats.get_mut(client) else { return false };
-        let removed = seats.remove(&seat);
-        if seats.is_empty() {
-            self.seats.remove(client);
+    ) -> Option<usize> {
+        let resources = self.clients.get_mut(client)?;
+        let removed = resources.seats.remove(&seat)?.len();
+        if resources.seats.is_empty() {
+            self.clients.remove(client);
         }
+        Some(removed)
+    }
+
+    /// Removes a physical tool from every seat and client.
+    pub(crate) fn unpublish_tool(&mut self, tool: NativeTabletToolId) -> usize {
+        let mut removed = 0;
+        self.clients.retain(|_, resources| {
+            resources.seats.retain(|_, tools| {
+                if tools.remove(&tool) {
+                    removed += 1;
+                }
+                true
+            });
+            !resources.seats.is_empty()
+        });
         removed
     }
 
-    /// Removes every tablet-seat resource owned by a disconnected client.
+    /// Removes all tablet-seat resources owned by a disconnected client.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
-        self.seats.remove(client).map_or(0, |seats| seats.len())
+        self.clients.remove(client).map_or(0, |resources| {
+            resources.seats.values().map(HashSet::len).sum()
+        })
     }
 
     pub(crate) fn owns(&self, client: &ClientKey, seat: TabletSeatId) -> bool {
-        self.seats.get(client).is_some_and(|seats| seats.contains(&seat))
+        self.clients.get(client).is_some_and(|resources| resources.seats.contains_key(&seat))
+    }
+
+    pub(crate) fn is_published(
+        &self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+        tool: &NativeTabletToolId,
+    ) -> bool {
+        self.clients
+            .get(client)
+            .and_then(|resources| resources.seats.get(&seat))
+            .is_some_and(|tools| tools.contains(tool))
     }
 
     pub(crate) fn seat_count(&self, client: &ClientKey) -> usize {
-        self.seats.get(client).map_or(0, HashSet::len)
+        self.clients.get(client).map_or(0, |resources| resources.seats.len())
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aurea_desktop_api::input::InputDeviceId;
+
+    fn tool(device: u64) -> NativeTabletToolId {
+        NativeTabletToolId { device: InputDeviceId(device), serial: 10, tool_id: 1 }
+    }
 
     #[test]
-    fn seat_ids_are_unique_and_scoped_to_their_client() {
+    fn seats_and_publications_are_scoped_to_their_client() {
         let mut registry = TabletResourceRegistry::<u64>::default();
         let first = registry.create_seat(10).unwrap();
         let second = registry.create_seat(10).unwrap();
         let other_client = registry.create_seat(20).unwrap();
+        let pen = tool(1);
 
         assert_ne!(first, second);
         assert_ne!(first, other_client);
-        assert!(registry.owns(&10, first));
-        assert!(!registry.owns(&20, first));
-        assert_eq!(registry.seat_count(&10), 2);
+        assert!(registry.publish_tool(&10, first, pen));
+        assert!(!registry.publish_tool(&20, first, pen));
+        assert!(registry.is_published(&10, first, &pen));
+        assert!(!registry.is_published(&10, second, &pen));
+        assert!(registry.owns(&20, other_client));
     }
 
     #[test]
-    fn seat_cannot_be_destroyed_by_another_client() {
+    fn destroying_seat_cleans_its_tools_and_checks_owner() {
         let mut registry = TabletResourceRegistry::<u64>::default();
         let seat = registry.create_seat(10).unwrap();
+        let pen = tool(1);
+        registry.publish_tool(&10, seat, pen);
 
-        assert!(!registry.destroy_seat(&20, seat));
-        assert!(registry.owns(&10, seat));
-        assert!(registry.destroy_seat(&10, seat));
+        assert_eq!(registry.destroy_seat(&20, seat), None);
+        assert_eq!(registry.destroy_seat(&10, seat), Some(1));
         assert!(!registry.owns(&10, seat));
     }
 
     #[test]
-    fn disconnect_releases_only_that_clients_seats() {
+    fn tool_removal_cleans_every_seat() {
         let mut registry = TabletResourceRegistry::<u64>::default();
-        registry.create_seat(10);
-        registry.create_seat(10);
-        let surviving = registry.create_seat(20).unwrap();
+        let first = registry.create_seat(10).unwrap();
+        let second = registry.create_seat(20).unwrap();
+        let pen = tool(1);
+        registry.publish_tool(&10, first, pen);
+        registry.publish_tool(&20, second, pen);
 
-        assert_eq!(registry.remove_client(&10), 2);
+        assert_eq!(registry.unpublish_tool(pen), 2);
+        assert!(!registry.is_published(&10, first, &pen));
+        assert!(!registry.is_published(&20, second, &pen));
+    }
+
+    #[test]
+    fn disconnect_releases_only_that_clients_resources() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let first = registry.create_seat(10).unwrap();
+        let surviving = registry.create_seat(20).unwrap();
+        registry.publish_tool(&10, first, tool(1));
+        registry.publish_tool(&20, surviving, tool(2));
+
+        assert_eq!(registry.remove_client(&10), 1);
         assert_eq!(registry.seat_count(&10), 0);
         assert!(registry.owns(&20, surviving));
     }
