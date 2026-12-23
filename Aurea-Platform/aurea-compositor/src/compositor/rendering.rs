@@ -349,6 +349,7 @@ impl AureaCompositor {
             .with_active_panel(self.desktop_interactions.active_panel())
             .with_settings_section(self.desktop_interactions.settings_section())
             .with_pointing_settings_tab(self.pointing_settings_tab)
+            .with_keyboard_settings_tab(self.keyboard_settings_tab)
             .with_keyboard_layout_settings(keyboard_layout_settings)
             .with_keyboard_shortcut_settings(self.keyboard_shortcut_settings.snapshot())
             .with_pointing_devices(self.pointing_devices().devices())
