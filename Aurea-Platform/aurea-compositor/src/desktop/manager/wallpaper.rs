@@ -85,13 +85,8 @@ impl DesktopManager {
             return false;
         }
         self.wallpapers.remove(workspace);
-        self.active_workspace = if self.active_workspace == workspace {
-            if replacement > workspace { replacement - 1 } else { replacement }
-        } else if self.active_workspace > workspace {
-            self.active_workspace - 1
-        } else {
-            self.active_workspace
-        };
+        // The caller supplies the active workspace's post-removal index.
+        self.active_workspace = replacement;
         true
     }
 }
