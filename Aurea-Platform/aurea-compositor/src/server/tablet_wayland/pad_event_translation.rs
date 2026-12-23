@@ -44,8 +44,10 @@ pub(crate) enum TabletPadWireEvent {
     },
 }
 
-const fn wire_timestamp(timestamp_ms: u64) -> u32 {
-    timestamp_ms as u32
+const fn wire_timestamp(timestamp_micros: u64) -> u32 {
+    // Native pad events retain the input API's microsecond timestamps;
+    // tablet-v2 expects wrapping 32-bit milliseconds.
+    (timestamp_micros / 1_000) as u32
 }
 
 const fn wire_button_state(state: InputButtonState) -> u32 {
@@ -125,11 +127,11 @@ mod tests {
     fn translates_button_and_key_states_without_reordering() {
         let wire = translate_pad_events([
             NativeTabletEvent::PadButton {
-                device: device(), timestamp: 10, button: 2,
+                device: device(), timestamp: 10_000, button: 2,
                 state: InputButtonState::Pressed, mode: 1,
             },
             NativeTabletEvent::PadKey {
-                device: device(), timestamp: 11, key_code: 30,
+                device: device(), timestamp: 11_000, key_code: 30,
                 state: InputButtonState::Released,
             },
         ]);
@@ -146,12 +148,12 @@ mod tests {
     fn translates_finger_ring_and_strip_sources() {
         let wire = translate_pad_events([
             NativeTabletEvent::PadRing {
-                device: device(), timestamp: 20, ring: 0,
+                device: device(), timestamp: 20_000, ring: 0,
                 position_degrees: 90.0, source: InputTabletPadAxisSource::Finger,
                 mode: 2,
             },
             NativeTabletEvent::PadStrip {
-                device: device(), timestamp: 21, strip: 1,
+                device: device(), timestamp: 21_000, strip: 1,
                 position: 0.75, source: InputTabletPadAxisSource::Finger,
                 mode: 3,
             },
@@ -186,7 +188,7 @@ mod tests {
 
     #[test]
     fn pad_timestamps_use_wayland_u32_wrapping() {
-        assert_eq!(wire_timestamp(u32::MAX as u64 + 9), 8);
+        assert_eq!(wire_timestamp((u32::MAX as u64 + 9) * 1_000), 8);
     }
 
     #[test]
