@@ -40,7 +40,7 @@ impl WindowManager {
                     window_id: window.dock_window_id,
                     app_id,
                     title,
-                    workspace: window.workspace,
+                    workspace_id: window.workspace_id.get(),\n                    workspace: window.workspace,
                     focused: focused_surface
                         .is_some_and(|focused| focused == window.surface.wl_surface()),
                     minimized: window.minimized,
