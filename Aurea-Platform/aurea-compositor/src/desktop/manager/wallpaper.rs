@@ -90,3 +90,32 @@ impl DesktopManager {
         true
     }
 }
+
+
+impl DesktopManager {
+    /// Produces the technology-independent preferences for every workspace.
+    /// Built-in assets are represented by an empty path; file-backed assets
+    /// retain the canonical path encoded in their stable asset identifier.
+    pub(crate) fn wallpaper_preferences(
+        &self,
+    ) -> Vec<aurea_desktop_api::desktop::WallpaperPreferences> {
+        self.wallpapers
+            .iter()
+            .map(|wallpaper| {
+                let mut preferences = aurea_desktop_api::desktop::WallpaperPreferences::default();
+                if let Some(asset) = wallpaper.selected()
+                    && asset.id() != "aureaos-blue-flow"
+                {
+                    preferences.set_image_path(Some(asset.id().to_owned()));
+                }
+                preferences.set_scale_mode(match wallpaper.fit_mode() {
+                    WallpaperFitMode::Fill => aurea_desktop_api::desktop::WallpaperScaleMode::Fill,
+                    WallpaperFitMode::Fit => aurea_desktop_api::desktop::WallpaperScaleMode::Fit,
+                    WallpaperFitMode::Stretch => aurea_desktop_api::desktop::WallpaperScaleMode::Stretch,
+                    WallpaperFitMode::Center => aurea_desktop_api::desktop::WallpaperScaleMode::Center,
+                });
+                preferences
+            })
+            .collect()
+    }
+}
