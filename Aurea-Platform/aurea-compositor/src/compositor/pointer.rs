@@ -73,8 +73,13 @@ impl AureaCompositor {
             return;
         };
 
-        let current = pointer.current_location();
-        let requested = (current.x + delta.0, current.y + delta.1);
+        let current = self.pointer_position.current()
+            .map(|position| position.coordinates())
+            .unwrap_or_else(|| {
+                let location = pointer.current_location();
+                (location.x, location.y)
+            });
+        let requested = (current.0 + delta.0, current.1 + delta.1);
         let Some(location) = super::pointer_bounds::constrain_to_outputs(
             (requested.0, requested.1),
             self.output_manager
@@ -101,6 +106,7 @@ impl AureaCompositor {
             return;
         };
 
+        self.pointer_position.set(location.0, location.1);
         self.commit_pointer_location(Point::from(location), time);
         let trail_sample_time = std::time::Instant::now();
         if self.cursor_locate_animation.is_active(trail_sample_time) {
@@ -171,6 +177,7 @@ impl AureaCompositor {
             return false;
         };
 
+        self.pointer_position.set(location.0, location.1);
         self.commit_pointer_location(Point::from(location), time)
     }
 
