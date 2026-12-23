@@ -50,6 +50,7 @@ impl WindowManager {
                 // An explicit geometry placement (including Snap) supersedes
                 // any previously saved maximized geometry.
                 toplevel.restore_geometry = None;
+                toplevel.vertical_restore_geometry = None;
                 toplevel.surface.with_pending_state(|state| {
                     state.size = Some(Size::from((width, height)));
                     state.states.unset(
@@ -127,3 +128,48 @@ impl WindowManager {
         None
     }
 }
+
+ 
+    /// Saves the current geometry and applies a vertical-only maximize configure.
+    pub fn maximize_toplevel_vertically(
+        &mut self,
+        surface: &WlSurface,
+        location: (i32, i32),
+        requested_size: (i32, i32),
+    ) -> bool {
+        self.remove_dead_toplevels();
+        let (width, height) = Self::bounded_window_size(requested_size);
+        let Some(toplevel) = self.toplevels.iter_mut()
+            .find(|window| window.surface.wl_surface() == surface)
+        else { return false; };
+        if toplevel.vertical_restore_geometry.is_some() {
+            return true;
+        }
+        toplevel.vertical_restore_geometry = Some((
+            toplevel.location,
+            Size::from((width.min(i32::MAX), height.min(i32::MAX))),
+        ));
+        toplevel.location = Point::from(location);
+        toplevel.surface.with_pending_state(|state| {
+            state.size = Some(Size::from((width, height)));
+        });
+        toplevel.surface.send_configure();
+        true
+    }
+
+    /// Restores the exact location and size saved by vertical maximize.
+    pub fn restore_toplevel_vertical_geometry(&mut self, surface: &WlSurface) -> bool {
+        self.remove_dead_toplevels();
+        let Some(toplevel) = self.toplevels.iter_mut()
+            .find(|window| window.surface.wl_surface() == surface)
+        else { return false; };
+        let Some((location, size)) = toplevel.vertical_restore_geometry.take() else {
+            return false;
+        };
+        toplevel.location = location;
+        toplevel.surface.with_pending_state(|state| {
+            state.size = Some(size);
+        });
+        toplevel.surface.send_configure();
+        true
+    }
