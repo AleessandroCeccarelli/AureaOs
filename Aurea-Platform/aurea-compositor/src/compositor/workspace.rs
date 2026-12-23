@@ -491,11 +491,8 @@ impl AureaCompositor {
         self.window_manager.active_workspace()
     }
 
-    /// Creates a fully initialized virtual workspace and activates it.
-    ///
-    /// All per-workspace compositor and Shell settings are extended as one
-    /// compositor-thread operation. The initial four workspaces remain intact.
-    pub fn create_workspace(&mut self) -> Option<usize> {
+    /// Extends all compositor-owned workspace state without publishing UI events.
+    fn append_workspace_state(&mut self) -> Option<usize> {
         let count = self.window_manager.workspace_count();
         if count >= crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES
             || self.tiling_configs.len() != count
@@ -507,6 +504,9 @@ impl AureaCompositor {
             return None;
         }
 
+        // All capacity and alignment checks happen before the registry mutates.
+        // The remaining append operations are bounded Vec pushes with reserved
+        // capacity managed by the standard allocator.
         let index = self.window_manager.create_workspace()?;
         if !self.tiling_settings.append_workspace() {
             tracing::error!("Shared tiling settings rejected workspace creation");
@@ -516,14 +516,48 @@ impl AureaCompositor {
             tracing::error!("Desktop appearance rejected workspace creation");
             return None;
         }
+        self.tiling_configs.push(crate::tiling::TilingConfig::default());
+        self.desktop_items.push(DesktopItemsManager::default());
+        self.desktop_selections.push(None);
+        Some(index)
+    }
+
+    /// Restores the persisted workspace count before the first desktop frame.
+    /// Existing initial workspaces keep their identities and ordering.
+    pub fn restore_workspace_count(&mut self, count: usize) -> bool {
+        if !(crate::window_manager::WorkspaceRegistry::MIN_WORKSPACES
+            ..=crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES)
+            .contains(&count)
+        {
+            return false;
+        }
+        if count < self.window_manager.workspace_count() {
+            return false;
+        }
+        while self.window_manager.workspace_count() < count {
+            if self.append_workspace_state().is_none() {
+                return false;
+            }
+        }
+        if !self.window_manager.switch_workspace(0)
+            || !self.desktop_manager.switch_workspace(0)
+        {
+            return false;
+        }
+        self.snap_assist = None;
+        self.workspace_osd_until = None;
+        self.workspace_transition = None;
+        true
+    }
+
+    /// Creates a fully initialized virtual workspace and activates it.
+    pub fn create_workspace(&mut self) -> Option<usize> {
+        let index = self.append_workspace_state()?;
         if let Err(error) = self.window_management_store.set(
             self.tiling_settings.window_management().snapshot(),
         ) {
             tracing::warn!(%error, "Could not persist new workspace window preferences");
         }
-        self.tiling_configs.push(crate::tiling::TilingConfig::default());
-        self.desktop_items.push(DesktopItemsManager::default());
-        self.desktop_selections.push(None);
         self.snap_assist = None;
         self.workspace_osd_until = Some(
             std::time::Instant::now() + std::time::Duration::from_millis(2500),
