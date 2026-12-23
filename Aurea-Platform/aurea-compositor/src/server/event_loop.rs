@@ -502,11 +502,21 @@ impl WaylandServer {
             crate::desktop::WallpaperFitMode,
         )>,
     ) {
+        if wallpapers.is_empty()
+            || wallpapers.len() > crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES
+        {
+            tracing::warn!(count = wallpapers.len(), "Ignoring invalid initial workspace wallpaper count");
+            return;
+        }
+        let desktop = self.state.compositor.desktop_manager_mut();
+        while desktop.workspace_count() < wallpapers.len() {
+            if !desktop.append_workspace() {
+                tracing::error!("Could not allocate initial workspace wallpaper state");
+                return;
+            }
+        }
         for (workspace, (asset, fit_mode)) in wallpapers.into_iter().enumerate() {
-            self.state
-                .compositor
-                .desktop_manager_mut()
-                .set_workspace_wallpaper(workspace, asset, fit_mode);
+            desktop.set_workspace_wallpaper(workspace, asset, fit_mode);
         }
     }
 
