@@ -140,6 +140,109 @@ impl AureaCompositor {
         self.minimize_window(&surface)
     }
 
+    /// Moves the focused window to the nearest enabled output in the requested direction.
+    /// Its center keeps the same relative position on the destination output; size is
+    /// preserved unless the destination is too small to contain it. Maximized windows
+    /// remain maximized on the destination output.
+    pub fn move_active_window_to_adjacent_output(&mut self, right: bool) -> bool {
+        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+            return false;
+        };
+        let Some(((window_x, window_y), (window_width, window_height))) =
+            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+        else {
+            return false;
+        };
+
+        let outputs: Vec<(i64, i64, i64, i64)> = self.output_manager.registry().iter()
+            .filter(|output| output.is_enabled())
+            .filter_map(|output| {
+                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                (size.width > 0 && size.height > 0).then_some((
+                    origin.x, origin.y, i64::from(size.width), i64::from(size.height)
+                ))
+            })
+            .collect();
+        if outputs.len() < 2 { return false; }
+
+        let window_center_x = i64::from(window_x) + i64::from(window_width) / 2;
+        let window_center_y = i64::from(window_y) + i64::from(window_height) / 2;
+        let source_index = outputs.iter().position(|(x, y, width, height)| {
+            window_center_x >= *x && window_center_x < x.saturating_add(*width)
+                && window_center_y >= *y && window_center_y < y.saturating_add(*height)
+        }).or_else(|| outputs.iter().enumerate().min_by_key(|(_, (x, y, width, height))| {
+            let cx = x + width / 2;
+            let cy = y + height / 2;
+            (cx - window_center_x).abs().saturating_add((cy - window_center_y).abs())
+        }).map(|(index, _)| index));
+        let Some(source_index) = source_index else { return false; };
+        let (sx, sy, sw, sh) = outputs[source_index];
+        let source_center_x = sx + sw / 2;
+        let source_center_y = sy + sh / 2;
+
+        let destination = outputs.iter().enumerate()
+            .filter(|(index, (x, _, width, _))| {
+                *index != source_index && if right { x + width / 2 > source_center_x } else { x + width / 2 < source_center_x }
+            })
+            .min_by_key(|(_, (x, y, width, height))| {
+                let center_x = x + width / 2;
+                let center_y = y + height / 2;
+                let primary_gap = if right {
+                    (*x - (sx + sw)).max(0)
+                } else {
+                    (sx - (x + width)).max(0)
+                };
+                let perpendicular = (center_y - source_center_y).abs();
+                (primary_gap, perpendicular, (center_x - source_center_x).abs())
+            })
+            .map(|(_, rect)| *rect);
+        let Some((dx, dy, dw, dh)) = destination else { return false; };
+
+        let was_maximized = self.window_manager.is_toplevel_maximized(&surface);
+        if was_maximized && !self.window_manager.restore_maximized_toplevel(&surface) {
+            return false;
+        }
+        let Some(((restored_x, restored_y), (restored_width, restored_height))) =
+            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+        else { return false; };
+
+        let min_width = i64::from(crate::window_manager::WindowManager::MIN_WINDOW_WIDTH);
+        let min_height = i64::from(crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT);
+        if dw < min_width || dh < min_height { return false; }
+        let width = i64::from(restored_width).min(dw);
+        let height = i64::from(restored_height).min(dh);
+        let relative_x = (i64::from(restored_x) + width / 2 - sx).clamp(0, sw);
+        let relative_y = (i64::from(restored_y) + height / 2 - sy).clamp(0, sh);
+        let target_x = dx + relative_x * dw / sw - width / 2;
+        let target_y = dy + relative_y * dh / sh - height / 2;
+        let target_x = target_x.clamp(dx, dx + dw - width);
+        let target_y = target_y.clamp(dy, dy + dh - height);
+
+        if !self.window_manager.set_toplevel_floating(&surface, true)
+            || !self.window_manager.set_toplevel_geometry(
+                &surface,
+                (target_x as i32, target_y as i32),
+                (width as i32, height as i32),
+            )
+        {
+            return false;
+        }
+        if was_maximized {
+            let target_area = crate::tiling::TileRect::new(dx as i32, dy as i32, dw as i32, dh as i32);
+            if let Some(target_area) = target_area {
+                self.window_manager.maximize_toplevel(&surface, target_area);
+            }
+        }
+        self.window_manager.raise_toplevel(&surface);
+        self.focus_surface(Some(surface));
+        self.refresh_pointer_focus_at_current_location();
+        self.reconcile_snap_assist_candidates();
+        self.request_all_output_frames();
+        true
+    }
+
     /// Minimizes every visible application except the currently focused window.
     pub fn minimize_other_windows(&mut self) -> bool {
         let active = self
