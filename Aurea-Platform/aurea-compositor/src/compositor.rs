@@ -772,11 +772,7 @@ impl AureaCompositor {
             text_focus: text_focus::TextFocusTracker::default(),
             touch: None,
             consumed_shortcut_keys: HashSet::new(),
-            keyboard_shortcut_settings: {
-                let controller = aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController::default();
-                controller.publish_catalogue(aurea_desktop_api::input::keyboard::default_keyboard_shortcut_catalogue());
-                controller
-            },
+            keyboard_shortcut_settings: desktop_interactions.keyboard_shortcut_settings_controller(),
             keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),
             keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore::default(),
             keyboard_device_identities: HashMap::new(),
