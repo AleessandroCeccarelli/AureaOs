@@ -120,6 +120,9 @@ impl AureaCompositor {
                 logo: modifiers.logo,
                 caps_lock: modifiers.caps_lock,
                 num_lock: modifiers.num_lock,
+                iso_level3_shift: modifiers.iso_level3_shift,
+                iso_level5_shift: modifiers.iso_level5_shift,
+                ..ModifiersState::default()
             });
         }
         self.handle_keyboard_input(keycode, state, time_millis);
