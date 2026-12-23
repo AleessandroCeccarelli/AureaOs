@@ -24,6 +24,7 @@ pub use layout::{
 };
 
 pub use shortcuts::{
+    default_keyboard_shortcut_catalogue,
     KeyboardShortcutBinding, KeyboardShortcutCategory, KeyboardShortcutDescriptor,
     KeyboardShortcutEditError, KeyboardShortcutId, KeyboardShortcutModifiers,
     KeyboardShortcutSettingsController, KeyboardShortcutSettingsSnapshot,
