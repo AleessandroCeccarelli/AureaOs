@@ -253,6 +253,20 @@ fn win_arrow_modified_variants_remain_available() {
 }
 
 #[test]
+fn win_alt_up_down_snap_windows_to_vertical_halves() {
+    assert_eq!(
+        resolve(keysyms::KEY_Up, modifiers(true, false, true, false)),
+        Some(ShortcutAction::SnapActiveWindowTop)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Down, modifiers(true, false, true, false)),
+        Some(ShortcutAction::SnapActiveWindowBottom)
+    );
+    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, true, true, false)), None);
+    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, true, true)), None);
+}
+
+#[test]
 fn win_shift_left_right_moves_window_between_outputs() {
     assert_eq!(
         resolve(keysyms::KEY_Left, modifiers(true, false, false, true)),
