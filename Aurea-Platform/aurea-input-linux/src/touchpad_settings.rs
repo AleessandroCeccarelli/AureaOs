@@ -29,7 +29,7 @@ fn status(result: Result<(), DeviceConfigError>) -> TouchpadSettingStatus {
 /// Capabilities are checked independently: a device can support scrolling but
 /// not tapping, or pointer speed but not software click methods. Unsupported
 /// options are reported instead of being silently treated as successful.
-pub(crate) fn apply(
+pub fn apply(
     device: &mut Device,
     settings: TouchpadSettings,
 ) -> Option<TouchpadApplyReport> {
