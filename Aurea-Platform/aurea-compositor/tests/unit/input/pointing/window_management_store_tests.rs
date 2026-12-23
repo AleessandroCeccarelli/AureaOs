@@ -16,7 +16,7 @@ fn preferences_survive_store_recreation() {
     let mut store = WindowManagementPreferencesStore::open(path.clone());
     let preferences = WindowManagementPreferences {
         snap_enabled: false,
-        automatic_tiling_enabled: [true, false, true, false],
+        automatic_tiling_enabled: vec![true, false, true, false],
     };
     store.set(preferences).unwrap();
     assert_eq!(
