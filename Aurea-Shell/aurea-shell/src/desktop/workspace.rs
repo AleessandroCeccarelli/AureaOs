@@ -32,7 +32,23 @@ impl WorkspaceManager {
         self.active
     }
 
-    /// Stable compositor-owned identity of the active workspace.\n    pub fn active_stable_id(&self) -> u64 {\n        self.active_stable_id\n    }\n\n    /// Synchronizes the ordered Shell projection with a compositor event.\n    pub fn synchronize(&mut self, stable_id: u64, index: u8, count: u8) -> bool {\n        if stable_id == 0 || count == 0 || count > MAX_WORKSPACE_COUNT || index >= count {\n            return false;\n        }\n        self.count = count;\n        self.active = index;\n        self.active_stable_id = stable_id;\n        true\n    }\n\n    pub fn count(&self) -> u8 {
+    /// Stable compositor-owned identity of the active workspace.
+    pub fn active_stable_id(&self) -> u64 {
+        self.active_stable_id
+    }
+
+    /// Synchronizes the ordered Shell projection with a compositor event.
+    pub fn synchronize(&mut self, stable_id: u64, index: u8, count: u8) -> bool {
+        if stable_id == 0 || count == 0 || count > MAX_WORKSPACE_COUNT || index >= count {
+            return false;
+        }
+        self.count = count;
+        self.active = index;
+        self.active_stable_id = stable_id;
+        true
+    }
+
+    pub fn count(&self) -> u8 {
         self.count
     }
 
