@@ -17,7 +17,8 @@ pub struct RunningApp {
     pub window_id: DockWindowId,
     pub app_id: String,
     pub title: String,
-    pub workspace_id: u64,\n    pub workspace: usize,
+    pub workspace_id: u64,
+    pub workspace: usize,
     pub focused: bool,
     pub minimized: bool,
 }
