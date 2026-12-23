@@ -60,6 +60,25 @@ impl<ClientKey: Eq + Hash> TabletWaylandManager<ClientKey> {
         self.resources.publish_tool(client, seat, tool)
     }
 
+    /// Publishes all currently known tools to a newly created client seat.
+    /// The returned descriptors are the exact snapshot the Wayland adapter
+    /// must announce to that seat, in deterministic tool identity order.
+    pub(crate) fn publish_snapshot_to_seat(
+        &mut self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+    ) -> Vec<(NativeTabletToolId, TabletToolWireDescriptor)> {
+        let mut tools: Vec<_> = self.tools.iter().map(|(id, descriptor)| (*id, descriptor.clone())).collect();
+        tools.sort_by_key(|(id, _)| (id.device, id.serial, id.tool_id));
+        let newly_published = self.resources.publish_tools(
+            client,
+            seat,
+            tools.iter().map(|(id, _)| *id),
+        );
+        let published: std::collections::HashSet<_> = newly_published.into_iter().collect();
+        tools.into_iter().filter(|(id, _)| published.contains(id)).collect()
+    }
+
     /// Removes a physical tool and every client's publication record.
     pub(crate) fn remove_tool(&mut self, tool: NativeTabletToolId) -> bool {
         let removed = self.tools.remove(&tool).is_some();
@@ -133,6 +152,22 @@ mod tests {
         assert!(!manager.publish_to_client_seat(&7, seat, id));
         assert!(manager.is_published(&7, seat, &id));
         assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![1]);
+    }
+
+    #[test]
+    fn manager_snapshots_existing_tools_for_late_clients() {
+        let first = tool(1);
+        let second = tool(2);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        manager.register_tool(first, metadata(InputTabletToolType::Pen));
+        manager.register_tool(second, metadata(InputTabletToolType::Eraser));
+        let seat = manager.create_client_seat(7).unwrap();
+
+        let snapshot = manager.publish_snapshot_to_seat(&7, seat);
+        assert_eq!(snapshot.len(), 2);
+        assert!(snapshot.iter().any(|(id, _)| *id == first));
+        assert!(snapshot.iter().any(|(id, _)| *id == second));
+        assert!(manager.publish_snapshot_to_seat(&7, seat).is_empty());
     }
 
     #[test]
