@@ -27,6 +27,10 @@ impl WindowManager {
         self.workspace_registry.ordered_ids()
     }
 
+    pub fn next_workspace_id(&self) -> u64 {
+        self.workspace_registry.next_id()
+    }
+
     /// Returns the stable identity of the active workspace.
     pub fn active_workspace_id(&self) -> WorkspaceId {
         self.workspace_registry.active()
