@@ -437,6 +437,8 @@ pub fn default_keyboard_shortcut_catalogue() -> Vec<KeyboardShortcutDescriptor> 
         item("windows.restore-vertical", Category::Windows, "Restore vertical window size", 0xff54, win_shift),
         item("windows.snap-top", Category::Windows, "Snap window to top", 0xff52, win_alt),
         item("windows.snap-bottom", Category::Windows, "Snap window to bottom", 0xff54, win_alt),
+        item("workspaces.create", Category::Workspaces, "Create workspace", 0x64, win_ctrl),
+        item("workspaces.close", Category::Workspaces, "Close current workspace", 0xffc1, win_ctrl),
         item("workspaces.previous", Category::Workspaces, "Previous workspace", 0xff51, win_ctrl),
         item("workspaces.next", Category::Workspaces, "Next workspace", 0xff53, win_ctrl),
         item("workspaces.move-window-previous", Category::Workspaces, "Move window to previous workspace", 0xff51, win_ctrl_shift),
