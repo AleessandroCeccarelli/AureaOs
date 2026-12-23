@@ -37,12 +37,55 @@ impl WindowManager {
         true
     }
 
+    /// Creates a workspace and activates it, retaining legacy zero-based indices.
+    pub fn create_workspace(&mut self) -> Option<usize> {
+        let id = self.workspace_registry.create()?;
+        let index = self.workspace_registry.index_of(id)?;
+        self.active_workspace = index;
+        Some(index)
+    }
+
+    /// Removes a workspace and migrates its windows and groups before returning.
+    /// Windows on the removed workspace move to the active replacement workspace.
+    pub fn remove_workspace(&mut self, workspace: usize) -> Option<usize> {
+        let removed_id = self.workspace_registry.id_at(workspace)?;
+        let current_active_id = self.workspace_registry.active();
+        let removed = self.workspace_registry.remove(removed_id)?;
+        let replacement_index = self.workspace_registry.index_of(removed.replacement_active)?;
+
+        for window in &mut self.toplevels {
+            if window.workspace == workspace {
+                window.workspace = replacement_index;
+            } else if window.workspace > workspace {
+                window.workspace -= 1;
+            }
+        }
+        for group in &mut self.tab_groups {
+            if group.workspace == workspace {
+                group.workspace = replacement_index;
+            } else if group.workspace > workspace {
+                group.workspace -= 1;
+            }
+        }
+        for group in &mut self.snap_groups {
+            if group.workspace == workspace {
+                group.workspace = replacement_index;
+            } else if group.workspace > workspace {
+                group.workspace -= 1;
+            }
+        }
+
+        self.active_workspace = self.workspace_registry.index_of(current_active_id)
+            .unwrap_or(replacement_index);
+        Some(self.active_workspace)
+    }
+
     /// Moves a managed toplevel to a workspace by its zero-based index.
     ///
     /// Returns `false` when either the surface is unmanaged or the workspace
     /// index is outside the configured workspace set.
     pub fn move_toplevel_to_workspace(&mut self, surface: &WlSurface, workspace: usize) -> bool {
-        if workspace >= Self::WORKSPACE_COUNT {
+        if workspace >= self.workspace_registry.len() {
             return false;
         }
 
