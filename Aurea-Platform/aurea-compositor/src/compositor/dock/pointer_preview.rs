@@ -103,7 +103,8 @@ impl AureaCompositor {
                             .map(|window| DockPreviewWindow {
                                 window_id: window.window_id,
                                 title: window.title.clone(),
-                                workspace_id: window.workspace_id,\n                                workspace: window.workspace,
+                                workspace_id: window.workspace_id,
+                                workspace: window.workspace,
                                 focused: window.focused,
                                 minimized: window.minimized,
                             })
