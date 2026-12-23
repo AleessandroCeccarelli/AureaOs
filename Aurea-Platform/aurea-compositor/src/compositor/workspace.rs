@@ -74,6 +74,25 @@ impl AureaCompositor {
         changed
     }
 
+    /// Minimizes every visible application except the currently focused window.
+    pub fn minimize_other_windows(&mut self) -> bool {
+        let active = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus());
+        let surfaces: Vec<WlSurface> = self
+            .window_manager
+            .mapped_toplevels()
+            .map(|surface| surface.wl_surface().clone())
+            .filter(|surface| active.as_ref() != Some(surface))
+            .collect();
+        let mut changed = false;
+        for surface in surfaces {
+            changed |= self.minimize_window(&surface);
+        }
+        changed
+    }
+
     /// Restores all minimized applications on the active workspace.
     pub fn restore_active_workspace_minimized_windows(&mut self) -> bool {
         let surfaces = self.window_manager.minimized_toplevels();
