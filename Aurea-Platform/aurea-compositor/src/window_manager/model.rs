@@ -18,6 +18,8 @@ pub struct WindowManager {
     /// Bottom-to-top stacking order; the final entry is visually topmost.
     pub(super) toplevels: Vec<ManagedToplevel>,
     pub(super) active_workspace: usize,
+    /// Stable workspace identities; legacy indices remain a projection during migration.
+    pub(super) workspace_registry: super::WorkspaceRegistry,
     /// Stable ordering used by the tiling tree, independent of visual stacking.
     pub(super) next_tiling_order: u64,
     /// Monotonic identity for Dock entries; never derived from client-controlled metadata.
