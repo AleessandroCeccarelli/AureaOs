@@ -666,10 +666,10 @@ impl AureaCompositor {
                             let left = origin.x as f64;
                             let right = left + f64::from(size.width);
                             let bottom = origin.y as f64 + f64::from(size.height);
-                            location.x >= left
-                                && location.x < right
-                                && location.y >= bottom - 2.0
-                                && location.y <= bottom
+                            pointer_x >= left
+                                && pointer_x < right
+                                && pointer_y >= bottom - 2.0
+                                && pointer_y <= bottom
                         });
                     self.dock_presentation
                         .set_dock_visible(!fullscreen || pointer_at_bottom_edge);
