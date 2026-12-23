@@ -20,6 +20,7 @@ use smithay::{
 
 use super::AureaCompositor;
 use crate::input::pointing::{TabletOutputTarget, id_for};
+use crate::input::pointing::tablet_tools::AureaTabletToolDescriptor;
 
 /// Converts libinput microsecond timestamps to wrapping Wayland millisecond timestamps.
 fn wayland_time(microseconds: u64) -> u32 {
@@ -69,16 +70,17 @@ impl AureaCompositor {
         let tablet_seat = self.seat.tablet_seat();
 
         for (descriptor, time) in active {
+            let smithay_descriptor = descriptor.to_smithay();
             let policy_id = aurea_input::TabletToolId {
                 device,
                 serial: descriptor.hardware_serial,
                 tool_id: descriptor.hardware_id_wacom,
             };
             let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
-            if let Some(tool) = tablet_seat.get_tool(&descriptor) {
+            if let Some(tool) = tablet_seat.get_tool(&smithay_descriptor) {
                 tool.proximity_out(time);
             }
-            let sequence = self.tablet_tools.sequence_id(device, &descriptor);
+            let sequence = self.tablet_tools.sequence_id(device, &tool_identity);
             self.tablet_tools.set_tip_pressed(device, &descriptor, false);
             self.finish_pen_contact(device, pen_contact_sequence(sequence));
             for button in self.tablet_tools.take_pressed_buttons(device, &descriptor) {
@@ -119,7 +121,7 @@ impl AureaCompositor {
                 tool.proximity_out(time);
             }
             if !removed.still_owned {
-                tablet_seat.remove_tool(&removed.descriptor);
+                tablet_seat.remove_tool(&smithay_descriptor);
             }
         }
 
@@ -316,13 +318,14 @@ impl AureaCompositor {
         E: TabletToolProximityEvent<LibinputInputBackend>,
     {
         let tool_descriptor = event.tool();
+        let tool_identity = AureaTabletToolDescriptor::from(&tool_identity);
         let device_id = id_for(&event.device());
         let time = wayland_time(event.time());
 
         match event.state() {
             smithay::backend::input::ProximityState::In => {
                 self.tablet_tools
-                    .observe(device_id, tool_descriptor.clone());
+                    .observe(device_id, tool_identity);
                 let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
                 let Some(location) = self.tablet_location(&event) else {
                     self.tablet_tools.clear_location(device_id, &tool_descriptor);
@@ -384,7 +387,7 @@ impl AureaCompositor {
                 // its previous source before activating the new physical one.
                 if let Some((previous_device, previous_time)) =
                     self.tablet_tools
-                        .activate(device_id, tool_descriptor.clone(), time)
+                        .activate(device_id, tool_identity, time)
                 {
                     if let Some(previous_tool) = self.seat.tablet_seat().get_tool(&tool_descriptor)
                     {
@@ -522,6 +525,7 @@ impl AureaCompositor {
         E: TabletToolTipEvent<LibinputInputBackend> + AbsolutePositionEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
+        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
         let device_id = id_for(&event.device());
         if !self.tablet_tools.is_active_on(device_id, &descriptor) {
             return;
@@ -621,8 +625,8 @@ impl AureaCompositor {
                         .pointer_manager
                         .pen_settings(device_id)
                         .unwrap_or_default();
-                    let action = if descriptor.tool_type
-                        == smithay::backend::input::TabletToolType::Eraser
+                    let action = if tool_identity.tool_type
+                        == aurea_desktop_api::input::InputTabletToolType::Eraser
                     {
                         settings.eraser_action()
                     } else {
