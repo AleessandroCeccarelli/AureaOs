@@ -59,3 +59,35 @@ impl DesktopManager {
         self.active_workspace
     }
 }
+
+
+impl DesktopManager {
+    /// Appends a fresh wallpaper manager for a newly created workspace.
+    pub(crate) fn append_workspace(&mut self) -> bool {
+        if self.wallpapers.len() >= crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES {
+            return false;
+        }
+        self.wallpapers.push(WallpaperManager::default());
+        true
+    }
+
+    /// Removes one workspace wallpaper and keeps the active index valid.
+    pub(crate) fn remove_workspace(&mut self, workspace: usize, replacement: usize) -> bool {
+        if self.wallpapers.len() <= crate::window_manager::WorkspaceRegistry::MIN_WORKSPACES
+            || workspace >= self.wallpapers.len()
+            || replacement >= self.wallpapers.len()
+            || workspace == replacement
+        {
+            return false;
+        }
+        self.wallpapers.remove(workspace);
+        self.active_workspace = if self.active_workspace == workspace {
+            if replacement > workspace { replacement - 1 } else { replacement }
+        } else if self.active_workspace > workspace {
+            self.active_workspace - 1
+        } else {
+            self.active_workspace
+        };
+        true
+    }
+}
