@@ -407,6 +407,11 @@ impl WaylandServer {
             Ok(mut seat_keyboard) => {
                 seat_keyboard.restore_locked_modifiers(locked_modifiers);
                 for keycode in self.state.native_keyboard_seat.pressed_keys() {
+                    // Lock keys are restored from the locked-modifier snapshot;
+                    // replaying their physical press would toggle them again.
+                    if matches!(keycode, 58 | 69) {
+                        continue;
+                    }
                     let _ = seat_keyboard.update_key(
                         keycode,
                         aurea_input_linux::XkbKeyDirection::Pressed,
