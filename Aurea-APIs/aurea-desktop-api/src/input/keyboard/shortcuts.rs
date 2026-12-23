@@ -302,4 +302,19 @@ mod tests {
         controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
         assert_eq!(controller.snapshot().shortcuts[0].current_binding, Some(binding(0x6a)));
     }
+    #[test]
+    fn default_catalogue_has_unique_bindings_and_only_global_shortcuts() {
+        let catalogue = default_keyboard_shortcut_catalogue();
+        let mut bindings = std::collections::HashSet::new();
+        assert!(!catalogue.is_empty());
+        for shortcut in &catalogue {
+            assert!(bindings.insert(shortcut.default_binding), "duplicate default binding: {}", shortcut.id.as_str());
+            assert!(shortcut.user_configurable);
+            assert!(shortcut.current_binding == Some(shortcut.default_binding));
+        }
+        assert!(catalogue.iter().any(|item| item.id.as_str() == "windows.run"));
+        assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.move-window-next"));
+        assert!(!catalogue.iter().any(|item| item.id.as_str() == "application.copy"));
+    }
+
 }
