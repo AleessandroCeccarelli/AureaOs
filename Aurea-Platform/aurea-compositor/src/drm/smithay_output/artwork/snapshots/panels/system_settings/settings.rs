@@ -90,6 +90,7 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub theme: DesktopTheme,
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub pointing_settings_tab: crate::render::PointingSettingsTab,
+    pub keyboard_settings_tab: crate::render::KeyboardSettingsTab,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
     pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     pub keyboard_shortcut_settings: &'a aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
@@ -595,6 +596,7 @@ pub(crate) fn system_settings_snapshot(
         theme,
         section,
         pointing_settings_tab,
+        keyboard_settings_tab,
         bluetooth,
         keyboard_layout_settings,
         keyboard_shortcut_settings,
@@ -680,6 +682,74 @@ pub(crate) fn system_settings_snapshot(
 
     if section == aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard {
         let italian = locale.language_tag().starts_with("it");
+        // Keyboard settings use one consistent page with two focused subpages.
+        for (index, (label, selected)) in [
+            (if italian { "Layout" } else { "Layout" }, keyboard_settings_tab == crate::render::KeyboardSettingsTab::Layout),
+            (if italian { "Scorciatoie" } else { "Shortcuts" }, keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts),
+        ].into_iter().enumerate() {
+            let left = 770 + index * 88;
+            fill_rounded_panel_rect(&mut pixels, left, 88, left + 82, 114, 6,
+                if selected { [accent[0], accent[1], accent[2], 72] } else { border });
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, left + 8, 105, 7.5,
+                if selected { primary } else { secondary })?;
+        }
+        if keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                if italian { "Scorciatoie da tastiera" } else { "Keyboard shortcuts" },
+                326, 116, 13.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                if italian { "Combinazioni globali gestite da AureaOS" } else { "Global shortcuts managed by AureaOS" },
+                326, 134, 7.0, secondary)?;
+            let shortcuts = &keyboard_shortcut_settings.shortcuts;
+            if shortcuts.is_empty() {
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                    if italian { "Nessuna scorciatoia pubblicata" } else { "No shortcuts published" },
+                    350, 180, 9.0, secondary)?;
+            }
+            for (index, shortcut) in shortcuts.iter().enumerate() {
+                let top = 146 + index * 14;
+                if top + 13 > 570 { break; }
+                let row_color = if index % 2 == 0 { elevated } else { border };
+                fill_rounded_panel_rect(&mut pixels, 326, top, 944, top + 13, 3, row_color);
+                let category = match shortcut.category {
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::System => if italian { "Sistema" } else { "System" },
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Windows => if italian { "Finestre" } else { "Windows" },
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Workspaces => if italian { "Spazi" } else { "Workspaces" },
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Accessibility => if italian { "Accessibilità" } else { "Accessibility" },
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Input => if italian { "Input" } else { "Input" },
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Media => if italian { "Multimedia" } else { "Media" },
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, category, 334, (top + 9) as i32, 5.5, secondary)?;
+                let label = if shortcut.label.chars().count() > 35 {
+                    format!("{}…", shortcut.label.chars().take(34).collect::<String>())
+                } else { shortcut.label.clone() };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &label, 430, (top + 9) as i32, 6.5, primary)?;
+                let binding = shortcut.current_binding.map(|binding| {
+                    let mut parts = Vec::new();
+                    if binding.modifiers.super_key { parts.push("Win"); }
+                    if binding.modifiers.ctrl { parts.push("Ctrl"); }
+                    if binding.modifiers.alt { parts.push("Alt"); }
+                    if binding.modifiers.shift { parts.push("Shift"); }
+                    let key = match binding.keysym {
+                        0xff09 => "Tab".to_owned(),
+                        0xff50 => "Home".to_owned(),
+                        0xff51 => "←".to_owned(),
+                        0xff52 => "↑".to_owned(),
+                        0xff53 => "→".to_owned(),
+                        0xff54 => "↓".to_owned(),
+                        0x20..=0x7e => char::from_u32(binding.keysym).unwrap_or('?').to_ascii_uppercase().to_string(),
+                        value => format!("0x{value:04X}"),
+                    };
+                    parts.push(Box::leak(key.into_boxed_str()) as &str);
+                    parts.join(" + ")
+                }).unwrap_or_else(|| if italian { "Disattivata".to_owned() } else { "Disabled".to_owned() });
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &binding, 790, (top + 9) as i32, 6.5,
+                    if shortcut.current_binding.is_some() { accent_rgb } else { secondary })?;
+            }
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
+                if italian { "Seleziona una riga per modificare la combinazione" } else { "Select a row to edit its binding" },
+                326, 584, 6.5, secondary)?;
+        } else {
         let active = keyboard_layout_settings.active.as_ref();
         let pending = keyboard_layout_settings.pending.last();
         let heading = if italian { "Layout della tastiera" } else { "Keyboard layout" };
@@ -878,6 +948,7 @@ pub(crate) fn system_settings_snapshot(
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 918, 581, 9.0, primary)?;
         if keyboard_layout_settings.available.is_empty() {
             draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 326, 10.0, secondary)?;
+        }
         }
     }
 
