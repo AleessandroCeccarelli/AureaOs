@@ -32,6 +32,14 @@ pub(crate) enum TabletPadPublication<ClientKey> {
     Removed { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
 }
 
+/// One translated pad operation routed only to seats that own its pad.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct TabletPadDelivery<ClientKey> {
+    pub client: ClientKey,
+    pub seat: TabletSeatId,
+    pub event: super::pad_event_translation::TabletPadWireEvent,
+}
+
 /// Coordinates tool eligibility, protocol descriptors and client publication.
 #[derive(Debug)]
 pub(crate) struct TabletWaylandManager<ClientKey> {
@@ -176,6 +184,29 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
             .unpublish_pad(device)
             .into_iter()
             .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device })
+            .collect()
+    }
+
+    /// Routes a translated pad event to every client seat that published
+    /// the originating physical pad. Unpublished devices are never broadcast.
+    pub(crate) fn route_pad_event(
+        &self,
+        event: super::pad_event_translation::TabletPadWireEvent,
+    ) -> Vec<TabletPadDelivery<ClientKey>> {
+        let device = match &event {
+            super::pad_event_translation::TabletPadWireEvent::Button { device, .. }
+            | super::pad_event_translation::TabletPadWireEvent::Key { device, .. }
+            | super::pad_event_translation::TabletPadWireEvent::Ring { device, .. }
+            | super::pad_event_translation::TabletPadWireEvent::Strip { device, .. } => *device,
+        };
+        self.resources
+            .seats_publishing_pad(device)
+            .into_iter()
+            .map(|(client, seat)| TabletPadDelivery {
+                client,
+                seat,
+                event: event.clone(),
+            })
             .collect()
     }
 
