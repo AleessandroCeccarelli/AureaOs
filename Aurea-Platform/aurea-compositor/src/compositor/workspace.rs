@@ -21,6 +21,11 @@ impl AureaCompositor {
         if let Err(error) = sink.save_workspaces(&preferences) {
             tracing::warn!(%error, "Could not persist workspace wallpaper preferences");
         }
+        let ordered_ids = self.window_manager.workspace_ids();
+        let active_id = self.window_manager.active_workspace_id().get();
+        if let Err(error) = sink.save_workspace_registry(&ordered_ids, active_id) {
+            tracing::warn!(%error, "Could not persist stable workspace identities");
+        }
     }
 
     /// Toggles Show Desktop while retaining an exact restore set.
