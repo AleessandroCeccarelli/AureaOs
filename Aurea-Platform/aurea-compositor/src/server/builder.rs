@@ -163,6 +163,10 @@ pub(super) fn build(
         #[cfg(feature = "drm")]
         native_tablet_protocol: super::tablet::NativeTabletProtocol::default(),
         #[cfg(feature = "drm")]
+        tablet_wayland_manager: super::tablet_wayland::TabletWaylandManager::default(),
+        #[cfg(feature = "drm")]
+        pending_tablet_publications: std::collections::VecDeque::new(),
+        #[cfg(feature = "drm")]
         linux_input_devices: aurea_input_linux::LinuxInputDeviceRegistry::new(),
         #[cfg(feature = "drm")]
         applied_touchpad_settings: AppliedTouchpadSettings::default(),
