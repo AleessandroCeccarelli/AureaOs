@@ -284,7 +284,7 @@ mod tests {
         )));
         assert!(manager.is_pad_published(&7, first, device));
         assert!(manager.is_pad_published(&8, second, device));
-        assert!(manager.register_pad_for_existing_clients(device).is_empty());
+        assert!(manager.register_pad_for_existing_clients(device, None).is_empty());
 
         let removed = manager.remove_pad_for_existing_clients(device);
         assert_eq!(removed.len(), 2);
@@ -301,8 +301,8 @@ mod tests {
         let first_pad = InputDeviceId(4);
         let second_pad = InputDeviceId(2);
         let mut manager = TabletWaylandManager::<u64>::default();
-        manager.register_pad_for_existing_clients(first_pad);
-        manager.register_pad_for_existing_clients(second_pad);
+        manager.register_pad_for_existing_clients(first_pad, None);
+        manager.register_pad_for_existing_clients(second_pad, None);
 
         let seat = manager.create_client_seat(42).unwrap();
         assert_eq!(
@@ -319,7 +319,7 @@ mod tests {
         let device = InputDeviceId(93);
         let mut manager = TabletWaylandManager::<u64>::default();
         let owning_seat = manager.create_client_seat(7).unwrap();
-        manager.register_pad_for_existing_clients(device);
+        manager.register_pad_for_existing_clients(device, None);
         let _unrelated_seat = manager.create_client_seat(8).unwrap();
 
         let event = super::super::pad_event_translation::TabletPadWireEvent::Key {
