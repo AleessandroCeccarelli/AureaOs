@@ -76,6 +76,16 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::OpenFides);
     }
 
+    // Windows 11 Run dialog. The Shell owns command resolution and validation.
+    if keysym == keysyms::KEY_r
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::OpenRunDialog);
+    }
+
     // Windows 11 Settings.
     if keysym == keysyms::KEY_i
         && modifiers.logo
