@@ -167,10 +167,13 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         let mut pads: Vec<_> = self.pads.iter().copied().collect();
         pads.sort_by_key(|device| device.0);
         pads.into_iter()
+            // tablet-v2 requires a valid group topology for every pad object.
+            .filter(|device| self.pad_descriptors.contains_key(device))
             .filter(|device| self.resources.publish_pad(client, seat, *device))
-            .map(|device| TabletPadSnapshot {
-                device,
-                descriptor: self.pad_descriptors.get(&device).cloned(),
+            .filter_map(|device| {
+                self.pad_descriptors.get(&device).cloned().map(|descriptor| {
+                    TabletPadSnapshot { device, descriptor: Some(descriptor) }
+                })
             })
             .collect()
     }
@@ -180,21 +183,40 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         device: InputDeviceId,
         topology: Option<aurea_input_linux::TabletPadDescriptor>,
     ) -> Vec<TabletPadPublication<ClientKey>> {
-        if !self.pads.insert(device) {
-            return Vec::new();
-        }
+        self.pads.insert(device);
         let descriptor = topology.as_ref().and_then(super::pad_descriptor::pad_wire_descriptor);
         if let Some(topology) = topology {
             self.pad_topology.insert(device, topology);
         }
-        if let Some(descriptor) = descriptor.clone() {
-            self.pad_descriptors.insert(device, descriptor);
+
+        let Some(descriptor) = descriptor else {
+            // Do not publish a tablet-v2 pad without a complete, validated
+            // group description. Retire a prior publication if topology
+            // becomes unavailable during a device refresh.
+            self.pad_descriptors.remove(&device);
+            return self.resources.unpublish_pad(device)
+                .into_iter()
+                .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device })
+                .collect();
+        };
+
+        let previous = self.pad_descriptors.insert(device, descriptor.clone());
+        let mut notifications = Vec::new();
+        if previous.as_ref().is_some_and(|current| current != &descriptor) {
+            notifications.extend(
+                self.resources.unpublish_pad(device)
+                    .into_iter()
+                    .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device }),
+            );
         }
-        self.resources
-            .publish_pad_to_all_seats(device)
-            .into_iter()
-            .map(|(client, seat)| TabletPadPublication::Added { client, seat, device, descriptor: descriptor.clone() })
-            .collect()
+        notifications.extend(
+            self.resources.publish_pad_to_all_seats(device)
+                .into_iter()
+                .map(|(client, seat)| TabletPadPublication::Added {
+                    client, seat, device, descriptor: Some(descriptor.clone()),
+                }),
+        );
+        notifications
     }
 
     /// Retires a physical pad from every seat that had received it.
