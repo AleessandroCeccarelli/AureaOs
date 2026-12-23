@@ -181,11 +181,11 @@ mod tests {
     }
 
     #[test]
-    fn unknown_geometry_requires_manual_selection() {
+    fn jis_geometry_requires_manual_selection() {
         let mut assistant = KeyboardIdentificationAssistant::new();
         assistant.begin(aurea_desktop_api::input::InputDeviceId(7));
         assert_eq!(
-            assistant.observe_key(aurea_desktop_api::input::InputDeviceId(7), 0, true, &FixedDetector(KeyboardGeometry::Unknown)),
+            assistant.observe_key(aurea_desktop_api::input::InputDeviceId(7), 0, true, &FixedDetector(KeyboardGeometry::Jis)),
             Some(KeyboardIdentificationOutcome::NeedsManualSelection)
         );
     }
