@@ -8,6 +8,20 @@
 //! The manager and resource dispatch are staged for the eventual atomic
 //! cutover from the current Smithay-owned tablet global.
 
+use wayland_protocols::wp::tablet::zv2::server::{
+    zwp_tablet_manager_v2::{Request as TabletManagerRequest, ZwpTabletManagerV2},
+    zwp_tablet_seat_v2::{Request as TabletSeatRequest, ZwpTabletSeatV2},
+};
+use wayland_server::{
+    Client, ClientId, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New,
+};
+
+/// Dispatch implementation for AureaOS-owned tablet-v2 resources.
+///
+/// This marker keeps protocol dispatch separate from the compositor state;
+/// the real global is registered only during the atomic Smithay cutover.
+pub(crate) struct TabletWaylandProtocol;
+
 #[path = "tablet_wayland/tool_descriptor.rs"]
 mod tool_descriptor;
 #[path = "tablet_wayland/client_registry.rs"]
