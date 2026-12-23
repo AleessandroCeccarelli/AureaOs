@@ -16,8 +16,9 @@ use input::{
         device::DeviceEvent,
         keyboard::{KeyboardEvent, KeyboardEventTrait, KeyState},
         pointer::{
-            Axis, AxisSource, ButtonState, PointerAxisEvent, PointerButtonEvent, PointerEvent,
-            PointerEventTrait, PointerMotionEvent,
+            Axis, ButtonState, PointerButtonEvent, PointerEvent, PointerEventTrait,
+            PointerMotionEvent, PointerScrollContinuousEvent, PointerScrollEvent,
+            PointerScrollFingerEvent, PointerScrollWheelEvent,
         },
         touch::{
             TouchEvent, TouchEventPosition, TouchEventSlot, TouchEventTrait,
@@ -83,8 +84,14 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
         LibinputEvent::Pointer(PointerEvent::Button(event)) => {
             Some(normalize_pointer_button(event))
         }
-        LibinputEvent::Pointer(PointerEvent::Axis(event)) => {
-            Some(normalize_pointer_axis(event))
+        LibinputEvent::Pointer(PointerEvent::ScrollWheel(event)) => {
+            Some(normalize_pointer_scroll_wheel(event))
+        }
+        LibinputEvent::Pointer(PointerEvent::ScrollFinger(event)) => {
+            Some(normalize_pointer_scroll(event, InputAxisSource::Finger))
+        }
+        LibinputEvent::Pointer(PointerEvent::ScrollContinuous(event)) => {
+            Some(normalize_pointer_scroll(event, InputAxisSource::Continuous))
         }
         LibinputEvent::Touch(event) => normalize_touch_event(event),
         LibinputEvent::Gesture(event) => normalize_gesture_event(event),
@@ -271,7 +278,7 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
 
     let (delta_x, delta_y) = delta
         .map(|(x, y)| (finite(x), finite(y)))
-        .map_or((None, None), |(x, y)| (x, y));
+        .unwrap_or((None, None));
 
     Some(AureaInputEvent::Gesture {
         timestamp: InputEventTimestampMicros(timestamp),
@@ -343,32 +350,52 @@ fn normalize_pointer_button(event: PointerButtonEvent) -> AureaInputEvent {
     }
 }
 
-fn normalize_pointer_axis(event: input::event::pointer::PointerAxisEvent) -> AureaInputEvent {
-    // input 0.9.1 exposes discrete wheel clicks, not Wayland v120 units.
-    // Convert each physical click to the protocol's 120-unit representation.
-    let discrete_v120 = |axis| {
-        event
-            .axis_value_discrete(axis)
-            .filter(|value| value.is_finite())
-            .map(|value| (value * 120.0).round() as i32)
-    };
+fn normalize_pointer_scroll_wheel(event: PointerScrollWheelEvent) -> AureaInputEvent {
+    let horizontal_v120 = finite(event.scroll_value_v120(Axis::Horizontal))
+        .map(|value| value.round() as i32);
+    let vertical_v120 = finite(event.scroll_value_v120(Axis::Vertical))
+        .map(|value| value.round() as i32);
 
-    let source = match event.axis_source() {
-        AxisSource::Wheel => InputAxisSource::Wheel,
-        AxisSource::Finger => InputAxisSource::Finger,
-        AxisSource::Continuous => InputAxisSource::Continuous,
-        AxisSource::WheelTilt => InputAxisSource::WheelTilt,
-    };
+    normalize_pointer_scroll_values(
+        event.time_usec(),
+        event.scroll_value(Axis::Horizontal),
+        event.scroll_value(Axis::Vertical),
+        horizontal_v120,
+        vertical_v120,
+        InputAxisSource::Wheel,
+    )
+}
 
+fn normalize_pointer_scroll<T: PointerScrollEvent + PointerEventTrait>(
+    event: T,
+    source: InputAxisSource,
+) -> AureaInputEvent {
+    normalize_pointer_scroll_values(
+        event.time_usec(),
+        event.scroll_value(Axis::Horizontal),
+        event.scroll_value(Axis::Vertical),
+        None,
+        None,
+        source,
+    )
+}
+
+fn normalize_pointer_scroll_values(
+    timestamp: u64,
+    horizontal: f64,
+    vertical: f64,
+    horizontal_v120: Option<i32>,
+    vertical_v120: Option<i32>,
+    source: InputAxisSource,
+) -> AureaInputEvent {
     AureaInputEvent::PointerAxis {
-        timestamp: InputEventTimestampMicros(event.time_usec()),
+        timestamp: InputEventTimestampMicros(timestamp),
         axis: PointerAxis {
-            horizontal: finite(event.axis_value(Axis::Horizontal)),
-            vertical: finite(event.axis_value(Axis::Vertical)),
-            horizontal_v120: discrete_v120(Axis::Horizontal),
-            vertical_v120: discrete_v120(Axis::Vertical),
+            horizontal: finite(horizontal),
+            vertical: finite(vertical),
+            horizontal_v120,
+            vertical_v120,
             source,
-            // libinput 0.9.1 does not expose per-axis relative direction.
             horizontal_direction: InputAxisDirection::Identical,
             vertical_direction: InputAxisDirection::Identical,
         },
