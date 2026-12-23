@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use aurea_desktop_api::input::{
-    InputButtonState, InputDeviceId, InputTabletToolType,
+    InputButtonState, InputDeviceDescriptor, InputDeviceId, InputTabletToolType,
 };
 use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
 
@@ -24,8 +24,8 @@ pub(crate) struct NativeTabletProtocol {
 }
 
 impl NativeTabletProtocol {
-    pub fn add_device(&mut self, device: InputDeviceId) {
-        self.devices.register(device);
+    pub fn add_device(&mut self, descriptor: InputDeviceDescriptor) {
+        self.devices.register(descriptor);
     }
 
     pub fn add_pad_device(
