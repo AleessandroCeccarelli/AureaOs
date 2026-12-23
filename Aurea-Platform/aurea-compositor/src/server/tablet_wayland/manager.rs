@@ -301,6 +301,28 @@ mod tests {
     }
 
     #[test]
+    fn pad_events_are_routed_only_to_seats_that_published_the_pad() {
+        let device = InputDeviceId(93);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let owning_seat = manager.create_client_seat(7).unwrap();
+        let unrelated_seat = manager.create_client_seat(8).unwrap();
+        manager.register_pad_for_existing_clients(device);
+        manager.destroy_client_seat(&8, unrelated_seat);
+
+        let event = super::super::pad_event_translation::TabletPadWireEvent::Key {
+            device,
+            key: 0x1008,
+            state: 1,
+            timestamp: 5,
+        };
+        let deliveries = manager.route_pad_event(event.clone());
+        assert_eq!(deliveries.len(), 1);
+        assert_eq!(deliveries[0].client, 7);
+        assert_eq!(deliveries[0].seat, owning_seat);
+        assert_eq!(deliveries[0].event, event);
+    }
+
+    #[test]
     fn registering_tool_publishes_to_existing_seats_exactly_once() {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
