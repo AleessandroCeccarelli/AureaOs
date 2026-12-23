@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
+use aurea_desktop_api::input::InputDeviceId;
 use aurea_input::TabletToolMetadata;
 
 use crate::server::tablet::NativeTabletToolId;
@@ -22,6 +23,13 @@ use super::{
 pub(crate) enum TabletToolPublication<ClientKey> {
     Added { client: ClientKey, seat: TabletSeatId, tool: NativeTabletToolId, descriptor: TabletToolWireDescriptor },
     Removed { client: ClientKey, seat: TabletSeatId, tool: NativeTabletToolId },
+}
+
+/// One client-seat notification produced by a physical pad lifecycle change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TabletPadPublication<ClientKey> {
+    Added { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
+    Removed { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
 }
 
 /// Coordinates tool eligibility, protocol descriptors and client publication.
@@ -127,6 +135,39 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
     /// Clears tool publication and tablet-seat state on client disconnect.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
         self.resources.remove_client(client)
+    }
+
+    /// Announces a newly discovered physical pad to every existing seat.
+    pub(crate) fn register_pad_for_existing_clients(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Vec<TabletPadPublication<ClientKey>> {
+        self.resources
+            .publish_pad_to_all_seats(device)
+            .into_iter()
+            .map(|(client, seat)| TabletPadPublication::Added { client, seat, device })
+            .collect()
+    }
+
+    /// Retires a physical pad from every seat that had received it.
+    pub(crate) fn remove_pad_for_existing_clients(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Vec<TabletPadPublication<ClientKey>> {
+        self.resources
+            .unpublish_pad(device)
+            .into_iter()
+            .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device })
+            .collect()
+    }
+
+    pub(crate) fn is_pad_published(
+        &self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+        device: InputDeviceId,
+    ) -> bool {
+        self.resources.is_pad_published(client, seat, device)
     }
 
     pub(crate) fn descriptor(
