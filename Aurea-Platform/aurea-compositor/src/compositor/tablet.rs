@@ -375,7 +375,7 @@ impl AureaCompositor {
                 };
                 let _ = self.pointer_manager.tablet_input_mut().proximity_in(policy_id);
                 self.tablet_tools
-                    .update_location(device_id, &tool_descriptor, location);
+                    .update_location(device_id, &tool_descriptor, (location.x, location.y));
                 let tablet_descriptor = TabletDescriptor::from(&event.device());
                 let tablet = self.ensure_tablet(&tablet_descriptor);
                 let tool = self.ensure_tablet_tool(&tool_descriptor);
@@ -754,7 +754,7 @@ impl AureaCompositor {
                         _ => None,
                     };
                     if let (Some(action), Some(location)) =
-                        (action, self.tablet_tools.location(device_id, &descriptor))
+                        (action, self.tablet_tools.location(device_id, &descriptor).map(|(x, y)| Point::from((x, y))))
                     {
                         self.apply_desktop_pen_action(action, location);
                     }
