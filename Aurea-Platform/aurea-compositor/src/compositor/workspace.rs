@@ -563,6 +563,7 @@ impl AureaCompositor {
         ) {
             tracing::warn!(%error, "Could not persist restored workspace window preferences");
         }
+        self.persist_workspace_wallpaper_preferences();
         let count = self.window_manager.workspace_count();
         let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
             index: 0,
