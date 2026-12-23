@@ -265,9 +265,11 @@ fn win_shift_left_right_moves_window_between_outputs() {
 }
 
 #[test]
-fn win_shift_arrows_do_not_consume_vertical_or_control_modified_variants() {
-    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, false, false, true)), None);
-    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, false, true)), None);
+fn win_shift_arrows_maximize_vertically_and_preserve_control_variants() {
+    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, false, false, true)), Some(ShortcutAction::MaximizeActiveWindowVertically));
+    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, false, true)), Some(ShortcutAction::RestoreActiveWindowVerticalGeometry));
+    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, true, false, true)), None);
+    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, true, false, true)), None);
     assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace));
     assert_eq!(resolve(keysyms::KEY_Right, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToNextWorkspace));
 }
