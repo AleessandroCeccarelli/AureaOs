@@ -96,12 +96,27 @@ fn main() {
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
             .with_keyboard_layout_manager(keyboard_layout_manager.clone());
+    let persisted_workspace_registry = wallpaper_preferences_sink
+        .as_ref()
+        .and_then(|sink| match sink.load_workspace_registry() {
+            Ok(registry) => registry,
+            Err(error) => {
+                diagnostics::record("WARN", &format!("Workspace registry unavailable; using defaults: {error}"));
+                None
+            }
+        });
     let compositor_factory = match wallpaper_preferences_sink {
         Some(sink) => compositor_factory.with_wallpaper_preferences_sink(sink),
         None => {
             diagnostics::record("WARN", "Wallpaper preferences cannot be saved during this session");
             compositor_factory
         }
+    };
+    let compositor_factory = match persisted_workspace_registry {
+        Some((ordered_ids, active_id)) => {
+            compositor_factory.with_workspace_registry(ordered_ids, active_id)
+        }
+        None => compositor_factory,
     };
     let compositor_factory = match WallpaperAsset::default_wallpaper() {
         Some(default_asset) => {
