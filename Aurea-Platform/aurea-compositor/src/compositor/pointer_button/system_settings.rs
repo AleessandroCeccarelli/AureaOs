@@ -127,7 +127,7 @@ impl AureaCompositor {
                     let index = encoded / 2;
                     let reset = encoded % 2 == 1;
                     let id = self.keyboard_shortcut_settings.snapshot().shortcuts.get(index)
-                        .filter(|shortcut| shortcut.user_configurable)
+                        .filter(|shortcut| shortcut.user_configurable && (reset || shortcut.can_disable))
                         .map(|shortcut| shortcut.id.clone());
                     if let Some(id) = id {
                         let _ = if reset {
