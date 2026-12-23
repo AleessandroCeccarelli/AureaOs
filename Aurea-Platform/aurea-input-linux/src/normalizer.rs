@@ -24,7 +24,7 @@ use input::{
         },
         gesture::{
             GestureEndEvent, GestureEvent, GestureEventCoordinates, GestureEventTrait,
-            GestureHoldEvent, GestureHoldEventTrait, GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
+            GestureHoldEvent, GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
         },
         tablet_tool::{
             ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
