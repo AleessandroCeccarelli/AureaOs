@@ -321,8 +321,18 @@ mod tests;
 
 
 impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferencesStore {
+    fn load_workspace_registry(&self) -> Result<Option<(Vec<u64>, u64)>, String> {
+        WallpaperPreferencesStore::load_workspace_registry(self)
+            .map_err(|error| error.to_string())
+    }
+
     fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String> {
         WallpaperPreferencesStore::save_workspaces(self, preferences)
+            .map_err(|error| error.to_string())
+    }
+
+    fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64) -> Result<(), String> {
+        WallpaperPreferencesStore::save_workspace_registry(self, ordered_ids, active_id)
             .map_err(|error| error.to_string())
     }
 }
