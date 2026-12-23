@@ -288,6 +288,8 @@ pub struct AureaCompositor {
     touchscreen_output_page: usize,
     /// Active subpage in System Settings > Mouse and Touchpad.
     pointing_settings_tab: crate::render::PointingSettingsTab,
+    /// Active subpage in System Settings > Keyboard.
+    keyboard_settings_tab: crate::render::KeyboardSettingsTab,
     /// Immutable keyboard layout catalogue and application state shown in Settings.
     keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     keyboard_layout_manager: Option<Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>>,
@@ -851,6 +853,7 @@ impl AureaCompositor {
             pointer_recenter_pending: false,
             touchscreen_output_page: 0,
             pointing_settings_tab: crate::render::PointingSettingsTab::default(),
+            keyboard_settings_tab: crate::render::KeyboardSettingsTab::default(),
             keyboard_layout_settings: Default::default(),
             keyboard_layout_manager: None,
             keyboard_identification: None,
