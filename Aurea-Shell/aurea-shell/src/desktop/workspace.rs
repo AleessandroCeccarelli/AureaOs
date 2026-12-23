@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Four-workspace navigation model.
+//! Shell-side active workspace projection for the dynamic desktop model.
 
 /// Number of virtual workspaces created for a new session.
 pub const WORKSPACE_COUNT: u8 = 4;
