@@ -320,6 +320,28 @@ mod tests {
     }
 
     #[test]
+    fn native_protocol_preserves_semantic_pad_keys() {
+        let mut protocol = NativeTabletProtocol::default();
+        let device = InputDeviceId(19);
+        protocol.add_device(device);
+        let accepted = protocol.apply_pad_event(device, InputTabletPadEvent::Key {
+            timestamp: aurea_desktop_api::input::InputEventTimestampMicros(42),
+            key_code: 0x1008,
+            state: InputButtonState::Pressed,
+        });
+        assert!(accepted);
+        assert!(matches!(
+            protocol.drain_events().next(),
+            Some(NativeTabletEvent::PadKey {
+                timestamp: 42,
+                key_code: 0x1008,
+                state: InputButtonState::Pressed,
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn native_protocol_removal_cleans_only_the_disconnected_device() {
         let mut protocol = NativeTabletProtocol::default();
         let first = tool(3);
