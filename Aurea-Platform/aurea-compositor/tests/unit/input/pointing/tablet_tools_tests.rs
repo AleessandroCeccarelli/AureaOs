@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/pointing/tablet_tools.rs.
 use super::*;
-use smithay::backend::input::{TabletToolCapabilities, TabletToolType};
-
-fn tool(serial: u64) -> TabletToolDescriptor {
-    TabletToolDescriptor {
-        tool_type: TabletToolType::Pen,
+fn tool(serial: u64) -> AureaTabletToolDescriptor {
+    AureaTabletToolDescriptor {
+        tool_type: aurea_desktop_api::input::InputTabletToolType::Pen,
         hardware_serial: serial,
         hardware_id_wacom: serial + 100,
-        capabilities: TabletToolCapabilities::PRESSURE | TabletToolCapabilities::TILT,
+        has_pressure: true,
+        has_tilt: true,
     }
 }
 
