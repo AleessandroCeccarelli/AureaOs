@@ -7,7 +7,7 @@ fn window(id: u64, title: &str) -> DockWindowSnapshot {
         window_id: id,
         app_id: format!("org.aureaos.test{id}"),
         title: title.to_owned(),
-        workspace: 0,
+        workspace_id: 1,\n        workspace: 0,
         focused: false,
         minimized: false,
     }
