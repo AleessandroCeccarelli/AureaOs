@@ -80,7 +80,8 @@ impl NativeTabletProtocol {
             tool.tip_pressed = false;
             self.events.push_back(NativeTabletEvent::Tip { id, pressed: false });
         }
-        let buttons = tool.pressed_buttons.drain().collect::<Vec<_>>();
+        let mut buttons = tool.pressed_buttons.drain().collect::<Vec<_>>();
+        buttons.sort_unstable();
         for button in buttons {
             self.events.push_back(NativeTabletEvent::Button {
                 id, button, state: InputButtonState::Released,
@@ -154,9 +155,10 @@ impl NativeTabletProtocol {
     }
 
     pub fn remove_device(&mut self, device: InputDeviceId) -> usize {
-        let ids = self.tools.keys().copied()
+        let mut ids = self.tools.keys().copied()
             .filter(|id| id.device == device)
             .collect::<Vec<_>>();
+        ids.sort_by_key(|id| (id.serial, id.tool_id));
         for id in &ids {
             let tablet_id = TabletToolId { device: id.device, serial: id.serial, tool_id: id.tool_id };
             self.proximity_out(tablet_id);
