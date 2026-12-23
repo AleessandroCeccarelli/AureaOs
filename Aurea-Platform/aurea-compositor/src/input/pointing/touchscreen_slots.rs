@@ -54,7 +54,6 @@ impl TouchscreenSlotMap {
         self.active
             .get(&(device, slot))
             .copied()
-            .collect::<Vec<_>>()
     }
 
     /// Returns the stable numeric identity assigned to an active contact.
@@ -89,7 +88,6 @@ impl TouchscreenSlotMap {
         self.free_slots.extend(released.iter().copied());
         released
             .into_iter()
-            .collect::<Vec<_>>()
             .collect()
     }
 
