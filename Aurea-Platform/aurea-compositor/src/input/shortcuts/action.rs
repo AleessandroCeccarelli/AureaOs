@@ -34,4 +34,10 @@ pub enum ShortcutAction {
     OpenSystemSettings,
     /// Toggle Quick Settings (`Win+A`).
     ToggleQuickSettings,
+    /// Open the Sound settings page (`Win+Ctrl+V`).
+    OpenSoundSettings,
+    /// Open the Accessibility settings page (`Win+U`).
+    OpenAccessibilitySettings,
+    /// Open the Display settings page (`Win+P`).
+    OpenDisplaySettings,
 }
