@@ -18,7 +18,7 @@ mod scene;
 
 pub use scene::{
     RenderScene, SnapAssistPresentation, TabGroupPresentation, WindowChromePresentation,
-    WindowFocusPresentation, PointingSettingsTab,
+    WindowFocusPresentation, PointingSettingsTab, KeyboardSettingsTab,
 };
 
 #[cfg(feature = "drm")]
