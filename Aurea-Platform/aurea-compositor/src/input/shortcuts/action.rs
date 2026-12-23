@@ -60,4 +60,8 @@ pub enum ShortcutAction {
     MoveActiveWindowToPreviousOutput,
     /// Move the active window to the adjacent output on the right (`Win+Shift+Right`).
     MoveActiveWindowToNextOutput,
+    /// Maximize the active window vertically (`Win+Shift+Up`).
+    MaximizeActiveWindowVertically,
+    /// Restore the geometry saved by vertical maximize (`Win+Shift+Down`).
+    RestoreActiveWindowVerticalGeometry,
 }
