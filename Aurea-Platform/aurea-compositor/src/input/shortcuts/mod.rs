@@ -87,6 +87,8 @@ fn resolve_from_snapshot(
         "windows.restore-vertical" => Action::RestoreActiveWindowVerticalGeometry,
         "windows.snap-top" => Action::SnapActiveWindowTop,
         "windows.snap-bottom" => Action::SnapActiveWindowBottom,
+        "workspaces.create" => Action::CreateWorkspace,
+        "workspaces.close" => Action::RemoveWorkspace,
         "workspaces.previous" => Action::PreviousWorkspace,
         "workspaces.next" => Action::NextWorkspace,
         "workspaces.move-window-previous" => Action::MoveActiveWindowToPreviousWorkspace,
