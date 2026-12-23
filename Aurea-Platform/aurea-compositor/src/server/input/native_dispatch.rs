@@ -141,7 +141,16 @@ pub(crate) fn dispatch(
                     state.native_tablet_protocol.add_device(id);
                 }
                 if descriptor.kind == InputDeviceKind::TabletPad {
-                    state.native_tablet_protocol.add_pad_device(id);
+                    // Capture physical controls while the live libinput handle
+                    // is still available; never infer topology from the model name.
+                    let topology = aurea_input_linux::describe_tablet_pad(&device);
+                    if topology.is_none() {
+                        tracing::warn!(
+                            device_id = id.0,
+                            "Tablet pad detected without readable physical mode-group topology"
+                        );
+                    }
+                    state.native_tablet_protocol.add_pad_device(id, topology);
                 }
 
                 // The Linux provider retains the single canonical device handle.
