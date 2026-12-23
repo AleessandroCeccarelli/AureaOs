@@ -70,6 +70,14 @@ pub enum PointingSettingsTab {
     TabletPen,
 }
 
+/// Active subpage in System Settings > Keyboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KeyboardSettingsTab {
+    #[default]
+    Layout,
+    Shortcuts,
+}
+
 type CursorSurfacePresentation = (WlSurface, Point<i32, Logical>, Point<i32, Logical>);
 
 /// Immutable desktop, context-menu, mapped-surface and pointer state for one rendering pass.
@@ -95,6 +103,7 @@ pub struct RenderScene<'a> {
     pub(super) active_panel: Option<DesktopPanelKind>,
     pub(super) settings_section: SettingsSection,
     pub(super) pointing_settings_tab: PointingSettingsTab,
+    pub(super) keyboard_settings_tab: KeyboardSettingsTab,
     /// Authoritative software keyboard layout state for Settings.
     pub(super) keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     /// Shared user-editable global shortcut catalogue captured for this frame.
