@@ -725,11 +725,11 @@ pub(crate) fn system_settings_snapshot(
                 } else { shortcut.label.clone() };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &label, 430, (top + 9) as i32, 6.5, primary)?;
                 let binding = shortcut.current_binding.map(|binding| {
-                    let mut parts = Vec::new();
-                    if binding.modifiers.super_key { parts.push("Win"); }
-                    if binding.modifiers.ctrl { parts.push("Ctrl"); }
-                    if binding.modifiers.alt { parts.push("Alt"); }
-                    if binding.modifiers.shift { parts.push("Shift"); }
+                    let mut parts: Vec<String> = Vec::new();
+                    if binding.modifiers.super_key { parts.push("Win".to_owned()); }
+                    if binding.modifiers.ctrl { parts.push("Ctrl".to_owned()); }
+                    if binding.modifiers.alt { parts.push("Alt".to_owned()); }
+                    if binding.modifiers.shift { parts.push("Shift".to_owned()); }
                     let key = match binding.keysym {
                         0xff09 => "Tab".to_owned(),
                         0xff50 => "Home".to_owned(),
@@ -740,7 +740,7 @@ pub(crate) fn system_settings_snapshot(
                         0x20..=0x7e => char::from_u32(binding.keysym).unwrap_or('?').to_ascii_uppercase().to_string(),
                         value => format!("0x{value:04X}"),
                     };
-                    parts.push(Box::leak(key.into_boxed_str()) as &str);
+                    parts.push(key);
                     parts.join(" + ")
                 }).unwrap_or_else(|| if italian { "Disattivata".to_owned() } else { "Disabled".to_owned() });
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &binding, 790, (top + 9) as i32, 6.5,
