@@ -93,15 +93,18 @@ impl WallpaperPreferencesStore {
     }
 
     fn write_atomic(&self, content: &str) -> io::Result<()> {
-        let parent = self.path.parent().ok_or_else(|| {
+        self.write_atomic_at(&self.path, content)
+    }
+
+    fn write_atomic_at(&self, path: &std::path::Path, content: &str) -> io::Result<()> {
+        let parent = path.parent().ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "wallpaper config path has no parent",
             )
         })?;
         fs::create_dir_all(parent)?;
-        let temporary = self
-            .path
+        let temporary = path
             .with_extension(format!("conf.{}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
@@ -119,14 +122,44 @@ impl WallpaperPreferencesStore {
             return Err(error);
         }
         drop(file);
-        if let Err(error) = fs::rename(&temporary, &self.path) {
+        if let Err(error) = fs::rename(&temporary, path) {
             let _ = fs::remove_file(&temporary);
             return Err(error);
         }
         Ok(())
     }
 
-    /// Persists the legacy single-wallpaper preference format.
+
+    /// Loads the stable workspace ordering and active workspace identity.
+    pub fn load_workspace_registry(&self) -> io::Result<Option<(Vec<u64>, u64)>> {
+        let path = self.path.with_file_name("workspaces.conf");
+        let content = match fs::read_to_string(path) {
+            Ok(content) => content,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        parse_workspace_registry(&content).map(Some).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "invalid workspace registry configuration")
+        })
+    }
+
+    /// Persists stable IDs in display order and the active workspace ID.
+    pub fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64) -> io::Result<()> {
+        if !(1..=16).contains(&ordered_ids.len())
+            || ordered_ids.iter().any(|id| *id == 0)
+            || ordered_ids.iter().copied().collect::<std::collections::HashSet<_>>().len() != ordered_ids.len()
+            || !ordered_ids.contains(&active_id)
+        {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace registry"));
+        }
+        let mut content = String::from("AUREAOS-WORKSPACES\\t1\\n");
+        content.push_str(&format!("active={active_id}\\n"));
+        for id in ordered_ids {
+            content.push_str(&format!("workspace={id}\\n"));
+        }
+        self.write_atomic_at(&self.path.with_file_name("workspaces.conf"), &content)
+    }
+\n    /// Persists the legacy single-wallpaper preference format.
     ///
     /// Kept for callers that still manage one global desktop background.
     pub fn save(&self, preferences: &WallpaperPreferences) -> io::Result<()> {
@@ -148,6 +181,25 @@ fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
         WallpaperScaleMode::Stretch => "stretch",
         WallpaperScaleMode::Center => "center",
     }
+}
+
+
+fn parse_workspace_registry(content: &str) -> Option<(Vec<u64>, u64)> {
+    let mut lines = content.lines();
+    if lines.next()? != "AUREAOS-WORKSPACES\\t1" {
+        return None;
+    }
+    let active = lines.next()?.strip_prefix("active=")?.parse::<u64>().ok()?;
+    let ids = lines.map(|line| line.strip_prefix("workspace=")?.parse::<u64>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    if !(1..=16).contains(&ids.len())
+        || ids.iter().any(|id| *id == 0)
+        || ids.iter().copied().collect::<std::collections::HashSet<_>>().len() != ids.len()
+        || !ids.contains(&active)
+    {
+        return None;
+    }
+    Some((ids, active))
 }
 
 fn parse_workspace_preferences(content: &str) -> Option<Vec<WallpaperPreferences>> {
