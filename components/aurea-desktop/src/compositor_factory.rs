@@ -44,6 +44,15 @@ impl DesktopCompositorFactory {
         self
     }
 
+    /// Connects the desktop-owned durable wallpaper preferences store.
+    pub fn with_wallpaper_preferences_sink(
+        mut self,
+        sink: Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>,
+    ) -> Self {
+        self.compositor = self.compositor.with_wallpaper_preferences_sink(sink);
+        self
+    }
+
     /// Starts each virtual workspace with its own persisted wallpaper.
     pub fn with_workspace_wallpapers(
         mut self,
