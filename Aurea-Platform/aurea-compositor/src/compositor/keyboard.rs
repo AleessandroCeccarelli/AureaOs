@@ -100,6 +100,8 @@ impl AureaCompositor {
 
     /// Bridges AureaOS logical-seat XKB modifiers into the existing single
     /// Smithay wl_keyboard adapter before delivering one logical key transition.
+    /// The snapshot represents modifiers immediately before this key transition,
+    /// allowing Smithay to apply modifier and lock-key actions exactly once.
     ///
     /// The native XKB state remains authoritative for cross-device modifiers;
     /// Smithay continues to own the already-published Wayland seat resource.
