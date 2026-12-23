@@ -422,7 +422,11 @@ fn finite(value: f64) -> Option<f64> {
 /// saturating out-of-range samples during the floating-point to i32 cast.
 fn finite_i32(value: f64) -> Option<i32> {
     let rounded = finite(value)?.round();
-    (rounded >= i32::MIN as f64 && rounded <= i32::MAX as f64)
+    // i32::MAX is not exactly representable as f64: casting it to f64
+    // rounds up to 2^31. Use an exclusive upper bound to avoid accepting
+    // that out-of-range value and relying on Rust's saturating float cast.
+    let upper_exclusive = i32::MAX as f64 + 1.0;
+    (rounded >= i32::MIN as f64 && rounded < upper_exclusive)
         .then_some(rounded as i32)
 }
 
@@ -444,8 +448,11 @@ mod tests {
     fn high_resolution_wheel_values_reject_non_finite_and_out_of_range_samples() {
         assert_eq!(finite_i32(f64::NAN), None);
         assert_eq!(finite_i32(f64::INFINITY), None);
+        assert_eq!(finite_i32(i32::MAX as f64), None);
         assert_eq!(finite_i32(i32::MAX as f64 + 4096.0), None);
         assert_eq!(finite_i32(i32::MIN as f64 - 4096.0), None);
+        assert_eq!(finite_i32(i32::MIN as f64), Some(i32::MIN));
+        assert_eq!(finite_i32(2_147_483_520.0), Some(2_147_483_520));
         assert_eq!(finite_i32(119.6), Some(120));
         assert_eq!(finite_i32(-119.6), Some(-120));
     }
