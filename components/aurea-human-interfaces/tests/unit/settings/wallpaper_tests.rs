@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-human-interfaces/src/settings/wallpaper.rs.
 use super::{
-    WORKSPACE_COUNT, WallpaperChoice, WallpaperPlacement, WallpaperSettingsView,
+    MAX_WORKSPACE_COUNT, WallpaperChoice, WallpaperPlacement, WallpaperSettingsView,
     WorkspaceWallpaperSettings,
 };
 
 fn view() -> WallpaperSettingsView {
     WallpaperSettingsView::new(
-        std::array::from_fn(|_| WorkspaceWallpaperSettings::default()),
+        vec![WorkspaceWallpaperSettings::default(); 4],
         vec![
             WallpaperChoice {
                 id: "blue-flow".into(),
@@ -38,9 +38,9 @@ fn persisted_preferences_round_trip_through_the_view_model() {
 }
 
 #[test]
-fn full_view_round_trips_all_four_persisted_workspaces() {
+fn full_view_round_trips_dynamic_persisted_workspaces() {
     let choices = view().choices().to_vec();
-    let preferences = std::array::from_fn(|index| {
+    let preferences: Vec<_> = (0..6).map(|index| {
         let mut preference = aurea_desktop_api::desktop::WallpaperPreferences::default();
         if index % 2 == 0 {
             preference.set_image_path(Some(
@@ -53,7 +53,7 @@ fn full_view_round_trips_all_four_persisted_workspaces() {
             aurea_desktop_api::desktop::WallpaperScaleMode::Fill
         });
         preference
-    });
+    }).collect();
     let settings = WallpaperSettingsView::from_preferences(&preferences, choices);
     assert_eq!(settings.to_preferences(), preferences);
 }
@@ -84,7 +84,7 @@ fn workspace_preferences_are_independent() {
 #[test]
 fn invalid_workspace_and_unknown_wallpaper_are_rejected() {
     let mut settings = view();
-    assert!(!settings.select_workspace(WORKSPACE_COUNT));
+    assert!(!settings.select_workspace(MAX_WORKSPACE_COUNT));
     assert!(!settings.select_wallpaper("not-installed"));
     assert_eq!(settings.active_workspace(), 0);
 }
@@ -97,4 +97,15 @@ fn workspace_selector_has_stable_accessible_focus_order() {
     assert_eq!(widgets[3].focus_order.unwrap().0, 3);
     assert!(widgets[0].state.selected);
     assert!(!widgets[1].state.selected);
+}
+
+#[test]
+fn workspace_selector_scales_to_the_supported_maximum() {
+    let settings = WallpaperSettingsView::new(
+        vec![WorkspaceWallpaperSettings::default(); MAX_WORKSPACE_COUNT],
+        Vec::new(),
+    );
+    let widgets = settings.workspace_widgets((0, 0));
+    assert_eq!(widgets.len(), MAX_WORKSPACE_COUNT);
+    assert_eq!(widgets[15].focus_order.unwrap().0, 15);
 }
