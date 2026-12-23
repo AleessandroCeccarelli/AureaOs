@@ -26,6 +26,22 @@ impl AureaCompositor {
         if let Err(error) = sink.save_workspace_registry(&ordered_ids, active_id, self.window_manager.next_workspace_id()) {
             tracing::warn!(%error, "Could not persist stable workspace identities");
         }
+        let tiling = self.tiling_settings.snapshot();
+        let automatic = self.tiling_settings.window_management().snapshot().automatic_tiling_enabled;
+        let preferences = ordered_ids.iter().copied()
+            .zip(tiling)
+            .zip(automatic)
+            .filter_map(|((workspace_id, settings), automatic_enabled)| {
+                aurea_desktop_api::tiling::WorkspaceTilingPreference::new(
+                    workspace_id, settings, automatic_enabled,
+                )
+            })
+            .collect::<Vec<_>>();
+        if preferences.len() == ordered_ids.len()
+            && let Err(error) = sink.save_workspace_tiling(&preferences)
+        {
+            tracing::warn!(%error, "Could not persist workspace tiling preferences");
+        }
     }
 
     /// Restores tiling preferences by stable workspace ID after registry restoration.
@@ -873,6 +889,7 @@ impl AureaCompositor {
             self.reconcile_snap_assist_candidates();
             self.request_all_output_frames();
         }
+        self.persist_workspace_wallpaper_preferences();
     }
 
     /// Returns the tiling preferences for a workspace.
@@ -925,6 +942,7 @@ impl AureaCompositor {
         };
         self.tiling_settings.set_workspace(workspace, shared);
         self.tiling_settings_revision = self.tiling_settings.revision();
+        self.persist_workspace_wallpaper_preferences();
         if workspace == self.window_manager.active_workspace() {
             super::tiling::retile_active_workspace(self);
             self.reconcile_snap_assist_candidates();
