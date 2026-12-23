@@ -234,3 +234,20 @@ fn show_desktop_and_minimize_other_shortcuts_leave_modified_variants_free() {
         assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
     }
 }
+
+#[test]
+fn win_arrow_shortcuts_snap_maximize_and_minimize_restore() {
+    assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, false, false, false)), Some(ShortcutAction::SnapActiveWindowLeft));
+    assert_eq!(resolve(keysyms::KEY_Right, modifiers(true, false, false, false)), Some(ShortcutAction::SnapActiveWindowRight));
+    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, false, false, false)), Some(ShortcutAction::MaximizeActiveWindow));
+    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, false, false)), Some(ShortcutAction::MinimizeOrRestoreActiveWindow));
+}
+
+#[test]
+fn win_arrow_modified_variants_remain_available() {
+    for keysym in [keysyms::KEY_Left, keysyms::KEY_Right, keysyms::KEY_Up, keysyms::KEY_Down] {
+        assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, false, true, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
+    }
+}
