@@ -70,7 +70,7 @@ impl WorkspaceTilingSettings {
 /// Shared live preference store sampled by the compositor event loop.
 #[derive(Debug, Clone)]
 pub struct TilingSettingsController {
-    settings: Arc<RwLock<[WorkspaceTilingSettings; 4]>>,
+    settings: Arc<RwLock<Vec<WorkspaceTilingSettings>>>,
     revision: Arc<AtomicU64>,
     window_management: WindowManagementSettingsController,
 }
@@ -78,7 +78,7 @@ pub struct TilingSettingsController {
 impl Default for TilingSettingsController {
     fn default() -> Self {
         Self {
-            settings: Arc::new(RwLock::new([WorkspaceTilingSettings::default(); 4])),
+            settings: Arc::new(RwLock::new(vec![WorkspaceTilingSettings::default(); 4])),
             revision: Arc::new(AtomicU64::new(0)),
             window_management: WindowManagementSettingsController::default(),
         }
@@ -93,13 +93,14 @@ impl TilingSettingsController {
 
     /// Replaces the preferences for one workspace.
     pub fn set_workspace(&self, workspace: usize, settings: WorkspaceTilingSettings) -> bool {
-        if workspace >= 4 || !(100..=900).contains(&settings.master_ratio) || settings.gap > 128 {
+        if !(100..=900).contains(&settings.master_ratio) || settings.gap > 128 {
             return false;
         }
         let mut current = self
             .settings
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if workspace >= current.len() { return false; }
         if current[workspace] == settings {
             return true;
         }
@@ -109,11 +110,25 @@ impl TilingSettingsController {
     }
 
     /// Returns an owned, lock-free-after-return snapshot of all workspace settings.
-    pub fn snapshot(&self) -> [WorkspaceTilingSettings; 4] {
-        *self
-            .settings
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    pub fn snapshot(&self) -> Vec<WorkspaceTilingSettings> {
+        self.settings.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
+
+    /// Adds default settings and a matching automatic-tiling preference.
+    pub fn append_workspace(&self) {
+        self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner).push(WorkspaceTilingSettings::default());
+        self.window_management.append_workspace();
+        self.revision.fetch_add(1, Ordering::Release);
+    }
+
+    /// Removes the same workspace index from both shared preference stores.
+    pub fn remove_workspace(&self, workspace: usize) -> bool {
+        let mut settings = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if workspace >= settings.len() || settings.len() <= 1 { return false; }
+        if !self.window_management.remove_workspace(workspace) { return false; }
+        settings.remove(workspace);
+        self.revision.fetch_add(1, Ordering::Release);
+        true
     }
 
     /// Monotonic revision used to avoid redundant compositor updates.
