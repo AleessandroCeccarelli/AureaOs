@@ -14,7 +14,7 @@ impl WindowManager {
             window.surface.alive()
                 && window.mapped
                 && !window.minimized
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && window.surface.wl_surface() == surface
         }) else {
             return false;
@@ -45,7 +45,7 @@ impl WindowManager {
             window.surface.alive()
                 && window.mapped
                 && !window.minimized
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && window.surface.wl_surface() == surface
         }) else {
             return false;
