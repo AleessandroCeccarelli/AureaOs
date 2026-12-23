@@ -226,6 +226,17 @@ impl<'a> RenderScene<'a> {
         self.pointing_settings_tab
     }
 
+    /// Selects the active subpage in System Settings > Keyboard.
+    pub fn with_keyboard_settings_tab(mut self, tab: KeyboardSettingsTab) -> Self {
+        self.keyboard_settings_tab = tab;
+        self
+    }
+
+    /// Returns the active Keyboard Settings subpage captured for this frame.
+    pub fn keyboard_settings_tab(&self) -> KeyboardSettingsTab {
+        self.keyboard_settings_tab
+    }
+
     /// Attaches the connected pointing-device inventory for this frame.
     pub fn with_pointing_devices(
         mut self,
