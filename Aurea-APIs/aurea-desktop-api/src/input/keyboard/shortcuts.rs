@@ -90,11 +90,172 @@ pub enum KeyboardShortcutEditError {
     NotConfigurable,
     CannotDisable,
     BindingConflict,
+    PersistenceFailed,
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct KeyboardShortcutSettingsController {
     state: Arc<Mutex<KeyboardShortcutSettingsSnapshot>>,
+    store: Arc<ShortcutSettingsStore>,
+}
+
+impl Default for KeyboardShortcutSettingsController {
+    fn default() -> Self {
+        Self {
+            state: Arc::new(Mutex::new(KeyboardShortcutSettingsSnapshot::default())),
+            store: Arc::new(ShortcutSettingsStore::default()),
+        }
+    }
+}
+
+struct ShortcutSettingsStore {
+    path: Option<PathBuf>,
+    persisted: Mutex<HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>>,
+    writable: bool,
+}
+
+impl Default for ShortcutSettingsStore {
+    fn default() -> Self {
+        #[cfg(test)]
+        {
+            return Self { path: None, persisted: Mutex::new(HashMap::new()), writable: true };
+        }
+        #[cfg(not(test))]
+        {
+            let Some(path) = default_store_path() else {
+                return Self { path: None, persisted: Mutex::new(HashMap::new()), writable: false };
+            };
+            match load_store(&path) {
+                Ok(persisted) => Self { path: Some(path), persisted: Mutex::new(persisted), writable: true },
+                Err(_) => Self { path: Some(path), persisted: Mutex::new(HashMap::new()), writable: false },
+            }
+        }
+    }
+}
+
+impl ShortcutSettingsStore {
+    fn load_bindings(&self) -> HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>> {
+        self.persisted.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    fn save(&self, snapshot: &KeyboardShortcutSettingsSnapshot) -> Result<(), KeyboardShortcutEditError> {
+        #[cfg(test)]
+        {
+            let _ = snapshot;
+            return Ok(());
+        }
+        #[cfg(not(test))]
+        {
+            if !self.writable { return Err(KeyboardShortcutEditError::PersistenceFailed); }
+            let path = self.path.as_deref().ok_or(KeyboardShortcutEditError::PersistenceFailed)?;
+            let mut persisted = self.persisted.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut next = persisted.clone();
+            for shortcut in &snapshot.shortcuts {
+                if shortcut.user_configurable {
+                    next.insert(shortcut.id.clone(), shortcut.current_binding);
+                }
+            }
+            persist_store(path, &next).map_err(|_| KeyboardShortcutEditError::PersistenceFailed)?;
+            *persisted = next;
+            Ok(())
+        }
+    }
+}
+
+fn default_store_path() -> Option<PathBuf> {
+    if let Some(home) = std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()) {
+        return Some(PathBuf::from(home).join("aureaos/keyboard-shortcuts.conf"));
+    }
+    std::env::var_os("HOME").filter(|value| !value.is_empty())
+        .map(|home| PathBuf::from(home).join(".config/aureaos/keyboard-shortcuts.conf"))
+}
+
+fn load_store(path: &Path) -> io::Result<HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>> {
+    let content = match fs::read_to_string(path) {
+        Ok(content) => content,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),
+        Err(error) => return Err(error),
+    };
+    let mut lines = content.lines();
+    if lines.next() != Some(STORE_HEADER) {
+        return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported keyboard shortcut settings format"));
+    }
+    let mut result = HashMap::new();
+    for line in lines {
+        if line.is_empty() { continue; }
+        let mut fields = line.split('\t');
+        let id = fields.next().and_then(KeyboardShortcutId::new)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut identifier"))?;
+        let key = fields.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing shortcut key"))?;
+        let modifiers = fields.next().and_then(|value| u8::from_str_radix(value, 16).ok())
+            .filter(|value| value & !0x0f == 0)
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut modifiers"))?;
+        if fields.next().is_some() || result.contains_key(&id) {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "duplicate or malformed shortcut entry"));
+        }
+        let binding = if key == "-" {
+            None
+        } else {
+            let keysym = u32::from_str_radix(key, 16).ok().filter(|value| *value != 0)
+                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut keysym"))?;
+            Some(KeyboardShortcutBinding {
+                keysym,
+                modifiers: KeyboardShortcutModifiers {
+                    super_key: modifiers & 1 != 0,
+                    ctrl: modifiers & 2 != 0,
+                    alt: modifiers & 4 != 0,
+                    shift: modifiers & 8 != 0,
+                },
+            })
+        };
+        result.insert(id, binding);
+    }
+    Ok(result)
+}
+
+fn persist_store(
+    path: &Path,
+    entries: &HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>,
+) -> io::Result<()> {
+    let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "shortcut settings path has no parent"))?;
+    fs::create_dir_all(parent)?;
+    let mut rows: Vec<_> = entries.iter().collect();
+    rows.sort_by(|left, right| left.0.cmp(right.0));
+    let mut content = String::from(STORE_HEADER);
+    content.push('
+');
+    for (id, binding) in rows {
+        let (key, flags) = match binding {
+            Some(binding) => {
+                let modifiers = binding.modifiers;
+                let flags = u8::from(modifiers.super_key)
+                    | (u8::from(modifiers.ctrl) << 1)
+                    | (u8::from(modifiers.alt) << 2)
+                    | (u8::from(modifiers.shift) << 3);
+                (format!("{:08x}", binding.keysym), flags)
+            }
+            None => ("-".to_owned(), 0),
+        };
+        content.push_str(&format!("{}\t{}\t{:02x}
+", id.as_str(), key, flags));
+    }
+    let temporary = path.with_extension(format!("conf.{}.{}.tmp", std::process::id(), NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)));
+    let write_result = (|| {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&temporary)?;
+        file.write_all(content.as_bytes())?;
+        file.sync_all()?;
+        fs::rename(&temporary, path)?;
+        Ok::<(), io::Error>(())
+    })();
+    if write_result.is_err() { let _ = fs::remove_file(&temporary); }
+    write_result
 }
 
 impl KeyboardShortcutSettingsController {
