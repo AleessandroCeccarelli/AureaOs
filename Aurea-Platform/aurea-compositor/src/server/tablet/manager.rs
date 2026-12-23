@@ -12,7 +12,7 @@ use aurea_desktop_api::input::{
 };
 use aurea_input::{TabletToolId, TabletToolMetadata, TabletToolUpdate};
 
-use super::{NativeTabletEvent, NativeTabletTool, NativeTabletToolId};
+use super::{NativeTabletEvent, NativeTabletPadManager, NativeTabletTool, NativeTabletToolId};
 
 /// Owns the tablet-tool lifecycle and protocol event queue for AureaOS.
 #[derive(Debug, Default)]
@@ -20,11 +20,13 @@ pub(crate) struct NativeTabletProtocol {
     devices: HashSet<InputDeviceId>,
     tools: HashMap<NativeTabletToolId, NativeTabletTool>,
     events: VecDeque<NativeTabletEvent>,
+    pads: NativeTabletPadManager,
 }
 
 impl NativeTabletProtocol {
     pub fn add_device(&mut self, device: InputDeviceId) {
         self.devices.insert(device);
+        self.pads.add_device(device);
     }
 
     pub fn register_tool(&mut self, id: TabletToolId, metadata: TabletToolMetadata) -> bool {
@@ -151,7 +153,23 @@ impl NativeTabletProtocol {
             self.events.push_back(NativeTabletEvent::ToolRemoved { id: *id });
         }
         self.devices.remove(&device);
+        self.pads.remove_device(device);
         ids.len()
+    }
+
+
+    /// Routes tablet-pad events to the dedicated pad manager.
+    pub fn apply_pad_event(
+        &mut self,
+        device: InputDeviceId,
+        event: aurea_desktop_api::input::InputTabletPadEvent,
+    ) -> bool {
+        self.pads.apply_pad_event(device, event)
+    }
+
+    /// Drains tablet-pad protocol events independently from pen events.
+    pub fn drain_pad_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
+        self.pads.drain_events()
     }
 
     pub fn drain_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
