@@ -168,3 +168,30 @@ fn quick_settings_and_settings_shortcuts_do_not_consume_modified_variants() {
         assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
     }
 }
+
+#[test]
+fn windows_settings_shortcuts_open_the_matching_system_pages() {
+    assert_eq!(
+        resolve(keysyms::KEY_v, modifiers(true, true, false, false)),
+        Some(ShortcutAction::OpenSoundSettings)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_u, modifiers(true, false, false, false)),
+        Some(ShortcutAction::OpenAccessibilitySettings)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_p, modifiers(true, false, false, false)),
+        Some(ShortcutAction::OpenDisplaySettings)
+    );
+}
+
+#[test]
+fn windows_settings_shortcuts_leave_other_modifier_combinations_to_apps() {
+    for (keysym, mods) in [
+        (keysyms::KEY_v, modifiers(true, true, true, false)),
+        (keysyms::KEY_u, modifiers(true, true, false, false)),
+        (keysyms::KEY_p, modifiers(true, false, false, true)),
+    ] {
+        assert_eq!(resolve(keysym, mods), None);
+    }
+}
