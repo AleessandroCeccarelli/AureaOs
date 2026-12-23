@@ -271,6 +271,17 @@ impl<'a> RenderScene<'a> {
         &self.keyboard_shortcut_settings
     }
 
+    /// Attaches the shortcut currently waiting for a replacement key chord.
+    pub fn with_keyboard_shortcut_capture_id(mut self, id: Option<String>) -> Self {
+        self.keyboard_shortcut_capture_id = id;
+        self
+    }
+
+    /// Returns the shortcut currently waiting for a replacement key chord.
+    pub fn keyboard_shortcut_capture_id(&self) -> Option<&str> {
+        self.keyboard_shortcut_capture_id.as_deref()
+    }
+
     /// Returns the authoritative keyboard layout state captured for this frame.
     pub fn keyboard_layout_settings(
         &self,
