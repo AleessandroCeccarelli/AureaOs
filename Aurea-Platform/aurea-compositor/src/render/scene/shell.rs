@@ -244,6 +244,22 @@ impl<'a> RenderScene<'a> {
         self
     }
 
+    /// Attaches the authoritative user-editable shortcut catalogue for this frame.
+    pub fn with_keyboard_shortcut_settings(
+        mut self,
+        snapshot: aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
+    ) -> Self {
+        self.keyboard_shortcut_settings = snapshot;
+        self
+    }
+
+    /// Returns the shortcut catalogue captured for this frame.
+    pub fn keyboard_shortcut_settings(
+        &self,
+    ) -> &aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot {
+        &self.keyboard_shortcut_settings
+    }
+
     /// Returns the authoritative keyboard layout state captured for this frame.
     pub fn keyboard_layout_settings(
         &self,
