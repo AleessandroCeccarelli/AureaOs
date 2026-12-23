@@ -336,6 +336,31 @@ mod tests {
     }
 
     #[test]
+    fn pad_topology_is_retained_until_device_removal() {
+        let device = InputDeviceId(94);
+        let topology = aurea_input_linux::TabletPadDescriptor {
+            button_count: 4,
+            ring_count: 1,
+            strip_count: 0,
+            groups: vec![aurea_input_linux::TabletPadModeGroupDescriptor {
+                index: 0,
+                current_mode: 0,
+                mode_count: 2,
+                buttons: vec![0, 1, 2, 3],
+                rings: vec![0],
+                strips: vec![],
+                mode_switch_buttons: vec![3],
+            }],
+        };
+        let mut manager = TabletWaylandManager::<u64>::default();
+        manager.register_pad_for_existing_clients(device, Some(topology.clone()));
+
+        assert_eq!(manager.pad_topology(device), Some(&topology));
+        manager.remove_pad_for_existing_clients(device);
+        assert!(manager.pad_topology(device).is_none());
+    }
+
+    #[test]
     fn registering_tool_publishes_to_existing_seats_exactly_once() {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
