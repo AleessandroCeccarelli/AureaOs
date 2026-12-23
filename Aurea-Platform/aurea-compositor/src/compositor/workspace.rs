@@ -516,6 +516,11 @@ impl AureaCompositor {
             tracing::error!("Desktop appearance rejected workspace creation");
             return None;
         }
+        if let Err(error) = self.window_management_store.set(
+            self.tiling_settings.window_management().snapshot(),
+        ) {
+            tracing::warn!(%error, "Could not persist new workspace window preferences");
+        }
         self.tiling_configs.push(crate::tiling::TilingConfig::default());
         self.desktop_items.push(DesktopItemsManager::default());
         self.desktop_selections.push(None);
@@ -558,6 +563,11 @@ impl AureaCompositor {
         if !self.desktop_manager.remove_workspace(workspace, active_after) {
             tracing::error!(workspace, "Desktop appearance rejected workspace removal");
             return None;
+        }
+        if let Err(error) = self.window_management_store.set(
+            self.tiling_settings.window_management().snapshot(),
+        ) {
+            tracing::warn!(%error, workspace, "Could not persist removed workspace window preferences");
         }
         self.tiling_configs.remove(workspace);
         self.desktop_items.remove(workspace);
