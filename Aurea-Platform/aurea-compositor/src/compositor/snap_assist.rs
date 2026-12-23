@@ -611,7 +611,7 @@ impl AureaCompositor {
         let Some(mut session) = self.snap_assist.take() else {
             return false;
         };
-        if session.workspace != self.window_manager.active_workspace() {
+        if session.workspace_id != self.window_manager.active_workspace_id() {
             self.request_all_output_frames();
             return false;
         }
