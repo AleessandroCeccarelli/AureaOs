@@ -26,7 +26,7 @@ static NEXT_BACKEND_INSTANCE_ID: AtomicU64 = AtomicU64::new(1);
 
 fn allocate_backend_instance_id() -> BackendInstanceId {
     let id = NEXT_BACKEND_INSTANCE_ID
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+        .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
             current.checked_add(1)
         })
         .expect("AureaOS Input backend instance identifier space exhausted");
