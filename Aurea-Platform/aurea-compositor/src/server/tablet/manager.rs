@@ -48,7 +48,9 @@ impl NativeTabletProtocol {
     }
 
     pub fn register_tool(&mut self, id: TabletToolId, metadata: TabletToolMetadata) -> bool {
-        if !self.devices.contains(id.device) {
+        if !self.devices.descriptor(id.device)
+            .is_some_and(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Tablet)
+        {
             return false;
         }
         let id = NativeTabletToolId::from(id);
