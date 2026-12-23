@@ -225,6 +225,7 @@ impl InputEvent {
             | Self::Gesture { timestamp, .. }
             | Self::TabletTool { timestamp, .. }
             | Self::TabletPad(InputTabletPadEvent::Button { timestamp, .. })
+            | Self::TabletPad(InputTabletPadEvent::Key { timestamp, .. })
             | Self::TabletPad(InputTabletPadEvent::Ring { timestamp, .. })
             | Self::TabletPad(InputTabletPadEvent::Strip { timestamp, .. })
             | Self::TouchDown { timestamp, .. }
