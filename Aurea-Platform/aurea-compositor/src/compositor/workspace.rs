@@ -618,7 +618,7 @@ impl AureaCompositor {
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         if let Ok(index) = u8::try_from(active_after) {
-            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index });
+            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index, count: self.window_manager.workspace_count() as u8 });
         }
         self.request_all_output_frames();
         Some(active_after)
@@ -684,7 +684,7 @@ impl AureaCompositor {
         if let Ok(index) = u8::try_from(self.window_manager.active_workspace())
             && self
                 .desktop_interactions
-                .send(DesktopInteraction::WorkspaceChanged { index })
+                .send(DesktopInteraction::WorkspaceChanged { index, count: self.window_manager.workspace_count() as u8 })
                 .is_err()
         {
             tracing::debug!("Shell workspace receiver is no longer available");
