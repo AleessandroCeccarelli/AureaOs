@@ -361,6 +361,25 @@ pub(crate) fn dispatch(
                     .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
                     .unwrap_or_default();
                 if let Some(key_event) = logical_key_event {
+                    match transition {
+                        aurea_input::KeyboardTransition::Pressed => {
+                            state.compositor.handle_native_keyboard_input(
+                                key_event.evdev_keycode,
+                                smithay::backend::input::KeyState::Pressed,
+                                wayland_time,
+                                modifiers,
+                            );
+                        }
+                        aurea_input::KeyboardTransition::Released => {
+                            state.compositor.handle_native_keyboard_input(
+                                key_event.evdev_keycode,
+                                smithay::backend::input::KeyState::Released,
+                                wayland_time,
+                                modifiers,
+                            );
+                        }
+                        _ => {}
+                    }
                     tracing::trace!(
                         device_id = device_id.0,
                         evdev_keycode = key_event.evdev_keycode,
