@@ -199,9 +199,9 @@ impl WallpaperPreferencesStore {
                 aurea_desktop_api::tiling::TilingAxis::Horizontal => "horizontal",
                 aurea_desktop_api::tiling::TilingAxis::Vertical => "vertical",
             };
-            content.push_str(&format!("workspace\t{}\t{}\t{}\t{}\t{}\n",
-                preference.workspace_id, mode, axis, settings.master_ratio, settings.gap));
-            content.push_str(if preference.automatic_enabled { "1\n" } else { "0\n" });
+            content.push_str(&format!("workspace\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                preference.workspace_id, mode, axis, settings.master_ratio, settings.gap,
+                u8::from(preference.automatic_enabled)));
         }
         self.write_atomic_at(&self.path.with_file_name("workspace-tiling.conf"), &content)
     }
