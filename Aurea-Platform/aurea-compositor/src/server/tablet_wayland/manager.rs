@@ -51,7 +51,17 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
             self.remove_tool(tool);
             return false;
         };
-        self.tools.insert(tool, descriptor).is_none()
+        match self.tools.get(&tool) {
+            Some(current) if current == &descriptor => false,
+            // A published Wayland tool object has immutable descriptive events.
+            // Metadata replacement must go through the lifecycle API below,
+            // which emits Removed before Added for every affected seat.
+            Some(_) => false,
+            None => {
+                self.tools.insert(tool, descriptor);
+                true
+            }
+        }
     }
 
     /// Publishes an already registered tool to one client exactly once.
@@ -259,6 +269,27 @@ mod tests {
         assert!(manager.is_published(&8, second_seat, &id));
         assert_eq!(manager.descriptor(&id).unwrap().tool_type, 0x141);
         assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![1, 2]);
+    }
+
+    #[test]
+    fn direct_registration_does_not_mutate_an_already_published_descriptor() {
+        let id = tool(6);
+        let mut manager = TabletWaylandManager::<u64>::default();
+        let seat = manager.create_client_seat(7).unwrap();
+        assert!(manager.register_tool(id, metadata(InputTabletToolType::Pen)));
+        assert!(manager.publish_to_client_seat(&7, seat, id));
+
+        assert!(!manager.register_tool(id, TabletToolMetadata {
+            tool_type: InputTabletToolType::Eraser,
+            hardware_serial: 100,
+            hardware_id_wacom: 200,
+            has_pressure: true,
+            has_tilt: true,
+        }));
+
+        assert_eq!(manager.descriptor(&id).unwrap().tool_type, 0x140);
+        assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![2]);
+        assert!(manager.is_published(&7, seat, &id));
     }
 
     #[test]
