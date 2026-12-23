@@ -28,8 +28,19 @@ impl NativeTabletProtocol {
         self.devices.register(device);
     }
 
-    pub fn add_pad_device(&mut self, device: InputDeviceId) -> bool {
-        self.pads.add_device(device)
+    pub fn add_pad_device(
+        &mut self,
+        device: InputDeviceId,
+        topology: Option<aurea_input_linux::TabletPadDescriptor>,
+    ) -> bool {
+        self.pads.add_device(device, topology)
+    }
+
+    pub fn tablet_pad_topology(
+        &self,
+        device: InputDeviceId,
+    ) -> Option<&aurea_input_linux::TabletPadDescriptor> {
+        self.pads.topology(device)
     }
 
     pub fn drain_pad_lifecycle_events(&mut self) -> impl Iterator<Item = NativeTabletPadLifecycleEvent> + '_ {
