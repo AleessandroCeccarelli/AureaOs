@@ -23,7 +23,7 @@ pub(crate) struct TabletWaylandProtocol;
 
 impl<D> GlobalDispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
 where
-    D: Dispatch<ZwpTabletManagerV2, ()> + 'static,
+    D: Dispatch<ZwpTabletManagerV2, ()> + Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
 {
     fn bind(
         _state: &mut D,
@@ -39,7 +39,7 @@ where
 
 impl<D> Dispatch<ZwpTabletManagerV2, (), D> for TabletWaylandProtocol
 where
-    D: Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
+    D: Dispatch<ZwpTabletManagerV2, ()> + Dispatch<ZwpTabletSeatV2, ClientId> + 'static,
 {
     fn request(
         _state: &mut D,
