@@ -333,7 +333,7 @@ impl ShellRuntime {
     }
 
     /// Returns the current tiling preferences for all workspaces.
-    pub fn workspace_tiling_settings(&self) -> [WorkspaceTilingSettings; 4] {
+    pub fn workspace_tiling_settings(&self) -> Vec<WorkspaceTilingSettings> {
         self.tiling_settings.snapshot()
     }
 
