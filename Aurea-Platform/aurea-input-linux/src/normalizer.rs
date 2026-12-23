@@ -460,6 +460,29 @@ mod tests {
     }
 
     #[test]
+    fn pointer_axis_preserves_high_resolution_wheel_only_samples() {
+        let event = normalize_pointer_scroll_values(
+            12,
+            f64::NAN,
+            f64::INFINITY,
+            Some(30),
+            None,
+            InputAxisSource::Wheel,
+        )
+        .expect("valid v120 data is sufficient for a scroll event");
+
+        match event {
+            AureaInputEvent::PointerAxis { axis, .. } => {
+                assert_eq!(axis.horizontal, None);
+                assert_eq!(axis.vertical, None);
+                assert_eq!(axis.horizontal_v120, Some(30));
+                assert_eq!(axis.vertical_v120, None);
+            }
+            _ => panic!("expected pointer axis"),
+        }
+    }
+
+    #[test]
     fn gesture_delta_components_must_both_be_finite() {
         let invalid = Some((2.0_f64, f64::INFINITY));
         assert!(invalid.and_then(|(x, y)| Some((finite(x)?, finite(y)?))).is_none());
