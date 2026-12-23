@@ -115,10 +115,13 @@ impl TilingSettingsController {
     }
 
     /// Adds default settings and a matching automatic-tiling preference.
-    pub fn append_workspace(&self) {
-        self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner).push(WorkspaceTilingSettings::default());
+    pub fn append_workspace(&self) -> bool {
+        let mut settings = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if settings.len() >= 16 { return false; }
+        settings.push(WorkspaceTilingSettings::default());
         self.window_management.append_workspace();
         self.revision.fetch_add(1, Ordering::Release);
+        true
     }
 
     /// Removes the same workspace index from both shared preference stores.
