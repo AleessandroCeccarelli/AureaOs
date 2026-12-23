@@ -68,7 +68,7 @@ impl WaylandCompositorFactory {
         self
     }
 
-    /// Applies independent initial wallpapers to the four virtual workspaces.
+    /// Applies independent initial wallpapers to the supplied virtual workspaces.
     pub fn with_workspace_wallpapers(
         mut self,
         wallpapers: Vec<(
