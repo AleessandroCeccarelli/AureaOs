@@ -105,9 +105,16 @@ impl NativeTabletProtocol {
         if update.position.x.is_some() || update.position.y.is_some() {
             if let Some(x) = update.position.x { tool.last_update.position.x = Some(x); }
             if let Some(y) = update.position.y { tool.last_update.position.y = Some(y); }
-            self.events.push_back(NativeTabletEvent::Motion {
-                id, timestamp, x: update.position.x, y: update.position.y,
-            });
+            // tablet-v2 motion carries a complete coordinate pair. Retain the
+            // last known component when the backend reports only one axis.
+            if let (Some(x), Some(y)) = (
+                tool.last_update.position.x,
+                tool.last_update.position.y,
+            ) {
+                self.events.push_back(NativeTabletEvent::Motion {
+                    id, timestamp, x: Some(x), y: Some(y),
+                });
+            }
         }
         if let Some(value) = update.axes.pressure {
             tool.last_update.axes.pressure = Some(value);
