@@ -30,7 +30,18 @@ pub fn resolve_configured_shortcut(
     modifiers: ModifiersState,
     settings: &KeyboardShortcutSettingsController,
 ) -> Option<ShortcutAction> {
-    resolve_from_snapshot(keysym.raw(), modifiers, &settings.snapshot())
+    resolve_from_snapshot(keysym.raw(), modifiers, &settings.snapshot()).or_else(|| {
+        // These two compositor primitives are not ordinary remappable chords:
+        // Super is a modifier/tap gesture, while Escape dismisses owned chrome.
+        if modifiers.logo || modifiers.ctrl || modifiers.alt || modifiers.shift {
+            return None;
+        }
+        match keysym.raw() {
+            0xff1b => Some(ShortcutAction::DismissPanel),
+            0xffeb | 0xffec => Some(ShortcutAction::ToggleLauncher),
+            _ => None,
+        }
+    })
 }
 
 fn resolve_from_snapshot(
