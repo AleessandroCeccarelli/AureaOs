@@ -56,6 +56,26 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
             .is_some_and(|tools| tools.insert(tool))
     }
 
+    /// Publishes a newly discovered tool to every existing seat.
+    /// Returns the exact client/seat pairs that gained the publication.
+    pub(crate) fn publish_tool_to_all_seats(
+        &mut self,
+        tool: NativeTabletToolId,
+    ) -> Vec<(ClientKey, TabletSeatId)>
+    where
+        ClientKey: Clone,
+    {
+        let mut published = Vec::new();
+        for (client, resources) in &mut self.clients {
+            for (seat, tools) in &mut resources.seats {
+                if tools.insert(tool) {
+                    published.push((client.clone(), *seat));
+                }
+            }
+        }
+        published
+    }
+
     /// Removes one seat and all tools published through it.
     pub(crate) fn destroy_seat(
         &mut self,
@@ -70,18 +90,22 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         Some(removed)
     }
 
-    /// Removes a physical tool from every seat and client.
-    pub(crate) fn unpublish_tool(&mut self, tool: NativeTabletToolId) -> usize {
-        let mut removed = 0;
-        self.clients.retain(|_, resources| {
-            resources.seats.retain(|_, tools| {
+    /// Removes a physical tool from every seat and client, returning affected seats.
+    pub(crate) fn unpublish_tool(
+        &mut self,
+        tool: NativeTabletToolId,
+    ) -> Vec<(ClientKey, TabletSeatId)>
+    where
+        ClientKey: Clone,
+    {
+        let mut removed = Vec::new();
+        for (client, resources) in &mut self.clients {
+            for (seat, tools) in &mut resources.seats {
                 if tools.remove(&tool) {
-                    removed += 1;
+                    removed.push((client.clone(), *seat));
                 }
-                true
-            });
-            !resources.seats.is_empty()
-        });
+            }
+        }
         removed
     }
 
@@ -191,7 +215,7 @@ mod tests {
         registry.publish_tool(&10, first, pen);
         registry.publish_tool(&20, second, pen);
 
-        assert_eq!(registry.unpublish_tool(pen), 2);
+        assert_eq!(registry.unpublish_tool(pen).len(), 2);
         assert!(!registry.is_published(&10, first, &pen));
         assert!(!registry.is_published(&20, second, &pen));
     }
