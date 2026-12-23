@@ -45,8 +45,8 @@ impl DesktopCompositorFactory {
     }
 
     /// Restores the stable workspace ordering selected by the user.
-    pub fn with_workspace_registry(mut self, ordered_ids: Vec<u64>, active_id: u64) -> Self {
-        self.compositor = self.compositor.with_workspace_registry(ordered_ids, active_id);
+    pub fn with_workspace_registry(mut self, ordered_ids: Vec<u64>, active_id: u64, next_id: u64) -> Self {
+        self.compositor = self.compositor.with_workspace_registry(ordered_ids, active_id, next_id);
         self
     }
 
