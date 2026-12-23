@@ -44,3 +44,10 @@ impl WallpaperPreferences {
         self.scale_mode = mode;
     }
 }
+
+
+/// Persistence boundary for workspace wallpaper preferences.
+/// Implementations own filesystem access; the compositor only publishes values.
+pub trait WallpaperPreferencesSink: Send + Sync {
+    fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String>;
+}
