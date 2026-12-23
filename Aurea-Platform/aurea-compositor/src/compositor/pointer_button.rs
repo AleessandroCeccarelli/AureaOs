@@ -110,8 +110,8 @@ impl AureaCompositor {
                 };
                 let origin = bounds.origin();
                 let size = bounds.size();
-                let local_x = location.x - f64::from(origin.x);
-                let local_y = location.y - f64::from(origin.y);
+                let local_x = location.x - origin.x as f64;
+                let local_y = location.y - origin.y as f64;
                 if local_x < 0.0 || local_y < 0.0
                     || local_x >= f64::from(size.width)
                     || local_y >= f64::from(size.height)
