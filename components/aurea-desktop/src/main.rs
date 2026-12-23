@@ -113,8 +113,8 @@ fn main() {
         }
     };
     let compositor_factory = match persisted_workspace_registry {
-        Some((ordered_ids, active_id)) => {
-            compositor_factory.with_workspace_registry(ordered_ids, active_id)
+        Some((ordered_ids, active_id, next_id)) => {
+            compositor_factory.with_workspace_registry(ordered_ids, active_id, next_id)
         }
         None => compositor_factory,
     };
