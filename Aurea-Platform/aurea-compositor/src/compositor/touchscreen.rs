@@ -416,7 +416,7 @@ impl AureaCompositor {
                 touch.up(
                     self,
                     &UpEvent {
-                        slot,
+                        slot: smithay::backend::input::TouchSlot::from(Some(slot)),
                         serial: SERIAL_COUNTER.next_serial(),
                         time: _time,
                     },
