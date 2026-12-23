@@ -14,6 +14,7 @@ mod event_sequence;
 mod identity;
 mod lifecycle;
 mod keyboard_layout;
+mod keyboard_seat;
 mod keyboard_identification;
 mod mouse;
 mod mouse_acceleration;
@@ -31,6 +32,7 @@ pub use event_sequence::InputEventSequencer;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
 pub use keyboard_layout::KeyboardLayoutService;
+pub use keyboard_seat::{KeyboardSeatState, KeyboardTransition};
 pub use keyboard_identification::KeyboardIdentificationAssistant;
 pub use mouse::MouseManager;
 pub use mouse_acceleration::{
