@@ -95,21 +95,28 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         metadata: TabletToolMetadata,
     ) -> Vec<TabletToolPublication<ClientKey>>
     {
-        if tool_wire_descriptor(metadata).is_none() {
-            self.remove_tool(tool);
-            return Vec::new();
-        }
-        self.register_tool(tool, metadata);
-        let Some(descriptor) = self.tools.get(&tool).cloned() else {
-            return Vec::new();
+        let Some(descriptor) = tool_wire_descriptor(metadata) else {
+            return self.remove_tool_for_existing_clients(tool);
         };
-        self.resources
-            .publish_tool_to_all_seats(tool)
-            .into_iter()
-            .map(|(client, seat)| TabletToolPublication::Added {
-                client, seat, tool, descriptor: descriptor.clone(),
-            })
-            .collect()
+
+        // A protocol object's type and advertised capabilities are immutable.
+        // If hardware metadata changes, retire the old publication before
+        // announcing a fresh object with the new descriptor.
+        let mut notifications = Vec::new();
+        if self.tools.get(&tool).is_some_and(|current| current != &descriptor) {
+            notifications.extend(self.remove_tool_for_existing_clients(tool));
+        }
+
+        self.tools.insert(tool, descriptor.clone());
+        notifications.extend(
+            self.resources
+                .publish_tool_to_all_seats(tool)
+                .into_iter()
+                .map(|(client, seat)| TabletToolPublication::Added {
+                    client, seat, tool, descriptor: descriptor.clone(),
+                }),
+        );
+        notifications
     }
 
     /// Removes a physical tool and prepares removal notifications for every
