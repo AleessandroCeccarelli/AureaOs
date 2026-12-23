@@ -234,7 +234,7 @@ pub(crate) fn dispatch(
                 }
                 if state.native_xkb_seat.is_some() {
                     state.compositor.handle_native_keyboard_input(
-                        keycode,
+                        keycode.into(),
                         smithay::backend::input::KeyState::Released,
                         0,
                         modifiers_before,
@@ -381,7 +381,7 @@ pub(crate) fn dispatch(
                     match transition {
                         aurea_input::KeyboardTransition::Pressed => {
                             state.compositor.handle_native_keyboard_input(
-                                key_event.evdev_keycode,
+                                key_event.evdev_keycode.into(),
                                 smithay::backend::input::KeyState::Pressed,
                                 wayland_time,
                                 modifiers_before,
