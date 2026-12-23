@@ -96,6 +96,25 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         self.clients.get(client).is_some_and(|resources| resources.seats.contains_key(&seat))
     }
 
+    /// Publishes a snapshot of all currently registered tools to one owned seat.
+    /// Returns only tools newly added to that seat.
+    pub(crate) fn publish_tools(
+        &mut self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+        tools: impl IntoIterator<Item = NativeTabletToolId>,
+    ) -> Vec<NativeTabletToolId> {
+        let Some(target) = self
+            .clients
+            .get_mut(client)
+            .and_then(|resources| resources.seats.get_mut(&seat))
+        else {
+            return Vec::new();
+        };
+
+        tools.into_iter().filter(|tool| target.insert(*tool)).collect()
+    }
+
     pub(crate) fn is_published(
         &self,
         client: &ClientKey,
@@ -137,6 +156,18 @@ mod tests {
         assert!(registry.is_published(&10, first, &pen));
         assert!(!registry.is_published(&10, second, &pen));
         assert!(registry.owns(&20, other_client));
+    }
+
+    #[test]
+    fn snapshot_publishes_only_new_tools_to_the_owned_seat() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let seat = registry.create_seat(10).unwrap();
+        let first = tool(1);
+        let second = tool(2);
+
+        assert_eq!(registry.publish_tools(&10, seat, [first, second, first]), vec![first, second]);
+        assert!(registry.publish_tools(&10, seat, [first, second]).is_empty());
+        assert!(registry.publish_tools(&20, seat, [tool(3)]).is_empty());
     }
 
     #[test]
