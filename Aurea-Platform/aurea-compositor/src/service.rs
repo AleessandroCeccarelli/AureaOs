@@ -36,7 +36,7 @@ pub struct WaylandCompositorFactory {
         [(
             crate::desktop::WallpaperAsset,
             crate::desktop::WallpaperFitMode,
-        ); 4],
+        )>,
     >,
 }
 
@@ -73,7 +73,7 @@ impl WaylandCompositorFactory {
     /// Applies independent initial wallpapers to the four virtual workspaces.
     pub fn with_workspace_wallpapers(
         mut self,
-        wallpapers: [(
+        wallpapers: Vec<(
             crate::desktop::WallpaperAsset,
             crate::desktop::WallpaperFitMode,
         ); 4],
