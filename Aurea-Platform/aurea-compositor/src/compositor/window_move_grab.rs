@@ -30,6 +30,7 @@ use crate::tiling::{
 };
 
 use super::AureaCompositor;
+use crate::window_manager::WorkspaceId;
 
 const PRIMARY_BUTTON: u32 = 0x110;
 const MOVE_THRESHOLD: f64 = 6.0;
@@ -54,7 +55,7 @@ pub(crate) struct WindowMoveGrab {
     snap_bar: Option<crate::tiling::snap_bar::SnapBarLayout>,
     selected_snap_preset: Option<crate::tiling::snap_layout::SnapLayoutPreset>,
     resize: Option<TilingResizeGrab>,
-    workspace: usize,
+    workspace_id: WorkspaceId,
     cancelled: bool,
 }
 
@@ -116,7 +117,7 @@ impl WindowMoveGrab {
             snap_bar: None,
             selected_snap_preset: None,
             resize: None,
-            workspace: compositor.window_manager.active_workspace(),
+            workspace_id: compositor.window_manager.active_workspace_id(),
             cancelled: false,
         }
     }
@@ -300,7 +301,7 @@ impl WindowMoveGrab {
 
     /// Applies a geometry update to the compositor-owned toplevel.
     fn update_window(&mut self, compositor: &mut AureaCompositor, location: Point<f64, Logical>) {
-        if compositor.window_manager.active_workspace() != self.workspace {
+        if compositor.window_manager.active_workspace_id() != self.workspace_id {
             self.cancelled = true;
             self.finish(compositor);
             self.drag = None;
