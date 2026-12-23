@@ -38,6 +38,12 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
                     client != client_id
                 }
             });
+            state.pending_tablet_pad_publications.retain(|publication| match publication {
+                super::tablet_wayland::TabletPadPublication::Added { client, .. }
+                | super::tablet_wayland::TabletPadPublication::Removed { client, .. } => {
+                    client != client_id
+                }
+            });
         }
     }
 
