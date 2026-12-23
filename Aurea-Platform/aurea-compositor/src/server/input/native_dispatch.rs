@@ -205,6 +205,16 @@ pub(crate) fn dispatch(
                 return;
             }
 
+            // Retire this keyboard's held keys before dropping its XKB state.
+            // Only transitions whose final physical owner disappeared are emitted
+            // by the logical seat aggregator.
+            for keycode in state.native_keyboard_seat.remove_device(id) {
+                tracing::trace!(
+                    device_id = id.0,
+                    evdev_keycode = keycode,
+                    "Released logical seat key after physical keyboard disconnect"
+                );
+            }
             state.compositor.unregister_physical_keyboard(id);
             state.compositor.remove_tablet_pad_state(id);
             state.native_tablet_protocol.remove_device(id);
@@ -272,10 +282,15 @@ pub(crate) fn dispatch(
             };
             let wayland_time = (event_time / 1_000) as u32;
 
-            // Keep each physical keyboard's native XKB state synchronized
-            // with its ordered evdev transitions. Protocol delivery is migrated
-            // separately; this stage establishes correct per-device key state.
-            if let AureaInputEvent::KeyboardKey { key_code, state: key_state, .. } = event {
+            // AureaOS owns both per-device XKB interpretation and logical
+            // seat key ownership. Wayland delivery remains on the existing
+            // Smithay seat adapter until the complete seat cutover.
+            if let AureaInputEvent::KeyboardKey {
+                key_code,
+                state: key_state,
+                ..
+            } = event
+            {
                 let Some(keyboard) = state.native_xkb_keyboards.get_mut(&device_id) else {
                     tracing::debug!(
                         device_id = device_id.0,
@@ -289,23 +304,35 @@ pub(crate) fn dispatch(
                     aurea_desktop_api::input::InputButtonState::Released =>
                         aurea_input_linux::XkbKeyDirection::Released,
                 };
-                if let Some(key_event) = keyboard.update_key(key_code, direction) {
-                    let modifiers = keyboard.modifier_snapshot();
-                    tracing::trace!(
+                let Some(key_event) = keyboard.update_key(key_code, direction) else {
+                    tracing::debug!(
                         device_id = device_id.0,
-                        evdev_keycode = key_event.evdev_keycode,
-                        xkb_keycode = key_event.xkb_keycode,
-                        keysym = key_event.keysym,
-                        text = %key_event.text,
-                        shift = modifiers.shift,
-                        control = modifiers.control,
-                        alt = modifiers.alt,
-                        logo = modifiers.logo,
-                        caps_lock = modifiers.caps_lock,
-                        num_lock = modifiers.num_lock,
-                        "Updated AureaOS native per-device keyboard state"
+                        evdev_keycode = key_code,
+                        "Rejected native keyboard transition with an invalid keycode"
                     );
-                }
+                    return;
+                };
+                let transition = state.native_keyboard_seat.update(
+                    device_id,
+                    key_event.evdev_keycode,
+                    key_state == aurea_desktop_api::input::InputButtonState::Pressed,
+                );
+                let modifiers = keyboard.modifier_snapshot();
+                tracing::trace!(
+                    device_id = device_id.0,
+                    evdev_keycode = key_event.evdev_keycode,
+                    xkb_keycode = key_event.xkb_keycode,
+                    keysym = key_event.keysym,
+                    text = %key_event.text,
+                    shift = modifiers.shift,
+                    control = modifiers.control,
+                    alt = modifiers.alt,
+                    logo = modifiers.logo,
+                    caps_lock = modifiers.caps_lock,
+                    num_lock = modifiers.num_lock,
+                    ?transition,
+                    "Updated AureaOS per-device XKB and logical seat keyboard state"
+                );
                 return;
             }
 
