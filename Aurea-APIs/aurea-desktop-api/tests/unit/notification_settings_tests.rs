@@ -105,9 +105,11 @@ fn server_field_hit_wins_over_the_rest_only_when_push_is_available() {
 fn rejection_flag_is_compositor_state_and_survives_publish() {
     let controller = NotificationSettingsController::default();
     controller.set_server_rejected(true);
-    let mut snapshot = NotificationSettingsSnapshot::default();
-    snapshot.server_edit = Some("shell cannot set this".into());
-    snapshot.push_server_rejected = false;
+    let snapshot = NotificationSettingsSnapshot {
+        server_edit: Some("shell cannot set this".into()),
+        push_server_rejected: false,
+        ..Default::default()
+    };
     controller.publish(snapshot);
     let shown = controller.snapshot();
     assert!(shown.push_server_rejected);
