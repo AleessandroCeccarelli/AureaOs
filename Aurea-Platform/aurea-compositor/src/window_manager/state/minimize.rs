@@ -75,7 +75,7 @@ impl WindowManager {
                     candidate.surface.alive()
                         && candidate.mapped
                         && !candidate.minimized
-                        && candidate.workspace == group.workspace
+                        && candidate.workspace_id == group.workspace_id
                         && candidate.surface.wl_surface() == *member
                 })
         }) {
@@ -107,7 +107,7 @@ impl WindowManager {
                 candidate.surface.alive()
                     && candidate.mapped
                     && !candidate.minimized
-                    && candidate.workspace == group.workspace
+                    && candidate.workspace_id == group.workspace_id
                     && candidate.surface.wl_surface() == &group.active
             });
             if !active_is_visible {
