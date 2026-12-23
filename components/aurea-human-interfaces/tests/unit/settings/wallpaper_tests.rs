@@ -109,3 +109,26 @@ fn workspace_selector_scales_to_the_supported_maximum() {
     assert_eq!(widgets.len(), MAX_WORKSPACE_COUNT);
     assert_eq!(widgets[15].focus_order.unwrap().0, 15);
 }
+
+
+#[test]
+fn wallpaper_settings_profiles_follow_workspace_creation_and_removal() {
+    let mut settings = view();
+    assert!(settings.append_workspace());
+    assert_eq!(settings.workspaces().len(), 5);
+    assert_eq!(settings.active_workspace(), 4);
+    assert!(settings.remove_workspace(1, 3));
+    assert_eq!(settings.workspaces().len(), 4);
+    assert_eq!(settings.active_workspace(), 3);
+    for _ in 0..12 {
+        assert!(settings.append_workspace());
+    }
+    assert_eq!(settings.workspaces().len(), MAX_WORKSPACE_COUNT);
+    assert!(!settings.append_workspace());
+    for _ in 0..15 {
+        let active = settings.active_workspace();
+        assert!(settings.remove_workspace(active, 0));
+    }
+    assert_eq!(settings.workspaces().len(), 1);
+    assert!(!settings.remove_workspace(0, 0));
+}
