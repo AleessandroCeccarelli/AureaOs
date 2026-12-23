@@ -20,7 +20,7 @@ impl WindowManager {
             self.toplevels.iter().any(|window| {
                 window.surface.alive()
                     && window.mapped
-                    && window.workspace == self.active_workspace
+                    && window.workspace_id == self.workspace_registry.active()
                     && !window.floating
                     && !window.minimized
                     && window.surface.wl_surface() == surface
@@ -71,7 +71,7 @@ impl WindowManager {
         let Some(group) = self
             .tab_groups
             .iter_mut()
-            .find(|group| group.id == group_id && group.workspace == self.active_workspace)
+            .find(|group| group.id == group_id && group.workspace_id == self.workspace_registry.active())
         else {
             return false;
         };
@@ -84,7 +84,7 @@ impl WindowManager {
     pub fn activate_tab_group_member(&mut self, group_id: u64, surface: &WlSurface) -> bool {
         let Some(group) = self.tab_groups.iter_mut().find(|group| {
             group.id == group_id
-                && group.workspace == self.active_workspace
+                && group.workspace_id == self.workspace_registry.active()
                 && group.members.iter().any(|member| member == surface)
         }) else {
             return false;
