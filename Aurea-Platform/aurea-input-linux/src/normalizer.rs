@@ -32,7 +32,6 @@ use input::{
         tablet_pad::{
             RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait,
         },
-        keyboard::KeyState,
     },
 };
 
