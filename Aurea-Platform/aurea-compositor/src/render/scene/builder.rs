@@ -48,6 +48,7 @@ impl<'a> RenderScene<'a> {
             active_panel: None,
             settings_section: SettingsSection::General,
             pointing_settings_tab: PointingSettingsTab::default(),
+            keyboard_settings_tab: KeyboardSettingsTab::default(),
             keyboard_layout_settings: Default::default(),
             keyboard_shortcut_settings: Default::default(),
             keyboard_identification: None,
