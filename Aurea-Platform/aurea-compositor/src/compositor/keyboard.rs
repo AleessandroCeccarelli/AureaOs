@@ -189,6 +189,48 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                // A selected shortcut row temporarily owns keyboard input.
+                // Modifier keys are held until a non-modifier key completes the chord.
+                if let Some(shortcut_id) = compositor.keyboard_shortcut_capture.clone() {
+                    if state == KeyState::Released {
+                        if compositor.consumed_shortcut_keys.remove(&keycode) {
+                            return FilterResult::Intercept(());
+                        }
+                        return FilterResult::Intercept(());
+                    }
+                    if state == KeyState::Pressed {
+                        let raw = key.modified_sym().raw();
+                        if raw == 0xff1b && !modifiers.ctrl && !modifiers.alt
+                            && !modifiers.logo && !modifiers.shift
+                        {
+                            compositor.keyboard_shortcut_capture = None;
+                        } else if matches!(raw, 0xffe1 | 0xffe2 | 0xffe3 | 0xffe4 | 0xffe9 | 0xffea | 0xffeb | 0xffec) {
+                            compositor.consumed_shortcut_keys.insert(keycode);
+                            return FilterResult::Intercept(());
+                        } else {
+                            let binding = aurea_desktop_api::input::keyboard::KeyboardShortcutBinding {
+                                keysym: raw,
+                                modifiers: aurea_desktop_api::input::keyboard::KeyboardShortcutModifiers {
+                                    super_key: modifiers.logo,
+                                    ctrl: modifiers.ctrl,
+                                    alt: modifiers.alt,
+                                    shift: modifiers.shift,
+                                },
+                            };
+                            match compositor.keyboard_shortcut_settings.set_binding(&shortcut_id, binding) {
+                                Ok(_) => compositor.keyboard_shortcut_capture = None,
+                                Err(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::BindingConflict) => {
+                                    // Keep capture active so the user can try another chord.
+                                }
+                                Err(_) => compositor.keyboard_shortcut_capture = None,
+                            }
+                        }
+                        compositor.consumed_shortcut_keys.insert(keycode);
+                        compositor.request_all_output_frames();
+                    }
+                    return FilterResult::Intercept(());
+                }
+
                 // The identification surface is modal: Escape cancels it
                 // and is never forwarded to the focused application.
                 if compositor.keyboard_identification.is_some()
