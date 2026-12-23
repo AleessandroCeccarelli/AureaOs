@@ -22,7 +22,7 @@ mod tablet;
 mod tablet_calibration;
 mod tablet_outputs;
 mod tablet_store;
-mod tablet_tools;
+pub(crate) mod tablet_tools;
 mod touch_contact_tracker;
 #[cfg(feature = "drm")]
 mod touchpad;
