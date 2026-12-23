@@ -30,6 +30,36 @@ pub(crate) struct NativeTabletPadManager {
 }
 
 impl NativeTabletPadManager {
+    fn queue_control_releases(
+        &mut self,
+        device: InputDeviceId,
+        timestamp: u64,
+        state: aurea_input::TabletPadReleaseState,
+    ) {
+        let mode = state.mode.unwrap_or_default();
+        for button in state.buttons {
+            self.events.push_back(NativeTabletEvent::PadButton {
+                device, timestamp, button,
+                state: aurea_desktop_api::input::InputButtonState::Released,
+                mode,
+            });
+        }
+        for ring in state.rings {
+            self.events.push_back(NativeTabletEvent::PadRing {
+                device, timestamp, ring, position_degrees: -1.0,
+                source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
+                mode,
+            });
+        }
+        for strip in state.strips {
+            self.events.push_back(NativeTabletEvent::PadStrip {
+                device, timestamp, strip, position: -1.0,
+                source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
+                mode,
+            });
+        }
+    }
+
     pub(crate) fn add_device(
         &mut self,
         device: InputDeviceId,
@@ -68,28 +98,7 @@ impl NativeTabletPadManager {
             });
         }
         if let Some(state) = self.manager.take_device_release_state(device) {
-            let mode = state.mode.unwrap_or_default();
-            for button in state.buttons {
-                self.events.push_back(NativeTabletEvent::PadButton {
-                    device, timestamp, button,
-                    state: aurea_desktop_api::input::InputButtonState::Released,
-                    mode,
-                });
-            }
-            for ring in state.rings {
-                self.events.push_back(NativeTabletEvent::PadRing {
-                    device, timestamp, ring, position_degrees: -1.0,
-                    source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
-                    mode,
-                });
-            }
-            for strip in state.strips {
-                self.events.push_back(NativeTabletEvent::PadStrip {
-                    device, timestamp, strip, position: -1.0,
-                    source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
-                    mode,
-                });
-            }
+            self.queue_control_releases(device, timestamp, state);
         }
         self.topology.remove(&device);
         self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Removed(device));
@@ -129,6 +138,19 @@ impl NativeTabletPadManager {
                 device, timestamp, key_code, state,
             });
             return true;
+        }
+        let incoming_mode = match event {
+            InputTabletPadEvent::Button { mode, .. }
+            | InputTabletPadEvent::Ring { mode, .. }
+            | InputTabletPadEvent::Strip { mode, .. } => Some(mode),
+            InputTabletPadEvent::Key { .. } => None,
+        };
+        if incoming_mode.is_some_and(|mode| self.manager.current_pad_mode(device).is_some_and(|current| current != mode))
+            && let Some(releases) = self.manager.take_mode_release_state(device)
+        {
+            // Release every old-mode control before accepting the first sample
+            // from the new mode, preserving protocol event ordering.
+            self.queue_control_releases(device, timestamp, releases);
         }
         let transition = self.manager.apply(device, event);
         if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
