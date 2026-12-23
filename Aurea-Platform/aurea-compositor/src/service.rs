@@ -76,7 +76,7 @@ impl WaylandCompositorFactory {
         wallpapers: Vec<(
             crate::desktop::WallpaperAsset,
             crate::desktop::WallpaperFitMode,
-        ); 4],
+        )>
     ) -> Self {
         self.initial_workspace_wallpapers = Some(wallpapers);
         self
