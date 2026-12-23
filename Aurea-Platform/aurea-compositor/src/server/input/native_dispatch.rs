@@ -612,11 +612,6 @@ pub(crate) fn dispatch(
                     let _ = state.linux_input_devices.configure_pointer(device_id, settings);
                 }
 
-                let delta = Point::from((delta_x, delta_y));
-                let unaccelerated_delta = Point::from((
-                    unaccelerated_delta_x,
-                    unaccelerated_delta_y,
-                ));
                 state.compositor.track_pointer_motion(
                     device_id,
                     (delta_x, delta_y),
@@ -624,8 +619,8 @@ pub(crate) fn dispatch(
                 );
                 state.compositor.handle_pointer_motion(
                     device_id,
-                    delta,
-                    unaccelerated_delta,
+                    (delta_x, delta_y),
+                    (unaccelerated_delta_x, unaccelerated_delta_y),
                     (timestamp.0 / 1_000) as u32,
                 );
                 return;
