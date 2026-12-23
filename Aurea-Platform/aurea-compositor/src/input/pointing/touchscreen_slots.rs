@@ -8,7 +8,6 @@
 use std::collections::HashMap;
 
 use aurea_desktop_api::input::InputDeviceId;
-use smithay::backend::input::TouchSlot;
 
 /// Assigns a unique seat-wide slot to each physical-device touch point.
 ///
@@ -18,7 +17,7 @@ use smithay::backend::input::TouchSlot;
 /// session cannot exhaust its slot counter through ordinary touch activity.
 #[derive(Debug, Default)]
 pub struct TouchscreenSlotMap {
-    active: HashMap<(InputDeviceId, TouchSlot), u32>,
+    active: HashMap<(InputDeviceId, u32), u32>,
     free_slots: Vec<u32>,
     next_slot: u32,
 }
@@ -33,7 +32,7 @@ impl TouchscreenSlotMap {
     ///
     /// An already active physical slot is rejected: a second Down must never
     /// reuse the first contact's Wayland slot.
-    pub fn acquire(&mut self, device: InputDeviceId, slot: TouchSlot) -> Option<TouchSlot> {
+    pub fn acquire(&mut self, device: InputDeviceId, slot: u32) -> Option<u32> {
         if self.active.contains_key(&(device, slot)) {
             return None;
         }
@@ -47,15 +46,15 @@ impl TouchscreenSlotMap {
             }
         };
         self.active.insert((device, slot), id);
-        Some(TouchSlot::from(Some(id)))
+        Some(id)
     }
 
     /// Returns the seat slot for an already active physical contact.
-    pub fn get(&self, device: InputDeviceId, slot: TouchSlot) -> Option<TouchSlot> {
+    pub fn get(&self, device: InputDeviceId, slot: u32) -> Option<u32> {
         self.active
             .get(&(device, slot))
             .copied()
-            .map(|id| TouchSlot::from(Some(id)))
+            .collect::<Vec<_>>()
     }
 
     /// Returns the stable numeric identity assigned to an active contact.
@@ -63,19 +62,19 @@ impl TouchscreenSlotMap {
     /// The identity is scoped to the physical device and remains stable until
     /// that contact is released. It can therefore be used as the sequence
     /// component of the unified interaction coordinator key.
-    pub fn sequence(&self, device: InputDeviceId, slot: TouchSlot) -> Option<u64> {
+    pub fn sequence(&self, device: InputDeviceId, slot: u32) -> Option<u64> {
         self.active.get(&(device, slot)).copied().map(u64::from)
     }
 
     /// Releases one touch point after its up event.
-    pub fn release(&mut self, device: InputDeviceId, slot: TouchSlot) -> Option<TouchSlot> {
+    pub fn release(&mut self, device: InputDeviceId, slot: u32) -> Option<u32> {
         let id = self.active.remove(&(device, slot))?;
         self.free_slots.push(id);
-        Some(TouchSlot::from(Some(id)))
+        Some(id)
     }
 
     /// Releases all active touch points belonging to a disconnected device.
-    pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<TouchSlot> {
+    pub fn remove_device(&mut self, device: InputDeviceId) -> Vec<u32> {
         let keys = self
             .active
             .keys()
@@ -90,7 +89,7 @@ impl TouchscreenSlotMap {
         self.free_slots.extend(released.iter().copied());
         released
             .into_iter()
-            .map(|id| TouchSlot::from(Some(id)))
+            .collect::<Vec<_>>()
             .collect()
     }
 
