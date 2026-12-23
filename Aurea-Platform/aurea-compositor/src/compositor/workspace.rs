@@ -59,6 +59,31 @@ impl AureaCompositor {
         true
     }
 
+    /// Minimizes every currently visible application on the active workspace.
+    /// The window manager retains each surface so the Dock can restore it later.
+    pub fn minimize_all_windows(&mut self) -> bool {
+        let surfaces: Vec<WlSurface> = self
+            .window_manager
+            .mapped_toplevels()
+            .map(|surface| surface.wl_surface().clone())
+            .collect();
+        let mut changed = false;
+        for surface in surfaces {
+            changed |= self.minimize_window(&surface);
+        }
+        changed
+    }
+
+    /// Restores all minimized applications on the active workspace.
+    pub fn restore_active_workspace_minimized_windows(&mut self) -> bool {
+        let surfaces = self.window_manager.minimized_toplevels();
+        let mut changed = false;
+        for surface in surfaces {
+            changed |= self.restore_minimized_window(&surface);
+        }
+        changed
+    }
+
     /// Returns minimized application surfaces and workspace identities for Dock entries.
     pub fn minimized_windows_for_dock(&self) -> Vec<(usize, WlSurface)> {
         self.window_manager.all_minimized_toplevels()
