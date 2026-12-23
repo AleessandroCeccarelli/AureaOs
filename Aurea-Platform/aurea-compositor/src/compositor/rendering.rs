@@ -351,12 +351,12 @@ impl AureaCompositor {
                     .collect::<Vec<_>>();
                 choices.sort_by_key(|(output_id, _)| *output_id);
                 let page_count = choices.len().div_ceil(4).max(1);
-                self.touchscreen_output_page = self.touchscreen_output_page.min(page_count - 1);
-                let start = self.touchscreen_output_page * 4;
+                let page = self.touchscreen_output_page.min(page_count - 1);
+                let start = page * 4;
                 choices.into_iter().skip(start).take(4).collect()
             })
             .with_touchscreen_output_page(
-                self.touchscreen_output_page,
+                self.touchscreen_output_page.min(self.output_manager.registry().iter().filter(|output| output.is_enabled()).count().div_ceil(4).max(1) - 1),
                 self.output_manager.registry().iter().filter(|output| output.is_enabled()).count().div_ceil(4).max(1),
             )
             .with_touchscreen_output_assignments(
