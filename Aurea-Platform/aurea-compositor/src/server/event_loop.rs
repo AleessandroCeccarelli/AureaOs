@@ -400,8 +400,12 @@ impl WaylandServer {
 
         // Rebuild the shared seat keymap as one unit and replay currently held
         // logical keys so a layout switch cannot strand a modifier in the old map.
+        let locked_modifiers = self.state.native_xkb_seat.as_ref()
+            .map(aurea_input_linux::XkbKeyboardState::locked_modifier_snapshot)
+            .unwrap_or_default();
         match compile_xkb_keymap(layout).and_then(XkbKeymap::into_state) {
             Ok(mut seat_keyboard) => {
+                seat_keyboard.restore_locked_modifiers(locked_modifiers);
                 for keycode in self.state.native_keyboard_seat.pressed_keys() {
                     let _ = seat_keyboard.update_key(
                         keycode,
