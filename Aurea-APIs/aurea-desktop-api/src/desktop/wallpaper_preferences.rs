@@ -50,4 +50,6 @@ impl WallpaperPreferences {
 /// Implementations own filesystem access; the compositor only publishes values.
 pub trait WallpaperPreferencesSink: Send + Sync {
     fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String>;
+
+    fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64) -> Result<(), String>;
 }
