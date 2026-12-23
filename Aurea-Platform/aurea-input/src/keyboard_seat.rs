@@ -178,6 +178,24 @@ mod tests {
     }
 
     #[test]
+    fn repeated_press_on_one_keyboard_does_not_duplicate_another_devices_ownership() {
+        let mut seat = KeyboardSeatState::new();
+        let first = InputDeviceId(21);
+        let second = InputDeviceId(22);
+
+        assert_eq!(seat.update(first, 42, true), KeyboardTransition::Pressed);
+        assert_eq!(seat.update(second, 42, true), KeyboardTransition::SuppressedPress);
+        assert_eq!(seat.update(second, 42, true), KeyboardTransition::Repeat);
+
+        // Removing the first owner must not release a key still held by the second.
+        assert_eq!(seat.remove_device(first), Vec::<u32>::new());
+        assert!(seat.is_pressed(42));
+        assert_eq!(seat.pressed_for_device(second), vec![42]);
+        assert_eq!(seat.update(second, 42, false), KeyboardTransition::Released);
+        assert!(!seat.is_pressed(42));
+    }
+
+    #[test]
     fn disconnect_releases_only_keys_without_another_owner() {
         let mut seat = KeyboardSeatState::new();
         let first = InputDeviceId(1);
