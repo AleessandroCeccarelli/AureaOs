@@ -24,7 +24,7 @@ mod event_translation;
 #[path = "tablet_wayland/pad_event_translation.rs"]
 mod pad_event_translation;
 
-pub(crate) use manager::{TabletToolPublication, TabletWaylandManager};
+pub(crate) use manager::{TabletPadPublication, TabletToolPublication, TabletWaylandManager};
 pub(crate) use resource_registry::{TabletResourceRegistry, TabletSeatId};
 pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
 pub(crate) use event_translation::{translate_tool_events, TabletToolWireEvent};
