@@ -1128,7 +1128,7 @@ impl AureaCompositor {
                     }
                     controller.set_snap_enabled(preferences.snap_enabled);
                     for (workspace, enabled) in
-                        preferences.automatic_tiling_enabled.into_iter().enumerate()
+                        preferences.automatic_tiling_enabled.iter().copied().enumerate()
                     {
                         let _ = controller.set_automatic_tiling_enabled(workspace, enabled);
                     }
