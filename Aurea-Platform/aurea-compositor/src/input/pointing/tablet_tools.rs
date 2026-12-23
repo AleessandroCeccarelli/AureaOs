@@ -7,13 +7,74 @@
 
 use std::collections::{HashMap, HashSet};
 
-use aurea_desktop_api::input::InputDeviceId;
-use smithay::backend::input::TabletToolDescriptor;
+use aurea_desktop_api::input::{InputDeviceId, InputTabletToolType};
+use smithay::backend::input::{TabletToolCapabilities, TabletToolDescriptor, TabletToolType};
+
+/// AureaOS-owned physical identity and capability snapshot for a tablet tool.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AureaTabletToolDescriptor {
+    pub tool_type: InputTabletToolType,
+    pub hardware_serial: u64,
+    pub hardware_id_wacom: u64,
+    pub has_pressure: bool,
+    pub has_tilt: bool,
+}
+
+impl From<&AureaTabletToolDescriptor> for AureaTabletToolDescriptor {
+    fn from(value: &TabletToolDescriptor) -> Self {
+        let tool_type = match value.tool_type {
+            TabletToolType::Pen => InputTabletToolType::Pen,
+            TabletToolType::Eraser => InputTabletToolType::Eraser,
+            TabletToolType::Brush => InputTabletToolType::Brush,
+            TabletToolType::Pencil => InputTabletToolType::Pencil,
+            TabletToolType::Airbrush => InputTabletToolType::Airbrush,
+            TabletToolType::Mouse => InputTabletToolType::Mouse,
+            TabletToolType::Lens => InputTabletToolType::Lens,
+            TabletToolType::Totem => InputTabletToolType::Totem,
+        };
+        Self {
+            tool_type,
+            hardware_serial: value.hardware_serial,
+            hardware_id_wacom: value.hardware_id_wacom,
+            has_pressure: value.capabilities.contains(TabletToolCapabilities::PRESSURE),
+            has_tilt: value.capabilities.contains(TabletToolCapabilities::TILT),
+        }
+    }
+}
+
+impl AureaTabletToolDescriptor {
+    /// Rebuilds the Smithay adapter value only at the Wayland boundary.
+    pub fn to_smithay(self) -> TabletToolDescriptor {
+        let tool_type = match self.tool_type {
+            InputTabletToolType::Pen => TabletToolType::Pen,
+            InputTabletToolType::Eraser => TabletToolType::Eraser,
+            InputTabletToolType::Brush => TabletToolType::Brush,
+            InputTabletToolType::Pencil => TabletToolType::Pencil,
+            InputTabletToolType::Airbrush => TabletToolType::Airbrush,
+            InputTabletToolType::Mouse => TabletToolType::Mouse,
+            InputTabletToolType::Lens => TabletToolType::Lens,
+            InputTabletToolType::Totem | InputTabletToolType::Unknown => TabletToolType::Pen,
+        };
+        let mut capabilities = TabletToolCapabilities::empty();
+        if self.has_pressure {
+            capabilities |= TabletToolCapabilities::PRESSURE;
+        }
+        if self.has_tilt {
+            capabilities |= TabletToolCapabilities::TILT;
+        }
+        TabletToolDescriptor {
+            tool_type,
+            hardware_serial: self.hardware_serial,
+            hardware_id_wacom: self.hardware_id_wacom,
+            capabilities,
+        }
+    }
+}
 
 /// Result of removing one physical tablet from the tool registry.
 #[derive(Debug)]
 pub struct RemovedTabletTool {
-    pub descriptor: TabletToolDescriptor,
+    pub descriptor: AureaTabletToolDescriptor,
     /// Last event time when this tablet owned the active proximity session.
     pub active_time: Option<u32>,
     /// Stable coordinator sequence for the removed physical tool.
@@ -29,10 +90,10 @@ pub struct RemovedTabletTool {
 /// only one physical tablet can be the active source for that pen at a time.
 #[derive(Debug, Default)]
 pub struct TabletToolRegistry {
-    owners: HashMap<InputDeviceId, HashSet<TabletToolDescriptor>>,
-    active: HashMap<TabletToolDescriptor, (InputDeviceId, u32)>,
+    owners: HashMap<InputDeviceId, HashSet<AureaTabletToolDescriptor>>,
+    active: HashMap<AureaTabletToolDescriptor, (InputDeviceId, u32)>,
     /// Device-local coordinator identities, stable for each observed tool.
-    sequence_ids: HashMap<(InputDeviceId, TabletToolDescriptor), u64>,
+    sequence_ids: HashMap<(InputDeviceId, AureaTabletToolDescriptor), u64>,
     next_sequence: u64,
     /// Barrel buttons currently held by each physical tool source.
     pressed_buttons: HashMap<(InputDeviceId, TabletToolDescriptor), HashSet<u32>>,
@@ -44,7 +105,7 @@ pub struct TabletToolRegistry {
 
 impl TabletToolRegistry {
     /// Records that a physical tablet has reported this tool.
-    pub fn observe(&mut self, device: InputDeviceId, tool: TabletToolDescriptor) {
+    pub fn observe(&mut self, device: InputDeviceId, tool: AureaTabletToolDescriptor) {
         self.owners.entry(device).or_default().insert(tool.clone());
         self.sequence_id(device, &tool);
     }
@@ -239,7 +300,7 @@ impl TabletToolRegistry {
     pub fn active_tools_for_device(
         &self,
         device: InputDeviceId,
-    ) -> Vec<(TabletToolDescriptor, u32)> {
+    ) -> Vec<(AureaTabletToolDescriptor, u32)> {
         self.active
             .iter()
             .filter_map(|(descriptor, (active_device, time))| {
