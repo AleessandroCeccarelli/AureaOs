@@ -188,21 +188,21 @@ pub enum InputEvent {
     /// Direct-touch contact began; coordinates are normalized to [0, 1].
     TouchDown {
         timestamp: InputEventTimestampMicros,
-        slot: i32,
+        slot: u32,
         x: f64,
         y: f64,
     },
     /// Direct-touch contact moved; coordinates are normalized to [0, 1].
     TouchMotion {
         timestamp: InputEventTimestampMicros,
-        slot: i32,
+        slot: u32,
         x: f64,
         y: f64,
     },
     /// Direct-touch contact ended.
     TouchUp {
         timestamp: InputEventTimestampMicros,
-        slot: i32,
+        slot: u32,
     },
     /// Provider cancelled all active contacts for this device.
     TouchCancel {
@@ -335,9 +335,10 @@ mod tests {
 
         let up = InputEvent::TouchUp {
             timestamp: InputEventTimestampMicros(987_999),
-            slot: 2,
+            slot: u32::MAX,
         };
         assert_eq!(up.timestamp(), InputEventTimestampMicros(987_999));
+        assert!(matches!(up, InputEvent::TouchUp { slot: u32::MAX, .. }));
     }
 
     #[test]
