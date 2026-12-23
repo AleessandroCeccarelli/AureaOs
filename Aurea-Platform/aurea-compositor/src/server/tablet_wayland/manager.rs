@@ -367,11 +367,20 @@ mod tests {
             }],
         };
         let mut manager = TabletWaylandManager::<u64>::default();
-        manager.register_pad_for_existing_clients(device, Some(topology.clone()));
+        let seat = manager.create_client_seat(7).unwrap();
+        let publications = manager.register_pad_for_existing_clients(device, Some(topology.clone()));
 
+        assert_eq!(publications.len(), 1);
+        assert!(matches!(
+            &publications[0],
+            TabletPadPublication::Added { client: 7, seat: published_seat, descriptor: Some(_), .. }
+                if *published_seat == seat
+        ));
         assert_eq!(manager.pad_topology(device), Some(&topology));
+        assert_eq!(manager.pad_descriptor(device).unwrap().groups.len(), 1);
         manager.remove_pad_for_existing_clients(device);
         assert!(manager.pad_topology(device).is_none());
+        assert!(manager.pad_descriptor(device).is_none());
     }
 
     #[test]
