@@ -22,6 +22,62 @@ use super::AureaCompositor;
 use crate::input::pointing::{TabletOutputTarget, id_for};
 use crate::input::pointing::tablet_tools::AureaTabletToolDescriptor;
 
+impl From<&smithay::backend::input::TabletToolDescriptor> for AureaTabletToolDescriptor {
+    fn from(value: &smithay::backend::input::TabletToolDescriptor) -> Self {
+        use aurea_desktop_api::input::InputTabletToolType as Tool;
+        use smithay::backend::input::{TabletToolCapabilities, TabletToolType};
+        let tool_type = match value.tool_type {
+            TabletToolType::Pen => Tool::Pen,
+            TabletToolType::Eraser => Tool::Eraser,
+            TabletToolType::Brush => Tool::Brush,
+            TabletToolType::Pencil => Tool::Pencil,
+            TabletToolType::Airbrush => Tool::Airbrush,
+            TabletToolType::Mouse => Tool::Mouse,
+            TabletToolType::Lens => Tool::Lens,
+            TabletToolType::Totem => Tool::Totem,
+        };
+        Self {
+            tool_type,
+            hardware_serial: value.hardware_serial,
+            hardware_id_wacom: value.hardware_id_wacom,
+            has_pressure: value.capabilities.contains(TabletToolCapabilities::PRESSURE),
+            has_tilt: value.capabilities.contains(TabletToolCapabilities::TILT),
+        }
+    }
+}
+
+impl AureaTabletToolDescriptor {
+    /// Converts the AureaOS identity to a Smithay value for tablet-v2 seat calls.
+    fn to_smithay(self) -> Option<smithay::backend::input::TabletToolDescriptor> {
+        use aurea_desktop_api::input::InputTabletToolType as Tool;
+        use smithay::backend::input::{TabletToolCapabilities, TabletToolType};
+        let tool_type = match self.tool_type {
+            Tool::Pen => TabletToolType::Pen,
+            Tool::Eraser => TabletToolType::Eraser,
+            Tool::Brush => TabletToolType::Brush,
+            Tool::Pencil => TabletToolType::Pencil,
+            Tool::Airbrush => TabletToolType::Airbrush,
+            Tool::Mouse => TabletToolType::Mouse,
+            Tool::Lens => TabletToolType::Lens,
+            Tool::Totem => TabletToolType::Totem,
+            Tool::Unknown => return None,
+        };
+        let mut capabilities = TabletToolCapabilities::empty();
+        if self.has_pressure {
+            capabilities |= TabletToolCapabilities::PRESSURE;
+        }
+        if self.has_tilt {
+            capabilities |= TabletToolCapabilities::TILT;
+        }
+        Some(smithay::backend::input::TabletToolDescriptor {
+            tool_type,
+            hardware_serial: self.hardware_serial,
+            hardware_id_wacom: self.hardware_id_wacom,
+            capabilities,
+        })
+    }
+}
+
 /// Converts libinput microsecond timestamps to wrapping Wayland millisecond timestamps.
 fn wayland_time(microseconds: u64) -> u32 {
     (microseconds / 1_000) as u32
