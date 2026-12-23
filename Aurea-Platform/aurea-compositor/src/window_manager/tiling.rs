@@ -17,12 +17,12 @@ impl WindowManager {
         let first_index = self.toplevels.iter().position(|window| {
             window.surface.wl_surface() == first
                 && window.mapped
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
         });
         let second_index = self.toplevels.iter().position(|window| {
             window.surface.wl_surface() == second
                 && window.mapped
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
         });
 
         let (Some(first_index), Some(second_index)) = (first_index, second_index) else {
@@ -46,7 +46,7 @@ impl WindowManager {
             .filter(|window| {
                 window.surface.alive()
                     && window.mapped
-                    && window.workspace == self.active_workspace
+                    && window.workspace_id == self.workspace_registry.active()
                     && !window.floating
                     && !window.minimized
                     && window.restore_geometry.is_none()
@@ -86,7 +86,7 @@ impl WindowManager {
         let toplevel = self.toplevels.iter().find(|window| {
             window.surface.alive()
                 && window.mapped
-                && window.workspace == self.active_workspace
+                && window.workspace_id == self.workspace_registry.active()
                 && window.surface.wl_surface() == surface
         })?;
         let geometry = Window::new_wayland_window(toplevel.surface.clone()).geometry();
