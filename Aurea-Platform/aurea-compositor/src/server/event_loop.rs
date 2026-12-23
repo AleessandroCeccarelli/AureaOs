@@ -509,13 +509,18 @@ impl WaylandServer {
             return;
         }
         let desktop = self.state.compositor.desktop_manager_mut();
-        while desktop.workspace_count() < wallpapers.len() {
-            if !desktop.append_workspace() {
-                tracing::error!("Could not allocate initial workspace wallpaper state");
-                return;
-            }
+        if wallpapers.len() > desktop.workspace_count() {
+            tracing::warn!(
+                persisted = wallpapers.len(),
+                supported_at_startup = desktop.workspace_count(),
+                "Additional persisted wallpaper entries are retained on disk but not activated until workspace session restoration is complete"
+            );
         }
-        for (workspace, (asset, fit_mode)) in wallpapers.into_iter().enumerate() {
+        for (workspace, (asset, fit_mode)) in wallpapers
+            .into_iter()
+            .take(desktop.workspace_count())
+            .enumerate()
+        {
             desktop.set_workspace_wallpaper(workspace, asset, fit_mode);
         }
     }
