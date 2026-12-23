@@ -223,6 +223,7 @@ impl WaylandState {
     }
 
     pub(super) fn synchronize_tablet_publications(&mut self) {
+        self.synchronize_tablet_pad_events();
         use super::tablet::NativeTabletEvent;
 
         // Publication bookkeeping must not consume motion, axis, button,
