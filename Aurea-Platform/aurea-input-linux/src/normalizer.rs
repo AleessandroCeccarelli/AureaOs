@@ -32,6 +32,7 @@ use input::{
         tablet_pad::{
             RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait,
         },
+        keyboard::KeyState,
     },
 };
 
@@ -99,6 +100,16 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
 
 fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> {
     match event {
+        TabletPadEvent::Key(event) => Some(AureaInputEvent::TabletPad(
+            InputTabletPadEvent::Key {
+                timestamp: InputEventTimestampMicros(event.time_usec()),
+                key_code: event.key(),
+                state: match event.key_state() {
+                    KeyState::Pressed => InputButtonState::Pressed,
+                    KeyState::Released => InputButtonState::Released,
+                },
+            },
+        )),
         TabletPadEvent::Button(event) => Some(AureaInputEvent::TabletPad(
             InputTabletPadEvent::Button {
                 timestamp: InputEventTimestampMicros(event.time_usec()),
