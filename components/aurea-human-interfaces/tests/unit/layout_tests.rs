@@ -8,7 +8,7 @@ use crate::{
 
 fn view() -> WallpaperSettingsView {
     WallpaperSettingsView::new(
-        std::array::from_fn(|_| WorkspaceWallpaperSettings::default()),
+        vec![WorkspaceWallpaperSettings::default(); 4],
         vec![
             WallpaperChoice {
                 id: "blue".into(),
@@ -70,4 +70,20 @@ fn selected_workspace_wallpaper_is_marked_for_rendering() {
             .any(|widget| { widget.label == "Sabbia" && widget.state.selected })
     );
     assert!(layout.control_at(Point::new(0, 0)).is_none());
+}
+
+#[test]
+fn workspace_layout_renders_all_sixteen_desktops() {
+    let settings = WallpaperSettingsView::new(
+        vec![WorkspaceWallpaperSettings::default(); 16],
+        Vec::new(),
+    );
+    let layout = PersonalizationLayout::wallpaper(
+        &settings,
+        Viewport { size: Size::new(1280, 800) },
+    ).unwrap();
+    let workspace_controls = layout.widgets.iter()
+        .filter(|widget| (100..116).contains(&widget.id.0))
+        .count();
+    assert_eq!(workspace_controls, 16);
 }
