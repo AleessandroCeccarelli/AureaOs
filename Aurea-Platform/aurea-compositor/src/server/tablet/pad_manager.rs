@@ -11,7 +11,7 @@ use aurea_desktop_api::input::{InputDeviceId, InputTabletPadEvent};
 
 use super::NativeTabletEvent;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NativeTabletPadLifecycleEvent {
     Added { device: InputDeviceId, topology: Option<aurea_input_linux::TabletPadDescriptor> },
     Removed(InputDeviceId),
