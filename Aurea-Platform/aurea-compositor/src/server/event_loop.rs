@@ -95,7 +95,6 @@ impl WaylandServer {
             None,
             None,
             None,
-            None,
         );
 
         #[cfg(not(feature = "drm"))]
@@ -157,6 +156,7 @@ impl WaylandServer {
             touchscreen,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
             None,
             None,
         )
@@ -251,6 +251,7 @@ impl WaylandServer {
             touchscreen,
             desktop_pointer_behavior,
             TilingSettingsController::default(),
+            None,
             None,
             None,
         )
