@@ -18,4 +18,6 @@ pub enum DesktopPanelKind {
     ApplicationPermissionConsent,
     EmojiPicker,
     DockQuickSettings,
+    /// Shell-owned Run dialog surface.
+    RunDialog,
 }
