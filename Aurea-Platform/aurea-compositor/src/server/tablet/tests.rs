@@ -12,8 +12,6 @@ use aurea_desktop_api::input::{
 };
 use aurea_input::{TabletToolId, TabletToolMetadata};
 
-    use aurea_desktop_api::input::InputTabletToolType;
-
     fn metadata() -> TabletToolMetadata {
         TabletToolMetadata {
             tool_type: InputTabletToolType::Pen,
