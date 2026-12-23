@@ -30,4 +30,8 @@ pub enum ShortcutAction {
     ShowClipboardHistory,
     /// Toggle the notification center (Windows 11 `Win+N`).
     ToggleNotificationCenter,
+    /// Open the native System Settings surface (`Win+I`).
+    OpenSystemSettings,
+    /// Toggle Quick Settings (`Win+A`).
+    ToggleQuickSettings,
 }
