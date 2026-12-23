@@ -262,19 +262,19 @@ mod tests {
         assert!(manager.remove_device(device));
         let releases = manager.drain_events().collect::<Vec<_>>();
         assert_eq!(releases.len(), 4);
-        assert!(matches!(releases[0], NativeTabletEvent::PadKey {
+        assert!(matches!(&releases[0], NativeTabletEvent::PadKey {
             device: event_device, timestamp: 103, key_code: 0x1008,
             state: InputButtonState::Released,
         } if event_device == device));
-        assert!(matches!(releases[1], NativeTabletEvent::PadButton {
+        assert!(matches!(&releases[1], NativeTabletEvent::PadButton {
             device: event_device, timestamp: 103, button: 3, mode: 2,
             state: InputButtonState::Released,
         } if event_device == device));
-        assert!(matches!(releases[2], NativeTabletEvent::PadRing {
+        assert!(matches!(&releases[2], NativeTabletEvent::PadRing {
             device: event_device, timestamp: 103, ring: 1, position_degrees: -1.0,
             mode: 2, ..
         } if event_device == device));
-        assert!(matches!(releases[3], NativeTabletEvent::PadStrip {
+        assert!(matches!(&releases[3], NativeTabletEvent::PadStrip {
             device: event_device, timestamp: 103, strip: 4, position: -1.0,
             mode: 2, ..
         } if event_device == device));
