@@ -6,6 +6,7 @@
 //! Compositor-facing lifecycle for guided touchscreen calibration sessions.
 
 use super::AureaCompositor;
+use aurea_desktop_api::input::InputDeviceProvider;
 use smithay::backend::input::TouchSlot;
 use crate::input::pointing::{
     TouchscreenCalibration, TouchscreenCalibrationSessionError,
