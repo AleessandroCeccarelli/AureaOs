@@ -98,6 +98,10 @@ pub(super) struct WaylandState {
     #[cfg(feature = "drm")]
     pub(super) pending_tablet_pad_events:
         std::collections::VecDeque<super::tablet_wayland::TabletPadWireEvent>,
+    /// Per-client tablet-pad resource lifecycle actions awaiting Wayland delivery.
+    #[cfg(feature = "drm")]
+    pub(super) pending_tablet_pad_publications:
+        std::collections::VecDeque<super::tablet_wayland::TabletPadPublication<ClientId>>,
 
     /// Provider-owned registry of live Linux input handles. Kept on the Calloop thread.
     #[cfg(feature = "drm")]
@@ -213,6 +217,20 @@ impl WaylandState {
     /// Transfers native pad events into the tablet-v2 wire-operation queue.
     /// The queue is retained until live per-client pad resources are connected.
     pub(super) fn synchronize_tablet_pad_events(&mut self) {
+        use super::tablet::NativeTabletPadLifecycleEvent;
+
+        for lifecycle in self.native_tablet_protocol.drain_pad_lifecycle_events() {
+            let publications = match lifecycle {
+                NativeTabletPadLifecycleEvent::Added(device) => self
+                    .tablet_wayland_manager
+                    .register_pad_for_existing_clients(device),
+                NativeTabletPadLifecycleEvent::Removed(device) => self
+                    .tablet_wayland_manager
+                    .remove_pad_for_existing_clients(device),
+            };
+            self.pending_tablet_pad_publications.extend(publications);
+        }
+
         let native_events = self
             .native_tablet_protocol
             .drain_pad_events()
