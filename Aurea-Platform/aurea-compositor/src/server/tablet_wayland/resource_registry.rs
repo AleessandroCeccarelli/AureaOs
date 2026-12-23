@@ -8,6 +8,8 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
+use aurea_desktop_api::input::InputDeviceId;
+
 use crate::server::tablet::NativeTabletToolId;
 
 /// Stable compositor-side identity for one client-owned tablet-seat resource.
@@ -16,7 +18,13 @@ pub(crate) struct TabletSeatId(u64);
 
 #[derive(Debug, Default)]
 struct ClientTabletResources {
-    seats: HashMap<TabletSeatId, HashSet<NativeTabletToolId>>,
+    seats: HashMap<TabletSeatId, SeatPublications>,
+}
+
+#[derive(Debug, Default)]
+struct SeatPublications {
+    tools: HashSet<NativeTabletToolId>,
+    pads: HashSet<InputDeviceId>,
 }
 
 /// Owns the client-to-seat and seat-to-tool relationships.
@@ -39,7 +47,7 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         let next = self.next_seat_id.checked_add(1)?;
         let id = TabletSeatId(self.next_seat_id);
         self.next_seat_id = next;
-        self.clients.entry(client).or_default().seats.insert(id, HashSet::new());
+        self.clients.entry(client).or_default().seats.insert(id, SeatPublications::default());
         Some(id)
     }
 
@@ -53,7 +61,7 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         self.clients
             .get_mut(client)
             .and_then(|resources| resources.seats.get_mut(&seat))
-            .is_some_and(|tools| tools.insert(tool))
+            .is_some_and(|published| published.tools.insert(tool))
     }
 
     /// Publishes a newly discovered tool to every existing seat.
@@ -67,8 +75,8 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     {
         let mut published = Vec::new();
         for (client, resources) in &mut self.clients {
-            for (seat, tools) in &mut resources.seats {
-                if tools.insert(tool) {
+            for (seat, published) in &mut resources.seats {
+                if published.tools.insert(tool) {
                     published.push((client.clone(), *seat));
                 }
             }
@@ -86,7 +94,7 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         seat: TabletSeatId,
     ) -> Option<usize> {
         let resources = self.clients.get_mut(client)?;
-        let removed = resources.seats.remove(&seat)?.len();
+        let removed = resources.seats.remove(&seat)?.tools.len();
         if resources.seats.is_empty() {
             self.clients.remove(client);
         }
@@ -103,8 +111,8 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     {
         let mut removed = Vec::new();
         for (client, resources) in &mut self.clients {
-            for (seat, tools) in &mut resources.seats {
-                if tools.remove(&tool) {
+            for (seat, published) in &mut resources.seats {
+                if published.tools.remove(&tool) {
                     removed.push((client.clone(), *seat));
                 }
             }
@@ -117,7 +125,7 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     /// Removes all tablet-seat resources owned by a disconnected client.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
         self.clients.remove(client).map_or(0, |resources| {
-            resources.seats.values().map(HashSet::len).sum()
+            resources.seats.values().map(|published| published.tools.len()).sum()
         })
     }
 
@@ -141,7 +149,7 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
             return Vec::new();
         };
 
-        tools.into_iter().filter(|tool| target.insert(*tool)).collect()
+        tools.into_iter().filter(|tool| target.tools.insert(*tool)).collect()
     }
 
     pub(crate) fn is_published(
@@ -153,7 +161,72 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         self.clients
             .get(client)
             .and_then(|resources| resources.seats.get(&seat))
-            .is_some_and(|tools| tools.contains(tool))
+            .is_some_and(|published| published.tools.contains(tool))
+    }
+
+    /// Publishes a physical pad through one client-owned tablet seat.
+    pub(crate) fn publish_pad(
+        &mut self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+        device: InputDeviceId,
+    ) -> bool {
+        self.clients
+            .get_mut(client)
+            .and_then(|resources| resources.seats.get_mut(&seat))
+            .is_some_and(|published| published.pads.insert(device))
+    }
+
+    /// Publishes a newly discovered pad to every existing client seat.
+    pub(crate) fn publish_pad_to_all_seats(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Vec<(ClientKey, TabletSeatId)>
+    where
+        ClientKey: Clone,
+    {
+        let mut published = Vec::new();
+        for (client, resources) in &mut self.clients {
+            for (seat, publications) in &mut resources.seats {
+                if publications.pads.insert(device) {
+                    published.push((client.clone(), *seat));
+                }
+            }
+        }
+        published.sort_by_key(|(_, seat)| *seat);
+        published
+    }
+
+    /// Removes one physical pad from all client seats.
+    pub(crate) fn unpublish_pad(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Vec<(ClientKey, TabletSeatId)>
+    where
+        ClientKey: Clone,
+    {
+        let mut removed = Vec::new();
+        for (client, resources) in &mut self.clients {
+            for (seat, publications) in &mut resources.seats {
+                if publications.pads.remove(&device) {
+                    removed.push((client.clone(), *seat));
+                }
+            }
+        }
+        removed.sort_by_key(|(_, seat)| *seat);
+        removed
+    }
+
+    pub(crate) fn is_pad_published(
+        &self,
+        client: &ClientKey,
+        seat: TabletSeatId,
+        device: InputDeviceId,
+    ) -> bool {
+        self.clients
+            .get(client)
+            .and_then(|resources| resources.seats.get(&seat))
+            .is_some_and(|published| published.pads.contains(&device))
     }
 
     pub(crate) fn seat_count(&self, client: &ClientKey) -> usize {
