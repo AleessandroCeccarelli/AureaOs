@@ -106,6 +106,26 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         return Some(ShortcutAction::OpenDisplaySettings);
     }
 
+    // Windows 11 Show Desktop.
+    if keysym == keysyms::KEY_d
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::ToggleShowDesktop);
+    }
+
+    // Windows 11 minimize all windows except the active window.
+    if keysym == keysyms::KEY_Home
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && !modifiers.shift
+    {
+        return Some(ShortcutAction::MinimizeOtherWindows);
+    }
+
     // Windows 11 minimize all windows.
     if keysym == keysyms::KEY_m
         && modifiers.logo
