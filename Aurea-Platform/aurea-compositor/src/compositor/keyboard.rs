@@ -29,12 +29,22 @@ use aurea_desktop_api::keyboard::KeyboardLayoutId;
 
 use super::AureaCompositor;
 
+// Wayland repeat parameters: initial delay in milliseconds, then repeats per second.
+// Keep Smithay as the single repeat scheduler until AureaOS keyboard settings
+// provide a live, persisted repeat policy.
+const KEYBOARD_REPEAT_DELAY_MS: i32 = 200;
+const KEYBOARD_REPEAT_RATE_HZ: i32 = 25;
+
 impl AureaCompositor {
     /// Initializes the Wayland keyboard using Smithay's default XKB layout.
     pub fn initialize_keyboard(&mut self) -> io::Result<()> {
         if self.seat.get_keyboard().is_none() {
             self.seat
-                .add_keyboard(XkbConfig::default(), 200, 25)
+                .add_keyboard(
+                    XkbConfig::default(),
+                    KEYBOARD_REPEAT_DELAY_MS,
+                    KEYBOARD_REPEAT_RATE_HZ,
+                )
                 .map_err(io::Error::other)?;
         }
 
