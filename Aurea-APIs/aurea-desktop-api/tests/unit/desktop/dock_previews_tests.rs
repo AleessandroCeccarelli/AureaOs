@@ -11,14 +11,16 @@ fn preview() -> DockPreviewSnapshot {
             DockPreviewWindow {
                 window_id: 1,
                 title: "Main".into(),
-                workspace_id: 1,\n                workspace: 0,
+                workspace_id: 1,
+                workspace: 0,
                 focused: true,
                 minimized: false,
             },
             DockPreviewWindow {
                 window_id: 1,
                 title: "Duplicate".into(),
-                workspace_id: 2,\n                workspace: 1,
+                workspace_id: 2,
+                workspace: 1,
                 focused: false,
                 minimized: false,
             },
