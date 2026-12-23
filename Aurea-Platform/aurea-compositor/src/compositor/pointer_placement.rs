@@ -140,7 +140,7 @@ impl AureaCompositor {
 
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
-            scene.surface_under(location).map(|(surface, origin, _)| {
+            scene.surface_under(Point::from(location)).map(|(surface, origin, _)| {
                 (
                     surface,
                     Point::from((f64::from(origin.x), f64::from(origin.y))),
@@ -153,7 +153,7 @@ impl AureaCompositor {
             self,
             focus,
             &MotionEvent {
-                location,
+                location: Point::from(location),
                 serial: SERIAL_COUNTER.next_serial(),
                 time,
             },
