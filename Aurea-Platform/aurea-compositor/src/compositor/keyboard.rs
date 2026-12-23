@@ -189,6 +189,17 @@ impl AureaCompositor {
                     return FilterResult::Intercept(());
                 }
 
+                // Never leave key capture armed after the user leaves its Settings page.
+                if compositor.keyboard_shortcut_capture.is_some()
+                    && (compositor.desktop_interactions.active_panel()
+                        != Some(aurea_desktop_api::desktop_interaction::DesktopPanelKind::SystemSettings)
+                        || compositor.desktop_interactions.settings_section()
+                            != aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
+                        || compositor.keyboard_settings_tab != crate::render::KeyboardSettingsTab::Shortcuts)
+                {
+                    compositor.keyboard_shortcut_capture = None;
+                }
+
                 // A selected shortcut row temporarily owns keyboard input.
                 // Modifier keys are held until a non-modifier key completes the chord.
                 if let Some(shortcut_id) = compositor.keyboard_shortcut_capture.clone() {
