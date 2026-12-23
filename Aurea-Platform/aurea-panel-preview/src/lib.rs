@@ -13,6 +13,7 @@
 
 mod buffer;
 pub mod compose;
+mod panels;
 pub mod scenes;
 mod snapshots;
 mod theme;

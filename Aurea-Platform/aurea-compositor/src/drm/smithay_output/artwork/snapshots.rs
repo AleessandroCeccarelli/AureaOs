@@ -254,64 +254,6 @@ fn floating_elevation_shadow_snapshot(
         .map_err(|error| format!("Floating surface shadow snapshot is invalid: {error}"))
 }
 
-/// Builds a low-alpha neutral-blue accent sweep with soft transparent edges.
-pub(super) fn fill_rounded_panel_rect(
-    pixels: &mut [u8],
-    left: usize,
-    top: usize,
-    right: usize,
-    bottom: usize,
-    radius: usize,
-    color: [u8; 4],
-) {
-    if left >= right || top >= bottom {
-        return;
-    }
-    let radius = radius.min((right - left) / 2).min((bottom - top) / 2);
-    let radius_squared = (radius * radius) as i64;
-    for y in top..bottom {
-        for x in left..right {
-            let nearest_x = if x < left + radius {
-                left + radius
-            } else if x >= right - radius {
-                right - radius - 1
-            } else {
-                x
-            };
-            let nearest_y = if y < top + radius {
-                top + radius
-            } else if y >= bottom - radius {
-                bottom - radius - 1
-            } else {
-                y
-            };
-            let dx = x as i64 - nearest_x as i64;
-            let dy = y as i64 - nearest_y as i64;
-            if dx * dx + dy * dy > radius_squared {
-                continue;
-            }
-            let offset = (y * 256 + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&color);
-        }
-    }
-}
-
-pub(super) fn fill_panel_rect(
-    pixels: &mut [u8],
-    left: usize,
-    top: usize,
-    right: usize,
-    bottom: usize,
-    color: [u8; 4],
-) {
-    for y in top..bottom {
-        for x in left..right {
-            let offset = (y * 256 + x) * 4;
-            pixels[offset..offset + 4].copy_from_slice(&color);
-        }
-    }
-}
-
 /// Creates a small premultiplied-alpha blue outline for selected desktop items.
 pub(super) fn selection_outline_snapshot() -> Result<ShmBufferSnapshot, String> {
     const SIZE: usize = 64;
@@ -385,6 +327,7 @@ pub(super) fn context_menu_geometry(
 }
 
 mod clipboard_flyout;
+mod panel_pixels;
 mod notification_center;
 mod notifications;
 mod text_canvas;
@@ -393,6 +336,7 @@ mod panels;
 mod snap_assist;
 
 pub(crate) use clipboard_flyout::*;
+pub(super) use panel_pixels::{fill_panel_rect, fill_rounded_panel_rect};
 pub(crate) use notification_center::*;
 pub(crate) use notifications::*;
 pub(crate) use launcher::*;

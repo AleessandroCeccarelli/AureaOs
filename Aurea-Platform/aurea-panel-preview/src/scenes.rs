@@ -3,24 +3,37 @@
 // AureaOS — Panel Preview
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Ready-made scenes: the notification toast stack and the volume/brightness OSD.
+//! Ready-made scenes: notification toasts, the notification center, the
+//! volume/brightness OSD and the Quick Settings panel.
 
 use std::path::Path;
 
 use aurea_desktop_api::appearance::SemanticColorRole;
 use aurea_desktop_api::desktop::DockPresentationRect;
+use aurea_desktop_api::desktop_interaction::notification_center_layout::{
+    close_rect as center_close_rect, panel_rect as center_panel_rect, row_rect as center_row_rect,
+    visible_rows,
+};
 use aurea_desktop_api::desktop_interaction::notification_toast_layout::stack_layout;
 use aurea_desktop_api::desktop_interaction::osd::layout as osd_layout;
+use aurea_desktop_api::desktop_interaction::quick_sliders_layout::icon_rect as slider_icon_rect;
+use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{
+    REFERENCE_HEIGHT, REFERENCE_WIDTH, panel_rect as quick_panel_rect, tile_icon_rect,
+};
 use aurea_desktop_api::desktop_interaction::{
-    OsdEvent, OsdKind, OsdSnapshot, ToastEntry, ToastHover,
+    CenterSnapshot, OsdEvent, OsdKind, OsdSnapshot, QuickSlider, QuickSliderState,
+    QuickSlidersSnapshot, QuickTile, QuickTileState, QuickTilesSnapshot, ToastEntry, ToastHover,
 };
 use aurea_desktop_api::notifications::{NotificationAction, NotificationId, NotificationUrgency};
 use aurea_human_interfaces::localization::Locale;
 use aurea_human_interfaces::{RadiusRole, SymbolName, resolve_radius};
 
+use crate::buffer::ShmBufferSnapshot;
 use crate::compose::{Frame, glyph_snapshot, panel_snapshot};
+use crate::panels::draw_quick_settings;
 use crate::snapshots::{
-    DesktopTheme, osd_plate_snapshot, preview_semantic_rgb, resolve_notification_material,
+    DesktopTheme, draw_ui_text, floating_panel_material, notification_center_content_snapshot,
+    osd_plate_snapshot, preview_semantic_rgb, resolve_notification_material,
     toast_card_content_snapshot, toast_clear_all_snapshot,
 };
 
@@ -231,6 +244,172 @@ pub fn osd_scene(
     Ok(frame)
 }
 
+/// The notification center (Win+N) open on the right edge.
+pub fn notification_center_scene(
+    theme: DesktopTheme,
+    locale: Locale,
+    empty: bool,
+) -> Result<Frame, String> {
+    let mut frame = Frame::wallpaper(OUTPUT.0, OUTPUT.1, theme);
+    let output = (OUTPUT.0 as f32, OUTPUT.1 as f32);
+    let panel = center_panel_rect(output).ok_or("notification center does not fit the output")?;
+    let (fill, border) = resolve_notification_material(theme, false);
+    let radius = resolve_radius(RadiusRole::Notification)
+        .ok_or("notification radius token missing")?
+        * RASTER;
+    frame.blend(
+        &panel_snapshot(
+            (panel.width * RASTER) as u32,
+            (panel.height * RASTER) as u32,
+            radius,
+            fill,
+            border,
+        ),
+        panel,
+        1.0,
+    );
+    let entries = if empty {
+        Vec::new()
+    } else {
+        sample_toasts(locale)
+    };
+    let center = CenterSnapshot {
+        open: true,
+        entries,
+    };
+    frame.blend(
+        &notification_center_content_snapshot(theme, locale, panel, &center)?,
+        panel,
+        1.0,
+    );
+    let ink = preview_semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    for index in 0..center.entries.len().min(visible_rows(panel)) {
+        let close = center_close_rect(center_row_rect(panel, index));
+        let side = close.width * 0.6;
+        let rect = DockPresentationRect {
+            x: close.x + (close.width - side) / 2.0,
+            y: close.y + (close.height - side) / 2.0,
+            width: side,
+            height: side,
+        };
+        frame.blend(
+            &glyph_snapshot(SymbolName::WindowClose, (side * RASTER) as u32, ink)?,
+            rect,
+            1.0,
+        );
+    }
+    Ok(frame)
+}
+
+/// Quick Settings above the Dock: tiles, sliders and their Fluent glyphs.
+pub fn quick_settings_scene(theme: DesktopTheme, locale: Locale) -> Result<Frame, String> {
+    let mut frame = Frame::wallpaper(OUTPUT.0, OUTPUT.1, theme);
+    let output = (OUTPUT.0 as f32, OUTPUT.1 as f32);
+    let panel = quick_panel_rect(output, None);
+    let (fill, border) = floating_panel_material(theme, false);
+    let radius = resolve_radius(RadiusRole::Panel).ok_or("panel radius token missing")? * RASTER;
+    frame.blend(
+        &panel_snapshot(
+            (panel.width * RASTER) as u32,
+            (panel.height * RASTER) as u32,
+            radius,
+            fill,
+            border,
+        ),
+        panel,
+        1.0,
+    );
+
+    let tiles = QuickTilesSnapshot {
+        do_not_disturb: QuickTileState {
+            available: true,
+            on: true,
+        },
+        airplane_mode: QuickTileState {
+            available: true,
+            on: false,
+        },
+    };
+    let sliders = QuickSlidersSnapshot {
+        brightness: Some(QuickSliderState {
+            percent: 70,
+            muted: false,
+        }),
+        volume: Some(QuickSliderState {
+            percent: 40,
+            muted: false,
+        }),
+    };
+    // The panel is drawn in a 256 x 160 reference raster and stretched over
+    // the panel rectangle, exactly as the presenter does.
+    let (width, height) = (REFERENCE_WIDTH as usize, REFERENCE_HEIGHT as usize);
+    let mut pixels = vec![0_u8; width * height * 4];
+    draw_ui_text(
+        &mut pixels,
+        width,
+        height,
+        aurea_human_interfaces::localization::QuickTilesText::PanelTitle.resolve(locale),
+        24,
+        34,
+        12.0,
+        preview_semantic_rgb(theme, SemanticColorRole::PrimaryText),
+    )?;
+    draw_quick_settings(&mut pixels, theme, locale, tiles, sliders)?;
+    frame.blend(
+        &ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)?,
+        panel,
+        1.0,
+    );
+
+    let place = |icon: DockPresentationRect| DockPresentationRect {
+        x: panel.x + panel.width * icon.x / REFERENCE_WIDTH,
+        y: panel.y + panel.height * icon.y / REFERENCE_HEIGHT,
+        width: panel.width * icon.width / REFERENCE_WIDTH,
+        height: panel.height * icon.height / REFERENCE_HEIGHT,
+    };
+    let ink = preview_semantic_rgb(theme, SemanticColorRole::PrimaryText);
+    for tile in QuickTile::ALL {
+        let state = tiles.state(tile);
+        let symbol = match tile {
+            QuickTile::DoNotDisturb => SymbolName::DoNotDisturb,
+            QuickTile::AirplaneMode => SymbolName::Airplane,
+        };
+        let rect = place(tile_icon_rect(tile));
+        let (color, opacity) = if state.available && state.on {
+            ([255, 255, 255], 1.0)
+        } else if state.available {
+            (ink, 1.0)
+        } else {
+            (ink, 0.4)
+        };
+        frame.blend(
+            &glyph_snapshot(symbol, (rect.width * RASTER) as u32, color)?,
+            rect,
+            opacity,
+        );
+    }
+    for slider in QuickSlider::ALL {
+        let (Some(state), Some(icon)) = (sliders.state(slider), slider_icon_rect(&sliders, slider))
+        else {
+            continue;
+        };
+        let symbol = match slider {
+            QuickSlider::Brightness if state.percent < 50 => SymbolName::DisplayBrightnessLow,
+            QuickSlider::Brightness => SymbolName::DisplayBrightness,
+            QuickSlider::Volume if state.muted || state.percent == 0 => SymbolName::AudioVolumeMute,
+            QuickSlider::Volume if state.percent < 50 => SymbolName::AudioVolumeLow,
+            QuickSlider::Volume => SymbolName::AudioVolume,
+        };
+        let rect = place(icon);
+        frame.blend(
+            &glyph_snapshot(symbol, (rect.width * RASTER) as u32, ink)?,
+            rect,
+            1.0,
+        );
+    }
+    Ok(frame)
+}
+
 /// Writes every preview scene into `directory`.
 pub fn render_all(directory: &Path) -> Result<Vec<String>, String> {
     std::fs::create_dir_all(directory)
@@ -261,6 +440,18 @@ pub fn render_all(directory: &Path) -> Result<Vec<String>, String> {
         save(
             &format!("osd-brightness-{label}.png"),
             osd_scene(theme, OsdKind::DisplayBrightness, 30, false)?,
+        )?;
+        save(
+            &format!("notification-center-{label}.png"),
+            notification_center_scene(theme, Locale::Italian, false)?,
+        )?;
+        save(
+            &format!("notification-center-empty-{label}.png"),
+            notification_center_scene(theme, Locale::Italian, true)?,
+        )?;
+        save(
+            &format!("quick-settings-{label}.png"),
+            quick_settings_scene(theme, Locale::Italian)?,
         )?;
     }
     Ok(written)

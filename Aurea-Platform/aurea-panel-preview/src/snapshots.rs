@@ -27,13 +27,13 @@ fn color_scheme(theme: DesktopTheme) -> ColorScheme {
     }
 }
 
-fn semantic_rgb(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 3] {
+pub(crate) fn semantic_rgb(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 3] {
     let color = resolve_color(role, color_scheme(theme))
         .expect("canonical AureaOS semantic color token must resolve");
     [color.red, color.green, color.blue]
 }
 
-fn semantic_rgba(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 4] {
+pub(crate) fn semantic_rgba(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 4] {
     let color = resolve_color(role, color_scheme(theme))
         .expect("canonical AureaOS semantic color token must resolve");
     [color.red, color.green, color.blue, color.alpha]
@@ -43,10 +43,42 @@ pub(crate) fn preview_semantic_rgb(theme: DesktopTheme, role: SemanticColorRole)
     semantic_rgb(theme, role)
 }
 
+/// Floating Acrylic fill and border (the Quick Settings panel material);
+/// same recipe as the compositor's `floating_panel_material`.
+pub(crate) fn floating_panel_material(
+    theme: DesktopTheme,
+    reduced_transparency: bool,
+) -> ([u8; 4], [u8; 4]) {
+    let material = resolve_material(MaterialRole::FloatingAcrylic, color_scheme(theme))
+        .expect("canonical floating Acrylic material must resolve");
+    let fill = if reduced_transparency {
+        material.opaque_fallback.or(material.fill)
+    } else {
+        material.fill
+    }
+    .expect("canonical floating Acrylic fill must resolve");
+    let mut border = material.border.unwrap_or(fill);
+    if reduced_transparency {
+        border.alpha = 255;
+    }
+    (
+        [fill.red, fill.green, fill.blue, fill.alpha],
+        [border.red, border.green, border.blue, border.alpha],
+    )
+}
+
+#[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/panel_pixels.rs"]
+mod panel_pixels;
+pub(crate) use panel_pixels::{fill_panel_rect, fill_rounded_panel_rect};
+
 #[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/text_canvas.rs"]
 mod text_canvas;
 
 #[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/notifications.rs"]
 mod notifications;
 
+#[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/notification_center.rs"]
+mod notification_center;
+
+pub(crate) use notification_center::*;
 pub(crate) use notifications::*;
