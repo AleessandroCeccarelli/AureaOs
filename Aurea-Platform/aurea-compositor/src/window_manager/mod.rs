@@ -58,8 +58,10 @@ impl WindowManager {
         self.next_dock_window_id = self.next_dock_window_id.saturating_add(1);
         let tiling_order = self.next_tiling_order;
         self.next_tiling_order = self.next_tiling_order.saturating_add(1);
+        let workspace_id = self.workspace_registry.active();
         self.toplevels.push(ManagedToplevel {
             dock_window_id,
+            workspace_id,
             surface,
             mapped: false,
             location: Point::from((0, 0)),
