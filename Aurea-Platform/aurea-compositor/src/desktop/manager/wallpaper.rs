@@ -54,6 +54,11 @@ impl DesktopManager {
         true
     }
 
+    /// Returns the number of wallpaper managers owned by the desktop manager.
+    pub fn workspace_count(&self) -> usize {
+        self.wallpapers.len()
+    }
+
     /// Returns the active zero-based virtual workspace.
     pub const fn active_workspace(&self) -> usize {
         self.active_workspace
