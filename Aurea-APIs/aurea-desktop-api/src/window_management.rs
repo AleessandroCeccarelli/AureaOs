@@ -15,17 +15,17 @@ use std::sync::{
 /// Snap controls explicit placement helpers (edge snapping and Snap Layouts).
 /// Tiling controls automatic compositor placement. Neither switch changes the
 /// other, and changing a switch does not rewrite workspace layout preferences.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WindowManagementPreferences {
     pub snap_enabled: bool,
-    pub automatic_tiling_enabled: [bool; 4],
+    pub automatic_tiling_enabled: Vec<bool>,
 }
 
 impl Default for WindowManagementPreferences {
     fn default() -> Self {
         Self {
             snap_enabled: true,
-            automatic_tiling_enabled: [false; 4],
+            automatic_tiling_enabled: vec![false; 4],
         }
     }
 }
@@ -63,10 +63,24 @@ impl WindowManagementSettingsController {
     /// Enables or disables automatic Tiling without changing Snap or the
     /// selected per-workspace tiling layout.
     pub fn set_automatic_tiling_enabled(&self, workspace: usize, enabled: bool) -> bool {
-        if workspace >= 4 {
+        if workspace >= self.snapshot().automatic_tiling_enabled.len() {
             return false;
         }
         self.update(|preferences| preferences.automatic_tiling_enabled[workspace] = enabled);
+        true
+    }
+
+    /// Adds a default automatic-tiling preference for a newly created workspace.
+    pub(crate) fn append_workspace(&self) {
+        self.update(|preferences| preferences.automatic_tiling_enabled.push(false));
+    }
+
+    /// Removes one workspace preference while retaining the order of the rest.
+    pub(crate) fn remove_workspace(&self, workspace: usize) -> bool {
+        let mut current = self.preferences.write().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if workspace >= current.automatic_tiling_enabled.len() || current.automatic_tiling_enabled.len() <= 1 { return false; }
+        current.automatic_tiling_enabled.remove(workspace);
+        self.revision.fetch_add(1, Ordering::Release);
         true
     }
 
