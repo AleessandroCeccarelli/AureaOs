@@ -209,8 +209,12 @@ impl WaylandState {
     pub(super) fn synchronize_tablet_publications(&mut self) {
         use super::tablet::NativeTabletEvent;
 
-        let mut events = self.native_tablet_protocol.drain_events().collect::<Vec<_>>();
-        events.extend(self.native_tablet_protocol.drain_pad_events());
+        // Publication bookkeeping must not consume motion, axis, button,
+        // proximity or pad input before the live tablet-v2 dispatcher exists.
+        let events = self
+            .native_tablet_protocol
+            .drain_lifecycle_events()
+            .collect::<Vec<_>>();
 
         for event in events {
             let publications = match event {
