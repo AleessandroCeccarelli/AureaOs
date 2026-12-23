@@ -93,7 +93,7 @@ impl WindowManager {
             .filter(|toplevel| {
                 toplevel.surface.alive()
                     && toplevel.mapped
-                    && toplevel.workspace == self.active_workspace
+                    && toplevel.workspace_id == self.workspace_registry.active()
                     && !toplevel.minimized
             })
             .map(|toplevel| &toplevel.surface)
@@ -108,7 +108,7 @@ impl WindowManager {
             .filter(|toplevel| {
                 toplevel.surface.alive()
                     && toplevel.mapped
-                    && toplevel.workspace == self.active_workspace
+                    && toplevel.workspace_id == self.workspace_registry.active()
                     && !toplevel.minimized
             })
             .map(|toplevel| (&toplevel.surface, toplevel.location))
@@ -132,7 +132,7 @@ impl WindowManager {
             .filter(|window| {
                 window.surface.alive()
                     && window.mapped
-                    && window.workspace == self.active_workspace
+                    && window.workspace_id == self.workspace_registry.active()
                     && !window.minimized
                     && self.is_active_tab_member(window.surface.wl_surface())
             })
@@ -161,7 +161,7 @@ impl WindowManager {
             .find(|toplevel| {
                 toplevel.surface.alive()
                     && toplevel.mapped
-                    && toplevel.workspace == self.active_workspace
+                    && toplevel.workspace_id == self.workspace_registry.active()
                     && !toplevel.minimized
                     && self.is_active_tab_member(toplevel.surface.wl_surface())
             })
