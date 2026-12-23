@@ -16,11 +16,11 @@ use serde::{Deserialize, Serialize};
 
 const FORMAT_VERSION: u32 = 1;
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct StoredPreferences {
     format_version: u32,
     snap_enabled: bool,
-    automatic_tiling_enabled: [bool; 4],
+    automatic_tiling_enabled: Vec<bool>,
 }
 
 /// Versioned, atomic store for window-management preferences.
@@ -63,7 +63,7 @@ impl WindowManagementPreferencesStore {
     }
 
     pub fn preferences(&self) -> WindowManagementPreferences {
-        self.preferences
+        self.preferences.clone()
     }
 
     /// Persists first; a failed write never changes the in-memory snapshot.
@@ -90,7 +90,7 @@ impl WindowManagementPreferencesStore {
         let document = StoredPreferences {
             format_version: FORMAT_VERSION,
             snap_enabled: preferences.snap_enabled,
-            automatic_tiling_enabled: preferences.automatic_tiling_enabled,
+            automatic_tiling_enabled: preferences.automatic_tiling_enabled.clone(),
         };
         let encoded = toml::to_string_pretty(&document)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
