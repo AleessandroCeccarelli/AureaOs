@@ -21,7 +21,7 @@ The root Cargo workspace currently includes these relevant ownership areas:
 |---|---|---|
 | Shared desktop contracts | `aurea-desktop-api` | Technology-independent desktop contracts, typed controllers/channels, shutdown signal and compositor service/factory interfaces. |
 | Input domain | `aurea-input` | Hardware-neutral device identity, lifecycle, pointing-device registry, mouse, acceleration, buttons, scroll, shake, touchpad, gestures, touchscreen calibration, absolute-output mapping, keyboard layout selection and guided keyboard geometry identification. |
-| Linux Input provider | `aurea-input-linux` | Direct libinput context, session-mediated device access and native Calloop event source; normalization into AureaOS event contracts and provider device/configuration migration remain pending. |
+| Linux Input provider | `aurea-input-linux` | Direct libinput context, session-mediated device access, native Calloop event source, event normalization, ingress envelopes and provider device/configuration registry; active compositor ingress is wired. Remaining event-policy and Smithay boundary extraction are tracked separately. |
 | Compositor | `aurea-compositor` | Current Wayland compositor and desktop protocol integration; still has transitional Smithay dependencies for Wayland frontend, input, DRM/KMS, session and rendering. |
 | Shell/session | `aurea-shell` | Desktop session lifecycle, Shell runtime, desktop interaction, preferences and coordination of user-facing services. |
 | Desktop composition | `aurea-desktop` | Process entry point/composition root, compositor factory, desktop preferences and persistent diagnostics. |
@@ -80,7 +80,7 @@ This inventory is not an exhaustive audit of every source file in every crate. I
 `Aurea-Platform/aurea-input` has no Smithay, libinput, udev or Wayland dependency in its manifest. Its public modules already expose device identity/lifecycle, pointing-device registry, mouse, touchpad, gesture, calibration and output-assignment managers.
 
 **Current owner:** `aurea-input` owns hardware-neutral Input domain behavior.  
-**Limit:** the inspected workspace still places the live Linux/libinput event path inside the Smithay-backed compositor. The Linux adapter and event handoff must be migrated without moving hardware-specific dependencies into the neutral Input core.
+**Current integration:** `aurea-input-linux::LinuxInputBackend` is the active Calloop libinput source registered by `server/input.rs`; `server/input/native_dispatch.rs` validates device generations/sequences and dispatches native envelopes. The old `server/input/dispatch.rs` file is absent. **Limit:** the native dispatcher still has event families awaiting AureaOS policy dispatch, and Smithay input/protocol types remain at several compositor boundaries (touch slots, tablet descriptors, pointer/axis state and Wayland seat delivery). The live ingress is native, but the Input subsystem is not yet fully Smithay-independent.
 
 
 ### 3.6 Common application IPC contract
