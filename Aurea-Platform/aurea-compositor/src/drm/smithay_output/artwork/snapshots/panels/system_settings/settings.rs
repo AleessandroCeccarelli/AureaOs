@@ -1335,14 +1335,56 @@ pub(crate) fn system_settings_snapshot(
                     .iter()
                     .find(|(id, _)| *id == device.id)
             {
-                let gesture_summary = format!(
-                    pointing_text(locale, "gesture_summary"),
-                    gesture_profile.workspace_swipe_fingers,
-                    gesture_profile.overview_swipe_fingers,
-                    gesture_profile.application_swipe_fingers,
-                    gesture_profile.horizontal_threshold,
-                    gesture_profile.vertical_threshold
-                );
+                let gesture_summary = match locale {
+                    Locale::Italian => format!(
+                        "Gesti: spazi di lavoro {} · Panoramica {} · App {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold
+                    ),
+                    Locale::German => format!(
+                        "Gesten: Arbeitsflächen {} · Übersicht {} · Apps {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold
+                    ),
+                    Locale::French => format!(
+                        "Gestes : espaces {} · Vue d’ensemble {} · Apps {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold
+                    ),
+                    Locale::Spanish => format!(
+                        "Gestos: espacios {} · Vista {} · Apps {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold
+                    ),
+                    Locale::Portuguese => format!(
+                        "Gestos: espaços {} · Visão geral {} · Apps {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold
+                    ),
+                    _ => format!(
+                        "Gestures: workspaces {} · Overview {} · Apps {} · H {:.0} · V {:.0}",
+                        gesture_profile.workspace_swipe_fingers,
+                        gesture_profile.overview_swipe_fingers,
+                        gesture_profile.application_swipe_fingers,
+                        gesture_profile.horizontal_threshold,
+                        gesture_profile.vertical_threshold
+                    ),
+                };
                 draw_ui_text(&mut pixels, WIDTH, HEIGHT, &gesture_summary, 390, (top + 48) as i32, 5.0, secondary)?;
             }
 
