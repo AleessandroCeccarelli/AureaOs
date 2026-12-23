@@ -48,4 +48,12 @@ pub enum ShortcutAction {
     ToggleShowDesktop,
     /// Minimize every window except the active one (`Win+Home`).
     MinimizeOtherWindows,
+    /// Snap the active window to the left half of its output (`Win+Left`).
+    SnapActiveWindowLeft,
+    /// Snap the active window to the right half of its output (`Win+Right`).
+    SnapActiveWindowRight,
+    /// Maximize the active window (`Win+Up`).
+    MaximizeActiveWindow,
+    /// Restore a maximized window or minimize a normal window (`Win+Down`).
+    MinimizeOrRestoreActiveWindow,
 }
