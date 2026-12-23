@@ -12,11 +12,24 @@ impl WindowManager {
         self.active_workspace
     }
 
+    /// Returns the stable identity for a workspace in display order.
+    pub fn workspace_id_at(&self, index: usize) -> Option<WorkspaceId> {
+        self.workspace_registry.id_at(index)
+    }
+
+    /// Returns the stable identity of the active workspace.
+    pub fn active_workspace_id(&self) -> WorkspaceId {
+        self.workspace_registry.active()
+    }
+
     /// Switches to a workspace by its zero-based index.
     ///
     /// Returns `false` when the index is outside the configured workspace set.
     pub fn switch_workspace(&mut self, workspace: usize) -> bool {
-        if workspace >= Self::WORKSPACE_COUNT {
+        let Some(id) = self.workspace_registry.id_at(workspace) else {
+            return false;
+        };
+        if !self.workspace_registry.switch_to(id) {
             return false;
         }
 
