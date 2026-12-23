@@ -161,3 +161,26 @@ fn removing_tablet_discards_its_calibrated_location() {
     assert_eq!(registry.location(device, &pen), None);
 }
 
+#[test]
+fn aurea_tool_identity_preserves_hardware_ids_and_capability_profile() {
+    let pen = tool(120);
+    assert_eq!(pen.hardware_serial, 120);
+    assert_eq!(pen.hardware_id_wacom, 220);
+    assert!(pen.has_pressure);
+    assert!(pen.has_tilt);
+
+    let mut without_tilt = pen;
+    without_tilt.has_tilt = false;
+    assert_ne!(pen, without_tilt);
+}
+
+#[test]
+fn registry_keys_are_owned_aurea_descriptors_not_backend_types() {
+    let mut registry = TabletToolRegistry::default();
+    let device = InputDeviceId(24);
+    let pen = tool(130);
+    registry.observe(device, pen);
+    assert!(registry.is_owned_by(device, &pen));
+    assert_eq!(registry.active_tools_for_device(device).len(), 0);
+}
+
