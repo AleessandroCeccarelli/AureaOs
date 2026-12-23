@@ -22,6 +22,7 @@ pub mod notification_settings_layout;
 mod notification_settings;
 mod settings_text_field;
 pub mod notification_toast_layout;
+pub mod notification_toast_motion;
 mod notification_toasts;
 pub mod osd;
 mod panel;
@@ -50,6 +51,9 @@ mod notification_center_tests;
 #[cfg(test)]
 #[path = "../tests/unit/quick_tiles_tests.rs"]
 mod quick_tiles_tests;
+#[cfg(test)]
+#[path = "../tests/unit/notification_toast_motion_tests.rs"]
+mod notification_toast_motion_tests;
 #[cfg(test)]
 #[path = "../tests/unit/quick_sliders_tests.rs"]
 mod quick_sliders_tests;

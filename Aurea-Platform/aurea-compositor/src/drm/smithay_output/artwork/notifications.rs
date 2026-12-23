@@ -12,6 +12,9 @@ use std::collections::hash_map::Entry;
 
 use aurea_desktop_api::desktop::DockPresentationRect;
 use aurea_desktop_api::desktop_interaction::notification_toast_layout::stack_layout;
+use aurea_desktop_api::desktop_interaction::notification_toast_motion::{
+    appear_opacity, slide_offset, stack_shift,
+};
 use aurea_desktop_api::desktop_interaction::osd::layout as osd_layout;
 use aurea_desktop_api::desktop_interaction::{OsdKind, ToastHover};
 use aurea_human_interfaces::{RadiusRole, SymbolName, SymbolVariant};
@@ -132,9 +135,34 @@ impl SmithayDrmOutput {
         let (fill, border) =
             snapshots::resolve_notification_material(theme, scene.reduced_transparency());
 
+        // Entrance motion: slide in from the right and fade; cards below glide
+        // down instead of jumping. "Reduce motion" shows toasts settled.
+        let reduced = scene.reduced_motion();
+        let appear: Vec<f32> = (0..layout.cards.len())
+            .map(|index| {
+                if reduced {
+                    1.0
+                } else {
+                    toasts.appear.get(index).copied().unwrap_or(1.0)
+                }
+            })
+            .collect();
+        let slots: Vec<f32> = layout
+            .cards
+            .windows(2)
+            .map(|pair| pair[1].card.y - pair[0].card.y)
+            .collect();
+        let moved = |rect: DockPresentationRect, index: usize| DockPresentationRect {
+            x: rect.x + slide_offset(appear[index]),
+            y: rect.y + stack_shift(index, &slots, &appear),
+            ..rect
+        };
+
         for (index, card) in layout.cards.iter().enumerate() {
             let entry = &toasts.entries[index];
-            self.push_panel(pass, card.card, fill, border)?;
+            let opacity = appear_opacity(appear[index]);
+            let (card_rect, close_rect) = (moved(card.card, index), moved(card.close, index));
+            self.push_panel_with_opacity(pass, card_rect, fill, border, opacity)?;
             let mut hash = hash_text(0xcbf2_9ce4_8422_2325, scene.locale().language_tag());
             hash = hash_text(hash, &entry.title);
             hash = hash_text(hash, entry.body.as_deref().unwrap_or(""));
@@ -167,8 +195,8 @@ impl SmithayDrmOutput {
                     toasts.hover,
                 )?));
             }
-            self.push_cached(pass, content_key, card.card, 1.0)?;
-            self.push_symbol(pass, SymbolName::WindowClose, card.close, 0.6, theme, 1.0)?;
+            self.push_cached(pass, content_key, card_rect, opacity)?;
+            self.push_symbol(pass, SymbolName::WindowClose, close_rect, 0.6, theme, opacity)?;
         }
 
         if let Some(clear) = layout.clear_all {
@@ -246,6 +274,18 @@ impl SmithayDrmOutput {
         fill: [u8; 4],
         border: [u8; 4],
     ) -> Result<(), String> {
+        self.push_panel_with_opacity(pass, rect, fill, border, 1.0)
+    }
+
+    /// Same as [`Self::push_panel`], faded as a whole (panel and shadow).
+    pub(super) fn push_panel_with_opacity(
+        &mut self,
+        pass: &mut Pass<'_>,
+        rect: DockPresentationRect,
+        fill: [u8; 4],
+        border: [u8; 4],
+        opacity: f32,
+    ) -> Result<(), String> {
         let (tex_w, tex_h) = ((rect.width * RASTER) as u32, (rect.height * RASTER) as u32);
         let radius = aurea_human_interfaces::resolve_radius(RadiusRole::Notification)
             .expect("canonical notification radius token must resolve")
@@ -293,8 +333,8 @@ impl SmithayDrmOutput {
             width: rect.width + 2.0 * pad_logical,
             height: rect.height + 2.0 * pad_logical,
         };
-        self.push_cached(pass, shadow_key, shadow_rect, 1.0)?;
-        self.push_cached(pass, panel_key, rect, 1.0)
+        self.push_cached(pass, shadow_key, shadow_rect, opacity)?;
+        self.push_cached(pass, panel_key, rect, opacity)
     }
 
     /// Uploads (if needed) and queues one cached snapshot over `rect`.

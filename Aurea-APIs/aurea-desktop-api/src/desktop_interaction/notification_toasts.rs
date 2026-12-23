@@ -11,9 +11,11 @@
 //! compositor never decides policy: it cannot invent, reorder or keep a
 //! notification alive.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Instant;
 
+use super::notification_toast_motion::{TOAST_APPEAR_FOR, appear_progress};
 use crate::notifications::{NotificationAction, NotificationId, NotificationUrgency};
 
 /// Toasts kept in the projection; the center still holds the rest.
@@ -51,10 +53,13 @@ pub enum ToastHover {
 }
 
 /// What the compositor draws in one frame; newest notification first.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ToastSnapshot {
     pub entries: Vec<ToastEntry>,
     pub hover: Option<ToastHover>,
+    /// Appearance progress of each entry, 0.0 (just arrived) to 1.0 (settled);
+    /// same order as `entries`. See `notification_toast_motion`.
+    pub appear: Vec<f32>,
 }
 
 /// What the user asked for.
@@ -74,6 +79,8 @@ struct ToastState {
     hover: Option<ToastHover>,
     revision: u64,
     requests: VecDeque<ToastRequest>,
+    /// When each shown notification first reached the screen.
+    first_seen: HashMap<NotificationId, Instant>,
 }
 
 /// Shared controller for notification toasts.
@@ -110,6 +117,12 @@ impl NotificationToastController {
         if state.entries == entries {
             return;
         }
+        let now = Instant::now();
+        let mut seen = std::mem::take(&mut state.first_seen);
+        state.first_seen = entries
+            .iter()
+            .map(|entry| (entry.id.clone(), seen.remove(&entry.id).unwrap_or(now)))
+            .collect();
         state.entries = entries;
         state.revision = state.revision.wrapping_add(1);
         // A hover on a control that no longer exists must not linger.
@@ -120,10 +133,30 @@ impl NotificationToastController {
 
     pub fn snapshot(&self) -> ToastSnapshot {
         let state = self.lock();
+        let now = Instant::now();
         ToastSnapshot {
             entries: state.entries.clone(),
             hover: state.hover,
+            appear: state
+                .entries
+                .iter()
+                .map(|entry| {
+                    state.first_seen.get(&entry.id).map_or(1.0, |at| {
+                        appear_progress(now.saturating_duration_since(*at))
+                    })
+                })
+                .collect(),
         }
+    }
+
+    /// Whether a toast is still arriving, so frames must keep being drawn.
+    pub fn is_animating(&self) -> bool {
+        let state = self.lock();
+        let now = Instant::now();
+        state
+            .first_seen
+            .values()
+            .any(|at| now.saturating_duration_since(*at) < TOAST_APPEAR_FOR)
     }
 
     /// Changes whenever the projection or the hover changes, so the

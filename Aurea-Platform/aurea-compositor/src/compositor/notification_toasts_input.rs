@@ -59,6 +59,10 @@ impl AureaCompositor {
             self.request_all_output_frames();
         }
         osd_active
+            || self
+                .desktop_interactions
+                .notification_toast_controller()
+                .is_animating()
     }
 
     /// Finds the toast control under `location`, on whichever output holds it.

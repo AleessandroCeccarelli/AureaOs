@@ -163,3 +163,31 @@ fn at_most_two_actions_are_drawn_per_card() {
     let layout = stack_layout(OUTPUT, &[4]);
     assert_eq!(layout.cards[0].actions.len(), 2);
 }
+
+#[test]
+fn a_new_toast_starts_arriving_while_known_ones_stay_settled() {
+    let toasts = NotificationToastController::default();
+    toasts.publish([entry("a", "first", 0)]);
+    assert!(toasts.is_animating());
+    assert!(toasts.snapshot().appear[0] < 1.0);
+
+    std::thread::sleep(super::notification_toast_motion::TOAST_APPEAR_FOR);
+    assert!(!toasts.is_animating());
+    assert_eq!(toasts.snapshot().appear, [1.0]);
+
+    // A newer toast arrives on top; the earlier one is not replayed.
+    toasts.publish([entry("b", "second", 0), entry("a", "first", 0)]);
+    let appear = toasts.snapshot().appear;
+    assert!(appear[0] < 1.0);
+    assert_eq!(appear[1], 1.0);
+}
+
+#[test]
+fn a_dismissed_and_returning_id_arrives_again() {
+    let toasts = NotificationToastController::default();
+    toasts.publish([entry("a", "first", 0)]);
+    std::thread::sleep(super::notification_toast_motion::TOAST_APPEAR_FOR);
+    toasts.publish([]);
+    toasts.publish([entry("a", "first", 0)]);
+    assert!(toasts.snapshot().appear[0] < 1.0);
+}
