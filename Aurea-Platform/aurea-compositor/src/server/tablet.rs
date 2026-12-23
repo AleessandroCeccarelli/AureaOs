@@ -23,5 +23,5 @@ pub(crate) use device_registry::TabletDeviceRegistry;
 pub(crate) use event::NativeTabletEvent;
 pub(crate) use identity::NativeTabletToolId;
 pub(crate) use manager::NativeTabletProtocol;
-pub(crate) use pad_manager::NativeTabletPadManager;
+pub(crate) use pad_manager::{NativeTabletPadLifecycleEvent, NativeTabletPadManager};
 pub(super) use tool_state::NativeTabletTool;
