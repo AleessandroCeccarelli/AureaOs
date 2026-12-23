@@ -179,6 +179,8 @@ pub struct AureaCompositor {
     keyboard_shortcut_settings: aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController,
     /// Last shortcut-settings revision projected into output frames.
     keyboard_shortcut_settings_revision: u64,
+    /// Shortcut currently awaiting a replacement key chord from Settings.
+    keyboard_shortcut_capture: Option<aurea_desktop_api::input::keyboard::KeyboardShortcutId>,
     /// Durable default Num Lock preference, independent from the active XKB layout.
     keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore,
     /// Durable physical ANSI/ISO/JIS geometry preferences keyed by stable device identity.
@@ -778,6 +780,7 @@ impl AureaCompositor {
             consumed_shortcut_keys: HashSet::new(),
             keyboard_shortcut_settings: desktop_interactions.keyboard_shortcut_settings_controller(),
             keyboard_shortcut_settings_revision: 0,
+            keyboard_shortcut_capture: None,
             keyboard_num_lock_store: keyboard_num_lock_store::KeyboardNumLockStore::default(),
             keyboard_geometry_store: keyboard_geometry_store::KeyboardGeometryStore::default(),
             keyboard_device_identities: HashMap::new(),
