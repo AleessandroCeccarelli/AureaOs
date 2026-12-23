@@ -340,6 +340,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "aurea-panel-preview"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "aurea-human-interfaces",
+ "aurea-media",
+ "fontdue",
+ "freetype-rs",
+ "png",
+ "rustybuzz",
+ "tracing",
+ "unicode-bidi",
+ "unicode-segmentation",
+]
+
+[[package]]
 name = "aurea-power-manager"
 version = "0.1.0"
 dependencies = [

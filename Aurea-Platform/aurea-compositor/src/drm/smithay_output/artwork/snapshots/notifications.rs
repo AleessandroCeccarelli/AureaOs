@@ -86,11 +86,11 @@ pub(crate) fn toast_card_content_snapshot(
         .app_name
         .as_deref()
         .unwrap_or_else(|| NotificationText::UnknownApp.resolve(locale));
-    canvas.text(&truncate(app_name, 34), 16.0, 24.0, 11.0, secondary)?;
-    canvas.text(&truncate(&entry.title, 38), 16.0, 44.0, 14.0, primary)?;
+    canvas.text(&truncate(app_name, 34), 16.0, 22.0, 11.0, secondary)?;
+    canvas.text(&truncate(&entry.title, 38), 16.0, 41.0, 14.0, primary)?;
     if let Some(body) = &entry.body {
         for (line, text) in wrap(body, 50, 2).iter().enumerate() {
-            canvas.text(text, 16.0, 62.0 + line as f32 * 15.0, 12.0, secondary)?;
+            canvas.text(text, 16.0, 58.0 + line as f32 * 15.0, 12.0, secondary)?;
         }
     }
 
@@ -235,10 +235,10 @@ pub(crate) fn osd_plate_snapshot(osd: &OsdSnapshot) -> Result<ShmBufferSnapshot,
     )?;
 
     let bar = osd_layout::bar_rect(plate);
-    canvas.fill_round(bar, bar.height / 2.0, OSD_TRACK);
+    canvas.blend_round(bar, bar.height / 2.0, OSD_TRACK);
     let fill = osd_layout::bar_fill_rect(bar, shown_level);
     if fill.width >= 1.0 {
-        canvas.fill_round(
+        canvas.blend_round(
             DockPresentationRect {
                 width: fill.width.max(bar.height),
                 ..fill

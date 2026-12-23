@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Panel Preview
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-panel-preview"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Developer tool: renders AureaOS toasts, OSD and panels to PNG using the compositor's own raster code"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
+aurea-media = { path = "../../components/aurea-media" }
+freetype-rs = "=0.38.0"
+fontdue = { version = "=0.9.5", default-features = false, features = ["std", "simd"] }
+rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }
+unicode-bidi = "=0.3.18"
+unicode-segmentation = "=1.14.0"
+tracing = "0.1"
+png = "0.18"

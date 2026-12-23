@@ -19,7 +19,23 @@ pub(super) struct Canvas {
 }
 
 impl Canvas {
+    /// Replaces the pixels inside the rounded rectangle with `color`.
+    ///
+    /// `color` is a straight-alpha RGBA value; it is premultiplied on the way
+    /// in because every compositor snapshot is premultiplied (the text raster
+    /// below blends that way too). Writing a straight translucent color would
+    /// make it far brighter than intended once the GPU blends it.
     pub(super) fn fill_round(&mut self, rect: DockPresentationRect, radius: f32, color: [u8; 4]) {
+        self.paint_round(rect, radius, color, false);
+    }
+
+    /// Composites `color` (straight alpha) over what is already on the canvas.
+    /// Used for overlays such as a level-bar fill on a translucent plate.
+    pub(super) fn blend_round(&mut self, rect: DockPresentationRect, radius: f32, color: [u8; 4]) {
+        self.paint_round(rect, radius, color, true);
+    }
+
+    fn paint_round(&mut self, rect: DockPresentationRect, radius: f32, color: [u8; 4], blend: bool) {
         let s = RASTER_SCALE as f32;
         let (l, t) = ((rect.x * s) as i32, (rect.y * s) as i32);
         let (r, b) = (
@@ -29,6 +45,13 @@ impl Canvas {
         let radius = (radius * s)
             .min(((r - l) / 2) as f32)
             .min(((b - t) / 2) as f32);
+        let alpha = u16::from(color[3]);
+        let source = [
+            (u16::from(color[0]) * alpha / 255) as u8,
+            (u16::from(color[1]) * alpha / 255) as u8,
+            (u16::from(color[2]) * alpha / 255) as u8,
+            color[3],
+        ];
         for y in t.max(0)..b.min(self.height as i32) {
             for x in l.max(0)..r.min(self.width as i32) {
                 let dx = (l as f32 + radius - x as f32 - 0.5)
@@ -39,7 +62,16 @@ impl Canvas {
                     .max(0.0);
                 if dx * dx + dy * dy <= radius * radius {
                     let o = (y as usize * self.width + x as usize) * 4;
-                    self.pixels[o..o + 4].copy_from_slice(&color);
+                    if blend {
+                        let inverse = 255 - alpha;
+                        for channel in 0..4 {
+                            let below = u16::from(self.pixels[o + channel]);
+                            self.pixels[o + channel] =
+                                (u16::from(source[channel]) + below * inverse / 255).min(255) as u8;
+                        }
+                    } else {
+                        self.pixels[o..o + 4].copy_from_slice(&source);
+                    }
                 }
             }
         }
@@ -101,7 +133,13 @@ pub(super) fn wrap(text: &str, max: usize, lines: usize) -> Vec<String> {
     if out.len() > lines {
         out.truncate(lines);
         if let Some(last) = out.last_mut() {
-            *last = truncate(last, max.saturating_sub(1));
+            // The text continues beyond the last visible line: always say so.
+            let mut shortened: String = last.chars().take(max.saturating_sub(1)).collect();
+            while shortened.ends_with(char::is_whitespace) {
+                shortened.pop();
+            }
+            shortened.push('…');
+            *last = shortened;
         }
     }
     out
