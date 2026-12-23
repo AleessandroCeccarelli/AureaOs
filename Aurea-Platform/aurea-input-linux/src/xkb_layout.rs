@@ -177,6 +177,36 @@ impl XkbKeyboardState {
         })
     }
 
+    /// Reads the symbol and text for a key using the current shared modifier state
+    /// without changing the XKB state machine. Used for repeats and suppressed
+    /// physical transitions that do not create a new logical seat transition.
+    pub fn key_event(&self, evdev_keycode: u32) -> Option<XkbKeyEvent> {
+        let xkb_keycode = evdev_keycode.checked_add(8)?;
+        let keysym = unsafe { xkb_state_key_get_one_sym(self.state.as_ptr(), xkb_keycode) };
+        let required = unsafe {
+            xkb_state_key_get_utf8(self.state.as_ptr(), xkb_keycode, ptr::null_mut(), 0)
+        };
+        let text = if required > 0 {
+            let mut buffer = vec![0_u8; required as usize + 1];
+            let written = unsafe {
+                xkb_state_key_get_utf8(
+                    self.state.as_ptr(), xkb_keycode, buffer.as_mut_ptr().cast(), buffer.len(),
+                )
+            };
+            if written > 0 {
+                String::from_utf8(buffer[..written as usize].to_vec()).ok()?
+            } else {
+                String::new()
+            }
+        } else {
+            String::new()
+        };
+        let effective_modifiers = unsafe {
+            xkb_state_serialize_mods(self.state.as_ptr(), 1 << 3)
+        };
+        Some(XkbKeyEvent { evdev_keycode, xkb_keycode, keysym, text, effective_modifiers })
+    }
+
     /// Returns whether a named effective modifier is active.
     ///
     /// The name is resolved by XKB against the currently compiled keymap,
