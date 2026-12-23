@@ -343,17 +343,16 @@ pub(crate) fn dispatch(
                     .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
                     .unwrap_or_default();
                 let pressed = key_state == aurea_desktop_api::input::InputButtonState::Pressed;
-                let transition = state.native_keyboard_seat.update(device_id, key_code, pressed);
+                let is_repeat = pressed && state.native_keyboard_seat.owns_key(device_id, key_code);
                 let direction = if pressed {
                     aurea_input_linux::XkbKeyDirection::Pressed
                 } else {
                     aurea_input_linux::XkbKeyDirection::Released
                 };
-                // A repeat is a logical classification, not a new physical
-                // transition. Read its current symbol without updating XKB again;
-                // all genuine per-device presses/releases still update that
-                // keyboard's state, including ownership suppressed by the seat.
-                let physical_key_event = if transition == aurea_input::KeyboardTransition::Repeat {
+                // Resolve the per-device XKB transition before changing seat
+                // ownership. If XKB rejects it, no pressed-key ownership is left
+                // behind. A physical repeat only reads the current symbol.
+                let physical_key_event = if is_repeat {
                     keyboard.key_event(key_code)
                 } else {
                     keyboard.update_key(key_code, direction)
@@ -362,11 +361,15 @@ pub(crate) fn dispatch(
                     tracing::debug!(
                         device_id = device_id.0,
                         evdev_keycode = key_code,
-                        ?transition,
                         "Could not resolve native keyboard transition in XKB"
                     );
                     return;
                 };
+                let transition = state.native_keyboard_seat.update(
+                    device_id,
+                    physical_key_event.evdev_keycode,
+                    pressed,
+                );
 
                 // Only first logical presses and final logical releases mutate
                 // the shared XKB machine. Duplicate physical ownership must not
