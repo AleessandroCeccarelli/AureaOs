@@ -12,6 +12,17 @@ use aurea_desktop_api::desktop_interaction::DesktopInteraction;
 use super::AureaCompositor;
 
 impl AureaCompositor {
+    /// Writes the current per-workspace wallpaper choices through the desktop-owned store.
+    fn persist_workspace_wallpaper_preferences(&self) {
+        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else {
+            return;
+        };
+        let preferences = self.desktop_manager.wallpaper_preferences();
+        if let Err(error) = sink.save_workspaces(&preferences) {
+            tracing::warn!(%error, "Could not persist workspace wallpaper preferences");
+        }
+    }
+
     /// Toggles Show Desktop while retaining an exact restore set.
     pub fn toggle_show_desktop(&mut self) -> bool {
         if !self.window_manager.toggle_show_desktop() {
@@ -571,6 +582,7 @@ impl AureaCompositor {
         ) {
             tracing::warn!(%error, "Could not persist new workspace window preferences");
         }
+        self.persist_workspace_wallpaper_preferences();
         self.snap_assist = None;
         self.workspace_osd_until = Some(
             std::time::Instant::now() + std::time::Duration::from_millis(2500),
@@ -618,6 +630,7 @@ impl AureaCompositor {
         }
         self.tiling_configs.remove(workspace);
         self.desktop_items.remove(workspace);
+        self.persist_workspace_wallpaper_preferences();
         self.desktop_selections.remove(workspace);
         self.desktop_selection.set_selected_item(
             self.desktop_selections[active_after].clone(),
@@ -978,6 +991,7 @@ impl AureaCompositor {
         {
             return false;
         }
+        self.persist_workspace_wallpaper_preferences();
         self.request_all_output_frames();
         true
     }
