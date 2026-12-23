@@ -72,3 +72,33 @@ use aurea_input::{TabletToolId, TabletToolMetadata};
         assert_eq!(protocol.tool_type(first), None);
         assert_eq!(protocol.tool_type(second), Some(InputTabletToolType::Pen));
     }
+
+    #[test]
+    fn metadata_replacement_retires_old_tool_after_releasing_active_state() {
+        let mut protocol = NativeTabletProtocol::default();
+        let id = tool(5);
+        protocol.add_device(id.device);
+        assert!(protocol.register_tool(id, metadata()));
+        assert!(protocol.proximity_in(id));
+        assert!(protocol.set_tip(id, true));
+        assert!(protocol.set_button(id, 2, InputButtonState::Pressed));
+
+        let replacement = TabletToolMetadata {
+            tool_type: InputTabletToolType::Eraser,
+            hardware_serial: 101,
+            hardware_id_wacom: 201,
+            has_pressure: true,
+            has_tilt: false,
+        };
+        assert!(protocol.register_tool(id, replacement));
+
+        let events = protocol.drain_events().collect::<Vec<_>>();
+        let tail = &events[events.len() - 4..];
+        assert!(matches!(tail[0], NativeTabletEvent::Tip { pressed: false, .. }));
+        assert!(matches!(tail[1], NativeTabletEvent::Button { state: InputButtonState::Released, .. }));
+        assert!(matches!(tail[2], NativeTabletEvent::ProximityOut { .. }));
+        assert!(matches!(tail[3], NativeTabletEvent::ToolRemoved { .. }));
+        assert!(matches!(events.last(), Some(NativeTabletEvent::ToolRegistered { metadata, .. }) if *metadata == replacement));
+        assert_eq!(protocol.tool_type(id), Some(InputTabletToolType::Eraser));
+        assert!(protocol.proximity_in(id));
+    }
