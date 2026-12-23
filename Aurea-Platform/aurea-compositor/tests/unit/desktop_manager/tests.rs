@@ -121,5 +121,14 @@ fn dynamic_workspace_lifecycle_keeps_wallpapers_aligned() {
     assert!(manager.remove_workspace(1, 3));
     assert_eq!(manager.workspace_count(), 4);
     assert_eq!(manager.active_workspace(), 3);
-    assert!(!manager.remove_workspace(0, 0) || manager.workspace_count() == 3);
+    assert!(manager.remove_workspace(3, 2));
+    assert_eq!(manager.active_workspace(), 2);
+    assert_eq!(manager.workspace_count(), 3);
+    assert!(manager.remove_workspace(0, 1));
+    assert_eq!(manager.active_workspace(), 1);
+    assert_eq!(manager.workspace_count(), 2);
+    assert!(manager.remove_workspace(1, 0));
+    assert_eq!(manager.active_workspace(), 0);
+    assert_eq!(manager.workspace_count(), 1);
+    assert!(!manager.remove_workspace(0, 0));
 }
