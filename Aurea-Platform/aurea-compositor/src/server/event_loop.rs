@@ -536,8 +536,8 @@ impl WaylandServer {
     }
 
     /// Restores stable workspace identities and their active selection before startup.
-    pub fn set_workspace_registry(&mut self, ordered_ids: &[u64], active_id: u64) -> bool {
-        self.state.compositor.restore_workspace_registry(ordered_ids, active_id)
+    pub fn set_workspace_registry(&mut self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> bool {
+        self.state.compositor.restore_workspace_registry(ordered_ids, active_id, next_id)
     }
 
     /// Changes one workspace wallpaper while the server is running.
