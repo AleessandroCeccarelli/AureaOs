@@ -97,7 +97,7 @@ pub(super) struct WaylandState {
     /// Ordered, validated tablet-pad operations awaiting live Wayland resource delivery.
     #[cfg(feature = "drm")]
     pub(super) pending_tablet_pad_events:
-        std::collections::VecDeque<super::tablet_wayland::TabletPadWireEvent>,
+        std::collections::VecDeque<super::tablet_wayland::TabletPadDelivery<ClientId>>,
     /// Per-client tablet-pad resource lifecycle actions awaiting Wayland delivery.
     #[cfg(feature = "drm")]
     pub(super) pending_tablet_pad_publications:
@@ -235,9 +235,11 @@ impl WaylandState {
             .native_tablet_protocol
             .drain_pad_events()
             .collect::<Vec<_>>();
-        self.pending_tablet_pad_events.extend(
-            super::tablet_wayland::translate_pad_events(native_events),
-        );
+        for event in super::tablet_wayland::translate_pad_events(native_events) {
+            self.pending_tablet_pad_events.extend(
+                self.tablet_wayland_manager.route_pad_event(event),
+            );
+        }
     }
 
     pub(super) fn synchronize_tablet_publications(&mut self) {
