@@ -155,6 +155,7 @@ pub struct ShellRuntime {
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
+    keyboard_shortcuts: Option<aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController>,
     keyboard_layout_results: Option<Receiver<aurea_desktop_api::input::keyboard::KeyboardLayoutApplyResult>>,
 }
 
