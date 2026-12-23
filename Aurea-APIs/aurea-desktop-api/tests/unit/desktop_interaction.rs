@@ -168,7 +168,7 @@ fn channel_delivers_interactions_in_order() {
 
     assert_eq!(
         receiver.try_recv(),
-        Ok(DesktopInteraction::WorkspaceChanged { index: 1 })
+        Ok(DesktopInteraction::WorkspaceChanged { index: 1, count: 4 })
     );
     assert_eq!(receiver.try_recv(), Ok(DesktopInteraction::ShowOverview));
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
