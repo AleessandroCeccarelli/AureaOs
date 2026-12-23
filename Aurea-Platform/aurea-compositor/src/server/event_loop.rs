@@ -515,15 +515,20 @@ impl WaylandServer {
             tracing::warn!(count = wallpapers.len(), "Ignoring invalid initial workspace wallpaper count");
             return;
         }
-        if !self.state.compositor.restore_workspace_count(wallpapers.len()) {
-            tracing::error!(
-                requested = wallpapers.len(),
-                "Could not restore the persisted virtual workspace count"
+        let workspace_count = self.state.compositor.workspace_count();
+        if wallpapers.len() != workspace_count {
+            tracing::warn!(
+                stored = wallpapers.len(),
+                active = workspace_count,
+                "Workspace wallpaper profiles differ from the restored workspace registry; applying the matching prefix"
             );
-            return;
         }
         let desktop = self.state.compositor.desktop_manager_mut();
-        for (workspace, (asset, fit_mode)) in wallpapers.into_iter().enumerate() {
+        for (workspace, (asset, fit_mode)) in wallpapers
+            .into_iter()
+            .take(workspace_count)
+            .enumerate()
+        {
             if !desktop.set_workspace_wallpaper(workspace, asset, fit_mode) {
                 tracing::error!(workspace, "Could not restore workspace wallpaper");
             }
