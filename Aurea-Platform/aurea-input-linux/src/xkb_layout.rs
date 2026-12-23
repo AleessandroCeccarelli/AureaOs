@@ -277,10 +277,10 @@ impl XkbKeyboardState {
             logo: self.modifier_active("Mod4"),
             caps_lock: self.modifier_active("Lock"),
             num_lock: self.modifier_active("Mod2"),
-            // LevelThree and LevelFive are virtual XKB modifiers; their
-            // effective mappings are commonly Mod5 and Mod3 respectively.
-            iso_level3_shift: self.modifier_active("Mod5"),
-            iso_level5_shift: self.modifier_active("Mod3"),
+            // Query XKB virtual modifiers by semantic name instead of assuming
+            // that a particular physical Mod index is assigned by the keymap.
+            iso_level3_shift: self.modifier_active("LevelThree"),
+            iso_level5_shift: self.modifier_active("LevelFive"),
         }
     }
 
