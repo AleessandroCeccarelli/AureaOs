@@ -12,10 +12,7 @@ use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 
 use crate::input::pointing;
 use crate::compositor::input_coordination::TouchpadGesture;
-use smithay::{
-    backend::input::{AxisRelativeDirection, AxisSource, ButtonState},
-    utils::Point,
-};
+use smithay::{backend::input::ButtonState, utils::Point};
 
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
     let mut pending = state.keyboard_identifications.iter()
@@ -486,21 +483,6 @@ pub(crate) fn dispatch(
                 let mut vertical = axis.vertical;
                 let mut horizontal_v120 = axis.horizontal_v120.map(f64::from);
                 let mut vertical_v120 = axis.vertical_v120.map(f64::from);
-                let horizontal_direction = match axis.horizontal_direction {
-                    aurea_desktop_api::input::InputAxisDirection::Identical => AxisRelativeDirection::Identical,
-                    aurea_desktop_api::input::InputAxisDirection::Inverted => AxisRelativeDirection::Inverted,
-                };
-                let vertical_direction = match axis.vertical_direction {
-                    aurea_desktop_api::input::InputAxisDirection::Identical => AxisRelativeDirection::Identical,
-                    aurea_desktop_api::input::InputAxisDirection::Inverted => AxisRelativeDirection::Inverted,
-                };
-                let source = match axis.source {
-                    aurea_desktop_api::input::InputAxisSource::Wheel => AxisSource::Wheel,
-                    aurea_desktop_api::input::InputAxisSource::Finger => AxisSource::Finger,
-                    aurea_desktop_api::input::InputAxisSource::Continuous => AxisSource::Continuous,
-                    aurea_desktop_api::input::InputAxisSource::WheelTilt => AxisSource::WheelTilt,
-                    aurea_desktop_api::input::InputAxisSource::Unknown => AxisSource::Wheel,
-                };
                 state.compositor.track_pointer_scroll(
                     device_id,
                     horizontal.unwrap_or(0.0),
@@ -514,13 +496,13 @@ pub(crate) fn dispatch(
                         aurea_desktop_api::input::InputAxisSource::WheelTilt => crate::input::providers::ScrollSource::WheelTilt,
                         aurea_desktop_api::input::InputAxisSource::Unknown => crate::input::providers::ScrollSource::Wheel,
                     },
-                    match horizontal_direction {
-                        AxisRelativeDirection::Identical => crate::input::providers::ScrollDirection::Identical,
-                        AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                    match axis.horizontal_direction {
+                        aurea_desktop_api::input::InputAxisDirection::Identical => crate::input::providers::ScrollDirection::Identical,
+                        aurea_desktop_api::input::InputAxisDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
                     },
-                    match vertical_direction {
-                        AxisRelativeDirection::Identical => crate::input::providers::ScrollDirection::Identical,
-                        AxisRelativeDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                    match axis.vertical_direction {
+                        aurea_desktop_api::input::InputAxisDirection::Identical => crate::input::providers::ScrollDirection::Identical,
+                        aurea_desktop_api::input::InputAxisDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
                     },
                 );
                 // Detect wheel resolution from the raw normalized sample,
@@ -570,9 +552,9 @@ pub(crate) fn dispatch(
                     vertical,
                     horizontal_v120,
                     vertical_v120,
-                    source,
-                    horizontal_direction,
-                    vertical_direction,
+                    axis.source,
+                    axis.horizontal_direction,
+                    axis.vertical_direction,
                     wayland_time,
                 );
                 return;
