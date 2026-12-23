@@ -687,6 +687,7 @@ impl WaylandServer {
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_permission_consent_updates();
                 self.state.compositor.poll_application_menu_updates();
+                self.state.compositor.poll_keyboard_shortcut_settings_updates();
 
                 super::text_insertion::process_requests(&mut self.state);
                 #[cfg(feature = "drm")]
