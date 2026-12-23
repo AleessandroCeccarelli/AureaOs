@@ -202,7 +202,7 @@ pub(super) fn apply_pending_touchscreen_commands(state: &mut WaylandState) {
                     continue;
                 }
                 if let Err(error) = state.compositor.set_touchscreen_calibration(device, coefficients) {
-                    tracing::warn!(device_id = device.0, %error, "Touchscreen calibration request was rejected");
+                    tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration request was rejected");
                 } else { tracing::info!(device_id = device.0, "Applied touchscreen calibration"); }
             }
 
