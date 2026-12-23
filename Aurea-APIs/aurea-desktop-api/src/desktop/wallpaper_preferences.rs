@@ -51,5 +51,7 @@ impl WallpaperPreferences {
 pub trait WallpaperPreferencesSink: Send + Sync {
     fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String>;
 
+    fn load_workspace_registry(&self) -> Result<Option<(Vec<u64>, u64)>, String>;
+
     fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64) -> Result<(), String>;
 }
