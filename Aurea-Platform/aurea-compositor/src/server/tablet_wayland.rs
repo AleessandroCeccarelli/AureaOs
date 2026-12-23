@@ -19,10 +19,13 @@ mod tool_descriptor;
 mod manager;
 #[path = "tablet_wayland/resource_registry.rs"]
 mod resource_registry;
+#[path = "tablet_wayland/event_translation.rs"]
+mod event_translation;
 
 pub(crate) use manager::{TabletToolPublication, TabletWaylandManager};
 pub(crate) use resource_registry::{TabletResourceRegistry, TabletSeatId};
 pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
+pub(crate) use event_translation::{translate_tool_events, TabletToolWireEvent};
 
 
 #[cfg(test)]
