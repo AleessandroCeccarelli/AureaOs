@@ -192,6 +192,29 @@ impl NativeTabletProtocol {
         self.pads.drain_events()
     }
 
+    /// Extracts only tool lifecycle events for publication bookkeeping.
+    /// Input events remain queued, in their original order, until a protocol
+    /// resource dispatcher is ready to consume them.
+    pub fn drain_lifecycle_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> {
+        let mut lifecycle = Vec::new();
+        let mut retained = VecDeque::new();
+
+        for event in self.events.drain(..) {
+            if matches!(
+                event,
+                NativeTabletEvent::ToolRegistered { .. }
+                    | NativeTabletEvent::ToolRemoved { .. }
+            ) {
+                lifecycle.push(event);
+            } else {
+                retained.push_back(event);
+            }
+        }
+
+        self.events = retained;
+        lifecycle.into_iter()
+    }
+
     pub fn drain_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
         self.events.drain(..)
     }
