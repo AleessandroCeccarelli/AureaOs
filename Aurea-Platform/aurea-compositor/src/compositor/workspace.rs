@@ -523,6 +523,9 @@ impl AureaCompositor {
         self.workspace_osd_until = Some(
             std::time::Instant::now() + std::time::Duration::from_millis(2500),
         );
+        if let Ok(index) = u8::try_from(index) {
+            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index });
+        }
         self.request_all_output_frames();
         Some(index)
     }
@@ -570,16 +573,19 @@ impl AureaCompositor {
         super::tiling::retile_active_workspace(self);
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
+        if let Ok(index) = u8::try_from(active_after) {
+            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { index });
+        }
         self.request_all_output_frames();
         Some(active_after)
     }
 
     /// Switches the visible scene to a workspace by its zero-based index.
     ///
-    /// Returns `false` when the index is outside the four-workspace set.
+    /// Returns `false` when the index is outside the current workspace set.
     /// Keyboard focus is moved to a mapped surface on the new workspace.
     pub fn switch_workspace(&mut self, workspace: usize) -> bool {
-        if workspace >= crate::window_manager::WindowManager::WORKSPACE_COUNT {
+        if workspace >= self.window_manager.workspace_count() {
             return false;
         }
         let previous_workspace = self.window_manager.active_workspace();
