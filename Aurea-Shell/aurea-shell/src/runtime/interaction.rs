@@ -101,6 +101,10 @@ impl ShellRuntime {
                 self.locale_preference
                     .complete(language_tag.clone(), result);
             }
+            DesktopInteraction::OpenRunDialog => {
+                self.desktop.launcher.close();
+                self.desktop.panels.show(DesktopPanel::RunDialog);
+            }
             DesktopInteraction::OpenSystemSettings => {
                 self.desktop.launcher.close();
                 self.desktop.settings.open();
