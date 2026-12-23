@@ -49,8 +49,8 @@ impl SmithayDrmOutput {
 
         let key = DesktopIconTextureKey {
             asset_id: ASSET,
-            revision: u64::from(device.0) ^ ((*scene.touchscreen_calibrations().iter()
-                .find(|entry| entry.0 == device).map_or(0, |entry| entry.1) as u64) << 32),
+            revision: u64::from(device.0) ^ ((scene.touchscreen_calibrations().iter()
+                .find(|entry| entry.0 == *device).map_or(0, |entry| entry.1) as u64) << 32),
             pixel_size: 64,
         };
         if !self.desktop_artwork_snapshots.contains_key(&key) {
