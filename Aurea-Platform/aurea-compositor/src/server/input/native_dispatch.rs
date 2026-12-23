@@ -229,6 +229,16 @@ pub(crate) fn dispatch(
                         aurea_input_linux::XkbKeyDirection::Released,
                     );
                 }
+                if let Some(modifiers) = state.native_xkb_seat.as_ref()
+                    .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
+                {
+                    state.compositor.handle_native_keyboard_input(
+                        keycode,
+                        smithay::backend::input::KeyState::Released,
+                        0,
+                        modifiers,
+                    );
+                }
                 tracing::trace!(
                     device_id = id.0,
                     evdev_keycode = keycode,
