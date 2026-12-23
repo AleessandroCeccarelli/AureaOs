@@ -140,6 +140,9 @@ pub(crate) fn dispatch(
                 if matches!(descriptor.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
                     state.native_tablet_protocol.add_device(id);
                 }
+                if descriptor.kind == InputDeviceKind::TabletPad {
+                    state.native_tablet_protocol.add_pad_device(id);
+                }
 
                 // The Linux provider retains the single canonical device handle.
                 // All hardware configuration and session restoration use this registry.
