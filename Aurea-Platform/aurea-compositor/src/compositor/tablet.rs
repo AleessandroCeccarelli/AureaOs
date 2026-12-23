@@ -318,7 +318,7 @@ impl AureaCompositor {
         E: TabletToolProximityEvent<LibinputInputBackend>,
     {
         let tool_descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&tool_identity);
+        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
         let device_id = id_for(&event.device());
         let time = wayland_time(event.time());
 
@@ -326,14 +326,14 @@ impl AureaCompositor {
             smithay::backend::input::ProximityState::In => {
                 self.tablet_tools
                     .observe(device_id, tool_identity);
-                let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
                 let Some(location) = self.tablet_location(&event) else {
-                    self.tablet_tools.clear_location(device_id, &tool_descriptor);
+                    self.tablet_tools.clear_location(device_id, &tool_identity);
 
                     // If this is a repeated proximity-in for an already active
                     // tool, output loss must close the old native and semantic
                     // session instead of leaving a stuck proximity/contact.
-                    if self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
+                    if self.tablet_tools.is_active_on(device_id, &tool_identity) {
                         let policy_id = aurea_input::TabletToolId {
                             device: device_id,
                             serial: tool_descriptor.hardware_serial,
@@ -346,10 +346,10 @@ impl AureaCompositor {
                             tool.proximity_out(time);
                         }
                         let sequence =
-                            self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                            self.tablet_tools.sequence_id(device_id, &tool_identity);
                         self.tablet_tools.set_tip_pressed(
                             device_id,
-                            &tool_descriptor,
+                            &tool_identity,
                             false,
                         );
                         self.finish_pen_contact(
@@ -358,14 +358,14 @@ impl AureaCompositor {
                         );
                         for button in self
                             .tablet_tools
-                            .take_pressed_buttons(device_id, &tool_descriptor)
+                            .take_pressed_buttons(device_id, &tool_identity)
                         {
                             self.finish_pen_contact(
                                 device_id,
                                 pen_button_sequence(sequence, button),
                             );
                         }
-                        self.tablet_tools.deactivate(device_id, &tool_descriptor);
+                        self.tablet_tools.deactivate(device_id, &tool_identity);
                         self.finish_pen_proximity(device_id, sequence);
                         self.request_all_output_frames();
                     }
@@ -378,7 +378,7 @@ impl AureaCompositor {
                 };
                 let _ = self.pointer_manager.tablet_input_mut().proximity_in(policy_id);
                 self.tablet_tools
-                    .update_location(device_id, &tool_descriptor, (location.x, location.y));
+                    .update_location(device_id, &tool_identity, (location.x, location.y));
                 let tablet_descriptor = TabletDescriptor::from(&event.device());
                 let tablet = self.ensure_tablet(&tablet_descriptor);
                 let tool = self.ensure_tablet_tool(&tool_descriptor);
@@ -401,7 +401,7 @@ impl AureaCompositor {
                     let _ = self.pointer_manager.tablet_input_mut().proximity_out(previous_policy_id);
                     let previous_sequence = self
                         .tablet_tools
-                        .sequence_id(previous_device, &tool_descriptor);
+                        .sequence_id(previous_device, &tool_identity);
                     self.finish_pen_contact(
                         previous_device,
                         pen_contact_sequence(previous_sequence),
@@ -413,12 +413,12 @@ impl AureaCompositor {
                     // next real Down when that tablet becomes active again.
                     self.tablet_tools.set_tip_pressed(
                         previous_device,
-                        &tool_descriptor,
+                        &tool_identity,
                         false,
                     );
                     for button in self
                         .tablet_tools
-                        .take_pressed_buttons(previous_device, &tool_descriptor)
+                        .take_pressed_buttons(previous_device, &tool_identity)
                     {
                         self.finish_pen_contact(
                             previous_device,
@@ -446,7 +446,7 @@ impl AureaCompositor {
                     tool_id: tool_descriptor.hardware_id_wacom,
                 };
                 let _ = self.pointer_manager.tablet_input_mut().proximity_out(policy_id);
-                if !self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
+                if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
                     return;
                 }
                 if let Some(tool) = self.seat.tablet_seat().get_tool(&tool_descriptor) {
@@ -455,20 +455,20 @@ impl AureaCompositor {
                     // pen contact or barrel-button sequence survives the exit.
                     tool.proximity_out(time);
                 }
-                let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+                let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
                 // Proximity-out implicitly releases a held tip at the protocol
                 // layer; mirror that transition in the physical registry.
                 self.tablet_tools
-                    .set_tip_pressed(device_id, &tool_descriptor, false);
+                    .set_tip_pressed(device_id, &tool_identity, false);
                 self.finish_pen_contact(device_id, pen_contact_sequence(sequence));
                 for button in self
                     .tablet_tools
-                    .take_pressed_buttons(device_id, &tool_descriptor)
+                    .take_pressed_buttons(device_id, &tool_identity)
                 {
                     self.finish_pen_contact(device_id, pen_button_sequence(sequence, button));
                 }
-                self.tablet_tools.deactivate(device_id, &tool_descriptor);
-                self.tablet_tools.clear_location(device_id, &tool_descriptor);
+                self.tablet_tools.deactivate(device_id, &tool_identity);
+                self.tablet_tools.clear_location(device_id, &tool_identity);
                 self.finish_pen_proximity(device_id, sequence);
             }
         }
@@ -482,10 +482,10 @@ impl AureaCompositor {
         let tool_descriptor = event.tool();
         let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
         let device_id = id_for(&event.device());
-        if !self.tablet_tools.is_active_on(device_id, &tool_descriptor) {
+        if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
         }
-        let sequence = self.tablet_tools.sequence_id(device_id, &tool_descriptor);
+        let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
         self.update_pen_proximity(device_id, sequence);
         let tablet_descriptor = TabletDescriptor::from(&event.device());
         let Some(tablet) = self.seat.tablet_seat().get_tablet(&tablet_descriptor) else {
@@ -502,13 +502,13 @@ impl AureaCompositor {
         self.apply_tablet_axes(device_id, &tool, &event);
 
         let Some(location) = self.tablet_location(&event) else {
-            self.tablet_tools.clear_location(device_id, &tool_descriptor);
+            self.tablet_tools.clear_location(device_id, &tool_identity);
             self.tablet_tools
-                .update_time(device_id, &tool_descriptor, time);
+                .update_time(device_id, &tool_identity, time);
             return;
         };
         self.tablet_tools
-            .update_location(device_id, &tool_descriptor, location);
+            .update_location(device_id, &tool_identity, location);
         tool.motion(
             location,
             self.tablet_focus(location),
@@ -517,7 +517,7 @@ impl AureaCompositor {
             time,
         );
         self.tablet_tools
-            .update_time(device_id, &tool_descriptor, time);
+            .update_time(device_id, &tool_identity, time);
         self.request_all_output_frames();
     }
 
@@ -526,14 +526,14 @@ impl AureaCompositor {
         E: TabletToolTipEvent<LibinputInputBackend> + AbsolutePositionEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
         let device_id = id_for(&event.device());
-        if !self.tablet_tools.is_active_on(device_id, &descriptor) {
+        if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
         }
-        let sequence = self.tablet_tools.sequence_id(device_id, &descriptor);
+        let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
         self.update_pen_proximity(device_id, sequence);
-        let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
+        let Some(tool) = self.seat.tablet_seat().get_tool(&tool_descriptor) else {
             return;
         };
 
@@ -544,9 +544,9 @@ impl AureaCompositor {
         let location = self.tablet_location(&event);
         if let Some(location) = location {
             self.tablet_tools
-                .update_location(device_id, &descriptor, location);
+                .update_location(device_id, &tool_identity, location);
         } else {
-            self.tablet_tools.clear_location(device_id, &descriptor);
+            self.tablet_tools.clear_location(device_id, &tool_identity);
         }
         self.apply_tablet_axes(device_id, &tool, &event);
         let time = wayland_time(event.time());
@@ -566,7 +566,7 @@ impl AureaCompositor {
                 }
                 if !self
                     .tablet_tools
-                    .set_tip_pressed(device_id, &descriptor, true)
+                    .set_tip_pressed(device_id, &tool_identity, true)
                 {
                     return;
                 }
@@ -602,7 +602,7 @@ impl AureaCompositor {
                 }
                 if !self
                     .tablet_tools
-                    .set_tip_pressed(device_id, &descriptor, false)
+                    .set_tip_pressed(device_id, &tool_identity, false)
                 {
                     return;
                 }
@@ -637,7 +637,7 @@ impl AureaCompositor {
                 }
             }
         }
-        self.tablet_tools.update_time(device_id, &descriptor, time);
+        self.tablet_tools.update_time(device_id, &tool_identity, time);
         self.request_all_output_frames();
     }
 
@@ -675,14 +675,14 @@ impl AureaCompositor {
         E: TabletToolButtonEvent<LibinputInputBackend>,
     {
         let descriptor = event.tool();
-        let tool_identity = AureaTabletToolDescriptor::from(&descriptor);
+        let tool_identity = AureaTabletToolDescriptor::from(&tool_descriptor);
         let device_id = id_for(&event.device());
-        if !self.tablet_tools.is_active_on(device_id, &descriptor) {
+        if !self.tablet_tools.is_active_on(device_id, &tool_identity) {
             return;
         }
-        let sequence = self.tablet_tools.sequence_id(device_id, &descriptor);
+        let sequence = self.tablet_tools.sequence_id(device_id, &tool_identity);
         self.update_pen_proximity(device_id, sequence);
-        let Some(tool) = self.seat.tablet_seat().get_tool(&descriptor) else {
+        let Some(tool) = self.seat.tablet_seat().get_tool(&tool_descriptor) else {
             return;
         };
         let time = wayland_time(event.time());
@@ -708,7 +708,7 @@ impl AureaCompositor {
         }
         if !self
             .tablet_tools
-            .set_button_pressed(device_id, &descriptor, button, pressed)
+            .set_button_pressed(device_id, &tool_identity, button, pressed)
         {
             return;
         }
@@ -731,7 +731,7 @@ impl AureaCompositor {
                 let owner = tip_owner
                     .or_else(|| {
                         self.tablet_tools
-                            .location(device_id, &descriptor)
+                            .location(device_id, &tool_identity)
                             .map(|location| {
                                 let scene = crate::render::RenderScene::from_window_manager(
                                     &self.window_manager,
@@ -760,7 +760,7 @@ impl AureaCompositor {
                         _ => None,
                     };
                     if let (Some(action), Some(location)) =
-                        (action, self.tablet_tools.location(device_id, &descriptor).map(|(x, y)| Point::from((x, y))))
+                        (action, self.tablet_tools.location(device_id, &tool_identity).map(|(x, y)| Point::from((x, y))))
                     {
                         self.apply_desktop_pen_action(action, location);
                     }
@@ -782,7 +782,7 @@ impl AureaCompositor {
             SERIAL_COUNTER.next_serial(),
             time,
         );
-        self.tablet_tools.update_time(device_id, &descriptor, time);
+        self.tablet_tools.update_time(device_id, &tool_identity, time);
         self.request_all_output_frames();
     }
 }
