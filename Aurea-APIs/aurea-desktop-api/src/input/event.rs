@@ -58,7 +58,7 @@ pub struct PointerAxis {
 
 /// Technology-independent gesture family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InputGestureKind { Swipe, Pinch }
+pub enum InputGestureKind { Swipe, Pinch, Hold }
 
 /// Lifecycle phase of a recognized gesture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
