@@ -154,3 +154,35 @@ fn cancelled_three_finger_swipe_does_not_reach_shell() {
     assert_eq!(compositor.active_workspace(), 0);
     assert_eq!(receiver.try_recv(), Err(TryRecvError::Empty));
 }
+
+#[test]
+fn hold_gesture_requires_valid_begin_and_preserves_cancelled_end() {
+    use smithay::reexports::wayland_server::Display;
+
+    let display = Display::<super::AureaCompositor>::new()
+        .expect("Wayland display should initialize for the hold gesture test");
+    let (sender, _receiver) =
+        aurea_desktop_api::desktop_interaction::desktop_interaction_channel();
+    let mut compositor = super::AureaCompositor::new(
+        &display.handle(),
+        crate::CompositorSessionServices {
+            desktop_interactions: sender,
+            dock_presentation: aurea_desktop_api::desktop::DockPresentationController::new(),
+            dock_windows: aurea_desktop_api::desktop::DockWindowsController::default(),
+            dock_previews: aurea_desktop_api::desktop::DockPreviewController::default(),
+            dock_system_status: aurea_desktop_api::desktop::DockSystemStatusController::default(),
+            dock_favorites: aurea_desktop_api::desktop::DockFavoritesController::default(),
+            applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
+            tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
+            clipboard_provider: None,
+        },
+    );
+    let device = InputDeviceId(44);
+
+    assert!(!compositor.handle_hold_begin(device, 0, 30));
+    assert!(compositor.handle_hold_begin(device, 3, 31));
+    assert!(!compositor.handle_hold_begin(device, 3, 32));
+    assert!(!compositor.handle_hold_end(InputDeviceId(45), true, 33));
+    assert!(compositor.handle_hold_end(device, true, 34));
+    assert!(!compositor.handle_hold_end(device, false, 35));
+}
