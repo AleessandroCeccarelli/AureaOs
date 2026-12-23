@@ -38,6 +38,27 @@ impl AureaCompositor {
         &mut self.desktop_items[workspace]
     }
 
+    /// Returns desktop entries for a stable workspace identity.
+    pub fn desktop_items_by_id(&self, workspace_id: u64) -> Option<&DesktopItemsManager> {
+        let index = self.workspace_index_by_id(workspace_id)?;
+        self.desktop_items.get(index)
+    }
+
+    /// Returns mutable desktop entries for a stable workspace identity.
+    pub fn desktop_items_by_id_mut(
+        &mut self,
+        workspace_id: u64,
+    ) -> Option<&mut DesktopItemsManager> {
+        let index = self.workspace_index_by_id(workspace_id)?;
+        self.desktop_items.get_mut(index)
+    }
+
+    /// Returns the selected desktop item for a stable workspace identity.
+    pub fn desktop_selection_by_workspace_id(&self, workspace_id: u64) -> Option<&str> {
+        let index = self.workspace_index_by_id(workspace_id)?;
+        self.desktop_selections.get(index)?.as_deref()
+    }
+
     /// Applies a system Trash state consistently to every virtual workspace.
     pub fn set_trash_state_for_all_workspaces(
         &mut self,
