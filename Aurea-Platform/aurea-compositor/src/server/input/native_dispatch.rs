@@ -673,6 +673,7 @@ pub(crate) fn dispatch(
                 let gesture = match kind {
                     aurea_desktop_api::input::InputGestureKind::Swipe => TouchpadGesture::Swipe,
                     aurea_desktop_api::input::InputGestureKind::Pinch => TouchpadGesture::Pinch,
+                    aurea_desktop_api::input::InputGestureKind::Hold => TouchpadGesture::Hold,
                 };
                 match (kind, phase) {
                     (_, aurea_desktop_api::input::InputGesturePhase::Begin) => {
@@ -681,6 +682,8 @@ pub(crate) fn dispatch(
                                 crate::input::providers::touchpad::TouchpadSample::SwipeBegin { fingers },
                             aurea_desktop_api::input::InputGestureKind::Pinch =>
                                 crate::input::providers::touchpad::TouchpadSample::PinchBegin { fingers },
+                            aurea_desktop_api::input::InputGestureKind::Hold =>
+                                crate::input::providers::touchpad::TouchpadSample::HoldBegin { fingers },
                         };
                         if state.compositor.begin_touchpad_gesture(device_id, gesture, sample) {
                             let accepted = match kind {
@@ -688,6 +691,8 @@ pub(crate) fn dispatch(
                                     state.compositor.handle_swipe_begin(device_id, fingers, time),
                                 aurea_desktop_api::input::InputGestureKind::Pinch =>
                                     state.compositor.handle_pinch_begin(device_id, fingers, time),
+                                aurea_desktop_api::input::InputGestureKind::Hold =>
+                                    state.compositor.handle_hold_begin(device_id, fingers, time),
                             };
                             if !accepted {
                                 state.compositor.cancel_touchpad_gesture(device_id, gesture);
@@ -734,6 +739,8 @@ pub(crate) fn dispatch(
                                 state.compositor.handle_swipe_end(device_id, was_cancelled, time),
                             aurea_desktop_api::input::InputGestureKind::Pinch =>
                                 state.compositor.handle_pinch_end(device_id, was_cancelled, time),
+                            aurea_desktop_api::input::InputGestureKind::Hold =>
+                                state.compositor.handle_hold_end(device_id, was_cancelled, time),
                         };
                         if accepted {
                             state.compositor.finish_touchpad_gesture(
