@@ -39,9 +39,19 @@ unsafe extern "C" {
         flags: c_int,
     ) -> *mut XkbKeymapRaw;
     fn xkb_keymap_unref(keymap: *mut XkbKeymapRaw);
+    fn xkb_keymap_mod_get_index(keymap: *mut XkbKeymapRaw, name: *const c_char) -> u32;
     fn xkb_state_new(keymap: *mut XkbKeymapRaw) -> *mut XkbStateRaw;
     fn xkb_state_unref(state: *mut XkbStateRaw);
     fn xkb_state_update_key(state: *mut XkbStateRaw, key: u32, direction: c_int) -> u32;
+    fn xkb_state_update_mask(
+        state: *mut XkbStateRaw,
+        depressed_mods: u32,
+        latched_mods: u32,
+        locked_mods: u32,
+        depressed_layout: u32,
+        latched_layout: u32,
+        locked_layout: u32,
+    ) -> u32;
     fn xkb_state_key_get_one_sym(state: *mut XkbStateRaw, key: u32) -> u32;
     fn xkb_state_key_get_utf8(state: *mut XkbStateRaw, key: u32, buffer: *mut c_char, size: usize) -> c_int;
     fn xkb_state_serialize_mods(state: *mut XkbStateRaw, components: u32) -> u32;
@@ -175,6 +185,40 @@ impl XkbKeyboardState {
             text,
             effective_modifiers,
         })
+    }
+
+    /// Captures the conventional locked modifiers so they can survive a keymap rebuild.
+    pub fn locked_modifier_snapshot(&self) -> XkbModifierSnapshot {
+        XkbModifierSnapshot {
+            caps_lock: self.modifier_active_in_component("Lock", 1 << 2),
+            num_lock: self.modifier_active_in_component("Mod2", 1 << 2),
+            ..XkbModifierSnapshot::default()
+        }
+    }
+
+    fn modifier_active_in_component(&self, name: &str, component: u32) -> bool {
+        let Ok(name) = CString::new(name) else { return false; };
+        unsafe {
+            xkb_state_mod_name_is_active(self.state.as_ptr(), name.as_ptr(), component) > 0
+        }
+    }
+
+    /// Restores Caps Lock and Num Lock as locked modifiers in this keymap.
+    pub fn restore_locked_modifiers(&mut self, snapshot: XkbModifierSnapshot) {
+        let caps_name = CString::new("Lock").expect("static modifier name");
+        let num_name = CString::new("Mod2").expect("static modifier name");
+        let mut locked = 0_u32;
+        unsafe {
+            if snapshot.caps_lock {
+                let index = xkb_keymap_mod_get_index(self.keymap.keymap.as_ptr(), caps_name.as_ptr());
+                if index < u32::BITS { locked |= 1_u32 << index; }
+            }
+            if snapshot.num_lock {
+                let index = xkb_keymap_mod_get_index(self.keymap.keymap.as_ptr(), num_name.as_ptr());
+                if index < u32::BITS { locked |= 1_u32 << index; }
+            }
+            xkb_state_update_mask(self.state.as_ptr(), 0, 0, locked, 0, 0, 0);
+        }
     }
 
     /// Reads the symbol and text for a key using the current shared modifier state
