@@ -8,7 +8,6 @@
 use std::collections::{HashMap, HashSet};
 
 use aurea_desktop_api::input::{InputDeviceId, InputTabletToolType};
-use smithay::backend::input::{TabletToolCapabilities, TabletToolDescriptor, TabletToolType};
 
 /// AureaOS-owned physical identity and capability snapshot for a tablet tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -18,58 +17,6 @@ pub struct AureaTabletToolDescriptor {
     pub hardware_id_wacom: u64,
     pub has_pressure: bool,
     pub has_tilt: bool,
-}
-
-impl From<&TabletToolDescriptor> for AureaTabletToolDescriptor {
-    fn from(value: &TabletToolDescriptor) -> Self {
-        let tool_type = match value.tool_type {
-            TabletToolType::Pen => InputTabletToolType::Pen,
-            TabletToolType::Eraser => InputTabletToolType::Eraser,
-            TabletToolType::Brush => InputTabletToolType::Brush,
-            TabletToolType::Pencil => InputTabletToolType::Pencil,
-            TabletToolType::Airbrush => InputTabletToolType::Airbrush,
-            TabletToolType::Mouse => InputTabletToolType::Mouse,
-            TabletToolType::Lens => InputTabletToolType::Lens,
-            TabletToolType::Totem => InputTabletToolType::Totem,
-        };
-        Self {
-            tool_type,
-            hardware_serial: value.hardware_serial,
-            hardware_id_wacom: value.hardware_id_wacom,
-            has_pressure: value.capabilities.contains(TabletToolCapabilities::PRESSURE),
-            has_tilt: value.capabilities.contains(TabletToolCapabilities::TILT),
-        }
-    }
-}
-
-impl AureaTabletToolDescriptor {
-    /// Rebuilds the Smithay adapter value only at the Wayland boundary.
-    pub fn to_smithay(self) -> Option<TabletToolDescriptor> {
-        let tool_type = match self.tool_type {
-            InputTabletToolType::Pen => TabletToolType::Pen,
-            InputTabletToolType::Eraser => TabletToolType::Eraser,
-            InputTabletToolType::Brush => TabletToolType::Brush,
-            InputTabletToolType::Pencil => TabletToolType::Pencil,
-            InputTabletToolType::Airbrush => TabletToolType::Airbrush,
-            InputTabletToolType::Mouse => TabletToolType::Mouse,
-            InputTabletToolType::Lens => TabletToolType::Lens,
-            InputTabletToolType::Totem => TabletToolType::Totem,
-            InputTabletToolType::Unknown => return None,
-        };
-        let mut capabilities = TabletToolCapabilities::empty();
-        if self.has_pressure {
-            capabilities |= TabletToolCapabilities::PRESSURE;
-        }
-        if self.has_tilt {
-            capabilities |= TabletToolCapabilities::TILT;
-        }
-        Some(TabletToolDescriptor {
-            tool_type,
-            hardware_serial: self.hardware_serial,
-            hardware_id_wacom: self.hardware_id_wacom,
-            capabilities,
-        })
-    }
 }
 
 /// Result of removing one physical tablet from the tool registry.
