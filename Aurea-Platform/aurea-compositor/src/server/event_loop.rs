@@ -397,6 +397,28 @@ impl WaylandServer {
                 }
             }
         }
+
+        // Rebuild the shared seat keymap as one unit and replay currently held
+        // logical keys so a layout switch cannot strand a modifier in the old map.
+        match compile_xkb_keymap(layout).and_then(XkbKeymap::into_state) {
+            Ok(mut seat_keyboard) => {
+                for keycode in self.state.native_keyboard_seat.pressed_keys() {
+                    let _ = seat_keyboard.update_key(
+                        keycode,
+                        aurea_input_linux::XkbKeyDirection::Pressed,
+                    );
+                }
+                self.state.native_xkb_seat = Some(seat_keyboard);
+            }
+            Err(error) => {
+                self.state.native_xkb_seat = None;
+                tracing::warn!(
+                    layout = %layout.layout(),
+                    ?error,
+                    "Could not replace shared logical-seat XKB keymap after layout change"
+                );
+            }
+        }
     }
 
     /// Connects the compositor to the AureaOS-owned keyboard layout manager.
