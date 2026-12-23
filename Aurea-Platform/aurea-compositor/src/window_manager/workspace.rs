@@ -84,10 +84,12 @@ impl WindowManager {
         let current_active_id = self.workspace_registry.active();
         let removed = self.workspace_registry.remove(removed_id)?;
         let replacement_index = self.workspace_registry.index_of(removed.replacement_active)?;
+        let replacement_id = removed.replacement_active;
 
         for window in &mut self.toplevels {
             if window.workspace == workspace {
                 window.workspace = replacement_index;
+                window.workspace_id = replacement_id;
             } else if window.workspace > workspace {
                 window.workspace -= 1;
             }
@@ -95,6 +97,7 @@ impl WindowManager {
         for group in &mut self.tab_groups {
             if group.workspace == workspace {
                 group.workspace = replacement_index;
+                group.workspace_id = replacement_id;
             } else if group.workspace > workspace {
                 group.workspace -= 1;
             }
@@ -151,6 +154,7 @@ impl WindowManager {
         };
 
         toplevel.workspace = workspace;
+        toplevel.workspace_id = self.workspace_registry.id_at(workspace).expect("validated workspace index");
         true
     }
 }
