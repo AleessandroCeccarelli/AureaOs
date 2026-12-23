@@ -98,22 +98,22 @@ fn dynamic_workspace_parser_accepts_sixteen_and_rejects_gaps_or_overflow() {
 
 #[test]
 fn workspace_registry_parser_preserves_stable_order_and_active_id() {
-    let (ids, active) = parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=42\\nworkspace=7\\nworkspace=42\\nworkspace=19\\n"
+    let (ids, active, next) = parse_workspace_registry(
+        "AUREAOS-WORKSPACES\\t1\\nactive=42\\nnext=55\\nworkspace=7\\nworkspace=42\\nworkspace=19\\n"
     ).unwrap();
     assert_eq!(ids, vec![7, 42, 19]);
-    assert_eq!(active, 42);
+    assert_eq!(active, 42);\n    assert_eq!(next, 55);
 }
 
 #[test]
 fn workspace_registry_parser_rejects_duplicate_or_unknown_ids() {
     assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=1\\nworkspace=1\\nworkspace=1\\n"
+        "AUREAOS-WORKSPACES\\t1\\nactive=1\\nnext=2\\nworkspace=1\\nworkspace=1\\n"
     ).is_none());
     assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=3\\nworkspace=1\\nworkspace=2\\n"
+        "AUREAOS-WORKSPACES\\t1\\nactive=3\\nnext=4\\nworkspace=1\\nworkspace=2\\n"
     ).is_none());
     assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\\t1\\nactive=1\\nworkspace=0\\n"
+        "AUREAOS-WORKSPACES\\t1\\nactive=1\\nnext=2\\nworkspace=0\\n"
     ).is_none());
 }
