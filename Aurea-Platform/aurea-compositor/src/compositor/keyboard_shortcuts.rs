@@ -48,7 +48,10 @@ impl AureaCompositor {
                     | ShortcutAction::ShowClipboardHistory
                     | ShortcutAction::ToggleNotificationCenter
                     | ShortcutAction::OpenSystemSettings
-                    | ShortcutAction::ToggleQuickSettings => unreachable!(),
+                    | ShortcutAction::ToggleQuickSettings
+                    | ShortcutAction::OpenSoundSettings
+                    | ShortcutAction::OpenAccessibilitySettings
+                    | ShortcutAction::OpenDisplaySettings => unreachable!(),
                 };
 
                 // Use the compositor-level operation so keyboard focus is updated too.
@@ -116,6 +119,24 @@ impl AureaCompositor {
             ShortcutAction::ToggleQuickSettings => self
                 .desktop_interactions
                 .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::ToggleDockQuickSettings)
+                .is_ok(),
+            ShortcutAction::OpenSoundSettings => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                    section: aurea_desktop_api::desktop_interaction::SettingsSection::Sound,
+                })
+                .is_ok(),
+            ShortcutAction::OpenAccessibilitySettings => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                    section: aurea_desktop_api::desktop_interaction::SettingsSection::Accessibility,
+                })
+                .is_ok(),
+            ShortcutAction::OpenDisplaySettings => self
+                .desktop_interactions
+                .send(aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                    section: aurea_desktop_api::desktop_interaction::SettingsSection::DisplayVideo,
+                })
                 .is_ok(),
             ShortcutAction::ToggleLauncher => self
                 .desktop_interactions
