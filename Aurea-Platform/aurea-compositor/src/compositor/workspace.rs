@@ -112,6 +112,53 @@ impl AureaCompositor {
         true
     }
 
+
+    /// Applies vertical maximize while preserving the original width and geometry.
+    pub fn maximize_active_window_vertically(&mut self) -> bool {
+        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else { return false; };
+        if self.window_manager.is_toplevel_maximized(&surface) { return false; }
+        let Some(((x, y), (width, height))) = self.window_manager.mapped_toplevel_drag_geometry(&surface) else { return false; };
+        let center_x = i64::from(x) + i64::from(width) / 2;
+        let center_y = i64::from(y) + i64::from(height) / 2;
+        let area = self.output_manager.registry().iter()
+            .filter(|output| output.is_enabled())
+            .find_map(|output| {
+                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let origin = bounds.origin();
+                let size = bounds.size();
+                let contains = center_x >= origin.x && center_y >= origin.y
+                    && center_x < origin.x.saturating_add(i64::from(size.width))
+                    && center_y < origin.y.saturating_add(i64::from(size.height));
+                contains.then_some((origin.x, origin.y, size.width, size.height))
+            });
+        let Some((output_x, output_y, output_width, output_height)) = area else { return false; };
+        if output_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH
+            || output_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT { return false; }
+        let target_width = width.min(output_width);
+        let target_x = i64::from(x).clamp(output_x, output_x + i64::from(output_width) - i64::from(target_width));
+        let changed = self.window_manager.maximize_toplevel_vertically(
+            &surface, (target_x as i32, output_y as i32), (target_width, output_height), (width, height),
+        );
+        if changed {
+            self.window_manager.raise_toplevel(&surface);
+            self.focus_surface(Some(surface));
+            self.refresh_pointer_focus_at_current_location();
+            self.request_all_output_frames();
+        }
+        changed
+    }
+
+    /// Restores the exact geometry saved by vertical maximize.
+    pub fn restore_active_window_vertical_geometry(&mut self) -> bool {
+        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else { return false; };
+        let restored = self.window_manager.restore_toplevel_vertical_geometry(&surface);
+        if restored {
+            self.refresh_pointer_focus_at_current_location();
+            self.request_all_output_frames();
+        }
+        restored
+    }
+
     /// Maximizes the focused window without toggling an already maximized one.
     pub fn maximize_active_window(&mut self) -> bool {
         let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
