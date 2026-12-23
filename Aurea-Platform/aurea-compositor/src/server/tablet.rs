@@ -9,6 +9,7 @@
 //! third-party compositor abstractions. It owns the protocol-facing identity,
 //! lifecycle and ordered event stream for physical tablet tools.
 
+mod device_registry;
 mod event;
 mod identity;
 mod manager;
@@ -18,6 +19,7 @@ mod tool_state;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use device_registry::TabletDeviceRegistry;
 pub(crate) use event::NativeTabletEvent;
 pub(crate) use identity::NativeTabletToolId;
 pub(crate) use manager::NativeTabletProtocol;
