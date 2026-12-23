@@ -10,8 +10,6 @@ use std::io;
 use aurea_desktop_api::input::InputDeviceProvider;
 
 
-
-mod dispatch;
 mod native_dispatch;
 
 use super::state::WaylandState;
