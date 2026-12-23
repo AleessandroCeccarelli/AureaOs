@@ -162,7 +162,7 @@ fn locale_selection_reports_failure_when_shell_is_unavailable() {
 fn channel_delivers_interactions_in_order() {
     let (sender, receiver) = desktop_interaction_channel();
     sender
-        .send(DesktopInteraction::WorkspaceChanged { index: 1 })
+        .send(DesktopInteraction::WorkspaceChanged { index: 1, count: 4 })
         .unwrap();
     sender.send(DesktopInteraction::ShowOverview).unwrap();
 
