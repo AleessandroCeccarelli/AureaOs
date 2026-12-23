@@ -226,6 +226,23 @@ mod tests {
     }
 
     #[test]
+    fn bulk_publication_and_removal_are_ordered_by_seat_identity() {
+        let mut registry = TabletResourceRegistry::<u64>::default();
+        let first = registry.create_seat(30).unwrap();
+        let second = registry.create_seat(10).unwrap();
+        let third = registry.create_seat(20).unwrap();
+        let pen = tool(9);
+
+        let added = registry.publish_tool_to_all_seats(pen);
+        let added_seats: Vec<_> = added.iter().map(|(_, seat)| *seat).collect();
+        assert_eq!(added_seats, vec![first, second, third]);
+
+        let removed = registry.unpublish_tool(pen);
+        let removed_seats: Vec<_> = removed.iter().map(|(_, seat)| *seat).collect();
+        assert_eq!(removed_seats, vec![first, second, third]);
+    }
+
+    #[test]
     fn disconnect_releases_only_that_clients_resources() {
         let mut registry = TabletResourceRegistry::<u64>::default();
         let first = registry.create_seat(10).unwrap();
