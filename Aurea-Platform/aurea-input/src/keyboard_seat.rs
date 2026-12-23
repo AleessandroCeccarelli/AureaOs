@@ -116,6 +116,17 @@ impl KeyboardSeatState {
         released
     }
 
+    /// Returns all currently held logical seat keys in deterministic order.
+    pub fn pressed_keys(&self) -> Vec<u32> {
+        let mut keys = self.pressed_by_device.values()
+            .flat_map(|device_keys| device_keys.iter().copied())
+            .collect::<HashSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        keys.sort_unstable();
+        keys
+    }
+
     pub fn is_pressed(&self, keycode: u32) -> bool {
         self.pressed_by_device
             .values()
