@@ -240,6 +240,7 @@ pub enum DrmPlaneModifierScanError {
     BlobRead(String),
     TruncatedHeader,
     UnsupportedVersion(u32),
+    UnsupportedFlags(u32),
     InvalidFormatOffset,
     InvalidModifierOffset,
     TruncatedFormats,
@@ -256,6 +257,7 @@ impl std::fmt::Display for DrmPlaneModifierScanError {
             Self::BlobRead(message) => write!(f, "DRM IN_FORMATS blob read failed: {message}"),
             Self::TruncatedHeader => f.write_str("DRM IN_FORMATS blob header is truncated"),
             Self::UnsupportedVersion(version) => write!(f, "unsupported DRM IN_FORMATS version {version}"),
+            Self::UnsupportedFlags(flags) => write!(f, "unsupported DRM IN_FORMATS flags {flags:#x}"),
             Self::InvalidFormatOffset => f.write_str("DRM IN_FORMATS format offset is invalid"),
             Self::InvalidModifierOffset => f.write_str("DRM IN_FORMATS modifier offset is invalid"),
             Self::TruncatedFormats => f.write_str("DRM IN_FORMATS format array is truncated"),
@@ -290,6 +292,10 @@ pub fn parse_in_formats_blob(bytes: &[u8]) -> Result<Vec<DrmPlaneFormatModifier>
     if version != 1 {
         return Err(DrmPlaneModifierScanError::UnsupportedVersion(version));
     }
+    let flags = read_u32_le(bytes, 4).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?;
+    if flags != 0 {
+        return Err(DrmPlaneModifierScanError::UnsupportedFlags(flags));
+    }
     let count_formats = usize::try_from(read_u32_le(bytes, 8).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?)
         .map_err(|_| DrmPlaneModifierScanError::TruncatedFormats)?;
     let formats_offset = usize::try_from(read_u32_le(bytes, 12).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?)
@@ -301,7 +307,9 @@ pub fn parse_in_formats_blob(bytes: &[u8]) -> Result<Vec<DrmPlaneFormatModifier>
 
     let formats_bytes = count_formats.checked_mul(4).ok_or(DrmPlaneModifierScanError::TruncatedFormats)?;
     let formats_end = formats_offset.checked_add(formats_bytes).ok_or(DrmPlaneModifierScanError::TruncatedFormats)?;
-    if formats_offset < 24 { return Err(DrmPlaneModifierScanError::InvalidFormatOffset); }
+    if count_formats > 0 && (formats_offset < 24 || formats_offset % 4 != 0) {
+        return Err(DrmPlaneModifierScanError::InvalidFormatOffset);
+    }
     if formats_end > bytes.len() { return Err(DrmPlaneModifierScanError::TruncatedFormats); }
 
     const MODIFIER_RECORD_SIZE: usize = 24;
@@ -309,8 +317,15 @@ pub fn parse_in_formats_blob(bytes: &[u8]) -> Result<Vec<DrmPlaneFormatModifier>
         .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?;
     let modifiers_end = modifiers_offset.checked_add(modifiers_bytes)
         .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?;
-    if modifiers_offset < 24 { return Err(DrmPlaneModifierScanError::InvalidModifierOffset); }
+    if count_modifiers > 0 && (modifiers_offset < 24 || modifiers_offset % 8 != 0) {
+        return Err(DrmPlaneModifierScanError::InvalidModifierOffset);
+    }
     if modifiers_end > bytes.len() { return Err(DrmPlaneModifierScanError::TruncatedModifiers); }
+    if count_formats > 0 && count_modifiers > 0
+        && formats_offset < modifiers_end && modifiers_offset < formats_end
+    {
+        return Err(DrmPlaneModifierScanError::InvalidModifierOffset);
+    }
 
     let mut formats = Vec::with_capacity(count_formats);
     for index in 0..count_formats {

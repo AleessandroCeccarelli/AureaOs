@@ -70,7 +70,8 @@ treated as modifier-less capability only; it is not evidence that a plane
 accepts a particular explicit modifier. The DRM IN_FORMATS property blob is now read from the plane's current
 property catalog and parsed with bounds-checked offsets/counts. Its format
 bitmasks are expanded into explicit format/modifier pairs; malformed,
-truncated, unsupported-version or out-of-range blobs are rejected. A plane
+truncated, unsupported-version, nonzero-reserved-flags, misaligned or overlapping arrays,
+and out-of-range blobs are rejected. A plane
 without IN_FORMATS is not treated as supporting explicit modifiers. Aurea KMS exposes a pure plane selector that checks the selected CRTC bit,
 the exact pixel format, and either the modifier-less GETPLANE list or an
 exact IN_FORMATS format/modifier pair. Reserved planes are excluded; an
