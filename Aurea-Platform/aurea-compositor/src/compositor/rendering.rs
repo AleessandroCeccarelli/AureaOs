@@ -536,7 +536,7 @@ impl AureaCompositor {
                         device.kind == aurea_desktop_api::input::InputDeviceKind::Tablet
                     })
                     .filter_map(|device| {
-                        self.pen_settings(device.id)
+                        self.pointer_manager.pen_settings(device.id)
                             .map(|settings| (device.id, settings))
                     })
                     .collect(),
