@@ -319,7 +319,7 @@ The service has no file descriptors and does not create a generic resource frame
 
 The service is implemented and exported by `aurea-kms`, with unit coverage for dependency-ordered teardown, pause/resume, generation changes and stale-release rejection. The transitional compositor device owner now opens this lifecycle on successful device initialization, derives its active-state answer from the AureaOS phase, and requires `begin_close`/ `closed` around session-device closure.
 
-This is only the first integration seam. Concrete notifier, surface, GBM allocator, renderer and framebuffer owners do not yet acquire/release lifecycle leases, so the resource counts do not currently prove that teardown is safe. Do not treat the lifecycle integration as complete until those real owners report their lifetimes and closure is gated by their outstanding leases.
+The DRM Calloop notifier now acquires an `EventNotifier` lease only after its source is installed, releases that lease when the source is removed, and releases all notifier leases during session pause before device-manager drain. `begin_close` therefore rejects closure while a registered native notifier is still owned. Surface, GBM allocator, renderer and framebuffer owners do not yet acquire/release lifecycle leases, so the resource counts still do not prove complete graphics teardown safety. Do not treat lifecycle integration as complete until those real owners report their lifetimes and closure is gated by their outstanding leases.
 
 This service is deliberately narrower than a compositor framework: it does not own surfaces, buffers, renderers, notifiers, or descriptors. It coordinates their lifetime without duplicating their ownership.
 
