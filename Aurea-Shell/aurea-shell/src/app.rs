@@ -31,6 +31,7 @@ use crate::input_method::InputMethodClient;
 use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
+mod readiness;
 mod shutdown;
 
 /// Starts the Aurea Shell application using the system Ctrl-C handler.
