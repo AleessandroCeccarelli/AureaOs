@@ -24,7 +24,7 @@ Only file entries participate in stacks. Folders, application launchers and Tras
 
 ## Geometry and input contract
 
-Desktop item positions and pointer hit-testing use global desktop logical coordinates. The API geometry types do not depend on a monitor's physical resolution, output scale, Smithay, or OpenGL ES.
+Desktop item positions and pointer hit-testing use global desktop logical coordinates. The API geometry types do not depend on a monitor's physical resolution, output scale, compositor implementation details, or OpenGL ES.
 
 - DesktopRect uses a top-left origin, includes its left/top edges and excludes its right/bottom edges.
 - Hit-region dimensions are supplied by the presentation layer in logical units.
