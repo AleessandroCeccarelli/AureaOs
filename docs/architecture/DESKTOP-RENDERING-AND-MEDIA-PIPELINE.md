@@ -217,3 +217,20 @@ this avoids sharing or pretending that an `OwnedFd` is cloneable. Aurea
 Session retains ownership of the original registered descriptor and its
 close lifecycle. This is a source-level ownership change only; compilation
 and hardware behavior remain unverified.
+
+
+### DRM inventory service extraction (24 December 2026)
+
+The discovered-device inventory implementation has moved from the compositor
+into `aurea-drm/src/device_registry.rs`. `DrmDeviceRegistry`, `DrmDeviceInfo`
+and `DrmDeviceRegistryError` now belong to the backend-independent AureaOS DRM
+service, alongside `DrmDeviceIdentity`. Registration validation, lookup by
+kernel device number or path, primary-device selection and removal semantics
+are covered by unit tests in the service crate. The old compositor module path
+is only a compatibility re-export so existing call sites continue to compile
+while imports are migrated.
+
+This extraction does not yet replace the live Smithay Udev backend, `DrmNode`
+keys in `WaylandState`, Smithay DRM device handles or DRM event notifiers. It
+is a source-level ownership change; no compilation, CI or hardware validation
+is claimed by this commit.
