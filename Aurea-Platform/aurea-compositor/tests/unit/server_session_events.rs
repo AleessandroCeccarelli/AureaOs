@@ -57,8 +57,8 @@ fn fake_device(minor: u32) -> FakeDevice {
     }
 }
 
-fn manager_with_two() -> DrmDeviceManager<FakeDevice, u32> {
-    let mut devices = DrmDeviceManager::<FakeDevice, u32>::new();
+fn manager_with_two() -> DrmDeviceManager<FakeDevice, DrmDeviceIdentity> {
+    let mut devices = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
     devices.register(fake_device(1)).unwrap();
     devices.register(fake_device(2)).unwrap();
     devices
