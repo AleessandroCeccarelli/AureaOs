@@ -8,7 +8,7 @@
 use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::{Arc, mpsc};
-use std::thread::{self, JoinHandle};
+use std::thread;
 
 use aurea_desktop_api::{
     CompositorCreateInfo, CompositorFactory, ShutdownSignal,
@@ -27,25 +27,11 @@ use aurea_desktop_api::{
 use crate::config::ShellConfig;
 use crate::error::ShellError;
 use crate::event::ShellEvent;
-use crate::event_bus::EventBus;
 use crate::input_method::InputMethodClient;
 use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
-/// Requests runtime shutdown through the event bus.
-fn request_shutdown(event_bus: &EventBus) {
-    let _ = event_bus.publish(ShellEvent::ShutdownRequested);
-}
-
-/// Joins the compositor thread and translates its result into a shell error.
-fn join_compositor_thread(
-    compositor_thread: JoinHandle<std::io::Result<()>>,
-) -> Result<(), ShellError> {
-    match compositor_thread.join() {
-        Ok(result) => result.map_err(ShellError::Compositor),
-        Err(_) => Err(ShellError::CompositorThreadPanicked),
-    }
-}
+mod shutdown;
 
 /// Starts the Aurea Shell application using the system Ctrl-C handler.
 pub fn run(
@@ -344,7 +330,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         let result = panic::catch_unwind(AssertUnwindSafe(|| compositor.run(&server_shutdown)));
 
         // Every compositor termination must release the shell runtime.
-        request_shutdown(&server_bus);
+        shutdown::request_shutdown(&server_bus);
 
         match result {
             Ok(result) => result,
@@ -371,7 +357,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             // Do not detach the compositor worker if capability handoff fails.
             shutdown.request_shutdown();
             drop(start_sender);
-            let compositor_result = join_compositor_thread(compositor_thread);
+            let compositor_result = shutdown::join_compositor_thread(compositor_thread);
             compositor_result?;
             return Err(ShellError::InitializationFailed(
                 "Trusted input-method capability handoff failed",
@@ -389,7 +375,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     let shutdown_bus = event_bus.clone();
 
     let handler = Box::new(move || {
-        request_shutdown(&shutdown_bus);
+        shutdown::request_shutdown(&shutdown_bus);
     });
 
     if !register_shutdown_handler(handler) {
