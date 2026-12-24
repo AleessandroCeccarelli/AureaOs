@@ -12,7 +12,7 @@ AureaOS possiede un unico provider Clipboard per la sessione desktop. Non è una
 
 - **ClipboardService** è l'unica autorità in-process per l'offerta attiva, i metadati MIME, i permessi dei client e il ciclo di vita dei trasferimenti.
 - **Shell** crea il provider una sola volta per sessione e ne gestisce il ciclo di vita.
-- **Compositor** lascia a Smithay la proprietà e il ciclo di vita delle selezioni native; pubblica nello stato data-device Wayland del compositor soltanto le offerte originate dal provider AureaOS.
+- **Compositor** mantiene la proprietà e il ciclo di vita delle selezioni native; pubblica nello stato data-device Wayland del compositor soltanto le offerte originate dal provider AureaOS.
 - **Desktop API** definisce i contratti condivisi per le applicazioni; non possiede la selezione attiva.
 - **Le applicazioni** sono client. Pubblicano e richiedono dati attraverso lo stesso percorso di sistema; nessuna applicazione può creare un secondo provider Clipboard.
 
@@ -103,4 +103,4 @@ Provider, proprietà Shell e bridge del Compositor sono integrati a livello sorg
 
 ## Pubblicazione delle offerte applicative nel data-device
 
-Le selezioni native dei client Wayland non vengono copiate nel provider AureaOS: Smithay ne mantiene proprietà e trasferimento diretto. Di conseguenza, uno snapshot del provider con `owner = Some(ClipboardClientId)` non identifica una selezione nativa già gestita dal compositor AureaOS: identifica un'offerta scritta tramite `write_for`, come quella della facade `AuthorizedApplicationClipboard`. Il Compositor deve pubblicare anche questa offerta come selezione compositor-owned nel data-device. Il destinatario viene autorizzato sulla richiesta Wayland effettiva tramite il suo `ClientId` e `read_for`; l'ID del proprietario dell'offerta non sostituisce l'identità del destinatario. Il listener IPC autenticato resta non avviato dalla Shell, quindi questo chiarimento corregge il bridge sorgente ma non certifica un percorso IPC attivo.
+Le selezioni native dei client Wayland non vengono copiate nel provider AureaOS: il compositor ne mantiene proprietà e trasferimento diretto. Di conseguenza, uno snapshot del provider con `owner = Some(ClipboardClientId)` non identifica una selezione nativa già gestita dal compositor AureaOS: identifica un'offerta scritta tramite `write_for`, come quella della facade `AuthorizedApplicationClipboard`. Il Compositor deve pubblicare anche questa offerta come selezione compositor-owned nel data-device. Il destinatario viene autorizzato sulla richiesta Wayland effettiva tramite il suo `ClientId` e `read_for`; l'ID del proprietario dell'offerta non sostituisce l'identità del destinatario. Il listener IPC autenticato resta non avviato dalla Shell, quindi questo chiarimento corregge il bridge sorgente ma non certifica un percorso IPC attivo.
