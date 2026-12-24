@@ -8,6 +8,7 @@
 use std::io;
 
 use smithay::backend::drm::DrmNode;
+use aurea_drm::DrmDeviceIdentity;
 
 use super::state::WaylandState;
 
@@ -34,26 +35,30 @@ pub(super) fn register_gbm_device(state: &mut WaylandState, node: DrmNode) -> io
         return Ok(());
     }
 
-    let drm_fd = state
+    let device = state
         .drm_devices
         .get(node)
         .ok_or_else(|| {
             io::Error::other(format!(
                 "Cannot initialize GBM: DRM device {node} is not managed"
             ))
-        })?
-        .try_clone_session_fd()
-        .map_err(io::Error::other)?;
+        })?;
+    let identity = device.identity().map_err(io::Error::other)?;
+    let drm_fd = device.try_clone_session_fd().map_err(io::Error::other)?;
 
     state
         .gbm_devices
-        .register(node, &drm_fd)
+        .register(identity, &drm_fd)
         .map_err(io::Error::other)
 }
 
 /// Removes GBM resources associated with one DRM device.
 pub(super) fn remove_gbm_device(state: &mut WaylandState, node: DrmNode) {
-    state.gbm_devices.remove(node);
+    if let Some(device) = state.drm_devices.get(node)
+        && let Ok(identity) = device.identity()
+    {
+        state.gbm_devices.remove(identity);
+    }
 }
 
 /// Releases all GBM devices.
