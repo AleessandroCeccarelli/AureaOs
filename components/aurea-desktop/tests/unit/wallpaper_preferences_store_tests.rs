@@ -13,7 +13,7 @@ fn workspace_preferences_are_independent_and_round_trip_escaped_paths() {
         "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path={}\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n",
         super::encode_path("/wallpapers/two\night.jpg"),
     );
-    let preferences = parse_workspace_preferences(content).unwrap();
+    let preferences = parse_workspace_preferences(&content).unwrap();
     assert_eq!(preferences[0].image_path(), Some("/wallpapers/one.jpg"));
     assert_eq!(
         preferences[1].image_path(),
