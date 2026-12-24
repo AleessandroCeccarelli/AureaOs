@@ -123,7 +123,13 @@ pub(super) fn register_session_events(
 
     loop_handle
         .insert_source(notifier, |event, _, state| {
-            let is_pause = matches!(event, SessionEvent::PauseSession);
+            // Translate the platform notifier at the adapter boundary. The
+            // compositor lifecycle below consumes only AureaOS session events.
+            let session_event = match event {
+                smithay::backend::session::Event::PauseSession => SessionEvent::Pause,
+                smithay::backend::session::Event::ActivateSession => SessionEvent::Activate,
+            };
+            let is_pause = matches!(session_event, SessionEvent::Pause);
 
             if is_pause {
                 // Release logical seat buttons while the session is still
