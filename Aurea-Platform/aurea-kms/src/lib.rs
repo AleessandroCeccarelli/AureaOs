@@ -10,6 +10,7 @@
 //! framework or kernel resource handle is exposed here.
 
 mod atomic_properties;
+mod device_lifecycle;
 mod gbm;
 mod linux_atomic;
 mod linux_device;
@@ -25,6 +26,9 @@ mod page_flip;
 mod transaction;
 
 pub use atomic_properties::{KmsAtomicPropertyError, resolve_atomic_property};
+pub use device_lifecycle::{
+    DrmDeviceLifecycle, DrmDeviceLifecycleError, DrmDevicePhase, DrmDeviceResource,
+};
 pub use linux_atomic::{
     DrmAtomicBuildError, DrmAtomicPropertyWrite, KmsModesetBuildError, KmsModesetProperties, ValidatedAtomicRequest,
     build_atomic_request, build_modeset_writes, commit_atomic_request, property_handle_from_id, property_write, test_atomic_request,
