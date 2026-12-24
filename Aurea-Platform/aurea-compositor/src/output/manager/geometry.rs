@@ -7,7 +7,7 @@
 
 use super::{OutputManager, OutputManagerError};
 use crate::output::{
-    DisplayOutput, OutputId,
+    DisplayOutput, OutputId, OutputTransform,
     coordinates::{LogicalPoint, LogicalSize, OutputLogicalBounds},
 };
 
@@ -35,7 +35,7 @@ impl OutputManager {
             .get(output_id)
             .ok_or(OutputManagerError::UnknownOutput(output_id))?;
         let mode = output.current_mode();
-        let (physical_width, physical_height) = if swaps_dimensions(output.transform()) {
+        let (physical_width, physical_height) = if output.transform().swaps_dimensions() {
             (mode.height(), mode.width())
         } else {
             (mode.width(), mode.height())
@@ -79,16 +79,6 @@ pub(crate) fn logical_width(output: &DisplayOutput) -> Result<i32, OutputManager
     };
     let logical_width = logical_extent(output, physical_width)?;
     i32::try_from(logical_width).map_err(|_| OutputManagerError::PositionOverflow)
-}
-
-fn swaps_dimensions(transform: smithay::utils::Transform) -> bool {
-    matches!(
-        transform,
-        smithay::utils::Transform::_90
-            | smithay::utils::Transform::_270
-            | smithay::utils::Transform::Flipped90
-            | smithay::utils::Transform::Flipped270
-    )
 }
 
 fn logical_extent(output: &DisplayOutput, physical: u32) -> Result<u32, OutputManagerError> {
