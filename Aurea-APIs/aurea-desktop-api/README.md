@@ -4,7 +4,7 @@
 
 This crate is the canonical source of technology-independent contracts shared by AureaOS desktop components and, over time, application developers.
 
-It must remain independent of Smithay, the compositor renderer, and any particular UI toolkit. It defines data types and service interfaces; it does not own service processes, IPC transport, authorization policy implementation or graphical presentation.
+It must remain independent of compositor implementation details, the renderer, and any particular UI toolkit. It defines data types and service interfaces; it does not own service processes, IPC transport, authorization policy implementation or graphical presentation.
 
 ## Current modules
 
@@ -18,7 +18,7 @@ It must remain independent of Smithay, the compositor renderer, and any particul
 - `windows`: application window-management intent contracts.
 - `accessibility`: session-wide assistive preferences and accessibility capability contracts; no screen reader, speech engine or hardware adapter is implied.
 - `calendar` and `notes`: application-facing event and notes data/provider contracts; no calendar or notes storage/synchronization service is implied.
-- Clipboard is deliberately not an application API module. Basic Copy/Paste uses the standard Wayland `wl_data_device` protocol owned by Smithay; platform-specific adapters belong in the application host and must not define a parallel live-selection provider, private IPC transport or history subsystem. See [Clipboard Architecture](../../docs/architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
+- Clipboard is deliberately not an application API module. Basic Copy/Paste uses the standard Wayland `wl_data_device` protocol owned by the AureaOS Wayland compositor; platform-specific adapters belong in the application host and must not define a parallel live-selection provider, private IPC transport or history subsystem. See [Clipboard Architecture](../../docs/architecture/AUREAOS-CLIPBOARD-AND-HISTORY.md).
 - `desktop`, `desktop_interaction`, `display`, `hardware_monitor`, `input`, `keyboard`, `power`, `tiling`, `time`, `window_management` and `windows`: shared desktop, display, hardware-monitoring, input, power, layout, time and window-management contracts.
 - `menus`: shared command identity, menu categories, capability-aware structured context-menu models, and bounded application context-menu request/invocation contracts. The proposed session-bus wire mapping is documented in `dbus/org.aureaos.Desktop1.ContextMenus1.xml`; the XML is an interface contract, not a running D-Bus service. Stable lowercase snake_case command and section IDs are mapped by `menu_wire`; do not derive wire IDs from Rust enum names, debug formatting or localized labels.
 - `emoji` and `text_services`: shared emoji catalog/selection and text-insertion contracts. The separate `aurea-text-services` crate owns the in-process text/emoji service core.
