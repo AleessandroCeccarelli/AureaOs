@@ -113,11 +113,18 @@ impl DrmDevice {
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
 
         let identity = match aurea_drm::DrmDeviceIdentity::from_device_path(device_path) {
-            Some(identity) => identity,
-            None => {
+            Ok(Some(identity)) => identity,
+            Ok(None) => {
                 let _ = session.with_session(|session| session.close_device(session_device));
                 return Err(DrmDeviceError::OpenFailed(format!(
-                    "unable to resolve kernel DRM identity for {}",
+                    "kernel returned an invalid zero DRM device number for {}",
+                    device_path.display()
+                )));
+            }
+            Err(error) => {
+                let _ = session.with_session(|session| session.close_device(session_device));
+                return Err(DrmDeviceError::OpenFailed(format!(
+                    "unable to read kernel DRM identity for {}: {error}",
                     device_path.display()
                 )));
             }
