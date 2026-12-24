@@ -1,6 +1,6 @@
 use std::{
     collections::{HashMap, VecDeque},
-    os::fd::{AsFd, AsRawFd, BorrowedFd},
+    os::fd::{AsFd, BorrowedFd},
     path::Path,
     sync::mpsc::{self, Receiver, TryRecvError},
 };
@@ -13,7 +13,9 @@ pub struct AureaSession {
     seat_name: String,
     events: Receiver<SessionEvent>,
     pending: VecDeque<SessionEvent>,
-    devices: HashMap<i32, Device>,
+    devices: HashMap<u64, Device>,
+    descriptor_ids: HashMap<i32, u64>,
+    next_device_id: u64,
     active: bool,
 }
 impl AureaSession {
@@ -36,7 +38,7 @@ impl AureaSession {
         }).map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
         let seat_name = seat.name().to_owned();
         seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
-        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), active: false };
+        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), descriptor_ids: HashMap::new(), next_device_id: 1, active: false };
         this.collect_events();
         Ok(this)
     }
@@ -65,16 +67,20 @@ impl AureaSession {
         if !self.active { return Err(SessionError::policy("Cannot open a device while the session is inactive")); }
         let device = self.seat.open_device(&path).map_err(|e| SessionError::new("Unable to open session device", e))?;
         let descriptor = device.as_fd().try_clone_to_owned().map_err(|e| SessionError::new("Unable to duplicate session device descriptor", e))?;
-        // Key by the descriptor handed to the caller, not the private libseat FD.
-        let raw = descriptor.as_raw_fd();
-        self.devices.insert(raw, device);
-        Ok(SessionDevice::new(descriptor))
+        // Keep a stable registration ID separate from the recyclable raw FD.
+        let id = self.next_device_id;
+        self.next_device_id = self.next_device_id.checked_add(1)
+            .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
+        self.descriptor_ids.insert(descriptor.as_raw_fd(), id);
+        self.devices.insert(id, device);
+        Ok(SessionDevice::new(crate::SessionDeviceId::new(id), descriptor))
     }
     /// Closes the libseat registration associated with an opened device.
     pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
-        let raw = device.as_fd().as_raw_fd();
+        let id = device.id().get();
         drop(device);
-        let Some(registered) = self.devices.remove(&raw) else { return Err(SessionError::policy("Device is not registered with this session")); };
+        let Some(registered) = self.devices.remove(&id) else { return Err(SessionError::policy("Device is not registered with this session")); };
+        self.descriptor_ids.retain(|_, registered_id| *registered_id != id);
         self.seat.close_device(registered).map_err(|e| SessionError::new("Unable to close session device", e))
     }
     /// Closes every device registration owned by this session.
@@ -83,6 +89,7 @@ impl AureaSession {
     /// duplicates. This method always attempts to close every registration.
     pub fn close_all_devices(&mut self) -> SessionResult<()> {
         let devices = std::mem::take(&mut self.devices);
+        self.descriptor_ids.clear();
         let mut first_error = None;
         for (_, device) in devices {
             if let Err(error) = self.seat.close_device(device) {
