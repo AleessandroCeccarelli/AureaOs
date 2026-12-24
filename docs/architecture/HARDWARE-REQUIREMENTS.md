@@ -6,7 +6,7 @@
 
 AureaOS targets a broad range of x86-64 computers. Compatibility is determined by the complete platform: Fedora kernel and firmware, CPU, memory, maintained graphics driver, EGL/OpenGL ES implementation, DRM/KMS presentation, display and input devices. A GPU model or the presence of a graphics loader alone is not proof of support.
 
-The selected and sole supported hardware-rendering path is **Smithay GLES2 through EGL**, using the device-owned GBM allocator and DRM/KMS presentation. No Pixman/CPU software-renderer fallback is planned for Roma 1.0. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported; the compositor must report the missing capability rather than silently switching renderers.
+The selected and sole supported hardware-rendering path is **OpenGL ES 2 through EGL**, using the device-owned GBM allocator and DRM/KMS presentation. No Pixman/CPU software-renderer fallback is planned for Roma 1.0. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported; the compositor must report the missing capability rather than silently switching renderers.
 
 AureaOS remains Wayland-only. It will not add X11, XWayland, GNOME, KDE or X11 compatibility paths to make unsupported hardware appear supported.
 
