@@ -33,6 +33,7 @@ drm = [
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-input = { path = "../aurea-input" }
+aurea-wayland = { path = "../aurea-wayland" }
 # Direct Wayland protocol and event-loop dependencies; never consume these through Smithay re-exports.
 calloop = "=0.14.5"
 wayland-server = "=0.31.14"
