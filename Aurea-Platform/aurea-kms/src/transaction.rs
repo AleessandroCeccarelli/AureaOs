@@ -15,6 +15,7 @@ pub enum KmsModePhase {
     FirstFrameQueued,
     Confirmed,
     RollbackRequired,
+    RolledBack,
 }
 
 /// Errors from invalid mode-transaction transitions.
@@ -101,6 +102,7 @@ impl KmsModeTransaction {
     pub fn require_rollback(&mut self) -> bool {
         if self.phase == KmsModePhase::Confirmed
             || self.phase == KmsModePhase::RollbackRequired
+            || self.phase == KmsModePhase::RolledBack
         {
             return false;
         }
@@ -113,8 +115,12 @@ impl KmsModeTransaction {
         if self.phase != KmsModePhase::RollbackRequired {
             return Err(KmsTransactionError::NotStaged);
         }
-        self.phase = KmsModePhase::Confirmed;
+        self.phase = KmsModePhase::RolledBack;
         Ok(())
+    }
+
+    pub const fn is_rolled_back(&self) -> bool {
+        matches!(self.phase, KmsModePhase::RolledBack)
     }
 
     pub const fn is_confirmed(&self) -> bool {
@@ -158,7 +164,9 @@ mod tests {
         assert!(tx.require_rollback());
         assert_eq!(tx.phase(), KmsModePhase::RollbackRequired);
         tx.rollback_completed().unwrap();
-        assert!(tx.is_confirmed());
+        assert!(tx.is_rolled_back());
+        assert!(!tx.is_confirmed());
+        assert!(!tx.require_rollback());
     }
 
     #[test]
