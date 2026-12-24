@@ -46,6 +46,18 @@ impl AureaSession {
     pub fn event_fd(&mut self) -> SessionResult<BorrowedFd<'_>> {
         self.seat.get_fd().map_err(|e| SessionError::new("Unable to obtain seat event descriptor", e))
     }
+
+    /// Creates an owned Calloop readiness source for the libseat event FD.
+    /// The caller must invoke `dispatch` when the source becomes readable.
+    pub fn create_event_source(
+        &mut self,
+    ) -> SessionResult<calloop::generic::Generic<std::os::fd::OwnedFd>> {
+        use calloop::{generic::Generic, Interest, Mode};
+        let descriptor = self.event_fd()?
+            .try_clone_to_owned()
+            .map_err(|error| SessionError::new("Unable to duplicate seat event descriptor", error))?;
+        Ok(Generic::new(descriptor, Interest::READ, Mode::Level))
+    }
     /// Dispatches pending libseat events and returns the resulting transitions.
     pub fn dispatch(&mut self) -> SessionResult<Vec<SessionEvent>> {
         self.seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch seat events", e))?;
