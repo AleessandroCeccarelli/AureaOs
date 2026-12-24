@@ -340,7 +340,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     });
 
     // Do not continue until compositor initialization has completed.
-    readiness::await_compositor_ready(ready_receiver, compositor_thread)?;
+    let compositor_thread = readiness::await_compositor_ready(ready_receiver, compositor_thread)?;
 
     // Keep the one-shot private capability alive for the Shell session. The
     // Wayland input-method client dispatcher is connected in the next layer.
