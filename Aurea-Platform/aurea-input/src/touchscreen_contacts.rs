@@ -10,14 +10,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use aurea_desktop_api::input::InputDeviceId;
-
-/// Stable AureaOS identity for one physical contact.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct TouchContactId {
-    pub device: InputDeviceId,
-    pub sequence: u64,
-}
+use aurea_desktop_api::input::{
+    InputDeviceId,
+    touchscreen::{TouchContactEnd, TouchContactId, TouchContactService, TouchContactUpdate},
+};
 
 /// Maximum travel before a contact is no longer eligible to be a tap.
 const TAP_SLOP_LOGICAL_PX: f64 = 8.0;
@@ -31,21 +27,6 @@ struct Contact {
     moved: bool,
     long_press_reported: bool,
     long_press_deadline: Instant,
-}
-
-/// Classification returned when a contact ends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TouchContactEnd {
-    Tap,
-    Moved,
-    Held,
-}
-
-/// Update emitted while a contact remains active.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TouchContactUpdate {
-    Moved,
-    LongPress,
 }
 
 /// AureaOS-owned state machine for direct-touch contacts.
@@ -180,3 +161,42 @@ impl TouchContactManager {
 #[cfg(test)]
 #[path = "../tests/unit/touchscreen_contacts_tests.rs"]
 mod tests;
+
+impl TouchContactService for TouchContactManager {
+    fn begin(&mut self, id: TouchContactId, location: (f64, f64), time: u32) -> bool {
+        TouchContactManager::begin(self, id, location, time)
+    }
+
+    fn update(
+        &mut self,
+        id: TouchContactId,
+        location: (f64, f64),
+        time: u32,
+    ) -> Option<TouchContactUpdate> {
+        TouchContactManager::update(self, id, location, time)
+    }
+
+    fn poll_long_presses(&mut self, now: Instant) -> Vec<TouchContactId> {
+        TouchContactManager::poll_long_presses(self, now)
+    }
+
+    fn origin(&self, id: TouchContactId) -> Option<(f64, f64)> {
+        TouchContactManager::origin(self, id)
+    }
+
+    fn finish(&mut self, id: TouchContactId, time: u32) -> Option<TouchContactEnd> {
+        TouchContactManager::finish(self, id, time)
+    }
+
+    fn cancel_device(&mut self, device: InputDeviceId) -> usize {
+        TouchContactManager::cancel_device(self, device)
+    }
+
+    fn cancel_all(&mut self) -> usize {
+        TouchContactManager::cancel_all(self)
+    }
+
+    fn active_count(&self) -> usize {
+        TouchContactManager::active_count(self)
+    }
+}
