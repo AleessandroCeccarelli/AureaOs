@@ -1,0 +1,72 @@
+use std::{
+    collections::{HashMap, VecDeque},
+    os::fd::{AsFd, AsRawFd, BorrowedFd},
+    path::Path,
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
+use libseat::{Device, Seat, SeatEvent};
+use crate::{SessionDevice, SessionError, SessionEvent, SessionResult};
+
+/// Owns one system seat and the devices opened through it.
+pub struct AureaSession {
+    seat: Seat,
+    seat_name: String,
+    events: Receiver<SessionEvent>,
+    pending: VecDeque<SessionEvent>,
+    devices: HashMap<i32, Device>,
+    active: bool,
+}
+impl AureaSession {
+    /// Opens a seat using the system-selected libseat backend.
+    pub fn open() -> SessionResult<Self> {
+        let (sender, events) = mpsc::channel();
+        let mut seat = Seat::open(move |_seat, event| {
+            let translated = match event { SeatEvent::Enable => SessionEvent::Activate, SeatEvent::Disable => SessionEvent::Pause };
+            let _ = sender.send(translated);
+        }).map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
+        let seat_name = seat.name().to_owned();
+        seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch initial seat state", e))?;
+        let mut this = Self { seat, seat_name, events, pending: VecDeque::new(), devices: HashMap::new(), active: false };
+        this.collect_events();
+        Ok(this)
+    }
+    pub fn seat_name(&self) -> &str { &self.seat_name }
+    pub fn is_active(&self) -> bool { self.active }
+    pub fn event_fd(&mut self) -> SessionResult<BorrowedFd<'_>> {
+        self.seat.get_fd().map_err(|e| SessionError::new("Unable to obtain seat event descriptor", e))
+    }
+    /// Dispatches pending libseat events and returns the resulting transitions.
+    pub fn dispatch(&mut self) -> SessionResult<Vec<SessionEvent>> {
+        self.seat.dispatch(0).map_err(|e| SessionError::new("Unable to dispatch seat events", e))?;
+        self.collect_events();
+        Ok(self.pending.drain(..).collect())
+    }
+    fn collect_events(&mut self) {
+        loop {
+            match self.events.try_recv() {
+                Ok(event) => { self.active = event == SessionEvent::Activate; self.pending.push_back(event); }
+                Err(TryRecvError::Empty | TryRecvError::Disconnected) => break,
+            }
+        }
+    }
+    /// Opens a device through libseat and returns an owned descriptor duplicate.
+    /// The original libseat device remains registered until close_device is called.
+    pub fn open_device(&mut self, path: impl AsRef<Path>) -> SessionResult<SessionDevice> {
+        if !self.active { return Err(SessionError::policy("Cannot open a device while the session is inactive")); }
+        let device = self.seat.open_device(&path).map_err(|e| SessionError::new("Unable to open session device", e))?;
+        let descriptor = device.as_fd().try_clone_to_owned().map_err(|e| SessionError::new("Unable to duplicate session device descriptor", e))?;
+        let raw = device.as_fd().as_raw_fd();
+        self.devices.insert(raw, device);
+        Ok(SessionDevice::new(descriptor))
+    }
+    /// Closes the libseat registration associated with an opened device.
+    pub fn close_device(&mut self, device: SessionDevice) -> SessionResult<()> {
+        let raw = device.as_fd().as_raw_fd();
+        drop(device);
+        let Some(registered) = self.devices.remove(&raw) else { return Err(SessionError::policy("Device is not registered with this session")); };
+        self.seat.close_device(registered).map_err(|e| SessionError::new("Unable to close session device", e))
+    }
+    pub fn switch_session(&mut self, vt: i32) -> SessionResult<()> {
+        self.seat.switch_session(vt).map_err(|e| SessionError::new("Unable to switch session", e))
+    }
+}
