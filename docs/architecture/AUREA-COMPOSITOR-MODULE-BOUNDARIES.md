@@ -386,3 +386,32 @@ These are service contracts for AureaOS's display requirements, not a request
 for a generic replacement compositor framework. Keep each service limited to
 its concrete domain and keep Fedora's kernel/DRM/Mesa interfaces as the platform
 foundation.
+
+
+### Native KMS primitives — runtime integration audit
+
+A repository-wide code search of the current default branch confirms that the
+following native KMS pieces are presently definitions/contracts, not an
+active compositor scanout path:
+
+- `KmsFramebuffer` and `KmsPlanarFramebuffer` are exported by
+  `aurea-kms`, but their framebuffer-registration constructors have no
+  runtime caller in the compositor.
+- `KmsModeBlob` is exported, but its creation is not wired into the live
+  output initialization path.
+- `build_modeset_writes` and `commit_atomic_request` are used by the
+  KMS presentation coordinator, but that coordinator itself has no live
+  compositor owner in the current runtime path.
+- The active output path still creates a Smithay `DrmSurface` and hands it
+  to Smithay's presenter; it does not yet allocate a native scanout framebuffer
+  or submit a native atomic modeset.
+
+Consequently, do not add a `Framebuffer` or `KmsSurface` lifecycle lease to
+an unrelated placeholder or to a wrapper that is not the actual resource
+owner. Such a counter would report ownership that does not exist. The next
+valid migration unit is a real native output owner that is wired into device
+initialization and removal, owns the connector/CRTC/plane assignment, creates
+and registers its scanout framebuffer, retains the mode blob and buffers
+through kernel completion, and performs disable/rollback before releasing
+those objects. Only then can framebuffer/surface leases be connected to the
+actual owner and the Smithay presenter path be retired safely.
