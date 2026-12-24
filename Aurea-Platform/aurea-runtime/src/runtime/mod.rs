@@ -6,7 +6,7 @@ mod dependencies;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::{RuntimeError, ServiceId, ServiceLifecycle, ServiceRegistration, ServiceState};
+pub use crate::{RuntimeError, ServiceId, ServiceLifecycle, ServiceRegistration, ServiceState};
 
 struct ServiceEntry {
     required: Vec<ServiceId>,
