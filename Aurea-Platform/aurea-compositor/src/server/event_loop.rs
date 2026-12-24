@@ -567,7 +567,7 @@ impl WaylandServer {
             );
             return;
         }
-        let workspace_count = self.state.compositor.window_manager.workspace_count();
+        let workspace_count = self.state.compositor.window_manager().workspace_count();
         if wallpapers.len() != workspace_count {
             tracing::warn!(
                 stored = wallpapers.len(),
