@@ -78,9 +78,9 @@ AureaOS targets a **Wayland-only** desktop session. X11 and XWayland are exclude
 
 The desktop is developed as an AureaOS-owned environment, with separate responsibilities for the shell, compositor, system services, and user-facing applications.
 
-### Compositor migration target
+### AURORA platform architecture
 
-AureaOS is moving to a fully native Wayland compositor and platform stack. Smithay is a temporary implementation dependency being removed; it is not an approved long-term integration layer. AureaOS will implement and own its compositor services, protocol integration, input/video backends, state and lifecycle. Fedora/Linux remains the foundation for kernel drivers, firmware, DRM/KMS, Mesa EGL/GLES, udev, libinput and libseat. AureaOS must use those maintained Linux interfaces directly rather than recreate drivers or retain Smithay as an intermediary.
+AURORA is the operating architecture for AureaOS-owned runtime composition, domain services, public contracts, adapters and lifecycle. AureaOS owns compositor behavior, Wayland protocol integration, input and display policy, service state and resource lifecycle. Fedora/Linux remains the foundation for kernel drivers, firmware, DRM/KMS, Mesa EGL/GLES, udev, libinput and libseat. AURORA adapters use those maintained Linux interfaces directly rather than recreating drivers or low-level platform services. See [AURORA](docs/architecture/AURORA.md).
 
 The current Rust workspace contains seven crates:
 
@@ -92,13 +92,13 @@ The current Rust workspace contains seven crates:
 * `aurea-media`: bounded media inspection and decoding.
 * `aurea-color`: shared color and color-management foundations.
 
-These are software boundaries, not permission to duplicate Fedora's platform services. AureaOS must not recreate kernel drivers, GPU drivers, libinput, udev, libseat, Mesa, DRM or GBM infrastructure. It must own its integration, policies, compositor services and lifecycle through direct Linux interfaces, without Smithay. Existing modules are subject to the audit described in [Service Ownership and Smithay Removal Plan](docs/architecture/SMITHAY-SERVICE-OWNERSHIP-MATRIX.md).
+These are software boundaries, not permission to duplicate Fedora's platform services. AureaOS must not recreate kernel drivers, GPU drivers, libinput, udev, libseat, Mesa, DRM or GBM infrastructure. It owns its integration, policies, compositor services and lifecycle through documented Linux interfaces. Existing modules are reviewed against the ownership and adapter rules in [AURORA](docs/architecture/AURORA.md).
 
 The desktop has been observed running on physical Lenovo hardware. Full input behavior, touchpad interaction, window management, shared Rust-native controls, broader hardware coverage and release validation remain outstanding. A successful session on one test machine is a milestone, not proof of complete platform support.
 
 ### OpenGL ES and EGL
 
-OpenGL ES 2 through EGL, using Fedora/Mesa for the graphics implementation, is the selected hardware rendering path for the AureaOS-owned renderer. The renderer and presentation lifecycle belong to AureaOS and must not depend on Smithay. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland. The project does not define a parallel graphics API or a software-rendering fallback.
+OpenGL ES 2 through EGL, using Fedora/Mesa for the graphics implementation, is the selected hardware rendering path for the AureaOS-owned renderer. The renderer and presentation lifecycle belong to AureaOS and are governed by AURORA contracts. The desktop remains Wayland-only; choosing GLES does not introduce X11 or XWayland. The project does not define a parallel graphics API or a software-rendering fallback.
 
 The compositor source of truth is the AureaOS renderer contract and its EGL/GLES implementation. Keep the build, package set, shaders, features and runtime checks aligned with OpenGL ES/EGL. Preserve DRM/KMS, GBM, DMA-BUF and synchronization only where required by the active GLES presentation path.
 
