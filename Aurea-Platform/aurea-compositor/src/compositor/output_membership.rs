@@ -81,9 +81,7 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) {
-        let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
-            .now()
-            .as_millis();
+        let time = aurea_input::InputEventClock::now_millis();
         self.handle_touch_cancel(device, time);
         self.release_pointer_buttons_for_device(device, time);
         // Button sequences are owned independently from the physical pressed
