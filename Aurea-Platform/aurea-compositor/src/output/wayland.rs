@@ -14,7 +14,8 @@ use smithay::{
 };
 
 use crate::output::{
-    DisplayOutput, OutputId, OutputMode, layout::OutputPosition, manager::OutputManager,
+    DisplayOutput, OutputId, OutputMode, OutputTransform, layout::OutputPosition,
+    manager::OutputManager,
 };
 
 /// Error returned when an output cannot be represented by Wayland.
@@ -89,7 +90,7 @@ impl WaylandOutputConfig {
             modes,
             current_mode,
             scale,
-            transform: output.transform(),
+            transform: smithay_transform(output.transform()),
             position,
         })
     }
@@ -116,6 +117,20 @@ impl WaylandOutputConfig {
             size: (width, height).into(),
             refresh,
         })
+    }
+}
+
+/// Converts AureaOS orientation semantics at the Wayland protocol boundary.
+fn smithay_transform(transform: OutputTransform) -> Transform {
+    match transform {
+        OutputTransform::Normal => Transform::Normal,
+        OutputTransform::Rotate90 => Transform::_90,
+        OutputTransform::Rotate180 => Transform::_180,
+        OutputTransform::Rotate270 => Transform::_270,
+        OutputTransform::Flipped => Transform::Flipped,
+        OutputTransform::Flipped90 => Transform::Flipped90,
+        OutputTransform::Flipped180 => Transform::Flipped180,
+        OutputTransform::Flipped270 => Transform::Flipped270,
     }
 }
 
