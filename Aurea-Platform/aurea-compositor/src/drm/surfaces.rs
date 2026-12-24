@@ -7,10 +7,8 @@
 
 use std::{collections::HashMap, error::Error, fmt};
 
-use smithay::{
-    backend::drm::DrmSurface,
-    reexports::drm::control::{connector, crtc},
-};
+use drm::control::{connector, crtc, Mode};
+use smithay::backend::drm::DrmSurface;
 
 use crate::output::OutputId;
 
@@ -90,7 +88,7 @@ pub struct ManagedDrmSurface {
     connector: connector::Handle,
     native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
+        Mode,
     )>,
     surface: DrmSurface,
 }
