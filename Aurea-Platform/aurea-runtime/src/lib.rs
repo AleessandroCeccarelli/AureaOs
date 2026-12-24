@@ -95,6 +95,7 @@ struct ServiceEntry {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum RuntimeError {
     InvalidServiceId,
+    NoServicesRegistered,
     DuplicateService(ServiceId),
     MissingRequiredDependency { service: ServiceId, dependency: ServiceId },
     DependencyCycle(Vec<ServiceId>),
@@ -111,6 +112,7 @@ impl fmt::Display for RuntimeError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidServiceId => formatter.write_str("service ID cannot be empty"),
+            Self::NoServicesRegistered => formatter.write_str("runtime has no registered services"),
             Self::DuplicateService(id) => write!(formatter, "service '{id}' is registered twice"),
             Self::MissingRequiredDependency { service, dependency } => write!(
                 formatter, "service '{service}' requires missing service '{dependency}'"
@@ -235,6 +237,9 @@ impl AuroraRuntime {
     pub fn start_all(&mut self) -> Result<(), RuntimeError> {
         if self.started {
             return Ok(());
+        }
+        if self.services.is_empty() {
+            return Err(RuntimeError::NoServicesRegistered);
         }
         if let Some((id, entry)) = self.services.iter().find(|(_, entry)| entry.state != ServiceState::Registered) {
             return Err(RuntimeError::InvalidLifecycleOperation { service: id.clone(), state: entry.state });
