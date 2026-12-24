@@ -8,7 +8,7 @@ AureaOS owns one session-wide Clipboard provider. It is not implemented inside a
 
 - **ClipboardService** is the single in-process authority for the active offer, MIME metadata, client grants and transfer lifecycle.
 - **Shell** creates the provider once per desktop session and owns its lifetime.
-- **Compositor** leaves native client selections and their lifetime entirely to Smithay. It publishes only compositor-originated provider offers through Smithay's standard data-device state.
+- **Compositor** leaves native client selections and their lifetime entirely to AureaOS Wayland protocol implementation. It publishes only compositor-originated provider offers through Smithay's standard data-device state.
 - **Desktop API** defines the shared application-facing contracts. It does not own the active selection.
 - **Applications** are clients. They publish and request data using the same system path; no application may create a second Clipboard provider.
 
