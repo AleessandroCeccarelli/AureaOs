@@ -42,7 +42,14 @@ resource lifetime and recovery.
 - **Aurea Compositor** produces a render scene and submits a frame request; it
   does not own DRM device discovery, KMS object lifetime or display policy.
 
-The service contracts must use AureaOS-owned identifiers and values. The `aurea-kms` crate owns per-output in-flight frame state, completion\nmatching, scanout-buffer retirement and mode-transaction progression. It now\nalso wraps descriptors supplied by Aurea Session with direct drm-rs interfaces\nand reads connector, CRTC, plane and timing inventories without Smithay. The\nscan is observational; atomic commit, page-flip event delivery and resource\nallocation remain to be implemented. Native
+The service contracts must use AureaOS-owned identifiers and values. The `aurea-kms` crate owns per-output in-flight frame state, completion
+matching, scanout-buffer retirement and mode-transaction progression. It now
+also wraps descriptors supplied by Aurea Session with direct drm-rs interfaces
+and reads connector, CRTC, plane and timing inventories without Smithay. It
+also discovers each object's property names, current values, mutability and
+atomic capability directly from the kernel. These scans are observational;
+atomic commit, page-flip event delivery and resource allocation remain to be
+implemented. Native
 kernel object numbers may be retained as opaque numeric identifiers, but
 Smithay types, aliases, re-exports and compatibility adapters are forbidden.
 
