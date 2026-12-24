@@ -8,7 +8,7 @@
 use std::{io, path::PathBuf};
 
 use aurea_drm::DrmDeviceIdentity;
-use aurea_kms::{create_event_source, receive_kernel_events, KmsKernelEvent};
+use aurea_kms::{create_event_source, receive_kernel_events, DrmDeviceResource, KmsKernelEvent};
 use smithay::backend::drm::DrmNode;
 
 use crate::{drm::device::DrmDevice, gpu::discover_gpu_selection_metadata};
@@ -592,16 +592,32 @@ pub(in crate::server) fn register_device_notifier(
         })
         .map_err(io::Error::other)?;
 
+    let resource_result = state
+        .drm_devices
+        .get_mut(node)
+        .ok_or_else(|| io::Error::other(format!("DRM device {node} disappeared during notifier registration")))?
+        .acquire_resource(DrmDeviceResource::EventNotifier);
+    if let Err(error) = resource_result {
+        handle.remove(token);
+        return Err(io::Error::other(error));
+    }
+
     state.drm_notifiers.insert(node, token);
     Ok(())
 }
 
 pub(super) fn remove_device_notifier(state: &mut WaylandState, node: DrmNode) {
-    if let (Some(token), Some(handle)) = (
-        take_notifier_token(&mut state.drm_notifiers, &node),
-        state.loop_handle.as_ref(),
-    ) {
-        handle.remove(token);
+    if let Some(token) = take_notifier_token(&mut state.drm_notifiers, &node) {
+        if let Some(handle) = state.loop_handle.as_ref() {
+            handle.remove(token);
+        }
+        if let Some(device) = state.drm_devices.get_mut(node)
+            && let Err(error) = device.release_resource(DrmDeviceResource::EventNotifier)
+        {
+            state.error = Some(io::Error::other(format!(
+                "AureaOS could not release the DRM event-notifier lease for {node}: {error}"
+            )));
+        }
     }
 }
 
