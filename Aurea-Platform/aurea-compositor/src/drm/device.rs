@@ -185,9 +185,12 @@ impl DrmDevice {
         &self.device_path
     }
 
-    /// Returns Smithay's canonical identity for this opened DRM device.
+    /// Returns the transitional Udev/Smithay node key derived from AureaOS identity.
+    ///
+    /// The kernel device number is captured by AureaOS at acquisition. Smithay
+    /// is not consulted to identify the opened device.
     pub fn node(&self) -> Result<DrmNode, DrmDeviceError> {
-        DrmNode::from_dev_id(self.device.device_id())
+        DrmNode::from_dev_id(self.identity.device_number())
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))
     }
 
@@ -250,11 +253,6 @@ impl DrmDevice {
         let descriptor = self.try_clone_session_fd()?;
         let identity = self.identity()?;
         Ok(LinuxDrmDevice::from_session_descriptor(descriptor, identity))
-    }
-
-    /// Returns a reference to the DRM device file descriptor.
-    pub fn fd(&self) -> &DrmDeviceFd {
-        self.device.device_fd()
     }
 
     /// Closes this libseat-owned DRM descriptor through the session API.
