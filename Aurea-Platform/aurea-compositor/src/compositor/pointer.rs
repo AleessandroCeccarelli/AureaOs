@@ -119,7 +119,7 @@ impl AureaCompositor {
         self.commit_pointer_location(Point::from(location), time);
         let trail_sample_time = std::time::Instant::now();
         if self.cursor_locate_animation.is_active(trail_sample_time) {
-            self.cursor_trail.record(location, trail_sample_time);
+            self.cursor_trail.record(Point::from(location), trail_sample_time);
         }
     }
 
