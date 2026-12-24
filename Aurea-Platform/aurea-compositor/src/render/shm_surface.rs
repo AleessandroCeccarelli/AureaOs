@@ -9,21 +9,20 @@ use std::sync::{Arc, Mutex};
 
 use smithay::{
     reexports::wayland_server::protocol::{wl_buffer::WlBuffer, wl_surface::WlSurface},
-    utils::Transform,
     wayland::compositor::{
         BufferAssignment, SurfaceAttributes, SurfaceData, TraversalAction, with_states,
         with_surface_tree_downward,
     },
 };
 
-use super::shm_buffer::{ShmBufferError, ShmBufferSnapshot};
+use super::{shm_buffer::{ShmBufferError, ShmBufferSnapshot}, buffer_transform::BufferTransform, wayland_adapter::buffer_transform_from_smithay};
 
 /// Snapshot metadata required to place a Wayland buffer on an output.
 pub(super) struct SurfaceRenderSnapshot {
     pub revision: u64,
     pub snapshot: Arc<ShmBufferSnapshot>,
     pub buffer_scale: i32,
-    pub buffer_transform: Transform,
+    pub buffer_transform: BufferTransform,
 }
 
 /// Snapshot retained independently from client-writable SHM memory.
@@ -234,7 +233,7 @@ pub(super) fn surface_render_snapshot(surface: &WlSurface) -> Option<SurfaceRend
             revision,
             snapshot,
             buffer_scale,
-            buffer_transform: buffer_transform.into(),
+            buffer_transform: buffer_transform_from_smithay(buffer_transform),
         })
     })
 }
