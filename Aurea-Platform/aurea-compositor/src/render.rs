@@ -5,6 +5,7 @@
 
 //! Rendering scene manager and focused rendering subsystems.
 
+pub mod buffer_transform;
 pub mod cursor;
 pub mod dmabuf_layout;
 pub mod geometry;
