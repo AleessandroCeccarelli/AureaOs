@@ -132,6 +132,9 @@ impl DrmDevice {
 
         let mut lifecycle = DrmDeviceLifecycle::new();
         if let Err(error) = lifecycle.open() {
+            // The adapter owns a cloned descriptor. Release it before closing
+            // the authoritative libseat registration, including this rollback.
+            drop(device);
             let _ = session.with_session(|session| session.close_device(session_device));
             return Err(DrmDeviceError::OpenFailed(format!(
                 "cannot enter AureaOS DRM device lifecycle: {error}"
