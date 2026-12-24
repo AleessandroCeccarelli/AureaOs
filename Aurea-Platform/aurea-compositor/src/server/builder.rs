@@ -224,7 +224,7 @@ pub(super) fn build(
         smithay_outputs: crate::drm::output_registry::SmithayOutputRegistry::new(),
 
         #[cfg(feature = "drm")]
-        gbm_devices: crate::drm::gbm::GbmDeviceManager::new(),
+        gbm_devices: aurea_kms::GbmDeviceManager::new(),
 
         #[cfg(feature = "drm")]
         drm_notifiers: std::collections::HashMap::new(),

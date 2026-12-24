@@ -41,12 +41,12 @@ use crate::AureaCompositor;
 #[cfg(feature = "drm")]
 use aurea_drm::{DrmDeviceIdentity, DrmDeviceRegistry};
 #[cfg(feature = "drm")]
-use aurea_kms::KmsOutputRouteRegistry;
+use aurea_kms::{GbmDeviceManager, KmsOutputRouteRegistry};
 
 #[cfg(feature = "drm")]
 use crate::{
     drm::{
-        DrmSession, device_manager::DrmDeviceManager, gbm::GbmDeviceManager,
+        DrmSession, device_manager::DrmDeviceManager,
         identity_registry::DrmDisplayIdentityRegistry, output_registry::SmithayOutputRegistry,
         surfaces::DrmSurfaceManager,
     },

@@ -11,7 +11,6 @@ pub mod device_manager;
 pub mod discovery;
 pub mod edid;
 pub mod edid_hdr;
-pub mod gbm;
 pub mod hdr_link;
 pub mod identity;
 pub mod identity_registry;
