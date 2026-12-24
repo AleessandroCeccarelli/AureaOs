@@ -51,9 +51,8 @@ fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
     let devices = state.drm_devices.drain();
     let session = state
         .drm_session
-        .as_mut()
-        .expect("session presence was checked before DRM descriptor closure")
-        .session();
+        .as_ref()
+        .expect("session presence was checked before DRM descriptor closure");
     let mut errors = Vec::new();
     for (node, mut device) in devices {
         // libseat has delivered PauseSession, but this path drains the manager
