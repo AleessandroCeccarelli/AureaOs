@@ -23,7 +23,6 @@ mod tablet_calibration;
 mod tablet_outputs;
 mod tablet_store;
 pub(crate) mod tablet_tools;
-mod touch_contact_tracker;
 #[cfg(feature = "drm")]
 mod touchpad;
 mod touchpad_store;
@@ -57,7 +56,6 @@ pub(crate) fn tablet_model_metadata(
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
 pub use tablet_store::TabletProfileStore;
 pub use tablet_tools::{RemovedTabletTool, TabletToolRegistry};
-pub use touch_contact_tracker::{TouchContactEnd, TouchContactTracker, TouchContactUpdate};
 pub use touchscreen::TouchscreenOutputMap;
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
