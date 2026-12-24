@@ -5,7 +5,7 @@
 
 //! Registry of discovered DRM devices.
 //!
-//! The registry uses Smithay's `DrmNode` as the canonical device identity.
+//! The registry uses AureaOS `DrmDeviceIdentity` values as canonical identity.
 //! It tracks device paths and the compositor's primary DRM device.
 //! Opening devices and managing their runtime lifecycle are handled elsewhere.
 
@@ -16,20 +16,20 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use smithay::backend::drm::{DrmNode, NodeType};
+use aurea_drm::DrmDeviceIdentity;
 
 /// Metadata associated with a discovered DRM device.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmDeviceInfo {
-    node: DrmNode,
+    identity: DrmDeviceIdentity,
     path: PathBuf,
     render_node_path: Option<PathBuf>,
 }
 
 impl DrmDeviceInfo {
     /// Returns the canonical DRM device identity.
-    pub fn node(&self) -> DrmNode {
-        self.node
+    pub fn identity(&self) -> DrmDeviceIdentity {
+        self.identity
     }
 
     /// Returns the primary DRM device path.
@@ -55,10 +55,10 @@ pub enum DrmDeviceRegistryError {
     InvalidDevicePath(PathBuf),
 
     /// The DRM node is already registered.
-    DeviceAlreadyRegistered(DrmNode),
+    DeviceAlreadyRegistered(DrmDeviceIdentity),
 
     /// The requested DRM node is not registered.
-    UnknownDevice(DrmNode),
+    UnknownDevice(DrmDeviceIdentity),
 }
 
 impl fmt::Display for DrmDeviceRegistryError {
@@ -67,7 +67,7 @@ impl fmt::Display for DrmDeviceRegistryError {
             Self::InvalidDevicePath(path) => {
                 write!(formatter, "Invalid DRM device path: {}", path.display())
             }
-            Self::DeviceAlreadyRegistered(node) => {
+            Self::DeviceAlreadyRegistered(identity) => {
                 write!(formatter, "DRM device is already registered: {node}")
             }
             Self::UnknownDevice(node) => {
@@ -79,14 +79,14 @@ impl fmt::Display for DrmDeviceRegistryError {
 
 impl Error for DrmDeviceRegistryError {}
 
-/// Tracks discovered DRM devices by their canonical Smithay identity.
+/// Tracks discovered DRM devices by their AureaOS-owned identity.
 ///
 /// This registry owns inventory metadata only. It does not open device
 /// descriptors, create DRM devices, or manage Calloop notifiers.
 #[derive(Debug, Default)]
 pub struct DrmDeviceRegistry {
-    devices: HashMap<DrmNode, DrmDeviceInfo>,
-    primary_device: Option<DrmNode>,
+    devices: HashMap<DrmDeviceIdentity, DrmDeviceInfo>,
+    primary_device: Option<DrmDeviceIdentity>,
 }
 
 impl DrmDeviceRegistry {
@@ -101,7 +101,7 @@ impl DrmDeviceRegistry {
     /// is discovered through Smithay when one is available.
     pub fn register(
         &mut self,
-        node: DrmNode,
+        identity: DrmDeviceIdentity,
         path: impl Into<PathBuf>,
     ) -> Result<(), DrmDeviceRegistryError> {
         let path = path.into();
@@ -110,19 +110,19 @@ impl DrmDeviceRegistry {
             return Err(DrmDeviceRegistryError::InvalidDevicePath(path));
         }
 
-        if self.devices.contains_key(&node) {
-            return Err(DrmDeviceRegistryError::DeviceAlreadyRegistered(node));
+        if self.devices.contains_key(&identity) {
+            return Err(DrmDeviceRegistryError::DeviceAlreadyRegistered(identity));
         }
 
-        let render_node_path = node.dev_path_with_type(NodeType::Render);
+        let render_node_path = None;
 
         let info = DrmDeviceInfo {
-            node,
+            identity,
             path,
             render_node_path,
         };
 
-        self.devices.insert(node, info);
+        self.devices.insert(identity, info);
 
         Ok(())
     }
@@ -131,10 +131,10 @@ impl DrmDeviceRegistry {
     ///
     /// If the removed device was primary, the primary selection is cleared.
     /// Returns the removed metadata when the device was registered.
-    pub fn remove(&mut self, node: DrmNode) -> Option<DrmDeviceInfo> {
-        let removed = self.devices.remove(&node)?;
+    pub fn remove(&mut self, identity: DrmDeviceIdentity) -> Option<DrmDeviceInfo> {
+        let removed = self.devices.remove(&identity)?;
 
-        if self.primary_device == Some(node) {
+        if self.primary_device == Some(identity) {
             self.primary_device = None;
         }
 
@@ -142,41 +142,41 @@ impl DrmDeviceRegistry {
     }
 
     /// Returns metadata for a registered DRM device.
-    pub fn get(&self, node: DrmNode) -> Option<&DrmDeviceInfo> {
-        self.devices.get(&node)
+    pub fn get(&self, identity: DrmDeviceIdentity) -> Option<&DrmDeviceInfo> {
+        self.devices.get(&identity)
     }
 
     /// Resolves a registered primary DRM device path to its canonical node.
     ///
     /// This bridges the path-based GPU inventory with the node-based DRM
     /// runtime identity without maintaining a second GPU inventory.
-    pub fn node_for_path(&self, path: &Path) -> Option<DrmNode> {
+    pub fn node_for_path(&self, path: &Path) -> Option<DrmDeviceIdentity> {
         self.devices
             .values()
             .find(|device| device.path() == path)
-            .map(DrmDeviceInfo::node)
+            .map(DrmDeviceInfo::identity)
     }
 
     /// Sets the primary DRM device.
     ///
     /// The device must already be registered.
-    pub fn set_primary(&mut self, node: DrmNode) -> Result<(), DrmDeviceRegistryError> {
-        if !self.devices.contains_key(&node) {
+    pub fn set_primary(&mut self, identity: DrmDeviceIdentity) -> Result<(), DrmDeviceRegistryError> {
+        if !self.devices.contains_key(&identity) {
             return Err(DrmDeviceRegistryError::UnknownDevice(node));
         }
 
-        self.primary_device = Some(node);
+        self.primary_device = Some(identity);
 
         Ok(())
     }
 
     /// Returns the primary DRM device, if one is configured.
     pub fn primary(&self) -> Option<&DrmDeviceInfo> {
-        self.primary_device.and_then(|node| self.devices.get(&node))
+        self.primary_device.and_then(|node| self.devices.get(&identity))
     }
 
     /// Returns the identity of the primary DRM device.
-    pub fn primary_node(&self) -> Option<DrmNode> {
+    pub fn primary_node(&self) -> Option<DrmDeviceIdentity> {
         self.primary_device
     }
 
