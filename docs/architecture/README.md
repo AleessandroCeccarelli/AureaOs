@@ -21,8 +21,8 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | Document | Authority and exclusive scope |
 |---|---|
 | [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) | Primary current overview of the Fedora/AureaOS boundary, desktop layers, compositor, shell, APIs and platform ownership. |
-| [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md) | Governing system-wide architecture for the AureaOS-owned framework: layers, runtime, service ownership, adapters, contracts, lifecycle, resources, security and migration away from Smithay. |
-| [AureaOS Framework Ownership Map](AUREAOS-FRAMEWORK-OWNERSHIP-MAP.md) | Governing ownership inventory and long-term platform sovereignty map: system domains, replaceable distribution/provider boundaries, existing services, gaps, migration gates and audit limits. |
+| [AURORA — AureaOS Operating Architecture](AURORA.md) | Governing operating model: runtime workflow, service ownership, public APIs, adapters, lifecycle, resource safety and implementation roadmap. |
+| [AURORA Service Catalog](AURORA/02-SERVICE-CATALOG.md) | Current service ownership domains, API homes and implementation direction. |
 | [AureaOS Platform Foundations](AUREAOS-PLATFORM-FOUNDATIONS.md) | Forward-looking platform baseline and product-level system boundaries. It is not a second implementation inventory. |
 | [Universal Desktop and Technology Strategy](UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) | Product experience, accessibility, portability principles and technology-selection criteria; not the detailed platform implementation contract. |
 | [Initial Architecture](INITIAL-ARCHITECTURE.md) | Historical early-development snapshot. Superseded for current structure and implementation status by the Desktop Platform Architecture and current source. Retain for provenance; do not use as a current status report. |
@@ -50,11 +50,11 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 |---|---|
 | [Desktop Rendering and Media Pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) | Cross-component rendering snapshot: visible desktop composition, asset pipeline, media handoff and current implementation gates. |
 | [Wayland Surface Lifecycle](WAYLAND-SURFACE-LIFECYCLE.md) | Narrow implementation note for native surface lifecycle and current SHM limitations. |
-| [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage audit for Smithay input events; audit evidence is not proof of physical-device behavior. |
+| [Input Event Coverage](INPUT-EVENT-COVERAGE.md) | Source/API coverage audit for input events; audit evidence is not proof of physical-device behavior. |
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Hardware/transport research and feature compatibility matrix for touchpads. |
 | [Display Intelligence](DISPLAY-INTELLIGENCE.md) | Forward-looking display capability discovery and mode-selection subsystem design. |
 | [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) | Narrow CPU-frame delivery and session-inbox boundary between compositor and capture core. |
-| [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md) | Detailed compositor-owned offscreen target, ordered scene rendering and synchronous screenshot readback implementation. |
+| [Capture Rendering Target Design](CAPTURE-RENDERING-TARGET-DESIGN.md) | Detailed compositor-owned offscreen target, ordered scene rendering and screenshot readback implementation. |
 | [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md) | End-to-end capture product/service architecture, authorization, portals, recording and audio pipeline. These three capture documents have distinct scopes and must not be treated as interchangeable. |
 | [Desktop Items and Stacks](DESKTOP-ITEMS-AND-STACKS.md) | Desktop file/launcher item and visual-stack behavior. |
 | [Desktop Trash Integration](DESKTOP-TRASH-INTEGRATION.md) | Trash artwork pipeline, runtime ownership and filesystem integration. |
@@ -98,7 +98,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | [Terminal Implementation](AUREA-TERMINAL-IMPLEMENTATION.md) | Detailed crate boundaries, process/session behavior, UX and implementation architecture. |
 | [Terminal Text Backend Evaluation](AUREA-TERMINAL-TEXT-BACKEND-EVALUATION.md) | Focused evaluation of candidate terminal text backends; do not treat candidates as selected until the decision section and implementation agree. |
 | [Terminal Text Rendering](AUREA-TERMINAL-TEXT-RENDERING.md) | Focused shaping/rasterization architecture and renderer-independent row/run boundary. |
-| [Smithay Text Input Lifecycle Patch](SMITHAY-TEXT-INPUT-LIFECYCLE-PATCH.md) | Detailed Smithay 0.7 text-input lifecycle patch record and integration contract. The broader adapter policy remains in Platform Independence and Adapters. |
+| [Text Input Lifecycle](TEXT-INPUT-LIFECYCLE.md) | Text-input focus, lifecycle and protocol-delivery contract. |
 
 ## Maintenance rules for this directory
 
