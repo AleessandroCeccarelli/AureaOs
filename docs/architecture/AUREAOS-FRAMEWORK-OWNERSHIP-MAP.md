@@ -566,3 +566,73 @@ AureaOS must not create:
 - placeholder protocol managers or empty adapters counted as migration progress.
 
 The design target is a set of independently understandable AureaOS services whose boundaries are justified by real state, policy, lifecycle and consumers. Some services may use standard Wayland or Linux protocol bindings directly; that does not make those standards the owners of AureaOS policy.
+
+
+## 14. Video, Renderer and Session — resource ownership audit
+
+The following findings are based on the current `main` source in `drm/device.rs`, `drm/surfaces.rs`, `drm/smithay_output.rs`, `gles.rs`, `gpu.rs`, `renderer.rs`, `server/session.rs`, `server/session_events.rs`, `server/gbm_lifecycle.rs`, `server/gles_lifecycle.rs` and `server/state.rs`.
+
+### 14.1 Current authoritative state
+
+The Wayland server state currently holds these parallel registries:
+
+| State in `WaylandState` | What it owns today | Ownership concern |
+|---|---|---|
+| `drm_devices: DrmDeviceManager` | Open DRM device wrappers and their Smithay device/notifier objects | Device access is session-scoped, but the object type and notifier lifecycle are Smithay-owned. |
+| `drm_surfaces: HashMap<DrmNode, DrmSurfaceManager>` | Native KMS surface ownership and CRTC allocation bookkeeping | Registry is AureaOS code, but each surface is a Smithay `DrmSurface`; the native handles and recovery record use Smithay re-exported DRM control types. |
+| `smithay_outputs: SmithayOutputRegistry` | Active output presenters and associated state | Presenter and presentation lifecycle remain explicitly Smithay-owned. |
+| `gbm_devices: GbmDeviceManager` | GBM device allocators associated with DRM nodes | Manager is AureaOS code, but allocator objects and DRM FD wrappers come from Smithay re-exports. |
+| `gles_backends: HashMap<DrmNode, GlesBackend>` | EGL display, GLES renderer and GBM ownership references | The wrapper is AureaOS code; all actual EGL/GLES renderer objects are constructed through Smithay. |
+| `session_active: bool` | Current session-active flag | A single boolean does not express session generation, transition identity or ownership of all opened resources. |
+| `gpu_manager: GpuManager` and `udev_device_ids` | GPU inventory/selection metadata and DRM-node-to-path association | This is useful AureaOS policy state; it should not be collapsed into the resource registry. |
+
+The server currently coordinates these owners. That does not make the server the correct long-term owner of GPU inventory, session device access, KMS surfaces and renderer resources.
+
+### 14.2 Lifecycle facts and ordering
+
+The existing session-pause path in `server/session_events.rs` performs a significant ordered teardown:
+
+1. Cancel pending display-configuration transactions.
+2. Clear the active Smithay output presenter registry.
+3. Disable and clear native KMS surfaces still owned by `DrmSurfaceManager`.
+4. Drop the now-empty native surface registries.
+5. Drop GLES backends after KMS presenters/surfaces are disabled.
+6. Release GBM devices after the renderers.
+7. Refresh linux-dmabuf feedback.
+8. Close session-managed DRM descriptors through the libseat session.
+
+The code explicitly preserves failed surface cleanup ownership rather than discarding resources after a failed KMS disable. Device removal is a separate path: once Udev confirms physical removal, userspace references are released without attempting further KMS disable ioctls.
+
+These are valuable AureaOS lifecycle semantics and must be preserved. The migration must not flatten them into a generic `shutdown()` call or rely on Rust drop order alone where the kernel requires explicit KMS disable and libseat close ordering.
+
+### 14.3 Concrete ownership defects in the current boundary
+
+- `DrmDevice` directly stores `smithay::backend::drm::DrmDevice` and `DrmDeviceNotifier`. It also exposes Smithay device references and wraps Smithay's session trait. This means the AureaOS device manager cannot yet own a provider-neutral DRM device lifecycle.
+- `ManagedDrmSurface` stores `smithay::backend::drm::DrmSurface`; `DrmSurfaceRecovery` stores Smithay-re-exported DRM control handles/modes. The CRTC ownership map is AureaOS-owned, but the surface resource is not.
+- `GlesBackend` is named and scoped as an AureaOS backend, but its `GbmDevice`, `DrmDeviceFd`, `EGLDisplay` and `GlesRenderer` are all Smithay types. The wrapper currently centralizes lifetime rather than owning the graphics implementation.
+- `RenderTarget` in `renderer.rs` exposes `smithay::utils::Transform`. This is a Smithay type leak through a nominally backend-independent AureaOS rendering interface. Replace it with a small AureaOS-owned output transform value derived from actual compositor needs; do not expose Smithay geometry utilities in public render contracts.
+- `drm/output.rs` stores native DRM connector/mode handles through Smithay re-exports. These are Linux DRM ABI values, not Smithay policy; use direct DRM control bindings at the platform edge and translate into AureaOS descriptors.
+- The compositor's `GpuManager` is already deliberately limited to inventory and selection metadata. Keep it separate from opening devices and constructing renderers.
+
+### 14.4 Correct ownership direction
+
+| Domain | Owns authoritative state and policy | Consumes / provides |
+|---|---|---|
+| Session | Seat/session identity, active generation, device-access permission, pause/resume transitions and revocation | Grants/revokes access to platform device adapters; does not own output policy or renderer internals. |
+| Video | GPU/device inventory, connector identity, output topology, modes, capabilities, hotplug and display configuration policy | Uses DRM/KMS provider operations and publishes AureaOS output state. |
+| Renderer | GPU context/device association, render resources, supported formats, frame execution and renderer lifecycle | Consumes compositor scene/frame requests and Video-owned presentation targets. |
+| Compositor | Surface/window state, scene composition, focus, protocol state and mapping between logical outputs and client surfaces | Requests frames and consumes Video output state; does not own DRM file descriptors or libseat handles. |
+| Linux platform adapters | Native FD/ioctl/event mechanics for libseat, DRM/KMS, GBM and EGL | Implement focused provider operations; they do not own AureaOS display policy. |
+
+These are ownership boundaries, not instructions to create five new crates immediately. First separate the state and call paths already present. A crate or process boundary is justified only when the code and lifecycle actually need it.
+
+### 14.5 First extraction sequence
+
+1. Remove Smithay types from AureaOS-owned contracts first, starting with `RenderTarget::transform`; use an AureaOS-owned transform enum/value and convert only at the rendering/provider edge.
+2. Stop depending on Smithay re-exports for Linux DRM control types. Add the direct DRM control dependency already implied by the platform implementation, and keep native handles inside the DRM adapter.
+3. Define Session's device-access lifecycle around an explicit active generation and revocation semantics. Keep libseat as a provider; do not copy Smithay's Session trait.
+4. Define the Video-owned DRM device and KMS surface operations from the actual operations AureaOS needs: discover, open under active session, query capabilities/connectors, create/configure/disable surfaces, receive page-flip events, and release after confirmed removal.
+5. Define Renderer-owned GBM/EGL/GLES resources and frame submission around AureaOS scene/frame inputs. Do not copy Smithay's allocator, renderer or element type hierarchies.
+6. Migrate one real output lifecycle end-to-end, including pause/resume, failed modeset rollback, unplug and resource release. Only then retire the corresponding Smithay path.
+
+No code dependency was removed in this audit pass. In particular, do not remove the Smithay feature flags or package until the active presenter, event notifier, device lifecycle, Wayland protocol dispatch and GLES path have working AureaOS-owned implementations and have been validated on hardware.
