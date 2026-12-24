@@ -392,7 +392,7 @@ struct SurfaceDmabufSnapshot {
     buffer: WlBuffer,
     layout: crate::render::dmabuf_layout::DmabufImportLayout,
     buffer_scale: i32,
-    buffer_transform: Transform,
+    buffer_transform: BufferTransform,
 }
 
 #[cfg(feature = "drm")]
