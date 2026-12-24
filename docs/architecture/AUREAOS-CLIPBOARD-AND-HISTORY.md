@@ -8,19 +8,19 @@ AureaOS owns one session-wide Clipboard provider. It is not implemented inside a
 
 - **ClipboardService** is the single in-process authority for the active offer, MIME metadata, client grants and transfer lifecycle.
 - **Shell** creates the provider once per desktop session and owns its lifetime.
-- **Compositor** leaves native client selections and their lifetime entirely to AureaOS Wayland protocol implementation. It publishes only compositor-originated provider offers through Smithay's standard data-device state.
+- **Compositor** leaves native client selections and their lifetime entirely to AureaOS Wayland protocol implementation. It publishes only compositor-originated provider offers through the standard Wayland data-device state.
 - **Desktop API** defines the shared application-facing contracts. It does not own the active selection.
 - **Applications** are clients. They publish and request data using the same system path; no application may create a second Clipboard provider.
 
 The data path is:
 
-`Application A → Smithay wl_data_device → Application B` (ordinary copy/paste); compositor-originated AureaOS offers use the separate bounded provider read path.
+`Application A → Wayland wl_data_device → Application B` (ordinary copy/paste); compositor-originated AureaOS offers use the separate bounded provider read path.
 
 ## Protocol and transfer rules
 
 - Native Wayland and Flatpak Wayland clients use the standard `wl_data_device` protocol.
 - MIME types are validated and negotiated against the source offer.
-- Payloads served by ClipboardService (including compositor-published provider-owned offers and AureaOS application API reads) are streamed in bounded chunks (64 KiB), with a 256 MiB transfer ceiling and a 30-second idle timeout. Native application-to-application Wayland selections remain on Smithay's direct data-device path and are not relayed through these provider limits.
+- Payloads served by ClipboardService (including compositor-published provider-owned offers and AureaOS application API reads) are streamed in bounded chunks (64 KiB), with a 256 MiB transfer ceiling and a 30-second idle timeout. Native application-to-application Wayland selections remain on the direct Wayland data-device path and are not relayed through these provider limits.
 - Transfer workers must not block the Wayland event loop.
 - Replacing an offer, revoking access, cancelling a read or disconnecting a source must terminate affected transfers and release source ownership.
 - Clipboard selection and drag-and-drop remain separate protocol concerns.
@@ -28,12 +28,12 @@ The data path is:
 
 ## Compositor integration
 
-Smithay owns the Wayland data-device protocol state. AureaOS's `SelectionHandler` adapts that state to the shared provider:
+The AureaOS compositor owns the Wayland data-device protocol state. AureaOS's `SelectionHandler` adapts that state to the shared provider:
 
-1. Native application selections are owned and tracked only by Smithay; `new_selection` does not mirror them into `ClipboardService`.
-2. Native application-to-application paste is forwarded directly through Smithay's `SelectionSource::send` to the requesting Wayland client.
+1. Native application selections are owned and tracked by the compositor; `new_selection` does not mirror them into `ClipboardService`.
+2. Native application-to-application paste is forwarded directly through the compositor's selection source to the requesting Wayland client.
 3. Provider selection-change notifications are consumed on the compositor event loop only for offers created by the trusted in-process AureaOS provider.
-4. Those provider-owned offers are published into Smithay with their generation-aware offer ID and served through the bounded provider read path.
+4. Those provider-owned offers are published into the Wayland data-device state with their generation-aware offer ID and served through the bounded provider read path.
 5. Provider client grants apply only to compositor-originated AureaOS offers. They do not gate or relay ordinary native Wayland paste.
 
 The compositor does not edit application documents or simulate keyboard input. Selection remains owned by the source application; transfer is owned by the Clipboard path.
