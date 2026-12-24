@@ -73,7 +73,7 @@ impl fmt::Display for DrmDeviceError {
 
 impl Error for DrmDeviceError {}
 
-/// Owns the transitional DRM handle and AureaOS session registration.
+/// Owns the transitional DRM adapter and AureaOS session registration.
 pub struct DrmDevice {
     device: SmithayDrmDevice,
     device_path: PathBuf,
@@ -133,11 +133,6 @@ impl DrmDevice {
             device_path: device_path.to_path_buf(),
             session_device: Some(session_device),
         })
-    }
-
-    /// Returns a reference to the underlying Smithay DRM device.
-    pub fn device(&self) -> &SmithayDrmDevice {
-        &self.device
     }
 
     /// Returns the AureaOS-owned identity resolved from the kernel device number.
