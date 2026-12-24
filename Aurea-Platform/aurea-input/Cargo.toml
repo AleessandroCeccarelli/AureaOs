@@ -8,7 +8,7 @@ name = "aurea-input"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
-description = "Hardware-neutral input device inventory and lifecycle services for AureaOS"
+description = "AURORA Input — AureaOS-owned, hardware-neutral input services"
 license = "GPL-3.0-or-later"
 
 [dependencies]
