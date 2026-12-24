@@ -17,18 +17,18 @@ fn normal_orientation_preserves_coordinates() {
 #[test]
 fn all_eight_orientations_map_the_top_left_corner() {
     let cases = [
-        (Transform::Normal, (0.0, 0.0)),
+        (OutputTransform::Normal, (0.0, 0.0)),
         (OutputTransform::Rotate90, (59.0, 0.0)),
         (OutputTransform::Rotate180, (99.0, 59.0)),
         (OutputTransform::Rotate270, (0.0, 99.0)),
         (OutputTransform::Flipped, (99.0, 0.0)),
-        (Transform::Flipped90, (0.0, 0.0)),
-        (Transform::Flipped180, (0.0, 59.0)),
-        (Transform::Flipped270, (59.0, 99.0)),
+        (OutputTransform::Flipped90, (0.0, 0.0)),
+        (OutputTransform::Flipped180, (0.0, 59.0)),
+        (OutputTransform::Flipped270, (59.0, 99.0)),
     ];
     for (transform, expected) in cases {
         assert_eq!(
-            transform_touch_coordinates(transform, 0.0, 0.0, WIDTH, HEIGHT),
+            transform_touch_coordinates_native(transform, 0.0, 0.0, WIDTH, HEIGHT),
             Some(expected),
             "{transform:?}"
         );
@@ -39,35 +39,35 @@ fn all_eight_orientations_map_the_top_left_corner() {
 fn all_eight_orientations_map_all_four_pixel_corners_without_edge_drift() {
     let cases = [
         (
-            Transform::Normal,
+            OutputTransform::Normal,
             [(0.0, 0.0), (99.0, 0.0), (0.0, 59.0), (99.0, 59.0)],
         ),
         (
-            Transform::_90,
+            OutputTransform::Rotate90,
             [(59.0, 0.0), (59.0, 99.0), (0.0, 0.0), (0.0, 99.0)],
         ),
         (
-            Transform::_180,
+            OutputTransform::Rotate180,
             [(99.0, 59.0), (0.0, 59.0), (99.0, 0.0), (0.0, 0.0)],
         ),
         (
-            Transform::_270,
+            OutputTransform::Rotate270,
             [(0.0, 99.0), (0.0, 0.0), (59.0, 99.0), (59.0, 0.0)],
         ),
         (
-            Transform::Flipped,
+            OutputTransform::Flipped,
             [(99.0, 0.0), (0.0, 0.0), (99.0, 59.0), (0.0, 59.0)],
         ),
         (
-            Transform::Flipped90,
+            OutputTransform::Flipped90,
             [(0.0, 0.0), (0.0, 99.0), (59.0, 0.0), (59.0, 99.0)],
         ),
         (
-            Transform::Flipped180,
+            OutputTransform::Flipped180,
             [(0.0, 59.0), (99.0, 59.0), (0.0, 0.0), (99.0, 0.0)],
         ),
         (
-            Transform::Flipped270,
+            OutputTransform::Flipped270,
             [(59.0, 99.0), (59.0, 0.0), (0.0, 99.0), (0.0, 0.0)],
         ),
     ];
@@ -76,7 +76,7 @@ fn all_eight_orientations_map_all_four_pixel_corners_without_edge_drift() {
     for (transform, expected) in cases {
         for (corner, expected_point) in corners.into_iter().zip(expected) {
             assert_eq!(
-                transform_touch_coordinates(transform, corner.0, corner.1, WIDTH, HEIGHT),
+                transform_touch_coordinates_native(transform, corner.0, corner.1, WIDTH, HEIGHT),
                 Some(expected_point),
                 "{transform:?} at {corner:?}"
             );
@@ -87,17 +87,17 @@ fn all_eight_orientations_map_all_four_pixel_corners_without_edge_drift() {
 #[test]
 fn single_pixel_extents_remain_well_defined() {
     for transform in [
-        Transform::Normal,
-        Transform::_90,
-        Transform::_180,
-        Transform::_270,
-        Transform::Flipped,
-        Transform::Flipped90,
-        Transform::Flipped180,
-        Transform::Flipped270,
+        OutputTransform::Normal,
+        OutputTransform::Rotate90,
+        OutputTransform::Rotate180,
+        OutputTransform::Rotate270,
+        OutputTransform::Flipped,
+        OutputTransform::Flipped90,
+        OutputTransform::Flipped180,
+        OutputTransform::Flipped270,
     ] {
         assert_eq!(
-            transform_touch_coordinates(transform, 0.0, 0.0, 1.0, 1.0),
+            transform_touch_coordinates_native(transform, 0.0, 0.0, 1.0, 1.0),
             Some((0.0, 0.0)),
             "{transform:?}"
         );
@@ -107,11 +107,11 @@ fn single_pixel_extents_remain_well_defined() {
 #[test]
 fn quarter_turns_swap_output_extents() {
     assert_eq!(
-        transform_touch_coordinates(Transform::_90, 100.0, 60.0, WIDTH, HEIGHT),
+        transform_touch_coordinates_native(OutputTransform::Rotate90, 100.0, 60.0, WIDTH, HEIGHT),
         Some((0.0, 99.0))
     );
     assert_eq!(
-        transform_touch_coordinates(Transform::_270, 100.0, 60.0, WIDTH, HEIGHT),
+        transform_touch_coordinates_native(OutputTransform::Rotate270, 100.0, 60.0, WIDTH, HEIGHT),
         Some((59.0, 0.0))
     );
 }
@@ -119,11 +119,11 @@ fn quarter_turns_swap_output_extents() {
 #[test]
 fn rejects_non_finite_and_empty_geometry() {
     assert_eq!(
-        transform_touch_coordinates(Transform::Normal, f64::NAN, 0.0, WIDTH, HEIGHT),
+        transform_touch_coordinates_native(OutputTransform::Normal, f64::NAN, 0.0, WIDTH, HEIGHT),
         None
     );
     assert_eq!(
-        transform_touch_coordinates(Transform::Normal, 0.0, 0.0, 0.0, HEIGHT),
+        transform_touch_coordinates_native(OutputTransform::Normal, 0.0, 0.0, 0.0, HEIGHT),
         None
     );
 }
@@ -131,7 +131,7 @@ fn rejects_non_finite_and_empty_geometry() {
 #[test]
 fn clamps_out_of_range_device_coordinates() {
     assert_eq!(
-        transform_touch_coordinates(Transform::Normal, 150.0, -10.0, WIDTH, HEIGHT),
+        transform_touch_coordinates_native(OutputTransform::Normal, 150.0, -10.0, WIDTH, HEIGHT),
         Some((99.0, 0.0))
     );
 }
