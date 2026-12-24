@@ -129,9 +129,7 @@ pub(super) fn register_session_events(
                 // Release logical seat buttons while the session is still
                 // active. Physical release events may be lost while another
                 // VT owns the input devices.
-                let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
-                    .now()
-                    .as_millis();
+                let time = aurea_input::InputEventClock::now_millis();
                 state.compositor.release_all_pointer_buttons(time);
                 state.compositor.cancel_active_pointer_gesture(time);
             }
