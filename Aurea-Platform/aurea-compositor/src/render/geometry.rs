@@ -93,7 +93,7 @@ pub fn buffer_uv_from_surface_uv(transform: Transform, uv: (f32, f32)) -> Option
         Transform::_90 => (v, 1.0 - u),
         Transform::_180 => (1.0 - u, 1.0 - v),
         Transform::_270 => (1.0 - v, u),
-        OutputTransform::Flipped => (1.0 - u, v),
+        Transform::Flipped => (1.0 - u, v),
         Transform::Flipped90 => (v, u),
         Transform::Flipped180 => (u, 1.0 - v),
         Transform::Flipped270 => (1.0 - v, 1.0 - u),
