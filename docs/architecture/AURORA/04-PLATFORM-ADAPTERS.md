@@ -84,13 +84,15 @@ requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.
 
-The compositor now allocates one `KmsOutputRouteRegistry` per canonical
-`DrmDeviceIdentity` in its runtime state. This prevents connector/CRTC
-assignments from different DRM devices from sharing one namespace. The map is
-currently an ownership slot only: output discovery does not publish routes
-into it yet. The next integration step must publish or replace a route only
-after its atomic commit succeeds and remove it only after scanout detachment
-has been confirmed.
+The compositor now creates one `KmsOutputRouteRegistry` when a DRM
+device is successfully opened and registered with Aurea Session. Registries
+are keyed by canonical `DrmDeviceIdentity`, so connector/CRTC assignments
+from different devices cannot share a namespace. Device teardown removes
+the registry only after the session descriptor has closed; a non-empty
+registry is reported as a lifecycle error rather than silently discarded.
+Output discovery still does not publish routes: publication/replacement must
+be connected to successful atomic commits, and individual routes must be
+removed only after scanout detachment is confirmed.
 
 The Linux adapter decodes page-flip, vblank and unknown DRM events from a
 readable descriptor. Aurea KMS correlates page-flip completions to its own

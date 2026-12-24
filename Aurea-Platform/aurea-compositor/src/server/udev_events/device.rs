@@ -326,10 +326,18 @@ pub(super) fn open_and_integrate(state: &mut WaylandState, node: DrmNode) -> io:
         )));
     }
 
+    let device_identity = aurea_drm::DrmDeviceIdentity::from_device_number(node.dev_id())
+        .ok_or_else(|| io::Error::other("Invalid zero DRM device number"))?;
+
     state
         .drm_devices
         .register(device)
         .map_err(io::Error::other)?;
+
+    // The per-device route registry is created with the opened session device.
+    // It remains allocated through output teardown and is removed only after
+    // the libseat registration has been closed successfully.
+    state.kms_output_routes.entry(device_identity).or_default();
 
     if let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node) {
         eprintln!("AureaOS: GBM unavailable for newly opened DRM device {node}: {error}");
@@ -417,7 +425,19 @@ pub(super) fn close_managed_drm_device(
     };
     device
         .close(session)
-        .map_err(|error| format!("{node}: {error}"))
+        .map_err(|error| format!("{node}: {error}"))?;
+
+    let identity = aurea_drm::DrmDeviceIdentity::from_device_number(node.dev_id())
+        .ok_or_else(|| format!("{node}: invalid zero DRM device number during route teardown"))?;
+    if let Some(routes) = state.kms_output_routes.remove(&identity)
+        && !routes.is_empty()
+    {
+        return Err(format!(
+            "{node}: device closed while {} KMS output route(s) remained registered",
+            routes.len()
+        ));
+    }
+    Ok(())
 }
 
 pub(super) fn initialize_drm_surfaces(state: &mut WaylandState, node: DrmNode) -> io::Result<()> {
