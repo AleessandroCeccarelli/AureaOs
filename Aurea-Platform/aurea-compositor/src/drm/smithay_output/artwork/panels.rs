@@ -6,6 +6,7 @@
 //! Focused desktop presentation operations for Smithay outputs.
 
 use super::*;
+use super::panel_density;
 
 impl SmithayDrmOutput {
     pub(in crate::drm::smithay_output) fn prepare_active_panel_artwork(
@@ -255,25 +256,31 @@ impl SmithayDrmOutput {
             ^ category_revision
             ^ selection_revision
             ^ (input_availability_revision << 48);
-        // Quick Settings is drawn at an integer density that covers its
+        // Every panel is rasterized at an integer density that covers its
         // physical width, so text and shapes stay sharp on any screen.
-        let quick_raster_scale = if panel == DesktopPanelKind::DockQuickSettings {
-            let output_scale = target.effective_scale();
-            let logical = (
-                (f64::from(output_size.0) / output_scale) as f32,
-                (f64::from(output_size.1) / output_scale) as f32,
-            );
-            let rect = aurea_desktop_api::desktop_interaction::quick_tiles_layout::panel_rect(
-                logical,
-                scene.dock().map(|dock| dock.surface),
-            );
-            aurea_desktop_api::desktop_interaction::quick_tiles_layout::raster_scale(
-                (f64::from(rect.width) * output_scale) as f32,
-            )
-        } else {
-            1
+        let output_scale = target.effective_scale();
+        let physical_width = match panel {
+            DesktopPanelKind::DockQuickSettings => {
+                let logical = (
+                    (f64::from(output_size.0) / output_scale) as f32,
+                    (f64::from(output_size.1) / output_scale) as f32,
+                );
+                let rect = aurea_desktop_api::desktop_interaction::quick_tiles_layout::panel_rect(
+                    logical,
+                    scene.dock().map(|dock| dock.surface),
+                );
+                (f64::from(rect.width) * output_scale) as f32
+            }
+            DesktopPanelKind::SnapLayouts => {
+                let logical_width = (f64::from(output_size.0) / output_scale).floor() as i32;
+                let logical_height = (f64::from(output_size.1) / output_scale).floor() as i32;
+                crate::tiling::snap_layout::snap_layout_panel_rect(logical_width, logical_height)
+                    .map_or(0.0, |rect| (f64::from(rect.width) * output_scale) as f32)
+            }
+            _ => panel_density::modal_panel_physical_width(panel, output_size.0) as f32,
         };
-        let panel_revision = panel_revision ^ ((quick_raster_scale as u64) << 52);
+        let raster_scale = panel_density::raster_scale_for(panel, physical_width);
+        let panel_revision = panel_revision ^ ((raster_scale as u64) << 52);
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -290,7 +297,11 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
-            pixel_size: 256 * quick_raster_scale as u32,
+            pixel_size: if panel == DesktopPanelKind::SystemSettings {
+                960
+            } else {
+                256
+            } * raster_scale as u32,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(panel_key)
@@ -334,7 +345,7 @@ impl SmithayDrmOutput {
                 notification_settings: scene.notification_settings(),
                 quick_tiles: scene.quick_tiles(),
                 quick_sliders: scene.quick_sliders(),
-                quick_raster_scale,
+                raster_scale,
             })?));
         }
         let panel_snapshot = self
@@ -540,10 +551,13 @@ impl SmithayDrmOutput {
             };
             let backdrop_available =
                 backdrop_processed && self.backdrop_manager.output_target().is_some();
+            let quick_surface_scale = raster_scale;
             let surface_key = DesktopIconTextureKey {
                 asset_id: "system:dock-quick-settings-surface",
-                revision: theme_revision ^ if backdrop_available { 1_u64 << 58 } else { 0 },
-                pixel_size: 256,
+                revision: theme_revision
+                    ^ if backdrop_available { 1_u64 << 58 } else { 0 }
+                    ^ ((raster_scale as u64) << 52),
+                pixel_size: 256 * raster_scale as u32,
             };
             if let std::collections::hash_map::Entry::Vacant(entry) =
                 self.desktop_artwork_snapshots.entry(surface_key)
@@ -552,6 +566,7 @@ impl SmithayDrmOutput {
                     scene.context_menu_theme(),
                     scene.reduced_transparency(),
                     backdrop_available,
+                    quick_surface_scale,
                 )?));
             }
             let surface_snapshot = self

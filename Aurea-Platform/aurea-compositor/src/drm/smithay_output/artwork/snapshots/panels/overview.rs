@@ -6,6 +6,7 @@
 //! Overview and App Exposé panel snapshots.
 
 use super::*;
+use super::super::draw_panel_text as draw_ui_text;
 
 pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub panel: DesktopPanelKind,
@@ -72,8 +73,8 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
         &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
     pub quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
     pub quick_sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
-    /// Integer density of the Quick Settings raster (see `quick_tiles_layout::raster_scale`).
-    pub quick_raster_scale: usize,
+    /// Integer density of the panel raster (see `panels::panel_raster_scale`).
+    pub raster_scale: usize,
 }
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
@@ -82,11 +83,12 @@ pub(crate) fn quick_settings_surface_snapshot(
     theme: DesktopTheme,
     reduced_transparency: bool,
     backdrop_available: bool,
+    raster_scale: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
     let (fill, border) = floating_panel_material(theme, reduced_transparency);
-    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let mut pixels = vec![0_u8; panel_buffer_len(WIDTH, HEIGHT, raster_scale)];
     let logical_radius =
         aurea_human_interfaces::resolve_radius(aurea_human_interfaces::RadiusRole::Panel)
             .expect("canonical floating-panel radius token must resolve");
@@ -107,8 +109,12 @@ pub(crate) fn quick_settings_surface_snapshot(
             fill
         },
     );
-    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
-        .map_err(|error| format!("AureaOS Quick Settings surface is invalid: {error}"))
+    ShmBufferSnapshot::from_rgba8(
+        (WIDTH * raster_scale) as u32,
+        (HEIGHT * raster_scale) as u32,
+        pixels,
+    )
+    .map_err(|error| format!("AureaOS Quick Settings surface is invalid: {error}"))
 }
 
 pub(crate) fn overview_panel_snapshot(
@@ -153,11 +159,12 @@ pub(crate) fn overview_panel_snapshot(
         notification_settings,
         quick_tiles,
         quick_sliders,
-        quick_raster_scale,
+        raster_scale,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(SystemSettingsSnapshotInput {
             theme,
+            raster_scale,
             section: settings_section,
             pointing_settings_tab,
             keyboard_settings_tab,
@@ -186,13 +193,13 @@ pub(crate) fn overview_panel_snapshot(
         return super::super::shell_raster::quick_settings_snapshot(
             theme,
             locale,
-            quick_raster_scale,
+            raster_scale,
             quick_tiles,
             quick_sliders,
         );
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
-        return permission_consent_snapshot(theme, locale, permission_consent);
+        return permission_consent_snapshot(theme, locale, permission_consent, raster_scale);
     }
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -227,7 +234,7 @@ pub(crate) fn overview_panel_snapshot(
     let elevated_surface = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryButtonFill);
     let accent_text = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
-    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let mut pixels = vec![0_u8; panel_buffer_len(WIDTH, HEIGHT, raster_scale)];
     if matches!(
         panel,
         DesktopPanelKind::SnapLayouts | DesktopPanelKind::DockQuickSettings
@@ -975,6 +982,10 @@ pub(crate) fn overview_panel_snapshot(
     }
     // The panel plate remains neutral; real application thumbnails are
     // composited above it by prepare_window_preview_artwork.
-    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
-        .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
+    ShmBufferSnapshot::from_rgba8(
+        (WIDTH * raster_scale) as u32,
+        (HEIGHT * raster_scale) as u32,
+        pixels,
+    )
+    .map_err(|error| format!("AureaOS overview panel is invalid: {error}"))
 }

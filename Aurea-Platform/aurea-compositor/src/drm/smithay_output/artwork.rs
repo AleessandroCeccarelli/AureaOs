@@ -33,6 +33,7 @@ mod launcher;
 mod launcher_clipboard;
 mod notification_center;
 mod notifications;
+mod panel_density;
 mod panels;
 mod preload;
 mod quick_sliders;
@@ -45,6 +46,10 @@ pub(crate) use snapshots::*;
 #[cfg(test)]
 #[path = "../../../tests/unit/drm/smithay_output/artwork_context_menu_geometry_tests.rs"]
 mod context_menu_geometry_tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/drm/smithay_output/artwork_panel_raster_tests.rs"]
+mod panel_raster_tests;
 
 #[cfg(test)]
 #[path = "../../../tests/unit/drm/smithay_output/artwork_selection_outline_tests.rs"]

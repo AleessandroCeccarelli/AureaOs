@@ -16,6 +16,7 @@ use aurea_desktop_api::desktop_interaction::notification_settings_layout as layo
 use aurea_human_interfaces::localization::NotificationSettingsText as Text;
 
 use super::*;
+use super::super::super::draw_panel_text as draw_ui_text;
 
 const WIDTH: usize = 960;
 const HEIGHT: usize = 600;

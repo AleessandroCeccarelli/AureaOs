@@ -12,6 +12,7 @@ use aurea_desktop_api::desktop_interaction::clipboard_history_layout::settings_r
 use aurea_human_interfaces::localization::ClipboardHistoryText;
 
 use super::*;
+use super::super::super::draw_panel_text as draw_ui_text;
 
 /// Draws the row with its on/off switch.
 pub(crate) fn draw_clipboard_history_row(

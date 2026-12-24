@@ -337,7 +337,9 @@ mod snap_assist;
 pub(crate) use clipboard_flyout::*;
 pub(crate) use launcher::*;
 pub(crate) use notifications::*;
-pub(super) use panel_pixels::{fill_panel_rect, fill_rounded_panel_rect};
+pub(super) use panel_pixels::{
+    MAX_PANEL_SCALE, draw_panel_text, fill_panel_rect, fill_rounded_panel_rect, panel_buffer_len,
+};
 pub(crate) use panels::*;
 pub(crate) use shell_raster::*;
 pub(crate) use snap_assist::*;

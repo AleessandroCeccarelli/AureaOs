@@ -6,6 +6,7 @@
 //! Dedicated artwork for application capability consent.
 
 use super::*;
+use super::super::draw_panel_text as draw_ui_text;
 
 fn capability_label(
     capability: aurea_desktop_api::application::ApplicationCapability,
@@ -78,6 +79,7 @@ pub(crate) fn permission_consent_snapshot(
     theme: DesktopTheme,
     locale: Locale,
     request: Option<&aurea_desktop_api::desktop_interaction::PermissionConsentPresentation>,
+    raster_scale: usize,
 ) -> Result<ShmBufferSnapshot, String> {
     const WIDTH: usize = 256;
     const HEIGHT: usize = 160;
@@ -90,7 +92,7 @@ pub(crate) fn permission_consent_snapshot(
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryButtonFill);
     let accent_text = semantic_rgb(theme, SemanticColorRole::TextOnAccent);
 
-    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let mut pixels = vec![0_u8; panel_buffer_len(WIDTH, HEIGHT, raster_scale)];
     pixels
         .as_chunks_mut::<4>()
         .0
@@ -180,6 +182,10 @@ pub(crate) fn permission_consent_snapshot(
         )?;
     }
 
-    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+    ShmBufferSnapshot::from_rgba8(
+        (WIDTH * raster_scale) as u32,
+        (HEIGHT * raster_scale) as u32,
+        pixels,
+    )
         .map_err(|error| format!("AureaOS permission-consent artwork is invalid: {error}"))
 }

@@ -6,6 +6,7 @@
 //! Native System Settings panel snapshot and its Bluetooth presentation helpers.
 
 use super::*;
+use super::super::super::draw_panel_text as draw_ui_text;
 
 pub(crate) fn settings_section_presentation(
     section: aurea_desktop_api::desktop_interaction::SettingsSection,
@@ -88,6 +89,8 @@ fn draw_compact_toggle(
 
 pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub theme: DesktopTheme,
+    /// Integer density of the 960 x 600 Settings raster.
+    pub raster_scale: usize,
     pub section: aurea_desktop_api::desktop_interaction::SettingsSection,
     pub pointing_settings_tab: crate::render::PointingSettingsTab,
     pub keyboard_settings_tab: crate::render::KeyboardSettingsTab,
@@ -630,6 +633,7 @@ pub(crate) fn system_settings_snapshot(
 ) -> Result<ShmBufferSnapshot, String> {
     let SystemSettingsSnapshotInput {
         theme,
+        raster_scale,
         section,
         pointing_settings_tab,
         keyboard_settings_tab,
@@ -665,7 +669,7 @@ pub(crate) fn system_settings_snapshot(
     let accent = semantic_rgba(theme, SemanticColorRole::PrimaryAccent);
     let accent_rgb = [accent[0], accent[1], accent[2]];
     let accent_rgba = [accent[0], accent[1], accent[2], 255];
-    let mut pixels = vec![0_u8; WIDTH * HEIGHT * 4];
+    let mut pixels = vec![0_u8; panel_buffer_len(WIDTH, HEIGHT, raster_scale)];
     for pixel in pixels.as_chunks_mut::<4>().0.iter_mut() {
         pixel.copy_from_slice(&background);
     }
@@ -3838,6 +3842,10 @@ pub(crate) fn system_settings_snapshot(
             secondary,
         )?;
     }
-    ShmBufferSnapshot::from_rgba8(WIDTH as u32, HEIGHT as u32, pixels)
+    ShmBufferSnapshot::from_rgba8(
+        (WIDTH * raster_scale) as u32,
+        (HEIGHT * raster_scale) as u32,
+        pixels,
+    )
         .map_err(|error| format!("AureaOS System Settings artwork is invalid: {error}"))
 }
