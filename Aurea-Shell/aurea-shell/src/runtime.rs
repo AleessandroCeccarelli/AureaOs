@@ -74,6 +74,15 @@ use crate::state::{ShellLifecycle, ShellState};
 /// Maximum number of semantic interactions retained for the shell consumer.
 const MAX_PENDING_DESKTOP_INTERACTIONS: usize = 32;
 
+/// Backends and controllers used to translate physical hardware keys into OSD
+/// updates. Kept together because they share one runtime attachment lifecycle.
+type HardwareKeys = (
+    aurea_desktop_api::desktop_interaction::HardwareKeyController,
+    Arc<dyn aurea_system_status::VolumeBackend>,
+    Arc<dyn aurea_system_status::BrightnessBackend>,
+    aurea_desktop_api::desktop_interaction::OsdController,
+);
+
 /// Owns the runtime and desktop session lifecycles.
 pub struct ShellRuntime {
     lifecycle: ShellLifecycle,
@@ -136,12 +145,7 @@ pub struct ShellRuntime {
     )>,
     quick_tiles: Option<std::sync::Mutex<crate::quick_tiles::QuickTilesService>>,
     quick_sliders: Option<crate::quick_sliders::QuickSlidersService>,
-    hardware_keys: Option<(
-        aurea_desktop_api::desktop_interaction::HardwareKeyController,
-        Arc<dyn aurea_system_status::VolumeBackend>,
-        Arc<dyn aurea_system_status::BrightnessBackend>,
-        aurea_desktop_api::desktop_interaction::OsdController,
-    )>,
+    hardware_keys: Option<HardwareKeys>,
     notification_settings:
         Option<aurea_desktop_api::desktop_interaction::NotificationSettingsController>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
