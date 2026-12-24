@@ -35,6 +35,8 @@ mod system_surfaces;
 mod platform_services;
 mod readiness;
 mod shutdown;
+mod clipboard_services;
+mod text_services;
 
 /// Starts the Aurea Shell application using the system Ctrl-C handler.
 pub fn run(
@@ -103,8 +105,6 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     let (touchscreen, touchscreen_receiver) = touchscreen_channel();
     let (desktop_pointer_behavior, desktop_pointer_behavior_receiver) =
         desktop_pointer_behavior_channel();
-    let text_services = aurea_text_services::TextServices::new();
-    let clipboard_service = std::sync::Arc::new(aurea_clipboard::ClipboardService::new());
     let (permission_consent_adapter, permission_consent_controller) =
         crate::permission_consent::ShellPermissionConsent::new();
     let mut runtime = ShellRuntime::with_controllers_and_dock_and_tiling(
@@ -134,29 +134,9 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     runtime.set_application_catalog(crate::desktop::ApplicationCatalog::discover());
     let (event_bus, receiver) = EventBus::new();
     platform_services::attach_power_service(&mut runtime);
-    runtime.attach_text_services(text_services);
-    runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
-    match crate::clipboard_history::ClipboardHistoryPreferencesStore::for_current_user()
-        .map_err(|error| error.to_string())
-        .and_then(|store| {
-            crate::clipboard_history::ClipboardHistorySession::start(
-                std::sync::Arc::clone(&clipboard_service),
-                store,
-            )
-            .map_err(|error| format!("{error:?}"))
-        }) {
-        Ok(history) => runtime.attach_clipboard_history(std::sync::Arc::new(history)),
-        Err(error) => eprintln!("AureaOS: Clipboard History unavailable: {error}"),
-    }
-    match crate::clipboard_ipc::ClipboardIpcSession::start(
-        std::sync::Arc::clone(&clipboard_service),
-        std::sync::Arc::new(permission_consent_adapter.clone()),
-    ) {
-        Ok(session) => runtime.attach_clipboard_ipc(session),
-        Err(error) => {
-            eprintln!("AureaOS: Clipboard application endpoint unavailable: {error}");
-        }
-    }
+    text_services::attach(&mut runtime);
+    let clipboard_service =
+        clipboard_services::attach(&mut runtime, permission_consent_adapter.clone());
     let (text_insertion_controller, text_insertion_receiver) = text_insertion_channel();
     runtime.attach_text_insertion_controller(text_insertion_controller);
     let (interaction_sender, interaction_receiver) = desktop_interaction_channel();
