@@ -24,7 +24,7 @@ Official references:
 
 The implementation must keep three data layers distinct:
 
-1. **Live capabilities** — what the kernel/libinput/Smithay path actually
+1. **Live capabilities** — what the kernel/libinput/AureaOS input path actually
    reports for the connected device and tool. This remains the authority for
    whether an input event or setting can be used now.
 2. **Model metadata** — descriptive facts from a model database such as
