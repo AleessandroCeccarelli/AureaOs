@@ -87,9 +87,10 @@ time because device state may change between validation and commit.
 The compositor now creates one `KmsOutputRouteRegistry` when a DRM
 device is successfully opened and registered with Aurea Session. Registries
 are keyed by canonical `DrmDeviceIdentity`, so connector/CRTC assignments
-from different devices cannot share a namespace. Device teardown removes
-the registry only after the session descriptor has closed; a non-empty
-registry is reported as a lifecycle error rather than silently discarded.
+from different devices cannot share a namespace. Device teardown first
+checks that the registry is empty and refuses to remove the device owner or
+close the session descriptor while any output route remains registered.
+After libseat confirms descriptor close, the empty registry is removed.
 Output discovery still does not publish routes: publication/replacement must
 be connected to successful atomic commits, and individual routes must be
 removed only after scanout detachment is confirmed.
