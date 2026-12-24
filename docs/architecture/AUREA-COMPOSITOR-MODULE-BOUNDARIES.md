@@ -279,3 +279,18 @@ migration only.
 The sections above that name `SmithayOutputRegistry`,
 `SmithayDrmOutput` and `DrmNode` describe legacy implementation details
 until their respective migrations are complete.
+
+
+## Aurea DRM inventory ownership
+
+`Aurea-Platform/aurea-drm/src/device_registry.rs` owns the discovered-device
+inventory keyed by `DrmDeviceIdentity`. It stores device-node paths as metadata,
+resolves kernel device numbers, validates registrations, and tracks primary
+device selection. The crate has no Smithay dependency and does not open device
+nodes, own file descriptors, create KMS objects or register event sources.
+
+`Aurea-Platform/aurea-compositor/src/drm/registry.rs` is temporarily retained
+as a compatibility re-export. New platform and compositor code should import
+`DrmDeviceRegistry`, `DrmDeviceInfo` and `DrmDeviceRegistryError` from
+`aurea_drm` directly. Runtime device ownership remains in the compositor's
+transitional device manager until the descriptor/notifier migration is complete.
