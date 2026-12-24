@@ -132,7 +132,6 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     runtime.attach_application_catalog_controller(applications.clone());
     platform_services::attach_network_and_bluetooth(&mut runtime);
     runtime.set_application_catalog(crate::desktop::ApplicationCatalog::discover());
-    platform_services::attach_network_and_bluetooth(&mut runtime);
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
         Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
