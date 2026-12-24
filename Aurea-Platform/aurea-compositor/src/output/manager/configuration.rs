@@ -7,7 +7,7 @@
 
 use super::super::{layout::OutputPosition, limits::MAX_ACTIVE_OUTPUTS, scale::ScaleFactor};
 use super::OutputManager;
-use crate::output::{OutputId, OutputMode};
+use crate::output::{OutputId, OutputMode, OutputTransform};
 
 /// Scale change requested as part of an output configuration transaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,7 +23,7 @@ pub enum OutputScale {
 pub struct OutputConfiguration {
     pub mode: Option<OutputMode>,
     pub scale: Option<OutputScale>,
-    pub transform: Option<smithay::utils::Transform>,
+    pub transform: Option<OutputTransform>,
     pub enabled: Option<bool>,
     pub position: Option<(i32, i32)>,
 }
