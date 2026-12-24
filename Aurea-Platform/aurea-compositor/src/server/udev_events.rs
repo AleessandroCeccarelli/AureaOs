@@ -54,11 +54,19 @@ pub(super) fn register_udev_events(
                     // The sysfs identity check in DrmNode::from_dev_id can fail
                     // after unplug, so resolve removal against identities retained
                     // while the device was present.
-                    let node = state
-                        .udev_device_ids
-                        .iter()
-                        .map(|(node, _)| *node)
-                        .find(|node| node.dev_id() == device_id);
+                    let identity = state
+                        .drm_device_registry
+                        .identity_for_device_number(device_id);
+                    let node = identity.and_then(|identity| {
+                        state
+                            .udev_device_ids
+                            .iter()
+                            .map(|(node, _)| *node)
+                            .find(|node| {
+                                aurea_drm::DrmDeviceIdentity::from_device_number(node.dev_id())
+                                    == Some(identity)
+                            })
+                    });
 
                     match node {
                         Some(node) => remove_device(state, node),
