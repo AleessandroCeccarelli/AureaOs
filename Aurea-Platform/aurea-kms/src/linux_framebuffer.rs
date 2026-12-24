@@ -163,7 +163,15 @@ where
 {
     fn drop(&mut self) {
         if let Some(handle) = self.handle.take() {
-            let _ = self.device.destroy_framebuffer(handle);
+            if self.device.destroy_framebuffer(handle).is_err() {
+                // Keep the allocation alive if the kernel refuses to remove
+                // its framebuffer registration: scanout may still reference it.
+                // A process-lifetime leak is safer than returning its memory
+                // to the allocator while the display engine may still use it.
+                if let Some(backing) = self.backing.take() {
+                    std::mem::forget(backing);
+                }
+            }
         }
     }
 }
