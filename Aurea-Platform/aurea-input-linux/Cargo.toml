@@ -17,7 +17,9 @@ aurea-input = { path = "../aurea-input" }
 aurea-session = { path = "../aurea-session" }
 calloop = "=0.14.5"
 input = { version = "=0.9.1", features = ["udev", "libinput_1_19"] }
+libc = "0.2"
 quick-xml = { version = "=0.41.0", features = ["serialize"] }
 serde = { version = "=1.0.230", features = ["derive"] }
 sha2 = "0.11"
+tracing = "0.1"
 udev = "0.9"
