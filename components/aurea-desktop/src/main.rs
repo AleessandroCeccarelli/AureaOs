@@ -157,7 +157,7 @@ fn main() {
                     .unwrap_or_else(|| default_asset.clone());
                 (asset, fit_mode)
             });
-            compositor_factory.with_workspace_wallpapers(wallpapers)
+            compositor_factory.with_workspace_wallpapers(wallpapers.collect())
         }
         None => {
             diagnostics::record(
