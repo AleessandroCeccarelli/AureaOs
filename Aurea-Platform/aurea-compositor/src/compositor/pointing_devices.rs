@@ -178,9 +178,7 @@ impl AureaCompositor {
         // A physical unplug can happen while a mouse button or touchpad
         // click is held. Deliver the seat-level release before the manager
         // drops the device's pressed-button bookkeeping.
-        let time = smithay::utils::Clock::<smithay::utils::Monotonic>::new()
-            .now()
-            .as_millis();
+        let time = aurea_input::InputEventClock::now_millis();
         self.release_pointer_buttons_for_device(device, time);
         // Retire every provider-owned sequence before the physical device
         // disappears, including contacts that never emitted TouchCancel.
