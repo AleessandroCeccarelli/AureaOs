@@ -16,7 +16,7 @@ This directory contains shared, reusable Rust contracts and service cores consum
 
 ## Boundary rules
 
-- Keep public contracts independent of Smithay, DRM/KMS, EGL and renderer-specific types.
+- Keep public contracts independent of compositor implementations, DRM/KMS providers, EGL and renderer-specific types.
 - Put platform integration behind adapters owned by the relevant platform component.
 - Keep UI presentation in Shell or Human Interfaces; APIs expose state, capabilities and operations, not duplicated widgets.
 - Give each crate one clear domain responsibility. Add a new crate only when it creates a real ownership or dependency boundary.
