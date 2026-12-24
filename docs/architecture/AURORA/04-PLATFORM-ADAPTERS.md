@@ -64,15 +64,18 @@ framebuffer registration before releasing them. Their lifetime must extend
 until KMS has detached them from every plane and scanout completion makes
 release safe. The planar path checks that the MODIFIERS flag agrees with the
 backing buffer's modifier before issuing the ioctl; plane format/modifier
-compatibility still must be checked against the selected DRM plane before
-modeset. The current native plane scan now reads GETPLANE's supported pixel
+compatibility is checked against the selected DRM plane by Aurea KMS. The current native plane scan now reads GETPLANE's supported pixel
 formats and possible-CRTC bitmask. This legacy format list is explicitly
 treated as modifier-less capability only; it is not evidence that a plane
 accepts a particular explicit modifier. The DRM IN_FORMATS property blob is now read from the plane's current
 property catalog and parsed with bounds-checked offsets/counts. Its format
 bitmasks are expanded into explicit format/modifier pairs; malformed,
 truncated, unsupported-version or out-of-range blobs are rejected. A plane
-without IN_FORMATS is not treated as supporting explicit modifiers. These scans are observational. The adapter validates
+without IN_FORMATS is not treated as supporting explicit modifiers. Aurea KMS exposes a pure plane selector that checks the selected CRTC bit,
+the exact pixel format, and either the modifier-less GETPLANE list or an
+exact IN_FORMATS format/modifier pair. Reserved planes are excluded; an
+explicit modifier is never accepted merely because its pixel format appears
+in the legacy list. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.

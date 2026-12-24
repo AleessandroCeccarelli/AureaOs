@@ -35,7 +35,7 @@ pub use linux_resources::{
     DrmObjectKind, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
     parse_in_formats_blob, scan_object_properties, scan_plane_formats, scan_plane_modifiers, scan_resources,
 };
-pub use routing::select_crtc;
+pub use routing::{select_crtc, select_scanout_plane, PlaneScanoutCapabilities, ScanoutFormat};
 pub use page_flip::{KmsPageFlipCompletion, KmsPageFlipRouteError, KmsPageFlipRouter};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation,
