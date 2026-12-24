@@ -31,6 +31,7 @@ use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod compositor_worker;
+mod notifications;
 mod readiness;
 mod shutdown;
 
@@ -206,59 +207,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     runtime.attach_permission_consent_presentation_controller(
         interaction_receiver.permission_consent_controller(),
     );
-    // System notifications: one manager per session, reachable by every
-    // application through org.freedesktop.Notifications on the session bus and
-    // shown as toasts on the right of the screen by the compositor.
-    {
-        let toasts = interaction_receiver.notification_toast_controller();
-        let names: std::sync::Arc<dyn crate::notification_toasts::ApplicationNames> =
-            std::sync::Arc::new(crate::notification_toasts::CatalogApplicationNames::new(
-                applications.clone(),
-            ));
-        let sink = std::sync::Arc::new(crate::notification_toasts::ToastSink::new(
-            toasts.clone(),
-            std::sync::Arc::clone(&names),
-        ));
-        let manager = std::sync::Arc::new(aurea_notifications::NotificationManager::new(
-            aurea_notifications::NotificationConfig::default(),
-            sink,
-            std::sync::Arc::new(aurea_notifications::SystemClock),
-        ));
-        let bus = match crate::notification_bus::NotificationBusSession::start(
-            std::sync::Arc::clone(&manager),
-            crate::notification_bus::platform::platform_caller_resolver(),
-        ) {
-            Ok(session) => Some(session),
-            Err(error) => {
-                eprintln!("AureaOS: notification service unavailable on the session bus: {error}");
-                None
-            }
-        };
-        runtime.attach_notification_service(manager, toasts, bus);
-        runtime.attach_notification_center(
-            interaction_receiver.notification_center_controller(),
-            names,
-        );
-        runtime.attach_quick_tiles(interaction_receiver.quick_tiles_controller());
-        // One audio and one display service for both the keys and the sliders.
-        let volume: std::sync::Arc<dyn aurea_system_status::VolumeBackend> =
-            std::sync::Arc::new(aurea_system_status::WpctlVolume::new());
-        let display: std::sync::Arc<dyn aurea_system_status::BrightnessBackend> =
-            std::sync::Arc::new(aurea_system_status::SysfsBacklight::new());
-        runtime.attach_hardware_keys(
-            interaction_receiver.hardware_key_controller(),
-            volume.clone(),
-            display.clone(),
-            interaction_receiver.osd_controller(),
-        );
-        runtime.attach_quick_sliders(
-            interaction_receiver.quick_sliders_controller(),
-            volume,
-            display,
-        );
-        runtime
-            .attach_notification_settings(interaction_receiver.notification_settings_controller());
-    }
+    notifications::attach(&mut runtime, &interaction_receiver, &applications);
     match crate::push_bus::PushBusSession::start() {
         Ok(session) => runtime.attach_push_service(session),
         Err(error) => {
