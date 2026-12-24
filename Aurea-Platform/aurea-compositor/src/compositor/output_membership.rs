@@ -56,6 +56,7 @@ impl AureaCompositor {
             self.handle_touch_cancel(device, 0);
             self.touchscreen_calibration_sessions.remove_device(device);
         }
+        #[cfg(feature = "drm")]
         let disconnected_tablets = self
             .tablet_outputs
             .devices_assigned_to(output_id)
