@@ -23,8 +23,8 @@ Vincoli tecnici:
 - Rust.
 - Wayland esclusivo.
 - OpenGL ES tramite EGL come percorso grafico esclusivo.
-- AURORA come base del compositor.
-- Nessun server X11, XWayland o ambiente desktop GNOME, KDE o Xfce. Il rendering del compositor utilizza OpenGL ES 2 tramite EGL con AURORA.
+- AURORA come architettura dei servizi e del backend AureaOS.
+- Nessun server X11, XWayland o ambiente desktop GNOME, KDE o Xfce. Il rendering del compositor utilizza OpenGL ES 2 tramite EGL con l'implementazione grafica AureaOS.
 - Flatpak è incluso come infrastruttura Fedora; nell'immagine Live attuale non sono configurati Flathub né altri remoti di terze parti.
 - Architettura modulare e responsabilità separate.
 
@@ -94,7 +94,7 @@ La build successiva ha superato la risoluzione pacchetti e l'installazione del r
 
 ### Dock e Launcher: stato del codice
 
-Il lavoro è passato dai soli modelli di stato a un primo percorso di artwork nel compositor AURORA GLES2 through EGL/EGL:
+Il lavoro è passato dai soli modelli di stato a un primo percorso di artwork nel compositor OpenGL ES/EGL:
 
 - La Dock dispone di una superficie grafica compositor-owned a larghezza output e del marchio Aurea sovradimensionato.
 - Lo Shell conserva lo stato di apertura/chiusura del Launcher e lo pubblica al compositor tramite il controller condiviso.
@@ -159,7 +159,7 @@ Sul laptop Fedora 45, aggiornare `main`, verificare il checkout pulito e lanciar
 
 ## Diagnostica della catena grafica — 7 dicembre 2026
 
-Il compositor registra ora checkpoint espliciti durante la costruzione del server: inventario DRM ricevuto da udev, dispositivi acquisiti tramite libseat, dispositivi GBM inizializzati, renderer AURORA GLES2 through EGL/EGL inizializzati e presenter KMS attivi. In caso di avvio incompleto, l'ultimo checkpoint nel journal restringe la diagnosi alla transizione successiva senza confondere la semplice presenza di `/dev/dri/card*` con una presentazione grafica riuscita.
+Il compositor registra ora checkpoint espliciti durante la costruzione del server: inventario DRM ricevuto da udev, dispositivi acquisiti tramite libseat, dispositivi GBM inizializzati, renderer GLES2/EGL inizializzati e presenter KMS attivi. In caso di avvio incompleto, l'ultimo checkpoint nel journal restringe la diagnosi alla transizione successiva senza confondere la semplice presenza di `/dev/dri/card*` con una presentazione grafica riuscita.
 
 La catena da distinguere nei log è: nodo DRM creato → proprietà udev disponibili → sessione libseat attiva → FD DRM acquisito → GBM pronto → EGL/GLES2 pronto → superficie/presenter KMS inizializzato → primo frame e VBlank. La presenza dei checkpoint non sostituisce la prova su hardware: al momento non viene dichiarato alcun nuovo boot fisico, build ISO o test. La prossima verifica consolidata sarà eseguita nativamente su Fedora 45 prima della produzione ISO, come concordato.
 
