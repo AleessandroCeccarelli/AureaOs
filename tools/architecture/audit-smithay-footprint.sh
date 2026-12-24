@@ -1,32 +1,40 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# AureaOS — Full-workspace Smithay footprint inventory
+# AureaOS — Smithay removal acceptance gate
 # Copyright (C) 2026 Alessandro Ceccarelli
 #
-# Reports direct dependency declarations, Rust imports/usages and lockfile
-# packages. This is an inventory tool, not a migration gate: findings are
-# expected until every consumer has moved to AureaOS-owned services.
+# This gate covers server and client toolkit dependencies. It deliberately
+# checks tracked repository content so removed files cannot remain hidden in
+# manifests, source modules or the resolved dependency graph.
 
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
 
-printf '%s\n' '=== Cargo manifests: Smithay dependencies ==='
-if ! git grep -n -I -E '^[[:space:]]*(smithay|smithay-client-toolkit)[[:space:]]*=' -- '**/Cargo.toml' Cargo.toml; then
-    printf '%s\n' 'None found.'
+failed=0
+
+report_matches() {
+    local heading="$1"
+    shift
+    printf '\n=== %s ===\n' "$heading"
+    if git grep -n -I -E "$@" -- .; then
+        failed=1
+    else
+        printf '%s\n' 'Clean.'
+    fi
+}
+
+report_matches 'Cargo manifests and lockfile' \
+    '(^|[[:space:]])smithay(-client-toolkit)?([[:space:]]|=|")'
+
+report_matches 'Rust source: framework crates, types, macros and adapters' \
+    'smithay(::|[-_]|[[:space:]])|Smithay[A-Za-z_]*|delegate_[a-z_]+!'
+
+if (( failed != 0 )); then
+    printf '\n%s\n' 'FAIL: Smithay footprint remains. Do not mark the removal complete.'
+    exit 1
 fi
 
-printf '\n%s\n' '=== Rust sources: Smithay imports and macros ==='
-if ! git grep -n -I -E 'smithay(::|_client_toolkit::)|use[[:space:]]+smithay|delegate_[a-z_]+!\(' -- '*.rs'; then
-    printf '%s\n' 'None found.'
-fi
-
-printf '\n%s\n' '=== Cargo.lock: Smithay packages ==='
-if ! git grep -n -I -E '^name = "smithay(-client-toolkit)?"$' -- Cargo.lock; then
-    printf '%s\n' 'None found.'
-fi
-
-printf '\n%s\n' 'Inventory complete. Findings are not automatically safe to delete.'
-printf '%s\n' 'Classify each use by owner, behavior, lifecycle and actual consumer before changing it.'
+printf '\n%s\n' 'PASS: no tracked Smithay dependency or source footprint found.'
