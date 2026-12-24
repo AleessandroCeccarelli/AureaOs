@@ -1,4 +1,4 @@
-use std::{fmt, num::NonZeroU64};
+use std::{fmt, fs, num::NonZeroU64, os::unix::fs::MetadataExt, path::Path};
 
 /// Stable identity for one kernel DRM device node during its device lifetime.
 ///
@@ -11,6 +11,14 @@ impl DrmDeviceIdentity {
     /// Creates an identity from the kernel device number.
     pub fn from_device_number(device_number: u64) -> Option<Self> {
         NonZeroU64::new(device_number).map(Self)
+    }
+
+    /// Resolves identity from the kernel device node metadata.
+    ///
+    /// The path is used only to read `st_rdev`; its spelling is never part of identity.
+    pub fn from_device_path(path: impl AsRef<Path>) -> std::io::Result<Option<Self>> {
+        let metadata = fs::metadata(path)?;
+        Ok(Self::from_device_number(metadata.rdev()))
     }
 
     /// Returns the underlying Linux device number.
