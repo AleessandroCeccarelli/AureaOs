@@ -5,6 +5,8 @@
 
 //! Native KMS mode selection, staging and rollback for a Smithay output.
 
+use drm::control::Mode;
+
 use super::{NativeDrmCompositor, SmithayDrmOutput};
 
 use aurea_drm::{EmptyFrameAction, ModeTransitionState};
@@ -13,16 +15,16 @@ use aurea_drm::{EmptyFrameAction, ModeTransitionState};
 pub(super) struct KmsModeTransition {
     native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
+        Mode,
     )>,
-    state: ModeTransitionState<smithay::reexports::drm::control::Mode>,
+    state: ModeTransitionState<Mode>,
 }
 
 impl KmsModeTransition {
     pub(super) fn new(
         native_modes: Vec<(
             crate::drm::output::DrmModeInfo,
-            smithay::reexports::drm::control::Mode,
+            Mode,
         )>,
     ) -> Self {
         Self {
@@ -37,7 +39,7 @@ impl KmsModeTransition {
         width: u32,
         height: u32,
         refresh_millihz: u32,
-    ) -> Result<Option<smithay::reexports::drm::control::Mode>, String> {
+    ) -> Result<Option<Mode>, String> {
         let current = compositor.current_mode();
         if self.native_modes.iter().any(|(info, native)| {
             *native == current

@@ -11,7 +11,7 @@ use std::{
     time::Duration,
 };
 
-use smithay::reexports::drm::control::crtc;
+use drm::control::crtc;
 
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
 
