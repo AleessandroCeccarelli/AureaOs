@@ -17,6 +17,7 @@ mod linux_framebuffer;
 mod linux_resources;
 mod linux_mode_blob;
 mod output;
+mod presentation;
 mod output_routes;
 mod routing;
 mod page_flip;
@@ -39,6 +40,7 @@ pub use linux_resources::{
 pub use routing::{select_crtc, select_scanout_plane, PlaneScanoutCapabilities, ScanoutFormat};
 pub use page_flip::{KmsPageFlipCompletion, KmsPageFlipRouteError, KmsPageFlipRouter};
 pub use output_routes::{KmsOutputRoute, KmsOutputRouteError, KmsOutputRouteRegistry};
+pub use presentation::{KmsPresentationCoordinator, KmsPresentationError};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation,
     KmsRetiredBuffer,
