@@ -78,13 +78,13 @@ Il desktop è sviluppato come ambiente AureaOS, con responsabilità separate per
 
 L’implementazione attuale di `aurea-compositor` utilizza:
 
-- **Smithay** come framework per il compositor Wayland.
+- **AURORA** come framework per il compositor Wayland.
 - **Wayland** per la comunicazione grafica del desktop.
 - **Calloop** per l’integrazione del ciclo degli eventi.
 - **libseat** per l’accesso alla sessione e ai dispositivi.
 - **DRM e Udev** per il rilevamento dei dispositivi grafici e le fondamenta del ciclo di vita delle uscite video.
 
-Il workspace Rust è organizzato per responsabilità: le API condivise si trovano in `Aurea-APIs/`, la Shell in `Aurea-Shell/`, il compositor Wayland in `Aurea-Platform/`, Aurea Terminal in `Aurea-Terminal/`; la radice di composizione desktop, il servizio media e la libreria nativa Human Interfaces restano in `components/`. I crate mantengono responsabilità distinte e non devono sostituire infrastrutture già offerte da Fedora e Smithay.
+Il workspace Rust è organizzato per responsabilità: le API condivise si trovano in `Aurea-APIs/`, la Shell in `Aurea-Shell/`, il compositor Wayland in `Aurea-Platform/`, Aurea Terminal in `Aurea-Terminal/`; la radice di composizione desktop, il servizio media e la libreria nativa Human Interfaces restano in `components/`. I crate mantengono responsabilità distinte e non devono sostituire infrastrutture già offerte da Fedora e AURORA.
 
 - `aurea-desktop`: punto di ingresso del desktop e radice di composizione.
 - `aurea-shell`: ciclo di vita della sessione e coordinamento degli eventi.
@@ -97,7 +97,7 @@ Il desktop AureaOS è stato osservato in esecuzione su hardware Lenovo reale dur
 
 ### OpenGL ES ed EGL
 
-OpenGL ES tramite EGL è l'unico percorso grafico del compositor AureaOS. Smithay fornisce il renderer GLES e l'integrazione con DRM/KMS e GBM. Le funzionalità opzionali devono essere verificate a runtime e non possono diventare requisiti impliciti dell'hardware.
+OpenGL ES tramite EGL è l'unico percorso grafico del compositor AureaOS. AURORA fornisce il renderer GLES e l'integrazione con DRM/KMS e GBM. Le funzionalità opzionali devono essere verificate a runtime e non possono diventare requisiti impliciti dell'hardware.
 
 ### Confine Wayland e compatibilità
 
