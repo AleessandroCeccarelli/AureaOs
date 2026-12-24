@@ -287,32 +287,16 @@ fn win_arrow_shortcuts_snap_maximize_and_minimize_restore() {
 }
 
 #[test]
-fn win_arrow_modified_variants_remain_available() {
-    // Win+Ctrl+Left/Right navigate virtual desktops; Up/Down remain free.
-    assert_eq!(
-        resolve(keysyms::KEY_Left, modifiers(true, true, false, false)),
-        Some(ShortcutAction::PreviousWorkspace)
-    );
-    assert_eq!(
-        resolve(keysyms::KEY_Right, modifiers(true, true, false, false)),
-        Some(ShortcutAction::NextWorkspace)
-    );
+fn unassigned_arrow_modifier_variants_remain_available() {
+    // Win+Ctrl+Up/Down and Win+Alt+Left/Right have no desktop binding.
     for keysym in [keysyms::KEY_Up, keysyms::KEY_Down] {
         assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
+        assert_eq!(resolve(keysym, modifiers(true, true, false, true)), None);
     }
-    for keysym in [
-        keysyms::KEY_Left,
-        keysyms::KEY_Right,
-        keysyms::KEY_Up,
-        keysyms::KEY_Down,
-    ] {
+    for keysym in [keysyms::KEY_Left, keysyms::KEY_Right] {
         assert_eq!(resolve(keysym, modifiers(true, false, true, false)), None);
-        if !matches!(keysym, keysyms::KEY_Left | keysyms::KEY_Right) {
-            assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
-        }
     }
 }
-
 #[test]
 fn win_alt_up_down_snap_windows_to_vertical_halves() {
     assert_eq!(
