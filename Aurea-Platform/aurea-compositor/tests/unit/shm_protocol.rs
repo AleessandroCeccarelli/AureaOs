@@ -25,6 +25,7 @@ fn compositor_initializes_wayland_shared_memory_state() {
             applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
             clipboard_provider: None,
+            wallpaper_preferences_sink: None,
         },
     );
 
@@ -50,6 +51,7 @@ fn render_scene_captures_the_shared_desktop_selection() {
             applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
             clipboard_provider: None,
+            wallpaper_preferences_sink: None,
         },
     );
 
