@@ -34,7 +34,6 @@ impl WindowManager {
         surface: &WlSurface,
         location: (i32, i32),
         requested_size: (i32, i32),
-        restore_size: (i32, i32),
     ) -> bool {
         self.remove_dead_toplevels();
 
