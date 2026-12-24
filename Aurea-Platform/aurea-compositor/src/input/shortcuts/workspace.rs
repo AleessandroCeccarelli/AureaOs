@@ -135,6 +135,17 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         };
     }
 
+    // Windows 11 restore minimized windows (Win+Shift+M).
+    // Keep this non-arrow chord ahead of the generic Win+Shift navigation branch.
+    if keysym == keysyms::KEY_m
+        && modifiers.logo
+        && !modifiers.ctrl
+        && !modifiers.alt
+        && modifiers.shift
+    {
+        return Some(ShortcutAction::RestoreMinimizedWindows);
+    }
+
     // Windows 11 move the active window to the adjacent monitor.
     if modifiers.logo && !modifiers.ctrl && !modifiers.alt && modifiers.shift {
         return match keysym {
@@ -193,16 +204,6 @@ pub(super) fn resolve(keysym: u32, modifiers: ModifiersState) -> Option<Shortcut
         && !modifiers.shift
     {
         return Some(ShortcutAction::MinimizeAllWindows);
-    }
-
-    // Windows 11 restore minimized windows.
-    if keysym == keysyms::KEY_m
-        && modifiers.logo
-        && !modifiers.ctrl
-        && !modifiers.alt
-        && modifiers.shift
-    {
-        return Some(ShortcutAction::RestoreMinimizedWindows);
     }
 
     // Windows 11 notification center. Plain Super+N only.
