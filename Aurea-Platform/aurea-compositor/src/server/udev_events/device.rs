@@ -86,7 +86,7 @@ fn retry_queued_device_changes(state: &mut WaylandState) {
             // DRM event repeated the same check without ever rebuilding GBM
             // or retrying the renderer. Re-establish dependencies in order,
             // while keeping the existing DRM device owner intact.
-            if !state.gbm_devices.contains(node)
+            if !super::super::gbm_lifecycle::has_gbm_device(state, node)
                 && let Err(error) = super::super::gbm_lifecycle::register_gbm_device(state, node)
             {
                 tracing::warn!(%node, %error, "AureaOS: deferred GBM recovery is still unavailable");
