@@ -7,7 +7,7 @@
 
 use std::collections::HashSet;
 
-use smithay::reexports::drm::control::{Device as DrmControlDevice, connector};
+use drm::control::{Device as DrmControlDevice, connector};
 
 use crate::drm::{
     device::DrmDevice,
