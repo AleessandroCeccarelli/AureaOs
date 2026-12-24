@@ -6,7 +6,7 @@
 //! AureaOS-owned KMS lifecycle contracts and deterministic state.
 //!
 //! This crate owns presentation sequencing and transaction policy. A separate
-//! Linux adapter will execute the requests against the DRM UAPI. No compositor
+//! Linux adapter executes requests against the DRM UAPI. No compositor
 //! framework or kernel resource handle is exposed here.
 
 mod linux_atomic;
@@ -23,7 +23,7 @@ pub use linux_atomic::{
     validate_atomic_request,
 };
 pub use linux_device::LinuxDrmDevice;
-pub use linux_events::{KmsKernelEvent, receive_kernel_events};
+pub use linux_events::{KmsKernelEvent, create_event_source, receive_kernel_events};
 pub use linux_resources::{
     DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
     scan_object_properties, scan_resources,

@@ -42,27 +42,35 @@ resource lifetime and recovery.
 - **Aurea Compositor** produces a render scene and submits a frame request; it
   does not own DRM device discovery, KMS object lifetime or display policy.
 
-The service contracts must use AureaOS-owned identifiers and values. The `aurea-kms` crate owns per-output in-flight frame state, completion
-matching, scanout-buffer retirement and mode-transaction progression. It now
-also wraps descriptors supplied by Aurea Session with direct drm-rs interfaces
-and reads connector, CRTC, plane and timing inventories without Smithay. It
-also discovers each object's property names, current values, mutability and
-atomic capability directly from the kernel. These scans are observational;
-The adapter now validates a request with TEST_ONLY and can submit the same
-validated request asynchronously with NONBLOCK and PAGE_FLIP_EVENT. Kernel
-validation is repeated at submission time because device state may change
-between validation and commit. The Linux adapter decodes page-flip, vblank and unknown DRM events from a
+The service contracts use AureaOS-owned identifiers and values. The
+`aurea-kms` crate owns per-output in-flight frame state, completion matching,
+scanout-buffer retirement and mode-transaction progression. It wraps
+descriptors supplied by Aurea Session with direct drm-rs interfaces and reads
+connector, CRTC, plane and timing inventories without Smithay. It discovers
+object property names, current values, mutability and atomic capability
+directly from the kernel. These scans are observational. The adapter validates
+requests with TEST_ONLY and submits validated requests asynchronously with
+NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
+time because device state may change between validation and commit.
+
+The Linux adapter decodes page-flip, vblank and unknown DRM events from a
 readable descriptor. Aurea KMS correlates page-flip completions to its own
 submission sequence per CRTC, keeping the kernel frame counter distinct from
-AureaOS transaction identity. Event-loop registration/readiness integration,
-rollback execution and resource allocation remain outstanding. Native
-kernel object numbers may be retained as opaque numeric identifiers, but
-Smithay types, aliases, re-exports and compatibility adapters are forbidden.
+AureaOS transaction identity. It now also provides a Calloop readiness source
+that watches a duplicate of the session-owned descriptor. The event loop must
+invoke event decoding only from the readable callback. The source factory is
+available, but registration in the compositor's live device lifecycle,
+completion delivery, rollback execution and resource allocation remain
+outstanding.
+
+Native kernel object numbers may be retained as opaque numeric identifiers,
+but Smithay types, aliases, re-exports and compatibility adapters are
+forbidden.
 
 ## Current implementation boundary
 
 `aurea-session` and `aurea-drm` provide the session and device identity /
-inventory foundations. `aurea-drm` now also defines typed, backend-neutral
+inventory foundations. `aurea-drm` also defines typed, backend-neutral
 observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
 kernel object, event source or KMS operation is hidden inside them.

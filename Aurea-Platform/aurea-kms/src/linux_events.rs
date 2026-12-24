@@ -3,10 +3,15 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Direct DRM event decoding for a readable session-owned device descriptor.
+//! Direct DRM event decoding and readiness-source construction.
 
-use std::time::Duration;
+use std::{
+    io,
+    os::fd::{AsFd, OwnedFd},
+    time::Duration,
+};
 
+use calloop::{generic::Generic, Interest, Mode};
 use drm::control::{Device as ControlDevice, Event};
 
 /// Kernel event decoded from the DRM descriptor.
@@ -28,12 +33,26 @@ pub enum KmsKernelEvent {
     },
 }
 
+/// Creates a Calloop readiness source for a session-owned DRM descriptor.
+///
+/// The source owns a duplicate descriptor used only for readiness polling.
+/// The caller must retain the original device and call
+/// [`receive_kernel_events`] only inside the readable callback. The duplicate
+/// shares the underlying open-file description and does not replace Aurea
+/// Session's authoritative device registration or close operation.
+pub fn create_event_source<D: AsFd>(
+    device: &D,
+) -> io::Result<Generic<OwnedFd>> {
+    let descriptor = device.as_fd().try_clone_to_owned()?;
+    Ok(Generic::new(descriptor, Interest::READ, Mode::Level))
+}
+
 /// Reads all currently queued DRM events from a readable descriptor.
 ///
-/// Call only after the descriptor has been reported readable by the event
-/// loop. The underlying read is not a polling operation and may block if the
-/// descriptor is not ready. Ownership and registration of the descriptor
-/// remain with Aurea Session and the caller's event loop.
+/// Call only after the descriptor has been reported readable by Calloop. The
+/// underlying read is not a polling operation and may block if the descriptor
+/// is not ready. Ownership and registration of the descriptor remain with
+/// Aurea Session and the caller's event loop.
 pub fn receive_kernel_events<D: ControlDevice>(
     device: &D,
 ) -> Result<Vec<KmsKernelEvent>, String> {
