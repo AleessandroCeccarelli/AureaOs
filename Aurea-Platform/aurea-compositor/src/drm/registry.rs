@@ -141,6 +141,12 @@ impl DrmDeviceRegistry {
         Some(removed)
     }
 
+    /// Resolves a kernel device number to a registered AureaOS identity.
+    pub fn identity_for_device_number(&self, device_number: u64) -> Option<DrmDeviceIdentity> {
+        let identity = DrmDeviceIdentity::from_device_number(device_number)?;
+        self.devices.contains_key(&identity).then_some(identity)
+    }
+
     /// Returns metadata for a registered DRM device.
     pub fn get(&self, identity: DrmDeviceIdentity) -> Option<&DrmDeviceInfo> {
         self.devices.get(&identity)
