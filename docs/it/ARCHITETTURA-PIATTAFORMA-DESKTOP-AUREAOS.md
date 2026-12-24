@@ -6,10 +6,10 @@
 - Base: Fedora Linux 45, x86_64.
 - Codice AureaOS: Rust.
 - Desktop: Wayland esclusivamente.
-- Framework compositor: AURORA.
-- Rendering nativo: OpenGL ES 2 tramite EGL, con il renderer GLES2 mantenuto da AURORA.
-- Rendering: AURORA GLES2 through EGL/EGL è l'unico percorso grafico e di presentazione. Non è previsto un fallback Pixman o un altro renderer software; l'hardware senza un percorso GLES2/EGL + DRM/KMS funzionante non è supportato da Roma 1.0.
-- Il percorso GLES2/EGL di AURORA è attivo e costituisce la fonte di verità per build, pacchetti, shader, feature e controlli runtime.
+- Architettura operativa e servizi: AURORA.
+- Rendering nativo: OpenGL ES 2 tramite EGL, con l'implementazione grafica Fedora/Mesa.
+- Rendering: OpenGL ES 2 tramite EGL è l'unico percorso grafico e di presentazione. Non è previsto un fallback Pixman o un altro renderer software; l'hardware senza un percorso GLES2/EGL + DRM/KMS funzionante non è supportato da Roma 1.0.
+- Il percorso GLES2/EGL è la scelta grafica del progetto; lo stato effettivo è determinato dal codice e dalle verifiche registrate.
 - Nessuna dipendenza da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 - Nessun X11 o XWayland.
 - Nessuna dipendenza da compositor, shell, toolkit o servizi di sessione appartenenti ad altri ambienti desktop.
@@ -44,7 +44,7 @@ AureaOS Human Interfaces deve fornire il linguaggio visivo e la libreria condivi
 
 Possiede kernel, driver, firmware, discovery hardware, DRM/KMS, Mesa, EGL/GLES, libinput, udev, libseat/logind, systemd, D-Bus e i servizi di sistema. AureaOS interroga le capacità tramite API supportate e non crea sistemi paralleli.
 
-### AURORA
+### Architettura operativa AURORA
 
 È il framework Rust per l'integrazione Wayland e dei backend compositor Linux. Va riutilizzato per protocolli, superfici, input, sessione, udev, DRM/KMS e GBM nei limiti delle API della versione fissata. Se manca una singola operazione, si crea un adattatore minimo e isolato, non un backend duplicato.
 
@@ -58,13 +58,13 @@ La shell possiede desktop, dock, launcher, pannelli, Quick Settings, notifiche, 
 
 ## 5. Grafica OpenGL ES ed EGL
 
-Il renderer del compositor AureaOS è OpenGL ES 2 tramite EGL, usando l'integrazione GL/GLES mantenuta da AURORA e l'implementazione Fedora/Mesa. È il percorso grafico scelto per ridurre la complessità e perseguire un'ampia compatibilità hardware. Il desktop resta esclusivamente Wayland: OpenGL ES non comporta X11 o XWayland.
+Il renderer del compositor AureaOS è OpenGL ES 2 tramite EGL, usando l'implementazione Fedora/Mesa. È il percorso grafico scelto per ridurre la complessità e perseguire un'ampia compatibilità hardware. Il desktop resta esclusivamente Wayland: OpenGL ES non comporta X11 o XWayland.
 
 Non è previsto alcun renderer software Pixman o fallback CPU. Se manca un percorso funzionante GLES2/EGL + GBM + DRM/KMS, il sistema deve segnalare l'errore e non cambiare renderer.
 
-Il percorso GLES2/EGL è attivo e non va rimosso né sostituito. Le integrazioni DRM/KMS, GBM e DMA-BUF vanno mantenute dove necessarie al percorso di presentazione effettivamente supportato da AURORA.
+Il percorso GLES2/EGL è attivo e non va rimosso né sostituito. Le integrazioni DRM/KMS, GBM e DMA-BUF vanno mantenute dove necessarie al percorso di presentazione effettivamente supportato dalla piattaforma Linux.
 
-DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazioni facoltative, mai prerequisiti per il primo desktop visibile. Non si duplicano gestione GPU, DRM, GBM, input o sessione già disponibili tramite Fedora e AURORA.
+DMA-BUF, modifier, direct scanout e sincronizzazione esplicita sono ottimizzazioni facoltative, mai prerequisiti per il primo desktop visibile. Non si duplicano gestione GPU, DRM, GBM, input o sessione già disponibili tramite le interfacce della piattaforma Linux.
 
 ## 6. Obiettivo hardware
 
