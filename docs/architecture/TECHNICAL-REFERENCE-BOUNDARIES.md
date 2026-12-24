@@ -9,8 +9,7 @@ This document records external projects and specifications used to review AureaO
 | Reference | Role in AureaOS | Boundary |
 |---|---|---|
 | [Wayland protocol](https://gitlab.freedesktop.org/wayland/wayland) | Normative protocol definitions and interoperability requirements | Protocol behavior is authoritative; implementation details are not copied from unrelated compositors |
-| [Smithay](https://github.com/Smithay/smithay) | Rust infrastructure used by Aurea Compositor | Use its public APIs and documented extension points; AureaOS owns its compositor policy and implementation |
-| [OpenGL ES](https://www.khronos.org/opengles/) / EGL | Accelerated graphics API and context/presentation interface | Approved AureaOS renderer API: GLES 2 through Smithay; platform driver supplied by Fedora/Mesa |
+| [OpenGL ES](https://www.khronos.org/opengles/) / EGL | Accelerated graphics API and context/presentation interface | Approved AureaOS renderer API: GLES 2 through EGL; platform driver supplied by Fedora/Mesa |
 | [COSMIC compositor](https://github.com/pop-os/cosmic-comp) | Comparative implementation and engineering reference | Read-only study; not a runtime dependency, code source, or architectural template |
 
 ## COSMIC comparison policy
