@@ -6,7 +6,7 @@
 
 use std::{error::Error, fmt};
 
-use smithay::reexports::drm::control::{Mode, connector};
+use drm::control::{Mode, connector};
 
 use super::{connector_identity::DrmConnectorIdentity, edid::EdidInfo};
 
@@ -56,8 +56,7 @@ impl DrmModeInfo {
 /// Describes a physical display output discovered by DRM.
 ///
 /// Native connector and mode handles are retained separately from the logical
-/// output model. They are required later when the server creates a Smithay
-/// `DrmSurface`; converting this descriptor into a `DisplayOutput` must not
+/// output model. They are required later when the native DRM service creates a KMS surface; converting this descriptor into a `DisplayOutput` must not
 /// be mistaken for creating or configuring a KMS output.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DrmOutputDescriptor {
