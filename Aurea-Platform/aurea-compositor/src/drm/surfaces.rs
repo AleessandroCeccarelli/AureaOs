@@ -111,7 +111,7 @@ impl ManagedDrmSurface {
         &self,
     ) -> &[(
         crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
+        Mode,
     )] {
         &self.native_modes
     }
