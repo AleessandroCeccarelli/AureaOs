@@ -18,7 +18,7 @@ fn quarter_turn_output_transform_maps_logical_extent_to_native_scanout() {
     };
 
     assert_eq!(
-        transform_geometry_for_output(geometry, 1920, 1080, OutputTransform::Rotate90),
+        transform_geometry_for_output(geometry, 1920, 1080, OutputBufferTransform::Rotate90),
         Some(SurfaceGeometry {
             x: 1860,
             y: 10,
@@ -27,7 +27,7 @@ fn quarter_turn_output_transform_maps_logical_extent_to_native_scanout() {
         })
     );
     assert_eq!(
-        transform_geometry_for_output(geometry, 1920, 1080, OutputTransform::Rotate270),
+        transform_geometry_for_output(geometry, 1920, 1080, OutputBufferTransform::Rotate270),
         Some(SurfaceGeometry {
             x: 20,
             y: 1040,
@@ -47,7 +47,7 @@ fn output_transform_preserves_native_extent_for_half_turns() {
     };
 
     assert_eq!(
-        transform_geometry_for_output(geometry, 1920, 1080, OutputTransform::Rotate180),
+        transform_geometry_for_output(geometry, 1920, 1080, OutputBufferTransform::Rotate180),
         Some(SurfaceGeometry {
             x: 1880,
             y: 1020,
@@ -67,7 +67,7 @@ fn output_rotation_maps_rectangles_without_changing_scanout_extent() {
     };
 
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Rotate90),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Rotate90),
         Some(SurfaceGeometry {
             x: 40,
             y: 10,
@@ -76,7 +76,7 @@ fn output_rotation_maps_rectangles_without_changing_scanout_extent() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Rotate180),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Rotate180),
         Some(SurfaceGeometry {
             x: 160,
             y: 40,
@@ -85,7 +85,7 @@ fn output_rotation_maps_rectangles_without_changing_scanout_extent() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Rotate270),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Rotate270),
         Some(SurfaceGeometry {
             x: 20,
             y: 160,
@@ -105,7 +105,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
     };
 
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Flipped),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferBufferTransform::Flipped),
         Some(SurfaceGeometry {
             x: 160,
             y: 20,
@@ -114,7 +114,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped90),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Flipped90),
         Some(SurfaceGeometry {
             x: 20,
             y: 10,
@@ -123,7 +123,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped180),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Flipped180),
         Some(SurfaceGeometry {
             x: 10,
             y: 40,
@@ -132,7 +132,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped270),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Flipped270),
         Some(SurfaceGeometry {
             x: 40,
             y: 160,
@@ -145,24 +145,24 @@ fn output_reflections_map_surface_rectangles_inside_target() {
 #[test]
 fn composed_surface_transforms_match_sequential_uv_mapping() {
     let buffer_transforms = [
-        BufferTransform::Normal,
-        BufferTransform::Rotate90,
-        BufferTransform::Rotate180,
-        BufferTransform::Rotate270,
-        Transform::Flipped,
-        Transform::Flipped90,
-        Transform::Flipped180,
-        Transform::Flipped270,
+        BufferBufferTransform::Normal,
+        BufferBufferTransform::Rotate90,
+        BufferBufferTransform::Rotate180,
+        BufferBufferTransform::Rotate270,
+        BufferTransform::Flipped,
+        BufferTransform::Flipped90,
+        BufferTransform::Flipped180,
+        BufferTransform::Flipped270,
     ];
     let output_transforms = [
-        OutputTransform::Normal,
-        OutputTransform::Rotate90,
-        OutputTransform::Rotate180,
-        OutputTransform::Rotate270,
-        OutputTransform::Flipped,
-        OutputTransform::Flipped90,
-        OutputTransform::Flipped180,
-        OutputTransform::Flipped270,
+        OutputBufferTransform::Normal,
+        OutputBufferTransform::Rotate90,
+        OutputBufferTransform::Rotate180,
+        OutputBufferTransform::Rotate270,
+        OutputBufferTransform::Flipped,
+        OutputBufferTransform::Flipped90,
+        OutputBufferTransform::Flipped180,
+        OutputBufferTransform::Flipped270,
     ];
     let probes = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)];
 
@@ -180,7 +180,7 @@ fn composed_surface_transforms_match_sequential_uv_mapping() {
 
 #[test]
 fn cursor_scale_keeps_global_hotspot_anchor_fixed() {
-    let geometry = surface_geometry((90, 90), (20, 20), 1, Transform::Normal, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((90, 90), (20, 20), 1, BufferTransform::Normal, (0, 0), 1).unwrap();
     let scaled = scale_surface_geometry(geometry, (100, 100), (0, 0), 1, 2.0).unwrap();
 
     assert_eq!((scaled.x(), scaled.y()), (80, 80));
@@ -189,7 +189,7 @@ fn cursor_scale_keeps_global_hotspot_anchor_fixed() {
 
 #[test]
 fn scaling_rejects_invalid_factors() {
-    let geometry = surface_geometry((0, 0), (10, 10), 1, Transform::Normal, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((0, 0), (10, 10), 1, BufferTransform::Normal, (0, 0), 1).unwrap();
 
     assert!(scale_surface_geometry(geometry, (0, 0), (0, 0), 1, f64::NAN).is_none());
     assert!(scale_surface_geometry(geometry, (0, 0), (0, 0), 1, 3.5).is_none());
@@ -198,7 +198,7 @@ fn scaling_rejects_invalid_factors() {
 #[test]
 fn translates_global_position_and_applies_both_scales() {
     let geometry =
-        surface_geometry((110, 70), (80, 40), 2, Transform::Normal, (100, 50), 2).unwrap();
+        surface_geometry((110, 70), (80, 40), 2, BufferTransform::Normal, (100, 50), 2).unwrap();
 
     assert_eq!(
         geometry,
@@ -213,14 +213,14 @@ fn translates_global_position_and_applies_both_scales() {
 
 #[test]
 fn quarter_turn_transform_swaps_destination_dimensions() {
-    let geometry = surface_geometry((0, 0), (80, 40), 1, Transform::_90, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((0, 0), (80, 40), 1, BufferTransform::_90, (0, 0), 1).unwrap();
 
     assert_eq!((geometry.width(), geometry.height()), (40, 80));
 }
 
 #[test]
 fn rounds_scaled_buffer_dimensions_to_nearest_physical_pixel() {
-    let geometry = surface_geometry((0, 0), (5, 3), 2, Transform::Normal, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((0, 0), (5, 3), 2, BufferTransform::Normal, (0, 0), 1).unwrap();
 
     assert_eq!((geometry.width(), geometry.height()), (3, 2));
 }
@@ -232,7 +232,7 @@ fn fractional_cursor_scale_keeps_hotspot_fixed_on_output() {
         (80, 80),
         (20, 20),
         1,
-        Transform::Normal,
+        BufferTransform::Normal,
         (0, 0),
         output_scale,
     )
@@ -257,7 +257,7 @@ fn fractional_output_scale_controls_surface_origin_and_extent() {
         (10, -10),
         (800, 600),
         1,
-        Transform::Normal,
+        BufferTransform::Normal,
         (0, 0),
         scale,
     )
@@ -281,7 +281,7 @@ fn fractional_scale_keeps_multi_output_origin_local() {
         (1700, 100),
         (800, 600),
         1,
-        Transform::Normal,
+        BufferTransform::Normal,
         (1920, 0),
         scale,
     )
@@ -302,7 +302,7 @@ fn fractional_scale_keeps_multi_output_origin_local() {
 
 #[test]
 fn clips_negative_surface_origin_without_changing_destination() {
-    let geometry = surface_geometry((-10, 5), (20, 10), 1, Transform::Normal, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((-10, 5), (20, 10), 1, BufferTransform::Normal, (0, 0), 1).unwrap();
 
     assert_eq!(
         geometry.scissor(100, 100),
@@ -398,9 +398,9 @@ fn clipping_each_output_edge_preserves_full_surface_geometry() {
 #[test]
 fn one_surface_is_clipped_independently_for_outputs_with_different_scales() {
     let left_output =
-        surface_geometry((1700, 100), (800, 600), 1, Transform::Normal, (0, 0), 1).unwrap();
+        surface_geometry((1700, 100), (800, 600), 1, BufferTransform::Normal, (0, 0), 1).unwrap();
     let right_output =
-        surface_geometry((1700, 100), (800, 600), 1, Transform::Normal, (1920, 0), 2).unwrap();
+        surface_geometry((1700, 100), (800, 600), 1, BufferTransform::Normal, (1920, 0), 2).unwrap();
 
     assert_eq!((left_output.x(), left_output.width()), (1700, 800));
     assert_eq!(
@@ -427,29 +427,29 @@ fn one_surface_is_clipped_independently_for_outputs_with_different_scales() {
 
 #[test]
 fn skips_surfaces_outside_output_bounds() {
-    let geometry = surface_geometry((120, 10), (20, 20), 1, Transform::Normal, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((120, 10), (20, 20), 1, BufferTransform::Normal, (0, 0), 1).unwrap();
 
     assert_eq!(geometry.scissor(100, 100), None);
 }
 
 #[test]
 fn rejects_invalid_scale_and_zero_sized_buffers() {
-    assert!(surface_geometry((0, 0), (10, 10), 0, Transform::Normal, (0, 0), 1).is_none());
-    assert!(surface_geometry((0, 0), (10, 10), 1, Transform::Normal, (0, 0), 0).is_none());
-    assert!(surface_geometry((0, 0), (0, 10), 1, Transform::Normal, (0, 0), 1).is_none());
+    assert!(surface_geometry((0, 0), (10, 10), 0, BufferTransform::Normal, (0, 0), 1).is_none());
+    assert!(surface_geometry((0, 0), (10, 10), 1, BufferTransform::Normal, (0, 0), 0).is_none());
+    assert!(surface_geometry((0, 0), (0, 10), 1, BufferTransform::Normal, (0, 0), 1).is_none());
 }
 #[test]
 fn buffer_uv_mapping_applies_inverse_wayland_transform_for_all_eight_cases() {
     let surface_uv = (0.2, 0.3);
     let cases = [
-        (Transform::Normal, (0.2, 0.3)),
-        (Transform::_90, (0.3, 0.8)),
-        (Transform::_180, (0.8, 0.7)),
-        (Transform::_270, (0.7, 0.2)),
-        (Transform::Flipped, (0.8, 0.3)),
-        (Transform::Flipped90, (0.3, 0.2)),
-        (Transform::Flipped180, (0.2, 0.7)),
-        (Transform::Flipped270, (0.7, 0.8)),
+        (BufferTransform::Normal, (0.2, 0.3)),
+        (BufferTransform::_90, (0.3, 0.8)),
+        (BufferTransform::_180, (0.8, 0.7)),
+        (BufferTransform::_270, (0.7, 0.2)),
+        (BufferTransform::Flipped, (0.8, 0.3)),
+        (BufferTransform::Flipped90, (0.3, 0.2)),
+        (BufferTransform::Flipped180, (0.2, 0.7)),
+        (BufferTransform::Flipped270, (0.7, 0.8)),
     ];
 
     for (transform, expected) in cases {
@@ -464,6 +464,6 @@ fn buffer_uv_mapping_applies_inverse_wayland_transform_for_all_eight_cases() {
 
 #[test]
 fn buffer_uv_mapping_rejects_non_finite_coordinates() {
-    assert!(buffer_uv_from_surface_uv(Transform::Normal, (f32::NAN, 0.5)).is_none());
-    assert!(buffer_uv_from_surface_uv(Transform::Normal, (0.5, f32::INFINITY)).is_none());
+    assert!(buffer_uv_from_surface_uv(BufferTransform::Normal, (f32::NAN, 0.5)).is_none());
+    assert!(buffer_uv_from_surface_uv(BufferTransform::Normal, (0.5, f32::INFINITY)).is_none());
 }
