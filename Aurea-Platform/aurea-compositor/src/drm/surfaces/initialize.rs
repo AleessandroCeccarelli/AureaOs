@@ -151,10 +151,7 @@ impl DrmSurfaceManager {
                 fail!(DrmSurfaceManagerError::DuplicateCrtc(crtc));
             }
 
-            let surface = match device
-                .device_mut()
-                .create_surface(crtc, mode, &[connector_handle])
-            {
+            let surface = match device.create_kms_surface(crtc, mode, &[connector_handle]) {
                 Ok(surface) => surface,
                 Err(error) => fail!(DrmSurfaceManagerError::SurfaceCreation {
                     output_id,
