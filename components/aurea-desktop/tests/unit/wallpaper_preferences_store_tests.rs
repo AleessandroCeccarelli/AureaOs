@@ -49,8 +49,9 @@ fn legacy_preferences_are_applied_to_all_workspaces() {
 
 #[test]
 fn round_trip_parser_accepts_paths_and_modes() {
-    let preferences =
-        parse_preferences("path=/home/user/My\nWallpapers/image.jpg\nmode=fit\n").unwrap();
+    let path = "/home/user/My\nWallpapers/image.jpg";
+    let content = format!("path={}\nmode=fit\n", super::encode_path(path));
+    let preferences = parse_preferences(&content).unwrap();
     assert_eq!(
         preferences.image_path(),
         Some("/home/user/My\nWallpapers/image.jpg")
