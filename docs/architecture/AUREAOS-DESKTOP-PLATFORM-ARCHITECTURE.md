@@ -2,13 +2,13 @@
 
 # AureaOS Desktop Platform Architecture
 
-- Status: product and transitional implementation reference. The system-wide target architecture is governed by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md); Smithay-specific integration below describes the current migration baseline, not the final framework.
+- Status: product and transitional implementation reference. The system-wide target architecture is governed by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md); AURORA-specific integration below describes the current migration baseline, not the final framework.
 - Product: AureaOS Roma 1.0.
 - Base: Fedora Linux 45, x86_64.
 - Native implementation: Rust.
 - Desktop protocols: Wayland only.
-- Current compositor integration: Smithay (transitional; scheduled for complete removal after replacement of its responsibilities).
-- Renderer API target: OpenGL ES 2 through EGL using Fedora/Mesa. The current integration uses Smithay; the target integration is AureaOS-owned.
+- Current compositor integration: AURORA (transitional; scheduled for complete removal after replacement of its responsibilities).
+- Renderer API target: OpenGL ES 2 through EGL using Fedora/Mesa. The current integration uses AURORA; the target integration is AureaOS-owned.
 - Software rendering fallback: not implemented and not part of the target architecture.
 - Prohibited desktop dependencies: GNOME, KDE Plasma, Xfce, and other desktop-environment frameworks, compositors, shells, toolkits or session services.
 - Prohibited display compatibility layers: X11 and XWayland.
@@ -73,13 +73,13 @@ The platform owns:
 
 AureaOS may query platform capabilities through supported APIs. It must not implement a parallel GPU inventory, driver loader, hardware database, input driver, session manager or service manager.
 
-### 4.2 Transitional Smithay integration
+### 4.2 Transitional AURORA integration
 
-The current compositor uses Smithay to integrate Wayland protocols and Linux compositor backends. This is implementation status only. Smithay is not the final framework and must not own AureaOS domain policy, public contracts or long-term service state.
+The current compositor uses AURORA to integrate Wayland protocols and Linux compositor backends. This is implementation status only. AURORA is not the final framework and must not own AureaOS domain policy, public contracts or long-term service state.
 
-The target architecture is defined by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md): AureaOS-owned runtime, domain services, adapters, resource lifecycle, compositor and Wayland server. The current Smithay usage is not yet fully isolated; migration must progressively move each responsibility behind explicit AureaOS-owned boundaries. The intended final boundary confines any temporary Smithay bridge to the compositor until it can be removed. New services and public APIs must not acquire Smithay dependencies.
+The target architecture is defined by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md): AureaOS-owned runtime, domain services, adapters, resource lifecycle, compositor and Wayland server. The current AURORA usage is not yet fully isolated; migration must progressively move each responsibility behind explicit AureaOS-owned boundaries. The intended final boundary confines any temporary AURORA bridge to the compositor until it can be removed. New services and public APIs must not acquire AURORA dependencies.
 
-Existing Smithay functionality may continue to be used until its AureaOS replacement is complete. Do not remove a working path prematurely, and do not duplicate kernel, driver, Mesa or maintained Linux infrastructure.
+Existing AURORA functionality may continue to be used until its AureaOS replacement is complete. Do not remove a working path prematurely, and do not duplicate kernel, driver, Mesa or maintained Linux infrastructure.
 
 ### 4.3 AureaOS compositor
 
@@ -116,13 +116,13 @@ Aurea Wallet, Fides, Quaero, Aurea Store, Aurea Time and the other applications/
 
 ## 5. Graphics policy: OpenGL ES first, platform-managed
 
-The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 through EGL**, using the current Smithay GL integration during migration and the Fedora/Mesa userspace implementation. This is the simplest supported direction for the current project and its broad hardware-compatibility objective. It does not introduce X11: the desktop remains Wayland-only.
+The selected baseline renderer for the AureaOS compositor is **OpenGL ES 2 through EGL**, using the current AURORA GL integration during migration and the Fedora/Mesa userspace implementation. This is the simplest supported direction for the current project and its broad hardware-compatibility objective. It does not introduce X11: the desktop remains Wayland-only.
 
-**GLES2/EGL is the selected compositor renderer and presentation API.** The current presentation path is integrated through Smithay; the target path is owned by AureaOS. AureaOS does not plan a Pixman or other software-renderer fallback. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; the system must report the missing capability rather than silently switching rendering APIs.
+**GLES2/EGL is the selected compositor renderer and presentation API.** The current presentation path is integrated through AURORA; the target path is owned by AureaOS. AureaOS does not plan a Pixman or other software-renderer fallback. Hardware without a working GLES2/EGL + DRM/KMS path is unsupported for Roma 1.0; the system must report the missing capability rather than silently switching rendering APIs.
 
-OpenGL ES 2 through EGL is the active and sole selected hardware renderer. Preserve the working DRM/KMS, GBM and DMA-BUF behavior while transferring ownership from the transitional Smithay integration to AureaOS-native components.
+OpenGL ES 2 through EGL is the active and sole selected hardware renderer. Preserve the working DRM/KMS, GBM and DMA-BUF behavior while transferring ownership from the transitional AURORA integration to AureaOS-native components.
 
-Until each migration slice is replaced, the current Smithay integration may continue to provide EGL/GL, DRM/KMS, GBM, input and session abstractions. The target AureaOS framework uses the native platform interfaces through isolated AureaOS adapters. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
+Until each migration slice is replaced, the current AURORA integration may continue to provide EGL/GL, DRM/KMS, GBM, input and session abstractions. The target AureaOS framework uses the native platform interfaces through isolated AureaOS adapters. Fedora/Mesa owns GPU drivers and userspace implementation. AureaOS must not build a second GPU driver stack or duplicate device/session management.
 
 The compositor may:
 - Initialize the renderer through the currently selected backend adapter; the long-term renderer contract and resource lifecycle are owned by AureaOS.
@@ -133,7 +133,7 @@ The compositor may:
 
 The compositor must not:
 - Start the compositor without a usable DRM/KMS device or silently continue after required EGL/GLES context creation, GBM allocation or presentation fails.
-- Implement a parallel GPU inventory, driver loader, DRM manager, GBM allocator or session manager when Fedora/Smithay already provides the abstraction.
+- Implement a parallel GPU inventory, driver loader, DRM manager, GBM allocator or session manager when Fedora/AURORA already provides the abstraction.
 - Make multi-GPU rendering, direct scanout, HDR, DMA-BUF modifiers or explicit synchronization prerequisites for the first visible desktop.
 - Silently switch to X11, XWayland or another desktop compositor.
 
@@ -183,7 +183,7 @@ The desktop must not pull in a complete GNOME/KDE/Xfce session merely to obtain 
 ## 9. Architecture and implementation rules
 
 1. One file, one responsibility; keep modules small and cohesive.
-2. Do not duplicate kernel, Fedora, Mesa, libinput, udev or libseat responsibilities. Smithay is transitional integration, not a platform service owner.
+2. Do not duplicate kernel, Fedora, Mesa, libinput, udev or libseat responsibilities. AURORA is transitional integration, not a platform service owner.
 3. Use stable upstream APIs and protocols before writing custom adapters.
 4. Add a new dependency only for a concrete requirement; document why it is needed.
 5. Keep experimental features isolated and disabled until validated.
@@ -225,6 +225,6 @@ This document defines the platform/compositor/shell boundary. Related documents 
 
 AureaOS system experiences are platform services, not per-application features. First-party and third-party applications must use documented AureaOS APIs for notifications, appearance/accessibility, window/workspace integration, credentials, files, devices, search and system installation/update workflows as those contracts become available.
 
-The existing `Aurea-APIs/aurea-desktop-api` crate is the canonical technology-independent contract boundary. It is shared by the shell and desktop components and is being extended with application-facing, versioned metadata and capability contracts. Do not create a second competing API crate. The API crate must remain independent of Smithay, the compositor renderer and a specific UI toolkit.
+The existing `Aurea-APIs/aurea-desktop-api` crate is the canonical technology-independent contract boundary. It is shared by the shell and desktop components and is being extended with application-facing, versioned metadata and capability contracts. Do not create a second competing API crate. The API crate must remain independent of AURORA, the compositor renderer and a specific UI toolkit.
 
 The API architecture, security model and developer contract are defined in [AureaOS Application API Architecture](AUREAOS-APPLICATION-API-ARCHITECTURE.md) and [Application Developer Guide](../development/APP-DEVELOPER-GUIDE.md). The Rust manifest and capability types are initial foundations only: no external SDK release, IPC transport, authenticated runtime identity, permission broker, installer integration or complete service provider set is claimed.
