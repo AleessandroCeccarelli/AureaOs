@@ -37,12 +37,13 @@ pub(super) fn register_gbm_device(state: &mut WaylandState, node: DrmNode) -> io
     let drm_fd = state
         .drm_devices
         .get(node)
-        .map(|device| device.fd().clone())
         .ok_or_else(|| {
             io::Error::other(format!(
                 "Cannot initialize GBM: DRM device {node} is not managed"
             ))
-        })?;
+        })?
+        .try_clone_session_fd()
+        .map_err(io::Error::other)?;
 
     state
         .gbm_devices
