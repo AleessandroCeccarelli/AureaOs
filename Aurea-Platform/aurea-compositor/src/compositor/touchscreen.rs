@@ -16,7 +16,7 @@ use crate::{
         coordinator::{InputSource, InteractionKey, InteractionOwner},
         pointing::touchscreen_transform::transform_touch_coordinates_native,
     },
-    output::{OutputId, OutputTransform},
+    output::OutputId,
 };
 
 impl AureaCompositor {
