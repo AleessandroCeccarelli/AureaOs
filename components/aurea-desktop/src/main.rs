@@ -135,7 +135,7 @@ fn main() {
     };
     let compositor_factory = match WallpaperAsset::default_wallpaper() {
         Some(default_asset) => {
-            let wallpapers = wallpaper_preferences.map(|preferences| {
+            let wallpapers = wallpaper_preferences.into_iter().map(|preferences| {
                 let fit_mode = match preferences.scale_mode() {
                     WallpaperScaleMode::Fill => WallpaperFitMode::Fill,
                     WallpaperScaleMode::Fit => WallpaperFitMode::Fit,
