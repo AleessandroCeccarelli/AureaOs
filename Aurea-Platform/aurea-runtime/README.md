@@ -28,7 +28,9 @@ src/
 - `service/lifecycle.rs`: minimal start/stop contract.
 - `service/registration.rs`: registration metadata and dependency declarations.
 - `runtime/dependencies.rs`: required/optional dependency validation, cycle detection and deterministic topological ordering.
-- `runtime/mod.rs`: service registry, startup, rollback, readiness and reverse shutdown.
+- `runtime/mod.rs`: service registry and public lifecycle facade.
+- `runtime/startup.rs`: ordered startup and reverse rollback.
+- `runtime/shutdown.rs`: best-effort reverse-order shutdown.
 - `error.rs`: typed composition and lifecycle errors.
 - `lib.rs`: public crate facade only.
 
