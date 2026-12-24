@@ -615,7 +615,7 @@ impl AureaCompositor {
         let location = self.tablet_location(&event);
         if let Some(location) = location {
             self.tablet_tools
-                .update_location(device_id, &tool_identity, location);
+                .update_location(device_id, &tool_identity, (location.x, location.y));
         } else {
             self.tablet_tools.clear_location(device_id, &tool_identity);
         }
@@ -817,7 +817,7 @@ impl AureaCompositor {
                                 let scene = crate::render::RenderScene::from_window_manager(
                                     &self.window_manager,
                                 );
-                                if scene.surface_under(location).is_some() {
+                                if scene.surface_under(Point::from(location)).is_some() {
                                     crate::input::coordinator::InteractionOwner::Application
                                 } else {
                                     crate::input::coordinator::InteractionOwner::Desktop
