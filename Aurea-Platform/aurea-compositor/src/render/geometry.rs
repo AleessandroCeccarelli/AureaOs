@@ -91,12 +91,12 @@ pub fn buffer_uv_from_surface_uv(transform: Transform, uv: (f32, f32)) -> Option
     Some(match transform {
         Transform::Normal => (u, v),
         Transform::_90 => (v, 1.0 - u),
-        OutputTransform::Rotate180 => (1.0 - u, 1.0 - v),
-        OutputTransform::Rotate270 => (1.0 - v, u),
+        Transform::_180 => (1.0 - u, 1.0 - v),
+        Transform::_270 => (1.0 - v, u),
         OutputTransform::Flipped => (1.0 - u, v),
         Transform::Flipped90 => (v, u),
-        OutputTransform::Flipped180 => (u, 1.0 - v),
-        OutputTransform::Flipped270 => (1.0 - v, 1.0 - u),
+        Transform::Flipped180 => (u, 1.0 - v),
+        Transform::Flipped270 => (1.0 - v, 1.0 - u),
     })
 }
 
@@ -163,32 +163,32 @@ pub fn transform_surface_geometry(
             height,
             width,
         ),
-        Transform::_180 => (
+        OutputTransform::Rotate180 => (
             output_width.checked_sub(x.checked_add(width)?)?,
             output_height.checked_sub(y.checked_add(height)?)?,
             width,
             height,
         ),
-        Transform::_270 => (
+        OutputTransform::Rotate270 => (
             y,
             output_width.checked_sub(x.checked_add(width)?)?,
             height,
             width,
         ),
-        Transform::Flipped => (
+        OutputTransform::Flipped => (
             output_width.checked_sub(x.checked_add(width)?)?,
             y,
             width,
             height,
         ),
         OutputTransform::Flipped90 => (y, x, height, width),
-        Transform::Flipped180 => (
+        OutputTransform::Flipped180 => (
             x,
             output_height.checked_sub(y.checked_add(height)?)?,
             width,
             height,
         ),
-        Transform::Flipped270 => (
+        OutputTransform::Flipped270 => (
             output_height.checked_sub(y.checked_add(height)?)?,
             output_width.checked_sub(x.checked_add(width)?)?,
             height,
