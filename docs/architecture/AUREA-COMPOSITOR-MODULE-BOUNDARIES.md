@@ -77,7 +77,7 @@
 1. Keep one `AureaCompositor` and one `WindowManager` as authoritative state owners.
 2. A module may implement methods on its parent manager; it must not shadow or mirror manager state.
 3. Use narrow `pub(super)` visibility for cross-module helpers and `pub(crate)` only for crate-internal contracts.
-4. Keep DRM/KMS, GBM, EGL/GLES, libinput, Udev and libseat integration in their existing platform adapter modules.
+4. Keep DRM/KMS, GBM, EGL/GLES, libinput, Udev and libseat integration in their dedicated AureaOS platform services and adapters.
 5. Keep shared technology-neutral contracts in `Aurea-APIs/aurea-desktop-api`.
 6. Keep window policy separate from Smithay protocol plumbing and rendering.
 7. Preserve behavior and public method signatures during structural moves.
@@ -294,3 +294,12 @@ as a compatibility re-export. New platform and compositor code should import
 `DrmDeviceRegistry`, `DrmDeviceInfo` and `DrmDeviceRegistryError` from
 `aurea_drm` directly. Runtime device ownership remains in the compositor's
 transitional device manager until the descriptor/notifier migration is complete.
+
+
+## Native KMS GBM ownership — migration update
+
+`Aurea-Platform/aurea-kms/src/gbm.rs` now owns `GbmDeviceManager`. The manager is keyed only by `DrmDeviceIdentity`, duplicates descriptors supplied by the AureaOS session owner, and owns the corresponding GBM devices. It has no dependency on Smithay or compositor types.
+
+The former `aurea-compositor/src/drm/gbm.rs` implementation has been removed. The compositor consumes the manager through the public `aurea-kms` API; it must not reintroduce a compositor-local GBM owner.
+
+This is a completed ownership move, not yet a complete graphics migration. The current GBM lifecycle adapter still accepts transitional `DrmNode` values to locate opened devices, and EGL/GLES context creation and output rendering still depend on Smithay. The next migration must remove those remaining framework dependencies without introducing a second GBM device or EGL display.
