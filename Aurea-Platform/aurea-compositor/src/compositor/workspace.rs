@@ -789,7 +789,7 @@ impl AureaCompositor {
         }
         self.tiling_configs
             .push(crate::tiling::TilingConfig::default());
-        self.desktop_items.push(DesktopItemsManager::default());
+        self.desktop_items.push(super::DesktopItemsManager::default());
         self.desktop_selections.push(None);
         let stable_id = self.window_manager.workspace_id_at(index)?.get();
         self.workspace_state_ids.push(stable_id);
