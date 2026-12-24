@@ -167,12 +167,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         interaction_receiver.permission_consent_controller(),
     );
     system_surfaces::attach(&mut runtime, &interaction_receiver, &applications);
-    match crate::push_bus::PushBusSession::start() {
-        Ok(session) => runtime.attach_push_service(session),
-        Err(error) => {
-            eprintln!("AureaOS: push distributor unavailable on the session bus: {error}");
-        }
-    }
+    platform_services::attach_push_service(&mut runtime);
     let application_menus = interaction_sender.application_menu_controller();
     runtime.attach_application_menu_controller(application_menus.clone());
     let input_method_availability = interaction_receiver.input_method_availability_controller();
