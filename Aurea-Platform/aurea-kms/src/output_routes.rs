@@ -35,6 +35,7 @@ impl KmsOutputRoute {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KmsOutputRouteError {
     OutputAlreadyRouted,
+    OutputNotRouted,
     ConnectorAlreadyAssigned,
     CrtcAlreadyAssigned,
 }
@@ -68,6 +69,23 @@ impl KmsOutputRouteRegistry {
         self.routes.insert(route.output_id, route);
         Ok(())
     }
+    /// Replaces an existing route after the corresponding atomic transaction
+    /// has succeeded. Conflict checks exclude the route being replaced, so a
+    /// mode-only change can retain its connector and CRTC assignment.
+    pub fn replace_after_commit(&mut self, route: KmsOutputRoute) -> Result<KmsOutputRoute, KmsOutputRouteError> {
+        let Some(previous) = self.routes.get(&route.output_id).copied() else {
+            return Err(KmsOutputRouteError::OutputNotRouted);
+        };
+        if self.routes.values().any(|current| current.output_id != route.output_id && current.connector == route.connector) {
+            return Err(KmsOutputRouteError::ConnectorAlreadyAssigned);
+        }
+        if self.routes.values().any(|current| current.output_id != route.output_id && current.crtc == route.crtc) {
+            return Err(KmsOutputRouteError::CrtcAlreadyAssigned);
+        }
+        self.routes.insert(route.output_id, route);
+        Ok(previous)
+    }
+
     /// Removes a route only after the caller has detached its kernel scanout.
     pub fn remove(&mut self, output_id: u128) -> Option<KmsOutputRoute> { self.routes.remove(&output_id) }
     pub fn len(&self) -> usize { self.routes.len() }
@@ -90,6 +108,29 @@ mod tests {
         assert_eq!(routes.insert(route(2, 11, 20)), Err(KmsOutputRouteError::CrtcAlreadyAssigned));
         assert_eq!(routes.len(), 1);
     }
+    #[test]
+    fn replaces_mode_route_after_commit_without_releasing_its_assignment() {
+        let mut routes = KmsOutputRouteRegistry::new();
+        let initial = route(1, 10, 20);
+        routes.insert(initial).unwrap();
+        let changed_mode = KmsOutputRoute::new(1, DrmConnectorId::new(10), DrmCrtcId::new(20),
+            DrmDisplayMode::new(2560, 1440, 60_000, 241_500, 2720, 1481, 0).unwrap());
+        assert_eq!(routes.replace_after_commit(changed_mode), Ok(initial));
+        assert_eq!(routes.get(1).unwrap().mode(), changed_mode.mode());
+        assert_eq!(routes.len(), 1);
+    }
+
+    #[test]
+    fn route_replacement_rejects_conflicts_without_mutating_current_route() {
+        let mut routes = KmsOutputRouteRegistry::new();
+        let initial = route(1, 10, 20);
+        routes.insert(initial).unwrap();
+        routes.insert(route(2, 11, 21)).unwrap();
+        let conflicting = route(1, 11, 22);
+        assert_eq!(routes.replace_after_commit(conflicting), Err(KmsOutputRouteError::ConnectorAlreadyAssigned));
+        assert_eq!(routes.get(1), Some(&initial));
+    }
+
     #[test]
     fn releases_route_for_reassignment_after_detach() {
         let mut routes = KmsOutputRouteRegistry::new();
