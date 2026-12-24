@@ -5,8 +5,7 @@
 
 //! Native DRM/KMS discovery and device ownership modules.
 //!
-//! Active output presentation is owned by Smithay's GLES `DrmCompositor`; no
-//! AureaOS-specific CPU-upload or custom page-flip backend is registered here.
+//! Native DRM/KMS discovery, resource ownership and output lifecycle modules.
 
 pub mod connector_identity;
 pub mod device;
@@ -22,12 +21,8 @@ pub mod output;
 pub(crate) mod output_registry;
 pub mod outputs;
 mod primary_gpu;
-pub mod plane_formats;
 pub mod session;
 pub(crate) mod smithay_output;
 pub mod surfaces;
 
-pub use plane_formats::{
-    DrmPlaneFormatError, DrmPrimaryPlaneFormatCapabilities, discover_primary_plane_formats,
-};
 pub use session::{DrmSession, DrmSessionError};
