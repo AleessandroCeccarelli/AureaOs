@@ -25,6 +25,7 @@ drm = [
     "dep:aurea-input-linux",
     "dep:aurea-session",
     "dep:aurea-drm",
+    "dep:aurea-drm",
     "dep:input",
     "dep:rustix",
     "dep:udev",
