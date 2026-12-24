@@ -15,8 +15,8 @@ La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corre
 - Btrfs come filesystem di sistema scelto, con una sola partizione Btrfs per l'intero sistema installato; backup e ripristino sono responsabilità di Aurea Time.
 - GRUB2 come bootloader UEFI generato da KIWI NG; Secure Boot è disabilitato in Roma 1.0.
 - Rust come linguaggio principale per servizi, API, shell e componenti desktop.
-- Wayland + Smithay come architettura nativa display/compositor; niente X11 o XWayland.
-- OpenGL ES 2 tramite EGL con Smithay GLES2/EGL come unico renderer e percorso di presentazione del compositor; nessun fallback software.
+- Wayland con compositor nativo AureaOS e architettura operativa AURORA; niente X11 o XWayland.
+- OpenGL ES 2 tramite EGL con OpenGL ES 2 tramite EGL come unico renderer e percorso di presentazione del compositor; nessun fallback software.
 - Convenzioni FreeDesktop/XDG per interoperabilità.
 - GPL-3.0-or-later.
 
@@ -33,7 +33,7 @@ La ISO Live utilizza KIWI NG per generare il layout GRUB2 UEFI. Il modulo Live K
 - **Aurea File Intelligence:** catalogo file locale, metadati, indicizzazione e query rispettose dei permessi.
 - **Aurea Media:** analisi limitata dei media, decodifica e miniature.
 - **Aurea Passkey:** autenticazione di sistema e integrazione credenziali.
-- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione di rendering OpenGL ES 2 tramite EGL/Smithay. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono delegati a Fedora/Linux e Smithay.
+- **Aurea Compositor:** superfici Wayland, politica finestre/input, composizione della scena e integrazione di rendering OpenGL ES 2 tramite EGL/Smithay. Rilevamento hardware, driver, firmware, input backend e infrastruttura DRM/KMS sono integrati tramite le interfacce mantenute da Fedora/Linux.
 
 Le API devono essere piccole ed esplicite. Inizialmente il composition root desktop può ospitare servizi legati alla sessione. Un demone permanente o un servizio privilegiato richiede una motivazione concreta di ciclo di vita, isolamento o accesso multi-client.
 
