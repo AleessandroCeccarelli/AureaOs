@@ -9,6 +9,7 @@ use std::io;
 
 use smithay::backend::drm::DrmNode;
 use aurea_drm::DrmDeviceIdentity;
+use aurea_kms::DrmDeviceResource;
 
 use super::state::WaylandState;
 
@@ -49,7 +50,22 @@ pub(super) fn register_gbm_device(state: &mut WaylandState, node: DrmNode) -> io
     state
         .gbm_devices
         .register(identity, &drm_fd)
-        .map_err(io::Error::other)
+        .map_err(io::Error::other)?;
+
+    // The device lifecycle lease is acquired only after GBM has successfully
+    // created and registered its descriptor-owning device. If admission fails,
+    // undo the GBM registration before returning so no untracked owner remains.
+    let lease_result = state
+        .drm_devices
+        .get_mut(node)
+        .ok_or_else(|| io::Error::other("DRM device disappeared during GBM registration"))?
+        .acquire_resource(DrmDeviceResource::GbmAllocator);
+    if let Err(error) = lease_result {
+        state.gbm_devices.remove(identity);
+        return Err(io::Error::other(error));
+    }
+
+    Ok(())
 }
 
 /// Resolves the canonical AureaOS identity for a transitional DRM node.
@@ -73,16 +89,46 @@ pub(super) fn gbm_device(
 
 /// Removes GBM resources associated with one DRM device.
 pub(super) fn remove_gbm_device(state: &mut WaylandState, node: DrmNode) {
-    if let Some(device) = state.drm_devices.get(node)
-        && let Ok(identity) = device.identity()
+    let Some(identity) = state
+        .drm_devices
+        .get(node)
+        .and_then(|device| device.identity().ok())
+    else {
+        return;
+    };
+
+    // Destroy the GBM owner before releasing its lifecycle lease. A failed
+    // lookup/release is surfaced through the caller's device-close gate.
+    if state.gbm_devices.remove(identity)
+        && let Some(device) = state.drm_devices.get_mut(node)
+        && let Err(error) = device.release_resource(DrmDeviceResource::GbmAllocator)
     {
-        state.gbm_devices.remove(identity);
+        tracing::error!(%node, %error, "AureaOS: failed to release GBM lifecycle lease");
     }
 }
 
 /// Releases all GBM devices.
 pub(super) fn clear_gbm_devices(state: &mut WaylandState) {
-    state.gbm_devices.clear();
+    let identities = state
+        .gbm_devices
+        .iter()
+        .map(|(identity, _)| *identity)
+        .collect::<Vec<_>>();
+
+    for identity in identities {
+        if !state.gbm_devices.remove(identity) {
+            continue;
+        }
+
+        if let Some((_, device)) = state
+            .drm_devices
+            .iter_mut()
+            .find(|(_, device)| device.identity().ok() == Some(identity))
+            && let Err(error) = device.release_resource(DrmDeviceResource::GbmAllocator)
+        {
+            tracing::error!(%identity, %error, "AureaOS: failed to release GBM lifecycle lease during bulk teardown");
+        }
+    }
 }
 
 /// Returns whether a DRM device can own and present native KMS outputs.
