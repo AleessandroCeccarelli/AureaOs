@@ -146,9 +146,9 @@ pub fn compose_surface_transforms(
 pub fn surface_transform_index(transform: BufferTransform) -> Option<u32> {
     Some(match transform {
         BufferTransform::Normal => 0,
-        BufferTransform::_90 => 1,
-        BufferTransform::_180 => 2,
-        BufferTransform::_270 => 3,
+        BufferTransform::Rotate90 => 1,
+        BufferTransform::Rotate180 => 2,
+        BufferTransform::Rotate270 => 3,
         BufferTransform::Flipped => 4,
         BufferTransform::Flipped90 => 5,
         BufferTransform::Flipped180 => 6,
