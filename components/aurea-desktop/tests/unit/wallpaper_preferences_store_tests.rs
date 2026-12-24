@@ -103,7 +103,8 @@ fn workspace_registry_parser_preserves_stable_order_and_active_id() {
         "AUREAOS-WORKSPACES\t1\nactive=42\nnext=55\nworkspace=7\nworkspace=42\nworkspace=19\n"
     ).unwrap();
     assert_eq!(ids, vec![7, 42, 19]);
-    assert_eq!(active, 42);\n    assert_eq!(next, 55);
+    assert_eq!(active, 42);
+    assert_eq!(next, 55);
 }
 
 #[test]
