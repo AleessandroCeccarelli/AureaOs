@@ -166,11 +166,6 @@ impl DrmDevice {
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))
     }
 
-    /// Returns a mutable reference to the underlying Smithay DRM device.
-    pub fn device_mut(&mut self) -> &mut SmithayDrmDevice {
-        &mut self.device
-    }
-
     /// Creates a transitional DRM surface for the selected connector and CRTC.
     ///
     /// This is deliberately the only surface-construction entry point exposed
