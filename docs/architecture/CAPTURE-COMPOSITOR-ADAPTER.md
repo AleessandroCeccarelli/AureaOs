@@ -17,15 +17,15 @@ The active code in `Aurea-Platform/aurea-compositor/src/capture.rs` provides `Co
 - propagates queue-full, closed, contention and unavailable outcomes;
 - can close the session inbox, while leaving draining and finalization to the capture worker.
 
-This remains a delivery boundary, not a capture-session or pixel-acquisition service. The compositor's separate screenshot adapter is documented in [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md); it is not automatically connected to this publisher.
+This remains a delivery boundary, not a capture-session or pixel-acquisition service. The compositor's separate screenshot adapter is described in the capture implementation section of [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md); it is not automatically connected to this publisher.
 
 ## 2. Active renderer constraints
 
-The production display path is Smithay GLES2/EGL with GBM/KMS presentation. `Aurea-Platform/aurea-compositor/src/compositor/rendering.rs` prepares the shared AureaOS `RenderScene` and delegates rendering to a `RenderBackend`. The native server path uses `SmithayGlesOutputBackend` and Smithay output presenters.
+The production display path is GLES2/EGL with GBM/KMS presentation. `Aurea-Platform/aurea-compositor/src/compositor/rendering.rs` prepares the shared AureaOS `RenderScene` and delegates rendering to a `RenderBackend`. The native server path uses the compositor GLES output backend and per-output presenters.
 
-The presenter owns the swapchain and KMS submission lifecycle. In-flight presentation buffers must remain under Smithay/KMS ownership until their page-flip lifecycle completes. Capture must never retain, map, sample, or repurpose a scanout buffer after it has been submitted for presentation.
+The presenter owns the swapchain and KMS submission lifecycle. In-flight presentation buffers must remain under compositor/KMS ownership until their page-flip lifecycle completes. Capture must never retain, map, sample, or repurpose a scanout buffer after it has been submitted for presentation.
 
-The compositor now has a separate capture-owned offscreen target pool, ordered-scene rendering and synchronous RGBA8 readback for an explicit one-shot screenshot operation. That path uses the existing Smithay GLES2/EGL renderer and does not read from the KMS swapchain. It is not a continuous recording path: readback can block, and it is not wired automatically into the active output loop, capture-session inbox or user-facing screenshot workflow.
+The compositor now has a separate capture-owned offscreen target pool, ordered-scene rendering and synchronous RGBA8 readback for an explicit one-shot screenshot operation. That path uses the existing compositor GLES2/EGL renderer and does not read from the KMS swapchain. It is not a continuous recording path: readback can block, and it is not wired automatically into the active output loop, capture-session inbox or user-facing screenshot workflow.
 
 The normal `render_output` callback still indicates presentation progress only; it does not provide CPU pixels and must not be treated as a captured frame.
 
@@ -35,7 +35,7 @@ The current source-level screenshot path provides:
 
 1. A bounded capture-owned offscreen target pool per output.
 2. Reuse of the same ordered scene preparation used by physical output presentation.
-3. Rendering through the active Smithay GLES2/EGL renderer, without reading or retaining a KMS-owned scanout buffer.
+3. Rendering through the active compositor GLES2/EGL renderer, without reading or retaining a KMS-owned scanout buffer.
 4. Explicit one-shot synchronous RGBA8 readback with format, dimensions and byte-length validation.
 5. Conversion into an owned technology-independent `CaptureFrame`.
 
@@ -49,7 +49,7 @@ Remaining integration work is deliberately separate:
 - Complete the user-facing screenshot and file-output workflow.
 - Design and validate genuinely non-blocking readback before continuous recording is considered.
 
-Do not insert synchronous GPU waits or CPU mapping into the presentation-critical path. Any future asynchronous staging mechanism must be verified against the pinned Smithay 0.7 GLES2/EGL implementation and target drivers; do not infer support from another Smithay version or graphics backend.
+Do not insert synchronous GPU waits or CPU mapping into the presentation-critical path. Any future asynchronous staging mechanism must be verified against the active GLES2/EGL implementation and target drivers; do not infer support from another Smithay version or graphics backend.
 
 ## 4. Ownership, backpressure and lifecycle
 
@@ -79,7 +79,7 @@ Output resize, scale change, transform change, hotplug, device loss, session sto
 | Technology-independent owned `CaptureFrame` | Implemented |
 | Bounded session-bound `CaptureFrameInbox` | Implemented |
 | Non-blocking compositor publisher | Implemented |
-| Capture-owned Smithay GLES2/EGL target pool | Implemented |
+| Capture-owned GLES2/EGL target pool | Implemented |
 | Ordered-scene offscreen rendering | Implemented |
 | Synchronous RGBA8 one-shot screenshot readback | Implemented; screenshot/correctness use only |
 | Non-blocking asynchronous readback for recording | Not implemented |
@@ -87,7 +87,7 @@ Output resize, scale change, transform change, hotplug, device loss, session sto
 | Complete user-facing screenshot/file-output workflow | Not implemented |
 | Continuous recording, audio and encoding pipeline | Not implemented |
 
-The detailed renderer implementation and its resource-lifetime constraints are maintained in [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md). The end-to-end feature scope and service boundaries are maintained in [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md).
+The detailed renderer implementation and resource-lifetime constraints belong to the compositor capture adapter and are summarized in [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md). The end-to-end feature scope and service boundaries are maintained in [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md).
 
 ## 7. Validation sequence
 
