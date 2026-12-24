@@ -7,6 +7,7 @@
 
 use std::{io, path::PathBuf};
 
+use aurea_drm::DrmDeviceIdentity;
 use smithay::backend::drm::DrmNode;
 
 use crate::{drm::device::DrmDevice, gpu::discover_gpu_selection_metadata};
@@ -228,12 +229,14 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
         .iter()
         .any(|(known, _)| *known == node)
     {
-        let new_registry_entry = state.drm_device_registry.get(node).is_none();
+        let identity = DrmDeviceIdentity::from_device_number(node.dev_id())
+            .ok_or_else(|| io::Error::other("Invalid zero DRM device number"))?;
+        let new_registry_entry = state.drm_device_registry.get(identity).is_none();
 
         if new_registry_entry {
             state
                 .drm_device_registry
-                .register(node, path.clone())
+                .register(identity, path.clone())
                 .map_err(io::Error::other)?;
         }
 
@@ -241,7 +244,7 @@ pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf)
             && let Err(error) = state.gpu_manager.register_device(path.clone())
         {
             if new_registry_entry {
-                state.drm_device_registry.remove(node);
+                state.drm_device_registry.remove(identity);
             }
 
             return Err(io::Error::other(error));
