@@ -35,6 +35,7 @@ impl From<&smithay::backend::input::TabletToolDescriptor> for AureaTabletToolDes
             TabletToolType::Mouse => Tool::Mouse,
             TabletToolType::Lens => Tool::Lens,
             TabletToolType::Totem => Tool::Totem,
+            TabletToolType::Unknown => Tool::Unknown,
         };
         Self {
             tool_type,
