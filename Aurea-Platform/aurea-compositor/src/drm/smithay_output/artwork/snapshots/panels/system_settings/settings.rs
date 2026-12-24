@@ -751,7 +751,7 @@ pub(crate) fn system_settings_snapshot(
                 WIDTH,
                 HEIGHT,
                 label,
-                left + 8,
+                i32::try_from(left + 8).map_err(|_| "settings tab label coordinate exceeds i32".to_owned())?,
                 105,
                 7.5,
                 if selected { primary } else { secondary },
