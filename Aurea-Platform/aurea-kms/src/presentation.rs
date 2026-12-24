@@ -12,6 +12,7 @@ use aurea_drm::DrmFramebufferId;
 use crate::{
     KmsFrameError, KmsKernelEvent, KmsOutputLifecycle, KmsPageFlipCompletion,
     KmsPresentation, KmsPageFlipRouter, KmsPageFlipRouteError,
+    ValidatedAtomicRequest, commit_atomic_request,
 };
 
 /// Errors returned by the native presentation coordinator.
@@ -21,6 +22,7 @@ pub enum KmsPresentationError {
     UnknownOutput { crtc_id: u32 },
     Frame(KmsFrameError),
     PageFlip(KmsPageFlipRouteError),
+    Commit(String),
 }
 
 /// One output's authoritative framebuffer lifecycle.
@@ -82,6 +84,32 @@ impl KmsPresentationCoordinator {
         self.page_flips.register_submission(crtc_id, submission.sequence())
             .map_err(KmsPresentationError::PageFlip)?;
         Ok(submission.sequence())
+    }
+
+    /// Submits one already-validated native atomic request and reserves its
+    /// framebuffer until the matching kernel page-flip event arrives.
+    ///
+    /// The coordinator reserves both lifecycle and event-routing state before
+    /// issuing the nonblocking ioctl. If the kernel rejects the commit, both
+    /// reservations are cancelled by exact sequence. Once the ioctl succeeds,
+    /// the framebuffer remains retained until completion or confirmed scanout
+    /// disable.
+    pub fn submit_frame<D: drm::control::Device>(
+        &mut self,
+        device: &D,
+        crtc_id: u32,
+        framebuffer: DrmFramebufferId,
+        request: ValidatedAtomicRequest,
+    ) -> Result<u64, KmsPresentationError> {
+        let sequence = self.frame_accepted(crtc_id, framebuffer)?;
+        if let Err(error) = commit_atomic_request(device, request) {
+            if let Some(output) = self.outputs.get_mut(&crtc_id) {
+                let _ = output.lifecycle.cancel_pending(sequence);
+            }
+            let _ = self.page_flips.cancel_submission(crtc_id, sequence);
+            return Err(KmsPresentationError::Commit(error));
+        }
+        Ok(sequence)
     }
 
     /// Completes a frame only when the kernel reports its matching page flip.
