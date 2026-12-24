@@ -20,7 +20,7 @@ use crate::drm::{DrmSession, device::DrmDeviceError, device_manager::ManagedDrmD
 #[cfg(feature = "drm")]
 use super::state::WaylandState;
 
-/// Unregisters and drops notifier sources before their DRM file contexts close.
+/// Unregisters and drops DRM event sources before their device registrations close.
 #[cfg(feature = "drm")]
 fn remove_notifier_sources<K: Eq + Hash, T: 'static>(
     notifiers: &mut HashMap<K, RegistrationToken>,
@@ -33,10 +33,9 @@ fn remove_notifier_sources<K: Eq + Hash, T: 'static>(
 
 /// Closes every DRM event domain after its KMS and graphics resources are idle.
 ///
-/// Removing the Calloop sources first drops Smithay's notifier references.
-/// Closing each descriptor through `Session::close` then lets libseat retire
-/// that DRM file context, including any queued or pending DRM events. Resume
-/// opens fresh descriptors through `open_and_integrate`.
+/// Removing Calloop sources first releases event-notifier references. The
+/// device owner then returns each registration to AureaSession, which closes
+/// the corresponding libseat device. Resume opens fresh registrations.
 #[cfg(feature = "drm")]
 fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
     let handle = state.loop_handle.as_ref().cloned().ok_or_else(|| {
@@ -156,7 +155,7 @@ pub(super) fn register_session_events(
                 // unless all outputs have stopped scanning them out.
                 match state.smithay_outputs.disable_all() {
                     Err(error) => Some(format!(
-                        "Smithay output shutdown failed; retaining presenter and graphics resources: {error}"
+                        "KMS output shutdown failed; retaining presenter and graphics resources: {error}"
                     )),
                     Ok(()) => {
                         // Every presenter has stopped scanout, so a staged
@@ -210,7 +209,7 @@ pub(super) fn register_session_events(
             }
             }
         })
-        .map_err(|_| io::Error::other("Failed to register the libseat session event notifier"))?;
+        .map_err(|_| io::Error::other("Failed to register the AureaOS seat session event source"))?;
 
     Ok(())
 }
