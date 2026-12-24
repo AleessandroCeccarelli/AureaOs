@@ -207,7 +207,7 @@ impl WindowMoveGrab {
             snap_bar: None,
             selected_snap_preset: None,
             resize,
-            workspace_id: compositor.window_manager.active_workspace()
+            workspace_id: compositor.window_manager.active_workspace_id(),
             cancelled: false,
         }
     }
@@ -451,7 +451,7 @@ impl WindowMoveGrab {
         compositor: &mut AureaCompositor,
         location: Point<f64, Logical>,
     ) {
-        if compositor.window_manager.active_workspace() != self.workspace_id {
+        if compositor.window_manager.active_workspace_id() != self.workspace_id {
             self.cancelled = true;
             self.finish(compositor);
             return;
@@ -563,7 +563,7 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
         handle: &mut PointerInnerHandle<'_, AureaCompositor>,
         event: &ButtonEvent,
     ) {
-        if compositor.window_manager.active_workspace() != self.workspace {
+        if compositor.window_manager.active_workspace_id() != self.workspace_id {
             self.cancelled = true;
             self.finish(compositor);
             self.drag = None;
