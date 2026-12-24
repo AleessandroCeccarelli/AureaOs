@@ -13,28 +13,22 @@ license = "GPL-3.0-or-later"
 
 [features]
 default = []
-# Native Smithay GLES2/EGL rendering. OpenGL ES is the sole compositor renderer.
-gles = ["smithay/backend_egl", "smithay/renderer_gl"]
+# Native AureaOS graphics and display services.
+# These feature gates are being migrated to direct Linux/Wayland interfaces.
+gles = []
 heif = ["aurea-media/heif"]
 
 # Native Linux desktop backend.
-# DRM/KMS manages physical displays; GBM allocates presentation buffers.
-# Smithay GLES2/EGL is the sole hardware rendering API.
-# libinput, Udev and libseat provide input, device discovery and session access.
+# DRM/KMS, GBM, EGL, libinput, udev and libseat are platform capabilities;
+# AureaOS services own their lifecycle and policy.
 drm = [
-    "smithay/backend_drm",
-    "smithay/backend_gbm",
-    "smithay/backend_libinput",
     "dep:aurea-input-linux",
     "dep:input",
     "dep:rustix",
     "dep:udev",
     "dep:libloading",
-    "smithay/backend_udev",
-    "smithay/backend_session_libseat",
     "gles",
 ]
-
 
 [dependencies]
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
@@ -63,8 +57,3 @@ udev = { version = "0.9", optional = true }
 libloading = { version = "0.8", optional = true }
 libc = "0.2"
 
-[dependencies.smithay]
-git = "https://github.com/AleessandroCeccarelli/smithay"
-rev = "de538167e1b59220bb46b7c934cc7dec4148d82a"
-default-features = false
-features = ["wayland_frontend", "desktop"]
