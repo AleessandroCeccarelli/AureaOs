@@ -658,7 +658,9 @@ pub(super) fn remove_device(state: &mut WaylandState, node: DrmNode) -> io::Resu
     super::super::gbm_lifecycle::remove_gbm_device(state, node);
 
     let close_error = close_managed_drm_device(state, node).err();
-    state.drm_device_registry.remove(node);
+    if let Some(identity) = DrmDeviceIdentity::from_device_number(node.dev_id()) {
+        state.drm_device_registry.remove(identity);
+    }
 
     forget_changed_device(&mut state.udev_changed_devices, node);
 
