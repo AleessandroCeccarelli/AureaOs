@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS — Wayland Services
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! AureaOS-owned Wayland protocol and server lifecycle services.
+//!
+//! This crate uses the native Wayland protocol implementation directly. It
+//! deliberately contains no compositor framework dependency.
+
+mod socket;
+
+pub use socket::{MAX_WAYLAND_CLIENTS, validate_socket_name};
