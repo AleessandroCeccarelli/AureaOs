@@ -7,7 +7,7 @@
 
 use smithay::utils::Transform;
 
-use crate::output::scale::{SCALE_DENOMINATOR, ScaleFactor};
+use crate::output::{OutputTransform, scale::{SCALE_DENOMINATOR, ScaleFactor}};
 
 /// Physical destination rectangle for one surface on one output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,12 +91,12 @@ pub fn buffer_uv_from_surface_uv(transform: Transform, uv: (f32, f32)) -> Option
     Some(match transform {
         Transform::Normal => (u, v),
         Transform::_90 => (v, 1.0 - u),
-        Transform::_180 => (1.0 - u, 1.0 - v),
-        Transform::_270 => (1.0 - v, u),
-        Transform::Flipped => (1.0 - u, v),
+        OutputTransform::Rotate180 => (1.0 - u, 1.0 - v),
+        OutputTransform::Rotate270 => (1.0 - v, u),
+        OutputTransform::Flipped => (1.0 - u, v),
         Transform::Flipped90 => (v, u),
-        Transform::Flipped180 => (u, 1.0 - v),
-        Transform::Flipped270 => (1.0 - v, 1.0 - u),
+        OutputTransform::Flipped180 => (u, 1.0 - v),
+        OutputTransform::Flipped270 => (1.0 - v, 1.0 - u),
     })
 }
 
@@ -146,7 +146,7 @@ pub fn transform_surface_geometry(
     geometry: SurfaceGeometry,
     output_width: u32,
     output_height: u32,
-    transform: Transform,
+    transform: OutputTransform,
 ) -> Option<SurfaceGeometry> {
     let x = geometry.x;
     let y = geometry.y;
@@ -156,8 +156,8 @@ pub fn transform_surface_geometry(
     let output_height = i64::from(output_height);
 
     let (x, y, width, height) = match transform {
-        Transform::Normal => (x, y, width, height),
-        Transform::_90 => (
+        OutputTransform::Normal => (x, y, width, height),
+        OutputTransform::Rotate90 => (
             output_height.checked_sub(y.checked_add(height)?)?,
             x,
             height,
@@ -181,7 +181,7 @@ pub fn transform_surface_geometry(
             width,
             height,
         ),
-        Transform::Flipped90 => (y, x, height, width),
+        OutputTransform::Flipped90 => (y, x, height, width),
         Transform::Flipped180 => (
             x,
             output_height.checked_sub(y.checked_add(height)?)?,
@@ -212,16 +212,13 @@ pub fn transform_geometry_for_output(
     geometry: SurfaceGeometry,
     target_width: u32,
     target_height: u32,
-    transform: Transform,
+    transform: OutputTransform,
 ) -> Option<SurfaceGeometry> {
     if target_width == 0 || target_height == 0 {
         return None;
     }
 
-    let swaps_dimensions = matches!(
-        transform,
-        Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270
-    );
+    let swaps_dimensions = transform.swaps_dimensions();
     let (source_width, source_height) = if swaps_dimensions {
         (target_height, target_width)
     } else {
