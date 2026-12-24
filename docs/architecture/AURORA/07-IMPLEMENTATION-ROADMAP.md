@@ -19,35 +19,38 @@ capability semantics. Add contract tests with each interface.
 - Ensure hotplug, reconnect and cancellation cannot leak stale state.
 
 ## 3. Display and compositor boundaries
-Make output identity, geometry, transforms and topology AureaOS-owned. Separate
-scene/window policy from display hardware mechanics. Define rendering,
-frame-scheduling and presentation contracts with explicit resource ownership
-and recovery.
+AureaOS owns output identity, geometry, transforms, topology, display policy,
+render-scene production, frame scheduling and presentation lifecycle. Linux
+DRM/KMS, GBM, EGL and Mesa are low-level providers only. No compositor
+framework may own AureaOS display services.
 
-### Display backend migration detail
+### Native display service sequence
 
-The display backend is an explicit workstream within step 3, not a request to
-clone Smithay. Its sequence is:
+1. **Aurea Session:** retain exclusive ownership of seat activation and
+   descriptor registration/open/close.
+2. **Aurea DRM:** own canonical device identity and inventory; expose typed
+   connector/CRTC/plane identifiers, timings and resource snapshots. Never
+   expose framework handles.
+3. **Aurea Display:** own logical monitor identity, topology, layout,
+   selection policy, scaling and configuration.
+4. **Aurea KMS runtime:** implement resource discovery, atomic property
+   validation/commit, page-flip completion, scanout buffer retirement,
+   rollback and hot-unplug directly against the Linux DRM UAPI.
+5. **Aurea Graphics:** own GBM/EGL resource lifetime and renderer capability
+   negotiation while using Fedora's Mesa implementation.
+6. **Aurea Compositor:** submit AureaOS render scenes and frame requests to the
+   presentation service; it must not own KMS object lifecycle or duplicate
+   display policy.
+7. Remove Smithay imports, dependencies, lockfile entries and obsolete
+   implementation modules. Do not retain aliases, wrappers or compatibility
+   paths. Do not recreate Smithay's generic framework under AureaOS names.
 
-- Keep session and device access under `aurea-session`; keep canonical DRM
-  identity and inventory under `aurea-drm`.
-- Replace Smithay udev discovery with an AureaOS platform adapter using the
-  direct `udev` dependency.
-- Move all DRM-related maps and lifecycle queues from `DrmNode` to
-  `DrmDeviceIdentity`; paths remain metadata, not identity.
-- Replace Smithay device handles and notifiers with direct DRM descriptors and
-  AureaOS-owned event handling.
-- Define focused AureaOS KMS contracts for connector discovery, modesets,
-  page flips, scanout buffer lifetime, rollback and hot-unplug.
-- Integrate GBM/EGL as platform graphics providers behind AureaOS resource
-  ownership and capability contracts.
-- Remove Smithay client-side dependencies from Clipboard and Terminal only
-  after their Wayland client responsibilities have native AureaOS contracts.
-
-Current state: Aurea Session and DRM identity/inventory foundations exist;
-the compositor still uses Smithay for udev discovery, DRM device/notifier
-handling, KMS surfaces/presentation and parts of GBM/GLES integration. This
-workstream is therefore in progress and is not hardware-qualified.
+Current state: session and device identity/inventory foundations exist, and
+`aurea-drm` now has backend-neutral resource observation contracts. The live
+compositor path still uses Smithay for discovery, DRM device/notifier handling,
+KMS surfaces/presentation and parts of GLES integration. Smithay removal is
+therefore **not complete**. No build, test, CI or hardware qualification is
+claimed by this roadmap update.
 
 ## 4. Runtime composition and supervision
 Initial service registration, dependency validation, deterministic startup

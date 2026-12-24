@@ -32,17 +32,27 @@ The configured startup chain is:
 
 A separate tty2 recovery console and `aurea-diagnose` command are installed for physical-console diagnosis. The service uses `Restart=no`: a compositor failure is left visible on tty1/journald and is not automatically relaunched into a restart loop. The independent tty2 recovery console remains available. These are source/configuration facts. The later December 7–8 Lenovo session confirms that the desktop was visible on the tested hardware; it does not certify every startup path or the current image artifact.
 
-## 3. Active graphics and presentation path
+## 3. Graphics and presentation ownership
 
-The active path is:
+The target ownership path is:
 
-`Linux DRM device → libseat/logind → AureaOS DRM/GBM adapter → EGL/GLES2 renderer → AureaOS compositor → KMS queue → matching CRTC VBlank`.
+`Linux DRM UAPI → Aurea Session → Aurea DRM resource inventory → Aurea Display / KMS runtime → Aurea Graphics (GBM/EGL/Mesa) → Aurea Compositor frame submission`.
 
-The server dispatches pending output scenes to per-output compositor output presenters. Each presenter owns the DRM/KMS presentation state and its GBM allocator/framebuffer exporter. VBlank completion is routed to the presenter associated with the relevant DRM node and CRTC. A new frame is not submitted while that presenter still has a pending frame.
+AureaOS owns output policy, topology, modeset transaction state, page-flip
+completion, scanout buffer retirement, rollback and device-removal sequencing.
+Fedora supplies the kernel DRM interface and Mesa/GBM/EGL implementations.
+These low-level interfaces are used directly; they are not delegated to
+Smithay or another compositor framework.
 
-The source includes output discovery and presenter lifecycle handling, native mode selection, VT pause/resume cleanup and KMS disable handling. These paths still require physical validation, especially on the target Lenovo and across hotplug, modeset and VT transitions.
+The current implementation has not reached this target. The compositor still
+uses Smithay for udev discovery, DRM device/notifier lifecycle, KMS surfaces
+and presenters, and parts of GLES integration. Those components are scheduled
+to be replaced by AureaOS services, not retained as compatibility adapters.
+The new `aurea-drm` resource snapshot types are value contracts only and do
+not yet perform KMS operations.
 
-No CPU/Pixman renderer or Vulkan implementation is an accepted fallback. If required DRM/KMS or GLES2/EGL capabilities are missing, the current session is expected to fail with diagnostics rather than silently switch rendering paths.
+No claim is made here that Smithay has been removed or that native atomic KMS
+presentation is complete. Hardware validation remains open.
 
 ## 4. Current visible desktop composition
 
