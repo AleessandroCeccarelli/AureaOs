@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/compositor/surface_output_reconciliation.rs.
 use super::*;
+use crate::render::buffer_transform::BufferTransform;
 
 #[test]
 fn logical_dimensions_apply_buffer_scale() {
     assert_eq!(
-        logical_dimensions(1920, 1080, 2, smithay::utils::Transform::Normal),
+        logical_dimensions(1920, 1080, 2, BufferTransform::Normal),
         (Some(960), Some(540))
     );
 }
@@ -13,7 +14,7 @@ fn logical_dimensions_apply_buffer_scale() {
 #[test]
 fn rotated_buffers_swap_logical_dimensions() {
     assert_eq!(
-        logical_dimensions(1920, 1080, 1, smithay::utils::Transform::_90),
+        logical_dimensions(1920, 1080, 1, BufferTransform::Rotate90),
         (Some(1080), Some(1920))
     );
 }
