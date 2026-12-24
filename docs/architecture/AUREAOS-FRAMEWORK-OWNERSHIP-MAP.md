@@ -636,3 +636,24 @@ These are ownership boundaries, not instructions to create five new crates immed
 6. Migrate one real output lifecycle end-to-end, including pause/resume, failed modeset rollback, unplug and resource release. Only then retire the corresponding Smithay path.
 
 No code dependency was removed in this audit pass. In particular, do not remove the Smithay feature flags or package until the active presenter, event notifier, device lifecycle, Wayland protocol dispatch and GLES path have working AureaOS-owned implementations and have been validated on hardware.
+
+
+### 14.6 Expanded transform audit — do not make a local-only type swap
+
+A deeper reference search shows that the Smithay transform leak is broader than `RenderTarget`:
+
+- `output.rs` stores `smithay::utils::Transform` in the authoritative `DisplayOutput` model and exposes it through `transform()` / `set_transform()`.
+- `output/manager/configuration.rs` exposes the Smithay transform in `OutputConfiguration`.
+- `output/manager/geometry.rs`, `render/geometry.rs`, touchscreen coordinate mapping, surface/output reconciliation, desktop artwork and several GLES drawing modules consume the same transform values.
+- Render-scene snapshots also carry the Smithay transform in touchscreen calibration output state.
+
+Therefore changing only `RenderTarget` would either leave the real ownership leak in place or force an awkward conversion back into Smithay at the next call site. The correct migration unit is the output-orientation value and its geometry semantics across the AureaOS output model.
+
+The next transform change must:
+1. Introduce an AureaOS-owned eight-value output/buffer orientation type with explicit normal, quarter-turn, half-turn and mirrored variants.
+2. Move the transform field and configuration contract in `DisplayOutput` / `OutputConfiguration` to that type.
+3. Update logical-dimension, surface-geometry, touchscreen and rendering calculations to consume the AureaOS type.
+4. Keep conversion from Wayland protocol transform enums or any remaining transitional Smithay adapter values at the narrow protocol boundary only.
+5. Update focused geometry/configuration tests to use AureaOS values and preserve all eight mappings.
+
+This is a correction to the narrower first proposal in section 14.5: the first useful extraction is the **output-orientation domain value**, not a one-field edit to `RenderTarget`. No source code was changed in this audit pass, because a local-only change would create a misleading boundary and risk inconsistent geometry.
