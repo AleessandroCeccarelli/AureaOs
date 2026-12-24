@@ -69,7 +69,7 @@ Native capture must:
 
 A future zero-copy or DMA-BUF path may be evaluated, but must be justified by actual renderer, encoder and driver compatibility. It is not a prerequisite for the first safe implementation.
 
-The Wayland `ext-image-copy-capture-v1` protocol may be evaluated as it matures and as Smithay support is verified. It is not a required dependency while staging. Do not build on deprecated `wlr-screencopy`.
+The Wayland `ext-image-copy-capture-v1` protocol may be evaluated as it matures and as compositor protocol support is verified. It is not a required dependency while staging. Do not build on deprecated `wlr-screencopy`.
 
 ## 5. Audio and media pipeline
 
@@ -169,13 +169,13 @@ The technology-independent `aurea-capture` crate now contains an initial impleme
 
 These primitives do not yet acquire screen pixels or audio. They do not implement a compositor adapter, PNG output, video encoding, PipeWire capture, portal backend or user interface.
 
-The active compositor path is Smithay GLES2/EGL with GBM/KMS presentation. The renderer prepares an AureaOS `RenderScene` and delegates it to the active output backend; the native server uses Smithay output presenters whose swapchain and KMS submission lifecycle remain owned by Smithay.
+The active compositor path is GLES2/EGL with GBM/KMS presentation. The renderer prepares an AureaOS `RenderScene` and delegates it to the active output backend; the native server uses per-output compositor presenters whose swapchain and KMS submission lifecycle remain owned by Smithay.
 
-There is currently no active asynchronous GPU readback primitive, capture-owned render target, bounded target pool or final-scene capture path in the active Smithay renderer. The scanout/presentation buffers must not be sampled, mapped or retained for capture after KMS takes ownership. Frame callback completion is not a source of CPU pixels.
+There is currently no active asynchronous GPU readback primitive, capture-owned render target, bounded target pool or final-scene capture path in the active compositor renderer. The scanout/presentation buffers must not be sampled, mapped or retained for capture after KMS takes ownership. Frame callback completion is not a source of CPU pixels.
 
 The compositor now exposes a small `CompositorCapturePublisher` boundary. It binds to one session-bound `CaptureFrameInbox` and submits only fully-owned CPU `CaptureFrame` values through the inbox's non-blocking bounded path. This adapter does not acquire pixels, allocate GPU resources, or wire capture into `render_output`; it is ready for use only after a future backend readback has produced an owned frame.
 
-The next renderer work must inspect the exact pinned Smithay 0.7 GLES2/EGL interfaces and establish a dedicated capture target independent of KMS scanout, bounded asynchronous readback and safe target retirement. Do not restore the historical OpenGL ES-specific renderer implementation or introduce a second renderer.
+The next renderer work must inspect the exact active GLES2/EGL interfaces and establish a dedicated capture target independent of KMS scanout, bounded asynchronous readback and safe target retirement. Do not restore the historical OpenGL ES-specific renderer implementation or introduce a second renderer.
 
 
 
@@ -213,20 +213,20 @@ The capture core now includes `CaptureFrameInbox`, a bounded, session-bound hand
 
 The worker can process the inbox through the same non-blocking lock. If authorization or sink processing moves the worker out of its Running state, the inbox is marked closed while the queue lock is still held, preventing a producer from racing in another frame after the worker has stopped. The inbox uses the existing bounded `CaptureFrameQueue`; it does not introduce a second queue or an unbounded channel.
 
-The desktop API re-exports the renderer-neutral frame, inbox and session types. This establishes the CPU-frame handoff boundary. A separate Smithay GLES2/EGL implementation now also provides a bounded per-output offscreen target pool, ordered-scene rendering, synchronous RGBA8 readback and an initial authorization-checked screenshot adapter. That adapter is not yet invoked by the active output loop or a portal/service, and it does not publish frames into a finalized capture session. No PNG output or media encoding is claimed.
+The desktop API re-exports the renderer-neutral frame, inbox and session types. This establishes the CPU-frame handoff boundary. A separate compositor GLES2/EGL implementation now also provides a bounded per-output offscreen target pool, ordered-scene rendering, synchronous RGBA8 readback and an initial authorization-checked screenshot adapter. That adapter is not yet invoked by the active output loop or a portal/service, and it does not publish frames into a finalized capture session. No PNG output or media encoding is claimed.
 
 
 Worker shutdown must close the inbox only after all queued frames have been delivered. If frames remain or the inbox lock is contended, shutdown reports that condition and remains retryable; it must not report a stopped worker while frames are pending or producers can still enqueue. Authorization or sink failures close the inbox under the same lock used for queue access, so no post-failure producer race can append frames.
 
 
-### Smithay GLES2/EGL offscreen capture design
+### GLES2/EGL offscreen capture design
 
-The pinned Smithay 0.7.0 API provides offscreen `GlesRenderbuffer`/`GlesTexture` targets and `ExportMem` copy/map operations. AureaOS now has a checked per-output target allocation budget and target pool, ordered-scene offscreen rendering, and synchronous readback prototype. These are source-level primitives; the active output loop and capture-session lifecycle do not yet invoke the complete path.
+The current GLES2/EGL integration provides offscreen `GlesRenderbuffer`/`GlesTexture` targets and `ExportMem` copy/map operations. AureaOS now has a checked per-output target allocation budget and target pool, ordered-scene offscreen rendering, and synchronous readback prototype. These are source-level primitives; the active output loop and capture-session lifecycle do not yet invoke the complete path.
 
-The public memory-export interface does not establish deferred asynchronous readback. The renderer is thread-affine and must remain on its owning Calloop thread; a worker thread cannot safely call into it. The initial prototype must measure the copy/map synchronization cost and remain outside continuous recording until a genuinely non-blocking transfer mechanism is verified for the actual GLES2/EGL context and driver. See [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md).
+The public memory-export interface does not establish deferred asynchronous readback. The renderer is thread-affine and must remain on its owning Calloop thread; a worker thread cannot safely call into it. The initial prototype must measure the copy/map synchronization cost and remain outside continuous recording until a genuinely non-blocking transfer mechanism is verified for the actual GLES2/EGL context and driver. See [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) for the ownership constraints and remaining integration sequence.
 
 ### Compositor CPU-frame delivery boundary
 
 The compositor now has `CompositorCapturePublisher`, a session-scoped adapter over `CaptureFrameInbox`. It accepts an already-owned CPU frame and delegates to the bounded, non-blocking inbox. Queue saturation, contention, a closed session and unavailable inbox state are surfaced to the producer; none should block presentation.
 
-This is the CPU-frame handoff boundary. The compositor also has a separate source-level screenshot adapter that can render and read back an authorized output scene, but it is not yet wired into the active output loop, capture-session inbox or user-facing screenshot service. See [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) and [Smithay GLES2/EGL Capture Target Design](SMITHAY-GLES-CAPTURE-DESIGN.md) for the ownership constraints and remaining integration sequence.
+This is the CPU-frame handoff boundary. The compositor also has a separate source-level screenshot adapter that can render and read back an authorized output scene, but it is not yet wired into the active output loop, capture-session inbox or user-facing screenshot service. See [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) for the ownership constraints and remaining integration sequence.
