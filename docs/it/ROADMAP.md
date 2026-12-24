@@ -6,7 +6,7 @@ Questa roadmap registra lo stato attuale dell’implementazione e le priorità d
 
 AureaOS Roma 1.0 è destinato a Fedora Linux 45, architettura `amd64` (x86-64).
 
-Fedora fornisce kernel, driver, firmware, Mesa ed EGL; il percorso grafico AureaOS usa AURORA GLES2 through EGL tramite EGL con GBM/DRM/KMS. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
+Fedora fornisce kernel, driver, firmware, Mesa ed EGL; il percorso grafico AureaOS usa OpenGL ES 2 tramite EGL con GBM/DRM/KMS. Ambiente desktop Rust, toolkit UI, controlli, funzioni, applicazioni fondamentali e identità del prodotto sono sviluppati e mantenuti da AureaOS. Non sono ammesse dipendenze da GNOME, KDE Plasma, Xfce o altri ambienti desktop.
 
 ## Direzione del prodotto
 
@@ -63,13 +63,13 @@ L'elenco seguente fotografa il repository al checkpoint del 4 dicembre 2026 e no
 - Prima radice di composizione `aurea-desktop`, che collega i componenti; non è una sessione desktop completa né un’interfaccia grafica finita.
 - Contratti desktop condivisi in `aurea-desktop-api`, incluso un valore di regolazione del colore indipendente dalla tecnologia per una futura integrazione nella politica delle uscite.
 - Coordinamento del ciclo di vita della sessione e gestione dello spegnimento della shell tramite bus di eventi.
-- Server Wayland basato su AURORA con integrazione iniziale della shell XDG.
+- Server Wayland nativo AureaOS con integrazione iniziale della shell XDG.
 - Supporto iniziale a seat Wayland e tastiera XKB, con instradamento degli eventi libinput quando è attiva la funzionalità DRM.
 - Scorciatoie globali Super + Ctrl + Freccia sinistra/destra per la navigazione tra workspace.
 - Tracciamento iniziale delle superfici toplevel e strutture per la gestione delle finestre.
 - Modello iniziale con quattro workspace, assegnazione delle finestre e cambio workspace.
 - Filtraggio della scena di rendering per disegnare solo le finestre mappate nel workspace attivo.
-- Conversione degli alberi di superfici XDG mappate in elementi di rendering AURORA, con posizioni logiche e scala delle uscite.
+- Conversione degli alberi di superfici XDG mappate in elementi di rendering AureaOS, con posizioni logiche e scala delle uscite.
 - Rilevamento e gestione del ciclo di vita dei dispositivi DRM tramite Udev e libseat.
 - Integrazione degli eventi dei dispositivi DRM nel ciclo eventi del compositor.
 - Gestione della pausa e riattivazione della sessione per i dispositivi DRM.
@@ -103,14 +103,14 @@ Le sorgenti applicative esterne non sono abilitate nell’immagine attuale. Un e
 
 ### 1. Fondamenta desktop e grafiche
 
-- Completare la composizione della scena AureaOS attraverso AURORA GLES2 through EGL/EGL e validare la presentazione fisica DRM/KMS.
+- Completare la composizione della scena AureaOS attraverso OpenGL ES 2 tramite EGL e validare la presentazione fisica DRM/KMS.
 - Completare impostazione delle modalità DRM/KMS e configurazione fisica dei display.
 - Completare gestione di puntatore, touch e gesti, inclusi i gesti del touchpad per i workspace.
 - Sviluppare gestione completa delle finestre e interazioni desktop.
 - Integrare rendering, presentazione e ciclo di vita delle uscite del compositor.
 - Validare la pipeline grafica su hardware rappresentativo.
 
-AURORA GLES2 through EGL tramite EGL è l’unico renderer hardware approvato. La CI verifica la compilazione e i test del percorso DRM/GLES; composizione end-to-end e presentazione visibile su hardware fisico restano da verificare.
+pipeline grafica AureaOS2 through EGL tramite EGL è l’unico renderer hardware approvato. La CI verifica la compilazione e i test del percorso DRM/GLES; composizione end-to-end e presentazione visibile su hardware fisico restano da verificare.
 
 ### 2. Display Intelligence
 
