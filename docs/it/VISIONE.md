@@ -103,8 +103,8 @@ AureaOS segue un’architettura modulare e utilizza Rust come linguaggio princip
 La direzione tecnologica comprende:
 
 - Fedora Linux 45.
-- Wayland e Smithay per l’architettura grafica desktop.
-- OpenGL ES 2 tramite EGL, con Smithay GLES2/EGL come unico renderer e percorso di presentazione del compositor.
+- Wayland e AURORA per l’architettura grafica desktop.
+- OpenGL ES 2 tramite EGL, con AURORA GLES2 through EGL/EGL come unico renderer e percorso di presentazione del compositor.
 - PipeWire per l’infrastruttura multimediale.
 - NetworkManager per la gestione della rete.
 - systemd per sistema e servizi.
