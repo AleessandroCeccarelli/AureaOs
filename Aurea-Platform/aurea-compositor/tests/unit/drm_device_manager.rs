@@ -7,15 +7,11 @@
 
 use aurea_drm::DrmDeviceIdentity;
 
-use crate::drm::{
-    device::DrmDeviceError,
-    device_manager::{DrmDeviceManager, DrmDeviceManagerError, ManagedDrmDevice},
-};
+use crate::drm::device_manager::{DrmDeviceManager, DrmDeviceManagerError, ManagedDrmDevice};
 
 #[derive(Debug)]
 struct FakeDevice {
     identity: DrmDeviceIdentity,
-    visits: usize,
 }
 
 impl ManagedDrmDevice for FakeDevice {
@@ -23,15 +19,6 @@ impl ManagedDrmDevice for FakeDevice {
 
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError> {
         Ok(self.identity)
-    }
-
-    fn pause(&mut self) {
-        self.visits += 1;
-    }
-
-    fn activate(&mut self) -> Result<(), DrmDeviceError> {
-        self.visits += 1;
-        Ok(())
     }
 }
 
@@ -42,7 +29,6 @@ fn identity(device_number: u64) -> DrmDeviceIdentity {
 fn device(minor: u32) -> FakeDevice {
     FakeDevice {
         identity: identity(u64::from(minor)),
-        visits: 0,
     }
 }
 
@@ -86,7 +72,6 @@ fn duplicate_registration_preserves_existing_device_and_manager() {
         ))
     );
     assert_eq!(manager.len(), 1);
-    assert_eq!(manager.get(identity(1)).map(|device| device.visits), Some(0));
 }
 
 #[test]
@@ -120,19 +105,14 @@ fn draining_manager_transfers_every_device_for_ordered_session_close() {
 }
 
 #[test]
-fn iteration_visits_and_mutates_every_device() {
+fn mutable_iteration_visits_every_device() {
     let mut manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
     manager.register(device(1)).unwrap();
     manager.register(device(2)).unwrap();
 
-    let visited = manager
-        .iter()
-        .map(|(device_identity, _)| *device_identity)
-        .collect::<std::collections::HashSet<_>>();
-    assert_eq!(visited, [identity(1), identity(2)].into_iter().collect());
-
-    for (_, device) in manager.iter_mut() {
-        device.pause();
-    }
-    assert!(manager.iter().all(|(_, device)| device.visits == 1));
+    let visited = manager.iter_mut().map(|(identity, device)| {
+        (*identity, device.identity)
+    }).collect::<std::collections::HashMap<_, _>>();
+    assert_eq!(visited.get(&identity(1)), Some(&identity(1)));
+    assert_eq!(visited.get(&identity(2)), Some(&identity(2)));
 }

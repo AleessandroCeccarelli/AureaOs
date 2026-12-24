@@ -53,7 +53,7 @@ fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
         .as_ref()
         .expect("session presence was checked before DRM descriptor closure");
     let mut errors = Vec::new();
-    for (node, mut device) in devices {
+    for (node, device) in devices {
         if let Err(error) = device.close(session) {
             errors.push(format!("{node}: {error}"));
         }
