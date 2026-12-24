@@ -126,11 +126,7 @@ impl Default for ShortcutSettingsStore {
     fn default() -> Self {
         #[cfg(test)]
         {
-            return Self {
-                path: None,
-                persisted: Mutex::new(HashMap::new()),
-                writable: true,
-            };
+            return Self::in_memory();
         }
         #[cfg(not(test))]
         {
@@ -158,6 +154,16 @@ impl Default for ShortcutSettingsStore {
 }
 
 impl ShortcutSettingsStore {
+    fn in_memory() -> Self {
+        Self {
+            path: None,
+            persisted: Mutex::new(HashMap::new()),
+            writable: true,
+        }
+    }
+}
+
+impl ShortcutSettingsStore {
     fn load_bindings(&self) -> HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>> {
         self.persisted
             .lock()
@@ -169,6 +175,19 @@ impl ShortcutSettingsStore {
         &self,
         snapshot: &KeyboardShortcutSettingsSnapshot,
     ) -> Result<(), KeyboardShortcutEditError> {
+        if self.path.is_none() && self.writable {
+            let mut persisted = self
+                .persisted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            persisted.clear();
+            for shortcut in &snapshot.shortcuts {
+                if shortcut.user_configurable {
+                    persisted.insert(shortcut.id.clone(), shortcut.current_binding);
+                }
+            }
+            return Ok(());
+        }
         #[cfg(test)]
         {
             let _ = snapshot;
@@ -339,6 +358,16 @@ fn persist_store(
 }
 
 impl KeyboardShortcutSettingsController {
+    /// Creates an isolated controller that never reads or writes user settings.
+    ///
+    /// Intended for deterministic tests and temporary in-memory shortcut sessions.
+    pub fn in_memory() -> Self {
+        Self {
+            state: Arc::new(Mutex::new(KeyboardShortcutSettingsSnapshot::default())),
+            store: Arc::new(ShortcutSettingsStore::in_memory()),
+        }
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, KeyboardShortcutSettingsSnapshot> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
