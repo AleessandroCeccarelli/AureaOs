@@ -383,7 +383,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
 
         drop(start_sender);
 
-        let compositor_result = join_compositor_thread(compositor_thread);
+        let compositor_result = shutdown::join_compositor_thread(compositor_thread);
 
         runtime_result?;
         compositor_result?;
