@@ -13,8 +13,8 @@ This document describes the architecture and implementation boundaries. Its date
 - Fedora supplies the Linux kernel, firmware, Mesa drivers, systemd/logind, udev, libinput, libseat, PipeWire and supported runtime libraries.
 - AureaOS owns the native desktop, shell, compositor policy, visual identity and first-party application infrastructure.
 - Wayland is the only desktop protocol. X11 and XWayland are not part of the target.
-- Smithay 0.7 is the compositor framework.
-- Smithay GLES2 through EGL, with GBM and DRM/KMS, is the sole compositor rendering and presentation path. There is no Pixman/software-renderer fallback and no Vulkan path.
+- AURORA compositor integration is the compositor framework.
+- AURORA GLES2 through EGL, with GBM and DRM/KMS, is the sole compositor rendering and presentation path. There is no Pixman/software-renderer fallback and no Vulkan path.
 - The target image is built from Fedora 45 official repositories only. No RPM Fusion, COPR, Flathub or other third-party repository/remotes are configured in the current Live image.
 
 ## 2. Live session and startup chain
@@ -36,9 +36,9 @@ A separate tty2 recovery console and `aurea-diagnose` command are installed for 
 
 The active path is:
 
-`Linux DRM device → libseat/logind → Smithay DRM/GBM → EGL/GLES2 renderer → Smithay DrmCompositor → KMS queue → matching CRTC VBlank`.
+`Linux DRM device → libseat/logind → AURORA DRM/GBM → EGL/GLES2 renderer → AURORA DrmCompositor → KMS queue → matching CRTC VBlank`.
 
-The server dispatches pending output scenes to per-output `SmithayDrmOutput` presenters. The presenter owns the Smithay DRM compositor and its GBM allocator/framebuffer exporter. VBlank completion is routed to the presenter associated with the relevant DRM node and CRTC. A new frame is not submitted while that presenter still has a pending frame.
+The server dispatches pending output scenes to per-output `SmithayDrmOutput` presenters. The presenter owns the AURORA DRM compositor and its GBM allocator/framebuffer exporter. VBlank completion is routed to the presenter associated with the relevant DRM node and CRTC. A new frame is not submitted while that presenter still has a pending frame.
 
 The source includes output discovery and presenter lifecycle handling, native mode selection, VT pause/resume cleanup and KMS disable handling. These paths still require physical validation, especially on the target Lenovo and across hotplug, modeset and VT transitions.
 
@@ -46,7 +46,7 @@ No CPU/Pixman renderer or Vulkan implementation is an accepted fallback. If requ
 
 ## 4. Current visible desktop composition
 
-The current source connects these elements to the Smithay GLES output path:
+The current source connects these elements to the AURORA GLES output path:
 
 - Default desktop wallpaper, loaded from the approved built-in JPEG asset; user wallpaper preferences are read by the desktop composition root.
 - Mapped Wayland toplevel and popup surface trees.
