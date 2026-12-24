@@ -8,7 +8,7 @@
 use std::{cell::RefCell, error::Error, fmt, rc::Rc};
 
 use aurea_session::AureaSession;
-use aurea_input_linux::{LinuxInputBackend, LinuxInputError, create_context_from_session};
+use aurea_input_linux::{AureaSessionInputAccess, LinuxInputBackend, LinuxInputError};
 
 /// Error returned while initializing or managing the AureaOS session.
 #[derive(Debug)]
@@ -54,8 +54,7 @@ impl DrmSession {
     /// Shares the exact session owner with libinput; no second libseat session is created.
     pub fn input_backend(&self) -> Result<LinuxInputBackend, LinuxInputError> {
         let seat = self.seat();
-        create_context_from_session(Rc::clone(&self.session), &seat)
-            .and_then(LinuxInputBackend::from_context)
+        LinuxInputBackend::new(AureaSessionInputAccess::new(Rc::clone(&self.session)), &seat)
     }
 
     /// Creates the session's Calloop readiness source.
