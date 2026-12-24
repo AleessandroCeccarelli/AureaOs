@@ -169,7 +169,7 @@ The technology-independent `aurea-capture` crate now contains an initial impleme
 
 These primitives do not yet acquire screen pixels or audio. They do not implement a compositor adapter, PNG output, video encoding, PipeWire capture, portal backend or user interface.
 
-The active compositor path is GLES2/EGL with GBM/KMS presentation. The renderer prepares an AureaOS `RenderScene` and delegates it to the active output backend; the native server uses per-output compositor presenters whose swapchain and KMS submission lifecycle remain owned by Smithay.
+The active compositor path is GLES2/EGL with GBM/KMS presentation. The renderer prepares an AureaOS `RenderScene` and delegates it to the active output backend; the native server uses per-output compositor presenters whose swapchain and KMS submission lifecycle remain owned by the compositor.
 
 There is currently no active asynchronous GPU readback primitive, capture-owned render target, bounded target pool or final-scene capture path in the active compositor renderer. The scanout/presentation buffers must not be sampled, mapped or retained for capture after KMS takes ownership. Frame callback completion is not a source of CPU pixels.
 
