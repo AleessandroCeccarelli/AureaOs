@@ -8,7 +8,7 @@
 
 Aurea Input è il sottosistema proprietario di AureaOS per scoperta, identità, capacità, eventi, configurazione, profili e lifecycle di tutte le periferiche di puntamento e interazione.
 
-Il core e il backend Linux di Aurea Input non dipendono da AURORA, dai suoi tipi o dal suo event loop. L'obiettivo finale è eliminare AURORA completamente. Durante la migrazione, il compositor può mantenere un ponte temporaneo verso il seat e i gestori Wayland esistenti; tale ponte resta confinato al compositor, non entra nel servizio Input e viene eliminato quando il compositor nativo AureaOS sarà pronto.
+Il core e il backend Linux di Aurea Input sono indipendenti dall'implementazione del compositor, dai suoi tipi interni e dal suo event loop. Il compositor mantiene soltanto l'adattamento necessario alla consegna degli eventi ai client Wayland; tale adattamento resta confinato al compositor e non entra nel servizio Input.
 
 Non si riscrivono i driver Linux e non si duplicano i protocolli hardware già gestiti dal kernel o da libinput. Il backend Linux iniziale usa kernel input/evdev, udev e libinput; il contratto interno di Aurea Input resta indipendente da questi dettagli.
 
@@ -16,7 +16,7 @@ Non si riscrivono i driver Linux e non si duplicano i protocolli hardware già g
 
 1. Un solo proprietario delle politiche input: Aurea Input.
 2. Un manager coordinatore, con manager specializzati per famiglia e servizi piccoli con una responsabilità ciascuno.
-3. Il core e le API pubbliche non importano tipi AURORA, libinput, udev o Wayland.
+3. Il core e le API pubbliche non importano tipi del compositor, libinput, udev o Wayland.
 4. Mouse, touchpad, touchscreen, penna e Pad hanno modelli evento distinti. Non appiattire pressioni fisiche, tasti, cambi di modalità, ring, strip, contatti touch e gesture in un evento generico.
 5. Le capacità osservate dal dispositivo e dal backend attivo sono l'autorità runtime. I database di modello arricchiscono i metadati, ma non possono inventare capacità o eventi.
 6. Preferire dati e protocolli ufficiali del produttore quando esistono, sono identificabili per modello e hanno uno schema/documentazione verificabili. Conservare file originali, provenienza, versione, licenza e hash; non riscriverli o normalizzarli distruttivamente.
@@ -46,10 +46,10 @@ Hardware
   -> AureaOS Wayland seat + protocols
   -> client applications
 
-Durante la transizione, il compositor attuale può usare un adapter temporaneo per consegnare gli eventi al seat AURORA. Questo percorso è esclusivamente transitorio e non fa parte dell'architettura finale.
+Durante la transizione, il compositor attuale può usare un adapter temporaneo per consegnare gli eventi al seat Wayland. Questo percorso è esclusivamente transitorio e non fa parte dell'architettura finale.
 ```
 
-Aurea Input viene inizializzato dal bootstrap della piattaforma e posseduto dal servizio AureaOS, non distribuito in campi e funzioni del compositor. Il backend Linux traduce gli eventi libinput e le notifiche udev in eventi tipizzati AureaOS. Il compositor nativo consuma tali eventi e li instrada al proprio seat e ai protocolli Wayland. Il bridge AURORA esistente è temporaneo e non deve diventare una dipendenza del servizio.
+Aurea Input viene inizializzato dal bootstrap della piattaforma e posseduto dal servizio AureaOS, non distribuito in campi e funzioni del compositor. Il backend Linux traduce gli eventi libinput e le notifiche udev in eventi tipizzati AureaOS. Il compositor nativo consuma tali eventi e li instrada al proprio seat e ai protocolli Wayland. Il bridge di protocollo resta un dettaglio del compositor e non deve diventare una dipendenza del servizio.
 
 Le applicazioni usano le API pubbliche appropriate; non aprono direttamente i device node e non parlano con libinput.
 
@@ -202,7 +202,7 @@ aurea-input/
         mod.rs
         event_delivery.rs
 
-Il package backend Linux gestisce direttamente libinput/udev e produce eventi AureaOS. Gli eventuali adattatori temporanei specifici di AURORA risiedono nel crate compositor, fuori da `aurea-input`, e vengono rimossi con la migrazione del seat.
+Il package backend Linux gestisce direttamente libinput/udev e produce eventi AureaOS. Gli eventuali adattatori di protocollo specifici del compositor risiedono nel crate compositor, fuori da `aurea-input`, e vengono rimossi con la migrazione del seat.
 ```
 
 I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare file vuoti solo per riempire l'albero. Ogni file deve avere una responsabilità effettiva. I manager di famiglia possiedono il proprio stato; `AureaInputManager` coordina registrazione, lifecycle, policy e accesso ai servizi, senza diventare un file monolitico.
@@ -213,7 +213,7 @@ I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare
 - `DeviceManager`: identità, inventario, capacità osservate, connessione/disconnessione.
 - `MouseManager`: profili e preferenze runtime del mouse;
 - `MouseButtonManager`: pulsanti fisici, mapping e aggregazione seat;
-- `MouseScrollManager`: trasformazione hardware-neutral degli assi, velocità, high-resolution v120 e direzione naturale. L'adapter converte soltanto i tipi direzionali AURORA;
+- `MouseScrollManager`: trasformazione hardware-neutral degli assi, velocità, high-resolution v120 e direzione naturale. L'adapter converte soltanto i tipi direzionali del backend grafico;
 - `MouseAccelerationManager`: pianifica le modifiche a profilo adaptive/flat e velocità in base alle capacità e allo stato riportati dal backend; l'adapter libinput applica solo le modifiche necessarie;
 - `MouseShakeManager`: riconosce il gesto intenzionale shake-to-locate su delta fisici non accelerati, con cronologia isolata per dispositivo; l'animazione del cursore resta responsabilità del compositor;
 - azioni avanzate restano da migrare.
@@ -221,7 +221,7 @@ I moduli saranno aggiunti in modo incrementale durante la migrazione; non creare
 - `TouchscreenManager`: contatti multi-touch, slot, calibrazione e associazione monitor.
 - `TabletManager`: penna, eraser, pulsanti e Tablet Pad; Pad button, mode group, mode, ring e strip restano distinti.
 - `ProfileManager`: importazione, validazione, provenienza, persistenza e rollback.
-- `CompositorInputBridge`: confine di consegna verso il compositor. Nella transizione può contenere un adapter AURORA temporaneo; il servizio Input non conosce AURORA e il bridge viene sostituito dal router del compositor AureaOS.
+- `CompositorInputBridge`: confine di consegna verso il compositor. Nella transizione può contenere un adapter di protocollo temporaneo; il servizio Input non conosce il compositor e il bridge viene sostituito dal router del compositor AureaOS.
 
 Le API usano tipi AureaOS neutrali, identificativi fisici stabili e capacità esplicite. Gli ID runtime non vengono persistiti.
 
@@ -280,7 +280,7 @@ La migrazione è un trasferimento, non una riscrittura:
 1. Inventariare tutti i moduli input, manager, store, API, dispatcher, test e documenti esistenti.
 2. Creare il crate `aurea-input` e spostare prima tipi neutrali, eventi, identità, discovery e manager senza cambiare semantica.
 3. Spostare mouse, touchpad, touchscreen e tablet un gruppo alla volta, preservando i comportamenti e i profili già implementati.
-4. Lasciare temporaneamente nel compositor il bootstrap, il ciclo di vita della sessione e il bridge verso il seat AURORA; in seguito sostituirli con il backend/session manager e il router Wayland nativi AureaOS.
+4. Lasciare temporaneamente nel compositor il bootstrap, il ciclo di vita della sessione e il bridge verso il seat Wayland; in seguito sostituirli con il backend/session manager e il router Wayland nativi AureaOS.
 5. Rimuovere i vecchi duplicati soltanto quando tutti i call site sono migrati.
 6. Aggiornare API pubbliche, documentazione italiana/inglese, packaging e manifesti licenze dei dati upstream.
 7. Verificare in seguito build, test e hardware secondo la sequenza di sviluppo approvata; non dichiarare completato un percorso non verificato.
@@ -315,7 +315,7 @@ Questi moduli sono la base della migrazione: non vanno duplicati in un secondo s
 Per-device touchpad preference state is owned by `aurea-input::TouchpadManager`.
 The service accepts updates only for devices currently registered as touchpads,
 keeps profiles isolated by runtime device ID, and clears state on
-reclassification or disconnect. It has no AURORA, libinput, udev, or Wayland
+reclassification or disconnect. It has no compositor, libinput, udev, or Wayland
 dependency.
 
 The compositor's `PointingDeviceSettings` is now a compatibility adapter over
@@ -330,7 +330,7 @@ Validated per-device gesture profiles are owned by
 `aurea-input::TouchpadGestureManager`. It isolates profiles by runtime device
 ID, validates finger assignments and finite movement thresholds, rejects
 unknown/non-touchpad devices, and clears profiles on reclassification or
-disconnect. It has no compositor, AURORA, libinput, or Wayland dependency.
+disconnect. It has no compositor, libinput, or Wayland dependency.
 
 The compositor retains durable profile storage keyed by the device's stable
 privacy-preserving identity and restores it through the service after device
@@ -353,7 +353,7 @@ The compositor keeps a compatibility type alias while migrating its existing
 call sites. It remains responsible for guided physical-contact capture,
 temporary touch-slot bridging, stable physical-identity persistence, monitor
 assignment, and output lifecycle. Touch contact and slot identifiers in the
-final path must be AureaOS-owned types, not AURORA types. The extraction does not change the
+final path must be AureaOS-owned types, not compositor-specific types. The extraction does not change the
 five-target capture policy or imply that rotated-output and unusual-device
 calibration have been hardware-validated.
 
