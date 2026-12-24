@@ -303,3 +303,8 @@ transitional device manager until the descriptor/notifier migration is complete.
 The former `aurea-compositor/src/drm/gbm.rs` implementation has been removed. The compositor consumes the manager through the public `aurea-kms` API; it must not reintroduce a compositor-local GBM owner.
 
 This is a completed ownership move, not yet a complete graphics migration. The current GBM lifecycle adapter still accepts transitional `DrmNode` values to locate opened devices, and EGL/GLES context creation and output rendering still depend on Smithay. The next migration must remove those remaining framework dependencies without introducing a second GBM device or EGL display.
+
+
+### Native DRM discovery boundary (migration in progress)
+
+Connector, encoder, resource-handle, and compatible-CRTC discovery in aurea-compositor/src/drm/surfaces/initialize.rs now uses LinuxDrmDevice from aurea-kms, wrapping only a descriptor cloned from the authoritative Aurea Session registration. These queries no longer pass through Smithay's DRM device wrapper. The final DrmSurface construction remains a legacy Smithay boundary and is explicitly not considered migrated. The next required step is replacing that surface/presenter ownership with the existing Aurea KMS output lifecycle and atomic presentation path; do not introduce a parallel Smithay-shaped abstraction.

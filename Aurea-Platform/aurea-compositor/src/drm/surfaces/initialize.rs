@@ -5,10 +5,10 @@
 
 //! Discovers connected DRM outputs and initializes their native KMS surfaces.
 
-use std::collections::HashSet;
+use std::{collections::HashSet, os::fd::OwnedFd};
 
 use aurea_drm::DrmCrtcId;
-use aurea_kms::select_crtc;
+use aurea_kms::{select_crtc, LinuxDrmDevice};
 
 use drm::control::{Device as DrmControlDevice, connector};
 
@@ -55,7 +55,20 @@ impl DrmSurfaceManager {
             }};
         }
 
-        let resources = match device.fd().resource_handles() {
+        // Connector/encoder discovery uses Aurea KMS over a descriptor cloned
+        // from Aurea Session. Smithay remains only at the legacy surface
+        // constructor below.
+        let native_descriptor = match device.try_clone_session_fd() {
+            Ok(descriptor) => descriptor,
+            Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
+        };
+        let identity = match device.identity() {
+            Ok(identity) => identity,
+            Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
+        };
+        let native_device = LinuxDrmDevice::<OwnedFd>::from_session_descriptor(native_descriptor, identity);
+
+        let resources = match native_device.resource_handles() {
             Ok(resources) => resources,
             Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
         };
@@ -77,7 +90,7 @@ impl DrmSurfaceManager {
                 )),
             };
 
-            let connector_info = match device.fd().get_connector(connector_handle, true) {
+            let connector_info = match native_device.get_connector(connector_handle, true) {
                 Ok(info) => info,
                 Err(error) => fail!(DrmSurfaceManagerError::ConnectorQuery {
                     output_id,
@@ -90,10 +103,10 @@ impl DrmSurfaceManager {
             }
 
             // Build AureaOS-owned CRTC candidates from the kernel encoder masks.
-            // Selection policy lives in Aurea KMS, not in Smithay's surface type.
+            // Selection policy and DRM resource queries live in Aurea KMS.
             let mut compatible_crtcs = Vec::new();
             for encoder_handle in connector_info.encoders() {
-                let encoder = match device.fd().get_encoder(*encoder_handle) {
+                let encoder = match native_device.get_encoder(*encoder_handle) {
                     Ok(encoder) => encoder,
                     Err(error) => fail!(DrmSurfaceManagerError::EncoderQuery {
                         output_id,
@@ -113,7 +126,7 @@ impl DrmSurfaceManager {
 
             let current_crtc = connector_info
                 .current_encoder()
-                .and_then(|encoder_handle| device.fd().get_encoder(encoder_handle).ok())
+                .and_then(|encoder_handle| native_device.get_encoder(encoder_handle).ok())
                 .and_then(|encoder| encoder.crtc())
                 .map(|handle| DrmCrtcId::new(u32::from(handle)));
 
