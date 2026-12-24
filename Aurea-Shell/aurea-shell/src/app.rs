@@ -133,12 +133,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     platform_services::attach_network_and_bluetooth(&mut runtime);
     runtime.set_application_catalog(crate::desktop::ApplicationCatalog::discover());
     let (event_bus, receiver) = EventBus::new();
-    match aurea_power_manager::transport::dbus::start_in_process() {
-        Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
-        Err(error) => {
-            eprintln!("AureaOS: Power1 service unavailable; power actions remain disabled: {error}")
-        }
-    }
+    platform_services::attach_power_service(&mut runtime);
     runtime.attach_text_services(text_services);
     runtime.attach_clipboard_service(std::sync::Arc::clone(&clipboard_service));
     match crate::clipboard_history::ClipboardHistoryPreferencesStore::for_current_user()
