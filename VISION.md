@@ -107,7 +107,7 @@ Its technical direction includes:
 - Fedora Linux 45.
 - Wayland as the application/compositor protocol standard, implemented by the native AureaOS compositor.
 - AureaOS-owned compositor, input, video and rendering services, integrated directly with Fedora/Linux APIs.
-- OpenGL ES 2 through EGL using Fedora/Mesa for graphics implementation; Smithay is a temporary migration dependency and is not part of the target architecture.
+- OpenGL ES 2 through EGL using Fedora/Mesa for graphics implementation; AURORA is a temporary migration dependency and is not part of the target architecture.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
