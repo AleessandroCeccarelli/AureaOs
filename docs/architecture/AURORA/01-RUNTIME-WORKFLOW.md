@@ -58,7 +58,10 @@ Contain each failure to the smallest safe scope. Restart only when explicitly
 safe and when resources can be reacquired without duplicate ownership.
 
 ## Current implementation boundary
-The repository has a desktop composition root and separate Shell, API,
-platform, input and domain crates. A complete generic service registry,
-dependency graph, readiness and supervision workflow remains an architectural
-target to be implemented incrementally.
+The repository now includes the first technology-neutral runtime core in
+Aurea-Platform/aurea-runtime. It validates service dependencies, calculates a
+deterministic startup order, tracks readiness, rolls back partial startup and
+stops services in reverse order. Production composition with the existing
+desktop service graph, health monitoring, process supervision and restart
+policy remain future integration work. The core is deliberately one-shot:
+restart is not allowed until services declare safe resource reacquisition.
