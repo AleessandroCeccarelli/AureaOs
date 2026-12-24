@@ -9,8 +9,7 @@ use crate::output::OutputTransform;
 
 /// Converts output-local coordinates into the oriented logical output space.
 ///
-/// All coordinate policy is expressed with AureaOS-owned geometry. The
-/// Smithay adapter below exists only for callers not yet migrated.
+/// Coordinate policy is expressed entirely with AureaOS-owned geometry.
 pub fn transform_touch_coordinates_native(
     transform: OutputTransform,
     x: f64,
