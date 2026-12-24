@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Output-relative geometry for Wayland surface buffers.
+//! Output-relative surface geometry with separate output and buffer transforms.
 
 use smithay::utils::Transform;
 
