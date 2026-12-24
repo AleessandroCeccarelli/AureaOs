@@ -502,3 +502,67 @@ Parser tests cover base layouts, variants, malformed/empty input and conservativ
 The Linux adapter now exposes `create_keyboard_layout_service`. Given an explicit platform-selected XKB rules path and an initial `KeyboardLayoutId`, it loads the catalogue, filters entries through the installed `libxkbcommon` compiler, and constructs the hardware-neutral `aurea_input::KeyboardLayoutService`. Bootstrap errors distinguish catalogue discovery/validation failures from an unavailable or invalid initial service selection.
 
 This joins the native platform catalogue to AureaOS-owned selection state without moving layout policy into Fedora or Smithay. It does not yet subscribe the compositor to selection changes or apply them to the live Wayland keyboard. The existing Smithay keyboard path therefore remains the active delivery and keymap application path until the next integration gate.
+
+
+## 13. Smithay footprint audit — current source findings
+
+This section records the next source-level audit pass. It supplements older migration notes above; where an older paragraph describes a previous integration stage, the current source and the findings below take precedence. No removal or completion is implied by this inventory.
+
+### 13.1 Dependency scope
+
+The current workspace contains three distinct dependency surfaces:
+
+| Component | Current dependency | Actual role | AureaOS owner and direction |
+|---|---|---|---|
+| `aurea-compositor` | Smithay git dependency, pinned in its manifest | Server-side Wayland protocol delegation, seat/input integration, desktop/surface helpers, DRM/KMS/session integration and GLES/EGL rendering adapters | Split by domain ownership: compositor/server, Input, Session/Platform, Video and Renderer. Do not reproduce Smithay's crate or trait structure. |
+| `aurea-wayland-clipboard` | `smithay-client-toolkit` 0.20 | Client-side standard Wayland data-device protocol adapter | Clipboard owns data-transfer policy; a small native Wayland client transport uses `wayland-client` and the standard protocol. |
+| `aurea-terminal-wayland` | `smithay-client-toolkit` 0.20 | Terminal Wayland client connection, registry, seat, keyboard, pointer, xdg-shell, SHM and cursor-shape handling | Terminal owns its application behavior and presentation; a narrowly scoped native Wayland client host uses standard client protocol bindings. |
+
+Smithay Client Toolkit (SCTK) is a separate client-side toolkit, not the Smithay compositor crate. It is nevertheless part of the same removal objective: no AureaOS component should depend on either package when the migration is complete.
+
+The root workspace has no reason to introduce a new universal Wayland client framework. The Clipboard adapter and Terminal host have different ownership and lifecycle needs; they may share only small, proven transport utilities if a real common requirement is demonstrated.
+
+### 13.2 Compositor server-side usage clusters
+
+The source search identifies these clusters. They are responsibilities to assign, not a proposed one-for-one replacement list.
+
+| Current source cluster | Smithay involvement observed | Domain owner | Design direction |
+|---|---|---|---|
+| `compositor.rs`, `compositor/pointer.rs`, `compositor/tablet.rs`, `compositor/touchscreen.rs` | Seat state, pointer/touch/tablet handles, input event traits, protocol helper state and geometry types | Input owns device semantics and event policy; Compositor owns focus, surface targeting and protocol delivery | Define the handoff around AureaOS input events and compositor-owned focus/serial state. Keep physical-device policy out of Wayland resource types. |
+| `server/seat.rs`, `server/client.rs`, `server/selection.rs`, `server/output.rs`, `xdg_shell.rs`, `compositor/fractional_scale.rs` | Delegate macros and Smithay protocol handlers for seat, compositor, data-device, output, XDG shell and fractional scale | Compositor / Wayland server | Organize by protocol behavior and resource lifecycle. Use generated Wayland protocol bindings and direct server APIs; do not copy delegate macros into AureaOS. |
+| `server/shm.rs`, `server/udev_events.rs`, `server/session_events.rs`, `server/gles_lifecycle.rs` | DMA-BUF, Udev, session, device and renderer integration | Platform Session, Video and Compositor server | Separate device/session mechanics from protocol resource handling and display policy. |
+| `drm/device.rs`, `drm/surfaces.rs`, `drm/smithay_output.rs`, `server/smithay_output_lifecycle.rs` | DRM session/device/surface/presenter types and output lifecycle | Video / Session / Renderer | Define output and presentation lifecycle from AureaOS requirements. Keep kernel DRM/KMS and Mesa as substrate. |
+| `gles/*`, `render/*`, `renderer/*` | Smithay renderer, texture, surface and geometry APIs in drawing and capture paths | Aurea Renderer; Compositor supplies scene description | Establish a renderer-neutral scene/frame contract only where the current consumers require it. Renderer owns GPU resources and frame execution. |
+| `window_manager/*`, `render/surface_tree.rs`, `render/surface_composition.rs` | Smithay Window, WlSurface, PopupManager and surface tree helpers | Compositor | AureaOS owns window identity, lifecycle, stacking, popup/focus policy and surface-tree semantics. Standard Wayland resources remain protocol objects at the server edge. |
+
+This table deliberately does not prescribe a matching list of AureaOS traits. The same source file may currently mix responsibilities from multiple domains; those responsibilities should be separated according to state ownership and lifecycle, not by mechanically moving files.
+
+### 13.3 Existing AureaOS assets to preserve
+
+- `aurea-input` is hardware-neutral and has no Smithay/libinput/Wayland dependency in its manifest. Its device lifecycle, keyboard layout, pointing, gesture, touch and calibration managers remain the Input domain foundation.
+- `aurea-input-linux` already depends directly on libinput, udev and Calloop and contains the Linux provider boundary. Preserve it; do not create a second Linux input backend.
+- `aurea-desktop-api` already contains technology-neutral application and desktop contracts. Do not move Wayland resource handles or provider-specific types into this shared API.
+- `aurea-wayland-clipboard` already centralizes the Clipboard data-device transport rather than allowing Terminal UI code to own Clipboard policy. Preserve that ownership while removing SCTK.
+- `aurea-terminal-core`, `screen`, `runtime`, `app` and `view` are independent of the Wayland host. Preserve Terminal behavior while replacing only its client transport and event integration.
+- `aurea-compositor` already contains AureaOS-owned output, frame, GPU, render-scene, window-management and input-policy modules. Their current Smithay dependencies must be inspected at the call-site level before deciding which contracts belong to Compositor, Video or Renderer.
+
+### 13.4 Migration order based on ownership, not Smithay's module tree
+
+1. **Freeze new coupling:** no new Smithay or SCTK types in AureaOS-owned contracts, service crates or new feature work.
+2. **Finish the dependency inventory:** record each direct/transitive dependency, import cluster, runtime consumer, resource owner and behavior. Include generated protocol crates and lockfile edges.
+3. **Stabilize service contracts:** ensure Input, Session, Video and Renderer communicate through existing AureaOS contracts or narrowly defined additions. Do not create a generic event bus or universal resource manager.
+4. **Separate client toolkit use:** inspect Clipboard and Terminal transport needs independently. Replace SCTK with direct standard Wayland client APIs without moving Clipboard policy into Terminal or creating a clone of SCTK.
+5. **Separate server ownership:** migrate protocol resource lifecycles and compositor behavior according to Wayland standards and AureaOS state ownership.
+6. **Separate Video and Renderer:** move device/session/output/presentation ownership into the appropriate AureaOS domains while retaining Linux DRM/KMS, GBM, EGL and Mesa as platform mechanisms.
+7. **Retire all Smithay dependencies:** only after no source, manifest, generated binding, test or runtime path uses Smithay/SCTK.
+
+### 13.5 Explicit design prohibition
+
+AureaOS must not create:
+- a single replacement crate that mirrors Smithay's backend/desktop/renderer/wayland module tree;
+- a parallel set of traits that reproduce Smithay's public traits under AureaOS names;
+- a universal compositor manager that owns Input, Video, Session and Renderer state;
+- a general client toolkit solely to replace SCTK if the two actual client consumers can use focused native protocol code;
+- placeholder protocol managers or empty adapters counted as migration progress.
+
+The design target is a set of independently understandable AureaOS services whose boundaries are justified by real state, policy, lifecycle and consumers. Some services may use standard Wayland or Linux protocol bindings directly; that does not make those standards the owners of AureaOS policy.
