@@ -7,6 +7,7 @@
 
 use std::{collections::HashMap, error::Error, fmt, hash::Hash};
 
+use aurea_drm::DrmDeviceIdentity;
 use smithay::backend::drm::DrmNode;
 
 use crate::drm::device::{DrmDevice, DrmDeviceError};
@@ -16,7 +17,7 @@ use crate::drm::device::{DrmDevice, DrmDeviceError};
 /// The runtime implementation is [`DrmDevice`]. Keeping this small boundary
 /// lets lifecycle coordination and ownership be tested without DRM hardware.
 pub trait ManagedDrmDevice {
-    /// Key type used by the manager. Production devices use `DrmNode`.
+    /// Key type used by the manager. Production devices use AureaOS identity.
     type Identity: Copy + Eq + Hash + fmt::Display;
     /// Returns the canonical DRM identity.
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError>;
@@ -27,11 +28,12 @@ pub trait ManagedDrmDevice {
 }
 
 impl ManagedDrmDevice for DrmDevice {
-    type Identity = DrmNode;
+    type Identity = DrmDeviceIdentity;
 
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError> {
-        self.node()
-            .map_err(|_| DrmDeviceManagerError::DeviceIdentityUnavailable)
+        let node = self.node().map_err(|_| DrmDeviceManagerError::DeviceIdentityUnavailable)?;
+        DrmDeviceIdentity::from_device_number(node.dev_id())
+            .ok_or(DrmDeviceManagerError::DeviceIdentityUnavailable)
     }
 
     fn pause(&mut self) {
@@ -69,11 +71,11 @@ impl Error for DrmDeviceManagerError {}
 
 /// Owns and manages opened DRM devices.
 ///
-/// Devices are indexed by their canonical Smithay `DrmNode` identity.
+/// Devices are indexed by AureaOS `DrmDeviceIdentity` values.
 /// This manager owns runtime device instances and their lifecycle.
 ///
 /// Discovery metadata remains the responsibility of `DrmDeviceRegistry`.
-pub struct DrmDeviceManager<D = DrmDevice, K = DrmNode> {
+pub struct DrmDeviceManager<D = DrmDevice, K = DrmDeviceIdentity> {
     devices: HashMap<K, D>,
 }
 
