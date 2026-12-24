@@ -84,6 +84,11 @@ requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.
 
+The route registry is not yet wired into compositor output publication or
+teardown. That integration must accompany the native atomic modeset lifecycle,
+so route ownership is published only after commit success and released only
+after scanout detachment is confirmed.
+
 The Linux adapter decodes page-flip, vblank and unknown DRM events from a
 readable descriptor. Aurea KMS correlates page-flip completions to its own
 submission sequence per CRTC, keeping the kernel frame counter distinct from
@@ -93,9 +98,13 @@ invoke event decoding only from the readable callback. The source factory is
 available, but registration in the compositor's live device lifecycle,
 completion delivery, rollback execution and resource allocation remain
 outstanding. The compositor's connector-to-CRTC choice now delegates to the
-pure `aurea-kms::select_crtc` policy using typed Aurea DRM identifiers; only
-the final native handle lookup and temporary Smithay surface construction
-remain in the legacy presentation path. The existing surface initialization and presentation lifecycle
+pure `aurea-kms::select_crtc` policy using typed Aurea DRM identifiers. Aurea
+KMS also owns a data-only `KmsOutputRouteRegistry` for publishing active
+output/connector/CRTC/mode assignments after a successful kernel transaction;
+it rejects duplicate output, connector and CRTC ownership. The registry
+does not issue ioctls or claim a requested route is active before the caller
+confirms the transaction. The final native handle lookup and temporary
+Smithay surface construction remain in the legacy presentation path. The existing surface initialization and presentation lifecycle
 still use Smithay and have not been migrated by the discovery change.
 
 Native kernel object numbers may be retained as opaque numeric identifiers,
