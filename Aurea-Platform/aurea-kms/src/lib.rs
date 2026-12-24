@@ -11,6 +11,7 @@
 
 mod linux_atomic;
 mod linux_device;
+mod linux_events;
 mod linux_resources;
 mod output;
 mod transaction;
@@ -21,6 +22,7 @@ pub use linux_atomic::{
     validate_atomic_request,
 };
 pub use linux_device::LinuxDrmDevice;
+pub use linux_events::{KmsKernelEvent, receive_kernel_events};
 pub use linux_resources::{
     DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
     scan_object_properties, scan_resources,
