@@ -1174,12 +1174,21 @@ pub(crate) fn dispatch(envelope: InputEventEnvelope<LinuxInputMessage>, state: &
                 {
                     return;
                 }
+                // Keep the compositor's device-scoped tablet policy state in
+                // sync with the protocol event queue. The two owners have
+                // different responsibilities: policy validates semantic pad
+                // transitions; the native protocol manager preserves ordered
+                // wire events for the eventual per-client resource dispatcher.
+                let policy_transition = state
+                    .compositor
+                    .apply_tablet_pad_event(device_id, pad.clone());
                 let accepted = state.native_tablet_protocol.apply_pad_event(device_id, pad);
                 tracing::trace!(
                     device_id = device_id.0,
                     sequence = sequence.0,
+                    ?policy_transition,
                     accepted,
-                    "Applied tablet-pad sample to AureaOS native protocol queue"
+                    "Applied tablet-pad sample to AureaOS policy and native protocol state"
                 );
                 return;
             }
