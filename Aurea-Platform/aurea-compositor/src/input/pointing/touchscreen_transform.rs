@@ -3,13 +3,16 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Maps absolute touchscreen coordinates through an output orientation.
+//! Maps absolute touchscreen coordinates through an AureaOS output orientation.
 
-use smithay::utils::Transform;
+use crate::output::OutputTransform;
 
 /// Converts output-local coordinates into the oriented logical output space.
-pub fn transform_touch_coordinates(
-    transform: Transform,
+///
+/// All coordinate policy is expressed with AureaOS-owned geometry. The
+/// Smithay adapter below exists only for callers not yet migrated.
+pub fn transform_touch_coordinates_native(
+    transform: OutputTransform,
     x: f64,
     y: f64,
     width: f64,
@@ -25,47 +28,50 @@ pub fn transform_touch_coordinates(
         return None;
     }
 
-    // libinput's transformed coordinates address pixel positions in
-    // [0, extent - 1]. Normalize and denormalize against that same range so
-    // quarter-turn rotations do not introduce a one-pixel edge offset.
+    // Pixel coordinates address [0, extent - 1]. Normalize and denormalize
+    // against that same range to avoid one-pixel drift after quarter turns.
     let max_x = (width - 1.0).max(0.0);
     let max_y = (height - 1.0).max(0.0);
-    let u = if max_x == 0.0 {
-        0.0
-    } else {
-        (x / max_x).clamp(0.0, 1.0)
-    };
-    let v = if max_y == 0.0 {
-        0.0
-    } else {
-        (y / max_y).clamp(0.0, 1.0)
-    };
-    let (u, v) = match transform {
-        Transform::Normal => (u, v),
-        Transform::_90 => (1.0 - v, u),
-        Transform::_180 => (1.0 - u, 1.0 - v),
-        Transform::_270 => (v, 1.0 - u),
-        Transform::Flipped => (1.0 - u, v),
-        Transform::Flipped90 => (v, u),
-        Transform::Flipped180 => (u, 1.0 - v),
-        Transform::Flipped270 => (1.0 - v, 1.0 - u),
-    };
+    let u = if max_x == 0.0 { 0.0 } else { (x / max_x).clamp(0.0, 1.0) };
+    let v = if max_y == 0.0 { 0.0 } else { (y / max_y).clamp(0.0, 1.0) };
+    let (u, v) = transform.map_unit(u, v);
 
-    let swaps_dimensions = matches!(
-        transform,
-        Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270
-    );
-    let (target_width, target_height) = if swaps_dimensions {
+    let (target_width, target_height) = if transform.swaps_dimensions() {
         (height, width)
     } else {
         (width, height)
     };
     let target_max_x = (target_width - 1.0).max(0.0);
     let target_max_y = (target_height - 1.0).max(0.0);
+
     Some((
         (u * target_max_x).clamp(0.0, target_max_x),
         (v * target_max_y).clamp(0.0, target_max_y),
     ))
+}
+
+/// Transitional adapter for the existing Smithay input path.
+///
+/// New AureaOS services must call the native transform function.
+pub fn transform_touch_coordinates(
+    transform: smithay::utils::Transform,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Option<(f64, f64)> {
+    let transform = match transform {
+        smithay::utils::Transform::Normal => OutputTransform::Normal,
+        smithay::utils::Transform::_90 => OutputTransform::Rotate90,
+        smithay::utils::Transform::_180 => OutputTransform::Rotate180,
+        smithay::utils::Transform::_270 => OutputTransform::Rotate270,
+        smithay::utils::Transform::Flipped => OutputTransform::Flipped,
+        smithay::utils::Transform::Flipped90 => OutputTransform::Flipped90,
+        smithay::utils::Transform::Flipped180 => OutputTransform::Flipped180,
+        smithay::utils::Transform::Flipped270 => OutputTransform::Flipped270,
+    };
+
+    transform_touch_coordinates_native(transform, x, y, width, height)
 }
 
 #[cfg(test)]
