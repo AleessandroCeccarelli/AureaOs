@@ -130,11 +130,11 @@ fn handle_native_vblank(
     completes_frame: bool,
 ) {
     if completes_frame {
-         // A Smithay presenter owns its swapchain lifecycle. VBlank is
-        // consumed only by the Smithay presenter that owns its CRTC.
+        // The transitional presenter advances only on a matching page flip.
+        // A standalone VBlank is a retry safe point, not presentation completion.
         match state.smithay_outputs.on_vblank(node, crtc) {
             Ok(Some(output_id)) => {
-                // The matching CRTC VBlank confirms that a queued frame
+                // The matching CRTC page flip confirms that a queued frame
                 // reached scanout. Complete client callbacks only now, not
                 // when rendering or KMS queue submission merely succeeds.
                 state.compositor.complete_frame_callbacks(output_id);
@@ -169,7 +169,7 @@ fn handle_native_vblank(
                 let rollback = state.smithay_outputs.abort_staged_mode_batch();
                 let message = match (output_disable, rollback) {
                     (Ok(()), Ok(())) => format!(
-                        "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; output was safely disabled"
+                        "GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; output was safely disabled"
                     ),
                     (Err(disable_error), Ok(())) => format!(
                         "Smithay GLES presentation completion failed for {node}, CRTC {crtc:?}: {error}; output disable failed: {disable_error}"
@@ -188,14 +188,12 @@ fn handle_native_vblank(
                 return;
             }
         }
-    
     }
 
-    // Even a VBlank unrelated to a queued frame is a safe event-loop
-        // point: a previous rollback attempt may have failed transiently
-        // and must not depend on another compositor frame being requested.
-        retry_invalidated_kms_batch(state);
-        retry_queued_device_changes(state);
+    // An event unrelated to a queued frame is still a safe event-loop point:
+    // a previous rollback attempt must not depend on another frame request.
+    retry_invalidated_kms_batch(state);
+    retry_queued_device_changes(state);
 }
 
 fn handle_native_kms_event(state: &mut WaylandState, node: DrmNode, event: KmsKernelEvent) {
