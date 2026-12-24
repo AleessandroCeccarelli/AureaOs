@@ -1,0 +1,9 @@
+AureaOS window caption Fluent symbols
+Source: Microsoft Fluent UI System Icons (MIT)
+Raster size: 24 x 24 px
+Format: tightly packed premultiplied RGBA8
+Runtime SVG dependency: none
+minimize=Subtract/SVG/ic_fluent_subtract_24_regular.svg
+maximize=Maximize/SVG/ic_fluent_maximize_24_regular.svg
+restore=Window/SVG/ic_fluent_window_24_regular.svg
+close=Dismiss/SVG/ic_fluent_dismiss_24_regular.svg

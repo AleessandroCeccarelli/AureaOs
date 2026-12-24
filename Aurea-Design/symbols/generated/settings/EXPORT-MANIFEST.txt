@@ -1,0 +1,8 @@
+AureaOS Fluent System Settings symbol assets
+Source collection: Microsoft Fluent UI System Icons
+Source license: MIT (retained in symbols/source/fluent-ui)
+Raster sizes: 24 36 48 72
+Variants: regular filled
+Themes: light dark
+Format: tightly packed premultiplied RGBA8
+Runtime SVG/font dependency: none

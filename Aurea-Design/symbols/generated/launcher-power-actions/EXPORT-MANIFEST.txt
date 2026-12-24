@@ -1,0 +1,7 @@
+AureaOS Launcher power controls
+Source: Microsoft Fluent UI System Icons (MIT)
+Actions: shutdown, restart, suspend
+Symbols: Power (shutdown), Arrow Clockwise (restart), Pause (standby)
+Locale: symbols only; labels are rendered at runtime from shared catalogs
+Sizes: 96 144 192 288
+Format: tightly packed RGBA8
