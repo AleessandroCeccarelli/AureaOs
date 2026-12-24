@@ -34,7 +34,7 @@ The Rust workspace is grouped by responsibility: shared APIs live in `Aurea-APIs
 - **`aurea-shell`** — coordinates session lifecycle, events, compositor startup, and shutdown.
 - **`aurea-desktop-api`** — provides shared contracts between desktop components.
 - **`aurea-capture`** — provides the technology-independent capture request/session core, bounded frame worker and session inbox. A compositor-side GLES2/EGL offscreen screenshot adapter and synchronous readback prototype are present in source; active output-loop/session integration, portal/UI, PNG output, recording and PipeWire audio remain incomplete.
-- **`aurea-compositor`** — implements the native Smithay-based Wayland compositor, including the initial DRM/KMS and GLES2/EGL presentation path; complete window management, input behavior, output lifecycle and broader hardware validation remain in progress.
+- **`aurea-compositor`** — implements the AureaOS Wayland compositor and its DRM/KMS and GLES2/EGL presentation integration; complete window management, input behavior, output lifecycle and broader hardware validation remain in progress.
 - **`aurea-media`** — owns bounded native media inspection and decoding adapters.
 - **`aurea-human-interfaces`** — contains the first-party Rust UI primitives and accessible control contracts; the complete native component library remains under development.
 - **`aurea-color`** — owns shared color types and color-management foundations.
@@ -42,7 +42,7 @@ The Rust workspace is grouped by responsibility: shared APIs live in `Aurea-APIs
 
 The shell, compositor, API, and composition root are separate components with explicit responsibilities. The desktop has been demonstrated on the target Lenovo, while complete interaction coverage, window management, settings, first-party application integration and release qualification remain in progress.
 
-The compositor uses the approved Smithay GLES2/EGL graphics and output path. Its platform boundaries remain subject to ongoing architecture review: Fedora/Linux, Mesa, libinput, udev, libseat and Smithay must own their respective platform responsibilities wherever supported APIs exist. AureaOS retains compositor-specific integration, scene composition, desktop policy and presentation work. The presence of an adapter does not authorize maintaining a parallel GPU/DRM hardware stack.
+AURORA defines the AureaOS-owned service and adapter boundaries. Fedora/Linux and maintained platform components provide kernel drivers, firmware, Mesa, libinput, udev, libseat and low-level device mechanisms. AureaOS owns compositor behavior, scene composition, desktop policy, service lifecycle and public contracts; it must not maintain a parallel GPU/DRM hardware stack.
 
 AureaOS is an actively developing graphical desktop. The desktop was observed running on physical Lenovo hardware during the December 7–8 session. This verifies a visible session on that machine, not every output mode, GPU, input device or release artifact. Remaining engineering work includes:
 
@@ -101,12 +101,12 @@ Its current technical direction includes:
 - Btrfs as the selected default installed filesystem.
 - Wayland-only desktop target (no X11 or XWayland compatibility layer planned).
 - Rust as the implementation language for all first-party AureaOS desktop, shell, UI and system-application code, except a narrowly justified and documented exception.
-- Smithay as the current Wayland compositor framework.
+- AURORA-owned Wayland compositor and platform-service architecture.
 - Wayland protocols for desktop communication.
 - Calloop for event-loop integration.
 - libseat for session and device access management.
 - DRM and Udev for graphics-device discovery and output lifecycle foundations.
-- Smithay GLES2/EGL as the sole compositor rendering and presentation path; no software-renderer fallback is planned.
+- OpenGL ES 2 through EGL as the selected hardware rendering and presentation path; no software-renderer fallback is planned.
 - PipeWire for multimedia infrastructure.
 - NetworkManager for network management.
 - systemd for system and service management.
@@ -152,7 +152,7 @@ The main documentation files are:
 - [Privacy & Security Access Control](docs/architecture/AUREAOS-PRIVACY-SECURITY-ACCESS-CONTROL.md) — unified permission center, modular providers, application/device grants, consent, revocation and enforcement boundaries.
 - [Application API Architecture](docs/architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md) — shared system experiences, application contracts, permissions and API compatibility.
 - [Application Developer Guide](docs/development/APP-DEVELOPER-GUIDE.md) — integration rules and the current application API foundation.
-- [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, Rust-native desktop and sole Smithay GLES2/EGL renderer; no software-renderer fallback.
+- [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) — authoritative Fedora/AureaOS boundary, AURORA service architecture and selected GLES2/EGL rendering path; no software-renderer fallback.
 - [Initial architecture](docs/architecture/INITIAL-ARCHITECTURE.md) — system layers and open decisions.
 - [Universal Desktop and Technology Strategy](docs/architecture/UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) — universal usability, accessibility, multimedia, productivity, technology maturity lanes, interoperability, and research policy.
 - [Aurea Link and Aurea Share](docs/architecture/AUREA-LINK-SHARE.md) — local-first sharing between devices and the system-wide Share experience.
@@ -199,7 +199,7 @@ The following diagnostic notes describe the state before the December 7–8 Leno
 
 AureaOS Roma 1.0 is a Fedora Linux 45-based native Wayland desktop prototype. The repository contains a KIWI Live image definition, Fedora root configuration hook, native Rust desktop, systemd/PAM session integration, runtime asset generation and a structural ISO validator. The image profile uses Fedora's official Fedora 45 and updates repositories only; Flatpak is present as Fedora infrastructure but no third-party remotes are configured. Quaero, Fides, global search and the application catalog are planned work and are not prerequisites for the initial demonstrable desktop.
 
-The source-level boot chain is configured as KIWI UEFI Live → GRUB2/dracut-kiwi-live → systemd `aurea-desktop.service` on tty1 → dedicated `aurea` PAM/logind session → `aurea-live-session` → `aurea-desktop`. The current graphics path is Smithay GLES2/EGL with GBM/DRM/KMS; no X11, XWayland, Vulkan or software-renderer fallback is part of the target.
+The source-level boot chain is configured as KIWI UEFI Live → GRUB2/dracut-kiwi-live → systemd `aurea-desktop.service` on tty1 → dedicated `aurea` PAM/logind session → `aurea-live-session` → `aurea-desktop`. The current graphics integration uses GLES2/EGL with GBM/DRM/KMS; no X11, XWayland, Vulkan or software-renderer fallback is part of the target.
 
 The latest verified compiled desktop source commit is `ac146624a1c86d6759c88bb310f95825689bf355`, which passed all four jobs in CI run [47324276950](https://github.com/AleessandroCeccarelli/AureaOs/actions/runs/47324276950). That run validates Rust formatting, dependency audit, Fedora 45 native media/desktop compatibility, workspace build/tests and DRM/GLES checks. It did not build an ISO or boot hardware.
 
@@ -244,7 +244,7 @@ The active desktop source includes the full-width floating Dock plate, Aurea lau
 
 The Launcher power controls (Spegni, Riavvia, Standby) have source-level pointer hit testing and semantic Shell actions routed through the systemd/logind adapter. They still require ISO and physical interaction validation. The agreed quick-link column — Settings at the bottom, Quaero above it, Fides at the top — is a design decision, not an implemented feature. Quaero and Fides are intentionally not developed yet.
 
-The active Smithay output path composes wallpaper, Wayland surfaces, native pointer, context menu and desktop artwork. The exact visual result and physical pointer behavior remain unverified until the current ISO boots on the Lenovo. Dock app sections, complete window management, keyboard navigation/focus, Quick Settings, full Settings workflows and application launching remain incomplete.
+The active compositor output path composes wallpaper, Wayland surfaces, native pointer, context menu and desktop artwork. The exact visual result and physical pointer behavior remain unverified until the current ISO boots on the Lenovo. Dock app sections, complete window management, keyboard navigation/focus, Quick Settings, full Settings workflows and application launching remain incomplete.
 
 **Historical delivery priority (4 December 2026):** produce a structurally validated Fedora 45 Live ISO and demonstrate it on the target Lenovo. This priority was subsequently updated after the desktop became visible on hardware. Branch policy and current priorities are documented in the Development Workflow and Roadmap.
 
@@ -254,4 +254,4 @@ A physical boot of an earlier AureaOS Live ISO on the Lenovo AMD Stoney system e
 
 The current `main` image definition already included Fedora's split AMD, Intel and NVIDIA GPU firmware packages. The image definition has now been expanded to include Fedora's common CPU microcode, Wi-Fi, Bluetooth, audio and SoC firmware splits, including `realtek-firmware`. The KIWI configuration hook now requires these packages and checks that their firmware payloads are present in the target root. Changes are source-level only: no new KIWI build, ISO inspection or successful physical boot has yet been performed. The photographed GRUB command line also contains `console=ttyS0,115200n8`, while the current `tools/iso/fedora/config.xml` specifies only `console=tty0`; this is further evidence that the photographed ISO may predate the current boot configuration or contain injected boot arguments. The exact commit used to create it has not been established, so do not assume it contains the current `main` image definition.
 
-The same boot log showed a PAM credential failure involving `aurea-recovery`. This remains a separate session/recovery-account issue to investigate after confirming the firmware payloads and repeating the boot with a freshly built ISO. Do not treat the firmware correction alone as proof that the graphical session or Smithay DRM/EGL presentation works.
+The same boot log showed a PAM credential failure involving `aurea-recovery`. This remains a separate session/recovery-account issue to investigate after confirming the firmware payloads and repeating the boot with a freshly built ISO. Do not treat the firmware correction alone as proof that the graphical session or DRM/EGL presentation works.
