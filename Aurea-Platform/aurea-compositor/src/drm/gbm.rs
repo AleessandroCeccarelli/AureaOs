@@ -5,7 +5,7 @@
 
 //! GBM device ownership and lifecycle management.
 
-use std::{collections::HashMap, error::Error, fmt, os::fd::OwnedFd};
+use std::{collections::HashMap, error::Error, fmt, os::fd::{AsFd, OwnedFd}};
 
 use aurea_drm::DrmDeviceIdentity;
 use gbm::Device as GbmDevice;
@@ -73,7 +73,7 @@ impl GbmDeviceManager {
             return Err(GbmDeviceManagerError::DeviceAlreadyRegistered(node));
         }
 
-        let device = GbmDevice::new(drm_fd.try_clone_to_owned().map_err(|error| {
+        let device = GbmDevice::new(drm_fd.as_fd().try_clone_to_owned().map_err(|error| {
             GbmDeviceManagerError::InitializationFailed {
                 node,
                 message: error.to_string(),
