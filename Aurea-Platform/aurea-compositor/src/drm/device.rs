@@ -77,6 +77,7 @@ impl Error for DrmDeviceError {}
 pub struct DrmDevice {
     device: SmithayDrmDevice,
     device_path: PathBuf,
+    identity: aurea_drm::DrmDeviceIdentity,
     session_device: Option<SessionDevice>,
     /// AureaOS-owned admission state for this device registration.
     lifecycle: DrmDeviceLifecycle,
@@ -111,6 +112,17 @@ impl DrmDevice {
             .with_session(|session| session.open_device(device_path))
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
 
+        let identity = match aurea_drm::DrmDeviceIdentity::from_device_path(device_path) {
+            Some(identity) => identity,
+            None => {
+                let _ = session.with_session(|session| session.close_device(session_device));
+                return Err(DrmDeviceError::OpenFailed(format!(
+                    "unable to resolve kernel DRM identity for {}",
+                    device_path.display()
+                )));
+            }
+        };
+
         let fd: OwnedFd = match session_device.try_clone_fd() {
             Ok(fd) => fd,
             Err(error) => {
@@ -144,6 +156,7 @@ impl DrmDevice {
         Ok(Self {
             device,
             device_path: device_path.to_path_buf(),
+            identity,
             session_device: Some(session_device),
             lifecycle,
         })
@@ -154,11 +167,7 @@ impl DrmDevice {
     /// The device path is only used to read the kernel's `st_rdev`; it is not
     /// retained as the identity because DRM card indices can change.
     pub fn identity(&self) -> Result<aurea_drm::DrmDeviceIdentity, DrmDeviceError> {
-        aurea_drm::DrmDeviceIdentity::from_device_path(&self.device_path)
-            .ok_or_else(|| DrmDeviceError::OpenFailed(format!(
-                "unable to resolve kernel DRM identity for {}",
-                self.device_path.display()
-            )))
+        Ok(self.identity)
     }
 
     /// Returns the device path supplied by Udev when this DRM device was opened.
@@ -253,6 +262,7 @@ impl DrmDevice {
             device,
             session_device,
             device_path: _,
+            identity: _,
             lifecycle: mut lifecycle,
         } = self;
         let registration = session_device.ok_or_else(|| {
