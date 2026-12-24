@@ -114,7 +114,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputOutputTransform::Flipped90),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped90),
         Some(SurfaceGeometry {
             x: 20,
             y: 10,
@@ -123,7 +123,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputOutputTransform::Flipped180),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped180),
         Some(SurfaceGeometry {
             x: 10,
             y: 40,
@@ -132,7 +132,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputOutputTransform::Flipped270),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped270),
         Some(SurfaceGeometry {
             x: 40,
             y: 160,
