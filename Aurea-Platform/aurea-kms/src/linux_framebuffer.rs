@@ -77,7 +77,16 @@ where
 {
     fn drop(&mut self) {
         if let Some(handle) = self.handle.take() {
-            let _ = self.device.destroy_framebuffer(handle);
+            if self.device.destroy_framebuffer(handle).is_err() {
+                // The kernel may still reference this framebuffer. Releasing
+                // its backing allocation would permit the allocator to reuse
+                // memory that is still eligible for scanout. Prefer a bounded
+                // process-lifetime leak over a use-after-free in the display
+                // engine when the kernel refuses framebuffer destruction.
+                if let Some(backing) = self.backing.take() {
+                    std::mem::forget(backing);
+                }
+            }
         }
     }
 }
