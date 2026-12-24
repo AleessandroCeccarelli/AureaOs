@@ -77,7 +77,7 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
                 },
             })
         }
-        LibinputEvent::Pointer(PointerEvent::Motion(event)) => normalize_pointer_motion(event)
+        LibinputEvent::Pointer(PointerEvent::Motion(event)) => normalize_pointer_motion(event),
         LibinputEvent::Pointer(PointerEvent::Button(event)) => {
             Some(normalize_pointer_button(event))
         }
