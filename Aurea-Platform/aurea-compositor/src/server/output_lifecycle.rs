@@ -18,7 +18,7 @@ pub(super) fn initialize_outputs(state: &mut WaylandState) -> io::Result<()> {
         .collect::<Vec<_>>();
 
     for node in nodes {
-        if !super::gbm_lifecycle::output_presentation_ready(state.gbm_devices.contains(node)) {
+        if !super::gbm_lifecycle::output_presentation_ready(super::gbm_lifecycle::has_gbm_device(state, node)) {
             tracing::warn!(%node, "AureaOS: skipping outputs; the device-owned GBM allocator is unavailable");
             continue;
         }
@@ -100,7 +100,7 @@ fn validate_active_outputs(state: &mut WaylandState) -> io::Result<()> {
             .drm_devices
             .iter()
             .map(|(node, _)| {
-                let gbm = state.gbm_devices.contains(*node);
+                let gbm = super::gbm_lifecycle::has_gbm_device(state, *node);
                 let gles = state.gles_backends.contains_key(node);
                 format!("{node} (GBM={}, GLES2/EGL={})", gbm, gles)
             })
