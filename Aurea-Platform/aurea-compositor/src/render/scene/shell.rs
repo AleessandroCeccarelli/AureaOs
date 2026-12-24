@@ -326,7 +326,7 @@ impl<'a> RenderScene<'a> {
             aurea_desktop_api::input::InputDeviceId,
             i32,
             i32,
-            smithay::utils::Transform,
+            OutputTransform,
         )>,
     ) -> Self {
         self.touchscreen_calibration_output_origins = origins;
@@ -340,7 +340,7 @@ impl<'a> RenderScene<'a> {
         aurea_desktop_api::input::InputDeviceId,
         i32,
         i32,
-        smithay::utils::Transform,
+        OutputTransform,
     )] {
         &self.touchscreen_calibration_output_origins
     }
