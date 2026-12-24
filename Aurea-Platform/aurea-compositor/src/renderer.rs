@@ -8,7 +8,7 @@
 use std::error::Error;
 
 use crate::{
-    output::{DisplayOutput, OutputId},
+    output::{DisplayOutput, OutputId, OutputTransform},
     render::RenderScene,
 };
 
@@ -34,7 +34,7 @@ pub struct RenderTarget {
     refresh_millihz: u32,
     scale: u32,
     fractional_scale: Option<crate::output::scale::ScaleFactor>,
-    transform: smithay::utils::Transform,
+    transform: OutputTransform,
     logical_origin: (i32, i32),
 }
 
@@ -109,7 +109,7 @@ impl RenderTarget {
     }
 
     /// Physical orientation of the output relative to compositor space.
-    pub fn transform(self) -> smithay::utils::Transform {
+    pub fn transform(self) -> OutputTransform {
         self.transform
     }
 
