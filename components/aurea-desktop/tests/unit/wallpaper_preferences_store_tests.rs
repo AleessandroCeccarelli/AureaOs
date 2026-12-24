@@ -9,7 +9,10 @@ use aurea_desktop_api::tiling::{TilingAxis, TilingMode};
 
 #[test]
 fn workspace_preferences_are_independent_and_round_trip_escaped_paths() {
-    let content = "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path=/wallpapers/two\\\night.jpg\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n";
+    let content = format!(
+        "workspace.0.path=/wallpapers/one.jpg\nworkspace.0.mode=fill\nworkspace.1.path={}\nworkspace.1.mode=fit\nworkspace.2.path=\nworkspace.2.mode=center\nworkspace.3.path=/wallpapers/four.jpg\nworkspace.3.mode=stretch\n",
+        super::encode_path("/wallpapers/two\night.jpg"),
+    );
     let preferences = parse_workspace_preferences(content).unwrap();
     assert_eq!(preferences[0].image_path(), Some("/wallpapers/one.jpg"));
     assert_eq!(
@@ -62,14 +65,7 @@ fn round_trip_parser_accepts_paths_and_modes() {
 #[test]
 fn path_escaping_round_trips_backslashes_and_literal_escape_sequences() {
     let path = "/home/user/Pictures\notes\nwallpaper.jpg";
-    let mut escaped = String::new();
-    for character in path.chars() {
-        match character {
-            '\\' => escaped.push_str("\\\\"),
-            '\n' => escaped.push_str("\n"),
-            other => escaped.push(other),
-        }
-    }
+    let escaped = super::encode_path(path);
     let content = format!("path={escaped}\nmode=fill\n");
     let preferences = parse_preferences(&content).unwrap();
     assert_eq!(preferences.image_path(), Some(path));
