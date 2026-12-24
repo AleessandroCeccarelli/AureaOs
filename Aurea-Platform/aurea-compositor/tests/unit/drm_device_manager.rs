@@ -82,7 +82,7 @@ fn duplicate_registration_preserves_existing_device_and_manager() {
     assert_eq!(
         manager.register(device(1)),
         Err(DrmDeviceManagerError::DeviceAlreadyRegistered(
-            "1".to_string()
+            "drm:1".to_string()
         ))
     );
     assert_eq!(manager.len(), 1);
