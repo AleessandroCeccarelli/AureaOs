@@ -151,6 +151,18 @@ impl DrmDevice {
         &self.device
     }
 
+    /// Returns the AureaOS-owned identity resolved from the kernel device number.
+    ///
+    /// The device path is only used to read the kernel's `st_rdev`; it is not
+    /// retained as the identity because DRM card indices can change.
+    pub fn identity(&self) -> Result<aurea_drm::DrmDeviceIdentity, DrmDeviceError> {
+        aurea_drm::DrmDeviceIdentity::from_device_path(&self.device_path)
+            .ok_or_else(|| DrmDeviceError::OpenFailed(format!(
+                "unable to resolve kernel DRM identity for {}",
+                self.device_path.display()
+            )))
+    }
+
     /// Returns the device path supplied by Udev when this DRM device was opened.
     ///
     /// This path is useful for resolving the GPU's sysfs identity. It is not
