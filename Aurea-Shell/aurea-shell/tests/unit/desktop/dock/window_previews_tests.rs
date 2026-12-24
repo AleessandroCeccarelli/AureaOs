@@ -44,6 +44,7 @@ fn leaving_the_application_button_clears_the_group_preview() {
             window_id: 12,
             app_id: "org.example.browser".into(),
             title: "Window".into(),
+            workspace_id: 1,
             workspace: 0,
             focused: false,
             minimized: false,
