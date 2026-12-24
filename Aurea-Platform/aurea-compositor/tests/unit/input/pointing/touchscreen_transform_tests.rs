@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/pointing/touchscreen_transform.rs.
-use super::transform_touch_coordinates;
+use super::{transform_touch_coordinates, transform_touch_coordinates_native};
+use crate::output::OutputTransform;
 use smithay::utils::Transform;
 
 const WIDTH: f64 = 100.0;
@@ -134,4 +135,26 @@ fn clamps_out_of_range_device_coordinates() {
         transform_touch_coordinates(Transform::Normal, 150.0, -10.0, WIDTH, HEIGHT),
         Some((99.0, 0.0))
     );
+}
+
+#[test]
+fn aurea_transform_domain_matches_all_eight_touch_orientations() {
+    let cases = [
+        (OutputTransform::Normal, (59.0, 29.0)),
+        (OutputTransform::Rotate90, (30.0, 59.0)),
+        (OutputTransform::Rotate180, (40.0, 30.0)),
+        (OutputTransform::Rotate270, (29.0, 40.0)),
+        (OutputTransform::Flipped, (40.0, 29.0)),
+        (OutputTransform::Flipped90, (29.0, 59.0)),
+        (OutputTransform::Flipped180, (59.0, 30.0)),
+        (OutputTransform::Flipped270, (30.0, 40.0)),
+    ];
+
+    for (transform, expected) in cases {
+        assert_eq!(
+            transform_touch_coordinates_native(transform, 59.0, 29.0, WIDTH, HEIGHT),
+            Some(expected),
+            "{transform:?}"
+        );
+    }
 }
