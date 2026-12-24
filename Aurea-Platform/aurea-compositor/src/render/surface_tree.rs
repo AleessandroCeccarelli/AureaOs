@@ -14,13 +14,13 @@ use smithay::{
 };
 use smithay::{
     reexports::wayland_server::{Resource, backend::ObjectId, protocol::wl_surface::WlSurface},
-    utils::{Logical, Point, Transform},
+    utils::{Logical, Point},
     wayland::compositor::{
         SubsurfaceCachedState, SurfaceData, TraversalAction, with_surface_tree_downward,
     },
 };
 
-use super::{shm_buffer::ShmBufferSnapshot, shm_surface::surface_render_snapshot};
+use super::{shm_buffer::ShmBufferSnapshot, shm_surface::surface_render_snapshot, buffer_transform::BufferTransform, wayland_adapter::buffer_transform_from_smithay};
 
 /// One owned surface image and its accumulated global logical position.
 pub struct SurfaceTreeSnapshot {
@@ -32,7 +32,7 @@ pub struct SurfaceTreeSnapshot {
     pub revision: u64,
     pub snapshot: Arc<ShmBufferSnapshot>,
     pub buffer_scale: i32,
-    pub buffer_transform: Transform,
+    pub buffer_transform: BufferTransform,
     /// Scale applied only when this snapshot belongs to the pointer cursor tree.
     pub cursor_scale: f64,
     /// Global logical point around which cursor scaling is anchored.
@@ -168,7 +168,7 @@ pub struct SurfaceTreeDmabufSnapshot {
     /// Committed buffer scale.
     pub buffer_scale: i32,
     /// Committed Wayland buffer transform.
-    pub buffer_transform: Transform,
+    pub buffer_transform: BufferTransform,
     /// Whether this snapshot belongs to the client-provided cursor surface tree.
     pub is_cursor: bool,
     /// Scale applied only when this snapshot belongs to the pointer cursor tree.
@@ -420,7 +420,7 @@ fn surface_dmabuf_snapshot(surface: &WlSurface) -> Option<SurfaceDmabufSnapshot>
             buffer,
             layout,
             buffer_scale,
-            buffer_transform: buffer_transform.into(),
+            buffer_transform: buffer_transform_from_smithay(buffer_transform),
         })
     })
 }
