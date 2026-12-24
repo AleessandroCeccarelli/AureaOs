@@ -203,3 +203,17 @@ still use Smithay APIs. The GBM registry is also still keyed by the transitional
 DRM node and must move to `DrmDeviceIdentity` together with the remaining
 device/output registries. No build or hardware validation is implied by this
 source-level change.
+
+### GBM registry identity update (24 December 2026)
+
+The GBM manager is now keyed by `aurea_drm::DrmDeviceIdentity`, not by
+Smithay's `DrmNode`. The transitional Wayland lifecycle still receives
+`DrmNode` from the existing discovery/presenter path, but resolves it through
+the opened AureaOS DRM device before accessing GBM. The GBM manager itself no
+longer imports Smithay identity types.
+
+GBM receives its own duplicated descriptor via `AsFd::try_clone_to_owned`;
+this avoids sharing or pretending that an `OwnedFd` is cloneable. Aurea
+Session retains ownership of the original registered descriptor and its
+close lifecycle. This is a source-level ownership change only; compilation
+and hardware behavior remain unverified.
