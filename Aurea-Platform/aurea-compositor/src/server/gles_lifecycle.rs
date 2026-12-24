@@ -10,6 +10,8 @@ use smithay::{
     wayland::dmabuf::DmabufFeedbackBuilder,
 };
 
+use aurea_kms::DrmDeviceResource;
+
 use crate::gles::GlesBackend;
 
 use super::state::WaylandState;
@@ -49,6 +51,25 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) -
 
     match GlesBackend::new(gbm) {
         Ok(backend) => {
+            let lease_result = state
+                .drm_devices
+                .get_mut(node)
+                .ok_or_else(|| "DRM device disappeared during renderer initialization".to_owned())
+                .and_then(|device| {
+                    device
+                        .acquire_resource(DrmDeviceResource::Renderer)
+                        .map_err(|error| error.to_string())
+                });
+
+            if let Err(error) = lease_result {
+                // The renderer owns EGL state and a GBM clone. Drop it before
+                // reporting failure; never leave an untracked graphics owner.
+                drop(backend);
+                tracing::warn!(%node, %error, "AureaOS: renderer lifecycle admission failed");
+                set_hardware_rendering_capability(state, node, false);
+                return false;
+            }
+
             tracing::info!(
                 %node,
                 "AureaOS: Smithay GLES2/EGL renderer initialized"
@@ -158,6 +179,21 @@ pub(super) fn refresh_gles_dmabuf_feedback(state: &mut WaylandState) {
 /// Releases the renderer only after its DRM-owned KMS surfaces have been
 /// cleared or the kernel has confirmed physical device removal.
 pub(super) fn remove_gles_backend(state: &mut WaylandState, node: DrmNode) {
-    state.gles_backends.remove(&node);
+    let removed = state.gles_backends.remove(&node).is_some();
+    if removed
+        && let Some(device) = state.drm_devices.get_mut(node)
+        && let Err(error) = device.release_resource(DrmDeviceResource::Renderer)
+    {
+        tracing::error!(%node, %error, "AureaOS: failed to release renderer lifecycle lease");
+    }
     set_hardware_rendering_capability(state, node, false);
+}
+
+/// Drops every live renderer and releases its device lease after each owner
+/// has been destroyed. Session pause calls this only after scanout is disabled.
+pub(super) fn clear_gles_backends(state: &mut WaylandState) {
+    let nodes = state.gles_backends.keys().copied().collect::<Vec<_>>();
+    for node in nodes {
+        remove_gles_backend(state, node);
+    }
 }
