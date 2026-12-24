@@ -78,8 +78,25 @@ impl AureaSession {
         if !self.active { return Err(SessionError::policy("Cannot open a device while the session is inactive")); }
         let next_id = self.next_device_id.checked_add(1)
             .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
-        let device = self.seat.open_device(&path).map_err(|e| SessionError::new("Unable to open session device", e))?;
-        let descriptor = device.as_fd().try_clone_to_owned().map_err(|e| SessionError::new("Unable to duplicate session device descriptor", e))?;
+        let device = self.seat.open_device(&path).map_err(|error| {
+            SessionError::new("Unable to open session device", error)
+        })?;
+        let descriptor = match device.as_fd().try_clone_to_owned() {
+            Ok(descriptor) => descriptor,
+            Err(error) => {
+                let close_error = self.seat.close_device(device).err();
+                return Err(match close_error {
+                    Some(close_error) => SessionError::new(
+                        "Unable to duplicate session device descriptor; device rollback also failed",
+                        format!("{error}; {close_error}"),
+                    ),
+                    None => SessionError::new(
+                        "Unable to duplicate session device descriptor",
+                        error,
+                    ),
+                });
+            }
+        };
         // Keep a stable registration ID separate from the recyclable raw FD.
         let id = self.next_device_id;
         self.next_device_id = next_id;
