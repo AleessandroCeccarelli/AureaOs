@@ -177,7 +177,7 @@ The GPU manager does not open DRM devices, create EGL contexts or own output pre
 
 `Aurea-Platform/aurea-compositor/src/drm/device.rs` still owns the transitional Smithay DRM handle. DRM readiness and event decoding now use `aurea-kms` native Calloop sources over duplicated Aurea Session descriptors; Smithay's transferable DRM notifier is no longer retained or registered. The adapter still exposes the transitional `DrmNode` and closes the descriptor through the owning session.
 
-`drm/device_manager.rs` owns the collection of opened devices, keyed by canonical `DrmNode`. It does not discover devices, open descriptors, own session state or create renderers. `drm/session.rs` remains the sole owner of the native libseat session and its notifier.
+`drm/device_manager.rs` owns the collection of opened devices, keyed by canonical `DrmDeviceIdentity`. The opened device resolves and stores that identity once from the kernel device number at session acquisition; the manager consumes the stored identity rather than resolving the device path again. The manager does not discover devices, open descriptors, own session state or create renderers. `drm/session.rs` remains the sole owner of the native libseat session and its notifier.
 
 The teardown order is intentional: unregister notifier sources, disable and release presenters, drop surfaces and all GBM/EGL references, then close the DRM descriptor through libseat. A manager drain transfers ownership to the session coordinator; it is not permission to close a descriptor while dependent resources remain alive.
 
@@ -251,7 +251,9 @@ The target ownership model is:
 
 The session service and DRM identity foundations exist. The compositor's
 session wrapper routes device acquisition and release through AureaOS session
-ownership. The DRM device manager is keyed by `DrmDeviceIdentity`.
+ownership. Each opened DRM device resolves its `DrmDeviceIdentity` once during
+acquisition and stores it as device state; `DrmDeviceManager` indexes that
+stored identity rather than independently re-reading the device path.
 
 The following are still transitional and must be replaced: Smithay udev
 discovery, `DrmNode`-keyed compositor maps, Smithay DRM device/notifier
