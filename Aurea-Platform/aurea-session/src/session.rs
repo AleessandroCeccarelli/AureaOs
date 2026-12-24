@@ -64,12 +64,13 @@ impl AureaSession {
     /// The original libseat device remains registered until close_device is called.
     pub fn open_device(&mut self, path: impl AsRef<Path>) -> SessionResult<SessionDevice> {
         if !self.active { return Err(SessionError::policy("Cannot open a device while the session is inactive")); }
+        let next_id = self.next_device_id.checked_add(1)
+            .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
         let device = self.seat.open_device(&path).map_err(|e| SessionError::new("Unable to open session device", e))?;
         let descriptor = device.as_fd().try_clone_to_owned().map_err(|e| SessionError::new("Unable to duplicate session device descriptor", e))?;
         // Keep a stable registration ID separate from the recyclable raw FD.
         let id = self.next_device_id;
-        self.next_device_id = self.next_device_id.checked_add(1)
-            .ok_or_else(|| SessionError::policy("Session device identity space exhausted"))?;
+        self.next_device_id = next_id;
         self.devices.insert(id, device);
         Ok(SessionDevice::new(crate::SessionDeviceId::new(id), descriptor))
     }
