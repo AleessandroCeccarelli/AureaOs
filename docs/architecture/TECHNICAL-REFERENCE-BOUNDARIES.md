@@ -14,7 +14,7 @@ This document records external projects and specifications used to review AureaO
 
 ## COSMIC comparison policy
 
-COSMIC is included as a permanent comparative reference because it is a substantial Rust/Smithay compositor. Its implementation may be reviewed when evaluating bounded topics such as:
+COSMIC is included as a permanent comparative reference because it is a substantial Rust compositor. Its implementation may be reviewed when evaluating bounded topics such as:
 
 - Cursor image lifecycle, hotspot handling, and cursor-surface rendering.
 - Pointer focus, input routing, and interaction state.
@@ -24,7 +24,7 @@ COSMIC is included as a permanent comparative reference because it is a substant
 
 Every adopted idea must be independently evaluated against AureaOS requirements, implemented in AureaOS-owned code, and covered by project-specific tests. No COSMIC source code is copied into AureaOS, and COSMIC is not added as a Cargo dependency.
 
-AureaOS's sole approved graphics path is OpenGL ES 2 through EGL with Smithay. No Pixman or other software-renderer fallback is planned. X11 and XWayland remain excluded.
+AureaOS's sole approved graphics path is OpenGL ES 2 through EGL. No Pixman or other software-renderer fallback is planned. X11 and XWayland remain excluded.
 
 ## Decision record
 
