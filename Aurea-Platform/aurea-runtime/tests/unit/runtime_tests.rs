@@ -233,3 +233,10 @@ fn empty_runtime_is_not_ready() {
     assert_eq!(runtime.service_count(), 0);
     assert!(!runtime.is_ready());
 }
+
+#[test]
+fn empty_runtime_cannot_start() {
+    let mut runtime = AuroraRuntime::new();
+    assert_eq!(runtime.start_all(), Err(RuntimeError::NoServicesRegistered));
+    assert!(!runtime.is_ready());
+}
