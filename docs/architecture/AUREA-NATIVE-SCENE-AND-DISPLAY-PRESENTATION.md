@@ -21,6 +21,8 @@ The current source still couples scene meaning to Smithay renderer types:
 
 These are source-level findings, not claims about successful runtime behavior.
 
+The obsolete compositor-local `drm/plane_formats.rs` inventory has been removed. Plane format and modifier discovery is owned by `aurea-kms` through its direct DRM UAPI scanner (`scan_plane_formats`, `scan_plane_modifiers` and `scan_plane_capabilities`). The compositor must consume those AureaOS-owned capability records rather than reintroducing a framework-specific plane inventory.
+
 ## Target ownership
 
 ### 1. AureaOS scene description
