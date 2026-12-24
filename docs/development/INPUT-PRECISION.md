@@ -2,7 +2,7 @@
 
 Status: implementation in progress  
 Target: AureaOS 1.0 Roma  
-Backend: libinput through Smithay; Wayland seat delivery
+Backend: Linux/libinput provider; AureaOS input service and Wayland delivery adapter
 
 
 ### System Settings device inventory — 19 December 2026
