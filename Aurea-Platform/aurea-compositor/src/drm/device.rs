@@ -171,23 +171,37 @@ impl DrmDevice {
         &mut self.device
     }
 
-    /// Recreates a KMS surface after a failed Smithay presenter handoff.
+    /// Creates a transitional DRM surface for the selected connector and CRTC.
     ///
-    /// DrmSurface is not Clone and DrmCompositor::new consumes it. The
-    /// transfer therefore retains only the original routing configuration;
-    /// this method rebuilds that surface while the same libseat-owned DRM
-    /// device is still active.
+    /// This is deliberately the only surface-construction entry point exposed
+    /// by the device owner. The returned Smithay type is still temporary
+    /// migration state; callers must not access the underlying Smithay device
+    /// or use it for discovery, routing, or session ownership.
+    pub(crate) fn create_kms_surface(
+        &mut self,
+        crtc: drm::control::crtc::Handle,
+        mode: drm::control::Mode,
+        connectors: &[drm::control::connector::Handle],
+    ) -> Result<smithay::backend::drm::DrmSurface, DrmDeviceError> {
+        self.device
+            .create_surface(crtc, mode, connectors)
+            .map_err(|error| DrmDeviceError::OpenFailed(format!(
+                "failed to create transitional DRM surface: {error}"
+            )))
+    }
+
+    /// Recreates a KMS surface after a failed transitional presenter handoff.
+    ///
+    /// DrmSurface is not Clone and the legacy presenter consumes it. Recovery
+    /// therefore rebuilds the assignment through the same narrow constructor.
     pub(crate) fn recreate_surface(
         &mut self,
         recovery: crate::drm::surfaces::DrmSurfaceRecovery,
     ) -> Result<smithay::backend::drm::DrmSurface, DrmDeviceError> {
-        self.device
-            .create_surface(recovery.crtc, recovery.mode, &[recovery.connector])
-            .map_err(|error| {
-                DrmDeviceError::OpenFailed(format!(
-                    "failed to restore transferred KMS surface: {error}"
-                ))
-            })
+        self.create_kms_surface(recovery.crtc, recovery.mode, &[recovery.connector])
+            .map_err(|error| DrmDeviceError::OpenFailed(format!(
+                "failed to restore transferred KMS surface: {error}"
+            )))
     }
 
     /// Duplicates the session-owned DRM descriptor for a platform adapter.
