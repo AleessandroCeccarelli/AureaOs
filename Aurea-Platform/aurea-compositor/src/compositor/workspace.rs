@@ -290,6 +290,15 @@ impl AureaCompositor {
         let Some((output_x, output_y, output_width, output_height)) = area else {
             return false;
         };
+        let Ok(output_width) = i32::try_from(output_width) else {
+            return false;
+        };
+        let Ok(output_height) = i32::try_from(output_height) else {
+            return false;
+        };
+        let Ok(output_x) = i32::try_from(output_x) else {
+            return false;
+        };
         let half_height = output_height / 2;
         if output_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH
             || half_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT
@@ -297,9 +306,12 @@ impl AureaCompositor {
             return false;
         }
         let target_y = if bottom {
-            output_y.saturating_add(half_height)
+            output_y.saturating_add(i64::from(half_height))
         } else {
             output_y
+        };
+        let Ok(target_y) = i32::try_from(target_y) else {
+            return false;
         };
         let target_height = if bottom {
             output_height - half_height
@@ -309,7 +321,7 @@ impl AureaCompositor {
         if !self.window_manager.set_toplevel_floating(&surface, true)
             || !self.window_manager.set_toplevel_geometry(
                 &surface,
-                (output_x as i32, target_y as i32),
+                (output_x, target_y),
                 (output_width, target_height),
             )
         {
@@ -363,6 +375,18 @@ impl AureaCompositor {
         let Some((output_x, output_y, output_width, output_height)) = area else {
             return false;
         };
+        let Ok(output_width) = i32::try_from(output_width) else {
+            return false;
+        };
+        let Ok(output_height) = i32::try_from(output_height) else {
+            return false;
+        };
+        let Ok(output_x_i32) = i32::try_from(output_x) else {
+            return false;
+        };
+        let Ok(output_y) = i32::try_from(output_y) else {
+            return false;
+        };
         if output_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH
             || output_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT
         {
@@ -370,12 +394,15 @@ impl AureaCompositor {
         }
         let target_width = width.min(output_width);
         let target_x = i64::from(x).clamp(
-            output_x,
-            output_x + i64::from(output_width) - i64::from(target_width),
+            i64::from(output_x_i32),
+            i64::from(output_x_i32) + i64::from(output_width) - i64::from(target_width),
         );
+        let Ok(target_x) = i32::try_from(target_x) else {
+            return false;
+        };
         let changed = self.window_manager.maximize_toplevel_vertically(
             &surface,
-            (target_x as i32, output_y as i32),
+            (target_x, output_y),
             (target_width, output_height),
             (width, height),
         );
