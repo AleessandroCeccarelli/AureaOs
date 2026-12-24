@@ -39,6 +39,17 @@ impl OutputTransform {
         )
     }
 
+    /// Returns the input-space extent required before applying this orientation.
+    ///
+    /// Quarter turns exchange the axes; half turns and reflections preserve them.
+    pub const fn source_dimensions<T: Copy>(self, width: T, height: T) -> (T, T) {
+        if self.swaps_dimensions() {
+            (height, width)
+        } else {
+            (width, height)
+        }
+    }
+
     /// Maps normalized coordinates through this orientation.
     ///
     /// Inputs are expected in the unit square. Values are not clamped so
@@ -97,6 +108,27 @@ mod tests {
             OutputTransform::Flipped180,
         ] {
             assert!(!transform.swaps_dimensions(), "{transform:?}");
+        }
+    }
+
+    #[test]
+    fn source_dimensions_exchange_axes_only_for_quarter_turns() {
+        for transform in [
+            OutputTransform::Rotate90,
+            OutputTransform::Rotate270,
+            OutputTransform::Flipped90,
+            OutputTransform::Flipped270,
+        ] {
+            assert_eq!(transform.source_dimensions(1920, 1080), (1080, 1920));
+        }
+
+        for transform in [
+            OutputTransform::Normal,
+            OutputTransform::Rotate180,
+            OutputTransform::Flipped,
+            OutputTransform::Flipped180,
+        ] {
+            assert_eq!(transform.source_dimensions(1920, 1080), (1920, 1080));
         }
     }
 
