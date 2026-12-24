@@ -15,38 +15,7 @@ use wayland_server::ListeningSocket;
 
 use super::{client::AureaClientState, state::WaylandState};
 
-/// Maximum number of simultaneous local Wayland clients accepted by the server.
-///
-/// Disconnected clients are removed by the display event handler, so this
-/// limit applies to live clients rather than the lifetime number of connections.
-const MAX_WAYLAND_CLIENTS: usize = 64;
-
-/// Validates a Wayland socket basename before it reaches the runtime directory.
-///
-/// Linux `sockaddr_un.sun_path` is 108 bytes including the trailing NUL, so
-/// the socket name itself is limited to 107 bytes. Restricting the alphabet
-/// also prevents path separators and control characters from escaping the
-/// intended runtime-directory namespace.
-fn validate_socket_name(socket_name: &str) -> io::Result<()> {
-    const MAX_SOCKET_NAME_BYTES: usize = 107;
-
-    let valid = !socket_name.is_empty()
-        && socket_name.len() <= MAX_SOCKET_NAME_BYTES
-        && socket_name != "."
-        && socket_name != ".."
-        && socket_name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
-
-    if valid {
-        Ok(())
-    } else {
-        Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "Wayland socket name must be a valid basename of at most 107 ASCII bytes",
-        ))
-    }
-}
+use aurea_wayland::{MAX_WAYLAND_CLIENTS, validate_socket_name};
 
 /// Creates the native Wayland socket and registers incoming clients.
 pub(super) fn register_wayland_socket(
