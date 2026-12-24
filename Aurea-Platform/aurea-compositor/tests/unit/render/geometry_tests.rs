@@ -6,7 +6,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::*;
-use crate::output::OutputTransform;
+use crate::{output::OutputTransform, render::buffer_transform::BufferTransform};
 
 #[test]
 fn quarter_turn_output_transform_maps_logical_extent_to_native_scanout() {
@@ -105,7 +105,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
     };
 
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped),
+        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Flipped),
         Some(SurfaceGeometry {
             x: 160,
             y: 20,
@@ -145,10 +145,10 @@ fn output_reflections_map_surface_rectangles_inside_target() {
 #[test]
 fn composed_surface_transforms_match_sequential_uv_mapping() {
     let buffer_transforms = [
-        Transform::Normal,
-        Transform::_90,
-        Transform::_180,
-        Transform::_270,
+        BufferTransform::Normal,
+        BufferTransform::Rotate90,
+        BufferTransform::Rotate180,
+        BufferTransform::Rotate270,
         Transform::Flipped,
         Transform::Flipped90,
         Transform::Flipped180,
