@@ -36,6 +36,7 @@ drm = [
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-input = { path = "../aurea-input" }
 aurea-wayland = { path = "../aurea-wayland" }
+aurea-session = { path = "../aurea-session", optional = true }
 # Direct Wayland protocol and event-loop dependencies.
 calloop = "=0.14.5"
 wayland-server = "=0.31.14"
