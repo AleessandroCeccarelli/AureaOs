@@ -170,6 +170,35 @@ mod tests {
     use std::time::Duration;
 
     #[test]
+    fn precommit_routing_failure_rolls_back_framebuffer_reservation() {
+        let mut coordinator = KmsPresentationCoordinator::new();
+        coordinator.register_output(4, Some(DrmFramebufferId::new(10))).unwrap();
+
+        // Simulate stale/inconsistent event-routing state before the kernel
+        // has accepted a new commit.
+        coordinator.page_flips.register_submission(4, 99).unwrap();
+        assert_eq!(
+            coordinator.reserve_frame(4, DrmFramebufferId::new(11), true),
+            Err(KmsPresentationError::PageFlip(
+                KmsPageFlipRouteError::AlreadyPending { crtc_id: 4 }
+            ))
+        );
+
+        let output = coordinator.outputs.get(&4).unwrap();
+        assert_eq!(output.lifecycle.pending(), None);
+        assert_eq!(output.lifecycle.current_framebuffer(), Some(DrmFramebufferId::new(10)));
+        assert_eq!(coordinator.page_flips.pending_count(), 1);
+
+        // Once stale routing ownership is cleared, the output can accept
+        // another reservation instead of remaining permanently busy.
+        coordinator.page_flips.cancel_crtc(4);
+        assert_eq!(
+            coordinator.frame_accepted(4, DrmFramebufferId::new(12)),
+            Ok(2)
+        );
+    }
+
+    #[test]
     fn matching_page_flip_advances_current_and_retires_previous_framebuffer() {
         let mut coordinator = KmsPresentationCoordinator::new();
         coordinator.register_output(4, Some(DrmFramebufferId::new(10))).unwrap();
