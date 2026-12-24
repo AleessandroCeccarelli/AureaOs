@@ -20,7 +20,9 @@ src/
 │   └── registration.rs
 └── runtime/
     ├── mod.rs
-    └── dependencies.rs
+    ├── dependencies.rs
+    ├── startup.rs
+    └── shutdown.rs
 ```
 
 - `service/id.rs`: stable service identity and validation.
