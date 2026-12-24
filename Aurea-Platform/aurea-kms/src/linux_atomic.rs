@@ -79,13 +79,13 @@ pub fn test_atomic_request<D: ControlDevice>(
     device: &D,
     request: AtomicModeReq,
     allow_modeset: bool,
-) -> Result<(), drm::control::DeviceError> {
+) -> Result<(), String> {
     let flags = if allow_modeset {
         AtomicCommitFlags::TEST_ONLY | AtomicCommitFlags::ALLOW_MODESET
     } else {
         AtomicCommitFlags::TEST_ONLY
     };
-    device.atomic_commit(flags, request)
+    device.atomic_commit(flags, request).map_err(|error| error.to_string())
 }
 
 /// Creates a property write using a typed kernel resource handle.
