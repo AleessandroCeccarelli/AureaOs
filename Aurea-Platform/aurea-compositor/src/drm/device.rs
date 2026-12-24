@@ -244,11 +244,19 @@ impl DrmDevice {
         self.lifecycle.begin_close().map_err(|error| {
             DrmDeviceError::CloseFailed(format!("AureaOS DRM lifecycle refused device closure: {error}"))
         })?;
-        let registration = self.session_device.take().ok_or_else(|| {
+        let Self {
+            device,
+            session_device,
+            device_path: _,
+            lifecycle: mut lifecycle,
+        } = self;
+        let registration = session_device.ok_or_else(|| {
             DrmDeviceError::CloseFailed("AureaOS session registration is missing".into())
         })?;
-        let mut lifecycle = self.lifecycle;
-        drop(self);
+
+        // Drop the transitional adapter and its duplicated DRM descriptor
+        // before asking Aurea Session to close the authoritative registration.
+        drop(device);
         session
             .with_session(|session| session.close_device(registration))
             .map_err(|error| DrmDeviceError::CloseFailed(error.to_string()))?;
