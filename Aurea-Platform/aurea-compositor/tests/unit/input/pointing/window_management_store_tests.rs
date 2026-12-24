@@ -18,7 +18,7 @@ fn preferences_survive_store_recreation() {
         snap_enabled: false,
         automatic_tiling_enabled: vec![true, false, true, false],
     };
-    store.set(preferences).unwrap();
+    store.set(preferences.clone()).unwrap();
     assert_eq!(
         WindowManagementPreferencesStore::open(path.clone()).preferences(),
         preferences
