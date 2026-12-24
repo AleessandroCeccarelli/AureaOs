@@ -68,8 +68,11 @@ compatibility still must be checked against the selected DRM plane before
 modeset. The current native plane scan now reads GETPLANE's supported pixel
 formats and possible-CRTC bitmask. This legacy format list is explicitly
 treated as modifier-less capability only; it is not evidence that a plane
-accepts a particular explicit modifier. The DRM IN_FORMATS property blob must
-be parsed separately before approving modifier-backed scanout. These scans are observational. The adapter validates
+accepts a particular explicit modifier. The DRM IN_FORMATS property blob is now read from the plane's current
+property catalog and parsed with bounds-checked offsets/counts. Its format
+bitmasks are expanded into explicit format/modifier pairs; malformed,
+truncated, unsupported-version or out-of-range blobs are rejected. A plane
+without IN_FORMATS is not treated as supporting explicit modifiers. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.

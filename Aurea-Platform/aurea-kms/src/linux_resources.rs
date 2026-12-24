@@ -214,3 +214,154 @@ pub fn scan_plane_formats<D: ControlDevice>(
     formats.dedup();
     Ok(DrmPlaneFormatSupport { plane_id, possible_crtcs_mask, formats })
 }
+
+
+/// One pixel-format/modifier pair advertised by a DRM plane's IN_FORMATS blob.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct DrmPlaneFormatModifier {
+    pub format: u32,
+    pub modifier: u64,
+}
+
+/// Parsed IN_FORMATS capabilities for one plane.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmPlaneModifierSupport {
+    pub plane_id: u32,
+    pub blob_id: u64,
+    pub combinations: Vec<DrmPlaneFormatModifier>,
+}
+
+/// Errors while reading or parsing the DRM IN_FORMATS property blob.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DrmPlaneModifierScanError {
+    PropertyScan(DrmPropertyScanError),
+    MissingProperty,
+    InvalidBlobId,
+    BlobRead(String),
+    TruncatedHeader,
+    UnsupportedVersion(u32),
+    InvalidFormatOffset,
+    InvalidModifierOffset,
+    TruncatedFormats,
+    TruncatedModifiers,
+    InvalidFormatIndex { modifier_index: usize, format_index: usize },
+}
+
+impl std::fmt::Display for DrmPlaneModifierScanError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PropertyScan(error) => write!(f, "{error}"),
+            Self::MissingProperty => f.write_str("DRM plane does not expose IN_FORMATS"),
+            Self::InvalidBlobId => f.write_str("DRM IN_FORMATS property contains an invalid blob ID"),
+            Self::BlobRead(message) => write!(f, "DRM IN_FORMATS blob read failed: {message}"),
+            Self::TruncatedHeader => f.write_str("DRM IN_FORMATS blob header is truncated"),
+            Self::UnsupportedVersion(version) => write!(f, "unsupported DRM IN_FORMATS version {version}"),
+            Self::InvalidFormatOffset => f.write_str("DRM IN_FORMATS format offset is invalid"),
+            Self::InvalidModifierOffset => f.write_str("DRM IN_FORMATS modifier offset is invalid"),
+            Self::TruncatedFormats => f.write_str("DRM IN_FORMATS format array is truncated"),
+            Self::TruncatedModifiers => f.write_str("DRM IN_FORMATS modifier array is truncated"),
+            Self::InvalidFormatIndex { modifier_index, format_index } => write!(
+                f, "DRM IN_FORMATS modifier {modifier_index} references missing format index {format_index}"
+            ),
+        }
+    }
+}
+impl std::error::Error for DrmPlaneModifierScanError {}
+
+fn read_u32_le(bytes: &[u8], offset: usize) -> Option<u32> {
+    let end = offset.checked_add(4)?;
+    let value: [u8; 4] = bytes.get(offset..end)?.try_into().ok()?;
+    Some(u32::from_le_bytes(value))
+}
+
+fn read_u64_le(bytes: &[u8], offset: usize) -> Option<u64> {
+    let end = offset.checked_add(8)?;
+    let value: [u8; 8] = bytes.get(offset..end)?.try_into().ok()?;
+    Some(u64::from_le_bytes(value))
+}
+
+/// Parses the kernel drm_format_modifier_blob wire layout without trusting
+/// offsets or counts supplied by the driver.
+pub fn parse_in_formats_blob(bytes: &[u8]) -> Result<Vec<DrmPlaneFormatModifier>, DrmPlaneModifierScanError> {
+    if bytes.len() < 24 {
+        return Err(DrmPlaneModifierScanError::TruncatedHeader);
+    }
+    let version = read_u32_le(bytes, 0).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?;
+    if version != 1 {
+        return Err(DrmPlaneModifierScanError::UnsupportedVersion(version));
+    }
+    let count_formats = usize::try_from(read_u32_le(bytes, 8).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?)
+        .map_err(|_| DrmPlaneModifierScanError::TruncatedFormats)?;
+    let formats_offset = usize::try_from(read_u32_le(bytes, 12).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?)
+        .map_err(|_| DrmPlaneModifierScanError::InvalidFormatOffset)?;
+    let count_modifiers = usize::try_from(read_u32_le(bytes, 16).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?)
+        .map_err(|_| DrmPlaneModifierScanError::TruncatedHeader)?;
+    let modifiers_offset = usize::try_from(read_u32_le(bytes, 20).ok_or(DrmPlaneModifierScanError::TruncatedHeader)?)
+        .map_err(|_| DrmPlaneModifierScanError::InvalidModifierOffset)?;
+
+    let formats_bytes = count_formats.checked_mul(4).ok_or(DrmPlaneModifierScanError::TruncatedFormats)?;
+    let formats_end = formats_offset.checked_add(formats_bytes).ok_or(DrmPlaneModifierScanError::TruncatedFormats)?;
+    if formats_offset < 24 { return Err(DrmPlaneModifierScanError::InvalidFormatOffset); }
+    if formats_end > bytes.len() { return Err(DrmPlaneModifierScanError::TruncatedFormats); }
+
+    const MODIFIER_RECORD_SIZE: usize = 24;
+    let modifiers_bytes = count_modifiers.checked_mul(MODIFIER_RECORD_SIZE)
+        .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?;
+    let modifiers_end = modifiers_offset.checked_add(modifiers_bytes)
+        .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?;
+    if modifiers_offset < 24 { return Err(DrmPlaneModifierScanError::InvalidModifierOffset); }
+    if modifiers_end > bytes.len() { return Err(DrmPlaneModifierScanError::TruncatedModifiers); }
+
+    let mut formats = Vec::with_capacity(count_formats);
+    for index in 0..count_formats {
+        formats.push(read_u32_le(bytes, formats_offset + index * 4)
+            .ok_or(DrmPlaneModifierScanError::TruncatedFormats)?);
+    }
+
+    let mut combinations = Vec::new();
+    for modifier_index in 0..count_modifiers {
+        let base = modifiers_offset + modifier_index * MODIFIER_RECORD_SIZE;
+        let format_mask = read_u64_le(bytes, base)
+            .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?;
+        let format_offset = usize::try_from(read_u32_le(bytes, base + 8)
+            .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?)
+            .map_err(|_| DrmPlaneModifierScanError::InvalidModifierOffset)?;
+        let modifier = read_u64_le(bytes, base + 16)
+            .ok_or(DrmPlaneModifierScanError::TruncatedModifiers)?;
+        for bit in 0..64 {
+            if format_mask & (1_u64 << bit) == 0 { continue; }
+            let format_index = format_offset.checked_add(bit)
+                .ok_or(DrmPlaneModifierScanError::InvalidModifierOffset)?;
+            let format = *formats.get(format_index).ok_or(
+                DrmPlaneModifierScanError::InvalidFormatIndex { modifier_index, format_index }
+            )?;
+            combinations.push(DrmPlaneFormatModifier { format, modifier });
+        }
+    }
+    combinations.sort_by_key(|entry| (entry.format, entry.modifier));
+    combinations.dedup();
+    Ok(combinations)
+}
+
+/// Reads and parses the IN_FORMATS property of a plane from the current device.
+pub fn scan_plane_modifiers<D: ControlDevice>(
+    device: &D,
+    plane: drm::control::plane::Handle,
+) -> Result<DrmPlaneModifierSupport, DrmPlaneModifierScanError> {
+    let plane_id = u32::from(plane);
+    let properties = scan_object_properties(device, plane, plane_id)
+        .map_err(DrmPlaneModifierScanError::PropertyScan)?;
+    let property = properties.iter().find(|property| property.name == "IN_FORMATS")
+        .ok_or(DrmPlaneModifierScanError::MissingProperty)?;
+    if property.id == 0 || property.current_value == 0 {
+        return Err(DrmPlaneModifierScanError::InvalidBlobId);
+    }
+    let bytes = device.get_property_blob(property.current_value)
+        .map_err(|error| DrmPlaneModifierScanError::BlobRead(error.to_string()))?;
+    let combinations = parse_in_formats_blob(&bytes)?;
+    Ok(DrmPlaneModifierSupport {
+        plane_id,
+        blob_id: property.current_value,
+        combinations,
+    })
+}
