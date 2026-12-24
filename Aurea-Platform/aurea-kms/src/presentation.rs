@@ -11,7 +11,7 @@ use aurea_drm::DrmFramebufferId;
 
 use crate::{
     KmsFrameError, KmsKernelEvent, KmsOutputLifecycle, KmsPageFlipCompletion,
-    KmsPageFlipRouteError, KmsPresentation,
+    KmsPresentation,
 };
 
 /// Errors returned by the native presentation coordinator.
@@ -20,7 +20,6 @@ pub enum KmsPresentationError {
     OutputAlreadyRegistered { crtc_id: u32 },
     UnknownOutput { crtc_id: u32 },
     Frame(KmsFrameError),
-    PageFlip(KmsPageFlipRouteError),
 }
 
 /// One output's authoritative framebuffer lifecycle.
@@ -39,7 +38,6 @@ struct OutputPresentation {
 #[derive(Debug, Default)]
 pub struct KmsPresentationCoordinator {
     outputs: HashMap<u32, OutputPresentation>,
-    pending: HashMap<u32, u64>,
 }
 
 impl KmsPresentationCoordinator {
@@ -78,14 +76,6 @@ impl KmsPresentationCoordinator {
             .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
         let submission = output.lifecycle.frame_accepted(framebuffer)
             .map_err(KmsPresentationError::Frame)?;
-        if self.pending.contains_key(&crtc_id) {
-            // The output lifecycle is the primary guard; this branch protects
-            // against inconsistent coordinator state without losing ownership.
-            return Err(KmsPresentationError::PageFlip(
-                KmsPageFlipRouteError::AlreadyPending { crtc_id },
-            ));
-        }
-        self.pending.insert(crtc_id, submission.sequence());
         Ok(submission.sequence())
     }
 
@@ -96,25 +86,23 @@ impl KmsPresentationCoordinator {
         &mut self,
         event: KmsKernelEvent,
     ) -> Result<Option<(KmsPageFlipCompletion, KmsPresentation)>, KmsPresentationError> {
-        let completion = match event {
+        let (crtc_id, frame_sequence, timestamp) = match event {
             KmsKernelEvent::PageFlip { crtc_id, frame_sequence, timestamp } => {
-                let sequence = self.pending.remove(&crtc_id).ok_or_else(|| {
-                    KmsPresentationError::PageFlip(
-                        KmsPageFlipRouteError::NoPendingSubmission { crtc_id },
-                    )
-                })?;
-                KmsPageFlipCompletion {
-                    crtc_id,
-                    submission_sequence: sequence,
-                    kernel_frame_sequence: frame_sequence,
-                    timestamp,
-                }
+                (crtc_id, frame_sequence, timestamp)
             }
             KmsKernelEvent::Vblank { .. } | KmsKernelEvent::Unknown { .. } => return Ok(None),
         };
 
-        let output = self.outputs.get_mut(&completion.crtc_id)
-            .ok_or(KmsPresentationError::UnknownOutput { crtc_id: completion.crtc_id })?;
+        let output = self.outputs.get_mut(&crtc_id)
+            .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
+        let submission = output.lifecycle.pending()
+            .ok_or(KmsPresentationError::Frame(KmsFrameError::NoFramePending))?;
+        let completion = KmsPageFlipCompletion {
+            crtc_id,
+            submission_sequence: submission.sequence(),
+            kernel_frame_sequence: frame_sequence,
+            timestamp,
+        };
         let presentation = output.lifecycle.page_flip_completed(completion.submission_sequence)
             .map_err(KmsPresentationError::Frame)?;
         Ok(Some((completion, presentation)))
@@ -129,12 +117,11 @@ impl KmsPresentationCoordinator {
     ) -> Result<Vec<DrmFramebufferId>, KmsPresentationError> {
         let mut output = self.outputs.remove(&crtc_id)
             .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
-        self.pending.remove(&crtc_id);
         Ok(output.lifecycle.disconnect_after_scanout_disabled())
     }
 
     pub fn pending_count(&self) -> usize {
-        self.pending.len()
+        self.outputs.values().filter(|output| output.lifecycle.pending().is_some()).count()
     }
 }
 
