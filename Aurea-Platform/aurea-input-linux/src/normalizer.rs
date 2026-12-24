@@ -536,9 +536,9 @@ fn finite(value: f64) -> Option<f64> {
 fn finite_i32(value: f64) -> Option<i32> {
     let rounded = finite(value)?.round();
     // i32::MAX is not exactly representable as f64: casting it to f64
-    // rounds up to 2^31. Use an exclusive upper bound to avoid accepting
-    // that out-of-range value and relying on Rust's saturating float cast.
-    let upper_exclusive = i32::MAX as f64 + 1.0;
+    // rounds up to 2^31, the first value outside the i32 range. Use that
+    // rounded representation itself as the exclusive upper bound.
+    let upper_exclusive = i32::MAX as f64;
     (rounded >= i32::MIN as f64 && rounded < upper_exclusive).then_some(rounded as i32)
 }
 
