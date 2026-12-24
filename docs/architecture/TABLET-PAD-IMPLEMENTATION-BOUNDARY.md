@@ -14,7 +14,7 @@ AureaOS already detects pad-only devices and defines a product-level sample enum
 The pinned Smithay fork confirms the missing seam:
 
 - `src/backend/input/mod.rs` defines `DeviceCapability::TabletPad` and tablet-tool traits, but no pad event traits or pad variants in the normalized input event model.
-- `src/backend/libinput/mod.rs` maps the libinput TabletPad capability into Smithay's capability enum.
+- `src/backend/libinput/mod.rs` maps the libinput TabletPad capability into the AureaOS normalized capability model.
 - `src/backend/libinput/tablet.rs` adapts tablet-tool events only. There is no pad event adapter.
 - `src/wayland/tablet_manager/mod.rs` creates and delegates manager, seat, tablet and tool resources. It has no pad resource, group, ring or strip resource/delegation.
 - Consequently, adding only a libinput event variant would still leave clients without the `zwp_tablet_pad_v2` lifecycle and event stream.
