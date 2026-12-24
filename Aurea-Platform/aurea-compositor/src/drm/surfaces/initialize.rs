@@ -5,10 +5,10 @@
 
 //! Discovers connected DRM outputs and initializes their native KMS surfaces.
 
-use std::{collections::HashSet, os::fd::OwnedFd};
+use std::collections::HashSet;
 
 use aurea_drm::DrmCrtcId;
-use aurea_kms::{select_crtc, LinuxDrmDevice};
+use aurea_kms::select_crtc;
 
 use drm::control::{Device as DrmControlDevice, connector};
 
@@ -58,15 +58,10 @@ impl DrmSurfaceManager {
         // Connector/encoder discovery uses Aurea KMS over a descriptor cloned
         // from Aurea Session. Smithay remains only at the legacy surface
         // constructor below.
-        let native_descriptor = match device.try_clone_session_fd() {
-            Ok(descriptor) => descriptor,
+        let native_device = match device.native_kms_device() {
+            Ok(native_device) => native_device,
             Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
         };
-        let identity = match device.identity() {
-            Ok(identity) => identity,
-            Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
-        };
-        let native_device = LinuxDrmDevice::<OwnedFd>::from_session_descriptor(native_descriptor, identity);
 
         let resources = match native_device.resource_handles() {
             Ok(resources) => resources,
