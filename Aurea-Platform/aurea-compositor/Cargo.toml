@@ -23,6 +23,7 @@ heif = ["aurea-media/heif"]
 # AureaOS services own their lifecycle and policy.
 drm = [
     "dep:aurea-input-linux",
+    "dep:aurea-session",
     "dep:input",
     "dep:rustix",
     "dep:udev",
