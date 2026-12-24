@@ -7,10 +7,10 @@ use super::{ServiceId, ServiceLifecycle};
 
 /// A service registration and its dependency declarations.
 pub struct ServiceRegistration {
-    pub(super) id: ServiceId,
-    pub(super) required: Vec<ServiceId>,
-    pub(super) optional: Vec<ServiceId>,
-    pub(super) service: Arc<dyn ServiceLifecycle>,
+    pub(crate) id: ServiceId,
+    pub(crate) required: Vec<ServiceId>,
+    pub(crate) optional: Vec<ServiceId>,
+    pub(crate) service: Arc<dyn ServiceLifecycle>,
 }
 
 impl ServiceRegistration {
