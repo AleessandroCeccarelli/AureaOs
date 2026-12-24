@@ -283,7 +283,7 @@ pub(super) fn context_menu_geometry(
     menu: &aurea_desktop_api::desktop::DesktopContextMenuLayout,
     target: &RenderTarget,
 ) -> Option<((f64, f64), (i32, i32))> {
-    use smithay::utils::Transform;
+    use crate::render::buffer_transform::BufferTransform;
 
     let bounds = menu.placement().bounds();
     let origin = bounds.origin();
@@ -295,7 +295,7 @@ pub(super) fn context_menu_geometry(
             logical_origin,
             logical_size,
             1,
-            Transform::Normal,
+            BufferTransform::Normal,
             target.logical_origin(),
             scale,
         )?
@@ -304,7 +304,7 @@ pub(super) fn context_menu_geometry(
             logical_origin,
             logical_size,
             1,
-            Transform::Normal,
+            BufferTransform::Normal,
             target.logical_origin(),
             target.scale(),
         )?
