@@ -53,12 +53,8 @@ impl AureaCompositor {
             return None;
         }
 
-        let swaps_dimensions = transform.swaps_dimensions();
-        let (source_width, source_height) = if swaps_dimensions {
-            (size.height, size.width)
-        } else {
-            (size.width, size.height)
-        };
+        let (source_width, source_height) =
+            transform.source_dimensions(size.width, size.height);
         // libinput supplies coordinates in the source output's pixel extent.
         // Calibration operates in normalized device space before output rotation.
         let source_max_x = f64::from(source_width.saturating_sub(1).max(1));
@@ -111,12 +107,8 @@ impl AureaCompositor {
         let bounds = self.output_manager.logical_bounds(output).ok()??;
         let size = bounds.size();
         let transform = self.output_manager.registry().get(output)?.transform();
-        let swaps_dimensions = transform.swaps_dimensions();
-        let (source_width, source_height) = if swaps_dimensions {
-            (size.height, size.width)
-        } else {
-            (size.width, size.height)
-        };
+        let (source_width, source_height) =
+            transform.source_dimensions(size.width, size.height);
         let width = i32::try_from(source_width).ok()?;
         let height = i32::try_from(source_height).ok()?;
 
