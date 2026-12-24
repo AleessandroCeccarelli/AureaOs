@@ -14,9 +14,9 @@ use super::AureaCompositor;
 use crate::{
     input::{
         coordinator::{InputSource, InteractionKey, InteractionOwner},
-        pointing::touchscreen_transform::transform_touch_coordinates,
+        pointing::touchscreen_transform::transform_touch_coordinates_native,
     },
-    output::OutputId,
+    output::{OutputId, OutputTransform},
 };
 
 impl AureaCompositor {
@@ -53,13 +53,7 @@ impl AureaCompositor {
             return None;
         }
 
-        let swaps_dimensions = matches!(
-            transform,
-            smithay::utils::Transform::_90
-                | smithay::utils::Transform::_270
-                | smithay::utils::Transform::Flipped90
-                | smithay::utils::Transform::Flipped270
-        );
+        let swaps_dimensions = transform.swaps_dimensions();
         let (source_width, source_height) = if swaps_dimensions {
             (size.height, size.width)
         } else {
@@ -76,7 +70,7 @@ impl AureaCompositor {
         let calibrated_x = normalized_x * source_max_x;
         let calibrated_y = normalized_y * source_max_y;
 
-        let (transformed_x, transformed_y) = transform_touch_coordinates(
+        let (transformed_x, transformed_y) = transform_touch_coordinates_native(
             transform,
             calibrated_x,
             calibrated_y,
@@ -117,13 +111,7 @@ impl AureaCompositor {
         let bounds = self.output_manager.logical_bounds(output).ok()??;
         let size = bounds.size();
         let transform = self.output_manager.registry().get(output)?.transform();
-        let swaps_dimensions = matches!(
-            transform,
-            smithay::utils::Transform::_90
-                | smithay::utils::Transform::_270
-                | smithay::utils::Transform::Flipped90
-                | smithay::utils::Transform::Flipped270
-        );
+        let swaps_dimensions = transform.swaps_dimensions();
         let (source_width, source_height) = if swaps_dimensions {
             (size.height, size.width)
         } else {
