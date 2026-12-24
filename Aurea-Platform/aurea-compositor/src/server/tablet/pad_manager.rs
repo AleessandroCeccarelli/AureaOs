@@ -372,19 +372,19 @@ mod tests {
         assert!(matches!(&releases[0], NativeTabletEvent::PadKey {
             device: event_device, timestamp: 103, key_code: 0x1008,
             state: InputButtonState::Released,
-        } if event_device == device));
+        } if *event_device == device));
         assert!(matches!(&releases[1], NativeTabletEvent::PadButton {
             device: event_device, timestamp: 103, button: 3, mode: 2,
             state: InputButtonState::Released,
-        } if event_device == device));
+        } if *event_device == device));
         assert!(matches!(&releases[2], NativeTabletEvent::PadRing {
             device: event_device, timestamp: 103, ring: 1, position_degrees: -1.0,
             mode: 2, ..
-        } if event_device == device));
+        } if *event_device == device));
         assert!(matches!(&releases[3], NativeTabletEvent::PadStrip {
             device: event_device, timestamp: 103, strip: 4, position: -1.0,
             mode: 2, ..
-        } if event_device == device));
+        } if *event_device == device));
         assert!(!manager.apply_pad_event(
             device,
             InputTabletPadEvent::Key {
