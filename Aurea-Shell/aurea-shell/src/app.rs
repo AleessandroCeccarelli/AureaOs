@@ -33,6 +33,7 @@ use aurea_desktop_api::tiling::TilingSettingsController;
 mod compositor_worker;
 mod system_surfaces;
 mod platform_services;
+mod platform_services;
 mod readiness;
 mod shutdown;
 
@@ -130,6 +131,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     runtime.attach_dock_system_status_controller(dock_system_status.clone());
     runtime.attach_dock_favorites_controller(dock_favorites.clone());
     runtime.attach_application_catalog_controller(applications.clone());
+    platform_services::attach_network_and_bluetooth(&mut runtime);
     runtime.set_application_catalog(crate::desktop::ApplicationCatalog::discover());
     platform_services::attach_network_and_bluetooth(&mut runtime);
     let (event_bus, receiver) = EventBus::new();
