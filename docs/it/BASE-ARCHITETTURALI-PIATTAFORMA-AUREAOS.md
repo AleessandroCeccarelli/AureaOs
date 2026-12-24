@@ -6,7 +6,7 @@
 Documento di indirizzo architetturale e di prodotto. Le sezioni descrivono decisioni approvate e direzioni pianificate, non attestano che ogni funzionalità sia implementata o verificata. Per lo stato operativo corrente fanno fede codice, configurazione, [roadmap](ROADMAP.md) e [politica di manutenzione della documentazione](../development/DOCUMENTATION-MAINTENANCE.md).
 
 ## Visione del prodotto
-AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora Linux 45, Btrfs, Rust, Wayland, Smithay e OpenGL ES 2 tramite EGL. Deve offrire continuità e facilità d'uso senza copiare interfacce, servizi privati o implementazioni di altri sistemi.
+AureaOS è una piattaforma desktop coerente e nativa Linux, costruita su Fedora Linux 45, Btrfs, Rust, Wayland, AURORA e OpenGL ES 2 tramite EGL. Deve offrire continuità e facilità d'uso senza copiare interfacce, servizi privati o implementazioni di altri sistemi.
 
 La domanda guida è: **quale esperienza vogliamo offrire e qual è il modo corretto, nativo Linux, per realizzarla?** L'utente non deve conoscere i dettagli interni di Linux per usare il desktop, ma AureaOS deve rispettare semantica filesystem, permessi, interoperabilità e standard.
 
