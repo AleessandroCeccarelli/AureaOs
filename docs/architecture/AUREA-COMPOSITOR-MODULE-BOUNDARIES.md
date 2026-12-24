@@ -308,3 +308,13 @@ This is a completed ownership move, not yet a complete graphics migration. The c
 ### Native DRM discovery boundary (migration in progress)
 
 Connector, encoder, resource-handle, and compatible-CRTC discovery in aurea-compositor/src/drm/surfaces/initialize.rs now uses LinuxDrmDevice from aurea-kms, wrapping only a descriptor cloned from the authoritative Aurea Session registration. These queries no longer pass through Smithay's DRM device wrapper. The final DrmSurface construction remains a legacy Smithay boundary and is explicitly not considered migrated. The next required step is replacing that surface/presenter ownership with the existing Aurea KMS output lifecycle and atomic presentation path; do not introduce a parallel Smithay-shaped abstraction.
+
+## Aurea KMS device lifecycle service
+
+`aurea-kms::DrmDeviceLifecycle` is the AureaOS-owned state contract for one opened DRM device. It records the device phase, a monotonically increasing open generation, and outstanding leases by resource class (`EventNotifier`, `KmsSurface`, `GbmAllocator`, `Renderer`, `Framebuffer`).
+
+The service has no file descriptors and does not create a generic resource framework. Platform owners report acquisition and release of the concrete resources they already own. A device cannot enter its close phase while any dependent lease remains. Pausing prevents new resource acquisition; resuming reopens acquisition only after the session is active.
+
+The service is now implemented and exported by `aurea-kms`, with unit coverage for dependency-ordered teardown, pause/resume, generation changes and stale-release rejection. It is not yet wired into the compositor's transitional DRM runtime. That integration must happen as each concrete owner moves to AureaOS lifecycle control; do not mark the device migration complete merely because the state contract exists.
+
+This service is deliberately narrower than a compositor framework: it does not own surfaces, buffers, renderers, notifiers, or descriptors. It coordinates their lifetime without duplicating their ownership.
