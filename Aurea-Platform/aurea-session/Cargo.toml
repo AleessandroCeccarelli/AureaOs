@@ -1,0 +1,11 @@
+[package]
+name = "aurea-session"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "AureaOS-owned seat session and device access services"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+libseat = "=0.2.4"
+rustix = { version = "1.1", features = ["fs"] }
