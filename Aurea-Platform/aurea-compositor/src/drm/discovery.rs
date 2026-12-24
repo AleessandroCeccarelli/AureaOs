@@ -132,7 +132,10 @@ pub fn discover_connected_outputs(
         return Err(DrmDiscoveryError::DeviceInactive);
     }
 
-    let device_id = device.device().device_id();
+    let device_id = device
+        .identity()
+        .map_err(|error| DrmDiscoveryError::ResourceQueryFailed(error.to_string()))?
+        .device_number();
 
     let resources = device
         .fd()
