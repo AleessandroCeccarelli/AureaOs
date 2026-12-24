@@ -14,7 +14,7 @@ The archive branch is a read-only recovery reference. All implementation work, c
 
 1. Preserve the current complete repository snapshot in the archive branch before destructive restructuring.
 2. Keep reusable AureaOS code: APIs, shell, terminal, clipboard, notifications, settings, localization, design assets, packaging, documentation and platform services.
-3. Do not copy Smithay implementation code into new modules or wrap Smithay behind AureaOS-shaped adapters.
+3. Keep AureaOS domain contracts and policy native; adapters must remain narrow and must not reproduce an external framework's internal architecture.
 4. For each migrated subsystem, move the actual production call path to the AureaOS implementation before deleting the old path.
 5. A subsystem is considered migrated only when its production path, state ownership, lifecycle, error handling and protocol boundary no longer depend on Smithay.
 6. No parallel legacy/native dispatchers are allowed to become permanent. During a transition, the native path must replace the old path as a single owner, not merely observe or log events.
