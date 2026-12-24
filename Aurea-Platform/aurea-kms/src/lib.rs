@@ -16,8 +16,9 @@ mod output;
 mod transaction;
 
 pub use linux_atomic::{
-    DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request, property_write,
-    test_atomic_request,
+    DrmAtomicBuildError, DrmAtomicPropertyWrite, ValidatedAtomicRequest,
+    build_atomic_request, commit_atomic_request, property_write, test_atomic_request,
+    validate_atomic_request,
 };
 pub use linux_device::LinuxDrmDevice;
 pub use linux_resources::{\n    DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,\n    scan_object_properties, scan_resources,\n};

@@ -96,3 +96,51 @@ pub fn property_write<H: ResourceHandle>(
 ) -> DrmAtomicPropertyWrite {
     DrmAtomicPropertyWrite::new(object.into(), property, value.into())
 }
+
+
+/// An atomic request that passed a kernel TEST_ONLY validation.
+///
+/// The token owns the exact request that was validated. The kernel still
+/// revalidates it at commit time because connector state and resources can
+/// change between validation and submission.
+#[derive(Debug, Clone)]
+pub struct ValidatedAtomicRequest {
+    request: AtomicModeReq,
+    allow_modeset: bool,
+}
+
+impl ValidatedAtomicRequest {
+    pub const fn allows_modeset(&self) -> bool { self.allow_modeset }
+}
+
+/// Validates an atomic request and retains it for a subsequent commit.
+pub fn validate_atomic_request<D: ControlDevice>(
+    device: &D,
+    request: &AtomicModeReq,
+    allow_modeset: bool,
+) -> Result<ValidatedAtomicRequest, String> {
+    let flags = if allow_modeset {
+        AtomicCommitFlags::TEST_ONLY | AtomicCommitFlags::ALLOW_MODESET
+    } else {
+        AtomicCommitFlags::TEST_ONLY
+    };
+    device.atomic_commit(flags, request.clone())
+        .map_err(|error| error.to_string())?;
+    Ok(ValidatedAtomicRequest { request: request.clone(), allow_modeset })
+}
+
+/// Submits a validated request asynchronously and asks for a page-flip event.
+///
+/// The descriptor owner must drain and match the completion event before
+/// retiring scanout buffers. The kernel performs final validation again.
+pub fn commit_atomic_request<D: ControlDevice>(
+    device: &D,
+    validated: ValidatedAtomicRequest,
+) -> Result<(), String> {
+    let mut flags = AtomicCommitFlags::NONBLOCK | AtomicCommitFlags::PAGE_FLIP_EVENT;
+    if validated.allow_modeset {
+        flags |= AtomicCommitFlags::ALLOW_MODESET;
+    }
+    device.atomic_commit(flags, validated.request)
+        .map_err(|error| error.to_string())
+}
