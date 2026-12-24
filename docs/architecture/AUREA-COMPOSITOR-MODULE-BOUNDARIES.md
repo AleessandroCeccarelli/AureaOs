@@ -83,7 +83,7 @@
 7. Preserve behavior and public method signatures during structural moves.
 8. Do not run builds or tests during the current structural pass; run one grouped verification after the refactor is complete and requested.
 
-## DRM presenter registry
+## DRM presenter lifecycle (transitional implementation)
 
 `Aurea-Platform/aurea-compositor/src/drm/output_registry/mod.rs` owns the one authoritative `SmithayOutputRegistry`, including presenter instances and the staged modeset transaction state. Its focused implementation modules are:
 

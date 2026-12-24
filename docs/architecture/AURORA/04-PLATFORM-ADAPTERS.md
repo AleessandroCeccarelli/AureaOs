@@ -74,11 +74,11 @@ boundaries. The intended ownership split is:
 
 The repository currently contains the AureaOS session service
 (`aurea-session`), DRM identity and inventory services (`aurea-drm`), a runtime
-DRM device manager, and a compositor-side session wrapper. The discovered-device
-inventory implementation (`DrmDeviceRegistry`, `DrmDeviceInfo` and its typed
-errors) now lives in `aurea-drm`; the compositor's former `drm::registry` path
-is a compatibility re-export only. The inventory has no Smithay dependency and
-owns no descriptors, notifiers or KMS resources. DRM device open
+DRM device manager, and a compositor-side session wrapper. The discovered-device inventory implementation (`DrmDeviceRegistry`,
+`DrmDeviceInfo` and its typed errors) lives in `aurea-drm`. The former
+compositor-side `drm::registry` module has been deleted; all consumers import
+the service directly. No compatibility module or Smithay-facing alias is
+retained. The inventory owns no descriptors, notifiers or KMS resources. DRM device open
 and close are routed through AureaOS session ownership, and device identity
 lookup no longer needs Smithay's DRM-node type in the device manager.
 

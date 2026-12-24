@@ -236,7 +236,7 @@ pub(super) fn build(
         gpu_manager: crate::gpu::GpuManager::new(),
 
         #[cfg(feature = "drm")]
-        drm_device_registry: crate::drm::registry::DrmDeviceRegistry::new(),
+        drm_device_registry: aurea_drm::DrmDeviceRegistry::new(),
 
         #[cfg(feature = "drm")]
         udev_device_ids: Vec::new(),

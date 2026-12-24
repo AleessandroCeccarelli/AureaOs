@@ -22,7 +22,6 @@ pub mod output;
 pub(crate) mod output_registry;
 pub mod outputs;
 pub mod plane_formats;
-pub mod registry;
 pub mod session;
 pub(crate) mod smithay_output;
 pub mod surfaces;
