@@ -105,6 +105,7 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
             applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
             clipboard_provider: None,
+            wallpaper_preferences_sink: None,
         },
     );
     let device = InputDeviceId(42);
@@ -120,7 +121,7 @@ fn completed_three_finger_swipe_reaches_shell_as_workspace_change() {
     );
     assert_eq!(
         receiver.try_recv(),
-        Ok(DesktopInteraction::WorkspaceChanged { index: 1, count: 4 })
+        Ok(DesktopInteraction::WorkspaceChanged { workspace_id: 2, index: 1, count: 4 })
     );
 }
 
@@ -145,6 +146,7 @@ fn cancelled_three_finger_swipe_does_not_reach_shell() {
             applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
             clipboard_provider: None,
+            wallpaper_preferences_sink: None,
         },
     );
     let device = InputDeviceId(43);
@@ -176,6 +178,7 @@ fn hold_gesture_requires_valid_begin_and_preserves_cancelled_end() {
             applications: aurea_desktop_api::desktop::DesktopApplicationsController::default(),
             tiling_settings: aurea_desktop_api::tiling::TilingSettingsController::default(),
             clipboard_provider: None,
+            wallpaper_preferences_sink: None,
         },
     );
     let device = InputDeviceId(44);
