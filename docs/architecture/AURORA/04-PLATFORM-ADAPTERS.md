@@ -42,7 +42,7 @@ resource lifetime and recovery.
 - **Aurea Compositor** produces a render scene and submits a frame request; it
   does not own DRM device discovery, KMS object lifetime or display policy.
 
-The service contracts must use AureaOS-owned identifiers and values. Native
+The service contracts must use AureaOS-owned identifiers and values. The new\n`aurea-kms` crate owns the per-output in-flight frame state, completion\nmatching, scanout-buffer retirement and mode-transaction progression. It is\na hardware-independent service core; a direct Linux DRM UAPI executor is\nstill required. Native
 kernel object numbers may be retained as opaque numeric identifiers, but
 Smithay types, aliases, re-exports and compatibility adapters are forbidden.
 

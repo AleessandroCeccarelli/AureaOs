@@ -33,7 +33,7 @@ framework may own AureaOS display services.
    expose framework handles.
 3. **Aurea Display:** own logical monitor identity, topology, layout,
    selection policy, scaling and configuration.
-4. **Aurea KMS runtime:** implement resource discovery, atomic property
+4. **Aurea KMS runtime:** the new `aurea-kms` service owns per-output frame\n   sequencing, page-flip matching, scanout retirement and modeset transaction\n   progression. Next add the Linux DRM UAPI executor for resource discovery, atomic property
    validation/commit, page-flip completion, scanout buffer retirement,
    rollback and hot-unplug directly against the Linux DRM UAPI.
 5. **Aurea Graphics:** own GBM/EGL resource lifetime and renderer capability
@@ -45,7 +45,7 @@ framework may own AureaOS display services.
    implementation modules. Do not retain aliases, wrappers or compatibility
    paths. Do not recreate Smithay's generic framework under AureaOS names.
 
-Current state: session and device identity/inventory foundations exist, and
+Current state: session and device identity/inventory foundations exist;\n`aurea-kms` now contains backend-neutral transaction and per-output frame\nlifecycle state. The Linux DRM UAPI executor and compositor integration are\nnot yet implemented. In addition,
 `aurea-drm` now has backend-neutral resource observation contracts. The live
 compositor path still uses Smithay for discovery, DRM device/notifier handling,
 KMS surfaces/presentation and parts of GLES integration. Smithay removal is

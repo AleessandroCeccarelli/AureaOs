@@ -1,0 +1,10 @@
+[package]
+name = "aurea-kms"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "AureaOS-owned KMS lifecycle and presentation service"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-drm = { path = "../aurea-drm" }
