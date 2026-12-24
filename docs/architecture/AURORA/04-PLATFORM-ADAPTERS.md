@@ -57,13 +57,15 @@ request construction; zero is rejected. Native mode blobs are created from the
 selected DRM mode and held by an RAII owner tied to the device descriptor.
 The owner must remain alive while MODE_ID references the blob; destruction is
 explicitly available when the caller needs to observe kernel errors. The Linux
-adapter also registers existing DRM-compatible backing buffers as framebuffer
-objects. The KmsFramebuffer owner keeps the backing allocation alive and
-destroys the framebuffer registration before releasing it. Its lifetime must
-extend until KMS has detached it from every plane and scanout completion makes
-release safe. This basic path is not a modifier-aware GBM import path; those
-buffers require the planar framebuffer API and explicit format/modifier
-validation. These scans are observational. The adapter validates
+adapter registers both single-buffer allocations through the legacy FB API
+and planar allocations through DRM ADDFB2. KmsFramebuffer and
+KmsPlanarFramebuffer keep their backing allocations alive and destroy the
+framebuffer registration before releasing them. Their lifetime must extend
+until KMS has detached them from every plane and scanout completion makes
+release safe. The planar path checks that the MODIFIERS flag agrees with the
+backing buffer's modifier before issuing the ioctl; plane format/modifier
+compatibility still must be checked against the selected DRM plane before
+modeset. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.
