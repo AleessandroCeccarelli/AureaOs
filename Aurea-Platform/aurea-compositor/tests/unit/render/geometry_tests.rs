@@ -6,6 +6,7 @@
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 use super::*;
+use crate::output::OutputTransform;
 
 #[test]
 fn quarter_turn_output_transform_maps_logical_extent_to_native_scanout() {
@@ -17,7 +18,7 @@ fn quarter_turn_output_transform_maps_logical_extent_to_native_scanout() {
     };
 
     assert_eq!(
-        transform_geometry_for_output(geometry, 1920, 1080, Transform::_90),
+        transform_geometry_for_output(geometry, 1920, 1080, OutputTransform::Rotate90),
         Some(SurfaceGeometry {
             x: 1860,
             y: 10,
@@ -26,7 +27,7 @@ fn quarter_turn_output_transform_maps_logical_extent_to_native_scanout() {
         })
     );
     assert_eq!(
-        transform_geometry_for_output(geometry, 1920, 1080, Transform::_270),
+        transform_geometry_for_output(geometry, 1920, 1080, OutputTransform::Rotate270),
         Some(SurfaceGeometry {
             x: 20,
             y: 1040,
@@ -46,7 +47,7 @@ fn output_transform_preserves_native_extent_for_half_turns() {
     };
 
     assert_eq!(
-        transform_geometry_for_output(geometry, 1920, 1080, Transform::_180),
+        transform_geometry_for_output(geometry, 1920, 1080, OutputTransform::Rotate180),
         Some(SurfaceGeometry {
             x: 1880,
             y: 1020,
@@ -66,7 +67,7 @@ fn output_rotation_maps_rectangles_without_changing_scanout_extent() {
     };
 
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::_90),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Rotate90),
         Some(SurfaceGeometry {
             x: 40,
             y: 10,
@@ -75,7 +76,7 @@ fn output_rotation_maps_rectangles_without_changing_scanout_extent() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::_180),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Rotate180),
         Some(SurfaceGeometry {
             x: 160,
             y: 40,
@@ -84,7 +85,7 @@ fn output_rotation_maps_rectangles_without_changing_scanout_extent() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::_270),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Rotate270),
         Some(SurfaceGeometry {
             x: 20,
             y: 160,
@@ -104,7 +105,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
     };
 
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::Flipped),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped),
         Some(SurfaceGeometry {
             x: 160,
             y: 20,
@@ -113,7 +114,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::Flipped90),
+        transform_surface_geometry(geometry, 200, 100, OutputOutputTransform::Flipped90),
         Some(SurfaceGeometry {
             x: 20,
             y: 10,
@@ -122,7 +123,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::Flipped180),
+        transform_surface_geometry(geometry, 200, 100, OutputOutputTransform::Flipped180),
         Some(SurfaceGeometry {
             x: 10,
             y: 40,
@@ -131,7 +132,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
         })
     );
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, Transform::Flipped270),
+        transform_surface_geometry(geometry, 200, 100, OutputOutputTransform::Flipped270),
         Some(SurfaceGeometry {
             x: 40,
             y: 160,
