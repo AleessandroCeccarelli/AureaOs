@@ -21,6 +21,7 @@ pub mod identity_registry;
 pub mod output;
 pub(crate) mod output_registry;
 pub mod outputs;
+mod primary_gpu;
 pub mod plane_formats;
 pub mod session;
 pub(crate) mod smithay_output;

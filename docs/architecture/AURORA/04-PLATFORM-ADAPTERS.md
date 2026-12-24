@@ -75,7 +75,7 @@ observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
 kernel object, event source or KMS operation is hidden inside them.
 
-The compositor implementation still contains Smithay-owned udev discovery,
+Primary-GPU selection in the compositor now uses the native `udev` crate directly: it filters DRM card nodes by seat, prefers PCI `boot_vga=1`, and otherwise selects the first sorted card path. This removes Smithay from that discovery decision only; the live hotplug monitor and opened DRM device/notifier still remain Smithay-owned.\n\nThe compositor implementation still contains Smithay-owned udev hotplug discovery,
 DRM device/notifier handling, KMS surfaces/presenters and GLES integration.
 Those implementations are not accepted as AureaOS services and are scheduled
 for removal, not preservation behind a facade. **Smithay has not yet been

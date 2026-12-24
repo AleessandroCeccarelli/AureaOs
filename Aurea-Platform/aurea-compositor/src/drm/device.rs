@@ -9,7 +9,7 @@ use std::{error::Error, fmt, os::fd::OwnedFd, path::{Path, PathBuf}};
 
 use smithay::backend::drm::DrmNode;
 use smithay::{
-    backend::{drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd, DrmDeviceNotifier}, udev},
+    backend::drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd, DrmDeviceNotifier},
     utils::DeviceFd,
 };
 
@@ -93,7 +93,7 @@ pub struct DrmDevice {
 impl DrmDevice {
     /// Discovers and opens the primary GPU for the specified seat.
     pub fn open_primary(session: &mut DrmSession, seat: &str) -> Result<Self, DrmDeviceError> {
-        let device_path = udev::primary_gpu(seat)
+        let device_path = super::primary_gpu::discover_primary_gpu(seat)
             .map_err(|error| DrmDeviceError::DiscoveryFailed(error.to_string()))?
             .ok_or(DrmDeviceError::NoDevice)?;
 
