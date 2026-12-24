@@ -17,7 +17,7 @@ pub enum GbmDeviceManagerError {
     DeviceAlreadyRegistered(DrmDeviceIdentity),
 
     /// GBM initialization failed for the requested DRM node.
-    InitializationFailed { node: DrmNode, message: String },
+    InitializationFailed { node: DrmDeviceIdentity, message: String },
 }
 
 impl fmt::Display for GbmDeviceManagerError {
@@ -43,7 +43,7 @@ impl Error for GbmDeviceManagerError {}
 /// GBM devices share the reference-counted DRM file descriptor.
 /// They do not independently open or acquire the DRM device.
 pub struct GbmDeviceManager {
-    devices: HashMap<DrmNode, GbmDevice<OwnedFd>>,
+    devices: HashMap<DrmDeviceIdentity, GbmDevice<OwnedFd>>,
 }
 
 impl Default for GbmDeviceManager {
@@ -66,7 +66,7 @@ impl GbmDeviceManager {
     /// the duplicate while Aurea Session retains authority over the registration.
     pub fn register(
         &mut self,
-        node: DrmNode,
+        node: DrmDeviceIdentity,
         drm_fd: &OwnedFd,
     ) -> Result<(), GbmDeviceManagerError> {
         if self.devices.contains_key(&node) {
@@ -91,12 +91,12 @@ impl GbmDeviceManager {
     }
 
     /// Returns a GBM device for the requested DRM node.
-    pub fn get(&self, node: DrmNode) -> Option<&GbmDevice<OwnedFd>> {
+    pub fn get(&self, node: DrmDeviceIdentity) -> Option<&GbmDevice<OwnedFd>> {
         self.devices.get(&node)
     }
 
     /// Removes a GBM device and releases its GBM resources.
-    pub fn remove(&mut self, node: DrmNode) -> bool {
+    pub fn remove(&mut self, node: DrmDeviceIdentity) -> bool {
         self.devices.remove(&node).is_some()
     }
 
@@ -106,7 +106,7 @@ impl GbmDeviceManager {
     }
 
     /// Returns whether a GBM device is registered for this DRM node.
-    pub fn contains(&self, node: DrmNode) -> bool {
+    pub fn contains(&self, node: DrmDeviceIdentity) -> bool {
         self.devices.contains_key(&node)
     }
 
@@ -121,7 +121,7 @@ impl GbmDeviceManager {
     }
 
     /// Returns an iterator over registered GBM devices.
-    pub fn iter(&self) -> impl Iterator<Item = (&DrmNode, &GbmDevice<OwnedFd>)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&DrmDeviceIdentity, &GbmDevice<OwnedFd>)> {
         self.devices.iter()
     }
 }
