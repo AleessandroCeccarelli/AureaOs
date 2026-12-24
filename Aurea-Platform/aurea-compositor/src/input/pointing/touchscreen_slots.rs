@@ -3,7 +3,7 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Translate per-device libinput touch slots into unique Wayland seat slots.
+//! Track physical touch identities and translate them into reusable Wayland seat slots.
 
 use std::collections::HashMap;
 
@@ -73,9 +73,9 @@ impl TouchscreenSlotMap {
 
     /// Returns the stable numeric identity assigned to an active contact.
     ///
-    /// The identity is scoped to the physical device and remains stable until
-    /// that contact is released. It can therefore be used as the sequence
-    /// component of the unified interaction coordinator key.
+    /// The identity is allocated independently of the reusable Wayland slot
+    /// and remains stable until that contact is released. It can therefore be
+    /// used as the sequence component of the interaction coordinator key.
     pub fn sequence(&self, device: InputDeviceId, slot: u32) -> Option<u64> {
         self.active.get(&(device, slot)).map(|contact| contact.sequence)
     }
