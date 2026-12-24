@@ -107,7 +107,7 @@ mod configured_tests {
 
     #[test]
     fn configured_resolver_uses_the_current_binding_and_semantic_action() {
-        let settings = KeyboardShortcutSettingsController::default();
+        let settings = KeyboardShortcutSettingsController::in_memory();
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
         let action = resolve_from_snapshot(
             0x61,
@@ -122,7 +122,7 @@ mod configured_tests {
 
     #[test]
     fn windows_virtual_desktop_shortcuts_resolve_to_lifecycle_actions() {
-        let settings = KeyboardShortcutSettingsController::default();
+        let settings = KeyboardShortcutSettingsController::in_memory();
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
         let snapshot = settings.snapshot();
         assert_eq!(
@@ -153,7 +153,7 @@ mod configured_tests {
 
     #[test]
     fn every_published_default_shortcut_resolves_to_a_real_compositor_action() {
-        let settings = KeyboardShortcutSettingsController::default();
+        let settings = KeyboardShortcutSettingsController::in_memory();
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
         let snapshot = settings.snapshot();
 
@@ -178,7 +178,7 @@ mod configured_tests {
 
     #[test]
     fn disabled_shortcuts_are_not_consumed() {
-        let settings = KeyboardShortcutSettingsController::default();
+        let settings = KeyboardShortcutSettingsController::in_memory();
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
         let id = KeyboardShortcutId::new("windows.quick-settings").unwrap();
         settings.disable(&id).unwrap();
