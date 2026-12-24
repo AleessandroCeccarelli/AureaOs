@@ -68,3 +68,13 @@ pub(super) fn attach_power_service(runtime: &mut ShellRuntime) {
         }
     }
 }
+
+/// Starts the session push distributor and retains its live bus session.
+pub(super) fn attach_push_service(runtime: &mut ShellRuntime) {
+    match crate::push_bus::PushBusSession::start() {
+        Ok(session) => runtime.attach_push_service(session),
+        Err(error) => {
+            eprintln!("AureaOS: push distributor unavailable on the session bus: {error}");
+        }
+    }
+}
