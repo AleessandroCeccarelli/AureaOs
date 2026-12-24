@@ -75,11 +75,23 @@ observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
 kernel object, event source or KMS operation is hidden inside them.
 
-Primary-GPU selection in the compositor now uses the native `udev` crate directly: it filters DRM card nodes by seat, prefers PCI `boot_vga=1`, and otherwise selects the first sorted card path. This removes Smithay from that discovery decision only; the live hotplug monitor and opened DRM device/notifier still remain Smithay-owned.\n\nThe compositor hotplug monitor now uses libudev directly: AureaOS enumerates seat-filtered DRM card nodes, installs a native udev monitor on Calloop readiness, drains queued events only from the readable callback, and routes add/change/remove into the existing device lifecycle. The event monitor is AureaOS-owned; downstream device/output lifecycle still uses Smithay DRM node and presentation types.\n\nThe compositor implementation still contains Smithay-owned DRM device/notifier handling,
-DRM device/notifier handling, KMS surfaces/presenters and GLES integration.
-Those implementations are not accepted as AureaOS services and are scheduled
-for removal, not preservation behind a facade. **Smithay has not yet been
-removed from the repository.**
+Primary-GPU selection in the compositor now uses the native `udev` crate
+directly: it filters DRM card nodes by seat, prefers PCI `boot_vga=1`, and
+otherwise selects the first sorted card path. This removes Smithay from that
+discovery decision only.
+
+The compositor hotplug monitor also uses libudev directly. AureaOS enumerates
+seat-filtered DRM card nodes, installs a native udev monitor on Calloop
+readiness, drains queued events only from the readable callback, and routes
+add/change/remove into the existing device lifecycle. The monitor itself is
+AureaOS-owned; downstream device/output lifecycle still uses Smithay DRM node
+and presentation types.
+
+Smithay still owns the opened DRM device abstraction and its notifier, as well
+as KMS surfaces/presenters and GLES integration. Those implementations are
+not accepted as AureaOS services and are scheduled for removal, not
+preservation behind a facade. **Smithay has not yet been removed from the
+repository.**
 
 ## Replacement order
 
