@@ -45,7 +45,7 @@ framework may own AureaOS display services.
    implementation modules. Do not retain aliases, wrappers or compatibility
    paths. Do not recreate Smithay's generic framework under AureaOS names.
 
-Current state: session and device identity/inventory foundations exist. `aurea-kms` now\ncontains backend-neutral transaction and per-output frame lifecycle state.\nThe Linux DRM UAPI executor and compositor integration are not yet\nimplemented. In addition,
+Current state: session and device identity/inventory foundations exist. `aurea-kms` now\ncontains backend-neutral transaction and per-output frame lifecycle state.\nThe Linux DRM resource scanner and session-descriptor adapter now use\ndirect drm-rs interfaces. Atomic commit, page-flip event delivery, buffer\nallocation and compositor integration are not yet implemented. In addition,
 `aurea-drm` now has backend-neutral resource observation contracts. The live
 compositor path still uses Smithay for discovery, DRM device/notifier handling,
 KMS surfaces/presentation and parts of GLES integration. Smithay removal is
