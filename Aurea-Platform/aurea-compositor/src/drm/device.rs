@@ -201,6 +201,21 @@ impl DrmDevice {
             })
     }
 
+    /// Duplicates the session-owned DRM descriptor for a platform adapter.
+    ///
+    /// The duplicate shares the kernel file description but has independent
+    /// descriptor lifetime. Aurea Session remains the authority that opened
+    /// and closes the registered device.
+    pub fn try_clone_session_fd(&self) -> Result<OwnedFd, DrmDeviceError> {
+        self.session_device
+            .as_ref()
+            .ok_or_else(|| DrmDeviceError::CloseFailed(
+                "AureaOS session registration is missing".into(),
+            ))?
+            .try_clone_fd()
+            .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))
+    }
+
     /// Returns a reference to the DRM device file descriptor.
     pub fn fd(&self) -> &DrmDeviceFd {
         self.device.device_fd()
