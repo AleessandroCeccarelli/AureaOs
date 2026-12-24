@@ -7,14 +7,14 @@
 
 use std::{collections::HashMap, error::Error, fmt, os::fd::OwnedFd};
 
+use aurea_drm::DrmDeviceIdentity;
 use gbm::Device as GbmDevice;
-use smithay::backend::drm::DrmNode;
 
 /// Errors returned by the GBM device manager.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GbmDeviceManagerError {
-    /// A GBM device is already registered for this DRM node.
-    DeviceAlreadyRegistered(DrmNode),
+    /// A GBM device is already registered for this AureaOS DRM identity.
+    DeviceAlreadyRegistered(DrmDeviceIdentity),
 
     /// GBM initialization failed for the requested DRM node.
     InitializationFailed { node: DrmNode, message: String },
@@ -60,10 +60,10 @@ impl GbmDeviceManager {
         }
     }
 
-    /// Initializes and registers a GBM device for an opened DRM node.
+    /// Initializes and registers a GBM device for an opened DRM device.
     ///
-    /// The existing DRM descriptor is cloned so both managers retain
-    /// shared ownership of the same underlying device.
+    /// The descriptor is duplicated from the Aurea Session registration. GBM owns
+    /// the duplicate while Aurea Session retains authority over the registration.
     pub fn register(
         &mut self,
         node: DrmNode,
@@ -73,7 +73,12 @@ impl GbmDeviceManager {
             return Err(GbmDeviceManagerError::DeviceAlreadyRegistered(node));
         }
 
-        let device = GbmDevice::new(drm_fd.clone()).map_err(|error| {
+        let device = GbmDevice::new(drm_fd.try_clone_to_owned().map_err(|error| {
+            GbmDeviceManagerError::InitializationFailed {
+                node,
+                message: error.to_string(),
+            }
+        })?).map_err(|error| {
             GbmDeviceManagerError::InitializationFailed {
                 node,
                 message: error.to_string(),
