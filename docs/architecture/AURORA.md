@@ -156,9 +156,11 @@ See [Lifecycle and Reliability](AURORA/05-LIFECYCLE-AND-RELIABILITY.md) and
 
 ## Implementation truth
 
-The architecture is approved, but implementation is incremental. Existing
-service crates and public API modules are the starting point; missing contracts,
-runtime composition and lifecycle integration are developed domain by domain.
+The architecture is approved, but implementation is incremental. Existing service crates and public API modules are the starting point. The
+first runtime core now exists in aurea-runtime: dependency validation,
+deterministic startup order, readiness states, partial-start rollback and
+reverse-order shutdown. Integration with the live desktop composition root,
+health supervision and restart policy remain future work.
 The source tree, tests and recorded hardware evidence remain the authority for
 completion status.
 
