@@ -19,10 +19,6 @@ pub trait ManagedDrmDevice {
     type Identity: Copy + Eq + Hash + fmt::Display;
     /// Returns the canonical DRM identity.
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError>;
-    /// Pauses device access for the current session.
-    fn pause(&mut self);
-    /// Reactivates the device after session activation.
-    fn activate(&mut self) -> Result<(), DrmDeviceError>;
 }
 
 impl ManagedDrmDevice for DrmDevice {
@@ -32,14 +28,6 @@ impl ManagedDrmDevice for DrmDevice {
         DrmDeviceIdentity::from_device_path(self.device_path())
             .map_err(|_| DrmDeviceManagerError::DeviceIdentityUnavailable)?
             .ok_or(DrmDeviceManagerError::DeviceIdentityUnavailable)
-    }
-
-    fn pause(&mut self) {
-        DrmDevice::pause(self);
-    }
-
-    fn activate(&mut self) -> Result<(), DrmDeviceError> {
-        DrmDevice::activate(self)
     }
 }
 

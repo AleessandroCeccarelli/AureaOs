@@ -15,7 +15,7 @@ use calloop::{LoopHandle, RegistrationToken};
 use aurea_session::SessionEvent;
 
 #[cfg(feature = "drm")]
-use crate::drm::{DrmSession, device::DrmDeviceError, device_manager::ManagedDrmDevice};
+use crate::drm::DrmSession;
 
 #[cfg(feature = "drm")]
 use super::state::WaylandState;
@@ -54,10 +54,6 @@ fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
         .expect("session presence was checked before DRM descriptor closure");
     let mut errors = Vec::new();
     for (node, mut device) in devices {
-        // libseat has delivered PauseSession, but this path drains the manager
-        // before apply_session_event can forward that event. Explicitly pause
-        // Smithay's DRM device before closing its session-owned descriptor.
-        device.pause();
         if let Err(error) = device.close(session) {
             errors.push(format!("{node}: {error}"));
         }
@@ -72,43 +68,11 @@ fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
 
 /// Applies a session event to the compositor and DRM device state.
 #[cfg(feature = "drm")]
-fn apply_session_event<D, K>(
-    event: SessionEvent,
-    session_active: &mut bool,
-    drm_devices: &mut crate::drm::device_manager::DrmDeviceManager<D, K>,
-) -> Result<(), DrmDeviceError>
-where
-    D: ManagedDrmDevice<Identity = K>,
-    K: Copy + Eq + std::hash::Hash + std::fmt::Display,
-{
+fn apply_session_event(event: SessionEvent, session_active: &mut bool) {
     match event {
-        SessionEvent::Pause => {
-            for (_, device) in drm_devices.iter_mut() {
-                device.pause();
-            }
-
-            *session_active = false;
-        }
-
-        SessionEvent::Activate => {
-            let mut first_error = None;
-
-            for (_, device) in drm_devices.iter_mut() {
-                if let Err(error) = device.activate() {
-                    first_error.get_or_insert(error);
-                }
-            }
-
-            if let Some(error) = first_error {
-                *session_active = false;
-                return Err(error);
-            }
-
-            *session_active = true;
-        }
+        SessionEvent::Pause => *session_active = false,
+        SessionEvent::Activate => *session_active = true,
     }
-
-    Ok(())
 }
 
 /// Registers libseat activation and pause events with the event loop.
@@ -188,15 +152,9 @@ pub(super) fn register_session_events(
                 None
             };
 
-            let session_result =
-                apply_session_event(session_event, &mut state.session_active, &mut state.drm_devices);
+            apply_session_event(session_event, &mut state.session_active);
 
             if let Some(error) = cleanup_error {
-                state.error = Some(io::Error::other(error));
-                return;
-            }
-
-            if let Err(error) = session_result {
                 state.error = Some(io::Error::other(error));
                 return;
             }
