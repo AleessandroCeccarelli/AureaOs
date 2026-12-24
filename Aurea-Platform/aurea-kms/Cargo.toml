@@ -8,3 +8,4 @@ license = "GPL-3.0-or-later"
 
 [dependencies]
 aurea-drm = { path = "../aurea-drm" }
+drm = "=0.14.1"
