@@ -68,12 +68,12 @@ impl WindowManagementPreferencesStore {
 
     /// Persists first; a failed write never changes the in-memory snapshot.
     pub fn set(&mut self, preferences: WindowManagementPreferences) -> io::Result<()> {
-        self.persist(preferences)?;
+        self.persist(&preferences)?;
         self.preferences = preferences;
         Ok(())
     }
 
-    fn persist(&self, preferences: WindowManagementPreferences) -> io::Result<()> {
+    fn persist(&self, preferences: &WindowManagementPreferences) -> io::Result<()> {
         if !self.writable {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
