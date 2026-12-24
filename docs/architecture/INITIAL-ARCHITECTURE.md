@@ -139,13 +139,13 @@ Its contracts must describe responsibilities and communication interfaces rather
 Its current implementation uses:
 
 - Rust as its programming language.
-- Smithay 0.7 for Wayland compositor infrastructure.
+- the earlier compositor framework for Wayland compositor infrastructure.
 - Calloop for event-loop integration.
 - libseat for session and device access integration.
 - Udev for hardware discovery and events.
 - Linux DRM interfaces for graphics-device and output discovery.
 
-The following list describes source currently present in the prototype, not a commitment to keep custom platform managers. The device-discovery, GPU-inventory and DRM lifecycle portions are under audit and must be reduced to the minimum integration not already supplied by Fedora/Linux and Smithay.
+The following list describes source currently present in the prototype, not a commitment to keep custom platform managers. The device-discovery, GPU-inventory and DRM lifecycle portions are under audit and must be reduced to the minimum integration not already supplied by Fedora/Linux and the earlier compositor framework.
 
 The current prototype includes:
 
@@ -156,7 +156,7 @@ The current prototype includes:
 - An initial four-workspace model: mapped toplevels belong to one workspace, and render scenes include only windows on the active workspace.
 - An initial Wayland seat and XKB keyboard, with libinput event routing when the DRM feature is enabled.
 - Super + Ctrl + Left / Right bindings for workspace navigation.
-- Conversion of mapped XDG surface trees into Smithay render elements, including logical window positions and output scaling.
+- Conversion of mapped XDG surface trees into compositor render elements, including logical window positions and output scaling.
 - DRM device discovery and management.
 - DRM device event integration with the compositor event loop.
 - Session pause and activation handling.
@@ -184,7 +184,7 @@ The compositor contains an initial OpenGL ES SHM composition and DRM/KMS scanout
 
 ### 4.7 Graphics and Display Architecture
 
-OpenGL ES 2 through EGL using Smithay is the sole compositor renderer and presentation path; no software-renderer fallback is planned. 
+OpenGL ES 2 through EGL using the earlier compositor integration is the sole compositor renderer and presentation path; no software-renderer fallback is planned. 
 
 The graphics architecture is built around the Linux graphics stack, with the compositor owning the initial DRM device and output lifecycle integration.
 
