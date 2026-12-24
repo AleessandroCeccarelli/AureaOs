@@ -1182,7 +1182,7 @@ impl AureaCompositor {
                     .collect::<Vec<_>>();
                 tablets.sort_by_key(|entry| entry.id.0);
                 if let Some(tablet) = tablets.get(index)
-                    && let Some(profile) = self.pen_settings(tablet.id)
+                    && let Some(profile) = self.pointer_manager.pen_settings(tablet.id)
                 {
                     let supports = |capability| tablet.capabilities.supports(capability);
                     // Keep the settings cycle limited to actions that the
@@ -1271,7 +1271,7 @@ impl AureaCompositor {
                     {
                         let updated =
                             PenSettings::new(pressure_curve, tip, barrel_1, barrel_2, eraser);
-                        if self.set_pen_settings(tablet.id, updated) {
+                        if self.pointer_manager.set_pen_settings(tablet.id, updated) {
                             tracing::debug!(
                                 device = tablet.id.0,
                                 slot,
