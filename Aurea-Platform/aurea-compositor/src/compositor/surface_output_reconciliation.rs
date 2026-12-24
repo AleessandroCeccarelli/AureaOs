@@ -48,7 +48,7 @@ pub(super) fn reconcile(compositor: &mut AureaCompositor) {
             snapshot.snapshot.width(),
             snapshot.snapshot.height(),
             snapshot.buffer_scale,
-            buffer_transform_from_backend(snapshot.buffer_transform),
+            snapshot.buffer_transform,
         );
         let Some((width, height)) = width.zip(height) else {
             compositor.forget_surface_output_membership(&snapshot.surface);
@@ -162,17 +162,3 @@ fn logical_dimensions(
 #[cfg(test)]
 #[path = "../../tests/unit/compositor/surface_output_reconciliation_tests.rs"]
 mod tests;
-
-/// Converts the backend's committed Wayland transform before applying AureaOS geometry.
-fn buffer_transform_from_backend(transform: smithay::utils::Transform) -> BufferTransform {
-    match transform {
-        smithay::utils::Transform::Normal => BufferTransform::Normal,
-        smithay::utils::Transform::_90 => BufferTransform::Rotate90,
-        smithay::utils::Transform::_180 => BufferTransform::Rotate180,
-        smithay::utils::Transform::_270 => BufferTransform::Rotate270,
-        smithay::utils::Transform::Flipped => BufferTransform::Flipped,
-        smithay::utils::Transform::Flipped90 => BufferTransform::Flipped90,
-        smithay::utils::Transform::Flipped180 => BufferTransform::Flipped180,
-        smithay::utils::Transform::Flipped270 => BufferTransform::Flipped270,
-    }
-}
