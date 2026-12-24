@@ -9,7 +9,7 @@ use std::{error::Error, fmt, os::fd::OwnedFd, path::{Path, PathBuf}};
 
 use smithay::backend::drm::DrmNode;
 use smithay::{
-    backend::drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd, DrmDeviceNotifier},
+    backend::drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd},
     utils::DeviceFd,
 };
 
