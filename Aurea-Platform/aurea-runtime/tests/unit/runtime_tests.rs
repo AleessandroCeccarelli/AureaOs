@@ -204,3 +204,25 @@ fn runtime_cannot_be_restarted_after_shutdown_or_failed_startup() {
             if service == id("input")
     ));
 }
+
+#[test]
+fn duplicate_dependency_declarations_do_not_corrupt_topological_order() {
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let mut runtime = AuroraRuntime::new();
+    runtime.register(ServiceRegistration::new(
+        id("shell"),
+        vec![id("input"), id("input")],
+        vec![id("input")],
+        service("shell", &events, false),
+    )).unwrap();
+    runtime.register(ServiceRegistration::new(
+        id("input"), vec![], vec![], service("input", &events, false),
+    )).unwrap();
+
+    assert_eq!(runtime.startup_order().unwrap(), vec![id("input"), id("shell")]);
+}
+
+#[test]
+fn service_ids_reject_surrounding_whitespace() {
+    assert_eq!(ServiceId::new(" input "), Err(RuntimeError::InvalidServiceId));
+}
