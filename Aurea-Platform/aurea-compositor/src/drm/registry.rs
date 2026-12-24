@@ -68,10 +68,10 @@ impl fmt::Display for DrmDeviceRegistryError {
                 write!(formatter, "Invalid DRM device path: {}", path.display())
             }
             Self::DeviceAlreadyRegistered(identity) => {
-                write!(formatter, "DRM device is already registered: {node}")
+                write!(formatter, "DRM device is already registered: {identity}")
             }
-            Self::UnknownDevice(node) => {
-                write!(formatter, "Unknown DRM device: {node}")
+            Self::UnknownDevice(identity) => {
+                write!(formatter, "Unknown DRM device: {identity}")
             }
         }
     }
@@ -98,7 +98,7 @@ impl DrmDeviceRegistry {
     /// Registers a discovered DRM device.
     ///
     /// The supplied path must be absolute. The matching render-node path
-    /// is discovered through Smithay when one is available.
+    /// is supplied by the platform discovery adapter when available.
     pub fn register(
         &mut self,
         identity: DrmDeviceIdentity,
@@ -146,11 +146,11 @@ impl DrmDeviceRegistry {
         self.devices.get(&identity)
     }
 
-    /// Resolves a registered primary DRM device path to its canonical node.
+    /// Resolves a registered DRM device path to its AureaOS identity.
     ///
-    /// This bridges the path-based GPU inventory with the node-based DRM
-    /// runtime identity without maintaining a second GPU inventory.
-    pub fn node_for_path(&self, path: &Path) -> Option<DrmDeviceIdentity> {
+    /// This bridges the path-based GPU inventory with the typed DRM identity
+    /// without maintaining a second GPU inventory.
+    pub fn identity_for_path(&self, path: &Path) -> Option<DrmDeviceIdentity> {
         self.devices
             .values()
             .find(|device| device.path() == path)
@@ -162,7 +162,7 @@ impl DrmDeviceRegistry {
     /// The device must already be registered.
     pub fn set_primary(&mut self, identity: DrmDeviceIdentity) -> Result<(), DrmDeviceRegistryError> {
         if !self.devices.contains_key(&identity) {
-            return Err(DrmDeviceRegistryError::UnknownDevice(node));
+            return Err(DrmDeviceRegistryError::UnknownDevice(identity));
         }
 
         self.primary_device = Some(identity);
@@ -172,11 +172,11 @@ impl DrmDeviceRegistry {
 
     /// Returns the primary DRM device, if one is configured.
     pub fn primary(&self) -> Option<&DrmDeviceInfo> {
-        self.primary_device.and_then(|node| self.devices.get(&identity))
+        self.primary_device.and_then(|identity| self.devices.get(&identity))
     }
 
     /// Returns the identity of the primary DRM device.
-    pub fn primary_node(&self) -> Option<DrmDeviceIdentity> {
+    pub fn primary_identity(&self) -> Option<DrmDeviceIdentity> {
         self.primary_device
     }
 
