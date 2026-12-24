@@ -318,3 +318,68 @@ The service has no file descriptors and does not create a generic resource frame
 The service is now implemented and exported by `aurea-kms`, with unit coverage for dependency-ordered teardown, pause/resume, generation changes and stale-release rejection. It is not yet wired into the compositor's transitional DRM runtime. That integration must happen as each concrete owner moves to AureaOS lifecycle control; do not mark the device migration complete merely because the state contract exists.
 
 This service is deliberately narrower than a compositor framework: it does not own surfaces, buffers, renderers, notifiers, or descriptors. It coordinates their lifetime without duplicating their ownership.
+
+
+### Runtime ownership trace — physical output creation (verified on main)
+
+The current output path has a narrower migration boundary than the native
+KMS inventory might suggest:
+
+1. `drm/surfaces/initialize.rs` opens a descriptor clone from Aurea Session
+   and uses `aurea_kms::LinuxDrmDevice` for connector, encoder and CRTC
+   compatibility queries. This discovery portion is native.
+2. The same initializer then calls
+   `DrmDevice::device_mut().create_surface(...)`, creating a Smithay
+   `DrmSurface`. `drm/surfaces.rs` stores that object in
+   `ManagedDrmSurface`; the manager also retains connector/mode metadata for
+   recovery after a failed handoff.
+3. `DrmSurfaceManager::take_for_smithay` removes the surface from its manager
+   and transfers it to the output initialization path. If presenter
+   construction fails after the surface was consumed, the manager asks
+   `DrmDevice::recreate_surface` to create another Smithay surface from the
+   saved CRTC/connector/mode tuple.
+4. `drm/smithay_output.rs` passes that surface to
+   `smithay::backend::drm::compositor::DrmCompositor::new`. The resulting
+   `SmithayDrmOutput` still owns frame rendering, GBM swapchain allocation,
+   framebuffer export, plane selection and KMS frame submission.
+5. `server/udev_events/device.rs` routes page-flip/VBlank completion,
+   rollback and output refresh through `SmithayOutputRegistry`. The current
+   Wayland state still keys transitional device/output resources by
+   `DrmNode` in several maps.
+
+The runtime also contains an AureaOS `KmsOutputRouteRegistry` indexed by
+`DrmDeviceIdentity`, and the native `aurea-kms` crate provides atomic request,
+framebuffer, mode-blob, page-flip and output lifecycle primitives. Their
+presence does not mean the presenter has migrated: the verified construction
+and frame path above still enters Smithay. In particular, do not remove the
+surface transfer/recovery code until a real native scanout owner can safely
+cover initialization failure, modeset rollback, in-flight frame retention,
+output removal and session pause/resume.
+
+### Exit criteria for the legacy surface/presenter boundary
+
+The next implementation must establish all of the following before deleting
+`DrmSurface` and `DrmCompositor` references:
+
+- A native output initialization path consumes the selected connector, CRTC,
+  mode and plane capabilities and performs a tested atomic modeset.
+- Native GBM/EGL rendering can produce buffers with formats/modifiers accepted
+  by the selected scanout plane; no second allocator or EGL display is created
+  beside the authoritative device owner.
+- AureaOS owns framebuffer registration and lifetime, including explicit
+  destroy failure behavior and pending/current/retired scanout references.
+- A successful page flip, not queue acceptance, advances presentation state
+  and releases the previous scanout buffer.
+- Failed initialization, failed atomic commit, rollback, hot-unplug and
+  session pause/resume retain resources until scanout is confirmed disabled or
+  device removal is confirmed.
+- The Wayland output is published only after the native presentation path is
+  ready, and is withdrawn before device-owned resources are released.
+- Focused tests cover routing conflicts, atomic transaction outcomes,
+  page-flip matching, buffer retirement and teardown ordering; hardware
+  verification follows when the complete path is connected.
+
+These are service contracts for AureaOS's display requirements, not a request
+for a generic replacement compositor framework. Keep each service limited to
+its concrete domain and keep Fedora's kernel/DRM/Mesa interfaces as the platform
+foundation.
