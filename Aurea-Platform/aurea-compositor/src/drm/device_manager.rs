@@ -8,7 +8,7 @@
 use std::{collections::HashMap, error::Error, fmt, hash::Hash};
 
 use aurea_drm::DrmDeviceIdentity;
-use crate::drm::device::{DrmDevice, DrmDeviceError};
+use crate::drm::device::DrmDevice;
 
 /// The identity and session operations required of an owned DRM device.
 ///
@@ -25,9 +25,8 @@ impl ManagedDrmDevice for DrmDevice {
     type Identity = DrmDeviceIdentity;
 
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError> {
-        DrmDeviceIdentity::from_device_path(self.device_path())
-            .map_err(|_| DrmDeviceManagerError::DeviceIdentityUnavailable)?
-            .ok_or(DrmDeviceManagerError::DeviceIdentityUnavailable)
+        self.identity()
+            .map_err(|_| DrmDeviceManagerError::DeviceIdentityUnavailable)
     }
 }
 
