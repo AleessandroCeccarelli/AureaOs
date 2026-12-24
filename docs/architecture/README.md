@@ -23,6 +23,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | [AureaOS Desktop Platform Architecture](AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md) | Primary current overview of the Fedora/AureaOS boundary, desktop layers, compositor, shell, APIs and platform ownership. |
 | [AURORA — AureaOS Operating Architecture](AURORA.md) | Governing operating model: runtime workflow, service ownership, public APIs, adapters, lifecycle, resource safety and implementation roadmap. |
 | [AURORA Service Catalog](AURORA/02-SERVICE-CATALOG.md) | Current service ownership domains, API homes and implementation direction. |
+| [AURORA Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md) | Shared IPC, event, identity, authorization, AI, search, Store and sharing boundaries; approved direction, not an implementation claim. |
 | [AureaOS Platform Foundations](AUREAOS-PLATFORM-FOUNDATIONS.md) | Forward-looking platform baseline and product-level system boundaries. It is not a second implementation inventory. |
 | [Universal Desktop and Technology Strategy](UNIVERSAL-DESKTOP-TECHNOLOGY-STRATEGY.md) | Product experience, accessibility, portability principles and technology-selection criteria; not the detailed platform implementation contract. |
 | [Initial Architecture](INITIAL-ARCHITECTURE.md) | Historical early-development snapshot. Superseded for current structure and implementation status by the Desktop Platform Architecture and current source. Retain for provenance; do not use as a current status report. |

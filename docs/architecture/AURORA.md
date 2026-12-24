@@ -162,11 +162,13 @@ deterministic startup order, readiness states, partial-start rollback and
 reverse-order shutdown. Integration with the live desktop composition root,
 health supervision and restart policy remain future work.
 The source tree, tests and recorded hardware evidence remain the authority for
-completion status. The display backend is undergoing an incremental migration:
-AureaOS session ownership and DRM identity foundations exist, while udev
-discovery, DRM device/event handling, KMS presentation and parts of GBM/GLES
-still use transitional Smithay implementation. This is not yet a native
-AureaOS display backend; see [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md)
+completion status. The display backend is undergoing an incremental native migration. AureaOS
+session ownership, udev discovery, DRM identity, KMS resource inspection,
+atomic request construction and page-flip primitives exist, but the live
+compositor still retains Smithay device, surface/presenter and GLES integration.
+Smithay is a removal target, not an accepted service dependency. The native
+backend is not complete; see [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md),
+[Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md)
 and the [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
 
 ## AURORA documents
@@ -178,3 +180,4 @@ and the [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
 - [Lifecycle and Reliability](AURORA/05-LIFECYCLE-AND-RELIABILITY.md)
 - [Security and Resource Ownership](AURORA/06-SECURITY-AND-RESOURCES.md)
 - [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md)
+- [Core Services and Interoperability](AURORA/08-CORE-SERVICES-AND-INTEROPERABILITY.md)
