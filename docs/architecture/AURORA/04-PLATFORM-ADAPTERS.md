@@ -56,7 +56,14 @@ nonzero property ID into drm-rs's typed property handle only at the point of
 request construction; zero is rejected. Native mode blobs are created from the
 selected DRM mode and held by an RAII owner tied to the device descriptor.
 The owner must remain alive while MODE_ID references the blob; destruction is
-explicitly available when the caller needs to observe kernel errors. These scans are observational. The adapter validates
+explicitly available when the caller needs to observe kernel errors. The Linux
+adapter also registers existing DRM-compatible backing buffers as framebuffer
+objects. The KmsFramebuffer owner keeps the backing allocation alive and
+destroys the framebuffer registration before releasing it. Its lifetime must
+extend until KMS has detached it from every plane and scanout completion makes
+release safe. This basic path is not a modifier-aware GBM import path; those
+buffers require the planar framebuffer API and explicit format/modifier
+validation. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.
