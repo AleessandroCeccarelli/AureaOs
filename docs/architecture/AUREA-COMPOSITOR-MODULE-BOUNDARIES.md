@@ -315,7 +315,9 @@ Connector, encoder, resource-handle, and compatible-CRTC discovery in aurea-comp
 
 The service has no file descriptors and does not create a generic resource framework. Platform owners report acquisition and release of the concrete resources they already own. A device cannot enter its close phase while any dependent lease remains. Pausing prevents new resource acquisition; resuming reopens acquisition only after the session is active.
 
-The service is now implemented and exported by `aurea-kms`, with unit coverage for dependency-ordered teardown, pause/resume, generation changes and stale-release rejection. It is not yet wired into the compositor's transitional DRM runtime. That integration must happen as each concrete owner moves to AureaOS lifecycle control; do not mark the device migration complete merely because the state contract exists.
+The service is implemented and exported by `aurea-kms`, with unit coverage for dependency-ordered teardown, pause/resume, generation changes and stale-release rejection. The transitional compositor device owner now opens this lifecycle on successful device initialization, derives its active-state answer from the AureaOS phase, and requires `begin_close`/ `closed` around session-device closure.
+
+This is only the first integration seam. Concrete notifier, surface, GBM allocator, renderer and framebuffer owners do not yet acquire/release lifecycle leases, so the resource counts do not currently prove that teardown is safe. Do not treat the lifecycle integration as complete until those real owners report their lifetimes and closure is gated by their outstanding leases.
 
 This service is deliberately narrower than a compositor framework: it does not own surfaces, buffers, renderers, notifiers, or descriptors. It coordinates their lifetime without duplicating their ownership.
 
@@ -325,27 +327,29 @@ This service is deliberately narrower than a compositor framework: it does not o
 The current output path has a narrower migration boundary than the native
 KMS inventory might suggest:
 
-1. `drm/surfaces/initialize.rs` opens a descriptor clone from Aurea Session
-   and uses `aurea_kms::LinuxDrmDevice` for connector, encoder and CRTC
-   compatibility queries. This discovery portion is native.
-2. The same initializer then calls
-   `DrmDevice::device_mut().create_surface(...)`, creating a Smithay
-   `DrmSurface`. `drm/surfaces.rs` stores that object in
-   `ManagedDrmSurface`; the manager also retains connector/mode metadata for
-   recovery after a failed handoff.
-3. `DrmSurfaceManager::take_for_smithay` removes the surface from its manager
-   and transfers it to the output initialization path. If presenter
-   construction fails after the surface was consumed, the manager asks
-   `DrmDevice::recreate_surface` to create another Smithay surface from the
-   saved CRTC/connector/mode tuple.
+1. `drm/surfaces/initialize.rs` obtains a descriptor clone from Aurea
+   Session and uses `aurea_kms::LinuxDrmDevice` for connector, encoder and
+   CRTC compatibility queries. This discovery portion is native.
+2. The initializer calls the narrow `DrmDevice::create_kms_surface(...)`
+   entry point. That method still delegates to the embedded
+   `SmithayDrmDevice` and creates a Smithay `DrmSurface`.
+   `drm/surfaces.rs` stores it in `ManagedDrmSurface`, alongside recovery
+   metadata.
+3. `DrmSurfaceManager` transfers the surface to the output initialization
+   path. If presenter construction fails after consumption, recovery calls
+   `DrmDevice::recreate_surface`, which still recreates a Smithay surface.
 4. `drm/smithay_output.rs` passes that surface to
    `smithay::backend::drm::compositor::DrmCompositor::new`. The resulting
    `SmithayDrmOutput` still owns frame rendering, GBM swapchain allocation,
    framebuffer export, plane selection and KMS frame submission.
 5. `server/udev_events/device.rs` routes page-flip/VBlank completion,
-   rollback and output refresh through `SmithayOutputRegistry`. The current
-   Wayland state still keys transitional device/output resources by
-   `DrmNode` in several maps.
+   rollback and output refresh through `SmithayOutputRegistry`. Runtime maps
+   still use transitional `DrmNode` keys.
+
+The device wrapper's lifecycle phase is now AureaOS-owned, but the wrapper
+still embeds `SmithayDrmDevice` for the legacy presenter, device-node identity
+bridge and surface construction. The native KMS adapter and the transitional
+presenter therefore coexist; this is not yet native device ownership.
 
 The runtime also contains an AureaOS `KmsOutputRouteRegistry` indexed by
 `DrmDeviceIdentity`, and the native `aurea-kms` crate provides atomic request,
