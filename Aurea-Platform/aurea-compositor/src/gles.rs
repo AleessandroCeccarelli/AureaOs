@@ -94,7 +94,7 @@ impl GlesBackend {
     /// The GBM device is supplied by the DRM lifecycle manager and shared with
     /// KMS swapchain allocation. This prevents parallel GBM instances from
     /// being created for the same DRM node.
-    pub fn new(gbm: GbmDevice<DrmDeviceFd>) -> Result<Self, GlesBackendInitError> {
+    pub fn new(gbm: GbmDevice<OwnedFd>) -> Result<Self, GlesBackendInitError> {
         // Smithay requires this call to be unsafe because external EGL users
         // could terminate a display created with the same native parameters.
         // AureaOS centralizes EGL ownership in this backend and does not call
