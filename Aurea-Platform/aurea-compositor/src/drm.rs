@@ -3,8 +3,6 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Native DRM/KMS discovery and device ownership modules.
-//!
 //! Native DRM/KMS discovery, resource ownership and output lifecycle modules.
 
 pub mod connector_identity;
