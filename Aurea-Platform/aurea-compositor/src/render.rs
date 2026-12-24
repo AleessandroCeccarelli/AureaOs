@@ -13,6 +13,7 @@ pub mod shm_buffer;
 pub mod shm_surface;
 pub mod surface_composition;
 pub mod surface_tree;
+pub(crate) mod wayland_adapter;
 pub mod text;
 pub mod text_painter;
 
