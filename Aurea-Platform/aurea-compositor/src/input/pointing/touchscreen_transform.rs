@@ -50,29 +50,6 @@ pub fn transform_touch_coordinates_native(
     ))
 }
 
-/// Transitional adapter for the existing Smithay input path.
-///
-/// New AureaOS services must call the native transform function.
-pub fn transform_touch_coordinates(
-    transform: smithay::utils::Transform,
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-) -> Option<(f64, f64)> {
-    let transform = match transform {
-        smithay::utils::Transform::Normal => OutputTransform::Normal,
-        smithay::utils::Transform::_90 => OutputTransform::Rotate90,
-        smithay::utils::Transform::_180 => OutputTransform::Rotate180,
-        smithay::utils::Transform::_270 => OutputTransform::Rotate270,
-        smithay::utils::Transform::Flipped => OutputTransform::Flipped,
-        smithay::utils::Transform::Flipped90 => OutputTransform::Flipped90,
-        smithay::utils::Transform::Flipped180 => OutputTransform::Flipped180,
-        smithay::utils::Transform::Flipped270 => OutputTransform::Flipped270,
-    };
-
-    transform_touch_coordinates_native(transform, x, y, width, height)
-}
 
 #[cfg(test)]
 #[path = "../../../tests/unit/input/pointing/touchscreen_transform_tests.rs"]
