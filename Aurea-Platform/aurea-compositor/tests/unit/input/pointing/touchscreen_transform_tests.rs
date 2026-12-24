@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from Aurea-Platform/aurea-compositor/src/input/pointing/touchscreen_transform.rs.
-use super::{transform_touch_coordinates, transform_touch_coordinates_native};
+use super::transform_touch_coordinates_native;
 use crate::output::OutputTransform;
-use smithay::utils::Transform;
 
 const WIDTH: f64 = 100.0;
 const HEIGHT: f64 = 60.0;
@@ -10,7 +9,7 @@ const HEIGHT: f64 = 60.0;
 #[test]
 fn normal_orientation_preserves_coordinates() {
     assert_eq!(
-        transform_touch_coordinates(Transform::Normal, 20.0, 15.0, WIDTH, HEIGHT),
+        transform_touch_coordinates_native(OutputTransform::Normal, 20.0, 15.0, WIDTH, HEIGHT),
         Some((20.0, 15.0))
     );
 }
@@ -19,10 +18,10 @@ fn normal_orientation_preserves_coordinates() {
 fn all_eight_orientations_map_the_top_left_corner() {
     let cases = [
         (Transform::Normal, (0.0, 0.0)),
-        (Transform::_90, (59.0, 0.0)),
-        (Transform::_180, (99.0, 59.0)),
-        (Transform::_270, (0.0, 99.0)),
-        (Transform::Flipped, (99.0, 0.0)),
+        (OutputTransform::Rotate90, (59.0, 0.0)),
+        (OutputTransform::Rotate180, (99.0, 59.0)),
+        (OutputTransform::Rotate270, (0.0, 99.0)),
+        (OutputTransform::Flipped, (99.0, 0.0)),
         (Transform::Flipped90, (0.0, 0.0)),
         (Transform::Flipped180, (0.0, 59.0)),
         (Transform::Flipped270, (59.0, 99.0)),
