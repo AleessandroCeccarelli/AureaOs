@@ -2,7 +2,35 @@
 
 # AURORA Runtime
 
-This crate contains the first technology-neutral runtime core for AURORA.
+This crate contains the technology-neutral service composition and lifecycle
+foundation for AURORA. Its source is split by responsibility rather than
+concentrated in a single implementation file.
+
+## Source layout
+
+```text
+src/
+├── lib.rs
+├── error.rs
+├── service/
+│   ├── mod.rs
+│   ├── id.rs
+│   ├── state.rs
+│   ├── lifecycle.rs
+│   └── registration.rs
+└── runtime/
+    ├── mod.rs
+    └── dependencies.rs
+```
+
+- `service/id.rs`: stable service identity and validation.
+- `service/state.rs`: observable lifecycle states.
+- `service/lifecycle.rs`: minimal start/stop contract.
+- `service/registration.rs`: registration metadata and dependency declarations.
+- `runtime/dependencies.rs`: required/optional dependency validation, cycle detection and deterministic topological ordering.
+- `runtime/mod.rs`: service registry, startup, rollback, readiness and reverse shutdown.
+- `error.rs`: typed composition and lifecycle errors.
+- `lib.rs`: public crate facade only.
 
 ## Responsibilities
 
@@ -30,12 +58,13 @@ and resource reacquisition semantics.
 
 The crate has no dependency on the compositor, Wayland, a graphics backend,
 libinput, udev or Fedora-specific APIs. Services are supplied through the
-small ServiceLifecycle contract. Domain state and policy remain inside the
+small `ServiceLifecycle` contract. Domain state and policy remain inside the
 owning service.
 
 ## Tests
 
 Unit tests cover dependency ordering, missing dependencies, cycles, optional
-dependencies, duplicate registration, partial-start cleanup, reverse shutdown
-and one-shot lifecycle behavior. They are maintained with the implementation;
-this document does not claim that they have been executed.
+dependencies, duplicate registration, partial-start cleanup, reverse shutdown,
+one-shot lifecycle behavior and empty-runtime readiness. They are maintained
+with the implementation; this document does not claim that they have been
+executed.
