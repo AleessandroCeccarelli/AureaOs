@@ -42,13 +42,13 @@ The current target architecture is:
 - Fedora Linux 45, initially targeting `amd64`.
 - Rust as the primary language for first-party system components and applications where technically appropriate.
 - Wayland-only desktop session; no X11 or XWayland compatibility layer is planned.
-- AURORA as the current Wayland compositor framework.
+- AURORA as AureaOS's operating architecture and service workflow.
 - OpenGL ES through EGL as the exclusive AureaOS graphics rendering path.
 - Flatpak and Flathub as the planned distribution route for selected third-party applications.
 
 These choices do not guarantee compatibility with every Linux application. X11-only applications, applications requiring XWayland, and applications with OpenGL-only rendering paths require individual evaluation. No global Flathub compatibility percentage has been measured or should be claimed.
 
-AURORA is a set of building blocks for Wayland compositors, not a complete desktop environment or a finished window manager. AureaOS remains responsible for implementing its own shell, window-management behavior, input integration, rendering, settings, accessibility, and end-user experience. See the [AURORA project](https://github.com/AURORA/AURORA) and its [documentation](https://docs.rs/AURORA/latest/AURORA/).
+AURORA is the AureaOS-owned operating architecture: it defines service contracts, runtime composition, platform adapters, lifecycle and domain ownership. It is not a third-party compositor framework.
 
 ## Honest implementation status
 
