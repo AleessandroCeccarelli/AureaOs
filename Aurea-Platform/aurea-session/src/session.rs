@@ -77,7 +77,35 @@ impl AureaSession {
         let Some(registered) = self.devices.remove(&raw) else { return Err(SessionError::policy("Device is not registered with this session")); };
         self.seat.close_device(registered).map_err(|e| SessionError::new("Unable to close session device", e))
     }
+    /// Closes every device registration owned by this session.
+    ///
+    /// Callers must first stop all device consumers and drop their descriptor
+    /// duplicates. This method always attempts to close every registration.
+    pub fn close_all_devices(&mut self) -> SessionResult<()> {
+        let devices = std::mem::take(&mut self.devices);
+        let mut first_error = None;
+        for (_, device) in devices {
+            if let Err(error) = self.seat.close_device(device) {
+                first_error.get_or_insert_with(|| SessionError::new("Unable to close session device", error));
+            }
+        }
+        match first_error { Some(error) => Err(error), None => Ok(()) }
+    }
+
     pub fn switch_session(&mut self, vt: i32) -> SessionResult<()> {
         self.seat.switch_session(vt).map_err(|e| SessionError::new("Unable to switch session", e))
+    }
+}
+
+impl Drop for AureaSession {
+    fn drop(&mut self) {
+        // Best-effort cleanup: normal shutdown should call close_all_devices
+        // after consumers release their duplicated descriptors.
+        let devices = std::mem::take(&mut self.devices);
+        for (_, device) in devices {
+            if let Err(error) = self.seat.close_device(device) {
+                eprintln!("AureaOS session device cleanup failed: {error}");
+            }
+        }
     }
 }
