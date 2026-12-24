@@ -9,10 +9,10 @@
 use std::{collections::HashMap, hash::Hash, io};
 
 #[cfg(feature = "drm")]
-use smithay::{
-    backend::session::Event as SessionEvent,
-    reexports::calloop::{LoopHandle, RegistrationToken},
-};
+use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
+
+#[cfg(feature = "drm")]
+use aurea_session::SessionEvent;
 
 #[cfg(feature = "drm")]
 use crate::drm::{DrmSession, device::DrmDeviceError, device_manager::ManagedDrmDevice};
@@ -84,7 +84,7 @@ where
     K: Copy + Eq + std::hash::Hash + std::fmt::Display,
 {
     match event {
-        SessionEvent::PauseSession => {
+        SessionEvent::Pause => {
             for (_, device) in drm_devices.iter_mut() {
                 device.pause();
             }
@@ -92,7 +92,7 @@ where
             *session_active = false;
         }
 
-        SessionEvent::ActivateSession => {
+        SessionEvent::Activate => {
             let mut first_error = None;
 
             for (_, device) in drm_devices.iter_mut() {
@@ -174,7 +174,7 @@ pub(super) fn register_session_events(
             };
 
             let session_result =
-                apply_session_event(event, &mut state.session_active, &mut state.drm_devices);
+                apply_session_event(session_event, &mut state.session_active, &mut state.drm_devices);
 
             if let Some(error) = cleanup_error {
                 state.error = Some(io::Error::other(error));
