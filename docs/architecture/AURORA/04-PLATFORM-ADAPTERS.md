@@ -53,7 +53,10 @@ kernel name and rejected when missing, ambiguous, immutable or not atomic;
 property IDs remain scoped to the current object/descriptor and are not
 persisted across device recreation. The Linux adapter converts a resolved
 nonzero property ID into drm-rs's typed property handle only at the point of
-request construction; zero is rejected. These scans are observational. The adapter validates
+request construction; zero is rejected. Native mode blobs are created from the
+selected DRM mode and held by an RAII owner tied to the device descriptor.
+The owner must remain alive while MODE_ID references the blob; destruction is
+explicitly available when the caller needs to observe kernel errors. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.

@@ -14,6 +14,7 @@ mod linux_atomic;
 mod linux_device;
 mod linux_events;
 mod linux_resources;
+mod linux_mode_blob;
 mod output;
 mod routing;
 mod page_flip;
@@ -26,6 +27,7 @@ pub use linux_atomic::{
     validate_atomic_request,
 };
 pub use linux_device::LinuxDrmDevice;
+pub use linux_mode_blob::KmsModeBlob;
 pub use linux_events::{KmsKernelEvent, create_event_source, receive_kernel_events};
 pub use linux_resources::{
     DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
