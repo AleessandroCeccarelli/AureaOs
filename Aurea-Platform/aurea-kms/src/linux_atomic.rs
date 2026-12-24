@@ -126,10 +126,14 @@ pub fn build_modeset_writes(
     if plane_id == 0 { return Err(KmsModesetBuildError::ZeroPlane); }
     if framebuffer_id == 0 { return Err(KmsModesetBuildError::ZeroFramebuffer); }
     if mode_blob_id == 0 { return Err(KmsModesetBuildError::ZeroModeBlob); }
-    let source_width = mode.width().checked_shl(16)
+    // DRM plane source coordinates are unsigned 16.16 fixed-point values.
+    // A shift alone does not detect high bits discarded by the operation, so
+    // use checked multiplication to reject dimensions that cannot be encoded.
+    const SOURCE_SCALE: u32 = 1 << 16;
+    let source_width = mode.width().checked_mul(SOURCE_SCALE)
         .filter(|value| *value != 0)
         .ok_or(KmsModesetBuildError::SourceDimensionOverflow)?;
-    let source_height = mode.height().checked_shl(16)
+    let source_height = mode.height().checked_mul(SOURCE_SCALE)
         .filter(|value| *value != 0)
         .ok_or(KmsModesetBuildError::SourceDimensionOverflow)?;
 

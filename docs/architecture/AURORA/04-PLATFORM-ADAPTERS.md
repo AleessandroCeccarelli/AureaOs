@@ -120,7 +120,7 @@ repository.**
 4. Implement AureaOS KMS runtime operations against the kernel DRM UAPI:
    resource scan, atomic capability discovery, atomic commit, page-flip
    completion, buffer retirement, rollback and hot-unplug.
-5. Complete native atomic modeset assembly from the resolved connector, CRTC\n   and plane property catalogs, including mode-blob and framebuffer lifetime;\n   validate with TEST_ONLY before any real commit.\n6. Connect GBM/EGL through Aurea Graphics resource ownership and explicit
+5. Complete native atomic modeset assembly from the resolved connector, CRTC\n   and plane property catalogs, including mode-blob and framebuffer lifetime.\n   The current builder emits connector routing, CRTC mode/active state and\n   primary-plane framebuffer, source rectangle (16.16 fixed point) and\n   destination rectangle writes. Source dimensions are range-checked before\n   encoding; validate with TEST_ONLY before any real commit.\n6. Connect GBM/EGL through Aurea Graphics resource ownership and explicit
    capability contracts; do not reimplement Mesa, GBM or EGL.
 7. Move scene-to-frame submission to AureaOS-owned render/presentation
    contracts. Remove Smithay render elements and protocol integration rather
