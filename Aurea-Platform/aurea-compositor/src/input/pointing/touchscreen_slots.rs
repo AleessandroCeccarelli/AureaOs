@@ -16,10 +16,17 @@ use aurea_desktop_api::input::InputDeviceId;
 /// are active simultaneously. Released seat slots are recycled so a long-lived
 /// session cannot exhaust its slot counter through ordinary touch activity.
 #[derive(Debug, Default)]
+struct ActiveTouchContact {
+    wayland_slot: u32,
+    sequence: u64,
+}
+
+#[derive(Debug, Default)]
 pub struct TouchscreenSlotMap {
-    active: HashMap<(InputDeviceId, u32), u32>,
+    active: HashMap<(InputDeviceId, u32), ActiveTouchContact>,
     free_slots: Vec<u32>,
     next_slot: u32,
+    next_sequence: u64,
 }
 
 impl TouchscreenSlotMap {
@@ -37,7 +44,9 @@ impl TouchscreenSlotMap {
             return None;
         }
 
-        let id = match self.free_slots.pop() {
+        let sequence = self.next_sequence;
+        self.next_sequence = self.next_sequence.checked_add(1)?;
+        let wayland_slot = match self.free_slots.pop() {
             Some(id) => id,
             None => {
                 let id = self.next_slot;
@@ -45,13 +54,21 @@ impl TouchscreenSlotMap {
                 id
             }
         };
-        self.active.insert((device, slot), id);
-        Some(id)
+        self.active.insert(
+            (device, slot),
+            ActiveTouchContact {
+                wayland_slot,
+                sequence,
+            },
+        );
+        Some(wayland_slot)
     }
 
     /// Returns the seat slot for an already active physical contact.
     pub fn get(&self, device: InputDeviceId, slot: u32) -> Option<u32> {
-        self.active.get(&(device, slot)).copied()
+        self.active
+            .get(&(device, slot))
+            .map(|contact| contact.wayland_slot)
     }
 
     /// Returns the stable numeric identity assigned to an active contact.
@@ -60,14 +77,14 @@ impl TouchscreenSlotMap {
     /// that contact is released. It can therefore be used as the sequence
     /// component of the unified interaction coordinator key.
     pub fn sequence(&self, device: InputDeviceId, slot: u32) -> Option<u64> {
-        self.active.get(&(device, slot)).copied().map(u64::from)
+        self.active.get(&(device, slot)).map(|contact| contact.sequence)
     }
 
     /// Releases one touch point after its up event.
     pub fn release(&mut self, device: InputDeviceId, slot: u32) -> Option<u32> {
-        let id = self.active.remove(&(device, slot))?;
-        self.free_slots.push(id);
-        Some(id)
+        let contact = self.active.remove(&(device, slot))?;
+        self.free_slots.push(contact.wayland_slot);
+        Some(contact.wayland_slot)
     }
 
     /// Releases all active touch points belonging to a disconnected device.
@@ -81,7 +98,7 @@ impl TouchscreenSlotMap {
 
         let released = keys
             .into_iter()
-            .filter_map(|key| self.active.remove(&key))
+            .filter_map(|key| self.active.remove(&key).map(|contact| contact.wayland_slot))
             .collect::<Vec<_>>();
         self.free_slots.extend(released.iter().copied());
         released.into_iter().collect()
@@ -91,7 +108,11 @@ impl TouchscreenSlotMap {
     /// Device-specific cancellation should use `remove_device` and release only
     /// the returned seat slots, preserving contacts owned by other devices.
     pub fn clear_all(&mut self) -> usize {
-        let released = self.active.drain().map(|(_, id)| id).collect::<Vec<_>>();
+        let released = self
+            .active
+            .drain()
+            .map(|(_, contact)| contact.wayland_slot)
+            .collect::<Vec<_>>();
         let cleared = released.len();
         self.free_slots.extend(released);
         cleared
