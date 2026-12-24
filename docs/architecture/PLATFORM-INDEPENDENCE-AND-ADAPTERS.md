@@ -9,7 +9,7 @@
 
 ## 1. Decisione
 
-AureaOS non costruirà un proprio clone di Smithay e non copierà la sua suddivisione interna. Non realizzerà una corrispondenza uno-a-uno tra ogni tipo, trait, manager o backend Smithay e un nuovo tipo AureaOS.
+AURORA non sarà un clone di un framework esterno e non ne copierà la suddivisione interna. Non realizzerà una corrispondenza uno-a-uno tra ogni tipo, trait, manager o backend esterno e un nuovo tipo AureaOS.
 
 Smithay è una dipendenza transitoria da eliminare completamente da tutti i componenti del progetto. Non è un framework di riferimento, un'architettura da replicare o un'autorità sulle responsabilità di AureaOS.
 
