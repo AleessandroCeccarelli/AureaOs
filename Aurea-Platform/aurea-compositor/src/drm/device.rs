@@ -131,10 +131,12 @@ impl DrmDevice {
         };
 
         let mut lifecycle = DrmDeviceLifecycle::new();
-        lifecycle.open().map_err(|error| {
+        if let Err(error) = lifecycle.open() {
             let _ = session.with_session(|session| session.close_device(session_device));
-            DrmDeviceError::OpenFailed(format!("cannot enter AureaOS DRM device lifecycle: {error}"))
-        })?;
+            return Err(DrmDeviceError::OpenFailed(format!(
+                "cannot enter AureaOS DRM device lifecycle: {error}"
+            )));
+        }
 
         Ok(Self {
             device,
