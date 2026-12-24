@@ -5,12 +5,10 @@
 
 //! GBM device ownership and lifecycle management.
 
-use std::{collections::HashMap, error::Error, fmt};
+use std::{collections::HashMap, error::Error, fmt, os::fd::OwnedFd};
 
-use smithay::backend::{
-    allocator::gbm::GbmDevice,
-    drm::{DrmDeviceFd, DrmNode},
-};
+use gbm::Device as GbmDevice;
+use smithay::backend::drm::DrmNode;
 
 /// Errors returned by the GBM device manager.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,7 +43,7 @@ impl Error for GbmDeviceManagerError {}
 /// GBM devices share the reference-counted DRM file descriptor.
 /// They do not independently open or acquire the DRM device.
 pub struct GbmDeviceManager {
-    devices: HashMap<DrmNode, GbmDevice<DrmDeviceFd>>,
+    devices: HashMap<DrmNode, GbmDevice<OwnedFd>>,
 }
 
 impl Default for GbmDeviceManager {
@@ -69,7 +67,7 @@ impl GbmDeviceManager {
     pub fn register(
         &mut self,
         node: DrmNode,
-        drm_fd: &DrmDeviceFd,
+        drm_fd: &OwnedFd,
     ) -> Result<(), GbmDeviceManagerError> {
         if self.devices.contains_key(&node) {
             return Err(GbmDeviceManagerError::DeviceAlreadyRegistered(node));
@@ -88,7 +86,7 @@ impl GbmDeviceManager {
     }
 
     /// Returns a GBM device for the requested DRM node.
-    pub fn get(&self, node: DrmNode) -> Option<&GbmDevice<DrmDeviceFd>> {
+    pub fn get(&self, node: DrmNode) -> Option<&GbmDevice<OwnedFd>> {
         self.devices.get(&node)
     }
 
@@ -118,7 +116,7 @@ impl GbmDeviceManager {
     }
 
     /// Returns an iterator over registered GBM devices.
-    pub fn iter(&self) -> impl Iterator<Item = (&DrmNode, &GbmDevice<DrmDeviceFd>)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&DrmNode, &GbmDevice<OwnedFd>)> {
         self.devices.iter()
     }
 }
