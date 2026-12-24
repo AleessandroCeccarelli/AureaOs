@@ -89,11 +89,11 @@ pub fn buffer_uv_from_surface_uv(transform: BufferTransform, uv: (f32, f32)) -> 
     }
 
     Some(match transform {
-        BufferBufferTransform::Normal => (u, v),
-        BufferBufferTransform::Rotate90 => (v, 1.0 - u),
-        BufferBufferTransform::Rotate180 => (1.0 - u, 1.0 - v),
-        BufferBufferTransform::Rotate270 => (1.0 - v, u),
-        BufferBufferTransform::Flipped => (1.0 - u, v),
+        BufferTransform::Normal => (u, v),
+        BufferTransform::Rotate90 => (v, 1.0 - u),
+        BufferTransform::Rotate180 => (1.0 - u, 1.0 - v),
+        BufferTransform::Rotate270 => (1.0 - v, u),
+        BufferTransform::Flipped => (1.0 - u, v),
         BufferTransform::Flipped90 => (v, u),
         BufferTransform::Flipped180 => (u, 1.0 - v),
         BufferTransform::Flipped270 => (1.0 - v, 1.0 - u),
@@ -104,14 +104,14 @@ pub fn buffer_uv_from_surface_uv(transform: BufferTransform, uv: (f32, f32)) -> 
 fn output_uv_from_surface_uv(transform: OutputTransform, uv: (f32, f32)) -> (f32, f32) {
     let (u, v) = uv;
     match transform {
-        OutputBufferTransform::Normal => (u, v),
-        OutputBufferTransform::Rotate90 => (v, 1.0 - u),
-        OutputBufferTransform::Rotate180 => (1.0 - u, 1.0 - v),
-        OutputBufferTransform::Rotate270 => (1.0 - v, u),
-        OutputBufferTransform::Flipped => (1.0 - u, v),
-        OutputBufferTransform::Flipped90 => (v, u),
-        OutputBufferTransform::Flipped180 => (u, 1.0 - v),
-        OutputBufferTransform::Flipped270 => (1.0 - v, 1.0 - u),
+        OutputTransform::Normal => (u, v),
+        OutputTransform::Rotate90 => (v, 1.0 - u),
+        OutputTransform::Rotate180 => (1.0 - u, 1.0 - v),
+        OutputTransform::Rotate270 => (1.0 - v, u),
+        OutputTransform::Flipped => (1.0 - u, v),
+        OutputTransform::Flipped90 => (v, u),
+        OutputTransform::Flipped180 => (u, 1.0 - v),
+        OutputTransform::Flipped270 => (1.0 - v, 1.0 - u),
     }
 }
 
@@ -121,10 +121,10 @@ pub fn compose_surface_transforms(
     output_transform: OutputTransform,
 ) -> Option<BufferTransform> {
     let candidates = [
-        BufferBufferTransform::Normal,
-        BufferBufferTransform::Rotate90,
-        BufferBufferTransform::Rotate180,
-        BufferBufferTransform::Rotate270,
+        BufferTransform::Normal,
+        BufferTransform::Rotate90,
+        BufferTransform::Rotate180,
+        BufferTransform::Rotate270,
         BufferTransform::Flipped,
         BufferTransform::Flipped90,
         BufferTransform::Flipped180,
@@ -171,39 +171,39 @@ pub fn transform_surface_geometry(
     let output_height = i64::from(output_height);
 
     let (x, y, width, height) = match transform {
-        OutputBufferTransform::Normal => (x, y, width, height),
-        OutputBufferTransform::Rotate90 => (
+        OutputTransform::Normal => (x, y, width, height),
+        OutputTransform::Rotate90 => (
             output_height.checked_sub(y.checked_add(height)?)?,
             x,
             height,
             width,
         ),
-        OutputBufferTransform::Rotate180 => (
+        OutputTransform::Rotate180 => (
             output_width.checked_sub(x.checked_add(width)?)?,
             output_height.checked_sub(y.checked_add(height)?)?,
             width,
             height,
         ),
-        OutputBufferTransform::Rotate270 => (
+        OutputTransform::Rotate270 => (
             y,
             output_width.checked_sub(x.checked_add(width)?)?,
             height,
             width,
         ),
-        OutputBufferTransform::Flipped => (
+        OutputTransform::Flipped => (
             output_width.checked_sub(x.checked_add(width)?)?,
             y,
             width,
             height,
         ),
-        OutputBufferTransform::Flipped90 => (y, x, height, width),
-        OutputBufferTransform::Flipped180 => (
+        OutputTransform::Flipped90 => (y, x, height, width),
+        OutputTransform::Flipped180 => (
             x,
             output_height.checked_sub(y.checked_add(height)?)?,
             width,
             height,
         ),
-        OutputBufferTransform::Flipped270 => (
+        OutputTransform::Flipped270 => (
             output_height.checked_sub(y.checked_add(height)?)?,
             output_width.checked_sub(x.checked_add(width)?)?,
             height,
