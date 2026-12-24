@@ -17,8 +17,6 @@ pub use transform::OutputTransform;
 
 use std::collections::BTreeMap;
 
-use smithay::utils::Transform;
-
 use self::scale::ScaleFactor;
 
 /// Runtime identifier for an output in the active DRM topology.
@@ -71,7 +69,7 @@ pub struct DisplayOutput {
     current_mode: OutputMode,
     scale: u32,
     fractional_scale: Option<ScaleFactor>,
-    transform: Transform,
+    transform: OutputTransform,
     enabled: bool,
     physical_size_mm: Option<(u32, u32)>,
     sink_hdr_advertised: Option<aurea_desktop_api::display::DisplayHdrCapabilities>,
@@ -100,7 +98,7 @@ impl DisplayOutput {
             current_mode,
             scale,
             fractional_scale: None,
-            transform: Transform::Normal,
+            transform: OutputTransform::Normal,
             enabled: true,
             physical_size_mm: None,
             sink_hdr_advertised: None,
@@ -134,12 +132,12 @@ impl DisplayOutput {
     }
 
     /// Returns the physical orientation of this output.
-    pub fn transform(&self) -> Transform {
+    pub fn transform(&self) -> OutputTransform {
         self.transform
     }
 
     /// Sets the physical orientation reported and used by this output.
-    pub fn set_transform(&mut self, transform: Transform) {
+    pub fn set_transform(&mut self, transform: OutputTransform) {
         self.transform = transform;
     }
 
