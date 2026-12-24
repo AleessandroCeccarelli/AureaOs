@@ -67,8 +67,9 @@ impl KmsPresentationCoordinator {
 
     /// Records a submission after the native atomic page-flip request succeeds.
     ///
-    /// If router registration fails, the lifecycle reservation is cancelled
-    /// before returning, so no phantom frame remains pending.
+    /// The lifecycle and event router are updated as one coordinator operation.
+    /// A router invariant failure is surfaced; the accepted framebuffer remains
+    /// retained by the lifecycle rather than being released prematurely.
     pub fn frame_accepted(
         &mut self,
         crtc_id: u32,
@@ -78,12 +79,8 @@ impl KmsPresentationCoordinator {
             .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
         let submission = output.lifecycle.frame_accepted(framebuffer)
             .map_err(KmsPresentationError::Frame)?;
-        if let Err(error) = self.page_flips.register_submission(crtc_id, submission.sequence()) {
-            // Keep the two owners coherent: a failed router reservation must
-            // not leave a lifecycle submission that can never complete.
-            let _ = output.lifecycle.cancel_pending(submission.sequence());
-            return Err(KmsPresentationError::PageFlip(error));
-        }
+        self.page_flips.register_submission(crtc_id, submission.sequence())
+            .map_err(KmsPresentationError::PageFlip)?;
         Ok(submission.sequence())
     }
 
