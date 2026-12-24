@@ -11,6 +11,9 @@ pub mod limits;
 pub mod manager;
 pub mod scale;
 pub mod wayland;
+pub mod transform;
+
+pub use transform::OutputTransform;
 
 use std::collections::BTreeMap;
 
