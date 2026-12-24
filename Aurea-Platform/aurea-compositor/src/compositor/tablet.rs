@@ -578,7 +578,7 @@ impl AureaCompositor {
             return;
         };
         self.tablet_tools
-            .update_location(device_id, &tool_identity, location);
+            .update_location(device_id, &tool_identity, (location.x, location.y));
         tool.motion(
             location,
             self.tablet_focus(location),
@@ -650,7 +650,7 @@ impl AureaCompositor {
                     .map(|location| {
                         let scene =
                             crate::render::RenderScene::from_window_manager(&self.window_manager);
-                        if scene.surface_under(location).is_some() {
+                        if scene.surface_under(Point::from(location)).is_some() {
                             crate::input::coordinator::InteractionOwner::Application
                         } else {
                             crate::input::coordinator::InteractionOwner::Desktop
