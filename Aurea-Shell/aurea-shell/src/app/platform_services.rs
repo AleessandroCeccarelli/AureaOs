@@ -58,3 +58,13 @@ pub(super) fn attach_network_and_bluetooth(runtime: &mut ShellRuntime) {
         }
     }
 }
+
+/// Starts the in-process system power endpoint and attaches its live receiver.
+pub(super) fn attach_power_service(runtime: &mut ShellRuntime) {
+    match aurea_power_manager::transport::dbus::start_in_process() {
+        Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
+        Err(error) => {
+            eprintln!("AureaOS: Power1 service unavailable; power actions remain disabled: {error}")
+        }
+    }
+}
