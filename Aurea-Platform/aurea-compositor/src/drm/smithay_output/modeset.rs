@@ -7,112 +7,7 @@
 
 use super::{NativeDrmCompositor, SmithayDrmOutput};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum StagedFrameProgress {
-    NotSubmitted,
-    Submitted,
-    Completed,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct StagedMode<M> {
-    previous: M,
-    frame: StagedFrameProgress,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum EmptyFrameAction {
-    NoModeChange,
-    Rollback,
-    KeepStaged,
-}
-
-/// Owns the logical part of one output's physical KMS mode transition.
-///
-/// Submission and completion are separate events: queueing a frame only moves
-/// the transition to `Submitted`; the matching DRM VBlank moves it to
-/// `Completed`. The latter state is retained until the complete display batch
-/// is published or rolled back.
-#[derive(Debug)]
-struct StagedModeState<M> {
-    staged: Option<StagedMode<M>>,
-}
-
-impl<M> Default for StagedModeState<M> {
-    fn default() -> Self {
-        Self { staged: None }
-    }
-}
-
-impl<M: Copy> StagedModeState<M> {
-    fn stage<E>(
-        &mut self,
-        previous: M,
-        apply_mode: impl FnOnce() -> Result<(), E>,
-    ) -> Result<(), E> {
-        apply_mode()?;
-        self.staged = Some(StagedMode {
-            previous,
-            frame: StagedFrameProgress::NotSubmitted,
-        });
-        Ok(())
-    }
-
-    fn frame_queued(&mut self) {
-        if let Some(staged) = self.staged.as_mut()
-            && staged.frame == StagedFrameProgress::NotSubmitted
-        {
-            staged.frame = StagedFrameProgress::Submitted;
-        }
-    }
-
-    /// Records only a completion that follows a successfully queued frame.
-    fn frame_completed(&mut self) -> bool {
-        let Some(staged) = self.staged.as_mut() else {
-            return false;
-        };
-        if staged.frame != StagedFrameProgress::Submitted {
-            return false;
-        }
-        staged.frame = StagedFrameProgress::Completed;
-        true
-    }
-
-    fn empty_frame_action(&self) -> EmptyFrameAction {
-        match self.staged.map(|staged| staged.frame) {
-            None => EmptyFrameAction::NoModeChange,
-            Some(StagedFrameProgress::NotSubmitted) => EmptyFrameAction::Rollback,
-            Some(StagedFrameProgress::Submitted | StagedFrameProgress::Completed) => {
-                EmptyFrameAction::KeepStaged
-            }
-        }
-    }
-
-    fn restore<E>(&mut self, restore_mode: impl FnOnce(M) -> Result<(), E>) -> Result<bool, E> {
-        let Some(staged) = self.staged else {
-            return Ok(false);
-        };
-        restore_mode(staged.previous)?;
-        self.staged = None;
-        Ok(true)
-    }
-
-    fn commit(&mut self) -> bool {
-        if !self.is_completed() {
-            return false;
-        }
-        self.staged.take().is_some()
-    }
-
-    fn is_staged(&self) -> bool {
-        self.staged.is_some()
-    }
-
-    fn is_completed(&self) -> bool {
-        self.staged
-            .is_some_and(|staged| staged.frame == StagedFrameProgress::Completed)
-    }
-}
+use aurea_drm::{EmptyFrameAction, ModeTransitionState};
 
 /// Owns the native timing catalogue and the rollback target for one output.
 pub(super) struct KmsModeTransition {
@@ -120,7 +15,7 @@ pub(super) struct KmsModeTransition {
         crate::drm::output::DrmModeInfo,
         smithay::reexports::drm::control::Mode,
     )>,
-    state: StagedModeState<smithay::reexports::drm::control::Mode>,
+    state: ModeTransitionState<smithay::reexports::drm::control::Mode>,
 }
 
 impl KmsModeTransition {
@@ -132,7 +27,7 @@ impl KmsModeTransition {
     ) -> Self {
         Self {
             native_modes,
-            state: StagedModeState::default(),
+            state: ModeTransitionState::default(),
         }
     }
 
@@ -322,6 +217,3 @@ impl SmithayDrmOutput {
     }
 }
 
-#[cfg(test)]
-#[path = "../../../tests/unit/drm_modeset.rs"]
-mod tests;
