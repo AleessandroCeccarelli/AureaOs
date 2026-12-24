@@ -403,15 +403,20 @@ pub(super) fn close_managed_drm_device(
     state: &mut WaylandState,
     node: DrmNode,
 ) -> Result<(), String> {
-    let session = state
-        .drm_session
-        .as_mut()
-        .ok_or_else(|| format!("libseat session is unavailable while closing {node}"))?;
     let Some(device) = state.drm_devices.remove(node) else {
         return Ok(());
     };
+    let Some(session) = state.drm_session.as_ref() else {
+        // Keep ownership recoverable if the session owner is unexpectedly absent.
+        state.drm_devices.register(device).map_err(|error| {
+            format!("{node}: cannot restore DRM device ownership: {error}")
+        })?;
+        return Err(format!(
+            "libseat session is unavailable while closing {node}"
+        ));
+    };
     device
-        .close(session.session())
+        .close(session)
         .map_err(|error| format!("{node}: {error}"))
 }
 
