@@ -7,7 +7,7 @@
 
 use super::{OutputManager, OutputManagerError};
 use crate::output::{
-    DisplayOutput, OutputId, OutputTransform,
+    DisplayOutput, OutputId,
     coordinates::{LogicalPoint, LogicalSize, OutputLogicalBounds},
 };
 
@@ -72,7 +72,7 @@ impl OutputManager {
 
 pub(crate) fn logical_width(output: &DisplayOutput) -> Result<i32, OutputManagerError> {
     let mode = output.current_mode();
-    let physical_width = if swaps_dimensions(output.transform()) {
+    let physical_width = if output.transform().swaps_dimensions() {
         mode.height()
     } else {
         mode.width()
