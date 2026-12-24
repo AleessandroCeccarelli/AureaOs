@@ -350,7 +350,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             // Do not detach the compositor worker if capability handoff fails.
             shutdown.request_shutdown();
             drop(start_sender);
-            let compositor_result = shutdown::shutdown::join_compositor_thread(compositor_thread);
+            let compositor_result = shutdown::join_compositor_thread(compositor_thread);
             compositor_result?;
             return Err(ShellError::InitializationFailed(
                 "Trusted input-method capability handoff failed",
@@ -393,7 +393,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
 
         drop(start_sender);
 
-        let compositor_result = join_compositor_thread(compositor_thread);
+        let compositor_result = shutdown::join_compositor_thread(compositor_thread);
 
         runtime_result?;
         compositor_result?;
@@ -408,7 +408,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
         None => {
             let _ = runtime.stop();
             shutdown.request_shutdown();
-            let compositor_result = join_compositor_thread(compositor_thread);
+            let compositor_result = shutdown::join_compositor_thread(compositor_thread);
             compositor_result?;
             return Err(ShellError::InitializationFailed(
                 "Compositor did not provide the trusted input-method connection",
@@ -424,7 +424,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             Err(error) => {
                 let _ = runtime.stop();
                 shutdown.request_shutdown();
-                let compositor_result = join_compositor_thread(compositor_thread);
+                let compositor_result = shutdown::join_compositor_thread(compositor_thread);
                 compositor_result?;
                 return Err(ShellError::Compositor(error));
             }
@@ -445,7 +445,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     // Always request compositor shutdown before joining its thread.
     shutdown.request_shutdown();
 
-    let compositor_result = join_compositor_thread(compositor_thread);
+    let compositor_result = shutdown::join_compositor_thread(compositor_thread);
 
     runtime_result?;
     compositor_result?;
