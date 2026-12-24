@@ -39,7 +39,9 @@ use wayland_server::{Client, Display, backend::ClientId};
 use crate::AureaCompositor;
 
 #[cfg(feature = "drm")]
-use aurea_drm::DrmDeviceRegistry;
+use aurea_drm::{DrmDeviceIdentity, DrmDeviceRegistry};
+#[cfg(feature = "drm")]
+use aurea_kms::KmsOutputRouteRegistry;
 
 #[cfg(feature = "drm")]
 use crate::{
@@ -168,6 +170,12 @@ pub(super) struct WaylandState {
     /// Current physical identity evidence indexed by transient DRM output ID.
     #[cfg(feature = "drm")]
     pub(super) drm_display_identities: DrmDisplayIdentityRegistry,
+
+    /// AureaOS-owned output-to-connector/CRTC assignments, scoped to the
+    /// canonical DRM device identity. Routes are populated only after a
+    /// successful native KMS commit and removed after scanout detachment.
+    #[cfg(feature = "drm")]
+    pub(super) kms_output_routes: HashMap<DrmDeviceIdentity, KmsOutputRouteRegistry>,
 
     /// Native KMS surfaces grouped by their owning DRM device.
     #[cfg(feature = "drm")]

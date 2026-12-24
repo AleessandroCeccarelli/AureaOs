@@ -215,6 +215,9 @@ pub(super) fn build(
         display_configuration_receiver,
 
         #[cfg(feature = "drm")]
+        kms_output_routes: std::collections::HashMap::new(),
+
+        #[cfg(feature = "drm")]
         drm_surfaces: std::collections::HashMap::new(),
 
         #[cfg(feature = "drm")]
