@@ -91,7 +91,7 @@ fn duplicate_registration_preserves_existing_device_and_manager() {
 
 #[test]
 fn removal_only_removes_the_requested_device() {
-    let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
+    let mut manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
     manager.register(device(1)).unwrap();
     manager.register(device(2)).unwrap();
 
@@ -105,7 +105,7 @@ fn removal_only_removes_the_requested_device() {
 
 #[test]
 fn draining_manager_transfers_every_device_for_ordered_session_close() {
-    let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
+    let mut manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
     manager.register(device(1)).unwrap();
     manager.register(device(2)).unwrap();
 
@@ -121,7 +121,7 @@ fn draining_manager_transfers_every_device_for_ordered_session_close() {
 
 #[test]
 fn iteration_visits_and_mutates_every_device() {
-    let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
+    let mut manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
     manager.register(device(1)).unwrap();
     manager.register(device(2)).unwrap();
 
