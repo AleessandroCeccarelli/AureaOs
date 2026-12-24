@@ -95,6 +95,21 @@ impl KmsOutputLifecycle {
         Ok(submission)
     }
 
+    /// Cancels only the exact pending reservation that has not been presented.
+    ///
+    /// This is intended for rolling back an in-memory coordinator reservation
+    /// when a second, coupled owner rejects registration. It must not be used
+    /// to cancel a kernel-accepted commit; that path requires confirmed
+    /// completion or scanout disable.
+    pub fn cancel_pending(&mut self, sequence: u64) -> Result<DrmFramebufferId, KmsFrameError> {
+        let pending = self.pending.ok_or(KmsFrameError::NoFramePending)?;
+        if pending.sequence != sequence {
+            return Err(KmsFrameError::UnexpectedSequence);
+        }
+        self.pending = None;
+        Ok(pending.framebuffer)
+    }
+
     /// Consumes only the completion matching the in-flight submission.
     pub fn page_flip_completed(
         &mut self,
