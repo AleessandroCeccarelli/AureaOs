@@ -14,7 +14,7 @@ use smithay::{
 };
 
 use aurea_session::SessionDevice;
-use aurea_kms::LinuxDrmDevice;
+use aurea_kms::{DrmDeviceLifecycle, DrmDevicePhase, LinuxDrmDevice};
 
 use crate::drm::DrmSession;
 
@@ -78,6 +78,8 @@ pub struct DrmDevice {
     device: SmithayDrmDevice,
     device_path: PathBuf,
     session_device: Option<SessionDevice>,
+    /// AureaOS-owned admission state for this device registration.
+    lifecycle: DrmDeviceLifecycle,
 }
 
 impl DrmDevice {
@@ -128,10 +130,17 @@ impl DrmDevice {
             }
         };
 
+        let mut lifecycle = DrmDeviceLifecycle::new();
+        lifecycle.open().map_err(|error| {
+            let _ = session.with_session(|session| session.close_device(session_device));
+            DrmDeviceError::OpenFailed(format!("cannot enter AureaOS DRM device lifecycle: {error}"))
+        })?;
+
         Ok(Self {
             device,
             device_path: device_path.to_path_buf(),
             session_device: Some(session_device),
+            lifecycle,
         })
     }
 
@@ -232,17 +241,24 @@ impl DrmDevice {
     /// The notifier, surfaces, GBM allocators, and EGL renderer must already
     /// have been dropped so this is the final strong reference to the FD.
     pub(crate) fn close(mut self, session: &DrmSession) -> Result<(), DrmDeviceError> {
+        self.lifecycle.begin_close().map_err(|error| {
+            DrmDeviceError::CloseFailed(format!("AureaOS DRM lifecycle refused device closure: {error}"))
+        })?;
         let registration = self.session_device.take().ok_or_else(|| {
             DrmDeviceError::CloseFailed("AureaOS session registration is missing".into())
         })?;
+        let mut lifecycle = self.lifecycle;
         drop(self);
         session
             .with_session(|session| session.close_device(registration))
-            .map_err(|error| DrmDeviceError::CloseFailed(error.to_string()))
+            .map_err(|error| DrmDeviceError::CloseFailed(error.to_string()))?;
+        lifecycle.closed().map_err(|error| {
+            DrmDeviceError::CloseFailed(format!("AureaOS DRM lifecycle could not complete closure: {error}"))
+        })
     }
 
     /// Returns whether the DRM device is active.
     pub fn is_active(&self) -> bool {
-        self.device.is_active()
+        self.lifecycle.phase() == DrmDevicePhase::Open && self.session_device.is_some()
     }
 }
