@@ -162,7 +162,12 @@ deterministic startup order, readiness states, partial-start rollback and
 reverse-order shutdown. Integration with the live desktop composition root,
 health supervision and restart policy remain future work.
 The source tree, tests and recorded hardware evidence remain the authority for
-completion status.
+completion status. The display backend is undergoing an incremental migration:
+AureaOS session ownership and DRM identity foundations exist, while udev
+discovery, DRM device/event handling, KMS presentation and parts of GBM/GLES
+still use transitional Smithay implementation. This is not yet a native
+AureaOS display backend; see [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md)
+and the [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
 
 ## AURORA documents
 
