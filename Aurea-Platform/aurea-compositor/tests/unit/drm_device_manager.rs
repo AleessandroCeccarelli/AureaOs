@@ -5,6 +5,8 @@
 
 //! Tests for DRM device manager registration and lifecycle.
 
+use aurea_drm::DrmDeviceIdentity;
+
 use crate::drm::{
     device::{DrmDevice, DrmDeviceError},
     device_manager::{DrmDeviceManager, DrmDeviceManagerError, ManagedDrmDevice},
@@ -12,15 +14,15 @@ use crate::drm::{
 
 #[derive(Debug)]
 struct FakeDevice {
-    node: u32,
+    identity: DrmDeviceIdentity,
     visits: usize,
 }
 
 impl ManagedDrmDevice for FakeDevice {
-    type Identity = u32;
+    type Identity = DrmDeviceIdentity;
 
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError> {
-        Ok(self.node)
+        Ok(self.identity)
     }
 
     fn pause(&mut self) {
@@ -33,13 +35,13 @@ impl ManagedDrmDevice for FakeDevice {
     }
 }
 
-fn node(minor: u32) -> u32 {
-    minor
+fn identity(device_number: u64) -> DrmDeviceIdentity {
+    DrmDeviceIdentity::from_device_number(device_number).unwrap()
 }
 
 fn device(minor: u32) -> FakeDevice {
     FakeDevice {
-        node: node(minor),
+        identity: identity(u64::from(minor)),
         visits: 0,
     }
 }
@@ -62,14 +64,14 @@ fn manager_can_be_created_with_default() {
 
 #[test]
 fn registers_and_looks_up_distinct_devices() {
-    let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
-    assert_eq!(manager.register(device(1)).unwrap(), node(1));
-    assert_eq!(manager.register(device(2)).unwrap(), node(2));
+    let mut manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
+    assert_eq!(manager.register(device(1)).unwrap(), identity(1));
+    assert_eq!(manager.register(device(2)).unwrap(), identity(2));
 
     assert_eq!(manager.len(), 2);
     assert!(manager.get(node(1)).is_some());
     assert!(manager.get(node(2)).is_some());
-    assert!(manager.get(node(3)).is_none());
+    assert!(manager.get(identity(3)).is_none());
 }
 
 #[test]
@@ -94,7 +96,7 @@ fn removal_only_removes_the_requested_device() {
     manager.register(device(2)).unwrap();
 
     let removed = manager.remove(node(1));
-    assert_eq!(removed.map(|device| device.node), Some(node(1)));
+    assert_eq!(removed.map(|device| device.identity), Some(node(1)));
     assert!(!manager.contains(node(1)));
     assert!(manager.contains(node(2)));
     assert!(manager.remove(node(3)).is_none());
@@ -108,11 +110,11 @@ fn draining_manager_transfers_every_device_for_ordered_session_close() {
     manager.register(device(2)).unwrap();
 
     let mut drained = manager.drain();
-    drained.sort_by_key(|(node, _)| *node);
+    drained.sort_by_key(|(identity, _)| *identity);
 
     assert!(manager.is_empty());
     assert_eq!(
-        drained.iter().map(|(node, _)| *node).collect::<Vec<_>>(),
+        drained.iter().map(|(identity, _)| *identity).collect::<Vec<_>>(),
         [1, 2]
     );
 }
