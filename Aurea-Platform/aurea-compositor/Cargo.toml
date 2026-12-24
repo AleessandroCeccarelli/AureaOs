@@ -24,6 +24,7 @@ heif = ["aurea-media/heif"]
 drm = [
     "dep:aurea-input-linux",
     "dep:aurea-session",
+    "dep:aurea-drm",
     "dep:input",
     "dep:rustix",
     "dep:udev",
@@ -38,6 +39,7 @@ aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-input = { path = "../aurea-input" }
 aurea-wayland = { path = "../aurea-wayland" }
 aurea-session = { path = "../aurea-session", optional = true }
+aurea-drm = { path = "../aurea-drm", optional = true }
 # Direct Wayland protocol and event-loop dependencies.
 calloop = "=0.14.5"
 wayland-server = "=0.31.14"
