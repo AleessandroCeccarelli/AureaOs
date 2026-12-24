@@ -2,7 +2,7 @@
 
 **Status:** research baseline and implementation plan  
 **Last reviewed:** 25 November 2026  
-**Platform target:** Fedora-based AureaOS 1.0 Roma, Wayland + Smithay + libinput
+**Platform target:** Fedora-based AureaOS 1.0 Roma, Wayland + AURORA + libinput
 
 ## Objective
 
