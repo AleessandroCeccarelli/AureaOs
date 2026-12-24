@@ -14,6 +14,7 @@ use smithay::{
 };
 
 use aurea_session::SessionDevice;
+use aurea_kms::LinuxDrmDevice;
 
 use crate::drm::DrmSession;
 
@@ -214,6 +215,19 @@ impl DrmDevice {
             ))?
             .try_clone_fd()
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))
+    }
+
+    /// Creates an Aurea KMS view over a descriptor cloned from the
+    /// authoritative Aurea Session registration.
+    ///
+    /// The returned adapter uses the native DRM UAPI implementation in
+    /// `aurea-kms`; it does not transfer session ownership or open a second
+    /// device node. Its descriptor clone must be dropped before
+    /// `close()` is allowed to close the session registration.
+    pub fn native_kms_device(&self) -> Result<LinuxDrmDevice<OwnedFd>, DrmDeviceError> {
+        let descriptor = self.try_clone_session_fd()?;
+        let identity = self.identity()?;
+        Ok(LinuxDrmDevice::from_session_descriptor(descriptor, identity))
     }
 
     /// Returns a reference to the DRM device file descriptor.
