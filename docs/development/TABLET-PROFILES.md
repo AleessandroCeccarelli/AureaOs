@@ -46,4 +46,4 @@ Profiles use the same privacy-preserving physical identity as tablet discovery. 
 
 A tablet without a reliable persistent identity receives a session-only profile. The runtime manager does not persist preferences under an event node or session ID. Durable writes use versioned TOML, owner-only permissions, temporary-file replacement and sync; malformed or unsupported profile files are preserved read-only. Failed writes leave the active session preferences unchanged.
 
-These preferences do not manufacture hardware capabilities. Settings must show pressure, tilt, rotation, eraser and physical controls only when the discovered tablet/tool descriptor confirms that the specific device supports them. Axis delivery remains on the native Smithay tablet-tool path; pen profiles are policy applied above that path.
+These preferences do not manufacture hardware capabilities. Settings must show pressure, tilt, rotation, eraser and physical controls only when the discovered tablet/tool descriptor confirms that the specific device supports them. Axis delivery remains on the native AureaOS tablet-tool event path; pen profiles are policy applied above that path.
