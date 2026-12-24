@@ -33,7 +33,6 @@ use aurea_desktop_api::tiling::TilingSettingsController;
 mod compositor_worker;
 mod system_surfaces;
 mod platform_services;
-mod platform_services;
 mod readiness;
 mod shutdown;
 
