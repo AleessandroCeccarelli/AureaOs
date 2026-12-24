@@ -8,7 +8,7 @@
 use aurea_drm::DrmDeviceIdentity;
 
 use crate::drm::{
-    device::{DrmDevice, DrmDeviceError},
+    device::DrmDeviceError,
     device_manager::{DrmDeviceManager, DrmDeviceManagerError, ManagedDrmDevice},
 };
 
@@ -48,7 +48,7 @@ fn device(minor: u32) -> FakeDevice {
 
 #[test]
 fn manager_starts_empty() {
-    let manager = DrmDeviceManager::<DrmDevice>::new();
+    let manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
 
     assert!(manager.is_empty());
     assert_eq!(manager.len(), 0);
@@ -57,7 +57,7 @@ fn manager_starts_empty() {
 
 #[test]
 fn manager_can_be_created_with_default() {
-    let manager = DrmDeviceManager::<DrmDevice>::default();
+    let manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::default();
 
     assert!(manager.is_empty());
 }
