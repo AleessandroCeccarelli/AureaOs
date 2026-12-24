@@ -128,15 +128,15 @@ impl WindowManager {
 
         None
     }
-}
 
- 
+
     /// Saves the current geometry and applies a vertical-only maximize configure.
     pub fn maximize_toplevel_vertically(
         &mut self,
         surface: &WlSurface,
         location: (i32, i32),
         requested_size: (i32, i32),
+        restore_size: (i32, i32),
     ) -> bool {
         self.remove_dead_toplevels();
         let (width, height) = Self::bounded_window_size(requested_size);
@@ -174,3 +174,4 @@ impl WindowManager {
         toplevel.surface.send_configure();
         true
     }
+}
