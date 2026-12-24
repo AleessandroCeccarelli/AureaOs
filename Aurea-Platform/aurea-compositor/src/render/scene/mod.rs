@@ -58,7 +58,7 @@ use aurea_human_interfaces::{
     localization::{Locale, SettingsText},
 };
 
-use crate::{input::cursor_trail::CursorTrailSample, window_manager::WindowManager};
+use crate::{input::cursor_trail::CursorTrailSample, output::OutputTransform, window_manager::WindowManager};
 
 /// Active subpage in the unified Pointing Settings workspace.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -138,7 +138,7 @@ pub struct RenderScene<'a> {
         aurea_desktop_api::input::InputDeviceId,
         i32,
         i32,
-        smithay::utils::Transform,
+        OutputTransform,
     )>,
     /// Effective persisted pen profiles for connected tablet devices.
     pub(super) pen_settings: Vec<(
