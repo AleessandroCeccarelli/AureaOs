@@ -48,7 +48,10 @@ scanout-buffer retirement and mode-transaction progression. It wraps
 descriptors supplied by Aurea Session with direct drm-rs interfaces and reads
 connector, CRTC, plane and timing inventories without Smithay. It discovers
 object property names, current values, mutability and atomic capability
-directly from the kernel. These scans are observational. The adapter validates
+directly from the kernel. Required write properties are resolved by exact
+kernel name and rejected when missing, ambiguous, immutable or not atomic;
+property IDs remain scoped to the current object/descriptor and are not
+persisted across device recreation. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.
@@ -112,12 +115,12 @@ repository.**
 4. Implement AureaOS KMS runtime operations against the kernel DRM UAPI:
    resource scan, atomic capability discovery, atomic commit, page-flip
    completion, buffer retirement, rollback and hot-unplug.
-5. Connect GBM/EGL through Aurea Graphics resource ownership and explicit
+5. Complete native atomic modeset assembly from the resolved connector, CRTC\n   and plane property catalogs, including mode-blob and framebuffer lifetime;\n   validate with TEST_ONLY before any real commit.\n6. Connect GBM/EGL through Aurea Graphics resource ownership and explicit
    capability contracts; do not reimplement Mesa, GBM or EGL.
-6. Move scene-to-frame submission to AureaOS-owned render/presentation
+7. Move scene-to-frame submission to AureaOS-owned render/presentation
    contracts. Remove Smithay render elements and protocol integration rather
    than recreating a general-purpose compositor framework.
-7. Delete Smithay imports, dependency declarations, lockfile entries and
+8. Delete Smithay imports, dependency declarations, lockfile entries and
    obsolete modules only when their replacement is complete. No transitional
    compatibility layer is permitted.
 
