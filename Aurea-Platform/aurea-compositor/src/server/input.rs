@@ -456,7 +456,7 @@ pub(super) fn register_input_backend(
     session: &DrmSession,
 ) -> io::Result<()> {
     let backend = session
-        .create_input_backend()
+        .input_backend()
         .map_err(|error| io::Error::other(error.to_string()))?;
 
     loop_handle
