@@ -9,7 +9,7 @@
 use std::{collections::HashMap, hash::Hash, io};
 
 #[cfg(feature = "drm")]
-use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
+use calloop::{LoopHandle, RegistrationToken};
 
 #[cfg(feature = "drm")]
 use aurea_session::SessionEvent;
@@ -118,16 +118,27 @@ pub(super) fn register_session_events(
     loop_handle: &LoopHandle<'_, WaylandState>,
     session: &mut DrmSession,
 ) -> io::Result<()> {
-    let notifier = session.take_notifier().map_err(io::Error::other)?;
+    let event_source = session.create_event_source().map_err(io::Error::other)?;
 
     loop_handle
-        .insert_source(notifier, |event, _, state| {
-            // Translate the platform notifier at the adapter boundary. The
-            // compositor lifecycle below consumes only AureaOS session events.
-            let session_event = match event {
-                smithay::backend::session::Event::PauseSession => SessionEvent::Pause,
-                smithay::backend::session::Event::ActivateSession => SessionEvent::Activate,
+        .insert_source(event_source, |_, _, state| {
+            // The session owner dispatches libseat and returns only AureaOS
+            // lifecycle events; the compositor never consumes provider events.
+            let session_events = match state.drm_session.as_ref() {
+                Some(session) => match session.dispatch() {
+                    Ok(events) => events,
+                    Err(error) => {
+                        state.error = Some(io::Error::other(error));
+                        return;
+                    }
+                },
+                None => {
+                    state.error = Some(io::Error::other("AureaOS seat session disappeared"));
+                    return;
+                }
             };
+
+            for session_event in session_events {
             let is_pause = matches!(session_event, SessionEvent::Pause);
 
             if is_pause {
@@ -196,6 +207,7 @@ pub(super) fn register_session_events(
                 super::input::reapply_touchpad_settings(state);
                 super::input::reapply_pointer_acceleration(state);
                 state.compositor.center_pointer_on_primary_output();
+            }
             }
         })
         .map_err(|_| io::Error::other("Failed to register the libseat session event notifier"))?;
