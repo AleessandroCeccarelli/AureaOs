@@ -135,7 +135,7 @@ See [Desktop Platform Architecture](docs/architecture/AUREAOS-DESKTOP-PLATFORM-A
 - Initial toplevel surface tracking and window-management structures.
 - Initial four-workspace model with workspace switching and per-window assignment.
 - Render-scene filtering so only mapped windows on the active workspace are drawn.
-- Conversion of mapped XDG surface trees into Smithay render elements, with logical window positions and output scaling.
+- Conversion of mapped XDG surface trees into AureaOS render elements, with logical window positions and output scaling.
 - DRM device discovery and lifecycle management through Udev and libseat.
 - DRM device event integration with the compositor event loop.
 - Session pause and activation handling for DRM devices.
