@@ -35,7 +35,6 @@ use aurea_desktop_api::{
 #[cfg(feature = "drm")]
 use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 use calloop::EventLoop;
-#[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 
 #[cfg(feature = "drm")]
