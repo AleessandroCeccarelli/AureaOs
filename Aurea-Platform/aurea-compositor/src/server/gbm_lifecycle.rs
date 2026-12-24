@@ -55,11 +55,13 @@ pub(super) fn register_gbm_device(state: &mut WaylandState, node: DrmNode) -> io
     // The device lifecycle lease is acquired only after GBM has successfully
     // created and registered its descriptor-owning device. If admission fails,
     // undo the GBM registration before returning so no untracked owner remains.
-    let lease_result = state
-        .drm_devices
-        .get_mut(node)
-        .ok_or_else(|| io::Error::other("DRM device disappeared during GBM registration"))?
-        .acquire_resource(DrmDeviceResource::GbmAllocator);
+    let Some(device) = state.drm_devices.get_mut(node) else {
+        state.gbm_devices.remove(identity);
+        return Err(io::Error::other(
+            "DRM device disappeared during GBM registration",
+        ));
+    };
+    let lease_result = device.acquire_resource(DrmDeviceResource::GbmAllocator);
     if let Err(error) = lease_result {
         state.gbm_devices.remove(identity);
         return Err(io::Error::other(error));
