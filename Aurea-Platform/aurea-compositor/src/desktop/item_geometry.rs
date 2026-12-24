@@ -6,7 +6,7 @@
 //! Per-output geometry for native desktop item artwork.
 
 use aurea_desktop_api::desktop::DesktopItemId;
-use smithay::utils::Transform;
+use crate::render::buffer_transform::BufferTransform;
 
 use crate::{
     desktop::DesktopItemsSnapshot,
@@ -47,7 +47,7 @@ pub(crate) fn desktop_item_geometries(
                 (position.x, position.y),
                 (DESKTOP_ICON_LOGICAL_SIZE, DESKTOP_ICON_LOGICAL_SIZE),
                 1,
-                Transform::Normal,
+                BufferTransform::Normal,
                 target.logical_origin(),
                 scale,
             )
@@ -56,7 +56,7 @@ pub(crate) fn desktop_item_geometries(
                 (position.x, position.y),
                 (DESKTOP_ICON_LOGICAL_SIZE, DESKTOP_ICON_LOGICAL_SIZE),
                 1,
-                Transform::Normal,
+                BufferTransform::Normal,
                 target.logical_origin(),
                 target.scale(),
             )
