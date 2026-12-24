@@ -312,7 +312,9 @@ impl AuroraRuntime {
 
     /// Returns whether all registered services are ready.
     pub fn is_ready(&self) -> bool {
-        self.started && self.services.values().all(|entry| entry.state == ServiceState::Ready)
+        self.started
+            && !self.services.is_empty()
+            && self.services.values().all(|entry| entry.state == ServiceState::Ready)
     }
 }
 
