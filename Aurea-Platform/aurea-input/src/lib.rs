@@ -26,6 +26,7 @@ mod tablet;
 mod touchpad;
 mod touchpad_gestures;
 mod touchscreen_calibration;
+mod touchscreen_contacts;
 
 pub use absolute_device_outputs::AbsoluteDeviceOutputMap;
 pub use event_sequence::InputEventSequencer;
@@ -53,6 +54,9 @@ pub use tablet::{
 };
 pub use touchpad::TouchpadManager;
 pub use touchpad_gestures::{TouchpadGestureManager, TouchpadGestureManagerError};
+pub use touchscreen_contacts::{
+    TouchContactEnd, TouchContactId, TouchContactManager, TouchContactUpdate,
+};
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager,
 };
