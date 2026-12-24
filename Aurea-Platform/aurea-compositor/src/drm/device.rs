@@ -118,14 +118,25 @@ impl DrmDevice {
         let session_device = session
             .with_session(|session| session.open_device(device_path))
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
-        let fd: OwnedFd = session_device
-            .try_clone_fd()
-            .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
+
+        let fd: OwnedFd = match session_device.try_clone_fd() {
+            Ok(fd) => fd,
+            Err(error) => {
+                let message = error.to_string();
+                let _ = session.with_session(|session| session.close_device(session_device));
+                return Err(DrmDeviceError::OpenFailed(message));
+            }
+        };
 
         let device_fd = DrmDeviceFd::new(DeviceFd::from(fd));
 
-        let (device, notifier) = SmithayDrmDevice::new(device_fd, true)
-            .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
+        let (device, notifier) = match SmithayDrmDevice::new(device_fd, true) {
+            Ok(opened) => opened,
+            Err(error) => {
+                let _ = session.with_session(|session| session.close_device(session_device));
+                return Err(DrmDeviceError::OpenFailed(error.to_string()));
+            }
+        };
 
         Ok(Self {
             device,
