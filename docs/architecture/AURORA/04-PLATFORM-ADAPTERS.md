@@ -48,8 +48,11 @@ also wraps descriptors supplied by Aurea Session with direct drm-rs interfaces
 and reads connector, CRTC, plane and timing inventories without Smithay. It
 also discovers each object's property names, current values, mutability and
 atomic capability directly from the kernel. These scans are observational;
-atomic commit, page-flip event delivery and resource allocation remain to be
-implemented. Native
+The adapter now validates a request with TEST_ONLY and can submit the same
+validated request asynchronously with NONBLOCK and PAGE_FLIP_EVENT. Kernel
+validation is repeated at submission time because device state may change
+between validation and commit. Event draining/matching and resource allocation
+remain to be implemented. Native
 kernel object numbers may be retained as opaque numeric identifiers, but
 Smithay types, aliases, re-exports and compatibility adapters are forbidden.
 

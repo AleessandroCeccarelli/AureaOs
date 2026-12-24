@@ -21,7 +21,10 @@ pub use linux_atomic::{
     validate_atomic_request,
 };
 pub use linux_device::LinuxDrmDevice;
-pub use linux_resources::{\n    DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,\n    scan_object_properties, scan_resources,\n};
+pub use linux_resources::{
+    DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
+    scan_object_properties, scan_resources,
+};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation,
     KmsRetiredBuffer,
