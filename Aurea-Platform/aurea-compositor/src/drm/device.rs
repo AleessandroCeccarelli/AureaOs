@@ -36,8 +36,6 @@ pub enum DrmDeviceError {
     /// The DRM device could not be opened or initialized.
     OpenFailed(String),
 
-    /// The DRM device could not be activated.
-    ActivationFailed(String),
 
     /// The DRM device could not be closed through its owning session.
     CloseFailed(String),
@@ -62,9 +60,6 @@ impl fmt::Display for DrmDeviceError {
                     formatter,
                     "Failed to open or initialize DRM device: {message}"
                 )
-            }
-            Self::ActivationFailed(message) => {
-                write!(formatter, "Failed to activate DRM device: {message}")
             }
             Self::CloseFailed(message) => {
                 write!(
@@ -226,20 +221,6 @@ impl DrmDevice {
     /// Returns a reference to the DRM device file descriptor.
     pub fn fd(&self) -> &DrmDeviceFd {
         self.device.device_fd()
-    }
-
-    /// Pauses the DRM device.
-    pub fn pause(&mut self) {
-        self.device.pause();
-    }
-
-    /// Reactivates the DRM device.
-    ///
-    /// Connectors are reset when the device is reactivated.
-    pub fn activate(&mut self) -> Result<(), DrmDeviceError> {
-        self.device
-            .activate(true)
-            .map_err(|error| DrmDeviceError::ActivationFailed(error.to_string()))
     }
 
     /// Closes this libseat-owned DRM descriptor through the session API.
