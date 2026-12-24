@@ -15,6 +15,12 @@ use calloop::{LoopHandle, RegistrationToken};
 use aurea_session::SessionEvent;
 
 #[cfg(feature = "drm")]
+use aurea_kms::DrmDeviceResource;
+
+#[cfg(feature = "drm")]
+use smithay::backend::drm::DrmNode;
+
+#[cfg(feature = "drm")]
 use crate::drm::DrmSession;
 
 #[cfg(feature = "drm")]
@@ -45,7 +51,21 @@ fn close_session_drm_devices(state: &mut WaylandState) -> Result<(), String> {
         return Err("libseat session is unavailable while closing paused DRM devices".into());
     }
 
+    let notifier_nodes = state.drm_notifiers.keys().copied().collect::<Vec<DrmNode>>();
     remove_notifier_sources(&mut state.drm_notifiers, &handle);
+
+    // Calloop has released every event source. Release the matching native
+    // device leases before draining the device manager, so close() can prove
+    // that no notifier still depends on the DRM registration.
+    for node in notifier_nodes {
+        if let Some(device) = state.drm_devices.get_mut(node) {
+            device
+                .release_resource(DrmDeviceResource::EventNotifier)
+                .map_err(|error| {
+                    format!("cannot release DRM event-notifier lease for {node}: {error}")
+                })?;
+        }
+    }
 
     let devices = state.drm_devices.drain();
     let session = state
