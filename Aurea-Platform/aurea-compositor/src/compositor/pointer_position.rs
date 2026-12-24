@@ -33,6 +33,10 @@ impl PointerPositionState {
         self.position
     }
 
+    pub(super) fn clear(&mut self) {
+        self.position = None;
+    }
+
     pub(super) fn set(&mut self, x: f64, y: f64) -> bool {
         let Some(position) = PointerPosition::new(x, y) else {
             return false;
