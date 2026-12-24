@@ -51,8 +51,11 @@ atomic capability directly from the kernel. These scans are observational;
 The adapter now validates a request with TEST_ONLY and can submit the same
 validated request asynchronously with NONBLOCK and PAGE_FLIP_EVENT. Kernel
 validation is repeated at submission time because device state may change
-between validation and commit. Event draining/matching and resource allocation
-remain to be implemented. Native
+between validation and commit. The Linux adapter decodes page-flip, vblank and unknown DRM events from a
+readable descriptor. Aurea KMS correlates page-flip completions to its own
+submission sequence per CRTC, keeping the kernel frame counter distinct from
+AureaOS transaction identity. Event-loop registration/readiness integration,
+rollback execution and resource allocation remain outstanding. Native
 kernel object numbers may be retained as opaque numeric identifiers, but
 Smithay types, aliases, re-exports and compatibility adapters are forbidden.
 
