@@ -3,7 +3,7 @@
 # Capture–Compositor Adapter
 
 **Status:** CPU-frame delivery boundary implemented; separate screenshot-only GLES2/EGL readback path implemented; session-to-publisher wiring and recording-grade acquisition remain incomplete.  
-**Scope:** Session-scoped handoff from the active Smithay GLES2/EGL compositor to `aurea-capture`
+**Scope:** Session-scoped handoff from the active AureaOS GLES2/EGL compositor to `aurea-capture`
 
 ## 1. Responsibility boundary
 
