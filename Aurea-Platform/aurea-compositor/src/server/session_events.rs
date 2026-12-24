@@ -159,7 +159,7 @@ pub(super) fn register_session_events(
                                 // context they were created from. Drop them only
                                 // after every KMS surface/presenter is disabled,
                                 // but before releasing the shared GBM devices.
-                                state.gles_backends.clear();
+                                super::gles_lifecycle::clear_gles_backends(state);
                                 super::gbm_lifecycle::clear_gbm_devices(state);
                                 super::gles_lifecycle::refresh_gles_dmabuf_feedback(state);
                                 close_session_drm_devices(state).err()
