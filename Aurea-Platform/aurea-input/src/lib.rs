@@ -54,9 +54,10 @@ pub use tablet::{
 };
 pub use touchpad::TouchpadManager;
 pub use touchpad_gestures::{TouchpadGestureManager, TouchpadGestureManagerError};
-pub use touchscreen_contacts::{
-    TouchContactEnd, TouchContactId, TouchContactManager, TouchContactUpdate,
+pub use aurea_desktop_api::input::touchscreen::{
+    TouchContactEnd, TouchContactId, TouchContactService, TouchContactUpdate,
 };
+pub use touchscreen_contacts::TouchContactManager;
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationManager,
 };
