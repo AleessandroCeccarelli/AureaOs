@@ -225,3 +225,57 @@ Toast, OSD, notification-center and Quick Settings drawing is **shell presentati
 Rasters are drawn in logical units at an integer density chosen from the output scale (`output_raster_scale`, 2..=4 for toasts/OSD/center) or from the panel's physical width (`quick_tiles_layout::raster_scale`, 2..=8, Quick Settings). The density is part of every cache key. The remaining modal panels (Overview, App Exposé, Snap layouts, Emoji picker, Power confirmation, Permission consent, Run dialog: 256 x 160 reference space; System Settings: 960 x 600) are still drawn by compositor code, but at an integer density: `artwork/panel_density.rs` picks the scale that covers the panel's physical width (2..=8), and `snapshots/panel_pixels.rs` multiplies every coordinate (`fill_panel_rect`, `fill_rounded_panel_rect`, `draw_panel_text`), recovering the scale from the buffer length. Call sites keep drawing in reference units. The scale is part of every cache key. These panels should migrate to `aurea-panel-raster`'s `Canvas` when their owners move them out of the compositor.
 
 `Aurea-Platform/aurea-panel-preview` renders these builders to PNG (`aurea-panel-preview <dir> [raster-scale]`) for visual checks without a display.
+
+
+## Architecture migration note — AureaOS-owned display backend
+
+The detailed Smithay presenter and DRM ownership descriptions above document
+the current transitional implementation, not the target architecture. They
+must not be interpreted as a mandate to preserve Smithay or to reproduce its
+internal abstractions in AureaOS.
+
+The target ownership model is:
+
+- `aurea-session`: seat lifecycle and privileged device registration.
+- `aurea-drm`: stable DRM device identity and inventory semantics.
+- AureaOS discovery adapter: udev observation and translation into AureaOS
+  device identities.
+- AureaOS display/KMS domain: output topology, modes, presentation state,
+  page-flip lifecycle, recovery and policy.
+- GBM/EGL adapters: platform buffer allocation and graphics-context resources,
+  with explicit lifetime and capability reporting.
+- `AureaCompositor`: scene, Wayland surface and desktop composition; it
+  consumes display contracts rather than owning platform discovery policy.
+
+### Verified migration state
+
+The session service and DRM identity foundations exist. The compositor's
+session wrapper routes device acquisition and release through AureaOS session
+ownership. The DRM device manager is keyed by `DrmDeviceIdentity`.
+
+The following are still transitional and must be replaced: Smithay udev
+discovery, `DrmNode`-keyed compositor maps, Smithay DRM device/notifier
+handling, Smithay KMS surfaces and output presenters, and Smithay-backed GBM
+integration. The compositor still exposes Smithay protocol trait wiring and
+render-element integration in other areas; this note covers the display
+migration only.
+
+### Migration invariants
+
+1. A pathname such as `/dev/dri/cardN` is discovery metadata, never persistent
+   device identity.
+2. Every device-owned runtime resource must resolve to one
+   `DrmDeviceIdentity`; avoid parallel identity maps.
+3. Session device registrations outlive duplicated descriptors and all
+   dependent KMS, GBM and EGL resources.
+4. A submitted scanout buffer remains owned until its matching presentation
+   completion or a confirmed device-removal path permits release.
+5. A failed disable/rollback retains resources that may still be used by the
+   kernel; cleanup must not trade memory release for unsafe scanout.
+6. AureaOS services must express AureaOS display behavior. Do not copy
+   Smithay's generic compositor, presenter or swapchain API as a proprietary
+   substitute.
+
+The sections above that name `SmithayOutputRegistry`,
+`SmithayDrmOutput` and `DrmNode` describe legacy implementation details
+until their respective migrations are complete.
