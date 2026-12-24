@@ -12,6 +12,7 @@ use std::{
 };
 
 use aurea_desktop_api::clipboard::ClipboardSelectionEvent;
+use aurea_input::TouchContactManager;
 use aurea_desktop_api::{
     desktop::{
         DesktopManager as DesktopItemsManager, DockPresentationController, DockWindowsController,
@@ -58,7 +59,7 @@ use crate::{
         pointer_settings::PointerSettings,
         pointing::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
-            TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchContactTracker,
+            TabletOutputMap, TabletProfileStore, TabletToolRegistry,
             TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
             TouchscreenCalibrationSessions, TouchscreenCalibrationStore, TouchscreenOutputMap,
             TouchscreenOutputStore, TouchscreenSlotMap, WindowManagementPreferencesStore,
@@ -268,7 +269,7 @@ pub struct AureaCompositor {
     touchscreen_calibration_sessions: TouchscreenCalibrationSessions,
     touchscreen_slots: TouchscreenSlotMap,
     /// Per-contact tap/drag qualification for native touchscreen sequences.
-    touch_contact_tracker: TouchContactTracker,
+    touch_contact_manager: TouchContactManager,
     /// Stable ownership for active physical input sequences.
     interaction_coordinator: InteractionCoordinator,
     interaction_engine: InteractionEngine,
