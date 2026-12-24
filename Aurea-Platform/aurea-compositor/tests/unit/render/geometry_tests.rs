@@ -105,7 +105,7 @@ fn output_reflections_map_surface_rectangles_inside_target() {
     };
 
     assert_eq!(
-        transform_surface_geometry(geometry, 200, 100, OutputBufferTransform::Flipped),
+        transform_surface_geometry(geometry, 200, 100, OutputTransform::Flipped),
         Some(SurfaceGeometry {
             x: 160,
             y: 20,
@@ -213,7 +213,7 @@ fn translates_global_position_and_applies_both_scales() {
 
 #[test]
 fn quarter_turn_transform_swaps_destination_dimensions() {
-    let geometry = surface_geometry((0, 0), (80, 40), 1, BufferTransform::_90, (0, 0), 1).unwrap();
+    let geometry = surface_geometry((0, 0), (80, 40), 1, BufferTransform::Rotate90, (0, 0), 1).unwrap();
 
     assert_eq!((geometry.width(), geometry.height()), (40, 80));
 }
@@ -443,9 +443,9 @@ fn buffer_uv_mapping_applies_inverse_wayland_transform_for_all_eight_cases() {
     let surface_uv = (0.2, 0.3);
     let cases = [
         (BufferTransform::Normal, (0.2, 0.3)),
-        (BufferTransform::_90, (0.3, 0.8)),
-        (BufferTransform::_180, (0.8, 0.7)),
-        (BufferTransform::_270, (0.7, 0.2)),
+        (BufferTransform::Rotate90, (0.3, 0.8)),
+        (BufferTransform::Rotate180, (0.8, 0.7)),
+        (BufferTransform::Rotate270, (0.7, 0.2)),
         (BufferTransform::Flipped, (0.8, 0.3)),
         (BufferTransform::Flipped90, (0.3, 0.2)),
         (BufferTransform::Flipped180, (0.2, 0.7)),
