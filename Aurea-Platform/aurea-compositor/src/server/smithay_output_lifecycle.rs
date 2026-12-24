@@ -7,6 +7,8 @@
 
 use std::{collections::HashSet, io};
 
+use drm::control::{connector, Mode};
+
 use smithay::{backend::drm::DrmNode, utils::Size};
 
 use crate::{drm::smithay_output::SmithayDrmOutput, output::OutputId};
@@ -147,10 +149,10 @@ fn restore_unhanded_surface(
     state: &mut WaylandState,
     node: DrmNode,
     output_id: OutputId,
-    connector: smithay::reexports::drm::control::connector::Handle,
+    connector: connector::Handle,
     native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
+        Mode,
     )>,
     recovery: crate::drm::surfaces::DrmSurfaceRecovery,
 ) -> io::Result<()> {

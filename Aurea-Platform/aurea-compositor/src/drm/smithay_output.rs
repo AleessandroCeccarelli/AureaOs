@@ -23,6 +23,7 @@ use std::{
 };
 
 use aurea_desktop_api::display::DisplayColorAdjustment;
+use drm::control::{crtc, Mode};
 
 use smithay::{
     backend::{
@@ -111,7 +112,7 @@ impl SmithayDrmOutput {
         gles: &GlesBackend,
         native_modes: Vec<(
             crate::drm::output::DrmModeInfo,
-            smithay::reexports::drm::control::Mode,
+            Mode,
         )>,
     ) -> Result<Self, String> {
         // The allocator/exporter must use the exact GBM device backing the
@@ -336,7 +337,7 @@ impl SmithayDrmOutput {
     }
 
     /// Returns the CRTC managed by this output.
-    pub fn crtc(&self) -> smithay::reexports::drm::control::crtc::Handle {
+    pub fn crtc(&self) -> crtc::Handle {
         self.compositor.crtc()
     }
 }
