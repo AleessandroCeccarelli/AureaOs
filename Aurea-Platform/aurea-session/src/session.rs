@@ -20,8 +20,18 @@ impl AureaSession {
     /// Opens a seat using the system-selected libseat backend.
     pub fn open() -> SessionResult<Self> {
         let (sender, events) = mpsc::channel();
-        let mut seat = Seat::open(move |_seat, event| {
-            let translated = match event { SeatEvent::Enable => SessionEvent::Activate, SeatEvent::Disable => SessionEvent::Pause };
+        let mut seat = Seat::open(move |seat, event| {
+            let translated = match event {
+                SeatEvent::Enable => SessionEvent::Activate,
+                SeatEvent::Disable => {
+                    // libseat requires the disable event to be acknowledged promptly.
+                    if seat.disable().is_err() {
+                        let _ = sender.send(SessionEvent::Pause);
+                        return;
+                    }
+                    SessionEvent::Pause
+                }
+            };
             let _ = sender.send(translated);
         }).map_err(|e| SessionError::new("Unable to acquire system seat", e))?;
         let seat_name = seat.name().to_owned();
