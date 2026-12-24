@@ -49,7 +49,7 @@ Remaining integration work is deliberately separate:
 - Complete the user-facing screenshot and file-output workflow.
 - Design and validate genuinely non-blocking readback before continuous recording is considered.
 
-Do not insert synchronous GPU waits or CPU mapping into the presentation-critical path. Any future asynchronous staging mechanism must be verified against the active GLES2/EGL implementation and target drivers; do not infer support from another Smithay version or graphics backend.
+Do not insert synchronous GPU waits or CPU mapping into the presentation-critical path. Any future asynchronous staging mechanism must be verified against the active GLES2/EGL implementation and target drivers; do not infer support from a different renderer version or graphics backend.
 
 ## 4. Ownership, backpressure and lifecycle
 
