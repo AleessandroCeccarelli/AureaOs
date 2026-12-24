@@ -9,7 +9,7 @@
 //! presentation queue or GPU-discovery implementation. EGL and GLES objects
 //! are created by Smithay from the GBM device opened for the owning DRM node.
 
-use std::{error::Error, fmt};
+use std::{error::Error, fmt, os::fd::OwnedFd};
 
 #[path = "gles/backdrop.rs"]
 pub mod backdrop;
@@ -42,9 +42,9 @@ pub mod window_focus;
 #[path = "gles/window_shadow.rs"]
 pub mod window_shadow;
 
+use gbm::Device as GbmDevice;
 use smithay::backend::{
-    allocator::{format::FormatSet, gbm::GbmDevice},
-    drm::DrmDeviceFd,
+    allocator::format::FormatSet,
     egl::{context::EGLContext, display::EGLDisplay},
     renderer::{ImportDma, gles::GlesRenderer},
 };
@@ -83,7 +83,7 @@ impl Error for GlesBackendInitError {}
 /// its EGL context. Keeping both here makes their lifetime explicit and
 /// prevents the GBM/EGL resources from being torn down before the renderer.
 pub struct GlesBackend {
-    gbm: GbmDevice<DrmDeviceFd>,
+    gbm: GbmDevice<OwnedFd>,
     display: EGLDisplay,
     renderer: GlesRenderer,
 }
