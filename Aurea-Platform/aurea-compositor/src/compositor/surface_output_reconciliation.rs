@@ -9,7 +9,7 @@ use smithay::output::Output;
 
 use crate::{
     output::coordinates::{LogicalPoint, LogicalRect, LogicalSize, OutputLogicalBounds},
-    render::RenderScene,
+    render::{RenderScene, buffer_transform::BufferTransform},
 };
 
 use super::{AureaCompositor, fractional_scale::set_surface_preferred_scale};
@@ -48,7 +48,7 @@ pub(super) fn reconcile(compositor: &mut AureaCompositor) {
             snapshot.snapshot.width(),
             snapshot.snapshot.height(),
             snapshot.buffer_scale,
-            snapshot.buffer_transform,
+            buffer_transform_from_backend(snapshot.buffer_transform),
         );
         let Some((width, height)) = width.zip(height) else {
             compositor.forget_surface_output_membership(&snapshot.surface);
@@ -144,19 +144,13 @@ fn logical_dimensions(
     width: u32,
     height: u32,
     buffer_scale: i32,
-    transform: smithay::utils::Transform,
+    transform: BufferTransform,
 ) -> (Option<u32>, Option<u32>) {
     if buffer_scale <= 0 {
         return (None, None);
     }
 
-    let (width, height) = if matches!(
-        transform,
-        smithay::utils::Transform::_90
-            | smithay::utils::Transform::_270
-            | smithay::utils::Transform::Flipped90
-            | smithay::utils::Transform::Flipped270
-    ) {
+    let (width, height) = if transform.swaps_dimensions() {
         (height, width)
     } else {
         (width, height)
@@ -168,3 +162,17 @@ fn logical_dimensions(
 #[cfg(test)]
 #[path = "../../tests/unit/compositor/surface_output_reconciliation_tests.rs"]
 mod tests;
+
+/// Converts the backend's committed Wayland transform before applying AureaOS geometry.
+fn buffer_transform_from_backend(transform: smithay::utils::Transform) -> BufferTransform {
+    match transform {
+        smithay::utils::Transform::Normal => BufferTransform::Normal,
+        smithay::utils::Transform::_90 => BufferTransform::Rotate90,
+        smithay::utils::Transform::_180 => BufferTransform::Rotate180,
+        smithay::utils::Transform::_270 => BufferTransform::Rotate270,
+        smithay::utils::Transform::Flipped => BufferTransform::Flipped,
+        smithay::utils::Transform::Flipped90 => BufferTransform::Flipped90,
+        smithay::utils::Transform::Flipped180 => BufferTransform::Flipped180,
+        smithay::utils::Transform::Flipped270 => BufferTransform::Flipped270,
+    }
+}
