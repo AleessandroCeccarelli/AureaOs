@@ -25,6 +25,7 @@ drm = [
     "dep:aurea-input-linux",
     "dep:aurea-session",
     "dep:aurea-drm",
+    "dep:aurea-kms",
     "dep:input",
     "dep:rustix",
     "dep:udev",
@@ -41,6 +42,7 @@ aurea-input = { path = "../aurea-input" }
 aurea-wayland = { path = "../aurea-wayland" }
 aurea-session = { path = "../aurea-session", optional = true }
 aurea-drm = { path = "../aurea-drm", optional = true }
+aurea-kms = { path = "../aurea-kms", optional = true }
 # Direct Wayland protocol and event-loop dependencies.
 calloop = "=0.14.5"
 wayland-server = "=0.31.14"

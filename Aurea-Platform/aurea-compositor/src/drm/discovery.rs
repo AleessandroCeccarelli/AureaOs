@@ -5,8 +5,9 @@
 
 //! Discovers connected DRM connectors and converts them into output descriptors.
 
-use std::{error::Error, fmt};
+use std::{error::Error, fmt, os::fd::OwnedFd};
 
+use aurea_kms::LinuxDrmDevice;
 use drm::control::{Device as DrmControlDevice, Mode, ModeFlags, ModeTypeFlags, connector};
 
 use super::{connector_identity::DrmConnectorIdentity, edid::EdidInfo};
@@ -68,17 +69,20 @@ fn output_id_for_connector(device_id: u64, connector_id: u32) -> OutputId {
 ///
 /// Missing, malformed, or unreadable EDID is non-fatal: the output remains
 /// usable, but must not receive an automatically inferred persistent identity.
-fn read_connector_edid(device: &DrmDevice, connector: connector::Handle) -> Option<EdidInfo> {
-    let properties = device.fd().get_properties(connector).ok()?;
+fn read_connector_edid(
+    device: &LinuxDrmDevice<OwnedFd>,
+    connector: connector::Handle,
+) -> Option<EdidInfo> {
+    let properties = device.get_properties(connector).ok()?;
 
     properties.iter().find_map(|(handle, raw_value)| {
-        let property = device.fd().get_property(*handle).ok()?;
+        let property = device.get_property(*handle).ok()?;
         if property.name().to_bytes() != b"EDID" {
             return None;
         }
 
         let blob_id = property.value_type().convert_value(*raw_value).as_blob()?;
-        let bytes = device.fd().get_property_blob(blob_id).ok()?;
+        let bytes = device.get_property_blob(blob_id).ok()?;
         EdidInfo::parse(&bytes)
     })
 }
@@ -137,8 +141,15 @@ pub fn discover_connected_outputs(
         .map_err(|error| DrmDiscoveryError::ResourceQueryFailed(error.to_string()))?
         .device_number();
 
-    let resources = device
-        .fd()
+    let descriptor = device
+        .try_clone_session_fd()
+        .map_err(|error| DrmDiscoveryError::ResourceQueryFailed(error.to_string()))?;
+    let identity = device
+        .identity()
+        .map_err(|error| DrmDiscoveryError::ResourceQueryFailed(error.to_string()))?;
+    let kms_device = LinuxDrmDevice::from_session_descriptor(descriptor, identity);
+
+    let resources = kms_device
         .resource_handles()
         .map_err(|error| DrmDiscoveryError::ResourceQueryFailed(error.to_string()))?;
 
@@ -146,8 +157,7 @@ pub fn discover_connected_outputs(
 
     for connector_handle in resources.connectors() {
         let connector_info =
-            device
-                .fd()
+            kms_device
                 .get_connector(*connector_handle, true)
                 .map_err(|error| DrmDiscoveryError::ConnectorQueryFailed {
                     connector_id: u32::from(*connector_handle),
@@ -197,9 +207,9 @@ pub fn discover_connected_outputs(
         // different valid timing.
         let active_mode_index = connector_info
             .current_encoder()
-            .and_then(|encoder_handle| device.fd().get_encoder(encoder_handle).ok())
+            .and_then(|encoder_handle| kms_device.get_encoder(encoder_handle).ok())
             .and_then(|encoder| encoder.crtc())
-            .and_then(|crtc| device.fd().get_crtc(crtc).ok())
+            .and_then(|crtc| kms_device.get_crtc(crtc).ok())
             .and_then(|crtc| crtc.mode())
             .and_then(|active_mode| drm_modes.iter().position(|mode| *mode == active_mode));
 
@@ -221,7 +231,7 @@ pub fn discover_connected_outputs(
             connector_info.interface_id()
         );
 
-        let edid = read_connector_edid(device, *connector_handle);
+        let edid = read_connector_edid(&kms_device, *connector_handle);
         let connector_name = format!(
             "{}-{}",
             connector_info.interface().as_str(),

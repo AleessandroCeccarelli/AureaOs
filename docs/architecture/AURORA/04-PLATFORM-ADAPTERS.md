@@ -61,7 +61,8 @@ that watches a duplicate of the session-owned descriptor. The event loop must
 invoke event decoding only from the readable callback. The source factory is
 available, but registration in the compositor's live device lifecycle,
 completion delivery, rollback execution and resource allocation remain
-outstanding.
+outstanding. The existing surface initialization and presentation lifecycle
+still use Smithay and have not been migrated by the discovery change.
 
 Native kernel object numbers may be retained as opaque numeric identifiers,
 but Smithay types, aliases, re-exports and compatibility adapters are
@@ -69,8 +70,12 @@ forbidden.
 
 ## Current implementation boundary
 
-`aurea-session` and `aurea-drm` provide the session and device identity /
-inventory foundations. `aurea-drm` also defines typed, backend-neutral
+`aurea-session`, `aurea-drm` and `aurea-kms` provide the session, device identity /
+inventory and direct DRM UAPI foundations. Output discovery in the compositor now
+queries connector, encoder, CRTC, property and EDID data through a duplicated
+session-owned descriptor wrapped by `aurea_kms::LinuxDrmDevice`; this path no
+longer queries DRM resources through Smithay's device FD. The duplicate is
+short-lived and does not replace Aurea Session's authoritative registration. `aurea-drm` also defines typed, backend-neutral
 observations for connector, CRTC, plane and framebuffer identifiers, display
 timings and resource snapshots. These are value contracts only: no descriptor,
 kernel object, event source or KMS operation is hidden inside them.
