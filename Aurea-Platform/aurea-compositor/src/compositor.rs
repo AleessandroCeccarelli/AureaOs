@@ -883,7 +883,7 @@ impl AureaCompositor {
             touchscreen_calibration_store: TouchscreenCalibrationStore::default(),
             touchscreen_calibration_sessions: TouchscreenCalibrationSessions::default(),
             touchscreen_slots: TouchscreenSlotMap::new(),
-            touch_contact_tracker: TouchContactTracker::new(),
+            touch_contact_manager: TouchContactManager::new(),
             interaction_coordinator: InteractionCoordinator::new(),
             interaction_engine: InteractionEngine::new(),
             #[cfg(feature = "drm")]
