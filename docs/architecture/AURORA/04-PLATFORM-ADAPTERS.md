@@ -51,7 +51,9 @@ object property names, current values, mutability and atomic capability
 directly from the kernel. Required write properties are resolved by exact
 kernel name and rejected when missing, ambiguous, immutable or not atomic;
 property IDs remain scoped to the current object/descriptor and are not
-persisted across device recreation. These scans are observational. The adapter validates
+persisted across device recreation. The Linux adapter converts a resolved
+nonzero property ID into drm-rs's typed property handle only at the point of
+request construction; zero is rejected. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.

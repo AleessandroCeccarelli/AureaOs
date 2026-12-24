@@ -88,6 +88,17 @@ pub fn test_atomic_request<D: ControlDevice>(
     device.atomic_commit(flags, request).map_err(|error| error.to_string())
 }
 
+
+/// Converts a property ID observed in the current DRM object's catalog into
+/// drm-rs's typed property handle. Zero is never a valid kernel property ID.
+///
+/// The returned handle is only meaningful for the descriptor/object instance
+/// from which the property catalog was read; callers must discard it on
+/// disconnect, descriptor close or device reactivation.
+pub fn property_handle_from_id(property_id: u32) -> Option<PropertyHandle> {
+    std::num::NonZeroU32::new(property_id).map(PropertyHandle::from)
+}
+
 /// Creates a property write using a typed kernel resource handle.
 pub fn property_write<H: ResourceHandle>(
     object: H,

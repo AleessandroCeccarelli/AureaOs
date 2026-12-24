@@ -22,7 +22,7 @@ mod transaction;
 pub use atomic_properties::{KmsAtomicPropertyError, resolve_atomic_property};
 pub use linux_atomic::{
     DrmAtomicBuildError, DrmAtomicPropertyWrite, ValidatedAtomicRequest,
-    build_atomic_request, commit_atomic_request, property_write, test_atomic_request,
+    build_atomic_request, commit_atomic_request, property_handle_from_id, property_write, test_atomic_request,
     validate_atomic_request,
 };
 pub use linux_device::LinuxDrmDevice;
