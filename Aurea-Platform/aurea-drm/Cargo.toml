@@ -1,0 +1,9 @@
+[package]
+name = "aurea-drm"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "AureaOS-owned DRM device identity and inventory contracts"
+license = "GPL-3.0-or-later"
+
+[dependencies]
