@@ -39,7 +39,7 @@ pub(super) fn initialize_gles_backend(state: &mut WaylandState, node: DrmNode) -
         return true;
     }
 
-    let Some(gbm) = state.gbm_devices.get(node).cloned() else {
+    let Some(gbm) = super::gbm_lifecycle::gbm_device(state, node).cloned() else {
         tracing::warn!(
             %node,
             "AureaOS: cannot initialize GLES; device-owned GBM allocator is unavailable"
