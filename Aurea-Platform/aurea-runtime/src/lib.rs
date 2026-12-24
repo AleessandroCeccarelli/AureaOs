@@ -21,7 +21,7 @@ impl ServiceId {
     /// Creates a service identity. Empty or whitespace-only IDs are rejected.
     pub fn new(value: impl Into<String>) -> Result<Self, RuntimeError> {
         let value = value.into();
-        if value.trim().is_empty() {
+        if value.trim().is_empty() || value.trim() != value {
             return Err(RuntimeError::InvalidServiceId);
         }
         Ok(Self(value))
@@ -181,17 +181,23 @@ impl AuroraRuntime {
         let mut dependents: BTreeMap<ServiceId, BTreeSet<ServiceId>> = BTreeMap::new();
 
         for (id, entry) in &self.services {
+            let mut dependencies = BTreeSet::new();
             for dependency in &entry.required {
                 if !self.services.contains_key(dependency) {
                     return Err(RuntimeError::MissingRequiredDependency {
                         service: id.clone(), dependency: dependency.clone(),
                     });
                 }
-                *indegree.get_mut(id).expect("registered service has indegree") += 1;
-                dependents.entry(dependency.clone()).or_default().insert(id.clone());
+                if dependencies.insert(dependency.clone()) {
+                    *indegree.get_mut(id).expect("registered service has indegree") += 1;
+                    dependents.entry(dependency.clone()).or_default().insert(id.clone());
+                }
             }
             for dependency in &entry.optional {
-                if self.services.contains_key(dependency) && dependency != id {
+                if self.services.contains_key(dependency)
+                    && dependency != id
+                    && dependencies.insert(dependency.clone())
+                {
                     *indegree.get_mut(id).expect("registered service has indegree") += 1;
                     dependents.entry(dependency.clone()).or_default().insert(id.clone());
                 }
