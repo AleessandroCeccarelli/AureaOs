@@ -3,26 +3,17 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! DRM device discovery, access and lifecycle through Smithay and libseat.
+//! DRM device discovery and KMS handle lifecycle with AureaOS session ownership.
 
-use smithay::backend::session::Session;
-
-use std::{
-    error::Error,
-    fmt,
-    os::fd::OwnedFd,
-    path::{Path, PathBuf},
-};
+use std::{error::Error, fmt, os::fd::OwnedFd, path::{Path, PathBuf}};
 
 use smithay::backend::drm::DrmNode;
 use smithay::{
-    backend::{
-        drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd, DrmDeviceNotifier},
-        udev,
-    },
-    reexports::rustix::fs::OFlags,
+    backend::{drm::{DrmDevice as SmithayDrmDevice, DrmDeviceFd, DrmDeviceNotifier}, udev},
     utils::DeviceFd,
 };
+
+use aurea_session::SessionDevice;
 
 use crate::drm::DrmSession;
 
@@ -91,11 +82,12 @@ impl fmt::Display for DrmDeviceError {
 
 impl Error for DrmDeviceError {}
 
-/// Owns a Smithay DRM device and its Calloop notifier.
+/// Owns the KMS handle, notifier, and AureaOS session registration.
 pub struct DrmDevice {
     device: SmithayDrmDevice,
     device_path: PathBuf,
     notifier: Option<DrmDeviceNotifier>,
+    session_device: Option<SessionDevice>,
 }
 
 impl DrmDevice {
@@ -123,12 +115,11 @@ impl DrmDevice {
             return Err(DrmDeviceError::SessionInactive);
         }
 
-        let fd: OwnedFd = session
-            .session()
-            .open(
-                device_path,
-                OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK,
-            )
+        let session_device = session
+            .with_session(|session| session.open_device(device_path))
+            .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
+        let fd: OwnedFd = session_device
+            .try_clone_fd()
             .map_err(|error| DrmDeviceError::OpenFailed(error.to_string()))?;
 
         let device_fd = DrmDeviceFd::new(DeviceFd::from(fd));
@@ -140,6 +131,7 @@ impl DrmDevice {
             device,
             device_path: device_path.to_path_buf(),
             notifier: Some(notifier),
+            session_device: Some(session_device),
         })
     }
 
@@ -218,17 +210,14 @@ impl DrmDevice {
     ///
     /// The notifier, surfaces, GBM allocators, and EGL renderer must already
     /// have been dropped so this is the final strong reference to the FD.
-    pub(crate) fn close(self, session: &mut impl Session) -> Result<(), DrmDeviceError> {
-        let fd = self.device.device_fd().device_fd();
-        drop(self);
-        let fd = fd.try_into().map_err(|_| {
-            DrmDeviceError::CloseFailed(
-                "DRM descriptor still has live Smithay/GBM/EGL references".into(),
-            )
+    pub(crate) fn close(mut self, session: &DrmSession) -> Result<(), DrmDeviceError> {
+        let registration = self.session_device.take().ok_or_else(|| {
+            DrmDeviceError::CloseFailed("AureaOS session registration is missing".into())
         })?;
+        drop(self);
         session
-            .close(fd)
-            .map_err(|error| DrmDeviceError::CloseFailed(format!("{error:?}")))
+            .with_session(|session| session.close_device(registration))
+            .map_err(|error| DrmDeviceError::CloseFailed(error.to_string()))
     }
 
     /// Returns whether the DRM device is active.
