@@ -32,6 +32,7 @@ use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod compositor_worker;
 mod system_surfaces;
+mod platform_services;
 mod readiness;
 mod shutdown;
 
@@ -130,44 +131,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     runtime.attach_dock_favorites_controller(dock_favorites.clone());
     runtime.attach_application_catalog_controller(applications.clone());
     runtime.set_application_catalog(crate::desktop::ApplicationCatalog::discover());
-    match aurea_system_status::NetworkManagerMonitor::start() {
-        Ok(monitor) => runtime.attach_network_monitor(monitor),
-        Err(error) => {
-            eprintln!("AureaOS: NetworkManager status monitor unavailable: {error}");
-        }
-    }
-    match aurea_system_status::BluetoothServiceMonitor::start() {
-        Ok(monitor) => runtime.attach_bluetooth_monitor(monitor),
-        Err(error) => {
-            eprintln!("AureaOS: BlueZ status monitor unavailable: {error}");
-        }
-    }
-    match aurea_system_status::BluetoothInventoryMonitor::start() {
-        Ok(monitor) => runtime.attach_bluetooth_inventory_monitor(monitor),
-        Err(error) => {
-            eprintln!("AureaOS: Bluetooth inventory monitor unavailable: {error}");
-        }
-    }
-    match aurea_system_status::BluetoothCommandService::start() {
-        Ok(service) => runtime.attach_bluetooth_command_service(service),
-        Err(error) => {
-            eprintln!("AureaOS: Bluetooth controls unavailable: {error}");
-        }
-    }
-    let (pairing_broker, pairing_agent_client) = aurea_system_status::PairingRequestBroker::new();
-    runtime.attach_bluetooth_pairing_broker(pairing_broker);
-    let bluetooth_service_permissions =
-        aurea_system_status::BluetoothServicePermissionController::default();
-    runtime.attach_bluetooth_service_permissions(bluetooth_service_permissions.clone());
-    match aurea_system_status::BluetoothPairingAgentService::start(
-        pairing_agent_client,
-        bluetooth_service_permissions,
-    ) {
-        Ok(service) => runtime.attach_bluetooth_pairing_agent(service),
-        Err(error) => {
-            eprintln!("AureaOS: Bluetooth pairing agent unavailable: {error}");
-        }
-    }
+    platform_services::attach_network_and_bluetooth(&mut runtime);
     let (event_bus, receiver) = EventBus::new();
     match aurea_power_manager::transport::dbus::start_in_process() {
         Ok((handle, power_receiver)) => runtime.attach_power_service(power_receiver, handle),
