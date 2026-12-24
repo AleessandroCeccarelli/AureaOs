@@ -2,7 +2,7 @@
 
 # Screen Capture and Recording
 
-**Status:** Partial source implementation — capture contracts, session runtime, bounded frame worker/inbox, broker-backed authorization adapter and an initial Smithay GLES2/EGL screenshot path exist. Full service/portal/UI integration, active output-loop wiring, asynchronous recording readback, PipeWire audio and encoding remain incomplete.  
+**Status:** Partial source implementation — capture contracts, session runtime, bounded frame worker/inbox, broker-backed authorization adapter and an initial compositor GLES2/EGL screenshot path exist. Full service/portal/UI integration, active output-loop wiring, asynchronous recording readback, PipeWire audio and encoding remain incomplete.  
 **Scope:** AureaOS Roma 1.0 desktop, shell, compositor, capture service and portal backend
 
 ## 1. Purpose
