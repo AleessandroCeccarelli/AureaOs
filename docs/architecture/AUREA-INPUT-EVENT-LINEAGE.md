@@ -4,7 +4,7 @@
 
 **Status:** architecture contract for the next Input extraction step  
 **Scope:** keyboard, mouse, touchpad, touchscreen, tablet tool and tablet pad  
-**Compatibility rule:** preserve the current Linux/Smithay path while moving ownership into AureaOS
+**Compatibility rule:** preserve the current Linux input-provider path while moving ownership into AureaOS
 
 ## 1. Objective
 
