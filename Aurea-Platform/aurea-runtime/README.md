@@ -1,0 +1,41 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AURORA Runtime
+
+This crate contains the first technology-neutral runtime core for AURORA.
+
+## Responsibilities
+
+- Register services under stable IDs.
+- Declare required and optional dependencies.
+- Validate missing required dependencies and dependency cycles.
+- Calculate deterministic startup order.
+- Start services in dependency order.
+- Roll back partially completed startup in reverse order.
+- Publish lifecycle states to the composition owner.
+- Stop ready services in reverse dependency order and attempt all cleanup.
+
+## Deliberate limits
+
+This crate is a lifecycle foundation, not yet the complete production
+supervisor. It does not create operating-system processes, load plugins,
+discover hardware, provide a global event bus, implement health polling,
+restart failed services, or persist service state.
+
+A failed startup or completed shutdown seals the current runtime instance.
+Restart policy is intentionally absent until services declare restart safety
+and resource reacquisition semantics.
+
+## Boundaries
+
+The crate has no dependency on the compositor, Wayland, a graphics backend,
+libinput, udev or Fedora-specific APIs. Services are supplied through the
+small ServiceLifecycle contract. Domain state and policy remain inside the
+owning service.
+
+## Tests
+
+Unit tests cover dependency ordering, missing dependencies, cycles, optional
+dependencies, duplicate registration, partial-start cleanup, reverse shutdown
+and one-shot lifecycle behavior. They are maintained with the implementation;
+this document does not claim that they have been executed.
