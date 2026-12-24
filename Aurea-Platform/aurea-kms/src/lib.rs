@@ -14,6 +14,7 @@ mod linux_device;
 mod linux_events;
 mod linux_resources;
 mod output;
+mod routing;
 mod page_flip;
 mod transaction;
 
@@ -28,6 +29,7 @@ pub use linux_resources::{
     DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
     scan_object_properties, scan_resources,
 };
+pub use routing::select_crtc;
 pub use page_flip::{KmsPageFlipCompletion, KmsPageFlipRouteError, KmsPageFlipRouter};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation,

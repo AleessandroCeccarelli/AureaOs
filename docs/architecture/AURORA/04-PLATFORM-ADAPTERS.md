@@ -61,7 +61,10 @@ that watches a duplicate of the session-owned descriptor. The event loop must
 invoke event decoding only from the readable callback. The source factory is
 available, but registration in the compositor's live device lifecycle,
 completion delivery, rollback execution and resource allocation remain
-outstanding. The existing surface initialization and presentation lifecycle
+outstanding. The compositor's connector-to-CRTC choice now delegates to the
+pure `aurea-kms::select_crtc` policy using typed Aurea DRM identifiers; only
+the final native handle lookup and temporary Smithay surface construction
+remain in the legacy presentation path. The existing surface initialization and presentation lifecycle
 still use Smithay and have not been migrated by the discovery change.
 
 Native kernel object numbers may be retained as opaque numeric identifiers,

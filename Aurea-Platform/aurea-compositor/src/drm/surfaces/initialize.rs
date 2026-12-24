@@ -7,6 +7,9 @@
 
 use std::collections::HashSet;
 
+use aurea_drm::DrmCrtcId;
+use aurea_kms::select_crtc;
+
 use drm::control::{Device as DrmControlDevice, connector};
 
 use crate::drm::{
@@ -56,8 +59,8 @@ impl DrmSurfaceManager {
             Ok(resources) => resources,
             Err(error) => fail!(DrmSurfaceManagerError::Discovery(error.to_string())),
         };
-        let available_crtcs = device.device().crtcs().to_vec();
-        let mut reserved = HashSet::new();
+        let available_crtcs = resources.crtcs().to_vec();
+        let mut reserved = HashSet::<DrmCrtcId>::new();
 
         for descriptor in descriptors {
             let output_id = descriptor.id();
@@ -86,56 +89,57 @@ impl DrmSurfaceManager {
                 continue;
             }
 
-            // Keep the connector on its currently routed CRTC whenever that
-            // assignment is still valid. Choosing the first compatible CRTC
-            // unconditionally can move an already-active display to a different
-            // pipeline, forcing an unnecessary modeset during compositor startup.
-            let mut selected_crtc = None;
-            if let Some(encoder_handle) = connector_info.current_encoder() {
-                let encoder = match device.fd().get_encoder(encoder_handle) {
+            // Build AureaOS-owned CRTC candidates from the kernel encoder masks.
+            // Selection policy lives in Aurea KMS, not in Smithay's surface type.
+            let mut compatible_crtcs = Vec::new();
+            for encoder_handle in connector_info.encoders() {
+                let encoder = match device.fd().get_encoder(*encoder_handle) {
                     Ok(encoder) => encoder,
                     Err(error) => fail!(DrmSurfaceManagerError::EncoderQuery {
                         output_id,
-                        encoder_id: u32::from(encoder_handle),
+                        encoder_id: u32::from(*encoder_handle),
                         message: error.to_string(),
                     }),
                 };
-                if let Some(current_crtc) = encoder.crtc() {
-                    let compatible = resources.filter_crtcs(encoder.possible_crtcs());
-                    if compatible.contains(&current_crtc) && !reserved.contains(&current_crtc) {
-                        selected_crtc = Some(current_crtc);
-                    }
-                }
+                compatible_crtcs.extend(
+                    resources
+                        .filter_crtcs(encoder.possible_crtcs())
+                        .into_iter()
+                        .map(|handle| DrmCrtcId::new(u32::from(handle))),
+                );
             }
+            compatible_crtcs.sort_unstable();
+            compatible_crtcs.dedup();
 
-            // A connector without a usable active assignment (for example
-            // after cold boot or hotplug) falls back to any compatible free CRTC.
-            if selected_crtc.is_none() {
-                for encoder_handle in connector_info.encoders() {
-                    let encoder = match device.fd().get_encoder(*encoder_handle) {
-                        Ok(encoder) => encoder,
-                        Err(error) => fail!(DrmSurfaceManagerError::EncoderQuery {
-                            output_id,
-                            encoder_id: u32::from(*encoder_handle),
-                            message: error.to_string(),
-                        }),
-                    };
-                    let compatible = resources.filter_crtcs(encoder.possible_crtcs());
-                    selected_crtc = available_crtcs
-                        .iter()
-                        .copied()
-                        .find(|crtc| compatible.contains(crtc) && !reserved.contains(crtc));
-                    if selected_crtc.is_some() {
-                        break;
-                    }
-                }
-            }
+            let current_crtc = connector_info
+                .current_encoder()
+                .and_then(|encoder_handle| device.fd().get_encoder(encoder_handle).ok())
+                .and_then(|encoder| encoder.crtc())
+                .map(|handle| DrmCrtcId::new(u32::from(handle)));
 
-            let crtc = match selected_crtc {
+            let reserved_crtcs = reserved.iter().copied().collect::<Vec<_>>();
+            let crtc_id = match select_crtc(
+                &available_crtcs
+                    .iter()
+                    .map(|handle| DrmCrtcId::new(u32::from(*handle)))
+                    .collect::<Vec<_>>(),
+                &compatible_crtcs,
+                current_crtc,
+                &reserved_crtcs,
+            ) {
                 Some(crtc) => crtc,
                 None => fail!(DrmSurfaceManagerError::NoCompatibleCrtc(output_id)),
             };
-            if !reserved.insert(crtc) {
+            let crtc = match resources
+                .crtcs()
+                .iter()
+                .copied()
+                .find(|handle| u32::from(*handle) == crtc_id.raw())
+            {
+                Some(handle) => handle,
+                None => fail!(DrmSurfaceManagerError::NoCompatibleCrtc(output_id)),
+            };
+            if !reserved.insert(crtc_id) {
                 fail!(DrmSurfaceManagerError::DuplicateCrtc(crtc));
             }
 
