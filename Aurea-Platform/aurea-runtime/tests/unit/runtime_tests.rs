@@ -226,3 +226,10 @@ fn duplicate_dependency_declarations_do_not_corrupt_topological_order() {
 fn service_ids_reject_surrounding_whitespace() {
     assert_eq!(ServiceId::new(" input "), Err(RuntimeError::InvalidServiceId));
 }
+
+#[test]
+fn empty_runtime_is_not_ready() {
+    let runtime = AuroraRuntime::new();
+    assert_eq!(runtime.service_count(), 0);
+    assert!(!runtime.is_ready());
+}
