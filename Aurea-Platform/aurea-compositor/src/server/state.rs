@@ -39,11 +39,14 @@ use wayland_server::{Client, Display, backend::ClientId};
 use crate::AureaCompositor;
 
 #[cfg(feature = "drm")]
+use aurea_drm::DrmDeviceRegistry;
+
+#[cfg(feature = "drm")]
 use crate::{
     drm::{
         DrmSession, device_manager::DrmDeviceManager, gbm::GbmDeviceManager,
         identity_registry::DrmDisplayIdentityRegistry, output_registry::SmithayOutputRegistry,
-        registry::DrmDeviceRegistry, surfaces::DrmSurfaceManager,
+        surfaces::DrmSurfaceManager,
     },
     gles::GlesBackend,
     gpu::GpuManager,
