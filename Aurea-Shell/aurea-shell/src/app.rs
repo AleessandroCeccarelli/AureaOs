@@ -6,7 +6,6 @@
 // Application startup and lifecycle entry point.
 
 use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
-use std::panic::{self, AssertUnwindSafe};
 use std::sync::{Arc, mpsc};
 use std::thread;
 
@@ -31,6 +30,7 @@ use crate::input_method::InputMethodClient;
 use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
+mod compositor_worker;
 mod readiness;
 mod shutdown;
 
@@ -287,56 +287,36 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     let (trusted_input_method_sender, trusted_input_method_receiver) = mpsc::sync_channel(1);
     let (start_sender, start_receiver) = mpsc::sync_channel(0);
 
+    let compositor_info = CompositorCreateInfo {
+        application_menus,
+        display_color,
+        dock_presentation,
+        dock_windows,
+        dock_previews,
+        dock_system_status,
+        dock_favorites,
+        applications,
+        interactions: interaction_sender,
+        touchpad_settings: touchpad_receiver,
+        touchpad_gesture_profiles: touchpad_gesture_profiles_receiver,
+        pointer_settings: pointer_receiver,
+        pen_settings: pen_receiver,
+        touchscreen: touchscreen_receiver,
+        desktop_pointer_behavior: desktop_pointer_behavior_receiver,
+        tiling_settings,
+        text_insertion: text_insertion_receiver,
+        clipboard: clipboard_service,
+    };
     let compositor_thread = thread::spawn(move || {
-        // Create the compositor inside its owning thread.
-        let mut compositor = compositor_factory.create(CompositorCreateInfo {
-            application_menus,
-            display_color,
-            dock_presentation,
-            dock_windows,
-            dock_previews,
-            dock_system_status,
-            dock_favorites,
-            applications,
-            interactions: interaction_sender,
-            touchpad_settings: touchpad_receiver,
-            touchpad_gesture_profiles: touchpad_gesture_profiles_receiver,
-            pointer_settings: pointer_receiver,
-            pen_settings: pen_receiver,
-            touchscreen: touchscreen_receiver,
-            desktop_pointer_behavior: desktop_pointer_behavior_receiver,
-            tiling_settings,
-            text_insertion: text_insertion_receiver,
-            clipboard: clipboard_service.clone(),
-        })?;
-
-        // Transfer the private input-method capability before reporting readiness.
-        let trusted_connection = compositor.take_trusted_input_method_connection();
-        trusted_input_method_sender
-            .send(trusted_connection)
-            .map_err(|_| std::io::Error::other("Shell input-method receiver was dropped"))?;
-
-        // Report readiness only after successful initialization.
-        ready_sender
-            .send(())
-            .map_err(|_| std::io::Error::other("Shell startup was cancelled"))?;
-
-        // Wait until the shell runtime and shutdown handler are ready.
-        if start_receiver.recv().is_err() {
-            return Ok(());
-        }
-
-        // Convert a compositor panic into a shutdown event before
-        // allowing the panic to propagate to the joining thread.
-        let result = panic::catch_unwind(AssertUnwindSafe(|| compositor.run(&server_shutdown)));
-
-        // Every compositor termination must release the shell runtime.
-        shutdown::request_shutdown(&server_bus);
-
-        match result {
-            Ok(result) => result,
-            Err(payload) => panic::resume_unwind(payload),
-        }
+        compositor_worker::run(
+            compositor_factory,
+            compositor_info,
+            server_shutdown,
+            server_bus,
+            ready_sender,
+            trusted_input_method_sender,
+            start_receiver,
+        )
     });
 
     // Do not continue until compositor initialization has completed.
