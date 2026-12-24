@@ -2,6 +2,8 @@
 //! AURORA service registry and lifecycle orchestration.
 
 mod dependencies;
+mod shutdown;
+mod startup;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
