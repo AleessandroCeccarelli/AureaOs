@@ -21,7 +21,7 @@ pub(super) fn run(
     event_bus: EventBus,
     ready_sender: mpsc::SyncSender<()>,
     trusted_input_method_sender: mpsc::SyncSender<
-        Option<aurea_desktop_api::TrustedInputMethodConnection>,
+        Option<std::os::unix::net::UnixStream>,
     >,
     start_receiver: mpsc::Receiver<()>,
 ) -> std::io::Result<()> {
