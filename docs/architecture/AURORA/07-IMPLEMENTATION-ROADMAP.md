@@ -25,9 +25,12 @@ frame-scheduling and presentation contracts with explicit resource ownership
 and recovery.
 
 ## 4. Runtime composition and supervision
-Define service registration and dependency graph. Implement readiness, health,
-cancellation and ordered shutdown. Add bounded event delivery and failure
-containment. Avoid a global event bus for latency-critical paths.
+Initial service registration, dependency validation, deterministic startup
+ordering, readiness states, startup rollback and reverse-order shutdown now
+exist in aurea-runtime. Next integrate the runtime with the actual desktop
+composition root, then add health reporting, cancellation propagation,
+resource supervision and bounded event delivery. Avoid a global event bus for
+latency-critical paths.
 
 ## 5. Remaining domains
 Align Clipboard, Notifications, Power, Text, Color, Capture, Appearance,
