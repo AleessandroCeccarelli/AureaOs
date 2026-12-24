@@ -100,10 +100,25 @@ pub fn buffer_uv_from_surface_uv(transform: Transform, uv: (f32, f32)) -> Option
     })
 }
 
-/// Combines a client buffer transform with the compositor output transform.
+/// Maps surface coordinates through the inverse physical output orientation.
+fn output_uv_from_surface_uv(transform: OutputTransform, uv: (f32, f32)) -> (f32, f32) {
+    let (u, v) = uv;
+    match transform {
+        OutputTransform::Normal => (u, v),
+        OutputTransform::Rotate90 => (v, 1.0 - u),
+        OutputTransform::Rotate180 => (1.0 - u, 1.0 - v),
+        OutputTransform::Rotate270 => (1.0 - v, u),
+        OutputTransform::Flipped => (1.0 - u, v),
+        OutputTransform::Flipped90 => (v, u),
+        OutputTransform::Flipped180 => (u, 1.0 - v),
+        OutputTransform::Flipped270 => (1.0 - v, 1.0 - u),
+    }
+}
+
+/// Combines a Wayland buffer transform with the AureaOS physical output transform.
 pub fn compose_surface_transforms(
     buffer_transform: Transform,
-    output_transform: Transform,
+    output_transform: OutputTransform,
 ) -> Option<Transform> {
     let candidates = [
         Transform::Normal,
@@ -119,7 +134,7 @@ pub fn compose_surface_transforms(
 
     candidates.into_iter().find(|candidate| {
         probes.into_iter().all(|uv| {
-            let expected = buffer_uv_from_surface_uv(output_transform, uv)
+            let expected = Some(output_uv_from_surface_uv(output_transform, uv))
                 .and_then(|uv| buffer_uv_from_surface_uv(buffer_transform, uv));
             let actual = buffer_uv_from_surface_uv(*candidate, uv);
             actual == expected
