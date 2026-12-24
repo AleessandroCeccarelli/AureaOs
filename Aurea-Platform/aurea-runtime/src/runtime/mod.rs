@@ -61,101 +61,24 @@ impl AuroraRuntime {
         dependencies::startup_order(&self.services)
     }
 
-    /// Starts every service in dependency order.
-    ///
-    /// If startup fails, the failed service is cleaned up and previously
-    /// started services are stopped in reverse order.
+    /// Starts every service in dependency order with reverse-order rollback.
     pub fn start_all(&mut self) -> Result<(), RuntimeError> {
-        if self.started {
-            return Ok(());
-        }
-        if self.services.is_empty() {
-            return Err(RuntimeError::NoServicesRegistered);
-        }
-        if let Some((id, entry)) = self
-            .services
-            .iter()
-            .find(|(_, entry)| entry.state != ServiceState::Registered)
-        {
-            return Err(RuntimeError::InvalidLifecycleOperation {
-                service: id.clone(),
-                state: entry.state,
-            });
-        }
-
-        let order = self.startup_order()?;
-        let mut started = Vec::new();
-
-        for id in &order {
-            let entry = self.services.get_mut(id).expect("startup order is registered");
-            entry.state = ServiceState::Starting;
-            if let Err(reason) = entry.service.start() {
-                entry.state = ServiceState::Failed;
-                let mut rollback_failures = Vec::new();
-                if let Err(cleanup_error) = entry.service.stop() {
-                    rollback_failures.push((id.clone(), cleanup_error));
-                }
-                for started_id in started.iter().rev() {
-                    let rollback = self
-                        .services
-                        .get_mut(started_id)
-                        .expect("started service exists");
-                    rollback.state = ServiceState::Stopping;
-                    match rollback.service.stop() {
-                        Ok(()) => rollback.state = ServiceState::Stopped,
-                        Err(error) => {
-                            rollback.state = ServiceState::Failed;
-                            rollback_failures.push((started_id.clone(), error));
-                        }
-                    }
-                }
-                self.sealed = true;
-                return Err(RuntimeError::StartFailed {
-                    service: id.clone(),
-                    reason,
-                    rollback_failures,
-                });
-            }
-            entry.state = ServiceState::Ready;
-            started.push(id.clone());
-        }
-
-        self.startup_order = order;
-        self.started = true;
-        Ok(())
+        super::startup::start_all(
+            &mut self.services,
+            &mut self.startup_order,
+            &mut self.started,
+            &mut self.sealed,
+        )
     }
 
     /// Stops ready services in reverse dependency order.
-    ///
-    /// Every service receives a stop attempt even if another stop fails.
-    /// Repeated shutdown calls are safe.
     pub fn stop_all(&mut self) -> Result<(), RuntimeError> {
-        let mut failures = Vec::new();
-        for id in self.startup_order.iter().rev() {
-            let Some(entry) = self.services.get_mut(id) else {
-                continue;
-            };
-            if entry.state != ServiceState::Ready {
-                continue;
-            }
-            entry.state = ServiceState::Stopping;
-            match entry.service.stop() {
-                Ok(()) => entry.state = ServiceState::Stopped,
-                Err(error) => {
-                    entry.state = ServiceState::Failed;
-                    failures.push((id.clone(), error));
-                }
-            }
-        }
-
-        self.started = false;
-        self.sealed = true;
-        self.startup_order.clear();
-        if failures.is_empty() {
-            Ok(())
-        } else {
-            Err(RuntimeError::ShutdownFailures(failures))
-        }
+        super::shutdown::stop_all(
+            &mut self.services,
+            &mut self.startup_order,
+            &mut self.started,
+            &mut self.sealed,
+        )
     }
 
     /// Returns the current state of a registered service.
