@@ -144,6 +144,7 @@ pub struct AuroraRuntime {
     services: BTreeMap<ServiceId, ServiceEntry>,
     startup_order: Vec<ServiceId>,
     started: bool,
+    sealed: bool,
 }
 
 impl AuroraRuntime {
@@ -154,7 +155,7 @@ impl AuroraRuntime {
 
     /// Registers a service before startup.
     pub fn register(&mut self, registration: ServiceRegistration) -> Result<(), RuntimeError> {
-        if self.started {
+        if self.started || self.sealed {
             return Err(RuntimeError::InvalidLifecycleOperation {
                 service: registration.id,
                 state: ServiceState::Ready,
@@ -229,6 +230,9 @@ impl AuroraRuntime {
         if self.started {
             return Ok(());
         }
+        if let Some((id, entry)) = self.services.iter().find(|(_, entry)| entry.state != ServiceState::Registered) {
+            return Err(RuntimeError::InvalidLifecycleOperation { service: id.clone(), state: entry.state });
+        }
         let order = self.startup_order()?;
         let mut started = Vec::new();
 
@@ -238,6 +242,9 @@ impl AuroraRuntime {
             if let Err(reason) = entry.service.start() {
                 entry.state = ServiceState::Failed;
                 let mut rollback_failures = Vec::new();
+                if let Err(cleanup_error) = entry.service.stop() {
+                    rollback_failures.push((id.clone(), cleanup_error));
+                }
                 for started_id in started.iter().rev() {
                     let rollback = self.services.get_mut(started_id).expect("started service exists");
                     rollback.state = ServiceState::Stopping;
@@ -249,6 +256,7 @@ impl AuroraRuntime {
                         }
                     }
                 }
+                self.sealed = true;
                 return Err(RuntimeError::StartFailed {
                     service: id.clone(), reason, rollback_failures,
                 });
@@ -281,6 +289,7 @@ impl AuroraRuntime {
             }
         }
         self.started = false;
+        self.sealed = true;
         self.startup_order.clear();
         if failures.is_empty() { Ok(()) } else { Err(RuntimeError::ShutdownFailures(failures)) }
     }
