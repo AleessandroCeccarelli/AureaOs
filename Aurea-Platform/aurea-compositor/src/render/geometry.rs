@@ -5,7 +5,7 @@
 
 //! Output-relative surface geometry with separate output and buffer transforms.
 
-use smithay::utils::Transform;
+use super::buffer_transform::BufferTransform;
 
 use crate::output::{OutputTransform, scale::{SCALE_DENOMINATOR, ScaleFactor}};
 
@@ -82,18 +82,18 @@ impl SurfaceGeometry {
 /// Wayland defines the buffer transform as a transform already applied by
 /// the client. Sampling therefore applies its inverse. Coordinates use a
 /// top-left origin and are normalized to the inclusive [0, 1] range.
-pub fn buffer_uv_from_surface_uv(transform: Transform, uv: (f32, f32)) -> Option<(f32, f32)> {
+pub fn buffer_uv_from_surface_uv(transform: BufferTransform, uv: (f32, f32)) -> Option<(f32, f32)> {
     let (u, v) = uv;
     if !u.is_finite() || !v.is_finite() {
         return None;
     }
 
     Some(match transform {
-        Transform::Normal => (u, v),
-        Transform::_90 => (v, 1.0 - u),
-        Transform::_180 => (1.0 - u, 1.0 - v),
-        Transform::_270 => (1.0 - v, u),
-        Transform::Flipped => (1.0 - u, v),
+        BufferTransform::Normal => (u, v),
+        BufferTransform::Rotate90 => (v, 1.0 - u),
+        BufferTransform::Rotate180 => (1.0 - u, 1.0 - v),
+        BufferTransform::Rotate270 => (1.0 - v, u),
+        BufferTransform::Flipped => (1.0 - u, v),
         Transform::Flipped90 => (v, u),
         Transform::Flipped180 => (u, 1.0 - v),
         Transform::Flipped270 => (1.0 - v, 1.0 - u),
@@ -117,14 +117,14 @@ fn output_uv_from_surface_uv(transform: OutputTransform, uv: (f32, f32)) -> (f32
 
 /// Combines a Wayland buffer transform with the AureaOS physical output transform.
 pub fn compose_surface_transforms(
-    buffer_transform: Transform,
+    buffer_transform: BufferTransform,
     output_transform: OutputTransform,
 ) -> Option<Transform> {
     let candidates = [
-        Transform::Normal,
-        Transform::_90,
-        Transform::_180,
-        Transform::_270,
+        BufferTransform::Normal,
+        BufferTransform::Rotate90,
+        BufferTransform::Rotate180,
+        BufferTransform::Rotate270,
         Transform::Flipped,
         Transform::Flipped90,
         Transform::Flipped180,
@@ -400,10 +400,7 @@ fn surface_geometry_with_ratio(
 
     let buffer_width = i32::try_from(buffer_size.0).ok()?;
     let buffer_height = i32::try_from(buffer_size.1).ok()?;
-    let swaps_dimensions = matches!(
-        buffer_transform,
-        Transform::_90 | Transform::_270 | Transform::Flipped90 | Transform::Flipped270
-    );
+    let swaps_dimensions = buffer_transform.swaps_dimensions();
     let (transformed_width, transformed_height) = if swaps_dimensions {
         (buffer_height, buffer_width)
     } else {
