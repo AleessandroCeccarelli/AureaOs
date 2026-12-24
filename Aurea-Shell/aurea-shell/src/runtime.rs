@@ -630,6 +630,7 @@ impl ShellRuntime {
             pending_permission_consents: VecDeque::new(),
             emoji_recents_controller: None,
             keyboard_layout_manager: None,
+            keyboard_shortcuts: None,
             keyboard_layout_results: None,
         };
         runtime.publish_dock_style();
