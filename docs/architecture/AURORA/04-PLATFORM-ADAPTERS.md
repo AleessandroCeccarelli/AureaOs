@@ -65,7 +65,11 @@ until KMS has detached them from every plane and scanout completion makes
 release safe. The planar path checks that the MODIFIERS flag agrees with the
 backing buffer's modifier before issuing the ioctl; plane format/modifier
 compatibility still must be checked against the selected DRM plane before
-modeset. These scans are observational. The adapter validates
+modeset. The current native plane scan now reads GETPLANE's supported pixel
+formats and possible-CRTC bitmask. This legacy format list is explicitly
+treated as modifier-less capability only; it is not evidence that a plane
+accepts a particular explicit modifier. The DRM IN_FORMATS property blob must
+be parsed separately before approving modifier-backed scanout. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.

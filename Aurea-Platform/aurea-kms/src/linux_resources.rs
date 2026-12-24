@@ -169,3 +169,48 @@ where
     descriptors.sort_by(|left, right| left.name.cmp(&right.name));
     Ok(descriptors)
 }
+
+
+/// One DRM plane's basic scanout capability, as reported by GETPLANE.
+///
+/// This list contains pixel formats only. It does not imply support for any
+/// explicit modifier; those are advertised separately by the IN_FORMATS blob.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmPlaneFormatSupport {
+    pub plane_id: u32,
+    pub possible_crtcs_mask: u32,
+    pub formats: Vec<u32>,
+}
+
+/// Errors returned while inspecting a plane's basic scanout capabilities.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmPlaneFormatScanError {
+    pub plane_id: u32,
+    pub message: String,
+}
+
+impl std::fmt::Display for DrmPlaneFormatScanError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "DRM plane {} format scan failed: {}", self.plane_id, self.message)
+    }
+}
+impl std::error::Error for DrmPlaneFormatScanError {}
+
+/// Reads the pixel formats and CRTC compatibility mask for one DRM plane.
+///
+/// The kernel's GETPLANE format list describes formats supported without
+/// explicit modifiers. It must not be interpreted as a modifier capability
+/// list or used to approve a modifier-backed buffer.
+pub fn scan_plane_formats<D: ControlDevice>(
+    device: &D,
+    plane: drm::control::plane::Handle,
+) -> Result<DrmPlaneFormatSupport, DrmPlaneFormatScanError> {
+    let plane_id = u32::from(plane);
+    let info = device.get_plane(plane)
+        .map_err(|error| DrmPlaneFormatScanError { plane_id, message: error.to_string() })?;
+    let possible_crtcs_mask = info.possible_crtcs().0;
+    let mut formats = info.formats().to_vec();
+    formats.sort_unstable();
+    formats.dedup();
+    Ok(DrmPlaneFormatSupport { plane_id, possible_crtcs_mask, formats })
+}
