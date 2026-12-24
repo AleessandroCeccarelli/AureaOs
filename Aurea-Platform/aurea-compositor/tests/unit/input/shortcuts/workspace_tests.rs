@@ -117,9 +117,10 @@ fn super_v_opens_clipboard_history_and_modified_variants_stay_free() {
         resolve(keysyms::KEY_v, modifiers(false, true, false, false)),
         None
     );
+    // Win+Ctrl+V is the Windows 11 sound-output settings shortcut.
     assert_eq!(
         resolve(keysyms::KEY_v, modifiers(true, true, false, false)),
-        None
+        Some(ShortcutAction::OpenSoundSettings)
     );
     assert_eq!(
         resolve(keysyms::KEY_v, modifiers(true, false, false, true)),
@@ -287,15 +288,28 @@ fn win_arrow_shortcuts_snap_maximize_and_minimize_restore() {
 
 #[test]
 fn win_arrow_modified_variants_remain_available() {
+    // Win+Ctrl+Left/Right navigate virtual desktops; Up/Down remain free.
+    assert_eq!(
+        resolve(keysyms::KEY_Left, modifiers(true, true, false, false)),
+        Some(ShortcutAction::PreviousWorkspace)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Right, modifiers(true, true, false, false)),
+        Some(ShortcutAction::NextWorkspace)
+    );
+    for keysym in [keysyms::KEY_Up, keysyms::KEY_Down] {
+        assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
+    }
     for keysym in [
         keysyms::KEY_Left,
         keysyms::KEY_Right,
         keysyms::KEY_Up,
         keysyms::KEY_Down,
     ] {
-        assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
         assert_eq!(resolve(keysym, modifiers(true, false, true, false)), None);
-        assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
+        if !matches!(keysym, keysyms::KEY_Left | keysyms::KEY_Right) {
+            assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
+        }
     }
 }
 
