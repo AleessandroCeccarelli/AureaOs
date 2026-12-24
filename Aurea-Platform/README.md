@@ -2,11 +2,11 @@
 
 # Aurea Platform
 
-This directory contains AureaOS-owned components that implement the native desktop platform boundary. The architectural end-state is a platform stack and Wayland compositor independent of Smithay.
+This directory contains AureaOS-owned platform services, the desktop compositor and narrow adapters to the Linux platform. AURORA defines the service contracts, ownership and runtime workflow; platform adapters translate maintained Linux interfaces into AureaOS domain types.
 
 ## Current workspace crates
 
-- **`aurea-compositor`** — current Wayland compositor. It still uses Smithay for transitional protocol, input, DRM/KMS and rendering integration; Smithay is not the target architecture.
+- **`aurea-compositor`** — current Wayland compositor. It still uses external compositor framework for transitional protocol, input, DRM/KMS and rendering integration; Smithay is not the target architecture.
 - **`aurea-input`** — AureaOS-owned, hardware-neutral input services and managers. The Linux backend is being separated from the compositor and will use Linux/libinput interfaces directly, without a Smithay dependency.
 
 ## Ownership rules
