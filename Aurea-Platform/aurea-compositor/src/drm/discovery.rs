@@ -7,7 +7,7 @@
 
 use std::{error::Error, fmt};
 
-use smithay::reexports::drm::control::{Device as DrmControlDevice, ModeTypeFlags, connector};
+use drm::control::{Device as DrmControlDevice, Mode, ModeFlags, ModeTypeFlags, connector};
 
 use super::{connector_identity::DrmConnectorIdentity, edid::EdidInfo};
 
@@ -89,7 +89,7 @@ fn read_connector_edid(device: &DrmDevice, connector: connector::Handle) -> Opti
 /// The convenience vrefresh accessor rounds to integer hertz, which collapses
 /// distinct timings such as 59.94 Hz and 60.00 Hz. Keep the fractional rate
 /// used by the kernel timing model, including interlace/doublescan/vscan.
-fn mode_refresh_millihz(mode: smithay::reexports::drm::control::Mode) -> u32 {
+fn mode_refresh_millihz(mode: Mode) -> u32 {
     let (_, _, htotal) = mode.hsync();
     let (_, _, vtotal) = mode.vsync();
     if htotal == 0 || vtotal == 0 {
@@ -100,7 +100,6 @@ fn mode_refresh_millihz(mode: smithay::reexports::drm::control::Mode) -> u32 {
     let mut denominator = u64::from(htotal) * u64::from(vtotal);
     let flags = mode.flags();
 
-    use smithay::reexports::drm::control::ModeFlags;
     if flags.contains(ModeFlags::INTERLACE) {
         numerator = numerator.saturating_mul(2);
     }
