@@ -60,6 +60,7 @@ impl AureaCompositor {
             .tablet_outputs
             .devices_assigned_to(output_id)
             .collect::<Vec<_>>();
+        #[cfg(feature = "drm")]
         for device in disconnected_tablets {
             self.suspend_tablet_output(device);
         }
