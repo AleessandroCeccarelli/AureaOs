@@ -177,7 +177,7 @@ impl CompositorFactory for WaylandCompositorFactory {
         if let Some((asset, fit_mode)) = self.initial_wallpaper.clone() {
             server.set_wallpaper(asset, fit_mode);
         }
-        if let Some((ordered_ids, active_id)) = self.initial_workspace_registry.as_ref()
+        if let Some((ordered_ids, active_id, next_id)) = self.initial_workspace_registry.as_ref()
             && !server.set_workspace_registry(ordered_ids, *active_id, *next_id)
         {
             eprintln!(
