@@ -52,6 +52,25 @@ pub(super) fn register_gbm_device(state: &mut WaylandState, node: DrmNode) -> io
         .map_err(io::Error::other)
 }
 
+/// Resolves the canonical AureaOS identity for a transitional DRM node.
+fn identity_for_node(state: &WaylandState, node: DrmNode) -> Option<aurea_drm::DrmDeviceIdentity> {
+    state.drm_devices.get(node)?.identity().ok()
+}
+
+/// Returns whether GBM is registered for the opened DRM device.
+pub(super) fn has_gbm_device(state: &WaylandState, node: DrmNode) -> bool {
+    identity_for_node(state, node).is_some_and(|identity| state.gbm_devices.contains(identity))
+}
+
+/// Borrows the GBM device associated with an opened DRM device.
+pub(super) fn gbm_device(
+    state: &WaylandState,
+    node: DrmNode,
+) -> Option<&gbm::Device<std::os::fd::OwnedFd>> {
+    let identity = identity_for_node(state, node)?;
+    state.gbm_devices.get(identity)
+}
+
 /// Removes GBM resources associated with one DRM device.
 pub(super) fn remove_gbm_device(state: &mut WaylandState, node: DrmNode) {
     if let Some(device) = state.drm_devices.get(node)
