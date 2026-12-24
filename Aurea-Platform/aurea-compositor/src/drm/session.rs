@@ -3,30 +3,21 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Owns and manages the native libseat session.
+//! AureaOS seat-session ownership for the DRM and input domains.
 
-use std::{error::Error, fmt, os::fd::OwnedFd, path::Path};
+use std::{cell::RefCell, error::Error, fmt, rc::Rc};
 
-use aurea_input_linux::{LinuxInputBackend, LinuxInputError, LinuxInputSession};
-use rustix::fs::OFlags;
+use aurea_session::AureaSession;
+use aurea_input_linux::{LinuxInputBackend, LinuxInputError, create_context_from_session};
 
-use smithay::backend::session::{
-    AsErrno, Session,
-    libseat::{LibSeatSession, LibSeatSessionNotifier},
-};
-
-/// Error returned while initializing or managing the DRM session.
+/// Error returned while initializing or managing the AureaOS session.
 #[derive(Debug)]
 pub struct DrmSessionError {
     message: String,
 }
 
 impl DrmSessionError {
-    fn new(message: impl Into<String>) -> Self {
-        Self {
-            message: message.into(),
-        }
-    }
+    fn new(message: impl Into<String>) -> Self { Self { message: message.into() } }
 }
 
 impl fmt::Display for DrmSessionError {
@@ -34,91 +25,67 @@ impl fmt::Display for DrmSessionError {
         formatter.write_str(&self.message)
     }
 }
-
 impl Error for DrmSessionError {}
 
-/// Owns the libseat session and its event notifier.
-pub struct DrmSession {
-    session: LibSeatSession,
-    notifier: Option<LibSeatSessionNotifier>,
-}
-
-/// Cloneable adapter that routes libinput device access through the active
-/// libseat session. It preserves libseat's device bookkeeping on close.
+/// One AureaOS-owned seat session shared by DRM and libinput consumers.
 #[derive(Clone)]
-pub(crate) struct DrmInputSession {
-    session: LibSeatSession,
-}
-
-impl LinuxInputSession for DrmInputSession {
-    fn open_device(&mut self, path: &Path, flags: i32) -> Result<OwnedFd, i32> {
-        self.session
-            .open(path, OFlags::from_bits_truncate(flags as u32))
-            .map_err(|error| -error.as_errno().unwrap_or(libc::EIO))
-    }
-
-    fn close_device(&mut self, fd: OwnedFd) {
-        if let Err(error) = self.session.close(fd) {
-            tracing::error!(%error, "Failed to return input device to libseat session");
-        }
-    }
+pub struct DrmSession {
+    session: Rc<RefCell<AureaSession>>,
 }
 
 impl DrmSession {
-    /// Opens a session through libseat.
+    /// Opens the unique AureaOS seat session.
     pub fn new() -> Result<Self, DrmSessionError> {
-        let (session, notifier) = LibSeatSession::new().map_err(|error| {
-            DrmSessionError::new(format!("Failed to open a libseat session: {error}"))
-        })?;
-
-        Ok(Self {
-            session,
-            notifier: Some(notifier),
-        })
+        let session = AureaSession::open()
+            .map_err(|error| DrmSessionError::new(error.to_string()))?;
+        Ok(Self { session: Rc::new(RefCell::new(session)) })
     }
 
-    /// Returns whether the native session is currently active.
     pub fn is_active(&self) -> bool {
-        self.session.is_active()
+        self.session.try_borrow().is_ok_and(|session| session.is_active())
     }
 
-    /// Returns the name of the seat associated with this session.
     pub fn seat(&self) -> String {
-        self.session.seat()
+        self.session.try_borrow()
+            .map(|session| session.seat_name().to_owned())
+            .unwrap_or_default()
     }
 
-    /// Creates a cloneable adapter for the AureaOS native Linux Input backend.
-    pub(crate) fn input_session(&self) -> DrmInputSession {
-        DrmInputSession {
-            session: self.session.clone(),
-        }
+    /// Shares the exact session owner with libinput; no second libseat session is created.
+    pub fn input_backend(&self) -> Result<LinuxInputBackend, LinuxInputError> {
+        let seat = self.seat();
+        create_context_from_session(Rc::clone(&self.session), &seat)
+            .and_then(LinuxInputBackend::from_context)
     }
 
-    /// Creates the AureaOS-owned native libinput event source for this seat.
-    ///
-    /// The caller owns registration with the compositor event loop. This does
-    /// not activate a second input path by itself.
-    pub(crate) fn create_input_backend(&self) -> Result<LinuxInputBackend, LinuxInputError> {
-        LinuxInputBackend::new(self.input_session(), &self.seat())
+    /// Creates the session's Calloop readiness source.
+    pub fn create_event_source(
+        &self,
+    ) -> Result<calloop::generic::Generic<std::os::fd::OwnedFd>, DrmSessionError> {
+        self.session.try_borrow_mut()
+            .map_err(|_| DrmSessionError::new("AureaOS session is already borrowed"))?
+            .create_event_source()
+            .map_err(|error| DrmSessionError::new(error.to_string()))
     }
 
-    /// Returns mutable access to the session handle used to open devices.
-    pub fn session(&mut self) -> &mut LibSeatSession {
-        &mut self.session
+    /// Dispatches platform events and returns AureaOS session transitions.
+    pub fn dispatch(&self) -> Result<Vec<aurea_session::SessionEvent>, DrmSessionError> {
+        self.session.try_borrow_mut()
+            .map_err(|_| DrmSessionError::new("AureaOS session is already borrowed"))?
+            .dispatch()
+            .map_err(|error| DrmSessionError::new(error.to_string()))
     }
 
-    /// Returns a shared libseat handle for input backends that open devices
-    /// through the same active seat session.
-    pub fn session_handle(&self) -> LibSeatSession {
-        self.session.clone()
+    pub fn with_session<T>(
+        &self,
+        operation: impl FnOnce(&mut AureaSession) -> Result<T, aurea_session::SessionError>,
+    ) -> Result<T, DrmSessionError> {
+        let mut session = self.session.try_borrow_mut()
+            .map_err(|_| DrmSessionError::new("AureaOS session is already borrowed"))?;
+        operation(&mut session).map_err(|error| DrmSessionError::new(error.to_string()))
     }
 
-    /// Transfers the notifier to the Calloop event loop.
-    ///
-    /// This can only be called once.
-    pub fn take_notifier(&mut self) -> Result<LibSeatSessionNotifier, DrmSessionError> {
-        self.notifier
-            .take()
-            .ok_or_else(|| DrmSessionError::new("The libseat notifier was already transferred"))
+    pub fn shared(&self) -> Rc<RefCell<AureaSession>> {
+        Rc::clone(&self.session)
     }
 }
