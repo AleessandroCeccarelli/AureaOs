@@ -54,8 +54,7 @@ When sources disagree, do not silently merge them. Follow the newest decision wi
 | [Touchpad Compatibility](TOUCHPAD-COMPATIBILITY.md) | Hardware/transport research and feature compatibility matrix for touchpads. |
 | [Display Intelligence](DISPLAY-INTELLIGENCE.md) | Forward-looking display capability discovery and mode-selection subsystem design. |
 | [Capture–Compositor Adapter](CAPTURE-COMPOSITOR-ADAPTER.md) | Narrow CPU-frame delivery and session-inbox boundary between compositor and capture core. |
-| [Capture Rendering Target Design](CAPTURE-RENDERING-TARGET-DESIGN.md) | Detailed compositor-owned offscreen target, ordered scene rendering and screenshot readback implementation. |
-| [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md) | End-to-end capture product/service architecture, authorization, portals, recording and audio pipeline. These three capture documents have distinct scopes and must not be treated as interchangeable. |
+| [Screen Capture and Recording](SCREEN-CAPTURE-AND-RECORDING.md) | End-to-end capture product/service architecture, authorization, portals, recording and audio pipeline. These two capture documents have distinct scopes and must not be treated as interchangeable. |
 | [Desktop Items and Stacks](DESKTOP-ITEMS-AND-STACKS.md) | Desktop file/launcher item and visual-stack behavior. |
 | [Desktop Trash Integration](DESKTOP-TRASH-INTEGRATION.md) | Trash artwork pipeline, runtime ownership and filesystem integration. |
 
