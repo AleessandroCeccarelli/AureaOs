@@ -5,13 +5,8 @@ use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 pub struct SessionDeviceId(u64);
 
 impl SessionDeviceId {
-    pub(crate) fn new(value: u64) -> Self {
-        Self(value)
-    }
-
-    pub fn get(self) -> u64 {
-        self.0
-    }
+    pub(crate) fn new(value: u64) -> Self { Self(value) }
+    pub fn get(self) -> u64 { self.0 }
 }
 
 /// An owned descriptor granted by the active session.
@@ -25,39 +20,29 @@ impl SessionDevice {
     pub(crate) fn new(id: SessionDeviceId, descriptor: OwnedFd) -> Self {
         Self { id, descriptor }
     }
-
-    pub fn id(&self) -> SessionDeviceId {
-        self.id
+    pub fn id(&self) -> SessionDeviceId { self.id }
+    pub fn as_fd(&self) -> BorrowedFd<'_> { self.descriptor.as_fd() }
+    /// Duplicates the descriptor for a session-owned consumer such as libinput.
+    pub fn try_clone_fd(&self) -> std::io::Result<OwnedFd> {
+        self.descriptor.try_clone()
     }
-
-    pub fn as_fd(&self) -> BorrowedFd<'_> {
-        self.descriptor.as_fd()
-    }
-
-    pub fn into_fd(self) -> OwnedFd {
-        self.descriptor
-    }
+    pub fn into_fd(self) -> OwnedFd { self.descriptor }
 }
-
 
 #[cfg(test)]
 mod tests {
     use super::SessionDeviceId;
-
     #[test]
     fn stable_identity_preserves_registration_number() {
         let identity = SessionDeviceId::new(42);
         assert_eq!(identity.get(), 42);
     }
-
     #[test]
     fn identities_are_distinct_and_hashable() {
         use std::collections::HashSet;
-
         let first = SessionDeviceId::new(1);
         let second = SessionDeviceId::new(2);
         let identities = HashSet::from([first, second]);
-
         assert_eq!(identities.len(), 2);
         assert!(identities.contains(&first));
         assert!(identities.contains(&second));
