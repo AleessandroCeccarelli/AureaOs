@@ -33,7 +33,7 @@ Reviewed:
 - https://github.com/pop-os/cosmic-comp/blob/master/src/input/mod.rs
 - https://github.com/pop-os/cosmic-comp/blob/master/src/backend/kms/mod.rs
 
-The input module uses Smithay's typed InputEvent and InputBackend interfaces, but keeps substantial compositor policy in a dedicated input area. It distinguishes input backend sources with an explicit backend identifier because device IDs are only unique within one backend instance. It maintains source-scoped suppression state for keys and buttons, and clears that state when a source is removed. Device add/remove updates seat membership and tablet-tool registration.
+The input module uses the typed AureaOS input event and provider interfaces, but keeps substantial compositor policy in a dedicated input area. It distinguishes input backend sources with an explicit backend identifier because device IDs are only unique within one backend instance. It maintains source-scoped suppression state for keys and buttons, and clears that state when a source is removed. Device add/remove updates seat membership and tablet-tool registration.
 
 AureaOS decisions:
 - Device identity must include backend/session namespace; a backend-local ID alone is not globally unique.
