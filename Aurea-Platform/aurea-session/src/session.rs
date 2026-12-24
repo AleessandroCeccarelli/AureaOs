@@ -65,7 +65,8 @@ impl AureaSession {
         if !self.active { return Err(SessionError::policy("Cannot open a device while the session is inactive")); }
         let device = self.seat.open_device(&path).map_err(|e| SessionError::new("Unable to open session device", e))?;
         let descriptor = device.as_fd().try_clone_to_owned().map_err(|e| SessionError::new("Unable to duplicate session device descriptor", e))?;
-        let raw = device.as_fd().as_raw_fd();
+        // Key by the descriptor handed to the caller, not the private libseat FD.
+        let raw = descriptor.as_raw_fd();
         self.devices.insert(raw, device);
         Ok(SessionDevice::new(descriptor))
     }
