@@ -13,7 +13,7 @@ impl AureaCompositor {
         device: InputDeviceId,
         button: u32,
         state: ButtonState,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) -> bool {
         if state == ButtonState::Pressed
             && button == BTN_LEFT

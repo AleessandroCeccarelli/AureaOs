@@ -12,7 +12,7 @@ use aurea_desktop_api::desktop_interaction::notification_toast_layout::{
     ToastHit, hit_test, stack_layout,
 };
 use aurea_desktop_api::desktop_interaction::{ToastHover, ToastRequest};
-use smithay::utils::{Logical, Point};
+use super::pointer_location::PointerLocation;
 
 use super::AureaCompositor;
 
@@ -66,7 +66,7 @@ impl AureaCompositor {
     }
 
     /// Finds the toast control under `location`, on whichever output holds it.
-    fn notification_toast_hit(&self, location: Point<f64, Logical>) -> Option<ToastHit> {
+    fn notification_toast_hit(&self, location: PointerLocation) -> Option<ToastHit> {
         let snapshot = self
             .desktop_interactions
             .notification_toast_controller()
@@ -99,7 +99,7 @@ impl AureaCompositor {
     }
 
     /// Follows the pointer over the stack so close/action/clear-all light up.
-    pub(crate) fn update_notification_toast_hover(&mut self, location: Point<f64, Logical>) {
+    pub(crate) fn update_notification_toast_hover(&mut self, location: PointerLocation) {
         let controller = self.desktop_interactions.notification_toast_controller();
         if controller.is_empty() {
             return;
@@ -120,7 +120,7 @@ impl AureaCompositor {
     /// landed on the stack and must not reach windows underneath.
     pub(crate) fn handle_notification_toast_press(
         &mut self,
-        location: Point<f64, Logical>,
+        location: PointerLocation,
         primary: bool,
     ) -> bool {
         let Some(hit) = self.notification_toast_hit(location) else {

@@ -11,7 +11,7 @@ use aurea_desktop_api::desktop_interaction::clipboard_history_layout::{
 use aurea_desktop_api::desktop_interaction::{
     ClipboardHistoryPanelRequest, ClipboardPanelHighlight, DesktopInteraction,
 };
-use smithay::utils::{Logical, Point};
+use super::pointer_location::PointerLocation;
 
 use super::AureaCompositor;
 
@@ -45,7 +45,7 @@ impl AureaCompositor {
     /// Resolves what lies under `location` while the Launcher is shown.
     fn clipboard_flyout_target(
         &self,
-        location: Point<f64, Logical>,
+        location: PointerLocation,
         launcher_progress: f32,
     ) -> Option<FlyoutTarget> {
         let style = self.dock_presentation.style();
@@ -86,7 +86,7 @@ impl AureaCompositor {
     }
 
     /// Follows the pointer over the open flyout so hovered controls light up.
-    pub(crate) fn update_clipboard_flyout_hover(&mut self, location: Point<f64, Logical>) {
+    pub(crate) fn update_clipboard_flyout_hover(&mut self, location: PointerLocation) {
         let panel = self
             .desktop_interactions
             .clipboard_history_panel_controller();
@@ -120,7 +120,7 @@ impl AureaCompositor {
     /// the Launcher is visible; `progress` is its sampled transition.
     pub(crate) fn handle_clipboard_flyout_press(
         &mut self,
-        location: Point<f64, Logical>,
+        location: PointerLocation,
         launcher_progress: f32,
     ) -> bool {
         let panel = self

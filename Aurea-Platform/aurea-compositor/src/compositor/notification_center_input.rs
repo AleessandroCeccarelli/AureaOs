@@ -9,7 +9,7 @@ use aurea_desktop_api::desktop_interaction::CenterRequest;
 use aurea_desktop_api::desktop_interaction::notification_center_layout::{
     CenterHit, hit_test, panel_rect,
 };
-use smithay::utils::{Logical, Point};
+use super::pointer_location::PointerLocation;
 
 use super::AureaCompositor;
 
@@ -28,7 +28,7 @@ impl AureaCompositor {
     /// outside closes the center and passes through.
     pub(crate) fn handle_notification_center_press(
         &mut self,
-        location: Point<f64, Logical>,
+        location: PointerLocation,
         primary: bool,
     ) -> bool {
         let controller = self.desktop_interactions.notification_center_controller();

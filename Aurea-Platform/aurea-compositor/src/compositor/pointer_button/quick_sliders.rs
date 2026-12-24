@@ -20,7 +20,7 @@ impl AureaCompositor {
     /// over. `clamped` keeps the position even outside the panel (for drags).
     fn quick_panel_reference_x(
         &self,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
         clamped: bool,
     ) -> Option<(f32, f32)> {
         let style = self.dock_presentation.style();
@@ -64,7 +64,7 @@ impl AureaCompositor {
         &mut self,
         device: InputDeviceId,
         button: u32,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) -> bool {
         if self.desktop_interactions.active_panel() != Some(DesktopPanelKind::DockQuickSettings) {
             return false;
@@ -95,7 +95,7 @@ impl AureaCompositor {
     /// Follows the pointer while a slider is dragged.
     pub(crate) fn update_quick_slider_drag(
         &mut self,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) {
         let sliders = self.desktop_interactions.quick_sliders_controller();
         let Some(slider) = sliders.dragging() else {

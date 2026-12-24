@@ -166,11 +166,12 @@ impl AureaCompositor {
         // System notifications are the top-most pointer target after the cursor.
         if state == ButtonState::Pressed {
             let location = pointer.current_location();
-            if self.handle_notification_center_press(location, button == BTN_LEFT) {
+            let shell_location = super::pointer_location::PointerLocation::new(location.x, location.y);
+            if self.handle_notification_center_press(shell_location, button == BTN_LEFT) {
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return;
             }
-            if self.handle_notification_toast_press(location, button == BTN_LEFT) {
+            if self.handle_notification_toast_press(shell_location, button == BTN_LEFT) {
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return;
             }
@@ -271,7 +272,10 @@ impl AureaCompositor {
             device,
             button,
             state,
-            pointer.current_location(),
+            {
+                let location = pointer.current_location();
+                super::pointer_location::PointerLocation::new(location.x, location.y)
+            },
         ) {
             return;
         }
@@ -440,7 +444,10 @@ impl AureaCompositor {
                     .dock_presentation
                     .launcher_presentation(std::time::Instant::now());
                 if launcher_presentation.visible {
-                    if self.handle_clipboard_flyout_press(location, launcher_presentation.progress)
+                    if self.handle_clipboard_flyout_press(
+                        super::pointer_location::PointerLocation::new(location.x, location.y),
+                        launcher_presentation.progress,
+                    )
                     {
                         self.desktop_panel_consumed_buttons.insert((device, button));
                         return;

@@ -20,7 +20,7 @@ impl AureaCompositor {
     /// Position of `location` in the 960 x 600 Settings panel space.
     fn settings_panel_point(
         &self,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) -> Option<(f32, f32)> {
         self.output_manager
             .registry()
@@ -50,7 +50,7 @@ impl AureaCompositor {
     /// when the press was consumed.
     pub(super) fn handle_notification_settings_press(
         &mut self,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) -> bool {
         if self.desktop_interactions.active_panel() != Some(DesktopPanelKind::SystemSettings) {
             return false;

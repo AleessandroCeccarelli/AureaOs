@@ -35,6 +35,8 @@ pub fn resolve_application_query(
     if query.is_empty()
         || query.chars().count() > RUN_DIALOG_MAX_QUERY_CHARS
         || query.chars().any(char::is_control)
+        // Command-line flags (`sh -c ...`) are never part of an application name.
+        || query.split_whitespace().any(|word| word.starts_with('-'))
         || query.chars().any(|character| {
             matches!(
                 character,

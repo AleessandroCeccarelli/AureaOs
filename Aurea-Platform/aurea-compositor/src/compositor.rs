@@ -105,6 +105,7 @@ mod pointer_button;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
+mod pointer_location;
 mod pointer_position;
 mod pointer_settings;
 mod pointing_devices;

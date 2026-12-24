@@ -16,7 +16,7 @@ impl AureaCompositor {
     /// Toggles clipboard history when the Privacy settings row is clicked.
     pub(super) fn handle_clipboard_setting_press(
         &mut self,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) -> bool {
         if self.desktop_interactions.active_panel() != Some(DesktopPanelKind::SystemSettings)
             || self.desktop_interactions.settings_section() != SettingsSection::PrivacySecurity

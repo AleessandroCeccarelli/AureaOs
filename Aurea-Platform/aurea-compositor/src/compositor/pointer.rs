@@ -200,9 +200,10 @@ impl AureaCompositor {
         location: Point<f64, smithay::utils::Logical>,
         time: u32,
     ) -> bool {
-        self.update_clipboard_flyout_hover(location);
-        self.update_notification_toast_hover(location);
-        self.update_quick_slider_drag(location);
+        let shell_location = super::pointer_location::PointerLocation::new(location.x, location.y);
+        self.update_clipboard_flyout_hover(shell_location);
+        self.update_notification_toast_hover(shell_location);
+        self.update_quick_slider_drag(shell_location);
 
         // A pressed speed-slider thumb owns pointer motion until primary-button
         // release. Convert the current panel-local position to the same bounded

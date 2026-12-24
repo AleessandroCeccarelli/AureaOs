@@ -20,7 +20,7 @@ impl AureaCompositor {
     /// on a tile (available or not), so it never reaches windows underneath.
     pub(super) fn handle_quick_tiles_press(
         &mut self,
-        location: smithay::utils::Point<f64, smithay::utils::Logical>,
+        location: crate::compositor::pointer_location::PointerLocation,
     ) -> bool {
         if self.desktop_interactions.active_panel() != Some(DesktopPanelKind::DockQuickSettings) {
             return false;
