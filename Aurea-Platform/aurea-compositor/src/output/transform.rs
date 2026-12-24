@@ -3,12 +3,12 @@
 // AureaOS
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! AureaOS-owned output and buffer orientation semantics.
+//! AureaOS-owned physical output orientation semantics.
 //!
 //! This type deliberately contains no Wayland or Smithay protocol types.
 //! Protocol adapters must translate their native values at the boundary.
 
-/// One of the eight orthogonal output/buffer orientations.
+/// One of the eight orthogonal physical output orientations.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum OutputTransform {
     /// No rotation or reflection.
