@@ -69,20 +69,35 @@ impl KmsPresentationCoordinator {
 
     /// Records a submission after the native atomic page-flip request succeeds.
     ///
-    /// The lifecycle and event router are updated as one coordinator operation.
-    /// A router invariant failure is surfaced; the accepted framebuffer remains
-    /// retained by the lifecycle rather than being released prematurely.
+    /// If event routing is inconsistent, retain the framebuffer reservation:
+    /// the caller has already told us that the kernel accepted the commit.
     pub fn frame_accepted(
         &mut self,
         crtc_id: u32,
         framebuffer: DrmFramebufferId,
     ) -> Result<u64, KmsPresentationError> {
+        self.reserve_frame(crtc_id, framebuffer, false)
+    }
+
+    /// Reserves lifecycle and event-routing state before issuing a native
+    /// nonblocking commit. Since the kernel has not accepted the request yet,
+    /// a routing failure must roll back the in-memory framebuffer reservation.
+    fn reserve_frame(
+        &mut self,
+        crtc_id: u32,
+        framebuffer: DrmFramebufferId,
+        rollback_on_route_error: bool,
+    ) -> Result<u64, KmsPresentationError> {
         let output = self.outputs.get_mut(&crtc_id)
             .ok_or(KmsPresentationError::UnknownOutput { crtc_id })?;
         let submission = output.lifecycle.frame_accepted(framebuffer)
             .map_err(KmsPresentationError::Frame)?;
-        self.page_flips.register_submission(crtc_id, submission.sequence())
-            .map_err(KmsPresentationError::PageFlip)?;
+        if let Err(error) = self.page_flips.register_submission(crtc_id, submission.sequence()) {
+            if rollback_on_route_error {
+                let _ = output.lifecycle.cancel_pending(submission.sequence());
+            }
+            return Err(KmsPresentationError::PageFlip(error));
+        }
         Ok(submission.sequence())
     }
 
@@ -101,7 +116,7 @@ impl KmsPresentationCoordinator {
         framebuffer: DrmFramebufferId,
         request: ValidatedAtomicRequest,
     ) -> Result<u64, KmsPresentationError> {
-        let sequence = self.frame_accepted(crtc_id, framebuffer)?;
+        let sequence = self.reserve_frame(crtc_id, framebuffer, true)?;
         if let Err(error) = commit_atomic_request(device, request) {
             if let Some(output) = self.outputs.get_mut(&crtc_id) {
                 let _ = output.lifecycle.cancel_pending(sequence);
