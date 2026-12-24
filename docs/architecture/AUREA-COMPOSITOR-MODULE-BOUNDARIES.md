@@ -183,7 +183,7 @@ The teardown order is intentional: unregister notifier sources, disable and rele
 
 ## Smithay output presenter
 
-`Aurea-Platform/aurea-compositor/src/drm/smithay_output.rs` is the per-output Smithay GLES/GBM/KMS composition root. It owns the native `DrmCompositor`, per-output artwork caches and the state required to coordinate one queued frame. It must not create another DRM device, EGL display or GBM allocator independent of the GlesBackend.
+The compositor output module is the per-output GLES/GBM/KMS composition root. It owns the native `DrmCompositor`, per-output artwork caches and the state required to coordinate one queued frame. It must not create another DRM device, EGL display or GBM allocator independent of the GlesBackend.
 
 | Module | Responsibility |
 |---|---|
