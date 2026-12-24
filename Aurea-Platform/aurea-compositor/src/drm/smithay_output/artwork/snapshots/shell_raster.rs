@@ -42,7 +42,9 @@ pub(crate) fn toast_card_content_snapshot(
     hover: Option<ToastHover>,
 ) -> Result<ShmBufferSnapshot, String> {
     let style = panel_style(theme, locale, raster_scale);
-    upload(aurea_panel_raster::toast_card_content(&style, card, entry, index, hover)?)
+    upload(aurea_panel_raster::toast_card_content(
+        &style, card, entry, index, hover,
+    )?)
 }
 
 pub(crate) fn toast_clear_all_snapshot(
@@ -72,7 +74,9 @@ pub(crate) fn notification_center_content_snapshot(
     center: &CenterSnapshot,
 ) -> Result<ShmBufferSnapshot, String> {
     let style = panel_style(theme, locale, raster_scale);
-    upload(aurea_panel_raster::notification_center_content(&style, panel, center)?)
+    upload(aurea_panel_raster::notification_center_content(
+        &style, panel, center,
+    )?)
 }
 
 pub(crate) fn quick_settings_snapshot(
@@ -83,7 +87,9 @@ pub(crate) fn quick_settings_snapshot(
     sliders: QuickSlidersSnapshot,
 ) -> Result<ShmBufferSnapshot, String> {
     let style = panel_style(theme, locale, raster_scale);
-    upload(aurea_panel_raster::quick_settings_surface(&style, tiles, sliders)?)
+    upload(aurea_panel_raster::quick_settings_surface(
+        &style, tiles, sliders,
+    )?)
 }
 
 /// Notification material fill and border; opaque when transparency is reduced.

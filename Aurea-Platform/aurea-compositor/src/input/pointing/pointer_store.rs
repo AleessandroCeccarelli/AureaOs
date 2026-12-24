@@ -17,7 +17,9 @@ use serde::{Deserialize, Serialize};
 
 const FORMAT_VERSION: u32 = 1;
 
-fn default_scroll_speed() -> f64 { 1.0 }
+fn default_scroll_speed() -> f64 {
+    1.0
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -61,8 +63,15 @@ impl TryFrom<StoredPointerSettings> for PointerSettings {
             StoredAccelerationProfile::Flat => PointerAccelerationProfile::Flat,
         };
         PointerSettings::new(profile, settings.speed, settings.shake_to_locate)
-            .and_then(|pointer| pointer.with_scroll(settings.scroll_speed, settings.natural_scrolling))
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid stored pointer preferences"))
+            .and_then(|pointer| {
+                pointer.with_scroll(settings.scroll_speed, settings.natural_scrolling)
+            })
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "invalid stored pointer preferences",
+                )
+            })
     }
 }
 

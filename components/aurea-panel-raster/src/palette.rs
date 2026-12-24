@@ -9,12 +9,14 @@ use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
 
 pub fn semantic_rgb(scheme: ColorScheme, role: SemanticColorRole) -> [u8; 3] {
-    let color = resolve_color(role, scheme).expect("canonical AureaOS semantic color token must resolve");
+    let color =
+        resolve_color(role, scheme).expect("canonical AureaOS semantic color token must resolve");
     [color.red, color.green, color.blue]
 }
 
 pub fn semantic_rgba(scheme: ColorScheme, role: SemanticColorRole) -> [u8; 4] {
-    let color = resolve_color(role, scheme).expect("canonical AureaOS semantic color token must resolve");
+    let color =
+        resolve_color(role, scheme).expect("canonical AureaOS semantic color token must resolve");
     [color.red, color.green, color.blue, color.alpha]
 }
 

@@ -52,7 +52,9 @@ impl TouchpadGestureManager {
         device: InputDeviceId,
         profile: GestureProfile,
     ) -> Result<(), TouchpadGestureManagerError> {
-        profile.validate().map_err(TouchpadGestureManagerError::InvalidProfile)?;
+        profile
+            .validate()
+            .map_err(TouchpadGestureManagerError::InvalidProfile)?;
         if !provider
             .device(device)
             .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Touchpad)
@@ -100,7 +102,9 @@ mod tests {
     struct Devices(Vec<InputDeviceDescriptor>);
 
     impl InputDeviceProvider for Devices {
-        fn devices(&self) -> Vec<InputDeviceDescriptor> { self.0.clone() }
+        fn devices(&self) -> Vec<InputDeviceDescriptor> {
+            self.0.clone()
+        }
         fn device(&self, id: InputDeviceId) -> Option<InputDeviceDescriptor> {
             self.0.iter().find(|entry| entry.id == id).cloned()
         }
@@ -108,7 +112,9 @@ mod tests {
             let (_sender, receiver) = std::sync::mpsc::channel();
             receiver
         }
-        fn snapshot_and_subscribe(&self) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+        fn snapshot_and_subscribe(
+            &self,
+        ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
             let (sender, receiver) = std::sync::mpsc::channel();
             drop(sender);
             (self.devices(), receiver)
@@ -144,11 +150,22 @@ mod tests {
         let mut manager = TouchpadGestureManager::new();
         let first = profile(4);
         let second = profile(5);
-        assert!(manager.set_device_profile(&devices, InputDeviceId(1), first.clone()).is_ok());
-        assert!(manager.set_device_profile(&devices, InputDeviceId(2), second.clone()).is_ok());
+        assert!(
+            manager
+                .set_device_profile(&devices, InputDeviceId(1), first.clone())
+                .is_ok()
+        );
+        assert!(
+            manager
+                .set_device_profile(&devices, InputDeviceId(2), second.clone())
+                .is_ok()
+        );
         assert_eq!(manager.device_profile(InputDeviceId(1)), &first);
         assert_eq!(manager.device_profile(InputDeviceId(2)), &second);
-        assert_eq!(manager.device_profile(InputDeviceId(3)), manager.default_profile());
+        assert_eq!(
+            manager.device_profile(InputDeviceId(3)),
+            manager.default_profile()
+        );
     }
 
     #[test]
@@ -158,8 +175,16 @@ mod tests {
             descriptor(2, InputDeviceKind::Touchpad),
         ]);
         let mut manager = TouchpadGestureManager::new();
-        assert_eq!(manager.set_device_profile(&devices, InputDeviceId(1), profile(4)), Err(TouchpadGestureManagerError::DeviceUnavailable));
-        assert_eq!(manager.set_device_profile(&devices, InputDeviceId(2), profile(0)), Err(TouchpadGestureManagerError::InvalidProfile(GestureProfileError::InvalidFingerCount)));
+        assert_eq!(
+            manager.set_device_profile(&devices, InputDeviceId(1), profile(4)),
+            Err(TouchpadGestureManagerError::DeviceUnavailable)
+        );
+        assert_eq!(
+            manager.set_device_profile(&devices, InputDeviceId(2), profile(0)),
+            Err(TouchpadGestureManagerError::InvalidProfile(
+                GestureProfileError::InvalidFingerCount
+            ))
+        );
         assert!(manager.is_empty());
     }
 
@@ -170,10 +195,17 @@ mod tests {
             descriptor(2, InputDeviceKind::Touchpad),
         ]);
         let mut manager = TouchpadGestureManager::new();
-        manager.set_device_profile(&devices, InputDeviceId(1), profile(4)).unwrap();
-        manager.set_device_profile(&devices, InputDeviceId(2), profile(5)).unwrap();
+        manager
+            .set_device_profile(&devices, InputDeviceId(1), profile(4))
+            .unwrap();
+        manager
+            .set_device_profile(&devices, InputDeviceId(2), profile(5))
+            .unwrap();
         manager.reconcile_kind(InputDeviceId(1), InputDeviceKind::Mouse);
-        assert_eq!(manager.device_profile(InputDeviceId(1)), manager.default_profile());
+        assert_eq!(
+            manager.device_profile(InputDeviceId(1)),
+            manager.default_profile()
+        );
         assert_eq!(manager.device_profile(InputDeviceId(2)), &profile(5));
         assert!(manager.remove_device(InputDeviceId(2)));
         assert!(!manager.remove_device(InputDeviceId(2)));

@@ -13,8 +13,8 @@ use aurea_desktop_api::{
         WindowTransitionKind,
     },
 };
-use wayland_server::protocol::wl_surface::WlSurface;
 use std::time::Instant;
+use wayland_server::protocol::wl_surface::WlSurface;
 
 impl WindowManager {
     /// Starts or redirects a visual lifecycle transition for a managed surface.

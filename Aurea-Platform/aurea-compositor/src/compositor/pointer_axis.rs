@@ -6,7 +6,10 @@
 //! Pointer axis and scroll frame delivery.
 
 use aurea_desktop_api::input::{InputAxisDirection, InputAxisSource};
-use smithay::{backend::input::{Axis, AxisRelativeDirection, AxisSource}, input::pointer::AxisFrame};
+use smithay::{
+    backend::input::{Axis, AxisRelativeDirection, AxisSource},
+    input::pointer::AxisFrame,
+};
 
 use super::AureaCompositor;
 

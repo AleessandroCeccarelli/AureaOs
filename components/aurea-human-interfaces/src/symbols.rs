@@ -607,12 +607,8 @@ impl SymbolName {
             ("Dark Theme", "dark_theme", SymbolVariant::Filled) => {
                 "Dark Theme/SVG/ic_fluent_dark_theme_24_filled.svg"
             }
-            ("Next", "next", SymbolVariant::Regular) => {
-                "Next/SVG/ic_fluent_next_24_regular.svg"
-            }
-            ("Next", "next", SymbolVariant::Filled) => {
-                "Next/SVG/ic_fluent_next_24_filled.svg"
-            }
+            ("Next", "next", SymbolVariant::Regular) => "Next/SVG/ic_fluent_next_24_regular.svg",
+            ("Next", "next", SymbolVariant::Filled) => "Next/SVG/ic_fluent_next_24_filled.svg",
             ("Previous", "previous", SymbolVariant::Regular) => {
                 "Previous/SVG/ic_fluent_previous_24_regular.svg"
             }

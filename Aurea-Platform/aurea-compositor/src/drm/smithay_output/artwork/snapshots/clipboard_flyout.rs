@@ -32,8 +32,8 @@ pub(crate) fn clipboard_flyout_content_snapshot(
     size: (f32, f32),
     snapshot: &ClipboardHistoryPanelSnapshot,
 ) -> Result<ShmBufferSnapshot, String> {
-    let mut canvas = panel_style(theme, locale, FLYOUT_RASTER_SCALE)
-        .canvas(size.0.floor(), size.1.floor())?;
+    let mut canvas =
+        panel_style(theme, locale, FLYOUT_RASTER_SCALE).canvas(size.0.floor(), size.1.floor())?;
     let flyout = DockPresentationRect {
         x: 0.0,
         y: 0.0,
@@ -136,8 +136,8 @@ pub(crate) fn clipboard_button_tile_snapshot(
     active: bool,
 ) -> Result<ShmBufferSnapshot, String> {
     const SIDE: f32 = 36.0;
-    let mut canvas = panel_style(theme, Locale::default(), FLYOUT_RASTER_SCALE)
-        .canvas(SIDE, SIDE)?;
+    let mut canvas =
+        panel_style(theme, Locale::default(), FLYOUT_RASTER_SCALE).canvas(SIDE, SIDE)?;
     let color = if active {
         semantic_rgba(theme, SemanticColorRole::ElevatedSurface)
     } else {

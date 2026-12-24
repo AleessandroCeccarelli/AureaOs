@@ -5,31 +5,49 @@
 
 //! AureaOS-native input ingress dispatch.
 
-use aurea_desktop_api::input::{InputDeviceId, InputDeviceKind, InputDeviceProvider, InputEvent as AureaInputEvent, InputEventEnvelope};
-use aurea_desktop_api::input::keyboard::{KeyboardIdentificationOutcome, KeyboardIdentificationState};
+use aurea_desktop_api::input::keyboard::{
+    KeyboardIdentificationOutcome, KeyboardIdentificationState,
+};
+use aurea_desktop_api::input::{
+    InputDeviceId, InputDeviceKind, InputDeviceProvider, InputEvent as AureaInputEvent,
+    InputEventEnvelope,
+};
 use aurea_input_linux::LinuxInputMessage;
 use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
 
-use crate::input::pointing;
 use crate::compositor::input_coordination::TouchpadGesture;
+use crate::input::pointing;
 use smithay::backend::input::ButtonState;
 
 fn refresh_keyboard_identification_prompt(state: &mut WaylandState) {
-    let mut pending = state.keyboard_identifications.iter()
+    let mut pending = state
+        .keyboard_identifications
+        .iter()
         .filter_map(|(device, assistant)| {
-            matches!(assistant.state(), KeyboardIdentificationState::AwaitingKey(_))
-                .then_some(*device)
+            matches!(
+                assistant.state(),
+                KeyboardIdentificationState::AwaitingKey(_)
+            )
+            .then_some(*device)
         })
         .collect::<Vec<_>>();
     pending.sort_by_key(|device| device.0);
 
     let presentation = pending.first().and_then(|device| {
-        let keyboard = state.compositor.keyboard_layout_settings_snapshot()
-            .physical_keyboards.iter()
+        let keyboard = state
+            .compositor
+            .keyboard_layout_settings_snapshot()
+            .physical_keyboards
+            .iter()
             .find(|keyboard| keyboard.device == *device)?;
-        state.keyboard_identifications.get(device)?.presentation(&keyboard.name)
+        state
+            .keyboard_identifications
+            .get(device)?
+            .presentation(&keyboard.name)
     });
-    state.compositor.set_keyboard_identification_presentation(presentation);
+    state
+        .compositor
+        .set_keyboard_identification_presentation(presentation);
 }
 use super::super::state::WaylandState;
 
@@ -38,10 +56,7 @@ use super::super::state::WaylandState;
 /// The envelope's device generation is retained at this boundary. Lifecycle
 /// messages are handled here; ordinary samples are deliberately not forwarded
 /// to the legacy Smithay dispatcher.
-pub(crate) fn dispatch(
-    envelope: InputEventEnvelope<LinuxInputMessage>,
-    state: &mut WaylandState,
-) {
+pub(crate) fn dispatch(envelope: InputEventEnvelope<LinuxInputMessage>, state: &mut WaylandState) {
     if !state.session_active {
         return;
     }
@@ -52,12 +67,19 @@ pub(crate) fn dispatch(
     match message {
         LinuxInputMessage::DeviceAdded { mut device, id } => {
             if id != InputDeviceId(instance.key.device_id) {
-                tracing::warn!(device_id = id.0, "Rejected native input add with mismatched runtime identity");
+                tracing::warn!(
+                    device_id = id.0,
+                    "Rejected native input add with mismatched runtime identity"
+                );
                 return;
             }
-            if state.native_input_generation_highwater.get(&id)
+            if state
+                .native_input_generation_highwater
+                .get(&id)
                 .is_some_and(|generation| *generation >= instance.generation)
-                || state.native_input_instances.get(&id)
+                || state
+                    .native_input_instances
+                    .get(&id)
                     .is_some_and(|current| current.key != instance.key)
             {
                 tracing::warn!(
@@ -67,13 +89,16 @@ pub(crate) fn dispatch(
                 );
                 return;
             }
-            state.native_input_generation_highwater.insert(id, instance.generation);
+            state
+                .native_input_generation_highwater
+                .insert(id, instance.generation);
             state.native_input_instances.insert(id, instance);
             state.native_input_sequences.insert(id, sequence);
 
             if device.has_capability(input::DeviceCapability::Keyboard) {
                 let identity = aurea_input_linux::keyboard_persistent_identity(&device);
-                let saved_geometry = identity.as_deref()
+                let saved_geometry = identity
+                    .as_deref()
                     .and_then(|identity| state.compositor.saved_keyboard_geometry(identity));
                 state.compositor.register_physical_keyboard(
                     id,
@@ -84,8 +109,12 @@ pub(crate) fn dispatch(
                 // Each physical keyboard owns an independent XKB state machine.
                 // Use the active AureaOS layout; never guess a layout when Settings
                 // has not published one yet.
-                if let Some(layout) = state.compositor.keyboard_layout_settings_snapshot()
-                    .active.as_ref().map(|selection| selection.active.clone())
+                if let Some(layout) = state
+                    .compositor
+                    .keyboard_layout_settings_snapshot()
+                    .active
+                    .as_ref()
+                    .map(|selection| selection.active.clone())
                 {
                     match compile_xkb_keymap(&layout).and_then(XkbKeymap::into_state) {
                         Ok(keyboard) => {
@@ -109,8 +138,12 @@ pub(crate) fn dispatch(
                     );
                 }
                 if state.native_xkb_seat.is_none()
-                    && let Some(layout) = state.compositor.keyboard_layout_settings_snapshot()
-                        .active.as_ref().map(|selection| selection.active.clone())
+                    && let Some(layout) = state
+                        .compositor
+                        .keyboard_layout_settings_snapshot()
+                        .active
+                        .as_ref()
+                        .map(|selection| selection.active.clone())
                 {
                     match compile_xkb_keymap(&layout).and_then(XkbKeymap::into_state) {
                         Ok(seat_keyboard) => state.native_xkb_seat = Some(seat_keyboard),
@@ -132,7 +165,9 @@ pub(crate) fn dispatch(
                     if let Some(mut identification) = state.keyboard_identifications.remove(&id) {
                         let _ = identification.device_disconnected(id);
                     }
-                    state.compositor.update_physical_keyboard_geometry(id, geometry);
+                    state
+                        .compositor
+                        .update_physical_keyboard_geometry(id, geometry);
                 } else {
                     let mut identification = aurea_input::KeyboardIdentificationAssistant::new();
                     identification.begin(id);
@@ -144,11 +179,16 @@ pub(crate) fn dispatch(
             if let Some(descriptor) =
                 aurea_input_linux::describe(&device, crate::input::pointing::tablet_model_metadata)
             {
-                state.compositor.register_pointing_device(descriptor.clone());
+                state
+                    .compositor
+                    .register_pointing_device(descriptor.clone());
 
                 // Tablet protocol ownership starts in AureaOS, independently
                 // of the Linux provider's device handle.
-                if matches!(descriptor.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
+                if matches!(
+                    descriptor.kind,
+                    InputDeviceKind::Tablet | InputDeviceKind::TabletPad
+                ) {
                     state.native_tablet_protocol.add_device(descriptor.clone());
                 }
                 if descriptor.kind == InputDeviceKind::TabletPad {
@@ -167,19 +207,22 @@ pub(crate) fn dispatch(
                 // The Linux provider retains the single canonical device handle.
                 // All hardware configuration and session restoration use this registry.
                 if let Some(previous) = state.linux_input_devices.insert(id, device.clone()) {
-                    tracing::warn!(device_id = id.0, "Replaced an existing provider-owned input handle");
+                    tracing::warn!(
+                        device_id = id.0,
+                        "Replaced an existing provider-owned input handle"
+                    );
                     drop(previous);
                 }
 
                 if descriptor.kind == InputDeviceKind::Touchpad {
                     let settings = state.compositor.touchpad_settings_for(id);
-                    if let Some(report) = state.linux_input_devices.configure_touchpad(id, settings) {
+                    if let Some(report) = state.linux_input_devices.configure_touchpad(id, settings)
+                    {
                         state.compositor.record_touchpad_configuration(id, report);
                         if !report.has_failures() {
                             state.applied_touchpad_settings.mark_applied(id, settings);
                         }
                     }
-
                 } else {
                     state.applied_touchpad_settings.remove(id);
                 }
@@ -201,11 +244,17 @@ pub(crate) fn dispatch(
         }
         LinuxInputMessage::DeviceRemoved { device, id } => {
             if id != InputDeviceId(instance.key.device_id) {
-                tracing::warn!(device_id = id.0, "Rejected native input removal with mismatched runtime identity");
+                tracing::warn!(
+                    device_id = id.0,
+                    "Rejected native input removal with mismatched runtime identity"
+                );
                 return;
             }
             if state.native_input_instances.get(&id) != Some(&instance)
-                || state.native_input_sequences.get(&id).is_some_and(|last| sequence <= *last)
+                || state
+                    .native_input_sequences
+                    .get(&id)
+                    .is_some_and(|last| sequence <= *last)
             {
                 tracing::debug!(
                     device_id = id.0,
@@ -221,12 +270,12 @@ pub(crate) fn dispatch(
             // by the logical seat aggregator.
             for keycode in state.native_keyboard_seat.remove_device(id) {
                 if let Some(seat_keyboard) = state.native_xkb_seat.as_mut() {
-                    let _ = seat_keyboard.update_key(
-                        keycode,
-                        aurea_input_linux::XkbKeyDirection::Released,
-                    );
+                    let _ = seat_keyboard
+                        .update_key(keycode, aurea_input_linux::XkbKeyDirection::Released);
                 }
-                let modifiers_after = state.native_xkb_seat.as_ref()
+                let modifiers_after = state
+                    .native_xkb_seat
+                    .as_ref()
                     .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
                     .unwrap_or_default();
                 if state.native_xkb_seat.is_some() {
@@ -256,7 +305,10 @@ pub(crate) fn dispatch(
 
             let descriptor = state.compositor.pointing_devices().device(id);
             if descriptor.as_ref().is_some_and(|descriptor| {
-                matches!(descriptor.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad)
+                matches!(
+                    descriptor.kind,
+                    InputDeviceKind::Tablet | InputDeviceKind::TabletPad
+                )
             }) {
                 state.compositor.remove_tablet_device(&device);
             }
@@ -274,9 +326,12 @@ pub(crate) fn dispatch(
             );
         }
         LinuxInputMessage::Input(event) => {
-            if state.native_input_instances.get(&InputDeviceId(instance.key.device_id))
+            if state
+                .native_input_instances
+                .get(&InputDeviceId(instance.key.device_id))
                 != Some(&instance)
-                || state.native_input_sequences
+                || state
+                    .native_input_sequences
                     .get(&InputDeviceId(instance.key.device_id))
                     .is_some_and(|last| sequence <= *last)
             {
@@ -288,10 +343,9 @@ pub(crate) fn dispatch(
                 );
                 return;
             }
-            state.native_input_sequences.insert(
-                InputDeviceId(instance.key.device_id),
-                sequence,
-            );
+            state
+                .native_input_sequences
+                .insert(InputDeviceId(instance.key.device_id), sequence);
 
             let device_id = InputDeviceId(instance.key.device_id);
             let event_time = match event {
@@ -372,22 +426,30 @@ pub(crate) fn dispatch(
                 // repeat timer and advertises repeat_info to clients. Forwarding
                 // synthetic repeat presses here would create duplicate repeats.
                 let logical_key_event = match transition {
-                    aurea_input::KeyboardTransition::Pressed => state.native_xkb_seat
-                        .as_mut()
-                        .and_then(|seat| seat.update_key(
-                            physical_key_event.evdev_keycode,
-                            aurea_input_linux::XkbKeyDirection::Pressed,
-                        )),
-                    aurea_input::KeyboardTransition::Released => state.native_xkb_seat
-                        .as_mut()
-                        .and_then(|seat| seat.update_key(
-                            physical_key_event.evdev_keycode,
-                            aurea_input_linux::XkbKeyDirection::Released,
-                        )),
-                    _ => state.native_xkb_seat.as_ref()
+                    aurea_input::KeyboardTransition::Pressed => {
+                        state.native_xkb_seat.as_mut().and_then(|seat| {
+                            seat.update_key(
+                                physical_key_event.evdev_keycode,
+                                aurea_input_linux::XkbKeyDirection::Pressed,
+                            )
+                        })
+                    }
+                    aurea_input::KeyboardTransition::Released => {
+                        state.native_xkb_seat.as_mut().and_then(|seat| {
+                            seat.update_key(
+                                physical_key_event.evdev_keycode,
+                                aurea_input_linux::XkbKeyDirection::Released,
+                            )
+                        })
+                    }
+                    _ => state
+                        .native_xkb_seat
+                        .as_ref()
                         .and_then(|seat| seat.key_event(physical_key_event.evdev_keycode)),
                 };
-                let modifiers = state.native_xkb_seat.as_ref()
+                let modifiers = state
+                    .native_xkb_seat
+                    .as_ref()
                     .map(aurea_input_linux::XkbKeyboardState::modifier_snapshot)
                     .unwrap_or_default();
                 if let Some(key_event) = logical_key_event {
@@ -438,24 +500,36 @@ pub(crate) fn dispatch(
 
             // Physical buttons retain AureaOS mappings and ownership tracking;
             // only the final protocol state is adapted at this boundary.
-            if let AureaInputEvent::PointerButton { button_code, state: button_state, .. } = event {
-                if state.compositor.pointing_devices().device(device_id).is_none() {
+            if let AureaInputEvent::PointerButton {
+                button_code,
+                state: button_state,
+                ..
+            } = event
+            {
+                if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_none()
+                {
                     return;
                 }
                 let pressed = button_state == aurea_desktop_api::input::InputButtonState::Pressed;
-                if state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::Mouse,
-                ) {
-                    let _ = state.compositor.record_observed_pointer_auxiliary_button(
-                        device_id,
-                        button_code,
-                    );
+                if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+                {
+                    let _ = state
+                        .compositor
+                        .record_observed_pointer_auxiliary_button(device_id, button_code);
                 }
-                let Some(mapped_button) = state.compositor.resolve_pointer_button_event(
-                    device_id,
-                    button_code,
-                    pressed,
-                ) else {
+                let Some(mapped_button) =
+                    state
+                        .compositor
+                        .resolve_pointer_button_event(device_id, button_code, pressed)
+                else {
                     return;
                 };
                 state.compositor.track_pointer_button(
@@ -468,7 +542,11 @@ pub(crate) fn dispatch(
                     device_id,
                     button_code,
                     mapped_button,
-                    if pressed { ButtonState::Pressed } else { ButtonState::Released },
+                    if pressed {
+                        ButtonState::Pressed
+                    } else {
+                        ButtonState::Released
+                    },
                     wayland_time,
                 );
                 return;
@@ -476,7 +554,12 @@ pub(crate) fn dispatch(
 
             // Native scroll data is translated at the compositor boundary.
             if let AureaInputEvent::PointerAxis { axis, .. } = event {
-                if state.compositor.pointing_devices().device(device_id).is_none() {
+                if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_none()
+                {
                     return;
                 }
                 let mut horizontal = axis.horizontal;
@@ -490,32 +573,56 @@ pub(crate) fn dispatch(
                     horizontal_v120,
                     vertical_v120,
                     match axis.source {
-                        aurea_desktop_api::input::InputAxisSource::Wheel => crate::input::providers::ScrollSource::Wheel,
-                        aurea_desktop_api::input::InputAxisSource::Finger => crate::input::providers::ScrollSource::Finger,
-                        aurea_desktop_api::input::InputAxisSource::Continuous => crate::input::providers::ScrollSource::Continuous,
-                        aurea_desktop_api::input::InputAxisSource::WheelTilt => crate::input::providers::ScrollSource::WheelTilt,
-                        aurea_desktop_api::input::InputAxisSource::Unknown => crate::input::providers::ScrollSource::Wheel,
+                        aurea_desktop_api::input::InputAxisSource::Wheel => {
+                            crate::input::providers::ScrollSource::Wheel
+                        }
+                        aurea_desktop_api::input::InputAxisSource::Finger => {
+                            crate::input::providers::ScrollSource::Finger
+                        }
+                        aurea_desktop_api::input::InputAxisSource::Continuous => {
+                            crate::input::providers::ScrollSource::Continuous
+                        }
+                        aurea_desktop_api::input::InputAxisSource::WheelTilt => {
+                            crate::input::providers::ScrollSource::WheelTilt
+                        }
+                        aurea_desktop_api::input::InputAxisSource::Unknown => {
+                            crate::input::providers::ScrollSource::Wheel
+                        }
                     },
                     match axis.horizontal_direction {
-                        aurea_desktop_api::input::InputAxisDirection::Identical => crate::input::providers::ScrollDirection::Identical,
-                        aurea_desktop_api::input::InputAxisDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                        aurea_desktop_api::input::InputAxisDirection::Identical => {
+                            crate::input::providers::ScrollDirection::Identical
+                        }
+                        aurea_desktop_api::input::InputAxisDirection::Inverted => {
+                            crate::input::providers::ScrollDirection::Inverted
+                        }
                     },
                     match axis.vertical_direction {
-                        aurea_desktop_api::input::InputAxisDirection::Identical => crate::input::providers::ScrollDirection::Identical,
-                        aurea_desktop_api::input::InputAxisDirection::Inverted => crate::input::providers::ScrollDirection::Inverted,
+                        aurea_desktop_api::input::InputAxisDirection::Identical => {
+                            crate::input::providers::ScrollDirection::Identical
+                        }
+                        aurea_desktop_api::input::InputAxisDirection::Inverted => {
+                            crate::input::providers::ScrollDirection::Inverted
+                        }
                     },
                 );
                 // Detect wheel resolution from the raw normalized sample,
                 // before per-device policy scales values for client delivery.
-                let high_resolution = [horizontal_v120, vertical_v120]
-                    .into_iter().flatten().any(|value| {
-                        let value = value.abs();
-                        value > f64::EPSILON
-                            && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
-                    });
-                if state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::Mouse,
-                ) {
+                let high_resolution =
+                    [horizontal_v120, vertical_v120]
+                        .into_iter()
+                        .flatten()
+                        .any(|value| {
+                            let value = value.abs();
+                            value > f64::EPSILON
+                                && (value < 120.0 || (value % 120.0).abs() > f64::EPSILON)
+                        });
+                if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+                {
                     let settings = state.compositor.pointer_settings_for(device_id);
                     let output = aurea_input::MouseScrollManager::apply(
                         settings,
@@ -525,12 +632,20 @@ pub(crate) fn dispatch(
                             horizontal_v120,
                             vertical_v120,
                             horizontal_direction: match axis.horizontal_direction {
-                                aurea_desktop_api::input::InputAxisDirection::Identical => aurea_input::MouseScrollDirection::Identical,
-                                aurea_desktop_api::input::InputAxisDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                                aurea_desktop_api::input::InputAxisDirection::Identical => {
+                                    aurea_input::MouseScrollDirection::Identical
+                                }
+                                aurea_desktop_api::input::InputAxisDirection::Inverted => {
+                                    aurea_input::MouseScrollDirection::Inverted
+                                }
                             },
                             vertical_direction: match axis.vertical_direction {
-                                aurea_desktop_api::input::InputAxisDirection::Identical => aurea_input::MouseScrollDirection::Identical,
-                                aurea_desktop_api::input::InputAxisDirection::Inverted => aurea_input::MouseScrollDirection::Inverted,
+                                aurea_desktop_api::input::InputAxisDirection::Identical => {
+                                    aurea_input::MouseScrollDirection::Identical
+                                }
+                                aurea_desktop_api::input::InputAxisDirection::Inverted => {
+                                    aurea_input::MouseScrollDirection::Inverted
+                                }
                             },
                         },
                     );
@@ -572,7 +687,12 @@ pub(crate) fn dispatch(
             } = event
             {
                 let device_id = InputDeviceId(instance.key.device_id);
-                if state.compositor.pointing_devices().device(device_id).is_none() {
+                if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_none()
+                {
                     tracing::debug!(
                         device_id = device_id.0,
                         "Ignoring pointer motion from an unregistered pointing device"
@@ -580,9 +700,14 @@ pub(crate) fn dispatch(
                     return;
                 }
 
-                if ![delta_x, delta_y, unaccelerated_delta_x, unaccelerated_delta_y]
-                    .into_iter()
-                    .all(f64::is_finite)
+                if ![
+                    delta_x,
+                    delta_y,
+                    unaccelerated_delta_x,
+                    unaccelerated_delta_y,
+                ]
+                .into_iter()
+                .all(f64::is_finite)
                 {
                     tracing::warn!(
                         device_id = device_id.0,
@@ -592,24 +717,41 @@ pub(crate) fn dispatch(
                     return;
                 }
 
-                if state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::Touchpad,
-                ) {
+                if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Touchpad)
+                {
                     let settings = state.compositor.touchpad_settings_for(device_id);
-                    if state.applied_touchpad_settings.needs_apply(device_id, settings) {
-                        let report = state.linux_input_devices.configure_touchpad(device_id, settings);
+                    if state
+                        .applied_touchpad_settings
+                        .needs_apply(device_id, settings)
+                    {
+                        let report = state
+                            .linux_input_devices
+                            .configure_touchpad(device_id, settings);
                         if let Some(report) = report {
-                            state.compositor.record_touchpad_configuration(device_id, report);
+                            state
+                                .compositor
+                                .record_touchpad_configuration(device_id, report);
                             if !report.has_failures() {
-                                state.applied_touchpad_settings.mark_applied(device_id, settings);
+                                state
+                                    .applied_touchpad_settings
+                                    .mark_applied(device_id, settings);
                             }
                         }
                     }
-                } else if state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::Mouse,
-                ) {
+                } else if state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Mouse)
+                {
                     let settings = state.compositor.pointer_settings_for(device_id);
-                    let _ = state.linux_input_devices.configure_pointer(device_id, settings);
+                    let _ = state
+                        .linux_input_devices
+                        .configure_pointer(device_id, settings);
                 }
 
                 state.compositor.track_pointer_motion(
@@ -641,9 +783,12 @@ pub(crate) fn dispatch(
                 cancelled,
             } = event
             {
-                if !state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::Touchpad,
-                ) {
+                if !state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Touchpad)
+                {
                     return;
                 }
                 let time = (timestamp.0 / 1_000) as u32;
@@ -655,30 +800,52 @@ pub(crate) fn dispatch(
                 match (kind, phase) {
                     (_, aurea_desktop_api::input::InputGesturePhase::Begin) => {
                         let sample = match kind {
-                            aurea_desktop_api::input::InputGestureKind::Swipe =>
-                                crate::input::providers::touchpad::TouchpadSample::SwipeBegin { fingers },
-                            aurea_desktop_api::input::InputGestureKind::Pinch =>
-                                crate::input::providers::touchpad::TouchpadSample::PinchBegin { fingers },
-                            aurea_desktop_api::input::InputGestureKind::Hold =>
-                                crate::input::providers::touchpad::TouchpadSample::HoldBegin { fingers },
+                            aurea_desktop_api::input::InputGestureKind::Swipe => {
+                                crate::input::providers::touchpad::TouchpadSample::SwipeBegin {
+                                    fingers,
+                                }
+                            }
+                            aurea_desktop_api::input::InputGestureKind::Pinch => {
+                                crate::input::providers::touchpad::TouchpadSample::PinchBegin {
+                                    fingers,
+                                }
+                            }
+                            aurea_desktop_api::input::InputGestureKind::Hold => {
+                                crate::input::providers::touchpad::TouchpadSample::HoldBegin {
+                                    fingers,
+                                }
+                            }
                         };
-                        if state.compositor.begin_touchpad_gesture(device_id, gesture, sample) {
+                        if state
+                            .compositor
+                            .begin_touchpad_gesture(device_id, gesture, sample)
+                        {
                             let accepted = match kind {
-                                aurea_desktop_api::input::InputGestureKind::Swipe =>
-                                    state.compositor.handle_swipe_begin(device_id, fingers, time),
-                                aurea_desktop_api::input::InputGestureKind::Pinch =>
-                                    state.compositor.handle_pinch_begin(device_id, fingers, time),
-                                aurea_desktop_api::input::InputGestureKind::Hold =>
-                                    state.compositor.handle_hold_begin(device_id, fingers, time),
+                                aurea_desktop_api::input::InputGestureKind::Swipe => state
+                                    .compositor
+                                    .handle_swipe_begin(device_id, fingers, time),
+                                aurea_desktop_api::input::InputGestureKind::Pinch => state
+                                    .compositor
+                                    .handle_pinch_begin(device_id, fingers, time),
+                                aurea_desktop_api::input::InputGestureKind::Hold => {
+                                    state.compositor.handle_hold_begin(device_id, fingers, time)
+                                }
                             };
                             if !accepted {
                                 state.compositor.cancel_touchpad_gesture(device_id, gesture);
                             }
                         }
                     }
-                    (aurea_desktop_api::input::InputGestureKind::Swipe, aurea_desktop_api::input::InputGesturePhase::Update) => {
-                        let (Some(dx), Some(dy)) = (delta_x, delta_y) else { return; };
-                        if !dx.is_finite() || !dy.is_finite() { return; }
+                    (
+                        aurea_desktop_api::input::InputGestureKind::Swipe,
+                        aurea_desktop_api::input::InputGesturePhase::Update,
+                    ) => {
+                        let (Some(dx), Some(dy)) = (delta_x, delta_y) else {
+                            return;
+                        };
+                        if !dx.is_finite() || !dy.is_finite() {
+                            return;
+                        }
                         if state.compositor.update_touchpad_gesture(
                             device_id,
                             gesture,
@@ -687,13 +854,23 @@ pub(crate) fn dispatch(
                                 delta_y: dy,
                             },
                         ) {
-                            state.compositor.handle_swipe_update(device_id, dx, dy, time);
+                            state
+                                .compositor
+                                .handle_swipe_update(device_id, dx, dy, time);
                         }
                     }
-                    (aurea_desktop_api::input::InputGestureKind::Pinch, aurea_desktop_api::input::InputGesturePhase::Update) => {
+                    (
+                        aurea_desktop_api::input::InputGestureKind::Pinch,
+                        aurea_desktop_api::input::InputGesturePhase::Update,
+                    ) => {
                         let (Some(dx), Some(dy), Some(scale), Some(rotation)) =
-                            (delta_x, delta_y, scale, angle_delta_degrees) else { return; };
-                        if ![dx, dy, scale, rotation].into_iter().all(f64::is_finite) || scale <= 0.0 {
+                            (delta_x, delta_y, scale, angle_delta_degrees)
+                        else {
+                            return;
+                        };
+                        if ![dx, dy, scale, rotation].into_iter().all(f64::is_finite)
+                            || scale <= 0.0
+                        {
                             return;
                         }
                         if state.compositor.update_touchpad_gesture(
@@ -704,9 +881,9 @@ pub(crate) fn dispatch(
                                 rotation,
                             },
                         ) {
-                            state.compositor.handle_pinch_update(
-                                device_id, dx, dy, scale, rotation, time,
-                            );
+                            state
+                                .compositor
+                                .handle_pinch_update(device_id, dx, dy, scale, rotation, time);
                         }
                     }
                     (
@@ -723,16 +900,21 @@ pub(crate) fn dispatch(
                     (_, aurea_desktop_api::input::InputGesturePhase::End) => {
                         let was_cancelled = cancelled.unwrap_or(false);
                         let accepted = match kind {
-                            aurea_desktop_api::input::InputGestureKind::Swipe =>
-                                state.compositor.handle_swipe_end(device_id, was_cancelled, time),
-                            aurea_desktop_api::input::InputGestureKind::Pinch =>
-                                state.compositor.handle_pinch_end(device_id, was_cancelled, time),
-                            aurea_desktop_api::input::InputGestureKind::Hold =>
-                                state.compositor.handle_hold_end(device_id, was_cancelled, time),
+                            aurea_desktop_api::input::InputGestureKind::Swipe => state
+                                .compositor
+                                .handle_swipe_end(device_id, was_cancelled, time),
+                            aurea_desktop_api::input::InputGestureKind::Pinch => state
+                                .compositor
+                                .handle_pinch_end(device_id, was_cancelled, time),
+                            aurea_desktop_api::input::InputGestureKind::Hold => state
+                                .compositor
+                                .handle_hold_end(device_id, was_cancelled, time),
                         };
                         if accepted {
                             state.compositor.finish_touchpad_gesture(
-                                device_id, gesture, was_cancelled,
+                                device_id,
+                                gesture,
+                                was_cancelled,
                             );
                         } else {
                             state.compositor.cancel_touchpad_gesture(device_id, gesture);
@@ -745,12 +927,22 @@ pub(crate) fn dispatch(
             // Absolute touchscreen contacts are routed from the normalized
             // AureaOS event contract. The compositor performs calibration,
             // output mapping, slot ownership and Wayland focus delivery.
-            let touchscreen = state.compositor.pointing_devices().device(device_id)
+            let touchscreen = state
+                .compositor
+                .pointing_devices()
+                .device(device_id)
                 .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Touchscreen);
             if touchscreen {
                 match event {
-                    AureaInputEvent::TouchDown { timestamp, slot, x, y } => {
-                        if let Some((width, height)) = state.compositor.touchscreen_extent(device_id) {
+                    AureaInputEvent::TouchDown {
+                        timestamp,
+                        slot,
+                        x,
+                        y,
+                    } => {
+                        if let Some((width, height)) =
+                            state.compositor.touchscreen_extent(device_id)
+                        {
                             if x.is_finite() && y.is_finite() {
                                 state.compositor.handle_touch_down(
                                     device_id,
@@ -763,8 +955,15 @@ pub(crate) fn dispatch(
                         }
                         return;
                     }
-                    AureaInputEvent::TouchMotion { timestamp, slot, x, y } => {
-                        if let Some((width, height)) = state.compositor.touchscreen_extent(device_id) {
+                    AureaInputEvent::TouchMotion {
+                        timestamp,
+                        slot,
+                        x,
+                        y,
+                    } => {
+                        if let Some((width, height)) =
+                            state.compositor.touchscreen_extent(device_id)
+                        {
                             if x.is_finite() && y.is_finite() {
                                 state.compositor.handle_touch_motion(
                                     device_id,
@@ -786,10 +985,9 @@ pub(crate) fn dispatch(
                         return;
                     }
                     AureaInputEvent::TouchCancel { timestamp } => {
-                        state.compositor.handle_touch_cancel(
-                            device_id,
-                            (timestamp.0 / 1_000) as u32,
-                        );
+                        state
+                            .compositor
+                            .handle_touch_cancel(device_id, (timestamp.0 / 1_000) as u32);
                         return;
                     }
                     AureaInputEvent::TouchFrame { .. } => {
@@ -802,16 +1000,37 @@ pub(crate) fn dispatch(
 
             // Pen/tool lifecycle is owned by AureaOS policy before protocol adaptation.
             if let AureaInputEvent::TabletTool {
-                timestamp, kind, tool_serial, tool_id, hardware_serial, hardware_id_wacom,
-                has_pressure, has_tilt, tool_type, button_code, button_state,
-                x, y, pressure, distance, tilt_x, tilt_y, rotation_degrees,
-                slider, wheel_delta_degrees, ..
-            } = event {
+                timestamp,
+                kind,
+                tool_serial,
+                tool_id,
+                hardware_serial,
+                hardware_id_wacom,
+                has_pressure,
+                has_tilt,
+                tool_type,
+                button_code,
+                button_state,
+                x,
+                y,
+                pressure,
+                distance,
+                tilt_x,
+                tilt_y,
+                rotation_degrees,
+                slider,
+                wheel_delta_degrees,
+                ..
+            } = event
+            {
                 // Wayland tablet-v2 timestamps are milliseconds; the input contract is microseconds.
                 let timestamp_ms = timestamp.0 / 1_000;
-                if !state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::Tablet,
-                ) {
+                if !state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| descriptor.kind == InputDeviceKind::Tablet)
+                {
                     return;
                 }
                 let id = aurea_input::TabletToolId {
@@ -827,7 +1046,8 @@ pub(crate) fn dispatch(
                     has_tilt,
                 };
                 let metadata_changed = state.compositor.register_native_tablet_tool(id, metadata);
-                let protocol_metadata_changed = state.native_tablet_protocol.register_tool(id, metadata);
+                let protocol_metadata_changed =
+                    state.native_tablet_protocol.register_tool(id, metadata);
                 let displaced_source = match kind {
                     aurea_desktop_api::input::InputTabletEventKind::ProximityIn => {
                         state.compositor.claim_native_tablet_source(id)
@@ -844,7 +1064,9 @@ pub(crate) fn dispatch(
                         aurea_desktop_api::input::InputTabletEventKind::ProximityOut,
                         None,
                     );
-                    state.native_tablet_protocol.proximity_out(previous, timestamp_ms);
+                    state
+                        .native_tablet_protocol
+                        .proximity_out(previous, timestamp_ms);
                     tracing::debug!(
                         previous_device = previous.device.0,
                         previous_serial = previous.serial,
@@ -853,7 +1075,9 @@ pub(crate) fn dispatch(
                     );
                 }
                 let button = button_code.zip(button_state);
-                let transition = state.compositor.apply_tablet_tool_transition(id, kind, button);
+                let transition = state
+                    .compositor
+                    .apply_tablet_tool_transition(id, kind, button);
                 let sample = aurea_input::TabletToolSample {
                     x,
                     y,
@@ -886,16 +1110,25 @@ pub(crate) fn dispatch(
                         state.native_tablet_protocol.set_tip(id, timestamp_ms, true);
                     }
                     aurea_desktop_api::input::InputTabletEventKind::TipUp => {
-                        state.native_tablet_protocol.set_tip(id, timestamp_ms, false);
+                        state
+                            .native_tablet_protocol
+                            .set_tip(id, timestamp_ms, false);
                     }
                     aurea_desktop_api::input::InputTabletEventKind::Button => {
                         if let Some((button, state_value)) = button {
-                            state.native_tablet_protocol.set_button(id, timestamp_ms, button, state_value);
+                            state.native_tablet_protocol.set_button(
+                                id,
+                                timestamp_ms,
+                                button,
+                                state_value,
+                            );
                         }
                     }
                     aurea_desktop_api::input::InputTabletEventKind::Axis => {
                         if let Some(update) = update {
-                            state.native_tablet_protocol.apply_sample(id, timestamp_ms, update);
+                            state
+                                .native_tablet_protocol
+                                .apply_sample(id, timestamp_ms, update);
                         }
                     }
                 }
@@ -930,10 +1163,15 @@ pub(crate) fn dispatch(
             // Tablet-pad validation, state and ordered events are owned by
             // AureaOS; no third-party tablet dispatcher receives this sample.
             if let AureaInputEvent::TabletPad(pad) = event {
-                if !state.compositor.pointing_devices().device(device_id).is_some_and(
-                    |descriptor| descriptor.kind == InputDeviceKind::TabletPad
-                        || descriptor.kind == InputDeviceKind::Tablet,
-                ) {
+                if !state
+                    .compositor
+                    .pointing_devices()
+                    .device(device_id)
+                    .is_some_and(|descriptor| {
+                        descriptor.kind == InputDeviceKind::TabletPad
+                            || descriptor.kind == InputDeviceKind::Tablet
+                    })
+                {
                     return;
                 }
                 let accepted = state.native_tablet_protocol.apply_pad_event(device_id, pad);

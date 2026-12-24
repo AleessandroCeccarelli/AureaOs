@@ -5,7 +5,6 @@
 
 //! Pure pointer-coordinate constraints derived from the enabled output layout.
 
-
 /// One enabled output rectangle in global logical compositor coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct OutputGeometry {

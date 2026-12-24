@@ -332,8 +332,8 @@ fn command_exists(command: &str) -> bool {
 
 #[cfg(test)]
 mod run_dialog_resolution_tests {
-    use super::*;
     use super::super::run_dialog::RunDialogResolution;
+    use super::*;
 
     fn application(id: &str, name: &str, keywords: &[&str]) -> InstalledApplication {
         InstalledApplication {
@@ -349,7 +349,11 @@ mod run_dialog_resolution_tests {
     #[test]
     fn run_query_resolves_exact_installed_application_identity() {
         let applications = vec![
-            application("org.example.Browser.desktop", "Browser", &["Web", "Internet"]),
+            application(
+                "org.example.Browser.desktop",
+                "Browser",
+                &["Web", "Internet"],
+            ),
             application("org.example.Mail.desktop", "Mail", &["Email"]),
         ];
         assert_eq!(
@@ -359,7 +363,10 @@ mod run_dialog_resolution_tests {
             }
         );
         assert_eq!(
-            super::super::run_dialog::resolve_application_query("org.example.Mail.desktop", &applications),
+            super::super::run_dialog::resolve_application_query(
+                "org.example.Mail.desktop",
+                &applications
+            ),
             RunDialogResolution::LaunchApplication {
                 desktop_entry_id: "org.example.Mail.desktop".to_owned()
             }
@@ -369,7 +376,15 @@ mod run_dialog_resolution_tests {
     #[test]
     fn run_query_rejects_shell_syntax_paths_and_empty_input() {
         let applications = vec![application("org.example.Terminal.desktop", "Terminal", &[])];
-        for query in ["", "   ", "sh -c whoami", "/usr/bin/terminal", "a; b", "a | b", "`id`"] {
+        for query in [
+            "",
+            "   ",
+            "sh -c whoami",
+            "/usr/bin/terminal",
+            "a; b",
+            "a | b",
+            "`id`",
+        ] {
             assert_eq!(
                 super::super::run_dialog::resolve_application_query(query, &applications),
                 RunDialogResolution::InvalidQuery,
@@ -397,7 +412,11 @@ mod run_dialog_resolution_tests {
 
     #[test]
     fn run_query_supports_installed_application_keywords() {
-        let applications = vec![application("org.example.Mail.desktop", "Posta", &["email", "messaggi"])];
+        let applications = vec![application(
+            "org.example.Mail.desktop",
+            "Posta",
+            &["email", "messaggi"],
+        )];
         assert_eq!(
             super::super::run_dialog::resolve_application_query("email", &applications),
             RunDialogResolution::LaunchApplication {

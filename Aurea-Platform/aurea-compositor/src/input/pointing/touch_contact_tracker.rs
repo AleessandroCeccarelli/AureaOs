@@ -63,7 +63,10 @@ impl TouchContactTracker {
         // A desktop tap is a single-contact gesture. Once contacts overlap,
         // none of the participating fingers may later be reinterpreted as an
         // independent click when another finger is lifted first.
-        let multi_contact = self.active.keys().any(|active_key| active_key.device == key.device);
+        let multi_contact = self
+            .active
+            .keys()
+            .any(|active_key| active_key.device == key.device);
         if multi_contact {
             for (active_key, contact) in &mut self.active {
                 if active_key.device == key.device {

@@ -49,9 +49,14 @@ mod tests {
 
     fn descriptor(id: InputDeviceId) -> InputDeviceDescriptor {
         InputDeviceDescriptor {
-            id, kind: InputDeviceKind::Tablet, name: format!("Tablet {}", id.0),
-            vendor_id: None, product_id: None, persistent_id: None,
-            tablet_model: None, capabilities: InputDeviceCapabilities::default(),
+            id,
+            kind: InputDeviceKind::Tablet,
+            name: format!("Tablet {}", id.0),
+            vendor_id: None,
+            product_id: None,
+            persistent_id: None,
+            tablet_model: None,
+            capabilities: InputDeviceCapabilities::default(),
         }
     }
 
@@ -88,6 +93,9 @@ mod tests {
         let mut updated = descriptor(device);
         updated.name = "Tablet refreshed".to_string();
         assert!(!registry.register(updated));
-        assert_eq!(registry.descriptor(device).map(|value| value.name.as_str()), Some("Tablet refreshed"));
+        assert_eq!(
+            registry.descriptor(device).map(|value| value.name.as_str()),
+            Some("Tablet refreshed")
+        );
     }
 }

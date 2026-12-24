@@ -17,24 +17,32 @@ impl SmithayDrmOutput {
         elements: &mut Vec<AureaGlesRenderElement>,
     ) -> Result<(), String> {
         const ASSET: &str = "system:touchscreen-calibration-target";
-        let Some((device, _, position, ready)) = scene.touchscreen_calibrations().iter()
-            .find(|(device, _, _, _)| {
-                scene.touchscreen_calibration_output_origins().iter()
-                     .any(|(owner, x, y, _)| owner == device && (*x, *y) == output_origin)
-            })
+        let Some((device, _, position, ready)) =
+            scene
+                .touchscreen_calibrations()
+                .iter()
+                .find(|(device, _, _, _)| {
+                    scene
+                        .touchscreen_calibration_output_origins()
+                        .iter()
+                        .any(|(owner, x, y, _)| owner == device && (*x, *y) == output_origin)
+                })
         else {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         };
         let Some((x, y)) = (*position).filter(|_| !*ready) else {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         };
         if !x.is_finite() || !y.is_finite() {
             self.desktop_artwork_cache.retain_asset_keys(ASSET, &[]);
-            self.desktop_artwork_snapshots.retain(|key, _| key.asset_id != ASSET);
+            self.desktop_artwork_snapshots
+                .retain(|key, _| key.asset_id != ASSET);
             return Ok(());
         }
 
@@ -49,8 +57,13 @@ impl SmithayDrmOutput {
 
         let key = DesktopIconTextureKey {
             asset_id: ASSET,
-            revision: u64::from(device.0) ^ ((scene.touchscreen_calibrations().iter()
-                .find(|entry| entry.0 == *device).map_or(0, |entry| entry.1) as u64) << 32),
+            revision: u64::from(device.0)
+                ^ ((scene
+                    .touchscreen_calibrations()
+                    .iter()
+                    .find(|entry| entry.0 == *device)
+                    .map_or(0, |entry| entry.1) as u64)
+                    << 32),
             pixel_size: 64,
         };
         if !self.desktop_artwork_snapshots.contains_key(&key) {
@@ -66,8 +79,8 @@ impl SmithayDrmOutput {
                     let radius = (dx * dx + dy * dy) as f64;
                     let ring = (radius >= 19.0_f64.powi(2) && radius <= 22.0_f64.powi(2))
                         || (radius <= 8.0_f64.powi(2));
-                    let cross = (dx.abs() <= 1 && dy.abs() <= 29)
-                        || (dy.abs() <= 1 && dx.abs() <= 29);
+                    let cross =
+                        (dx.abs() <= 1 && dy.abs() <= 29) || (dy.abs() <= 1 && dx.abs() <= 29);
                     if ring || cross {
                         let offset = ((py as usize * 64) + px as usize) * 4;
                         pixels[offset..offset + 4].copy_from_slice(&accent);
@@ -75,15 +88,23 @@ impl SmithayDrmOutput {
                 }
             }
             let snapshot = crate::render::shm_buffer::ShmBufferSnapshot::from_rgba8(64, 64, pixels)
-                .map_err(|error| format!("Touchscreen calibration target snapshot is invalid: {error}"))?;
+                .map_err(|error| {
+                    format!("Touchscreen calibration target snapshot is invalid: {error}")
+                })?;
             self.desktop_artwork_snapshots.insert(key, Some(snapshot));
         }
-        let snapshot = self.desktop_artwork_snapshots.get(&key).and_then(Option::as_ref)
+        let snapshot = self
+            .desktop_artwork_snapshots
+            .get(&key)
+            .and_then(Option::as_ref)
             .ok_or_else(|| "Touchscreen calibration target snapshot is unavailable".to_owned())?;
-        self.desktop_artwork_cache.prepare(renderer, key, snapshot.clone())
+        self.desktop_artwork_cache
+            .prepare(renderer, key, snapshot.clone())
             .map_err(|error| format!("Touchscreen calibration target upload failed: {error}"))?;
         let size = (64.0 * scale).round().clamp(48.0, 128.0) as i32;
-        let transform = scene.touchscreen_calibration_output_origins().iter()
+        let transform = scene
+            .touchscreen_calibration_output_origins()
+            .iter()
             .find(|(owner, origin_x, origin_y, _)| {
                 *owner == *device && (*origin_x, *origin_y) == output_origin
             })
@@ -103,7 +124,10 @@ impl SmithayDrmOutput {
         let center_y = (oriented_y.clamp(0.0, 1.0) * f64::from(height)).round() as i32;
         if let Some(element) = self.desktop_artwork_cache.render_element(
             &key,
-            (f64::from(center_x - size / 2), f64::from(center_y - size / 2)),
+            (
+                f64::from(center_x - size / 2),
+                f64::from(center_y - size / 2),
+            ),
             (size, size),
             scale,
             smithay::backend::renderer::element::Kind::Unspecified,

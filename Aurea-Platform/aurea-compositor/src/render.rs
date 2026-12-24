@@ -18,8 +18,8 @@ pub mod text_painter;
 mod scene;
 
 pub use scene::{
-    RenderScene, SnapAssistPresentation, TabGroupPresentation, WindowChromePresentation,
-    WindowFocusPresentation, PointingSettingsTab, KeyboardSettingsTab,
+    KeyboardSettingsTab, PointingSettingsTab, RenderScene, SnapAssistPresentation,
+    TabGroupPresentation, WindowChromePresentation, WindowFocusPresentation,
 };
 
 #[cfg(feature = "drm")]

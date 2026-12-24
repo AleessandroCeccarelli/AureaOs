@@ -93,14 +93,22 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub keyboard_settings_tab: crate::render::KeyboardSettingsTab,
     pub keyboard_shortcut_capture_id: Option<&'a str>,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
-    pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
-    pub keyboard_shortcut_settings: &'a aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
+    pub keyboard_layout_settings:
+        &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    pub keyboard_shortcut_settings:
+        &'a aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
     pub touchscreen_output_choices: &'a [(u128, String)],
     pub touchscreen_all_output_choices: &'a [(u128, String)],
     pub touchscreen_output_page: (usize, usize),
-    pub touchscreen_output_assignments: &'a [(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)],
-    pub touchscreen_calibrations: &'a [(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)],
+    pub touchscreen_output_assignments:
+        &'a [(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)],
+    pub touchscreen_calibrations: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        usize,
+        Option<(f64, f64)>,
+        bool,
+    )],
     pub pen_settings: &'a [(
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PenSettings,
@@ -124,11 +132,16 @@ pub(crate) struct SystemSettingsSnapshotInput<'a> {
     pub secret_input: Option<&'a aurea_desktop_api::credential_interaction::SecretInputSnapshot>,
     pub locale: Locale,
     pub clipboard_history_enabled: bool,
-    pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
+    pub notification_settings:
+        &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
 }
 
 fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
-    let language = if !locale.is_supported() { Locale::EnglishUnitedStates } else { locale };
+    let language = if !locale.is_supported() {
+        Locale::EnglishUnitedStates
+    } else {
+        locale
+    };
     match (language, key) {
         (Locale::Italian, "natural_scrolling") => "Scorrimento naturale",
         (Locale::German, "natural_scrolling") => "Natürliches Scrollen",
@@ -256,11 +269,19 @@ fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
         (Locale::Spanish, "pen_configuration") => "Configuración del lápiz",
         (Locale::Portuguese, "pen_configuration") => "Configuração da caneta",
         (_, "pen_configuration") => "Pen configuration",
-        (Locale::Italian, "connect_pen_tablet") => "Collega una tavoletta con penna per configurarla.",
-        (Locale::German, "connect_pen_tablet") => "Schließe ein Stifttablett an, um es einzurichten.",
-        (Locale::French, "connect_pen_tablet") => "Connectez une tablette graphique pour la configurer.",
+        (Locale::Italian, "connect_pen_tablet") => {
+            "Collega una tavoletta con penna per configurarla."
+        }
+        (Locale::German, "connect_pen_tablet") => {
+            "Schließe ein Stifttablett an, um es einzurichten."
+        }
+        (Locale::French, "connect_pen_tablet") => {
+            "Connectez une tablette graphique pour la configurer."
+        }
         (Locale::Spanish, "connect_pen_tablet") => "Conecta una tableta gráfica para configurarla.",
-        (Locale::Portuguese, "connect_pen_tablet") => "Ligue uma mesa digitalizadora para a configurar.",
+        (Locale::Portuguese, "connect_pen_tablet") => {
+            "Ligue uma mesa digitalizadora para a configurar."
+        }
         (_, "connect_pen_tablet") => "Connect a pen tablet to configure it.",
         (Locale::Italian, "profile_unavailable") => "Profilo non disponibile",
         (Locale::German, "profile_unavailable") => "Profil nicht verfügbar",
@@ -287,7 +308,9 @@ fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
         (Locale::Portuguese, "calibration") => "Calibração",
         (_, "calibration") => "Calibration",
         (Locale::Italian, "assigned_display_unavailable") => "Schermo associato non disponibile",
-        (Locale::German, "assigned_display_unavailable") => "Zugeordneter Bildschirm nicht verfügbar",
+        (Locale::German, "assigned_display_unavailable") => {
+            "Zugeordneter Bildschirm nicht verfügbar"
+        }
         (Locale::French, "assigned_display_unavailable") => "Écran associé indisponible",
         (Locale::Spanish, "assigned_display_unavailable") => "Pantalla asignada no disponible",
         (Locale::Portuguese, "assigned_display_unavailable") => "Ecrã atribuído indisponível",
@@ -352,12 +375,24 @@ fn pointing_text(locale: Locale, key: &'static str) -> &'static str {
         (Locale::Spanish, "acceleration") => "Aceleración",
         (Locale::Portuguese, "acceleration") => "Aceleração",
         (_, "acceleration") => "Acceleration",
-        (Locale::Italian, "gesture_summary") => "Gesti: spazi di lavoro {} · Panoramica {} · App {} · H {:.0} · V {:.0}",
-        (Locale::German, "gesture_summary") => "Gesten: Arbeitsflächen {} · Übersicht {} · Apps {} · H {:.0} · V {:.0}",
-        (Locale::French, "gesture_summary") => "Gestes : espaces {} · Vue d’ensemble {} · Apps {} · H {:.0} · V {:.0}",
-        (Locale::Spanish, "gesture_summary") => "Gestos: espacios {} · Vista {} · Apps {} · H {:.0} · V {:.0}",
-        (Locale::Portuguese, "gesture_summary") => "Gestos: espaços {} · Visão geral {} · Apps {} · H {:.0} · V {:.0}",
-        (_, "gesture_summary") => "Gestures: workspaces {} · Overview {} · Apps {} · H {:.0} · V {:.0}",
+        (Locale::Italian, "gesture_summary") => {
+            "Gesti: spazi di lavoro {} · Panoramica {} · App {} · H {:.0} · V {:.0}"
+        }
+        (Locale::German, "gesture_summary") => {
+            "Gesten: Arbeitsflächen {} · Übersicht {} · Apps {} · H {:.0} · V {:.0}"
+        }
+        (Locale::French, "gesture_summary") => {
+            "Gestes : espaces {} · Vue d’ensemble {} · Apps {} · H {:.0} · V {:.0}"
+        }
+        (Locale::Spanish, "gesture_summary") => {
+            "Gestos: espacios {} · Vista {} · Apps {} · H {:.0} · V {:.0}"
+        }
+        (Locale::Portuguese, "gesture_summary") => {
+            "Gestos: espaços {} · Visão geral {} · Apps {} · H {:.0} · V {:.0}"
+        }
+        (_, "gesture_summary") => {
+            "Gestures: workspaces {} · Overview {} · Apps {} · H {:.0} · V {:.0}"
+        }
         (Locale::Italian, "on") => "Sì",
         (Locale::German, "on") => "Ein",
         (Locale::French, "on") => "Activé",
@@ -642,15 +677,14 @@ pub(crate) fn system_settings_snapshot(
     draw_ui_text(&mut pixels, WIDTH, HEIGHT, "AureaOS", 42, 58, 18.0, primary)?;
 
     let (selected, title) = settings_section_presentation(section, locale);
-    for (index, entry) in
-        aurea_desktop_api::desktop_interaction::SettingsSection::SIDEBAR_ORDER
-            .iter()
-            .enumerate()
+    for (index, entry) in aurea_desktop_api::desktop_interaction::SettingsSection::SIDEBAR_ORDER
+        .iter()
+        .enumerate()
     {
         let label = settings_section_presentation(*entry, locale).1;
-        let baseline = aurea_desktop_api::desktop_interaction::settings_sidebar_layout::baseline(
-            index,
-        ) as usize;
+        let baseline =
+            aurea_desktop_api::desktop_interaction::settings_sidebar_layout::baseline(index)
+                as usize;
         if index == selected {
             fill_rounded_panel_rect(
                 &mut pixels,
@@ -686,43 +720,157 @@ pub(crate) fn system_settings_snapshot(
         let italian = locale.language_tag().starts_with("it");
         // Keyboard settings use one consistent page with two focused subpages.
         for (index, (label, selected)) in [
-            (if italian { "Layout" } else { "Layout" }, keyboard_settings_tab == crate::render::KeyboardSettingsTab::Layout),
-            (if italian { "Scorciatoie" } else { "Shortcuts" }, keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts),
-        ].into_iter().enumerate() {
+            (
+                if italian { "Layout" } else { "Layout" },
+                keyboard_settings_tab == crate::render::KeyboardSettingsTab::Layout,
+            ),
+            (
+                if italian { "Scorciatoie" } else { "Shortcuts" },
+                keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let left = 770 + index * 88;
-            fill_rounded_panel_rect(&mut pixels, left, 88, left + 82, 114, 6,
-                if selected { [accent[0], accent[1], accent[2], 72] } else { border });
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, label, left + 8, 105, 7.5,
-                if selected { primary } else { secondary })?;
+            fill_rounded_panel_rect(
+                &mut pixels,
+                left,
+                88,
+                left + 82,
+                114,
+                6,
+                if selected {
+                    [accent[0], accent[1], accent[2], 72]
+                } else {
+                    border
+                },
+            );
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                label,
+                left + 8,
+                105,
+                7.5,
+                if selected { primary } else { secondary },
+            )?;
         }
         if keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                if italian { "Scorciatoie da tastiera" } else { "Keyboard shortcuts" },
-                326, 116, 13.0, primary)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                if italian { "Combinazioni globali gestite da AureaOS" } else { "Global shortcuts managed by AureaOS" },
-                326, 134, 7.0, secondary)?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if italian {
+                    "Scorciatoie da tastiera"
+                } else {
+                    "Keyboard shortcuts"
+                },
+                326,
+                116,
+                13.0,
+                primary,
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if italian {
+                    "Combinazioni globali gestite da AureaOS"
+                } else {
+                    "Global shortcuts managed by AureaOS"
+                },
+                326,
+                134,
+                7.0,
+                secondary,
+            )?;
             let shortcuts = &keyboard_shortcut_settings.shortcuts;
             if shortcuts.is_empty() {
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                    if italian { "Nessuna scorciatoia pubblicata" } else { "No shortcuts published" },
-                    350, 180, 9.0, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian {
+                        "Nessuna scorciatoia pubblicata"
+                    } else {
+                        "No shortcuts published"
+                    },
+                    350,
+                    180,
+                    9.0,
+                    secondary,
+                )?;
             }
             for (index, shortcut) in shortcuts.iter().enumerate() {
                 let top = 146 + index * 14;
-                if top + 13 > 570 { break; }
+                if top + 13 > 570 {
+                    break;
+                }
                 let selected = keyboard_shortcut_capture_id == Some(shortcut.id.as_str());
-                let row_color = if selected { [accent[0], accent[1], accent[2], 72] } else if index % 2 == 0 { elevated } else { border };
+                let row_color = if selected {
+                    [accent[0], accent[1], accent[2], 72]
+                } else if index % 2 == 0 {
+                    elevated
+                } else {
+                    border
+                };
                 fill_rounded_panel_rect(&mut pixels, 326, top, 944, top + 13, 3, row_color);
                 let category = match shortcut.category {
-                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::System => if italian { "Sistema" } else { "System" },
-                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Windows => if italian { "Finestre" } else { "Windows" },
-                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Workspaces => if italian { "Spazi" } else { "Workspaces" },
-                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Accessibility => if italian { "Accessibilità" } else { "Accessibility" },
-                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Input => if italian { "Input" } else { "Input" },
-                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Media => if italian { "Multimedia" } else { "Media" },
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::System => {
+                        if italian {
+                            "Sistema"
+                        } else {
+                            "System"
+                        }
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Windows => {
+                        if italian {
+                            "Finestre"
+                        } else {
+                            "Windows"
+                        }
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Workspaces => {
+                        if italian {
+                            "Spazi"
+                        } else {
+                            "Workspaces"
+                        }
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Accessibility => {
+                        if italian {
+                            "Accessibilità"
+                        } else {
+                            "Accessibility"
+                        }
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Input => {
+                        if italian {
+                            "Input"
+                        } else {
+                            "Input"
+                        }
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardShortcutCategory::Media => {
+                        if italian {
+                            "Multimedia"
+                        } else {
+                            "Media"
+                        }
+                    }
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, category, 334, (top + 9) as i32, 5.5, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    category,
+                    334,
+                    (top + 9) as i32,
+                    5.5,
+                    secondary,
+                )?;
                 let localized_label = if italian {
                     match shortcut.id.as_str() {
                         "windows.task-view" => "Visualizzazione attività",
@@ -754,7 +902,9 @@ pub(crate) fn system_settings_snapshot(
                         "workspaces.close" => "Chiudi spazio di lavoro corrente",
                         "workspaces.previous" => "Spazio di lavoro precedente",
                         "workspaces.next" => "Spazio di lavoro successivo",
-                        "workspaces.move-window-previous" => "Sposta finestra allo spazio precedente",
+                        "workspaces.move-window-previous" => {
+                            "Sposta finestra allo spazio precedente"
+                        }
                         "workspaces.move-window-next" => "Sposta finestra allo spazio successivo",
                         "windows.emoji-picker" => "Selettore emoji",
                         _ => shortcut.label.as_str(),
@@ -764,247 +914,647 @@ pub(crate) fn system_settings_snapshot(
                 };
                 let label = if localized_label.chars().count() > 35 {
                     format!("{}…", localized_label.chars().take(34).collect::<String>())
-                } else { localized_label.to_owned() };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &label, 430, (top + 9) as i32, 6.5, primary)?;
-                let binding = shortcut.current_binding.map(|binding| {
-                    let mut parts: Vec<String> = Vec::new();
-                    if binding.modifiers.super_key { parts.push("Win".to_owned()); }
-                    if binding.modifiers.ctrl { parts.push("Ctrl".to_owned()); }
-                    if binding.modifiers.alt { parts.push("Alt".to_owned()); }
-                    if binding.modifiers.shift { parts.push("Shift".to_owned()); }
-                    let key = match binding.keysym {
-                        0xff09 => "Tab".to_owned(),
-                        0xff50 => "Home".to_owned(),
-                        0xff51 => "←".to_owned(),
-                        0xff52 => "↑".to_owned(),
-                        0xff53 => "→".to_owned(),
-                        0xff54 => "↓".to_owned(),
-                        0x20..=0x7e => char::from_u32(binding.keysym).unwrap_or('?').to_ascii_uppercase().to_string(),
-                        value => format!("0x{value:04X}"),
-                    };
-                    parts.push(key);
-                    parts.join(" + ")
-                }).unwrap_or_else(|| if italian { "Disattivata".to_owned() } else { "Disabled".to_owned() });
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &binding, 790, (top + 9) as i32, 6.5,
-                    if shortcut.current_binding.is_some() { accent_rgb } else { secondary })?;
+                } else {
+                    localized_label.to_owned()
+                };
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &label,
+                    430,
+                    (top + 9) as i32,
+                    6.5,
+                    primary,
+                )?;
+                let binding = shortcut
+                    .current_binding
+                    .map(|binding| {
+                        let mut parts: Vec<String> = Vec::new();
+                        if binding.modifiers.super_key {
+                            parts.push("Win".to_owned());
+                        }
+                        if binding.modifiers.ctrl {
+                            parts.push("Ctrl".to_owned());
+                        }
+                        if binding.modifiers.alt {
+                            parts.push("Alt".to_owned());
+                        }
+                        if binding.modifiers.shift {
+                            parts.push("Shift".to_owned());
+                        }
+                        let key = match binding.keysym {
+                            0xff09 => "Tab".to_owned(),
+                            0xff50 => "Home".to_owned(),
+                            0xff51 => "←".to_owned(),
+                            0xff52 => "↑".to_owned(),
+                            0xff53 => "→".to_owned(),
+                            0xff54 => "↓".to_owned(),
+                            0x20..=0x7e => char::from_u32(binding.keysym)
+                                .unwrap_or('?')
+                                .to_ascii_uppercase()
+                                .to_string(),
+                            value => format!("0x{value:04X}"),
+                        };
+                        parts.push(key);
+                        parts.join(" + ")
+                    })
+                    .unwrap_or_else(|| {
+                        if italian {
+                            "Disattivata".to_owned()
+                        } else {
+                            "Disabled".to_owned()
+                        }
+                    });
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &binding,
+                    790,
+                    (top + 9) as i32,
+                    6.5,
+                    if shortcut.current_binding.is_some() {
+                        accent_rgb
+                    } else {
+                        secondary
+                    },
+                )?;
                 if shortcut.user_configurable {
                     if shortcut.can_disable {
-                        fill_rounded_panel_rect(&mut pixels, 902, top + 1, 920, top + 12, 2, border);
-                        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "×", 908, (top + 9) as i32, 6.0, secondary)?;
+                        fill_rounded_panel_rect(
+                            &mut pixels,
+                            902,
+                            top + 1,
+                            920,
+                            top + 12,
+                            2,
+                            border,
+                        );
+                        draw_ui_text(
+                            &mut pixels,
+                            WIDTH,
+                            HEIGHT,
+                            "×",
+                            908,
+                            (top + 9) as i32,
+                            6.0,
+                            secondary,
+                        )?;
                     }
                     fill_rounded_panel_rect(&mut pixels, 922, top + 1, 940, top + 12, 2, border);
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "↺", 927, (top + 9) as i32, 6.0, secondary)?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        "↺",
+                        927,
+                        (top + 9) as i32,
+                        6.0,
+                        secondary,
+                    )?;
                 }
             }
             let capture_hint = if keyboard_shortcut_capture_id.is_some() {
-                if italian { "Premi la nuova combinazione · Esc annulla" } else { "Press the new key chord · Esc cancels" }
+                if italian {
+                    "Premi la nuova combinazione · Esc annulla"
+                } else {
+                    "Press the new key chord · Esc cancels"
+                }
             } else if italian {
                 "Seleziona una riga configurabile per modificarla"
             } else {
                 "Select a configurable row to change its binding"
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, capture_hint, 326, 584, 6.5,
-                if keyboard_shortcut_capture_id.is_some() { accent_rgb } else { secondary })?;
-        } else {
-        let active = keyboard_layout_settings.active.as_ref();
-        let pending = keyboard_layout_settings.pending.last();
-        let heading = if italian { "Layout della tastiera" } else { "Keyboard layout" };
-        let active_label = if italian { "Layout attivo" } else { "Active layout" };
-        let pending_label = if italian { "Applicazione in corso" } else { "Applying change" };
-        let unavailable = if italian { "Catalogo tastiere non disponibile" } else { "Keyboard catalogue unavailable" };
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 116, 13.0, primary)?;
-        fill_rounded_panel_rect(&mut pixels, 326, 138, 944, 236, 10, border);
-        fill_rounded_panel_rect(&mut pixels, 328, 140, 942, 234, 9, elevated);
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, active_label, 350, 168, 9.0, secondary)?;
-        if let Some(selection) = active {
-            let active_name = keyboard_layout_settings.available.iter()
-                .find(|entry| entry.id == selection.active)
-                .map(|entry| entry.display_name.as_str())
-                .unwrap_or(selection.active.layout());
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, active_name, 350, 194, 15.0, primary)?;
-            let code = match selection.active.variant() {
-                Some(variant) => format!("{} · {}: {}", selection.active.layout(), if italian { "variante" } else { "variant" }, variant),
-                None => format!("{} · {}", selection.active.layout(), if italian { "predefinito" } else { "default" }),
-            };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &code, 350, 216, 8.0, secondary)?;
-        } else {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 194, 10.0, secondary)?;
-        }
-        // Compact physical key preview follows the selected device geometry,
-        // while the active XKB layout remains a separate software setting.
-        let selected_keyboard = keyboard_layout_settings.physical_keyboards.iter()
-            .find(|keyboard| Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard);
-        if let Some(keyboard) = selected_keyboard {
-            let software_layout = keyboard_layout_settings.active.as_ref()
-                .and_then(|selection| keyboard_layout_settings.available.iter()
-                    .find(|entry| entry.id == selection.active))
-                .map(|entry| entry.display_name.as_str())
-                .unwrap_or(if italian { "Layout non selezionato" } else { "No layout selected" });
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, software_layout, 490, 166, 6.0, secondary)?;
-            let geometry = keyboard.geometry.unwrap_or(
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown
-            );
-            let key_color = [border[0], border[1], border[2], 220];
-            let key_rows: [usize; 4] = match geometry {
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => [13, 13, 12, 10],
-                _ => [13, 13, 12, 8],
-            };
-            for (row, count) in key_rows.into_iter().enumerate() {
-                let key_width = if row == 3 { 14 } else { 11 };
-                let gap = 2;
-                for column in 0..count {
-                    let x = 490 + column * (key_width + gap);
-                    let y = 174 + row * 12;
-                    fill_rounded_panel_rect(&mut pixels, x, y, x + key_width, y + 9, 2, key_color);
-                }
-            }
-            match geometry {
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => {
-                    // ISO's additional key beside the left Shift is physically distinct.
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 499, 221, 2, accent_rgba);
-                }
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
-                    // JIS includes additional conversion/non-conversion key positions.
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 500, 221, 2, accent_rgba);
-                    fill_rounded_panel_rect(&mut pixels, 502, 210, 512, 221, 2, accent_rgba);
-                }
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => {
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, accent_rgba);
-                }
-                aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => {
-                    fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, key_color);
-                }
-            }
-        }
-        if let Some(layout) = pending {
-            let pending_name = keyboard_layout_settings.available.iter()
-                .find(|entry| &entry.id == layout)
-                .map(|entry| entry.display_name.as_str())
-                .unwrap_or(layout.layout());
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_label, 690, 168, 8.0, accent_rgb)?;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, pending_name, 690, 194, 10.0, primary)?;
-        }
-        // Browse every connected keyboard in stable three-device pages.
-        // The selected device determines the visible page, so no duplicate
-        // pagination state can drift away from the authoritative inventory.
-        if !keyboard_layout_settings.physical_keyboards.is_empty() {
-            let keyboards = &keyboard_layout_settings.physical_keyboards;
-            let selected_index = keyboards.iter().position(|keyboard|
-                Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard
-            ).unwrap_or(0);
-            let page = selected_index / 3;
-            let page_count = keyboards.len().div_ceil(3).max(1);
-            let page_start = page * 3;
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                if italian { "Tastiere collegate" } else { "Connected keyboards" },
-                690, 168, 7.0, secondary)?;
-            for (row, keyboard) in keyboards.iter().enumerate().skip(page_start).take(3) {
-                let y = 182 + (row - page_start) * 14;
-                let selected = keyboard_layout_settings.selected_physical_keyboard == Some(keyboard.device);
-                if selected {
-                    fill_rounded_panel_rect(&mut pixels, 684, y - 10, 944, y + 5, 4,
-                        [accent[0], accent[1], accent[2], 48]);
-                }
-                let name = if keyboard.name.chars().count() > 19 {
-                    format!("{}…", keyboard.name.chars().take(18).collect::<String>())
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                capture_hint,
+                326,
+                584,
+                6.5,
+                if keyboard_shortcut_capture_id.is_some() {
+                    accent_rgb
                 } else {
-                    keyboard.name.clone()
-                };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &name, 690, y as i32, 7.0,
-                    if selected { primary } else { secondary })?;
-                let geometry = match keyboard.geometry {
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => "ANSI ↻",
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso) => "ISO ↻",
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis) => "JIS ↻",
-                    Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown) | None =>
-                        if italian { "Da identificare ↻" } else { "Identify ↻" },
-                };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, geometry, 896, y as i32, 6.5,
-                    if keyboard.geometry.is_some() { accent_rgb } else { secondary })?;
-            }
-            if page_count > 1 {
-                let page_label = if italian {
-                    format!("Pagina tastiere {} di {}", page + 1, page_count)
-                } else {
-                    format!("Keyboards {} of {}", page + 1, page_count)
-                };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &page_label, 690, 232, 6.0, secondary)?;
-                fill_rounded_panel_rect(&mut pixels, 870, 220, 902, 240, 5, border);
-                fill_rounded_panel_rect(&mut pixels, 908, 220, 940, 240, 5, border);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 881, 234, 7.0, primary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 919, 234, 7.0, primary)?;
-            }
-        }
-        fill_rounded_panel_rect(&mut pixels, 326, 244, 944, 270, 7, border);
-        fill_rounded_panel_rect(&mut pixels, 328, 246, 942, 268, 6, elevated);
-        let search_text = if keyboard_layout_settings.search_query.is_empty() {
-            if italian { "Cerca lingua, layout o variante..." } else { "Search language, layout or variant..." }
+                    secondary
+                },
+            )?;
         } else {
-            keyboard_layout_settings.search_query.as_str()
-        };
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, search_text, 344, 261, 8.0,
-            if keyboard_layout_settings.search_query.is_empty() { secondary } else { primary })?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-            if italian { "Layout disponibili" } else { "Available layouts" },
-            326, 286, 12.0, primary)?;
-        let mut y = 314_i32;
-        if let Some(suggestion) = keyboard_layout_settings.suggestions.first().filter(|_| keyboard_layout_settings.search_query.is_empty()) {
-            if let Some(entry) = keyboard_layout_settings.available.iter()
-                .find(|entry| entry.id == suggestion.layout)
+            let active = keyboard_layout_settings.active.as_ref();
+            let pending = keyboard_layout_settings.pending.last();
+            let heading = if italian {
+                "Layout della tastiera"
+            } else {
+                "Keyboard layout"
+            };
+            let active_label = if italian {
+                "Layout attivo"
+            } else {
+                "Active layout"
+            };
+            let pending_label = if italian {
+                "Applicazione in corso"
+            } else {
+                "Applying change"
+            };
+            let unavailable = if italian {
+                "Catalogo tastiere non disponibile"
+            } else {
+                "Keyboard catalogue unavailable"
+            };
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 116, 13.0, primary)?;
+            fill_rounded_panel_rect(&mut pixels, 326, 138, 944, 236, 10, border);
+            fill_rounded_panel_rect(&mut pixels, 328, 140, 942, 234, 9, elevated);
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                active_label,
+                350,
+                168,
+                9.0,
+                secondary,
+            )?;
+            if let Some(selection) = active {
+                let active_name = keyboard_layout_settings
+                    .available
+                    .iter()
+                    .find(|entry| entry.id == selection.active)
+                    .map(|entry| entry.display_name.as_str())
+                    .unwrap_or(selection.active.layout());
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    active_name,
+                    350,
+                    194,
+                    15.0,
+                    primary,
+                )?;
+                let code = match selection.active.variant() {
+                    Some(variant) => format!(
+                        "{} · {}: {}",
+                        selection.active.layout(),
+                        if italian { "variante" } else { "variant" },
+                        variant
+                    ),
+                    None => format!(
+                        "{} · {}",
+                        selection.active.layout(),
+                        if italian { "predefinito" } else { "default" }
+                    ),
+                };
+                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &code, 350, 216, 8.0, secondary)?;
+            } else {
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    unavailable,
+                    350,
+                    194,
+                    10.0,
+                    secondary,
+                )?;
+            }
+            // Compact physical key preview follows the selected device geometry,
+            // while the active XKB layout remains a separate software setting.
+            let selected_keyboard =
+                keyboard_layout_settings
+                    .physical_keyboards
+                    .iter()
+                    .find(|keyboard| {
+                        Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard
+                    });
+            if let Some(keyboard) = selected_keyboard {
+                let software_layout = keyboard_layout_settings
+                    .active
+                    .as_ref()
+                    .and_then(|selection| {
+                        keyboard_layout_settings
+                            .available
+                            .iter()
+                            .find(|entry| entry.id == selection.active)
+                    })
+                    .map(|entry| entry.display_name.as_str())
+                    .unwrap_or(if italian {
+                        "Layout non selezionato"
+                    } else {
+                        "No layout selected"
+                    });
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    software_layout,
+                    490,
+                    166,
+                    6.0,
+                    secondary,
+                )?;
+                let geometry = keyboard
+                    .geometry
+                    .unwrap_or(aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown);
+                let key_color = [border[0], border[1], border[2], 220];
+                let key_rows: [usize; 4] = match geometry {
+                    aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => [13, 13, 12, 10],
+                    _ => [13, 13, 12, 8],
+                };
+                for (row, count) in key_rows.into_iter().enumerate() {
+                    let key_width = if row == 3 { 14 } else { 11 };
+                    let gap = 2;
+                    for column in 0..count {
+                        let x = 490 + column * (key_width + gap);
+                        let y = 174 + row * 12;
+                        fill_rounded_panel_rect(
+                            &mut pixels,
+                            x,
+                            y,
+                            x + key_width,
+                            y + 9,
+                            2,
+                            key_color,
+                        );
+                    }
+                }
+                match geometry {
+                    aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso => {
+                        // ISO's additional key beside the left Shift is physically distinct.
+                        fill_rounded_panel_rect(&mut pixels, 490, 210, 499, 221, 2, accent_rgba);
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis => {
+                        // JIS includes additional conversion/non-conversion key positions.
+                        fill_rounded_panel_rect(&mut pixels, 490, 210, 500, 221, 2, accent_rgba);
+                        fill_rounded_panel_rect(&mut pixels, 502, 210, 512, 221, 2, accent_rgba);
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi => {
+                        fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, accent_rgba);
+                    }
+                    aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown => {
+                        fill_rounded_panel_rect(&mut pixels, 490, 210, 526, 219, 2, key_color);
+                    }
+                }
+            }
+            if let Some(layout) = pending {
+                let pending_name = keyboard_layout_settings
+                    .available
+                    .iter()
+                    .find(|entry| &entry.id == layout)
+                    .map(|entry| entry.display_name.as_str())
+                    .unwrap_or(layout.layout());
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    pending_label,
+                    690,
+                    168,
+                    8.0,
+                    accent_rgb,
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    pending_name,
+                    690,
+                    194,
+                    10.0,
+                    primary,
+                )?;
+            }
+            // Browse every connected keyboard in stable three-device pages.
+            // The selected device determines the visible page, so no duplicate
+            // pagination state can drift away from the authoritative inventory.
+            if !keyboard_layout_settings.physical_keyboards.is_empty() {
+                let keyboards = &keyboard_layout_settings.physical_keyboards;
+                let selected_index = keyboards
+                    .iter()
+                    .position(|keyboard| {
+                        Some(keyboard.device) == keyboard_layout_settings.selected_physical_keyboard
+                    })
+                    .unwrap_or(0);
+                let page = selected_index / 3;
+                let page_count = keyboards.len().div_ceil(3).max(1);
+                let page_start = page * 3;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian {
+                        "Tastiere collegate"
+                    } else {
+                        "Connected keyboards"
+                    },
+                    690,
+                    168,
+                    7.0,
+                    secondary,
+                )?;
+                for (row, keyboard) in keyboards.iter().enumerate().skip(page_start).take(3) {
+                    let y = 182 + (row - page_start) * 14;
+                    let selected = keyboard_layout_settings.selected_physical_keyboard
+                        == Some(keyboard.device);
+                    if selected {
+                        fill_rounded_panel_rect(
+                            &mut pixels,
+                            684,
+                            y - 10,
+                            944,
+                            y + 5,
+                            4,
+                            [accent[0], accent[1], accent[2], 48],
+                        );
+                    }
+                    let name = if keyboard.name.chars().count() > 19 {
+                        format!("{}…", keyboard.name.chars().take(18).collect::<String>())
+                    } else {
+                        keyboard.name.clone()
+                    };
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &name,
+                        690,
+                        y as i32,
+                        7.0,
+                        if selected { primary } else { secondary },
+                    )?;
+                    let geometry = match keyboard.geometry {
+                        Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Ansi) => {
+                            "ANSI ↻"
+                        }
+                        Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Iso) => "ISO ↻",
+                        Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Jis) => "JIS ↻",
+                        Some(aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown)
+                        | None => {
+                            if italian {
+                                "Da identificare ↻"
+                            } else {
+                                "Identify ↻"
+                            }
+                        }
+                    };
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        geometry,
+                        896,
+                        y as i32,
+                        6.5,
+                        if keyboard.geometry.is_some() {
+                            accent_rgb
+                        } else {
+                            secondary
+                        },
+                    )?;
+                }
+                if page_count > 1 {
+                    let page_label = if italian {
+                        format!("Pagina tastiere {} di {}", page + 1, page_count)
+                    } else {
+                        format!("Keyboards {} of {}", page + 1, page_count)
+                    };
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &page_label,
+                        690,
+                        232,
+                        6.0,
+                        secondary,
+                    )?;
+                    fill_rounded_panel_rect(&mut pixels, 870, 220, 902, 240, 5, border);
+                    fill_rounded_panel_rect(&mut pixels, 908, 220, 940, 240, 5, border);
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 881, 234, 7.0, primary)?;
+                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 919, 234, 7.0, primary)?;
+                }
+            }
+            fill_rounded_panel_rect(&mut pixels, 326, 244, 944, 270, 7, border);
+            fill_rounded_panel_rect(&mut pixels, 328, 246, 942, 268, 6, elevated);
+            let search_text = if keyboard_layout_settings.search_query.is_empty() {
+                if italian {
+                    "Cerca lingua, layout o variante..."
+                } else {
+                    "Search language, layout or variant..."
+                }
+            } else {
+                keyboard_layout_settings.search_query.as_str()
+            };
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                search_text,
+                344,
+                261,
+                8.0,
+                if keyboard_layout_settings.search_query.is_empty() {
+                    secondary
+                } else {
+                    primary
+                },
+            )?;
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                if italian {
+                    "Layout disponibili"
+                } else {
+                    "Available layouts"
+                },
+                326,
+                286,
+                12.0,
+                primary,
+            )?;
+            let mut y = 314_i32;
+            if let Some(suggestion) = keyboard_layout_settings
+                .suggestions
+                .first()
+                .filter(|_| keyboard_layout_settings.search_query.is_empty())
             {
-                fill_rounded_panel_rect(&mut pixels, 326, 296, 944, 332, 7,
-                    [accent[0], accent[1], accent[2], 58]);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                    if italian { "Consigliato per la lingua di sistema" } else { "Suggested for system language" },
-                    344, 312, 6.5, secondary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, 326, 8.5, primary)?;
-                let identifier = match entry.id.variant() {
-                    Some(variant) => format!("{} · {}: {}", entry.id.layout(), if italian { "variante" } else { "variant" }, variant),
-                    None => format!("{} · {}", entry.id.layout(), if italian { "predefinito" } else { "default" }),
-                };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, 326, 7.0, secondary)?;
-                y = 356;
+                if let Some(entry) = keyboard_layout_settings
+                    .available
+                    .iter()
+                    .find(|entry| entry.id == suggestion.layout)
+                {
+                    fill_rounded_panel_rect(
+                        &mut pixels,
+                        326,
+                        296,
+                        944,
+                        332,
+                        7,
+                        [accent[0], accent[1], accent[2], 58],
+                    );
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        if italian {
+                            "Consigliato per la lingua di sistema"
+                        } else {
+                            "Suggested for system language"
+                        },
+                        344,
+                        312,
+                        6.5,
+                        secondary,
+                    )?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &entry.display_name,
+                        344,
+                        326,
+                        8.5,
+                        primary,
+                    )?;
+                    let identifier = match entry.id.variant() {
+                        Some(variant) => format!(
+                            "{} · {}: {}",
+                            entry.id.layout(),
+                            if italian { "variante" } else { "variant" },
+                            variant
+                        ),
+                        None => format!(
+                            "{} · {}",
+                            entry.id.layout(),
+                            if italian { "predefinito" } else { "default" }
+                        ),
+                    };
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &identifier,
+                        790,
+                        326,
+                        7.0,
+                        secondary,
+                    )?;
+                    y = 356;
+                }
             }
-        }
-        let filtered_layouts = keyboard_layout_settings.search(&keyboard_layout_settings.search_query)
-            .into_iter()
-            .filter(|entry| keyboard_layout_settings.search_query.len() > 0
-                || !keyboard_layout_settings.suggestions.iter().any(|item| item.layout == entry.id))
-            .collect::<Vec<_>>();
-        const PAGE_SIZE: usize = 5;
-        let page_count = filtered_layouts.len().div_ceil(PAGE_SIZE).max(1);
-        let page = keyboard_layout_settings.page.min(page_count - 1);
-        if filtered_layouts.is_empty() {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT,
-                if italian { "Nessun layout corrispondente" } else { "No matching keyboard layouts" },
-                344, 350, 9.0, secondary)?;
-        }
-        for entry in filtered_layouts.iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
-            let is_active = active.is_some_and(|selection| selection.active == entry.id);
-            fill_rounded_panel_rect(&mut pixels, 326, (y - 18) as usize, 944, (y + 18) as usize, 7,
-                if is_active { [accent[0], accent[1], accent[2], 58] } else { border });
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &entry.display_name, 344, y as i32, 9.0,
-                if is_active { primary } else { secondary })?;
-            let identifier = match entry.id.variant() {
-                Some(variant) => format!("{} · {}: {}", entry.id.layout(), if italian { "variante" } else { "variant" }, variant),
-                None => entry.id.layout().to_owned(),
+            let filtered_layouts = keyboard_layout_settings
+                .search(&keyboard_layout_settings.search_query)
+                .into_iter()
+                .filter(|entry| {
+                    keyboard_layout_settings.search_query.len() > 0
+                        || !keyboard_layout_settings
+                            .suggestions
+                            .iter()
+                            .any(|item| item.layout == entry.id)
+                })
+                .collect::<Vec<_>>();
+            const PAGE_SIZE: usize = 5;
+            let page_count = filtered_layouts.len().div_ceil(PAGE_SIZE).max(1);
+            let page = keyboard_layout_settings.page.min(page_count - 1);
+            if filtered_layouts.is_empty() {
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    if italian {
+                        "Nessun layout corrispondente"
+                    } else {
+                        "No matching keyboard layouts"
+                    },
+                    344,
+                    350,
+                    9.0,
+                    secondary,
+                )?;
+            }
+            for entry in filtered_layouts
+                .iter()
+                .skip(page * PAGE_SIZE)
+                .take(PAGE_SIZE)
+            {
+                let is_active = active.is_some_and(|selection| selection.active == entry.id);
+                fill_rounded_panel_rect(
+                    &mut pixels,
+                    326,
+                    (y - 18) as usize,
+                    944,
+                    (y + 18) as usize,
+                    7,
+                    if is_active {
+                        [accent[0], accent[1], accent[2], 58]
+                    } else {
+                        border
+                    },
+                );
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &entry.display_name,
+                    344,
+                    y as i32,
+                    9.0,
+                    if is_active { primary } else { secondary },
+                )?;
+                let identifier = match entry.id.variant() {
+                    Some(variant) => format!(
+                        "{} · {}: {}",
+                        entry.id.layout(),
+                        if italian { "variante" } else { "variant" },
+                        variant
+                    ),
+                    None => entry.id.layout().to_owned(),
+                };
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &identifier,
+                    790,
+                    y as i32,
+                    7.0,
+                    secondary,
+                )?;
+                y += 42;
+            }
+            let page_label = if italian {
+                format!("Pagina {} di {}", page + 1, page_count)
+            } else {
+                format!("Page {} of {}", page + 1, page_count)
             };
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, &identifier, 790, y as i32, 7.0, secondary)?;
-            y += 42;
-        }
-        let page_label = if italian {
-            format!("Pagina {} di {}", page + 1, page_count)
-        } else {
-            format!("Page {} of {}", page + 1, page_count)
-        };
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, &page_label, 744, 580, 7.0, secondary)?;
-        fill_rounded_panel_rect(&mut pixels, 864, 562, 898, 590, 6, border);
-        fill_rounded_panel_rect(&mut pixels, 904, 562, 938, 590, 6, border);
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 878, 581, 9.0, primary)?;
-        draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 918, 581, 9.0, primary)?;
-        if keyboard_layout_settings.available.is_empty() {
-            draw_ui_text(&mut pixels, WIDTH, HEIGHT, unavailable, 350, 326, 10.0, secondary)?;
-        }
+            draw_ui_text(
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                &page_label,
+                744,
+                580,
+                7.0,
+                secondary,
+            )?;
+            fill_rounded_panel_rect(&mut pixels, 864, 562, 898, 590, 6, border);
+            fill_rounded_panel_rect(&mut pixels, 904, 562, 938, 590, 6, border);
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 878, 581, 9.0, primary)?;
+            draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 918, 581, 9.0, primary)?;
+            if keyboard_layout_settings.available.is_empty() {
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    unavailable,
+                    350,
+                    326,
+                    10.0,
+                    secondary,
+                )?;
+            }
         }
     }
 
@@ -1013,8 +1563,18 @@ pub(crate) fn system_settings_snapshot(
         let tab_labels = match locale {
             Locale::Italian => ["Mouse", "Touchpad", "Schermo tattile", "Tavoletta e penna"],
             Locale::German => ["Maus", "Touchpad", "Touchscreen", "Stifttablett"],
-            Locale::French => ["Souris", "Pavé tactile", "Écran tactile", "Tablette et stylet"],
-            Locale::Spanish => ["Ratón", "Panel táctil", "Pantalla táctil", "Tableta y lápiz"],
+            Locale::French => [
+                "Souris",
+                "Pavé tactile",
+                "Écran tactile",
+                "Tablette et stylet",
+            ],
+            Locale::Spanish => [
+                "Ratón",
+                "Panel táctil",
+                "Pantalla táctil",
+                "Tableta y lápiz",
+            ],
             Locale::Portuguese => ["Rato", "Touchpad", "Ecrã tátil", "Mesa digitalizadora"],
             _ => ["Mouse", "Touchpad", "Touchscreen", "Tablet & pen"],
         };
@@ -1029,11 +1589,26 @@ pub(crate) fn system_settings_snapshot(
             let right = left + 150;
             let selected = index == tab_index;
             fill_rounded_panel_rect(
-                &mut pixels, left, 84, right, 104, 7,
-                if selected { [accent[0], accent[1], accent[2], 72] } else { elevated },
+                &mut pixels,
+                left,
+                84,
+                right,
+                104,
+                7,
+                if selected {
+                    [accent[0], accent[1], accent[2], 72]
+                } else {
+                    elevated
+                },
             );
             draw_ui_text(
-                &mut pixels, WIDTH, HEIGHT, label, (left + 9) as i32, 97, 6.2,
+                &mut pixels,
+                WIDTH,
+                HEIGHT,
+                label,
+                (left + 9) as i32,
+                97,
+                6.2,
                 if selected { primary } else { secondary },
             )?;
         }
@@ -1041,21 +1616,54 @@ pub(crate) fn system_settings_snapshot(
             .iter()
             .filter(|device| match pointing_settings_tab {
                 crate::render::PointingSettingsTab::Mouse => device.kind == InputDeviceKind::Mouse,
-                crate::render::PointingSettingsTab::Touchpad => device.kind == InputDeviceKind::Touchpad,
-                crate::render::PointingSettingsTab::Touchscreen => device.kind == InputDeviceKind::Touchscreen,
+                crate::render::PointingSettingsTab::Touchpad => {
+                    device.kind == InputDeviceKind::Touchpad
+                }
+                crate::render::PointingSettingsTab::Touchscreen => {
+                    device.kind == InputDeviceKind::Touchscreen
+                }
                 crate::render::PointingSettingsTab::TabletPen => matches!(
-                    device.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad
+                    device.kind,
+                    InputDeviceKind::Tablet | InputDeviceKind::TabletPad
                 ),
             })
             .collect::<Vec<_>>();
         let (heading, empty, summary_suffix) = match locale {
-            Locale::Italian => ("Dispositivi collegati", "Nessun dispositivo rilevato", "dispositivi rilevati"),
-            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => ("Connected devices", "No pointing devices detected", "devices detected"),
-            Locale::German => ("Verbundene Geräte", "Keine Zeigegeräte erkannt", "Geräte erkannt"),
-            Locale::French => ("Appareils connectés", "Aucun périphérique détecté", "appareils détectés"),
-            Locale::Spanish => ("Dispositivos conectados", "No se detectaron dispositivos", "dispositivos detectados"),
-            Locale::Portuguese => ("Dispositivos ligados", "Nenhum dispositivo detetado", "dispositivos detetados"),
-            _ => ("Connected devices", "No pointing devices detected", "devices detected"),
+            Locale::Italian => (
+                "Dispositivi collegati",
+                "Nessun dispositivo rilevato",
+                "dispositivi rilevati",
+            ),
+            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => (
+                "Connected devices",
+                "No pointing devices detected",
+                "devices detected",
+            ),
+            Locale::German => (
+                "Verbundene Geräte",
+                "Keine Zeigegeräte erkannt",
+                "Geräte erkannt",
+            ),
+            Locale::French => (
+                "Appareils connectés",
+                "Aucun périphérique détecté",
+                "appareils détectés",
+            ),
+            Locale::Spanish => (
+                "Dispositivos conectados",
+                "No se detectaron dispositivos",
+                "dispositivos detectados",
+            ),
+            Locale::Portuguese => (
+                "Dispositivos ligados",
+                "Nenhum dispositivo detetado",
+                "dispositivos detetados",
+            ),
+            _ => (
+                "Connected devices",
+                "No pointing devices detected",
+                "devices detected",
+            ),
         };
         draw_ui_text(&mut pixels, WIDTH, HEIGHT, heading, 326, 112, 12.0, primary)?;
         let summary = format!("{} {}", relevant_devices.len(), summary_suffix);
@@ -1195,14 +1803,16 @@ pub(crate) fn system_settings_snapshot(
                                 0x117 => "Attività",
                                 _ => "Pulsante",
                             },
-                            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => match code {
-                                0x113 => "Side",
-                                0x114 => "Extra",
-                                0x115 => "Forward",
-                                0x116 => "Back",
-                                0x117 => "Task",
-                                _ => "Button",
-                            },
+                            Locale::EnglishUnitedStates | Locale::EnglishUnitedKingdom => {
+                                match code {
+                                    0x113 => "Side",
+                                    0x114 => "Extra",
+                                    0x115 => "Forward",
+                                    0x116 => "Back",
+                                    0x117 => "Task",
+                                    _ => "Button",
+                                }
+                            }
                             Locale::German => match code {
                                 0x113 => "Seitlich",
                                 0x114 => "Extra",
@@ -1246,58 +1856,106 @@ pub(crate) fn system_settings_snapshot(
                         };
                         let action_label = match locale {
                             Locale::Italian => match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Predefinito",
-                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primario",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondario",
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                    "Predefinito"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Primary => {
+                                    "Primario"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                    "Secondario"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Middle => "Centrale",
                                 aurea_desktop_api::input::PointerButtonAction::Back => "Indietro",
                                 aurea_desktop_api::input::PointerButtonAction::Forward => "Avanti",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Disattivato",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                    "Disattivato"
+                                }
                             },
                             Locale::German => match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Standard",
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                    "Standard"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Primary => "Primär",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Sekundär",
-                                aurea_desktop_api::input::PointerButtonAction::Middle => "Mittelklick",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                    "Sekundär"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Middle => {
+                                    "Mittelklick"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Back => "Zurück",
                                 aurea_desktop_api::input::PointerButtonAction::Forward => "Vor",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Deaktiviert",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                    "Deaktiviert"
+                                }
                             },
                             Locale::French => match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Défaut",
-                                aurea_desktop_api::input::PointerButtonAction::Primary => "Principal",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondaire",
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                    "Défaut"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Primary => {
+                                    "Principal"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                    "Secondaire"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Middle => "Milieu",
                                 aurea_desktop_api::input::PointerButtonAction::Back => "Précédent",
                                 aurea_desktop_api::input::PointerButtonAction::Forward => "Suivant",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Désactivé",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                    "Désactivé"
+                                }
                             },
                             Locale::Spanish => match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Predeterm.",
-                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primario",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secundario",
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                    "Predeterm."
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Primary => {
+                                    "Primario"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                    "Secundario"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Middle => "Central",
                                 aurea_desktop_api::input::PointerButtonAction::Back => "Atrás",
-                                aurea_desktop_api::input::PointerButtonAction::Forward => "Adelante",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Desactivado",
+                                aurea_desktop_api::input::PointerButtonAction::Forward => {
+                                    "Adelante"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                    "Desactivado"
+                                }
                             },
                             Locale::Portuguese => match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Predefinido",
-                                aurea_desktop_api::input::PointerButtonAction::Primary => "Primário",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secundário",
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                    "Predefinido"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Primary => {
+                                    "Primário"
+                                }
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                    "Secundário"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Middle => "Central",
                                 aurea_desktop_api::input::PointerButtonAction::Back => "Voltar",
                                 aurea_desktop_api::input::PointerButtonAction::Forward => "Avançar",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Desativado",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                    "Desativado"
+                                }
                             },
                             _ => match action {
-                                aurea_desktop_api::input::PointerButtonAction::PassThrough => "Default",
+                                aurea_desktop_api::input::PointerButtonAction::PassThrough => {
+                                    "Default"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Primary => "Primary",
-                                aurea_desktop_api::input::PointerButtonAction::Secondary => "Secondary",
+                                aurea_desktop_api::input::PointerButtonAction::Secondary => {
+                                    "Secondary"
+                                }
                                 aurea_desktop_api::input::PointerButtonAction::Middle => "Middle",
                                 aurea_desktop_api::input::PointerButtonAction::Back => "Back",
                                 aurea_desktop_api::input::PointerButtonAction::Forward => "Forward",
-                                aurea_desktop_api::input::PointerButtonAction::Disabled => "Disabled",
+                                aurea_desktop_api::input::PointerButtonAction::Disabled => {
+                                    "Disabled"
+                                }
                             },
                         };
                         let entry = format!("{button_label}: {action_label}");
@@ -1334,10 +1992,7 @@ pub(crate) fn system_settings_snapshot(
                     secondary,
                 )?;
                 for (index, (choice, label)) in [
-                    (
-                        Accel::Adaptive,
-                        pointing_text(locale, "adaptive"),
-                    ),
+                    (Accel::Adaptive, pointing_text(locale, "adaptive")),
                     (Accel::Flat, pointing_text(locale, "flat")),
                 ]
                 .into_iter()
@@ -1431,31 +2086,72 @@ pub(crate) fn system_settings_snapshot(
             if device.kind == InputDeviceKind::Mouse
                 && (device.capabilities.supports(Capability::VerticalScroll)
                     || device.capabilities.supports(Capability::HorizontalScroll)
-                    || device.capabilities.supports(Capability::HighResolutionScroll))
+                    || device
+                        .capabilities
+                        .supports(Capability::HighResolutionScroll))
                 && let Some((_, profile)) = pointer_settings.iter().find(|(id, _)| *id == device.id)
             {
                 draw_ui_text(
-                    &mut pixels, WIDTH, HEIGHT,
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
                     pointing_text(locale, "wheel"),
-                    390, (top + 40) as i32, 6.0, secondary,
+                    390,
+                    (top + 40) as i32,
+                    6.0,
+                    secondary,
                 )?;
                 fill_rounded_panel_rect(&mut pixels, 500, top + 30, 522, top + 46, 4, border);
                 fill_rounded_panel_rect(&mut pixels, 524, top + 30, 546, top + 46, 4, border);
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "−", 507, (top + 42) as i32, 8.0, primary)?;
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, "+", 531, (top + 42) as i32, 8.0, primary)?;
                 draw_ui_text(
-                    &mut pixels, WIDTH, HEIGHT,
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "−",
+                    507,
+                    (top + 42) as i32,
+                    8.0,
+                    primary,
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    "+",
+                    531,
+                    (top + 42) as i32,
+                    8.0,
+                    primary,
+                )?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
                     &format!("{:.2}x", profile.scroll_speed()),
-                    570, (top + 40) as i32, 6.0, primary,
+                    570,
+                    (top + 40) as i32,
+                    6.0,
+                    primary,
                 )?;
                 let natural_label = pointing_text(locale, "natural");
                 draw_ui_text(
-                    &mut pixels, WIDTH, HEIGHT, natural_label,
-                    650, (top + 40) as i32, 6.0, secondary,
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    natural_label,
+                    650,
+                    (top + 40) as i32,
+                    6.0,
+                    secondary,
                 )?;
                 draw_compact_toggle(
-                    &mut pixels, 720, top + 32, profile.natural_scrolling(),
-                    accent, border, elevated,
+                    &mut pixels,
+                    720,
+                    top + 32,
+                    profile.natural_scrolling(),
+                    accent,
+                    border,
+                    elevated,
                 );
             }
 
@@ -1514,7 +2210,16 @@ pub(crate) fn system_settings_snapshot(
                         gesture_profile.vertical_threshold
                     ),
                 };
-                draw_ui_text(&mut pixels, WIDTH, HEIGHT, &gesture_summary, 390, (top + 48) as i32, 5.0, secondary)?;
+                draw_ui_text(
+                    &mut pixels,
+                    WIDTH,
+                    HEIGHT,
+                    &gesture_summary,
+                    390,
+                    (top + 48) as i32,
+                    5.0,
+                    secondary,
+                )?;
             }
 
             if device.kind == InputDeviceKind::Touchpad
@@ -1925,73 +2630,62 @@ pub(crate) fn system_settings_snapshot(
                 && let Some((_, profile)) =
                     touchpad_settings.iter().find(|(id, _)| *id == device.id)
             {
-                let state = |enabled| {
-                    pointing_text(locale, if enabled { "on" } else { "off" })
-                };
+                let state = |enabled| pointing_text(locale, if enabled { "on" } else { "off" });
                 capabilities.push(format!(
                     "{} {} · {} {} · {} {} · {} {}",
-                    pointing_text(locale, "tap_feature"), state(profile.tap_to_click()),
-                    pointing_text(locale, "two_finger_feature"), state(profile.two_finger_scroll()),
-                    pointing_text(locale, "natural_feature"), state(profile.natural_scrolling()),
-                    pointing_text(locale, "typing_guard"), state(profile.disable_while_typing())
+                    pointing_text(locale, "tap_feature"),
+                    state(profile.tap_to_click()),
+                    pointing_text(locale, "two_finger_feature"),
+                    state(profile.two_finger_scroll()),
+                    pointing_text(locale, "natural_feature"),
+                    state(profile.natural_scrolling()),
+                    pointing_text(locale, "typing_guard"),
+                    state(profile.disable_while_typing())
                 ));
             }
 
             if device.kind == InputDeviceKind::Touchpad {
                 if let Some(touchpad) = device.capabilities.touchpad() {
-                let touchpad_features = [
-                    (
-                        touchpad.tap_to_click,
-                        pointing_text(locale, "tap_to_click"),
-                    ),
-                    (
-                        touchpad.tap_and_drag,
-                        pointing_text(locale, "tap_drag"),
-                    ),
-                    (
-                        touchpad.two_finger_scroll,
-                        pointing_text(locale, "two_finger_feature"),
-                    ),
-                    (
-                        touchpad.edge_scrolling,
-                        pointing_text(locale, "edge_scroll"),
-                    ),
-                    (
-                        touchpad.natural_scrolling,
-                        pointing_text(locale, "natural_feature"),
-                    ),
-                    (
-                        touchpad.disable_while_typing,
-                        pointing_text(locale, "disable_typing"),
-                    ),
-                    (touchpad.clickfinger, "Clickfinger"),
-                    (
-                        touchpad.button_areas,
-                        pointing_text(locale, "button_areas"),
-                    ),
-                    (
-                        touchpad.middle_button_emulation,
-                        pointing_text(locale, "middle_emulation"),
-                    ),
-                    (
-                        touchpad.gestures,
-                        pointing_text(locale, "gestures"),
-                    ),
-                ];
-                capabilities.extend(
-                    touchpad_features
-                        .into_iter()
-                        .filter(|(supported, _)| *supported)
-                        .map(|(_, label)| label.to_owned()),
-                );
-                if touchpad.max_tap_fingers > 0 {
-                    capabilities.push(pointing_text(locale, "multi_finger_tap").to_owned());
-                }
+                    let touchpad_features = [
+                        (touchpad.tap_to_click, pointing_text(locale, "tap_to_click")),
+                        (touchpad.tap_and_drag, pointing_text(locale, "tap_drag")),
+                        (
+                            touchpad.two_finger_scroll,
+                            pointing_text(locale, "two_finger_feature"),
+                        ),
+                        (
+                            touchpad.edge_scrolling,
+                            pointing_text(locale, "edge_scroll"),
+                        ),
+                        (
+                            touchpad.natural_scrolling,
+                            pointing_text(locale, "natural_feature"),
+                        ),
+                        (
+                            touchpad.disable_while_typing,
+                            pointing_text(locale, "disable_typing"),
+                        ),
+                        (touchpad.clickfinger, "Clickfinger"),
+                        (touchpad.button_areas, pointing_text(locale, "button_areas")),
+                        (
+                            touchpad.middle_button_emulation,
+                            pointing_text(locale, "middle_emulation"),
+                        ),
+                        (touchpad.gestures, pointing_text(locale, "gestures")),
+                    ];
+                    capabilities.extend(
+                        touchpad_features
+                            .into_iter()
+                            .filter(|(supported, _)| *supported)
+                            .map(|(_, label)| label.to_owned()),
+                    );
+                    if touchpad.max_tap_fingers > 0 {
+                        capabilities.push(pointing_text(locale, "multi_finger_tap").to_owned());
+                    }
                 }
             }
             let capability_line = if capabilities.is_empty() {
-                pointing_text(locale, "no_capabilities")
-                .to_owned()
+                pointing_text(locale, "no_capabilities").to_owned()
             } else {
                 capabilities.join(" · ")
             };
@@ -2009,7 +2703,10 @@ pub(crate) fn system_settings_snapshot(
             // libwacom facts are descriptive model metadata, never live
             // capability flags. Keep the line compact and show only fields
             // actually present in the Fedora model database.
-            if matches!(device.kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
+            if matches!(
+                device.kind,
+                InputDeviceKind::Tablet | InputDeviceKind::TabletPad
+            ) {
                 if let Some(model) = device.tablet_model.as_ref() {
                     let mut details = Vec::new();
                     if let Some(name) = model.model_name.as_deref() {
@@ -2019,16 +2716,28 @@ pub(crate) fn system_settings_snapshot(
                         details.push(format!("{} × {} mm", width, height));
                     }
                     if let Some(buttons) = model.button_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", buttons, pointing_text(locale, "buttons_count")));
+                        details.push(format!(
+                            "{} {}",
+                            buttons,
+                            pointing_text(locale, "buttons_count")
+                        ));
                     }
                     if let Some(keys) = model.key_count.filter(|count| *count > 0) {
                         details.push(format!("{} {}", keys, pointing_text(locale, "keys_count")));
                     }
                     if let Some(rings) = model.ring_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", rings, pointing_text(locale, "rings_count")));
+                        details.push(format!(
+                            "{} {}",
+                            rings,
+                            pointing_text(locale, "rings_count")
+                        ));
                     }
                     if let Some(strips) = model.strip_count.filter(|count| *count > 0) {
-                        details.push(format!("{} {}", strips, pointing_text(locale, "strips_count")));
+                        details.push(format!(
+                            "{} {}",
+                            strips,
+                            pointing_text(locale, "strips_count")
+                        ));
                     }
                     if let Some(dials) = model.dial_count.filter(|count| *count > 0) {
                         details.push(format!("{} dial", dials));
@@ -2048,10 +2757,24 @@ pub(crate) fn system_settings_snapshot(
                     }
                     let mut traits = Vec::new();
                     if let Some(has_stylus) = model.has_stylus {
-                        traits.push(pointing_text(locale, if has_stylus { "stylus_present" } else { "stylus_absent" }));
+                        traits.push(pointing_text(
+                            locale,
+                            if has_stylus {
+                                "stylus_present"
+                            } else {
+                                "stylus_absent"
+                            },
+                        ));
                     }
                     if let Some(has_touch) = model.has_touch {
-                        traits.push(pointing_text(locale, if has_touch { "touch_present" } else { "touch_absent" }));
+                        traits.push(pointing_text(
+                            locale,
+                            if has_touch {
+                                "touch_present"
+                            } else {
+                                "touch_absent"
+                            },
+                        ));
                     }
                     if model.reversible == Some(true) {
                         traits.push(pointing_text(locale, "reversible"));
@@ -2077,17 +2800,31 @@ pub(crate) fn system_settings_snapshot(
                     .find(|(id, _, _)| *id == device.id)
                     .map(|(_, output_id, unavailable)| (*output_id, *unavailable))
                     .unwrap_or((None, false));
-                let assigned_name = assigned_output
-                    .and_then(|output_id| touchscreen_all_output_choices.iter()
+                let assigned_name = assigned_output.and_then(|output_id| {
+                    touchscreen_all_output_choices
+                        .iter()
                         .find(|(choice_id, _)| *choice_id == output_id)
-                        .map(|(_, name)| name.as_str()));
-                let assignment_label = if unavailable || (assigned_output.is_some() && assigned_name.is_none()) {
-                    pointing_text(locale, "assigned_display_unavailable").to_owned()
-                } else if let Some(name) = assigned_name {
-                    format!("{}: {}", match locale { Locale::Italian => "Schermo", Locale::German => "Bildschirm", Locale::French => "Écran", Locale::Spanish => "Pantalla", Locale::Portuguese => "Ecrã", _ => "Display" }, name.chars().take(22).collect::<String>())
-                } else {
-                    pointing_text(locale, "display_not_assigned").to_owned()
-                };
+                        .map(|(_, name)| name.as_str())
+                });
+                let assignment_label =
+                    if unavailable || (assigned_output.is_some() && assigned_name.is_none()) {
+                        pointing_text(locale, "assigned_display_unavailable").to_owned()
+                    } else if let Some(name) = assigned_name {
+                        format!(
+                            "{}: {}",
+                            match locale {
+                                Locale::Italian => "Schermo",
+                                Locale::German => "Bildschirm",
+                                Locale::French => "Écran",
+                                Locale::Spanish => "Pantalla",
+                                Locale::Portuguese => "Ecrã",
+                                _ => "Display",
+                            },
+                            name.chars().take(22).collect::<String>()
+                        )
+                    } else {
+                        pointing_text(locale, "display_not_assigned").to_owned()
+                    };
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,
@@ -2102,10 +2839,15 @@ pub(crate) fn system_settings_snapshot(
 
             // Compact display assignment choices are shown only on touchscreen cards.
             // Their horizontal bounds are mirrored by the compositor hit map.
-            if device.kind == InputDeviceKind::Touchscreen && !touchscreen_output_choices.is_empty() {
+            if device.kind == InputDeviceKind::Touchscreen && !touchscreen_output_choices.is_empty()
+            {
                 let choice_count = touchscreen_output_choices.len().min(4);
                 let slot_width = 146_usize / choice_count;
-                for (slot, (_, output_name)) in touchscreen_output_choices.iter().take(choice_count).enumerate() {
+                for (slot, (_, output_name)) in touchscreen_output_choices
+                    .iter()
+                    .take(choice_count)
+                    .enumerate()
+                {
                     let left = 344 + slot * slot_width;
                     fill_rounded_panel_rect(
                         &mut pixels,
@@ -2132,7 +2874,14 @@ pub(crate) fn system_settings_snapshot(
                     &mut pixels,
                     WIDTH,
                     HEIGHT,
-                    match locale { Locale::Italian => "Assegna schermo", Locale::German => "Bildschirm zuweisen", Locale::French => "Attribuer un écran", Locale::Spanish => "Asignar pantalla", Locale::Portuguese => "Atribuir ecrã", _ => "Assign display" },
+                    match locale {
+                        Locale::Italian => "Assegna schermo",
+                        Locale::German => "Bildschirm zuweisen",
+                        Locale::French => "Attribuer un écran",
+                        Locale::Spanish => "Asignar pantalla",
+                        Locale::Portuguese => "Atribuir ecrã",
+                        _ => "Assign display",
+                    },
                     344,
                     (top + 50) as i32,
                     5.2,
@@ -2140,31 +2889,83 @@ pub(crate) fn system_settings_snapshot(
                 )?;
                 let (page, pages) = touchscreen_output_page;
                 if pages > 1 {
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, "<", 452, (top + 50) as i32, 7.0, secondary)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &format!("{}/{}", page + 1, pages), 461, (top + 50) as i32, 4.5, secondary)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, ">", 482, (top + 50) as i32, 7.0, secondary)?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        "<",
+                        452,
+                        (top + 50) as i32,
+                        7.0,
+                        secondary,
+                    )?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &format!("{}/{}", page + 1, pages),
+                        461,
+                        (top + 50) as i32,
+                        4.5,
+                        secondary,
+                    )?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        ">",
+                        482,
+                        (top + 50) as i32,
+                        7.0,
+                        secondary,
+                    )?;
                 }
             }
 
             // Guided calibration progress is rendered from the compositor's
             // live session state; no duplicate UI-side counter is maintained.
             if device.kind == InputDeviceKind::Touchscreen {
-                if let Some((_, progress, target, candidate_ready)) =
-                    touchscreen_calibrations.iter().find(|(id, _, _, _)| *id == device.id)
+                if let Some((_, progress, target, candidate_ready)) = touchscreen_calibrations
+                    .iter()
+                    .find(|(id, _, _, _)| *id == device.id)
                 {
                     let status = if *candidate_ready {
                         (pointing_text(locale, "preview_ready")).to_owned()
                     } else if let Some((target_x, target_y)) = target {
-                        let point = format!("{} · {:.0}% / {:.0}%", pointing_text(locale, "touch_target"), target_x * 100.0, target_y * 100.0);
+                        let point = format!(
+                            "{} · {:.0}% / {:.0}%",
+                            pointing_text(locale, "touch_target"),
+                            target_x * 100.0,
+                            target_y * 100.0
+                        );
                         point
                     } else if *progress == 0 {
                         pointing_text(locale, "calibration_ready").to_owned()
                     } else {
                         pointing_text(locale, "calibration_in_progress").to_owned()
                     };
-                    let progress_label = format!("{}: {}/5", pointing_text(locale, "calibration"), progress);
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &progress_label, 500, (top + 50) as i32, 6.0, accent_rgb)?;
-                    draw_ui_text(&mut pixels, WIDTH, HEIGHT, &status, 500, (top + 62) as i32, 5.2, secondary)?;
+                    let progress_label =
+                        format!("{}: {}/5", pointing_text(locale, "calibration"), progress);
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &progress_label,
+                        500,
+                        (top + 50) as i32,
+                        6.0,
+                        accent_rgb,
+                    )?;
+                    draw_ui_text(
+                        &mut pixels,
+                        WIDTH,
+                        HEIGHT,
+                        &status,
+                        500,
+                        (top + 62) as i32,
+                        5.2,
+                        secondary,
+                    )?;
 
                     // Compact five-point target map: completed targets are
                     // filled, the current target is highlighted, and future
@@ -2181,13 +2982,21 @@ pub(crate) fn system_settings_snapshot(
                         5,
                         elevated,
                     );
-                    let targets = [(0.08_f64, 0.08_f64), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92), (0.5, 0.5)];
+                    let targets = [
+                        (0.08_f64, 0.08_f64),
+                        (0.92, 0.08),
+                        (0.92, 0.92),
+                        (0.08, 0.92),
+                        (0.5, 0.5),
+                    ];
                     for (index, (tx, ty)) in targets.into_iter().enumerate() {
                         let px = map_left + 4 + (tx * 25.0).round() as usize;
                         let py = map_top + 4 + (ty * 25.0).round() as usize;
                         let color = if index < *progress {
                             accent
-                        } else if target.is_some_and(|(cx, cy)| (cx - tx).abs() < 0.001 && (cy - ty).abs() < 0.001) {
+                        } else if target.is_some_and(|(cx, cy)| {
+                            (cx - tx).abs() < 0.001 && (cy - ty).abs() < 0.001
+                        }) {
                             accent
                         } else {
                             border
@@ -2205,24 +3014,32 @@ pub(crate) fn system_settings_snapshot(
                     if let Some((tx, ty)) = target {
                         let px = map_left + 4 + (tx * 25.0).round() as usize;
                         let py = map_top + 4 + (ty * 25.0).round() as usize;
-                        fill_panel_rect(&mut pixels, px.saturating_sub(3), py, px + 4, py + 1, accent);
-                        fill_panel_rect(&mut pixels, px, py.saturating_sub(3), px + 1, py + 4, accent);
+                        fill_panel_rect(
+                            &mut pixels,
+                            px.saturating_sub(3),
+                            py,
+                            px + 4,
+                            py + 1,
+                            accent,
+                        );
+                        fill_panel_rect(
+                            &mut pixels,
+                            px,
+                            py.saturating_sub(3),
+                            px + 1,
+                            py + 4,
+                            accent,
+                        );
                     }
                 }
                 // One state-aware control: start, cancel while capturing, confirm when ready.
-                let calibration_active = touchscreen_calibrations.iter()
+                let calibration_active = touchscreen_calibrations
+                    .iter()
                     .any(|(id, _, _, _)| *id == device.id);
-                let candidate_ready = touchscreen_calibrations.iter()
+                let candidate_ready = touchscreen_calibrations
+                    .iter()
                     .any(|(id, _, _, ready)| *id == device.id && *ready);
-                fill_rounded_panel_rect(
-                    &mut pixels,
-                    680,
-                    top + 56,
-                    800,
-                    top + 82,
-                    6,
-                    accent,
-                );
+                fill_rounded_panel_rect(&mut pixels, 680, top + 56, 800, top + 82, 6, accent);
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,
@@ -2241,15 +3058,7 @@ pub(crate) fn system_settings_snapshot(
                 )?;
                 // Reset remains available as a separate action.
 
-                fill_rounded_panel_rect(
-                    &mut pixels,
-                    812,
-                    top + 56,
-                    930,
-                    top + 82,
-                    6,
-                    border,
-                );
+                fill_rounded_panel_rect(&mut pixels, 812, top + 56, 930, top + 82, 6, border);
                 draw_ui_text(
                     &mut pixels,
                     WIDTH,

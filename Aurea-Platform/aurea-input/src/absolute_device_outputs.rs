@@ -19,12 +19,17 @@ pub struct AbsoluteDeviceOutputMap<O> {
 
 impl<O> Default for AbsoluteDeviceOutputMap<O> {
     fn default() -> Self {
-        Self { assignments: HashMap::new(), unavailable_devices: HashSet::new() }
+        Self {
+            assignments: HashMap::new(),
+            unavailable_devices: HashSet::new(),
+        }
     }
 }
 
 impl<O: Copy + Eq + Hash> AbsoluteDeviceOutputMap<O> {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     pub fn assign(&mut self, device: InputDeviceId, output: O) {
         self.unavailable_devices.remove(&device);
@@ -37,18 +42,23 @@ impl<O: Copy + Eq + Hash> AbsoluteDeviceOutputMap<O> {
     }
 
     pub fn assignment_status(&self, device: InputDeviceId) -> (Option<O>, bool) {
-        (self.assignments.get(&device).copied(), self.unavailable_devices.contains(&device))
+        (
+            self.assignments.get(&device).copied(),
+            self.unavailable_devices.contains(&device),
+        )
     }
 
     pub fn devices_assigned_to(&self, output: O) -> impl Iterator<Item = InputDeviceId> + '_ {
-        self.assignments.iter().filter_map(move |(device, assigned)| {
-            (*assigned == output).then_some(*device)
-        })
+        self.assignments
+            .iter()
+            .filter_map(move |(device, assigned)| (*assigned == output).then_some(*device))
     }
 
     pub fn remove_output(&mut self, output: O) {
         for (device, assigned) in &self.assignments {
-            if *assigned == output { self.unavailable_devices.insert(*device); }
+            if *assigned == output {
+                self.unavailable_devices.insert(*device);
+            }
         }
     }
 
@@ -62,9 +72,15 @@ impl<O: Copy + Eq + Hash> AbsoluteDeviceOutputMap<O> {
     }
 
     /// Explicit stale targets never redirect; automatic routing requires one output.
-    pub fn resolve(&self, device: InputDeviceId, enabled_outputs: impl IntoIterator<Item = O>) -> Option<O> {
+    pub fn resolve(
+        &self,
+        device: InputDeviceId,
+        enabled_outputs: impl IntoIterator<Item = O>,
+    ) -> Option<O> {
         let outputs = enabled_outputs.into_iter().collect::<Vec<_>>();
-        if self.unavailable_devices.contains(&device) { return None; }
+        if self.unavailable_devices.contains(&device) {
+            return None;
+        }
         if let Some(assigned) = self.assignments.get(&device) {
             return outputs.contains(assigned).then_some(*assigned);
         }

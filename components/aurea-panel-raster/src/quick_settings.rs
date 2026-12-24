@@ -14,7 +14,9 @@
 
 use aurea_desktop_api::appearance::SemanticColorRole;
 use aurea_desktop_api::desktop::DockPresentationRect;
-use aurea_desktop_api::desktop_interaction::quick_sliders_layout::{KNOB_RADIUS, knob_x, track_span};
+use aurea_desktop_api::desktop_interaction::quick_sliders_layout::{
+    KNOB_RADIUS, knob_x, track_span,
+};
 use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{
     REFERENCE_HEIGHT, REFERENCE_WIDTH, TILE_TEXT_INSET, tile_rect,
 };
@@ -38,7 +40,12 @@ fn tile_title(tile: QuickTile) -> Text {
 }
 
 fn rect(x: f32, y: f32, width: f32, height: f32) -> DockPresentationRect {
-    DockPresentationRect { x, y, width, height }
+    DockPresentationRect {
+        x,
+        y,
+        width,
+        height,
+    }
 }
 
 pub fn quick_settings_surface(
@@ -59,7 +66,11 @@ pub fn quick_settings_surface(
     canvas.finish()
 }
 
-fn draw_tiles(canvas: &mut Canvas, style: &PanelStyle, tiles: QuickTilesSnapshot) -> Result<(), String> {
+fn draw_tiles(
+    canvas: &mut Canvas,
+    style: &PanelStyle,
+    tiles: QuickTilesSnapshot,
+) -> Result<(), String> {
     let scheme = style.scheme;
     let primary = semantic_rgb(scheme, SemanticColorRole::PrimaryText);
     let secondary = semantic_rgb(scheme, SemanticColorRole::SecondaryText);
@@ -79,7 +90,12 @@ fn draw_tiles(canvas: &mut Canvas, style: &PanelStyle, tiles: QuickTilesSnapshot
         };
         canvas.fill_round(area, 8.0, border);
         canvas.fill_round(
-            rect(area.x + 1.0, area.y + 1.0, area.width - 2.0, area.height - 2.0),
+            rect(
+                area.x + 1.0,
+                area.y + 1.0,
+                area.width - 2.0,
+                area.height - 2.0,
+            ),
             7.0,
             fill,
         );
@@ -132,7 +148,12 @@ fn draw_sliders(canvas: &mut Canvas, style: &PanelStyle, sliders: QuickSlidersSn
         let r = KNOB_RADIUS;
         canvas.fill_round(rect(knob - r, y - r, 2.0 * r, 2.0 * r), r, fill);
         canvas.fill_round(
-            rect(knob - r + 2.0, y - r + 2.0, 2.0 * (r - 2.0), 2.0 * (r - 2.0)),
+            rect(
+                knob - r + 2.0,
+                y - r + 2.0,
+                2.0 * (r - 2.0),
+                2.0 * (r - 2.0),
+            ),
             r - 2.0,
             [255, 255, 255, 255],
         );

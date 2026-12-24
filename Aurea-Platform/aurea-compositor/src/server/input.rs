@@ -101,7 +101,10 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
             );
             continue;
         };
-        let Some(report) = state.linux_input_devices.configure_touchpad(command.device, command.settings) else {
+        let Some(report) = state
+            .linux_input_devices
+            .configure_touchpad(command.device, command.settings)
+        else {
             tracing::warn!(
                 device_id = command.device.0,
                 "Live touchpad configuration is unavailable"
@@ -126,7 +129,18 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
     // Settings can also be changed by compositor-owned controls (without a
     // Shell command). Reconcile retained libinput handles against the current
     // per-device profile so those changes take effect on the physical device.
-    let device_ids = state.linux_input_devices.device_ids().into_iter().filter(|id| state.compositor.pointing_devices().device(*id).is_some_and(|d| d.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)).collect::<Vec<_>>();
+    let device_ids = state
+        .linux_input_devices
+        .device_ids()
+        .into_iter()
+        .filter(|id| {
+            state
+                .compositor
+                .pointing_devices()
+                .device(*id)
+                .is_some_and(|d| d.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
+        })
+        .collect::<Vec<_>>();
     for id in device_ids {
         let settings = state.compositor.touchpad_settings_for(id);
         if !state.applied_touchpad_settings.needs_apply(id, settings) {
@@ -156,18 +170,33 @@ pub(super) fn apply_pending_touchpad_settings(state: &mut WaylandState) {
 pub(super) fn apply_pending_touchpad_gesture_profiles(state: &mut WaylandState) {
     while let Ok(command) = state.touchpad_gesture_profiles_receiver.try_recv() {
         let Some(descriptor) = state.compositor.pointing_devices().device(command.device) else {
-            tracing::debug!(device_id = command.device.0, "Ignoring gesture profile for an unknown device");
+            tracing::debug!(
+                device_id = command.device.0,
+                "Ignoring gesture profile for an unknown device"
+            );
             continue;
         };
         if descriptor.kind != aurea_desktop_api::input::InputDeviceKind::Touchpad {
-            tracing::debug!(device_id = command.device.0, "Ignoring touchpad gesture profile for a non-touchpad device");
+            tracing::debug!(
+                device_id = command.device.0,
+                "Ignoring touchpad gesture profile for a non-touchpad device"
+            );
             continue;
         }
-        if !state.compositor.set_touchpad_gesture_profile(command.device, command.profile) {
-            tracing::warn!(device_id = command.device.0, "Touchpad gesture profile was rejected");
+        if !state
+            .compositor
+            .set_touchpad_gesture_profile(command.device, command.profile)
+        {
+            tracing::warn!(
+                device_id = command.device.0,
+                "Touchpad gesture profile was rejected"
+            );
             continue;
         }
-        tracing::info!(device_id = command.device.0, "Applied live touchpad gesture profile");
+        tracing::info!(
+            device_id = command.device.0,
+            "Applied live touchpad gesture profile"
+        );
     }
 }
 
@@ -177,55 +206,122 @@ pub(super) fn apply_pending_touchscreen_commands(state: &mut WaylandState) {
     while let Ok(command) = state.touchscreen_receiver.try_recv() {
         use aurea_desktop_api::input::{InputDeviceKind, TouchscreenCommand};
         match command {
-            TouchscreenCommand::SetCalibration { device, coefficients } => {
-                if !state.compositor.pointing_devices().device(device).is_some_and(|d| d.kind == InputDeviceKind::Touchscreen) {
-                    tracing::debug!(device_id = device.0, "Ignoring calibration for a non-touchscreen or disconnected device");
+            TouchscreenCommand::SetCalibration {
+                device,
+                coefficients,
+            } => {
+                if !state
+                    .compositor
+                    .pointing_devices()
+                    .device(device)
+                    .is_some_and(|d| d.kind == InputDeviceKind::Touchscreen)
+                {
+                    tracing::debug!(
+                        device_id = device.0,
+                        "Ignoring calibration for a non-touchscreen or disconnected device"
+                    );
                     continue;
                 }
-                if let Err(error) = state.compositor.set_touchscreen_calibration(device, coefficients) {
-                    tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration request was rejected");
-                } else { tracing::info!(device_id = device.0, "Applied touchscreen calibration"); }
+                if let Err(error) = state
+                    .compositor
+                    .set_touchscreen_calibration(device, coefficients)
+                {
+                    tracing::warn!(
+                        device_id = device.0,
+                        ?error,
+                        "Touchscreen calibration request was rejected"
+                    );
+                } else {
+                    tracing::info!(device_id = device.0, "Applied touchscreen calibration");
+                }
             }
 
             TouchscreenCommand::BeginGuidedCalibration { device } => {
                 if let Err(error) = state.compositor.begin_touchscreen_calibration(device) {
-                    tracing::warn!(device_id = device.0, ?error, "Guided touchscreen calibration could not start");
+                    tracing::warn!(
+                        device_id = device.0,
+                        ?error,
+                        "Guided touchscreen calibration could not start"
+                    );
                 } else {
-                    tracing::info!(device_id = device.0, "Guided touchscreen calibration started");
+                    tracing::info!(
+                        device_id = device.0,
+                        "Guided touchscreen calibration started"
+                    );
                 }
             }
             TouchscreenCommand::ConfirmGuidedCalibration { device } => {
                 if let Err(error) = state.compositor.confirm_touchscreen_calibration(device) {
-                    tracing::warn!(device_id = device.0, ?error, "Guided touchscreen calibration confirmation failed");
+                    tracing::warn!(
+                        device_id = device.0,
+                        ?error,
+                        "Guided touchscreen calibration confirmation failed"
+                    );
                 } else {
                     tracing::info!(device_id = device.0, "Guided touchscreen calibration saved");
                 }
             }
             TouchscreenCommand::CancelGuidedCalibration { device } => {
                 if state.compositor.cancel_touchscreen_calibration(device) {
-                    tracing::info!(device_id = device.0, "Guided touchscreen calibration cancelled");
+                    tracing::info!(
+                        device_id = device.0,
+                        "Guided touchscreen calibration cancelled"
+                    );
                 } else {
-                    tracing::debug!(device_id = device.0, "No guided touchscreen calibration session to cancel");
+                    tracing::debug!(
+                        device_id = device.0,
+                        "No guided touchscreen calibration session to cancel"
+                    );
                 }
             }
             TouchscreenCommand::ResetCalibration { device } => {
                 if !state.compositor.reset_touchscreen_calibration(device) {
-                    tracing::warn!(device_id = device.0, "Touchscreen calibration reset was rejected");
-                } else { tracing::info!(device_id = device.0, "Reset touchscreen calibration"); }
+                    tracing::warn!(
+                        device_id = device.0,
+                        "Touchscreen calibration reset was rejected"
+                    );
+                } else {
+                    tracing::info!(device_id = device.0, "Reset touchscreen calibration");
+                }
             }
             TouchscreenCommand::AssignOutput { device, output } => {
                 let Some(output_id) = state.display_inventory.output_id(output) else {
-                    tracing::warn!(device_id = device.0, display_id = output.0, "Ignoring touchscreen assignment to an unknown display");
+                    tracing::warn!(
+                        device_id = device.0,
+                        display_id = output.0,
+                        "Ignoring touchscreen assignment to an unknown display"
+                    );
                     continue;
                 };
-                if !state.compositor.assign_touchscreen_output(device, output_id) {
-                    tracing::warn!(device_id = device.0, display_id = output.0, "Touchscreen output assignment was rejected");
-                } else { tracing::info!(device_id = device.0, display_id = output.0, "Assigned touchscreen output"); }
+                if !state
+                    .compositor
+                    .assign_touchscreen_output(device, output_id)
+                {
+                    tracing::warn!(
+                        device_id = device.0,
+                        display_id = output.0,
+                        "Touchscreen output assignment was rejected"
+                    );
+                } else {
+                    tracing::info!(
+                        device_id = device.0,
+                        display_id = output.0,
+                        "Assigned touchscreen output"
+                    );
+                }
             }
             TouchscreenCommand::UnassignOutput { device } => {
                 if !state.compositor.unassign_touchscreen_output(device) {
-                    tracing::warn!(device_id = device.0, "Touchscreen output unassignment was rejected");
-                } else { tracing::info!(device_id = device.0, "Removed touchscreen output assignment"); }
+                    tracing::warn!(
+                        device_id = device.0,
+                        "Touchscreen output unassignment was rejected"
+                    );
+                } else {
+                    tracing::info!(
+                        device_id = device.0,
+                        "Removed touchscreen output assignment"
+                    );
+                }
             }
         }
     }
@@ -266,7 +362,18 @@ pub(super) fn apply_pending_pen_settings(state: &mut WaylandState) {
 /// Reapplies acceleration profiles after libseat reactivates the input session.
 /// libinput may reset device configuration while a different VT owns the seat.
 pub(super) fn reapply_pointer_acceleration(state: &mut WaylandState) {
-    let mouse_ids = state.linux_input_devices.device_ids().into_iter().filter(|id| state.compositor.pointing_devices().device(*id).is_some_and(|d| d.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)).collect::<Vec<_>>();
+    let mouse_ids = state
+        .linux_input_devices
+        .device_ids()
+        .into_iter()
+        .filter(|id| {
+            state
+                .compositor
+                .pointing_devices()
+                .device(*id)
+                .is_some_and(|d| d.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
+        })
+        .collect::<Vec<_>>();
     for id in mouse_ids {
         let settings = state.compositor.pointer_settings_for(id);
         if state.linux_input_devices.configure_pointer(id, settings) {
@@ -314,7 +421,9 @@ pub(super) fn apply_pending_pointer_settings(state: &mut WaylandState) {
             );
             continue;
         };
-        let _ = state.linux_input_devices.configure_pointer(command.device, command.settings);
+        let _ = state
+            .linux_input_devices
+            .configure_pointer(command.device, command.settings);
         tracing::info!(
             device_id = command.device.0,
             profile = ?command.settings.profile(),

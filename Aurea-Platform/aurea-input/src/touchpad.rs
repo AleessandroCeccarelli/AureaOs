@@ -73,7 +73,9 @@ mod tests {
     struct Devices(Vec<InputDeviceDescriptor>);
 
     impl InputDeviceProvider for Devices {
-        fn devices(&self) -> Vec<InputDeviceDescriptor> { self.0.clone() }
+        fn devices(&self) -> Vec<InputDeviceDescriptor> {
+            self.0.clone()
+        }
         fn device(&self, id: InputDeviceId) -> Option<InputDeviceDescriptor> {
             self.0.iter().find(|entry| entry.id == id).cloned()
         }
@@ -81,7 +83,9 @@ mod tests {
             let (_sender, receiver) = std::sync::mpsc::channel();
             receiver
         }
-        fn snapshot_and_subscribe(&self) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+        fn snapshot_and_subscribe(
+            &self,
+        ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
             let (sender, receiver) = std::sync::mpsc::channel();
             drop(sender);
             (self.devices(), receiver)
@@ -114,7 +118,10 @@ mod tests {
         assert!(manager.set_settings(&devices, InputDeviceId(2), second));
         assert_eq!(manager.settings(InputDeviceId(1)), first);
         assert_eq!(manager.settings(InputDeviceId(2)), second);
-        assert_eq!(manager.settings(InputDeviceId(3)), TouchpadSettings::default());
+        assert_eq!(
+            manager.settings(InputDeviceId(3)),
+            TouchpadSettings::default()
+        );
     }
 
     #[test]
@@ -142,7 +149,10 @@ mod tests {
         assert!(manager.set_settings(&devices, InputDeviceId(1), profile));
         assert!(manager.set_settings(&devices, InputDeviceId(2), profile));
         manager.reconcile_kind(InputDeviceId(1), InputDeviceKind::Mouse);
-        assert_eq!(manager.settings(InputDeviceId(1)), TouchpadSettings::default());
+        assert_eq!(
+            manager.settings(InputDeviceId(1)),
+            TouchpadSettings::default()
+        );
         assert_eq!(manager.settings(InputDeviceId(2)), profile);
         assert!(manager.remove_device(InputDeviceId(2)));
         assert!(!manager.remove_device(InputDeviceId(2)));

@@ -83,7 +83,9 @@ impl WindowManager {
         let removed_id = self.workspace_registry.id_at(workspace)?;
         let current_active_id = self.workspace_registry.active();
         let removed = self.workspace_registry.remove(removed_id)?;
-        let replacement_index = self.workspace_registry.index_of(removed.replacement_active)?;
+        let replacement_index = self
+            .workspace_registry
+            .index_of(removed.replacement_active)?;
         let replacement_id = removed.replacement_active;
 
         for window in &mut self.toplevels {
@@ -111,7 +113,9 @@ impl WindowManager {
             }
         }
 
-        self.active_workspace = self.workspace_registry.index_of(current_active_id)
+        self.active_workspace = self
+            .workspace_registry
+            .index_of(current_active_id)
             .unwrap_or(replacement_index);
         Some(self.active_workspace)
     }

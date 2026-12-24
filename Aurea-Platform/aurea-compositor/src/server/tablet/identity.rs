@@ -18,6 +18,10 @@ pub(crate) struct NativeTabletToolId {
 
 impl From<TabletToolId> for NativeTabletToolId {
     fn from(value: TabletToolId) -> Self {
-        Self { device: value.device, serial: value.serial, tool_id: value.tool_id }
+        Self {
+            device: value.device,
+            serial: value.serial,
+            tool_id: value.tool_id,
+        }
     }
 }

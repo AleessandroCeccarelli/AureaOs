@@ -62,12 +62,20 @@ impl PointerSettings {
         if !speed.is_finite() || !(0.25..=4.0).contains(&speed) {
             return None;
         }
-        Some(Self { scroll_speed: speed, natural_scrolling, ..self })
+        Some(Self {
+            scroll_speed: speed,
+            natural_scrolling,
+            ..self
+        })
     }
 
-    pub fn scroll_speed(self) -> f64 { self.scroll_speed }
+    pub fn scroll_speed(self) -> f64 {
+        self.scroll_speed
+    }
 
-    pub fn natural_scrolling(self) -> bool { self.natural_scrolling }
+    pub fn natural_scrolling(self) -> bool {
+        self.natural_scrolling
+    }
 
     pub fn profile(self) -> PointerAccelerationProfile {
         self.profile

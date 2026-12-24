@@ -65,9 +65,7 @@ struct ConfigItem {
 /// Only entries with valid XKB identifiers and non-empty user-facing
 /// descriptions are exposed. A malformed document fails closed instead of
 /// returning a misleading partial catalogue.
-pub fn parse_xkb_layout_catalogue(
-    xml: &str,
-) -> Result<Vec<KeyboardLayoutInfo>, XkbCatalogueError> {
+pub fn parse_xkb_layout_catalogue(xml: &str) -> Result<Vec<KeyboardLayoutInfo>, XkbCatalogueError> {
     let registry: Registry =
         quick_xml::de::from_str(xml).map_err(|_| XkbCatalogueError::InvalidXml)?;
     let mut layouts = Vec::new();
@@ -91,10 +89,8 @@ pub fn parse_xkb_layout_catalogue(
             for variant in variants.variants {
                 let variant_name = variant.config.name.trim();
                 let description = variant.config.description.trim();
-                if let Some(id) = KeyboardLayoutId::new(
-                    base_name,
-                    Some(variant_name.to_owned()),
-                ) && !description.is_empty()
+                if let Some(id) = KeyboardLayoutId::new(base_name, Some(variant_name.to_owned()))
+                    && !description.is_empty()
                 {
                     layouts.push(KeyboardLayoutInfo {
                         id,
@@ -129,8 +125,8 @@ pub fn parse_xkb_layout_catalogue(
 pub fn load_xkb_layout_catalogue(
     rules_path: &Path,
 ) -> Result<Vec<KeyboardLayoutInfo>, XkbCatalogueError> {
-    let xml = fs::read_to_string(rules_path)
-        .map_err(|error| XkbCatalogueError::Io(error.kind()))?;
+    let xml =
+        fs::read_to_string(rules_path).map_err(|error| XkbCatalogueError::Io(error.kind()))?;
     parse_xkb_layout_catalogue(&xml)
 }
 
@@ -190,9 +186,7 @@ mod tests {
             Err(XkbCatalogueError::InvalidXml)
         );
         assert_eq!(
-            parse_xkb_layout_catalogue(
-                "<xkbConfigRegistry><layoutList/></xkbConfigRegistry>"
-            ),
+            parse_xkb_layout_catalogue("<xkbConfigRegistry><layoutList/></xkbConfigRegistry>"),
             Err(XkbCatalogueError::EmptyCatalogue)
         );
     }

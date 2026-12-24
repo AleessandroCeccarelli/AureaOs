@@ -16,11 +16,15 @@ pub struct TouchscreenCalibration {
 }
 
 impl Default for TouchscreenCalibration {
-    fn default() -> Self { Self::IDENTITY }
+    fn default() -> Self {
+        Self::IDENTITY
+    }
 }
 
 impl TouchscreenCalibration {
-    pub const IDENTITY: Self = Self { coefficients: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0] };
+    pub const IDENTITY: Self = Self {
+        coefficients: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+    };
 
     pub fn new(coefficients: [f64; 6]) -> Result<Self, TouchscreenCalibrationError> {
         if !coefficients.iter().all(|value| value.is_finite()) {
@@ -33,38 +37,61 @@ impl TouchscreenCalibration {
         Ok(Self { coefficients })
     }
 
-    pub fn coefficients(self) -> [f64; 6] { self.coefficients }
+    pub fn coefficients(self) -> [f64; 6] {
+        self.coefficients
+    }
 
     /// Least-squares fit from normalized measured points to normalized targets.
-    pub fn fit_from_samples(samples: &[(f64, f64, f64, f64)]) -> Result<Self, TouchscreenCalibrationError> {
-        if samples.len() < 3 { return Err(TouchscreenCalibrationError::InsufficientSamples); }
-        if samples.iter().any(|(x,y,tx,ty)| {
-            !x.is_finite() || !y.is_finite() || !tx.is_finite() || !ty.is_finite()
-                || !(0.0..=1.0).contains(x) || !(0.0..=1.0).contains(y)
-                || !(0.0..=1.0).contains(tx) || !(0.0..=1.0).contains(ty)
-        }) { return Err(TouchscreenCalibrationError::InvalidSample); }
+    pub fn fit_from_samples(
+        samples: &[(f64, f64, f64, f64)],
+    ) -> Result<Self, TouchscreenCalibrationError> {
+        if samples.len() < 3 {
+            return Err(TouchscreenCalibrationError::InsufficientSamples);
+        }
+        if samples.iter().any(|(x, y, tx, ty)| {
+            !x.is_finite()
+                || !y.is_finite()
+                || !tx.is_finite()
+                || !ty.is_finite()
+                || !(0.0..=1.0).contains(x)
+                || !(0.0..=1.0).contains(y)
+                || !(0.0..=1.0).contains(tx)
+                || !(0.0..=1.0).contains(ty)
+        }) {
+            return Err(TouchscreenCalibrationError::InvalidSample);
+        }
 
         let mut normal = [[0.0_f64; 3]; 3];
         let mut target_x = [0.0_f64; 3];
         let mut target_y = [0.0_f64; 3];
-        for &(x,y,tx,ty) in samples {
-            let row = [x,y,1.0];
+        for &(x, y, tx, ty) in samples {
+            let row = [x, y, 1.0];
             for i in 0..3 {
                 target_x[i] += row[i] * tx;
                 target_y[i] += row[i] * ty;
-                for j in 0..3 { normal[i][j] += row[i] * row[j]; }
+                for j in 0..3 {
+                    normal[i][j] += row[i] * row[j];
+                }
             }
         }
-        let solve = |mut matrix: [[f64;3];3], mut rhs: [f64;3]| {
+        let solve = |mut matrix: [[f64; 3]; 3], mut rhs: [f64; 3]| {
             for pivot in 0..3 {
-                let best = (pivot..3).max_by(|&a,&b| matrix[a][pivot].abs().total_cmp(&matrix[b][pivot].abs()))?;
-                if matrix[best][pivot].abs() < 1.0e-10 { return None; }
-                matrix.swap(pivot,best); rhs.swap(pivot,best);
+                let best = (pivot..3)
+                    .max_by(|&a, &b| matrix[a][pivot].abs().total_cmp(&matrix[b][pivot].abs()))?;
+                if matrix[best][pivot].abs() < 1.0e-10 {
+                    return None;
+                }
+                matrix.swap(pivot, best);
+                rhs.swap(pivot, best);
                 let divisor = matrix[pivot][pivot];
-                for value in &mut matrix[pivot][pivot..] { *value /= divisor; }
+                for value in &mut matrix[pivot][pivot..] {
+                    *value /= divisor;
+                }
                 rhs[pivot] /= divisor;
                 for row in 0..3 {
-                    if row == pivot { continue; }
+                    if row == pivot {
+                        continue;
+                    }
                     let factor = matrix[row][pivot];
                     let pivot_values = matrix[pivot];
                     for (offset, value) in matrix[row][pivot..].iter_mut().enumerate() {
@@ -75,18 +102,22 @@ impl TouchscreenCalibration {
             }
             rhs.iter().all(|value| value.is_finite()).then_some(rhs)
         };
-        let x = solve(normal,target_x).ok_or(TouchscreenCalibrationError::SingularTransform)?;
-        let y = solve(normal,target_y).ok_or(TouchscreenCalibrationError::SingularTransform)?;
-        Self::new([x[0],x[1],x[2],y[0],y[1],y[2]])
+        let x = solve(normal, target_x).ok_or(TouchscreenCalibrationError::SingularTransform)?;
+        let y = solve(normal, target_y).ok_or(TouchscreenCalibrationError::SingularTransform)?;
+        Self::new([x[0], x[1], x[2], y[0], y[1], y[2]])
     }
 
-    pub fn apply(self, x: f64, y: f64) -> Option<(f64,f64)> {
-        if !x.is_finite() || !y.is_finite() { return None; }
-        let [a,b,c,d,e,f] = self.coefficients;
-        let mapped_x = a*x + b*y + c;
-        let mapped_y = d*x + e*y + f;
-        if !mapped_x.is_finite() || !mapped_y.is_finite() { return None; }
-        Some((mapped_x.clamp(0.0,1.0), mapped_y.clamp(0.0,1.0)))
+    pub fn apply(self, x: f64, y: f64) -> Option<(f64, f64)> {
+        if !x.is_finite() || !y.is_finite() {
+            return None;
+        }
+        let [a, b, c, d, e, f] = self.coefficients;
+        let mapped_x = a * x + b * y + c;
+        let mapped_y = d * x + e * y + f;
+        if !mapped_x.is_finite() || !mapped_y.is_finite() {
+            return None;
+        }
+        Some((mapped_x.clamp(0.0, 1.0), mapped_y.clamp(0.0, 1.0)))
     }
 }
 
@@ -112,11 +143,18 @@ impl TouchscreenCalibrationManager {
         self.profiles.insert(device, calibration);
     }
     pub fn get(&self, device: InputDeviceId) -> TouchscreenCalibration {
-        self.profiles.get(&device).copied().unwrap_or(TouchscreenCalibration::IDENTITY)
+        self.profiles
+            .get(&device)
+            .copied()
+            .unwrap_or(TouchscreenCalibration::IDENTITY)
     }
     pub fn remove_device(&mut self, device: InputDeviceId) -> bool {
         self.profiles.remove(&device).is_some()
     }
-    pub fn len(&self) -> usize { self.profiles.len() }
-    pub fn is_empty(&self) -> bool { self.profiles.is_empty() }
+    pub fn len(&self) -> usize {
+        self.profiles.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.profiles.is_empty()
+    }
 }

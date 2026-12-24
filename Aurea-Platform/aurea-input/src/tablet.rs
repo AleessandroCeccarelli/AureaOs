@@ -39,7 +39,6 @@ pub struct TabletAxisUpdate {
     pub wheel: Option<(f64, f64)>,
 }
 
-
 /// State change accepted for one physical tablet-pad control.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TabletPadTransition {
@@ -89,7 +88,9 @@ impl TabletPadManager {
         }
         let pad = self.pads.entry(device).or_default();
         let mode = match event {
-            Event::Button { mode, .. } | Event::Ring { mode, .. } | Event::Strip { mode, .. } => mode,
+            Event::Button { mode, .. } | Event::Ring { mode, .. } | Event::Strip { mode, .. } => {
+                mode
+            }
             Event::Key { .. } => unreachable!("semantic pad keys are handled above"),
         };
         if pad.mode.is_some_and(|current| current != mode) {
@@ -116,19 +117,24 @@ impl TabletPadManager {
                     TabletPadTransition::ButtonReleased
                 }
             }
-            Event::Ring { ring, position_degrees, .. } => {
-                update_axis_state(&mut pad.active_rings, ring, position_degrees)
-            }
-            Event::Strip { strip, position, .. } => {
-                update_axis_state(&mut pad.active_strips, strip, position)
-            }
+            Event::Ring {
+                ring,
+                position_degrees,
+                ..
+            } => update_axis_state(&mut pad.active_rings, ring, position_degrees),
+            Event::Strip {
+                strip, position, ..
+            } => update_axis_state(&mut pad.active_strips, strip, position),
             Event::Key { .. } => TabletPadTransition::Unchanged,
         }
     }
 
     /// Extracts held controls before a pad is disconnected so protocol
     /// adapters can publish deterministic terminal events before removal.
-    pub fn take_device_release_state(&mut self, device: InputDeviceId) -> Option<TabletPadReleaseState> {
+    pub fn take_device_release_state(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Option<TabletPadReleaseState> {
         let mut pad = self.pads.remove(&device)?;
         let mut buttons = pad.pressed_buttons.drain().collect::<Vec<_>>();
         let mut rings = pad.active_rings.drain().collect::<Vec<_>>();
@@ -136,11 +142,19 @@ impl TabletPadManager {
         buttons.sort_unstable();
         rings.sort_unstable();
         strips.sort_unstable();
-        Some(TabletPadReleaseState { mode: pad.mode, buttons, rings, strips })
+        Some(TabletPadReleaseState {
+            mode: pad.mode,
+            buttons,
+            rings,
+            strips,
+        })
     }
 
     /// Clears controls from the previous mode while retaining the pad device.
-    pub fn take_mode_release_state(&mut self, device: InputDeviceId) -> Option<TabletPadReleaseState> {
+    pub fn take_mode_release_state(
+        &mut self,
+        device: InputDeviceId,
+    ) -> Option<TabletPadReleaseState> {
         let pad = self.pads.get_mut(&device)?;
         let mut buttons = pad.pressed_buttons.drain().collect::<Vec<_>>();
         let mut rings = pad.active_rings.drain().collect::<Vec<_>>();
@@ -149,7 +163,12 @@ impl TabletPadManager {
         rings.sort_unstable();
         strips.sort_unstable();
         let mode = pad.mode.take();
-        Some(TabletPadReleaseState { mode, buttons, rings, strips })
+        Some(TabletPadReleaseState {
+            mode,
+            buttons,
+            rings,
+            strips,
+        })
     }
 
     pub fn current_pad_mode(&self, device: InputDeviceId) -> Option<u32> {
@@ -162,7 +181,9 @@ impl TabletPadManager {
     }
 
     pub fn pressed_button_count(&self, device: InputDeviceId) -> usize {
-        self.pads.get(&device).map_or(0, |pad| pad.pressed_buttons.len())
+        self.pads
+            .get(&device)
+            .map_or(0, |pad| pad.pressed_buttons.len())
     }
 }
 
@@ -265,9 +286,8 @@ impl TabletInputManager {
         sample: TabletToolSample,
         settings: Option<PenSettings>,
     ) -> TabletToolUpdate {
-        let finite_coordinate = |value: Option<f64>| {
-            value.filter(|coordinate| coordinate.is_finite())
-        };
+        let finite_coordinate =
+            |value: Option<f64>| value.filter(|coordinate| coordinate.is_finite());
         TabletToolUpdate {
             position: TabletPositionUpdate {
                 x: finite_coordinate(sample.x),
@@ -283,25 +303,38 @@ impl TabletInputManager {
         sample: TabletAxisSample,
         settings: Option<PenSettings>,
     ) -> TabletAxisUpdate {
-        let pressure_curve = settings
-            .unwrap_or_default()
-            .pressure_curve();
+        let pressure_curve = settings.unwrap_or_default().pressure_curve();
         TabletAxisUpdate {
-            pressure: sample.pressure_changed.then(|| {
-                pressure_curve.apply(sample.pressure)
-                    .or_else(|| sample.pressure.is_finite().then_some(sample.pressure))
-            }).flatten(),
-            distance: sample.distance_changed.then(|| sample.distance.is_finite()
-                .then_some(sample.distance.clamp(0.0, 1.0))).flatten(),
+            pressure: sample
+                .pressure_changed
+                .then(|| {
+                    pressure_curve
+                        .apply(sample.pressure)
+                        .or_else(|| sample.pressure.is_finite().then_some(sample.pressure))
+                })
+                .flatten(),
+            distance: sample
+                .distance_changed
+                .then(|| {
+                    sample
+                        .distance
+                        .is_finite()
+                        .then_some(sample.distance.clamp(0.0, 1.0))
+                })
+                .flatten(),
             tilt: (sample.tilt_changed && sample.tilt_x.is_finite() && sample.tilt_y.is_finite())
-                .then_some((sample.tilt_x.clamp(-90.0, 90.0), sample.tilt_y.clamp(-90.0, 90.0))),
+                .then_some((
+                    sample.tilt_x.clamp(-90.0, 90.0),
+                    sample.tilt_y.clamp(-90.0, 90.0),
+                )),
             rotation_degrees: (sample.rotation_changed && sample.rotation_degrees.is_finite())
                 .then_some(sample.rotation_degrees.rem_euclid(360.0)),
             slider: (sample.slider_changed && sample.slider.is_finite())
                 .then_some(sample.slider.clamp(-1.0, 1.0)),
-            wheel: (sample.wheel_changed && sample.wheel_delta_degrees.is_finite()
+            wheel: (sample.wheel_changed
+                && sample.wheel_delta_degrees.is_finite()
                 && sample.wheel_delta_discrete.is_finite())
-                .then_some((sample.wheel_delta_degrees, sample.wheel_delta_discrete)),
+            .then_some((sample.wheel_delta_degrees, sample.wheel_delta_discrete)),
         }
     }
 
@@ -315,7 +348,13 @@ impl TabletInputManager {
         use aurea_desktop_api::input::InputTabletPadEvent as PadEvent;
         match event {
             PadEvent::Button { .. } | PadEvent::Key { .. } => Some(event),
-            PadEvent::Ring { timestamp, ring, position_degrees, source, mode } => {
+            PadEvent::Ring {
+                timestamp,
+                ring,
+                position_degrees,
+                source,
+                mode,
+            } => {
                 if !position_degrees.is_finite() {
                     return None;
                 }
@@ -328,19 +367,37 @@ impl TabletInputManager {
                     position_degrees.rem_euclid(360.0)
                 };
                 Some(PadEvent::Ring {
-                    timestamp, ring, position_degrees: position, source, mode,
+                    timestamp,
+                    ring,
+                    position_degrees: position,
+                    source,
+                    mode,
                 })
             }
-            PadEvent::Strip { timestamp, strip, position, source, mode } => {
+            PadEvent::Strip {
+                timestamp,
+                strip,
+                position,
+                source,
+                mode,
+            } => {
                 if !position.is_finite() {
                     return None;
                 }
                 if position < 0.0 && position != -1.0 {
                     return None;
                 }
-                let position = if position == -1.0 { -1.0 } else { position.clamp(0.0, 1.0) };
+                let position = if position == -1.0 {
+                    -1.0
+                } else {
+                    position.clamp(0.0, 1.0)
+                };
                 Some(PadEvent::Strip {
-                    timestamp, strip, position, source, mode,
+                    timestamp,
+                    strip,
+                    position,
+                    source,
+                    mode,
                 })
             }
         }
@@ -389,10 +446,7 @@ impl TabletInputManager {
     }
 
     /// Returns the last accepted native sample state for an active tool.
-    pub fn native_sample_state(
-        &self,
-        id: TabletToolId,
-    ) -> Option<TabletToolUpdate> {
+    pub fn native_sample_state(&self, id: TabletToolId) -> Option<TabletToolUpdate> {
         let state = self.tools.get(&id)?;
         state.in_proximity.then_some(TabletToolUpdate {
             position: state.last_position,
@@ -412,7 +466,9 @@ impl TabletInputManager {
         } else {
             (metadata.hardware_serial, metadata.hardware_id_wacom)
         };
-        self.active_sources.insert(key, id).filter(|previous| *previous != id)
+        self.active_sources
+            .insert(key, id)
+            .filter(|previous| *previous != id)
     }
 
     /// Releases an active hardware-identified pen only for its current owner.
@@ -446,11 +502,7 @@ impl TabletInputManager {
     }
 
     /// Registers the physical tool identity before it enters proximity.
-    pub fn register_native_tool(
-        &mut self,
-        id: TabletToolId,
-        metadata: TabletToolMetadata,
-    ) -> bool {
+    pub fn register_native_tool(&mut self, id: TabletToolId, metadata: TabletToolMetadata) -> bool {
         let state = self.tools.entry(id).or_default();
         let changed = state.metadata != Some(metadata);
         state.metadata = Some(metadata);
@@ -458,10 +510,7 @@ impl TabletInputManager {
     }
 
     /// Returns hardware identity and capabilities for a registered tool.
-    pub fn native_tool_metadata(
-        &self,
-        id: TabletToolId,
-    ) -> Option<TabletToolMetadata> {
+    pub fn native_tool_metadata(&self, id: TabletToolId) -> Option<TabletToolMetadata> {
         self.tools.get(&id)?.metadata
     }
 
@@ -479,7 +528,9 @@ impl TabletInputManager {
             Kind::TipDown => self.set_tip(id, true),
             Kind::TipUp => self.set_tip(id, false),
             Kind::Button => match button {
-                Some((code, state)) => self.set_button(id, code, state == InputButtonState::Pressed),
+                Some((code, state)) => {
+                    self.set_button(id, code, state == InputButtonState::Pressed)
+                }
                 None => TabletToolTransition::Rejected,
             },
             Kind::Axis => {
@@ -568,7 +619,10 @@ impl TabletInputManager {
     /// Removes every tool belonging to a disconnected physical tablet.
     pub fn remove_device(&mut self, device: InputDeviceId) -> usize {
         let before = self.tools.len();
-        let removed = self.tools.keys().copied()
+        let removed = self
+            .tools
+            .keys()
+            .copied()
             .filter(|id| id.device == device)
             .collect::<Vec<_>>();
         for id in &removed {
@@ -662,7 +716,11 @@ mod tests {
         use aurea_desktop_api::input::InputTabletToolType;
         let mut manager = TabletInputManager::default();
         let first = tool(91);
-        let second = TabletToolId { device: InputDeviceId(92), serial: 42, tool_id: 8 };
+        let second = TabletToolId {
+            device: InputDeviceId(92),
+            serial: 42,
+            tool_id: 8,
+        };
         let metadata = TabletToolMetadata {
             tool_type: InputTabletToolType::Pen,
             hardware_serial: 777,
@@ -764,7 +822,11 @@ mod tests {
     use super::*;
 
     fn tool(device: u64) -> TabletToolId {
-        TabletToolId { device: InputDeviceId(device), serial: 42, tool_id: 7 }
+        TabletToolId {
+            device: InputDeviceId(device),
+            serial: 42,
+            tool_id: 7,
+        }
     }
 
     #[test]
@@ -776,8 +838,11 @@ mod tests {
             position_degrees: 450.0,
             source: InputTabletPadAxisSource::Finger,
             mode: 2,
-        }).unwrap();
-        assert!(matches!(ring, InputTabletPadEvent::Ring { position_degrees, .. } if position_degrees == 90.0));
+        })
+        .unwrap();
+        assert!(
+            matches!(ring, InputTabletPadEvent::Ring { position_degrees, .. } if position_degrees == 90.0)
+        );
 
         let strip = TabletInputManager::normalize_pad_event(InputTabletPadEvent::Strip {
             timestamp: aurea_desktop_api::input::InputEventTimestampMicros(2),
@@ -785,7 +850,8 @@ mod tests {
             position: -1.0,
             source: InputTabletPadAxisSource::Finger,
             mode: 0,
-        }).unwrap();
+        })
+        .unwrap();
         assert!(matches!(strip, InputTabletPadEvent::Strip { position, .. } if position == -1.0));
     }
 
@@ -812,16 +878,34 @@ mod tests {
 
     #[test]
     fn tablet_pad_mode_change_clears_previous_control_state() {
-        use aurea_desktop_api::input::{InputButtonState, InputEventTimestampMicros, InputTabletPadEvent as Event};
+        use aurea_desktop_api::input::{
+            InputButtonState, InputEventTimestampMicros, InputTabletPadEvent as Event,
+        };
         let mut manager = TabletPadManager::default();
         let id = InputDeviceId(12);
-        let down = Event::Button { timestamp: InputEventTimestampMicros(1), button: 1, state: InputButtonState::Pressed, mode: 0 };
-        let switched = Event::Button { timestamp: InputEventTimestampMicros(2), button: 2, state: InputButtonState::Pressed, mode: 1 };
+        let down = Event::Button {
+            timestamp: InputEventTimestampMicros(1),
+            button: 1,
+            state: InputButtonState::Pressed,
+            mode: 0,
+        };
+        let switched = Event::Button {
+            timestamp: InputEventTimestampMicros(2),
+            button: 2,
+            state: InputButtonState::Pressed,
+            mode: 1,
+        };
         assert_eq!(manager.apply(id, down), TabletPadTransition::ButtonPressed);
         assert_eq!(manager.pressed_button_count(id), 1);
-        assert_eq!(manager.apply(id, switched), TabletPadTransition::ModeChanged);
+        assert_eq!(
+            manager.apply(id, switched),
+            TabletPadTransition::ModeChanged
+        );
         assert_eq!(manager.pressed_button_count(id), 0);
-        assert_eq!(manager.apply(id, switched), TabletPadTransition::ButtonPressed);
+        assert_eq!(
+            manager.apply(id, switched),
+            TabletPadTransition::ButtonPressed
+        );
     }
 
     #[test]
@@ -839,17 +923,46 @@ mod tests {
 
     #[test]
     fn tablet_pad_manager_tracks_buttons_and_axis_lifecycle() {
-        use aurea_desktop_api::input::{InputButtonState, InputEventTimestampMicros, InputTabletPadAxisSource, InputTabletPadEvent as Event};
+        use aurea_desktop_api::input::{
+            InputButtonState, InputEventTimestampMicros, InputTabletPadAxisSource,
+            InputTabletPadEvent as Event,
+        };
         let mut manager = TabletPadManager::default();
         let id = InputDeviceId(9);
-        let button = |state| Event::Button { timestamp: InputEventTimestampMicros(1), button: 2, state, mode: 0 };
-        assert_eq!(manager.apply(id, button(InputButtonState::Pressed)), TabletPadTransition::ButtonPressed);
-        assert_eq!(manager.apply(id, button(InputButtonState::Pressed)), TabletPadTransition::Unchanged);
+        let button = |state| Event::Button {
+            timestamp: InputEventTimestampMicros(1),
+            button: 2,
+            state,
+            mode: 0,
+        };
+        assert_eq!(
+            manager.apply(id, button(InputButtonState::Pressed)),
+            TabletPadTransition::ButtonPressed
+        );
+        assert_eq!(
+            manager.apply(id, button(InputButtonState::Pressed)),
+            TabletPadTransition::Unchanged
+        );
         assert_eq!(manager.pressed_button_count(id), 1);
-        let ring = |position_degrees| Event::Ring { timestamp: InputEventTimestampMicros(2), ring: 0, position_degrees, source: InputTabletPadAxisSource::Finger, mode: 0 };
-        assert_eq!(manager.apply(id, ring(20.0)), TabletPadTransition::AxisStarted);
-        assert_eq!(manager.apply(id, ring(30.0)), TabletPadTransition::AxisUpdated);
-        assert_eq!(manager.apply(id, ring(-1.0)), TabletPadTransition::AxisEnded);
+        let ring = |position_degrees| Event::Ring {
+            timestamp: InputEventTimestampMicros(2),
+            ring: 0,
+            position_degrees,
+            source: InputTabletPadAxisSource::Finger,
+            mode: 0,
+        };
+        assert_eq!(
+            manager.apply(id, ring(20.0)),
+            TabletPadTransition::AxisStarted
+        );
+        assert_eq!(
+            manager.apply(id, ring(30.0)),
+            TabletPadTransition::AxisUpdated
+        );
+        assert_eq!(
+            manager.apply(id, ring(-1.0)),
+            TabletPadTransition::AxisEnded
+        );
         assert!(manager.remove_device(id));
         assert!(!manager.remove_device(id));
     }
@@ -857,11 +970,17 @@ mod tests {
     fn suppresses_duplicate_proximity_and_tip_transitions() {
         let mut manager = TabletInputManager::default();
         let id = tool(1);
-        assert_eq!(manager.proximity_in(id), TabletToolTransition::EnteredProximity);
+        assert_eq!(
+            manager.proximity_in(id),
+            TabletToolTransition::EnteredProximity
+        );
         assert_eq!(manager.proximity_in(id), TabletToolTransition::Unchanged);
         assert_eq!(manager.set_tip(id, true), TabletToolTransition::TipPressed);
         assert_eq!(manager.set_tip(id, true), TabletToolTransition::Unchanged);
-        assert_eq!(manager.set_tip(id, false), TabletToolTransition::TipReleased);
+        assert_eq!(
+            manager.set_tip(id, false),
+            TabletToolTransition::TipReleased
+        );
     }
 
     #[test]
@@ -869,7 +988,10 @@ mod tests {
         let mut manager = TabletInputManager::default();
         let id = tool(1);
         assert_eq!(manager.set_tip(id, true), TabletToolTransition::Rejected);
-        assert_eq!(manager.set_button(id, 0, true), TabletToolTransition::Rejected);
+        assert_eq!(
+            manager.set_button(id, 0, true),
+            TabletToolTransition::Rejected
+        );
     }
 
     #[test]
@@ -879,9 +1001,15 @@ mod tests {
         manager.proximity_in(id);
         manager.set_tip(id, true);
         manager.set_button(id, 0, true);
-        assert_eq!(manager.proximity_out(id), TabletToolTransition::LeftProximity);
+        assert_eq!(
+            manager.proximity_out(id),
+            TabletToolTransition::LeftProximity
+        );
         assert_eq!(manager.set_tip(id, false), TabletToolTransition::Rejected);
-        assert_eq!(manager.set_button(id, 0, false), TabletToolTransition::Rejected);
+        assert_eq!(
+            manager.set_button(id, 0, false),
+            TabletToolTransition::Rejected
+        );
         assert!(!manager.is_in_proximity(id));
     }
 

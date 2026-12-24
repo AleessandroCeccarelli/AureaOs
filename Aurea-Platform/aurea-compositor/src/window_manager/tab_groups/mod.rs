@@ -68,11 +68,9 @@ impl WindowManager {
         {
             return false;
         }
-        let Some(group) = self
-            .tab_groups
-            .iter_mut()
-            .find(|group| group.id == group_id && group.workspace_id == self.workspace_registry.active())
-        else {
+        let Some(group) = self.tab_groups.iter_mut().find(|group| {
+            group.id == group_id && group.workspace_id == self.workspace_registry.active()
+        }) else {
             return false;
         };
         group.members.push(surface.clone());

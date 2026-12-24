@@ -14,10 +14,10 @@ mod interaction;
 mod lifecycle;
 mod network;
 mod notifications;
-mod push;
 mod power;
 mod preferences;
 mod presentation;
+mod push;
 mod text;
 
 use std::{
@@ -28,9 +28,10 @@ use std::{
 
 use crate::dock_preferences_store::DockPreferencesStore;
 use crate::input_method::InputMethodClient;
-use crate::locale_preferences_store::LocalePreferencesStore;
 use crate::keyboard_layout_store::KeyboardLayoutStore;
+use crate::locale_preferences_store::LocalePreferencesStore;
 use aurea_clipboard::ClipboardService;
+use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 use aurea_desktop_api::text_services::{
     MAX_PENDING_TEXT_INSERTIONS, TextInsertionController, TextInsertionOutcome,
     TextInsertionRequest, TextInsertionResponse,
@@ -38,7 +39,6 @@ use aurea_desktop_api::text_services::{
 use aurea_human_interfaces::{localization::Locale, resolve_motion};
 use aurea_text_services::TextServices;
 use std::sync::Arc;
-use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
 
 use aurea_power_manager::{
     LogindBackend, PowerManagerError, PowerRequestSnapshot, ShellConfirmationHandle,
@@ -54,10 +54,9 @@ use aurea_desktop_api::desktop_interaction::{
 };
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorController, DesktopPointerBehaviorSettings, InputDeviceId,
-    PenSettingsController, PointerSettings, PointerSettingsController, TouchpadSettings,
-    TouchscreenController,
-    TouchpadSettingsController, TouchpadGestureProfileController,
-    desktop_pointer_behavior_channel, pointer_settings_channel,
+    PenSettingsController, PointerSettings, PointerSettingsController,
+    TouchpadGestureProfileController, TouchpadSettings, TouchpadSettingsController,
+    TouchscreenController, desktop_pointer_behavior_channel, pointer_settings_channel,
     touchpad_settings_channel,
 };
 
@@ -127,7 +126,8 @@ pub struct ShellRuntime {
     clipboard_service: Option<Arc<ClipboardService>>,
     clipboard_ipc: Option<crate::clipboard_ipc::ClipboardIpcSession>,
     notifications: Option<Arc<aurea_notifications::NotificationManager>>,
-    notification_toasts: Option<aurea_desktop_api::desktop_interaction::NotificationToastController>,
+    notification_toasts:
+        Option<aurea_desktop_api::desktop_interaction::NotificationToastController>,
     notification_bus: Option<crate::notification_bus::NotificationBusSession>,
     push_bus: Option<crate::push_bus::PushBusSession>,
     notification_center: Option<(
@@ -142,7 +142,8 @@ pub struct ShellRuntime {
         Arc<dyn aurea_system_status::BrightnessBackend>,
         aurea_desktop_api::desktop_interaction::OsdController,
     )>,
-    notification_settings: Option<aurea_desktop_api::desktop_interaction::NotificationSettingsController>,
+    notification_settings:
+        Option<aurea_desktop_api::desktop_interaction::NotificationSettingsController>,
     clipboard_history: Option<std::sync::Arc<crate::clipboard_history::ClipboardHistorySession>>,
     clipboard_panel:
         Option<aurea_desktop_api::desktop_interaction::ClipboardHistoryPanelController>,
@@ -155,8 +156,10 @@ pub struct ShellRuntime {
     emoji_recents_controller:
         Option<aurea_desktop_api::desktop_interaction::EmojiPickerRecentsController>,
     keyboard_layout_manager: Option<Arc<dyn KeyboardLayoutManager>>,
-    keyboard_shortcuts: Option<aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController>,
-    keyboard_layout_results: Option<Receiver<aurea_desktop_api::input::keyboard::KeyboardLayoutApplyResult>>,
+    keyboard_shortcuts:
+        Option<aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController>,
+    keyboard_layout_results:
+        Option<Receiver<aurea_desktop_api::input::keyboard::KeyboardLayoutApplyResult>>,
 }
 
 impl ShellRuntime {
@@ -185,44 +188,60 @@ impl ShellRuntime {
     }
 
     /// Submits an affine calibration update for one connected touchscreen.
-    pub fn set_touchscreen_calibration(&self, device: InputDeviceId, coefficients: [f64; 6]) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| controller.set_calibration(device, coefficients).is_ok())
+    pub fn set_touchscreen_calibration(
+        &self,
+        device: InputDeviceId,
+        coefficients: [f64; 6],
+    ) -> bool {
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.set_calibration(device, coefficients).is_ok())
     }
 
     /// Starts guided five-point calibration for one connected touchscreen.
     pub fn begin_touchscreen_guided_calibration(&self, device: InputDeviceId) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| {
-            controller.begin_guided_calibration(device).is_ok()
-        })
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.begin_guided_calibration(device).is_ok())
     }
 
     /// Confirms and persists the candidate from a completed guided calibration.
     pub fn confirm_touchscreen_guided_calibration(&self, device: InputDeviceId) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| {
-            controller.confirm_guided_calibration(device).is_ok()
-        })
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.confirm_guided_calibration(device).is_ok())
     }
 
     /// Cancels guided calibration while retaining the active profile.
     pub fn cancel_touchscreen_guided_calibration(&self, device: InputDeviceId) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| {
-            controller.cancel_guided_calibration(device).is_ok()
-        })
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.cancel_guided_calibration(device).is_ok())
     }
 
     /// Resets one connected touchscreen to identity calibration.
     pub fn reset_touchscreen_calibration(&self, device: InputDeviceId) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| controller.reset_calibration(device).is_ok())
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.reset_calibration(device).is_ok())
     }
 
     /// Assigns one connected touchscreen to a live compositor output.
-    pub fn assign_touchscreen_output(&self, device: InputDeviceId, output: aurea_desktop_api::display::DisplayId) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| controller.assign_output(device, output).is_ok())
+    pub fn assign_touchscreen_output(
+        &self,
+        device: InputDeviceId,
+        output: aurea_desktop_api::display::DisplayId,
+    ) -> bool {
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.assign_output(device, output).is_ok())
     }
 
     /// Removes the explicit output assignment for one connected touchscreen.
     pub fn unassign_touchscreen_output(&self, device: InputDeviceId) -> bool {
-        self.touchscreen.as_ref().is_some_and(|controller| controller.unassign_output(device).is_ok())
+        self.touchscreen
+            .as_ref()
+            .is_some_and(|controller| controller.unassign_output(device).is_ok())
     }
 
     /// Attaches the live Shell-to-compositor pen preference channel.
@@ -422,8 +441,8 @@ impl ShellRuntime {
                 .map(|window| aurea_desktop_api::desktop::DockPreviewWindow {
                     window_id: window.window_id,
                     title: window.title,
-                workspace_id: window.workspace_id,
-                workspace: window.workspace,
+                    workspace_id: window.workspace_id,
+                    workspace: window.workspace,
                     focused: window.focused,
                     minimized: window.minimized,
                 })

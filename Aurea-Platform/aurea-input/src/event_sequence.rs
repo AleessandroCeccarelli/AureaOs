@@ -50,7 +50,9 @@ mod tests {
 
     #[test]
     fn sequence_exhaustion_never_wraps() {
-        let mut sequencer = InputEventSequencer { next: Some(u64::MAX) };
+        let mut sequencer = InputEventSequencer {
+            next: Some(u64::MAX),
+        };
         assert_eq!(
             sequencer.next_sequence(),
             Some(InputEventSequence(u64::MAX))

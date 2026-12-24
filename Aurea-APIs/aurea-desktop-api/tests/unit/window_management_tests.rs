@@ -53,7 +53,6 @@ fn revision_changes_only_when_a_preference_changes() {
     assert!(!controller.set_automatic_tiling_enabled(4, true));
 }
 
-
 #[test]
 fn workspace_preferences_can_be_appended_and_removed_without_reordering_survivors() {
     let controller = WindowManagementSettingsController::default();
@@ -62,6 +61,9 @@ fn workspace_preferences_can_be_appended_and_removed_without_reordering_survivor
     assert_eq!(controller.snapshot().automatic_tiling_enabled.len(), 5);
     assert!(controller.remove_workspace(0));
     let snapshot = controller.snapshot();
-    assert_eq!(snapshot.automatic_tiling_enabled, vec![true, false, false, false]);
+    assert_eq!(
+        snapshot.automatic_tiling_enabled,
+        vec![true, false, false, false]
+    );
     assert!(!controller.remove_workspace(99));
 }

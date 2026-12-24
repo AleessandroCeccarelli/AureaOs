@@ -36,7 +36,9 @@ impl<'a> RenderScene<'a> {
     /// Attaches the active guided keyboard-identification prompt.
     pub fn with_keyboard_identification(
         mut self,
-        presentation: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+        presentation: Option<
+            aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation,
+        >,
     ) -> Self {
         self.keyboard_identification = presentation;
         self

@@ -14,8 +14,8 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicU64, Ordering},
         Arc, Mutex, PoisonError,
+        atomic::{AtomicU64, Ordering},
     },
 };
 
@@ -28,12 +28,19 @@ pub struct KeyboardShortcutId(String);
 impl KeyboardShortcutId {
     pub fn new(value: impl Into<String>) -> Option<Self> {
         let value = value.into();
-        if value.is_empty() || value.len() > 128
-            || !value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
-        { return None; }
+        if value.is_empty()
+            || value.len() > 128
+            || !value
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+        {
+            return None;
+        }
         Some(Self(value))
     }
-    pub fn as_str(&self) -> &str { &self.0 }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -119,16 +126,32 @@ impl Default for ShortcutSettingsStore {
     fn default() -> Self {
         #[cfg(test)]
         {
-            return Self { path: None, persisted: Mutex::new(HashMap::new()), writable: true };
+            return Self {
+                path: None,
+                persisted: Mutex::new(HashMap::new()),
+                writable: true,
+            };
         }
         #[cfg(not(test))]
         {
             let Some(path) = default_store_path() else {
-                return Self { path: None, persisted: Mutex::new(HashMap::new()), writable: false };
+                return Self {
+                    path: None,
+                    persisted: Mutex::new(HashMap::new()),
+                    writable: false,
+                };
             };
             match load_store(&path) {
-                Ok(persisted) => Self { path: Some(path), persisted: Mutex::new(persisted), writable: true },
-                Err(_) => Self { path: Some(path), persisted: Mutex::new(HashMap::new()), writable: false },
+                Ok(persisted) => Self {
+                    path: Some(path),
+                    persisted: Mutex::new(persisted),
+                    writable: true,
+                },
+                Err(_) => Self {
+                    path: Some(path),
+                    persisted: Mutex::new(HashMap::new()),
+                    writable: false,
+                },
             }
         }
     }
@@ -136,10 +159,16 @@ impl Default for ShortcutSettingsStore {
 
 impl ShortcutSettingsStore {
     fn load_bindings(&self) -> HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>> {
-        self.persisted.lock().unwrap_or_else(PoisonError::into_inner).clone()
+        self.persisted
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
-    fn save(&self, snapshot: &KeyboardShortcutSettingsSnapshot) -> Result<(), KeyboardShortcutEditError> {
+    fn save(
+        &self,
+        snapshot: &KeyboardShortcutSettingsSnapshot,
+    ) -> Result<(), KeyboardShortcutEditError> {
         #[cfg(test)]
         {
             let _ = snapshot;
@@ -148,12 +177,22 @@ impl ShortcutSettingsStore {
         }
         #[cfg(not(test))]
         {
-            if !self.writable { return Err(KeyboardShortcutEditError::PersistenceFailed); }
-            let path = self.path.as_deref().ok_or(KeyboardShortcutEditError::PersistenceFailed)?;
-            let mut persisted = self.persisted.lock().unwrap_or_else(PoisonError::into_inner);
+            if !self.writable {
+                return Err(KeyboardShortcutEditError::PersistenceFailed);
+            }
+            let path = self
+                .path
+                .as_deref()
+                .ok_or(KeyboardShortcutEditError::PersistenceFailed)?;
+            let mut persisted = self
+                .persisted
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             let mut next = persisted.clone();
             for shortcut in &snapshot.shortcuts {
-                if !shortcut.user_configurable { continue; }
+                if !shortcut.user_configurable {
+                    continue;
+                }
                 if shortcut.current_binding == Some(shortcut.default_binding) {
                     // Keep the catalogue's future defaults authoritative unless the
                     // user has actually overridden or disabled this shortcut.
@@ -173,11 +212,14 @@ fn default_store_path() -> Option<PathBuf> {
     if let Some(home) = std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()) {
         return Some(PathBuf::from(home).join("aureaos/keyboard-shortcuts.conf"));
     }
-    std::env::var_os("HOME").filter(|value| !value.is_empty())
+    std::env::var_os("HOME")
+        .filter(|value| !value.is_empty())
         .map(|home| PathBuf::from(home).join(".config/aureaos/keyboard-shortcuts.conf"))
 }
 
-fn load_store(path: &Path) -> io::Result<HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>> {
+fn load_store(
+    path: &Path,
+) -> io::Result<HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>> {
     let content = match fs::read_to_string(path) {
         Ok(content) => content,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(HashMap::new()),
@@ -185,26 +227,48 @@ fn load_store(path: &Path) -> io::Result<HashMap<KeyboardShortcutId, Option<Keyb
     };
     let mut lines = content.lines();
     if lines.next() != Some(STORE_HEADER) {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "unsupported keyboard shortcut settings format"));
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unsupported keyboard shortcut settings format",
+        ));
     }
     let mut result = HashMap::new();
     for line in lines {
-        if line.is_empty() { continue; }
+        if line.is_empty() {
+            continue;
+        }
         let mut fields = line.split('\t');
-        let id = fields.next().and_then(KeyboardShortcutId::new)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut identifier"))?;
-        let key = fields.next().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing shortcut key"))?;
-        let modifiers = fields.next().and_then(|value| u8::from_str_radix(value, 16).ok())
+        let id = fields
+            .next()
+            .and_then(KeyboardShortcutId::new)
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut identifier")
+            })?;
+        let key = fields
+            .next()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "missing shortcut key"))?;
+        let modifiers = fields
+            .next()
+            .and_then(|value| u8::from_str_radix(value, 16).ok())
             .filter(|value| value & !0x0f == 0)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut modifiers"))?;
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut modifiers")
+            })?;
         if fields.next().is_some() || result.contains_key(&id) {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "duplicate or malformed shortcut entry"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "duplicate or malformed shortcut entry",
+            ));
         }
         let binding = if key == "-" {
             None
         } else {
-            let keysym = u32::from_str_radix(key, 16).ok().filter(|value| *value != 0)
-                .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut keysym"))?;
+            let keysym = u32::from_str_radix(key, 16)
+                .ok()
+                .filter(|value| *value != 0)
+                .ok_or_else(|| {
+                    io::Error::new(io::ErrorKind::InvalidData, "invalid shortcut keysym")
+                })?;
             Some(KeyboardShortcutBinding {
                 keysym,
                 modifiers: KeyboardShortcutModifiers {
@@ -224,7 +288,12 @@ fn persist_store(
     path: &Path,
     entries: &HashMap<KeyboardShortcutId, Option<KeyboardShortcutBinding>>,
 ) -> io::Result<()> {
-    let parent = path.parent().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "shortcut settings path has no parent"))?;
+    let parent = path.parent().ok_or_else(|| {
+        io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "shortcut settings path has no parent",
+        )
+    })?;
     fs::create_dir_all(parent)?;
     let mut rows: Vec<_> = entries.iter().collect();
     rows.sort_by(|left, right| left.0.cmp(right.0));
@@ -244,7 +313,11 @@ fn persist_store(
         };
         content.push_str(&format!("{}\t{}\t{:02x}\n", id.as_str(), key, flags));
     }
-    let temporary = path.with_extension(format!("conf.{}.{}.tmp", std::process::id(), NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)));
+    let temporary = path.with_extension(format!(
+        "conf.{}.{}.tmp",
+        std::process::id(),
+        NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)
+    ));
     let write_result = (|| {
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
@@ -259,7 +332,9 @@ fn persist_store(
         fs::rename(&temporary, path)?;
         Ok::<(), io::Error>(())
     })();
-    if write_result.is_err() { let _ = fs::remove_file(&temporary); }
+    if write_result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
     write_result
 }
 
@@ -271,8 +346,11 @@ impl KeyboardShortcutSettingsController {
     /// Replaces the system catalogue and preserves still-valid user choices.
     pub fn publish_catalogue(&self, descriptors: Vec<KeyboardShortcutDescriptor>) {
         let mut state = self.lock();
-        let previous: HashMap<_, _> = state.shortcuts.iter()
-            .map(|item| (item.id.clone(), item.current_binding)).collect();
+        let previous: HashMap<_, _> = state
+            .shortcuts
+            .iter()
+            .map(|item| (item.id.clone(), item.current_binding))
+            .collect();
         let persisted = self.store.load_bindings();
         let mut next = Vec::with_capacity(descriptors.len());
         for mut descriptor in descriptors {
@@ -289,7 +367,9 @@ impl KeyboardShortcutSettingsController {
         }
         let mut occupied = std::collections::HashSet::new();
         for descriptor in &mut next {
-            if let Some(binding) = descriptor.current_binding && !occupied.insert(binding) {
+            if let Some(binding) = descriptor.current_binding
+                && !occupied.insert(binding)
+            {
                 descriptor.current_binding = Some(descriptor.default_binding);
                 occupied.insert(descriptor.default_binding);
             }
@@ -298,20 +378,32 @@ impl KeyboardShortcutSettingsController {
         state.revision = state.revision.wrapping_add(1);
     }
 
-    pub fn snapshot(&self) -> KeyboardShortcutSettingsSnapshot { self.lock().clone() }
+    pub fn snapshot(&self) -> KeyboardShortcutSettingsSnapshot {
+        self.lock().clone()
+    }
 
-    pub fn set_binding(&self, id: &KeyboardShortcutId, binding: KeyboardShortcutBinding)
-        -> Result<u64, KeyboardShortcutEditError>
-    {
+    pub fn set_binding(
+        &self,
+        id: &KeyboardShortcutId,
+        binding: KeyboardShortcutBinding,
+    ) -> Result<u64, KeyboardShortcutEditError> {
         let mut state = self.lock();
-        let index = state.shortcuts.iter().position(|item| &item.id == id)
+        let index = state
+            .shortcuts
+            .iter()
+            .position(|item| &item.id == id)
             .ok_or(KeyboardShortcutEditError::UnknownShortcut)?;
         if !state.shortcuts[index].user_configurable {
             return Err(KeyboardShortcutEditError::NotConfigurable);
         }
-        if state.shortcuts.iter().enumerate().any(|(other, item)|
-            other != index && item.current_binding == Some(binding))
-        { return Err(KeyboardShortcutEditError::BindingConflict); }
+        if state
+            .shortcuts
+            .iter()
+            .enumerate()
+            .any(|(other, item)| other != index && item.current_binding == Some(binding))
+        {
+            return Err(KeyboardShortcutEditError::BindingConflict);
+        }
         let mut next = state.clone();
         next.shortcuts[index].current_binding = Some(binding);
         next.revision = next.revision.wrapping_add(1);
@@ -322,10 +414,17 @@ impl KeyboardShortcutSettingsController {
 
     pub fn disable(&self, id: &KeyboardShortcutId) -> Result<u64, KeyboardShortcutEditError> {
         let mut state = self.lock();
-        let index = state.shortcuts.iter().position(|item| &item.id == id)
+        let index = state
+            .shortcuts
+            .iter()
+            .position(|item| &item.id == id)
             .ok_or(KeyboardShortcutEditError::UnknownShortcut)?;
-        if !state.shortcuts[index].user_configurable { return Err(KeyboardShortcutEditError::NotConfigurable); }
-        if !state.shortcuts[index].can_disable { return Err(KeyboardShortcutEditError::CannotDisable); }
+        if !state.shortcuts[index].user_configurable {
+            return Err(KeyboardShortcutEditError::NotConfigurable);
+        }
+        if !state.shortcuts[index].can_disable {
+            return Err(KeyboardShortcutEditError::CannotDisable);
+        }
         let mut next = state.clone();
         next.shortcuts[index].current_binding = None;
         next.revision = next.revision.wrapping_add(1);
@@ -336,15 +435,23 @@ impl KeyboardShortcutSettingsController {
 
     pub fn reset(&self, id: &KeyboardShortcutId) -> Result<u64, KeyboardShortcutEditError> {
         let mut state = self.lock();
-        let index = state.shortcuts.iter().position(|item| &item.id == id)
+        let index = state
+            .shortcuts
+            .iter()
+            .position(|item| &item.id == id)
             .ok_or(KeyboardShortcutEditError::UnknownShortcut)?;
         if !state.shortcuts[index].user_configurable {
             return Err(KeyboardShortcutEditError::NotConfigurable);
         }
         let binding = state.shortcuts[index].default_binding;
-        if state.shortcuts.iter().enumerate().any(|(other, item)|
-            other != index && item.current_binding == Some(binding))
-        { return Err(KeyboardShortcutEditError::BindingConflict); }
+        if state
+            .shortcuts
+            .iter()
+            .enumerate()
+            .any(|(other, item)| other != index && item.current_binding == Some(binding))
+        {
+            return Err(KeyboardShortcutEditError::BindingConflict);
+        }
         let mut next = state.clone();
         next.shortcuts[index].current_binding = Some(binding);
         next.revision = next.revision.wrapping_add(1);
@@ -357,7 +464,9 @@ impl KeyboardShortcutSettingsController {
         let mut state = self.lock();
         let mut occupied = std::collections::HashSet::new();
         for item in &state.shortcuts {
-            if !item.user_configurable && let Some(binding) = item.current_binding {
+            if !item.user_configurable
+                && let Some(binding) = item.current_binding
+            {
                 occupied.insert(binding);
             }
         }
@@ -368,7 +477,9 @@ impl KeyboardShortcutSettingsController {
         }
         let mut next = state.clone();
         for item in &mut next.shortcuts {
-            if item.user_configurable { item.current_binding = Some(item.default_binding); }
+            if item.user_configurable {
+                item.current_binding = Some(item.default_binding);
+            }
         }
         next.revision = next.revision.wrapping_add(1);
         self.store.save(&next)?;
@@ -405,45 +516,251 @@ pub fn default_keyboard_shortcut_catalogue() -> Vec<KeyboardShortcutDescriptor> 
         }
     }
 
-    let win = Mods { super_key: true, ..Mods::default() };
-    let win_shift = Mods { super_key: true, shift: true, ..Mods::default() };
-    let win_ctrl = Mods { super_key: true, ctrl: true, ..Mods::default() };
-    let win_ctrl_shift = Mods { super_key: true, ctrl: true, shift: true, ..Mods::default() };
-    let win_alt = Mods { super_key: true, alt: true, ..Mods::default() };
+    let win = Mods {
+        super_key: true,
+        ..Mods::default()
+    };
+    let win_shift = Mods {
+        super_key: true,
+        shift: true,
+        ..Mods::default()
+    };
+    let win_ctrl = Mods {
+        super_key: true,
+        ctrl: true,
+        ..Mods::default()
+    };
+    let win_ctrl_shift = Mods {
+        super_key: true,
+        ctrl: true,
+        shift: true,
+        ..Mods::default()
+    };
+    let win_alt = Mods {
+        super_key: true,
+        alt: true,
+        ..Mods::default()
+    };
 
     vec![
-        item("windows.task-view", Category::Windows, "Task View", 0xff09, win),
-        item("windows.snap-layouts", Category::Windows, "Snap Layouts", 0x7a, win),
-        item("windows.quick-settings", Category::System, "Quick Settings", 0x61, win),
-        item("windows.clipboard-history", Category::System, "Clipboard history", 0x76, win),
-        item("windows.notifications", Category::System, "Notification center", 0x6e, win),
-        item("windows.settings", Category::System, "System Settings", 0x69, win),
-        item("windows.accessibility", Category::Accessibility, "Accessibility settings", 0x75, win),
-        item("windows.display", Category::System, "Display settings", 0x70, win),
-        item("windows.sound", Category::System, "Sound settings", 0x76, win_ctrl),
-        item("windows.file-manager", Category::Windows, "Open Fides", 0x65, win),
+        item(
+            "windows.task-view",
+            Category::Windows,
+            "Task View",
+            0xff09,
+            win,
+        ),
+        item(
+            "windows.snap-layouts",
+            Category::Windows,
+            "Snap Layouts",
+            0x7a,
+            win,
+        ),
+        item(
+            "windows.quick-settings",
+            Category::System,
+            "Quick Settings",
+            0x61,
+            win,
+        ),
+        item(
+            "windows.clipboard-history",
+            Category::System,
+            "Clipboard history",
+            0x76,
+            win,
+        ),
+        item(
+            "windows.notifications",
+            Category::System,
+            "Notification center",
+            0x6e,
+            win,
+        ),
+        item(
+            "windows.settings",
+            Category::System,
+            "System Settings",
+            0x69,
+            win,
+        ),
+        item(
+            "windows.accessibility",
+            Category::Accessibility,
+            "Accessibility settings",
+            0x75,
+            win,
+        ),
+        item(
+            "windows.display",
+            Category::System,
+            "Display settings",
+            0x70,
+            win,
+        ),
+        item(
+            "windows.sound",
+            Category::System,
+            "Sound settings",
+            0x76,
+            win_ctrl,
+        ),
+        item(
+            "windows.file-manager",
+            Category::Windows,
+            "Open Fides",
+            0x65,
+            win,
+        ),
         item("windows.run", Category::System, "Run", 0x72, win),
-        item("windows.show-desktop", Category::Windows, "Show desktop", 0x64, win),
-        item("windows.minimize-all", Category::Windows, "Minimize all windows", 0x6d, win),
-        item("windows.restore-all", Category::Windows, "Restore minimized windows", 0x6d, win_shift),
-        item("windows.minimize-others", Category::Windows, "Minimize other windows", 0xff50, win),
-        item("windows.snap-left", Category::Windows, "Snap window left", 0xff51, win),
-        item("windows.snap-right", Category::Windows, "Snap window right", 0xff53, win),
-        item("windows.maximize", Category::Windows, "Maximize window", 0xff52, win),
-        item("windows.minimize-restore", Category::Windows, "Minimize or restore window", 0xff54, win),
-        item("windows.move-monitor-left", Category::Windows, "Move window to previous monitor", 0xff51, win_shift),
-        item("windows.move-monitor-right", Category::Windows, "Move window to next monitor", 0xff53, win_shift),
-        item("windows.maximize-vertical", Category::Windows, "Maximize window vertically", 0xff52, win_shift),
-        item("windows.restore-vertical", Category::Windows, "Restore vertical window size", 0xff54, win_shift),
-        item("windows.snap-top", Category::Windows, "Snap window to top", 0xff52, win_alt),
-        item("windows.snap-bottom", Category::Windows, "Snap window to bottom", 0xff54, win_alt),
-        item("workspaces.create", Category::Workspaces, "Create workspace", 0x64, win_ctrl),
-        item("workspaces.close", Category::Workspaces, "Close current workspace", 0xffc1, win_ctrl),
-        item("workspaces.previous", Category::Workspaces, "Previous workspace", 0xff51, win_ctrl),
-        item("workspaces.next", Category::Workspaces, "Next workspace", 0xff53, win_ctrl),
-        item("workspaces.move-window-previous", Category::Workspaces, "Move window to previous workspace", 0xff51, win_ctrl_shift),
-        item("workspaces.move-window-next", Category::Workspaces, "Move window to next workspace", 0xff53, win_ctrl_shift),
-        item("windows.emoji-picker", Category::Input, "Emoji picker", 0x2e, win),
+        item(
+            "windows.show-desktop",
+            Category::Windows,
+            "Show desktop",
+            0x64,
+            win,
+        ),
+        item(
+            "windows.minimize-all",
+            Category::Windows,
+            "Minimize all windows",
+            0x6d,
+            win,
+        ),
+        item(
+            "windows.restore-all",
+            Category::Windows,
+            "Restore minimized windows",
+            0x6d,
+            win_shift,
+        ),
+        item(
+            "windows.minimize-others",
+            Category::Windows,
+            "Minimize other windows",
+            0xff50,
+            win,
+        ),
+        item(
+            "windows.snap-left",
+            Category::Windows,
+            "Snap window left",
+            0xff51,
+            win,
+        ),
+        item(
+            "windows.snap-right",
+            Category::Windows,
+            "Snap window right",
+            0xff53,
+            win,
+        ),
+        item(
+            "windows.maximize",
+            Category::Windows,
+            "Maximize window",
+            0xff52,
+            win,
+        ),
+        item(
+            "windows.minimize-restore",
+            Category::Windows,
+            "Minimize or restore window",
+            0xff54,
+            win,
+        ),
+        item(
+            "windows.move-monitor-left",
+            Category::Windows,
+            "Move window to previous monitor",
+            0xff51,
+            win_shift,
+        ),
+        item(
+            "windows.move-monitor-right",
+            Category::Windows,
+            "Move window to next monitor",
+            0xff53,
+            win_shift,
+        ),
+        item(
+            "windows.maximize-vertical",
+            Category::Windows,
+            "Maximize window vertically",
+            0xff52,
+            win_shift,
+        ),
+        item(
+            "windows.restore-vertical",
+            Category::Windows,
+            "Restore vertical window size",
+            0xff54,
+            win_shift,
+        ),
+        item(
+            "windows.snap-top",
+            Category::Windows,
+            "Snap window to top",
+            0xff52,
+            win_alt,
+        ),
+        item(
+            "windows.snap-bottom",
+            Category::Windows,
+            "Snap window to bottom",
+            0xff54,
+            win_alt,
+        ),
+        item(
+            "workspaces.create",
+            Category::Workspaces,
+            "Create workspace",
+            0x64,
+            win_ctrl,
+        ),
+        item(
+            "workspaces.close",
+            Category::Workspaces,
+            "Close current workspace",
+            0xffc1,
+            win_ctrl,
+        ),
+        item(
+            "workspaces.previous",
+            Category::Workspaces,
+            "Previous workspace",
+            0xff51,
+            win_ctrl,
+        ),
+        item(
+            "workspaces.next",
+            Category::Workspaces,
+            "Next workspace",
+            0xff53,
+            win_ctrl,
+        ),
+        item(
+            "workspaces.move-window-previous",
+            Category::Workspaces,
+            "Move window to previous workspace",
+            0xff51,
+            win_ctrl_shift,
+        ),
+        item(
+            "workspaces.move-window-next",
+            Category::Workspaces,
+            "Move window to next workspace",
+            0xff53,
+            win_ctrl_shift,
+        ),
+        item(
+            "windows.emoji-picker",
+            Category::Input,
+            "Emoji picker",
+            0x2e,
+            win,
+        ),
     ]
 }
 
@@ -452,7 +769,14 @@ mod tests {
     use super::*;
 
     fn binding(keysym: u32) -> KeyboardShortcutBinding {
-        KeyboardShortcutBinding::new(keysym, KeyboardShortcutModifiers { super_key: true, ..Default::default() }).unwrap()
+        KeyboardShortcutBinding::new(
+            keysym,
+            KeyboardShortcutModifiers {
+                super_key: true,
+                ..Default::default()
+            },
+        )
+        .unwrap()
     }
 
     fn descriptor(id: &str, key: u32) -> KeyboardShortcutDescriptor {
@@ -471,10 +795,19 @@ mod tests {
     #[test]
     fn rejects_duplicate_bindings_without_mutating_the_existing_assignment() {
         let controller = KeyboardShortcutSettingsController::default();
-        controller.publish_catalogue(vec![descriptor("system.settings", 0x69), descriptor("system.run", 0x72)]);
-        let result = controller.set_binding(&KeyboardShortcutId::new("system.run").unwrap(), binding(0x69));
+        controller.publish_catalogue(vec![
+            descriptor("system.settings", 0x69),
+            descriptor("system.run", 0x72),
+        ]);
+        let result = controller.set_binding(
+            &KeyboardShortcutId::new("system.run").unwrap(),
+            binding(0x69),
+        );
         assert_eq!(result, Err(KeyboardShortcutEditError::BindingConflict));
-        assert_eq!(controller.snapshot().shortcuts[1].current_binding, Some(binding(0x72)));
+        assert_eq!(
+            controller.snapshot().shortcuts[1].current_binding,
+            Some(binding(0x72))
+        );
     }
 
     #[test]
@@ -485,7 +818,10 @@ mod tests {
         assert!(controller.disable(&id).is_ok());
         assert_eq!(controller.snapshot().shortcuts[0].current_binding, None);
         assert!(controller.reset(&id).is_ok());
-        assert_eq!(controller.snapshot().shortcuts[0].current_binding, Some(binding(0x69)));
+        assert_eq!(
+            controller.snapshot().shortcuts[0].current_binding,
+            Some(binding(0x69))
+        );
     }
 
     #[test]
@@ -495,7 +831,10 @@ mod tests {
         let id = KeyboardShortcutId::new("system.settings").unwrap();
         controller.set_binding(&id, binding(0x6a)).unwrap();
         controller.publish_catalogue(vec![descriptor("system.settings", 0x69)]);
-        assert_eq!(controller.snapshot().shortcuts[0].current_binding, Some(binding(0x6a)));
+        assert_eq!(
+            controller.snapshot().shortcuts[0].current_binding,
+            Some(binding(0x6a))
+        );
     }
     #[test]
     fn default_catalogue_has_unique_bindings_and_only_global_shortcuts() {
@@ -503,17 +842,40 @@ mod tests {
         let mut bindings = std::collections::HashSet::new();
         assert!(!catalogue.is_empty());
         for shortcut in &catalogue {
-            assert!(bindings.insert(shortcut.default_binding), "duplicate default binding: {}", shortcut.id.as_str());
+            assert!(
+                bindings.insert(shortcut.default_binding),
+                "duplicate default binding: {}",
+                shortcut.id.as_str()
+            );
             assert!(shortcut.user_configurable);
             assert!(shortcut.current_binding == Some(shortcut.default_binding));
         }
-        assert!(catalogue.iter().any(|item| item.id.as_str() == "windows.run"));
-        assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.create"));
-        assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.close"));
-        assert!(catalogue.iter().any(|item| item.id.as_str() == "workspaces.move-window-next"));
-        assert!(!catalogue.iter().any(|item| item.id.as_str() == "application.copy"));
+        assert!(
+            catalogue
+                .iter()
+                .any(|item| item.id.as_str() == "windows.run")
+        );
+        assert!(
+            catalogue
+                .iter()
+                .any(|item| item.id.as_str() == "workspaces.create")
+        );
+        assert!(
+            catalogue
+                .iter()
+                .any(|item| item.id.as_str() == "workspaces.close")
+        );
+        assert!(
+            catalogue
+                .iter()
+                .any(|item| item.id.as_str() == "workspaces.move-window-next")
+        );
+        assert!(
+            !catalogue
+                .iter()
+                .any(|item| item.id.as_str() == "application.copy")
+        );
     }
-
 
     #[test]
     fn shortcut_store_round_trips_custom_and_disabled_bindings() {
@@ -548,5 +910,4 @@ mod tests {
         let _ = fs::remove_file(&path);
         assert!(result.is_err());
     }
-
 }

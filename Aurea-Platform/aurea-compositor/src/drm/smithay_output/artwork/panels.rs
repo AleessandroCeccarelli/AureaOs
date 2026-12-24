@@ -128,19 +128,31 @@ impl SmithayDrmOutput {
                 hash.wrapping_mul(71).wrapping_add(u64::from(byte))
             });
         let keyboard_shortcut_revision = scene.keyboard_shortcut_settings().revision;
-        let keyboard_shortcut_capture_revision = scene.keyboard_shortcut_capture_id()
+        let keyboard_shortcut_capture_revision = scene
+            .keyboard_shortcut_capture_id()
             .unwrap_or_default()
             .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(43).wrapping_add(u64::from(byte)));
-        let touchscreen_output_choices_revision = format!("{:?}", scene.touchscreen_output_choices())
-            .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(59).wrapping_add(u64::from(byte)));
-        let touchscreen_all_output_choices_revision = format!("{:?}", scene.touchscreen_all_output_choices())
-            .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(67).wrapping_add(u64::from(byte)));
-        let touchscreen_output_assignments_revision = format!("{:?}", scene.touchscreen_output_assignments())
-            .bytes()
-            .fold(0_u64, |hash, byte| hash.wrapping_mul(61).wrapping_add(u64::from(byte)));
+            .fold(0_u64, |hash, byte| {
+                hash.wrapping_mul(43).wrapping_add(u64::from(byte))
+            });
+        let touchscreen_output_choices_revision =
+            format!("{:?}", scene.touchscreen_output_choices())
+                .bytes()
+                .fold(0_u64, |hash, byte| {
+                    hash.wrapping_mul(59).wrapping_add(u64::from(byte))
+                });
+        let touchscreen_all_output_choices_revision =
+            format!("{:?}", scene.touchscreen_all_output_choices())
+                .bytes()
+                .fold(0_u64, |hash, byte| {
+                    hash.wrapping_mul(67).wrapping_add(u64::from(byte))
+                });
+        let touchscreen_output_assignments_revision =
+            format!("{:?}", scene.touchscreen_output_assignments())
+                .bytes()
+                .fold(0_u64, |hash, byte| {
+                    hash.wrapping_mul(61).wrapping_add(u64::from(byte))
+                });
         let touchscreen_calibration_revision = format!("{:?}", scene.touchscreen_calibrations())
             .bytes()
             .fold(0_u64, |hash, byte| {

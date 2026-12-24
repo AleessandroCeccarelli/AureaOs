@@ -182,7 +182,11 @@ fn load_profiles(path: &Path) -> io::Result<HashMap<String, TouchscreenCalibrati
             ),
         ));
     }
-    if stored.devices.keys().any(|identity| identity.trim().is_empty()) {
+    if stored
+        .devices
+        .keys()
+        .any(|identity| identity.trim().is_empty())
+    {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "empty physical identity in touchscreen calibration settings",

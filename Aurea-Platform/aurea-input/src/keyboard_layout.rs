@@ -14,9 +14,9 @@ use std::{
 };
 
 use aurea_desktop_api::input::keyboard::{
-    KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutError,
-    KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo, KeyboardLayoutManager,
-    KeyboardLayoutSelection, KeyboardLayoutSuggestion,
+    KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutError, KeyboardLayoutHintSource,
+    KeyboardLayoutId, KeyboardLayoutInfo, KeyboardLayoutManager, KeyboardLayoutSelection,
+    KeyboardLayoutSuggestion,
 };
 
 /// AureaOS-owned layout selection state.
@@ -49,7 +49,10 @@ impl KeyboardLayoutService {
         if layouts.is_empty() || !layouts.iter().any(|entry| entry.id == initial) {
             return Err(KeyboardLayoutError::Unavailable);
         }
-        if layouts.iter().any(|entry| entry.display_name.trim().is_empty()) {
+        if layouts
+            .iter()
+            .any(|entry| entry.display_name.trim().is_empty())
+        {
             return Err(KeyboardLayoutError::InvalidConfiguration);
         }
 
@@ -71,7 +74,9 @@ impl KeyboardLayoutService {
     fn layout_for_language(&self, language: &str) -> Option<&KeyboardLayoutInfo> {
         self.layouts.iter().find(|layout| {
             layout.language_tag.as_deref().is_some_and(|tag| {
-                tag.split(['-', '_']).next().is_some_and(|part| part.eq_ignore_ascii_case(language))
+                tag.split(['-', '_'])
+                    .next()
+                    .is_some_and(|part| part.eq_ignore_ascii_case(language))
             }) || layout.id.layout().eq_ignore_ascii_case(language)
         })
     }
@@ -90,10 +95,12 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             return Vec::new();
         };
         self.layout_for_language(language)
-            .map(|layout| vec![KeyboardLayoutSuggestion {
-                layout: layout.id.clone(),
-                source: KeyboardLayoutHintSource::SystemLocale,
-            }])
+            .map(|layout| {
+                vec![KeyboardLayoutSuggestion {
+                    layout: layout.id.clone(),
+                    source: KeyboardLayoutHintSource::SystemLocale,
+                }]
+            })
             .unwrap_or_default()
     }
 
@@ -118,7 +125,10 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
         if !self.layouts.iter().any(|entry| entry.id == layout) {
             return Err(KeyboardLayoutError::Unavailable);
         }
-        let mut state = self.state.lock().map_err(|_| KeyboardLayoutError::BackendFailure)?;
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| KeyboardLayoutError::BackendFailure)?;
         // Selecting the currently active layout is a no-op only when no
         // other change is in flight. If a different layout is pending, the
         // user may have changed their mind; queue the active layout again so
@@ -129,13 +139,20 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
             return Ok(());
         }
         let request_id = state.next_request_id;
-        state.next_request_id = state.next_request_id.checked_add(1)
+        state.next_request_id = state
+            .next_request_id
+            .checked_add(1)
             .ok_or(KeyboardLayoutError::BackendFailure)?;
         state.pending.insert(request_id, layout.clone());
         let mut selection = state.selection.clone();
         selection.active = layout;
-        let change = KeyboardLayoutChange { request_id, selection };
-        state.subscribers.retain(|subscriber| subscriber.send(change.clone()).is_ok());
+        let change = KeyboardLayoutChange {
+            request_id,
+            selection,
+        };
+        state
+            .subscribers
+            .retain(|subscriber| subscriber.send(change.clone()).is_ok());
         if state.subscribers.is_empty() {
             state.pending.remove(&request_id);
             return Err(KeyboardLayoutError::BackendFailure);
@@ -156,13 +173,25 @@ impl KeyboardLayoutManager for KeyboardLayoutService {
         request_id: u64,
         result: Result<(), KeyboardLayoutError>,
     ) -> Result<(), KeyboardLayoutError> {
-        let mut state = self.state.lock().map_err(|_| KeyboardLayoutError::BackendFailure)?;
-        let layout = state.pending.remove(&request_id).ok_or(KeyboardLayoutError::Unavailable)?;
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| KeyboardLayoutError::BackendFailure)?;
+        let layout = state
+            .pending
+            .remove(&request_id)
+            .ok_or(KeyboardLayoutError::Unavailable)?;
         if result.is_ok() {
             state.selection.active = layout.clone();
         }
-        let acknowledgement = KeyboardLayoutApplyResult { request_id, layout, result };
-        state.result_subscribers.retain(|subscriber| subscriber.send(acknowledgement.clone()).is_ok());
+        let acknowledgement = KeyboardLayoutApplyResult {
+            request_id,
+            layout,
+            result,
+        };
+        state
+            .result_subscribers
+            .retain(|subscriber| subscriber.send(acknowledgement.clone()).is_ok());
         Ok(())
     }
 
@@ -195,7 +224,8 @@ mod tests {
                 layout("de", "Deutsch", "de-DE"),
             ],
             KeyboardLayoutId::new("it", None).unwrap(),
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     #[test]
@@ -226,7 +256,9 @@ mod tests {
         let change = changes.recv().unwrap();
         assert_eq!(change.selection.active, us);
         assert_eq!(service.active_selection().active.layout(), "it");
-        service.complete_layout_change(change.request_id, Ok(())).unwrap();
+        service
+            .complete_layout_change(change.request_id, Ok(()))
+            .unwrap();
         assert_eq!(results.recv().unwrap().result, Ok(()));
         assert_eq!(service.active_selection().active, us);
         assert_eq!(
@@ -240,12 +272,13 @@ mod tests {
         let service = service();
         let changes = service.subscribe();
         let results = service.subscribe_results();
-        service.select_layout(KeyboardLayoutId::new("de", None).unwrap()).unwrap();
+        service
+            .select_layout(KeyboardLayoutId::new("de", None).unwrap())
+            .unwrap();
         let change = changes.recv().unwrap();
-        service.complete_layout_change(
-            change.request_id,
-            Err(KeyboardLayoutError::BackendFailure),
-        ).unwrap();
+        service
+            .complete_layout_change(change.request_id, Err(KeyboardLayoutError::BackendFailure))
+            .unwrap();
         let result = results.recv().unwrap();
         assert_eq!(result.result, Err(KeyboardLayoutError::BackendFailure));
         assert_eq!(service.active_selection().active.layout(), "it");
@@ -257,20 +290,28 @@ mod tests {
         let changes = service.subscribe();
         let results = service.subscribe_results();
 
-        service.select_layout(KeyboardLayoutId::new("de", None).unwrap()).unwrap();
+        service
+            .select_layout(KeyboardLayoutId::new("de", None).unwrap())
+            .unwrap();
         let first = changes.recv().unwrap();
         assert_eq!(first.selection.active.layout(), "de");
 
         // The active state is still Italian until the first compositor ACK.
         // Re-selecting it must queue a second request rather than silently
         // leaving the German request as the eventual active layout.
-        service.select_layout(KeyboardLayoutId::new("it", None).unwrap()).unwrap();
+        service
+            .select_layout(KeyboardLayoutId::new("it", None).unwrap())
+            .unwrap();
         let second = changes.recv().unwrap();
         assert!(second.request_id > first.request_id);
         assert_eq!(second.selection.active.layout(), "it");
 
-        service.complete_layout_change(first.request_id, Ok(())).unwrap();
-        service.complete_layout_change(second.request_id, Ok(())).unwrap();
+        service
+            .complete_layout_change(first.request_id, Ok(()))
+            .unwrap();
+        service
+            .complete_layout_change(second.request_id, Ok(()))
+            .unwrap();
         assert_eq!(results.recv().unwrap().layout.layout(), "de");
         assert_eq!(results.recv().unwrap().layout.layout(), "it");
         assert_eq!(service.active_selection().active.layout(), "it");
@@ -280,7 +321,9 @@ mod tests {
     fn selecting_current_layout_does_not_emit_duplicate_change() {
         let service = service();
         let changes = service.subscribe();
-        service.select_layout(KeyboardLayoutId::new("it", None).unwrap()).unwrap();
+        service
+            .select_layout(KeyboardLayoutId::new("it", None).unwrap())
+            .unwrap();
         assert!(changes.try_recv().is_err());
     }
 }

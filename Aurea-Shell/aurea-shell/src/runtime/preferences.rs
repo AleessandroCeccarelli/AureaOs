@@ -8,7 +8,6 @@
 use super::*;
 
 impl ShellRuntime {
-
     /// Attaches the session-wide global shortcut registry shared with the compositor.
     pub fn attach_keyboard_shortcut_settings_controller(
         &mut self,
@@ -21,7 +20,9 @@ impl ShellRuntime {
     pub fn keyboard_shortcut_settings(
         &self,
     ) -> Option<aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot> {
-        self.keyboard_shortcuts.as_ref().map(|controller| controller.snapshot())
+        self.keyboard_shortcuts
+            .as_ref()
+            .map(|controller| controller.snapshot())
     }
 
     /// Changes one global shortcut after the shared controller validates conflicts.
@@ -30,7 +31,8 @@ impl ShellRuntime {
         id: &aurea_desktop_api::input::keyboard::KeyboardShortcutId,
         binding: aurea_desktop_api::input::keyboard::KeyboardShortcutBinding,
     ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
-        self.keyboard_shortcuts.as_ref()
+        self.keyboard_shortcuts
+            .as_ref()
             .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
             .set_binding(id, binding)
     }
@@ -40,7 +42,8 @@ impl ShellRuntime {
         &self,
         id: &aurea_desktop_api::input::keyboard::KeyboardShortcutId,
     ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
-        self.keyboard_shortcuts.as_ref()
+        self.keyboard_shortcuts
+            .as_ref()
             .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
             .disable(id)
     }
@@ -50,7 +53,8 @@ impl ShellRuntime {
         &self,
         id: &aurea_desktop_api::input::keyboard::KeyboardShortcutId,
     ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
-        self.keyboard_shortcuts.as_ref()
+        self.keyboard_shortcuts
+            .as_ref()
             .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
             .reset(id)
     }
@@ -59,7 +63,8 @@ impl ShellRuntime {
     pub fn reset_all_keyboard_shortcuts(
         &self,
     ) -> Result<u64, aurea_desktop_api::input::keyboard::KeyboardShortcutEditError> {
-        self.keyboard_shortcuts.as_ref()
+        self.keyboard_shortcuts
+            .as_ref()
             .ok_or(aurea_desktop_api::input::keyboard::KeyboardShortcutEditError::UnknownShortcut)?
             .reset_all()
     }
@@ -80,14 +85,20 @@ impl ShellRuntime {
             loop {
                 match receiver.try_recv() {
                     Ok(result) if result.result.is_ok() => {
-                        if let Err(error) = KeyboardLayoutStore::new()
-                            .and_then(|store| store.save(&result.layout))
+                        if let Err(error) =
+                            KeyboardLayoutStore::new().and_then(|store| store.save(&result.layout))
                         {
-                            eprintln!("AureaOS: keyboard layout applied but preference could not be saved: {error}");
+                            eprintln!(
+                                "AureaOS: keyboard layout applied but preference could not be saved: {error}"
+                            );
                         }
                     }
                     Ok(result) => {
-                        eprintln!("AureaOS: keyboard layout {} was rejected by the compositor: {:?}", result.layout.layout(), result.result);
+                        eprintln!(
+                            "AureaOS: keyboard layout {} was rejected by the compositor: {:?}",
+                            result.layout.layout(),
+                            result.result
+                        );
                     }
                     Err(std::sync::mpsc::TryRecvError::Empty) => break,
                     Err(std::sync::mpsc::TryRecvError::Disconnected) => {
@@ -116,7 +127,9 @@ impl ShellRuntime {
     pub fn active_keyboard_layout(
         &self,
     ) -> Option<aurea_desktop_api::input::keyboard::KeyboardLayoutSelection> {
-        self.keyboard_layout_manager.as_ref().map(|manager| manager.active_selection())
+        self.keyboard_layout_manager
+            .as_ref()
+            .map(|manager| manager.active_selection())
     }
 
     /// Returns requests currently awaiting compositor application.
@@ -153,9 +166,12 @@ impl ShellRuntime {
         &self,
         layout: aurea_desktop_api::input::keyboard::KeyboardLayoutId,
     ) -> Result<(), String> {
-        let manager = self.keyboard_layout_manager.as_ref()
+        let manager = self
+            .keyboard_layout_manager
+            .as_ref()
             .ok_or_else(|| "keyboard layout service unavailable".to_owned())?;
-        manager.select_layout(layout)
+        manager
+            .select_layout(layout)
             .map_err(|error| format!("keyboard layout selection rejected: {error:?}"))
     }
 

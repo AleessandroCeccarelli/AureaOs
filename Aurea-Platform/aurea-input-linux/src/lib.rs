@@ -13,8 +13,8 @@ mod backend;
 mod device_registry;
 mod discovery;
 mod ingress;
-mod keyboard_service;
 mod keyboard_geometry;
+mod keyboard_service;
 mod lifecycle;
 mod normalizer;
 mod pointer_acceleration;
@@ -26,18 +26,21 @@ mod xkb_layout;
 
 pub use backend::LinuxInputBackend;
 pub use device_registry::LinuxInputDeviceRegistry;
-pub use lifecycle::DeviceGenerationTracker;
-pub use ingress::{LinuxInputIngress, LinuxInputMessage};
 pub use discovery::{describe, device_node_path, id_for, keyboard_persistent_identity};
-pub use touchpad_settings::apply as configure_touchpad;
-pub use tablet_pad::{describe_tablet_pad, TabletPadDescriptor, TabletPadModeGroupDescriptor};
-pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
+pub use ingress::{LinuxInputIngress, LinuxInputMessage};
 pub use keyboard_geometry::LinuxKeyboardGeometryDetector;
+pub use keyboard_service::{KeyboardLayoutBootstrapError, create_keyboard_layout_service};
+pub use lifecycle::DeviceGenerationTracker;
 pub use normalizer::{LinuxInputDeviceEvent, normalize_device_event, normalize_event};
 pub use pointer_acceleration::configure_pointer_acceleration;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
+pub use tablet_pad::{TabletPadDescriptor, TabletPadModeGroupDescriptor, describe_tablet_pad};
+pub use touchpad_settings::apply as configure_touchpad;
 pub use xkb_catalogue::{
     XkbCatalogueError, load_validated_xkb_layout_catalogue, load_xkb_layout_catalogue,
     parse_xkb_layout_catalogue,
 };
-pub use xkb_layout::{XkbKeyDirection, XkbKeyEvent, XkbKeyboardState, XkbKeymap, XkbLayoutError, XkbModifierSnapshot, compile_xkb_keymap, keysym_to_unicode, validate_xkb_layout};
+pub use xkb_layout::{
+    XkbKeyDirection, XkbKeyEvent, XkbKeyboardState, XkbKeymap, XkbLayoutError, XkbModifierSnapshot,
+    compile_xkb_keymap, keysym_to_unicode, validate_xkb_layout,
+};

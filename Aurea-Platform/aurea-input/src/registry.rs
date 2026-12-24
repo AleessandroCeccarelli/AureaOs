@@ -15,9 +15,9 @@ use std::{
 };
 
 use aurea_desktop_api::input::{
-    BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey, InputDeviceDescriptor,
-    InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider, InputEventEnvelope,
-    InputEventSequence, StandardInputCapability, TouchpadApplyReport,
+    BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey, InputDeviceDescriptor, InputDeviceEvent,
+    InputDeviceId, InputDeviceKind, InputDeviceProvider, InputEventEnvelope, InputEventSequence,
+    StandardInputCapability, TouchpadApplyReport,
 };
 
 use crate::lifecycle::{DeviceLifecycleManager, DeviceLifecycleTransition};
@@ -90,7 +90,9 @@ impl PointingDeviceService {
         if !already_active {
             let instance = match state.lifecycle.connect(key) {
                 DeviceLifecycleTransition::Connected(instance)
-                | DeviceLifecycleTransition::Reconnected { current: instance, .. } => instance,
+                | DeviceLifecycleTransition::Reconnected {
+                    current: instance, ..
+                } => instance,
                 DeviceLifecycleTransition::GenerationExhausted
                 | DeviceLifecycleTransition::Disconnected(_)
                 | DeviceLifecycleTransition::UnknownDevice => return false,
@@ -217,8 +219,7 @@ impl PointingDeviceService {
         let Ok(state) = self.state.lock() else {
             return false;
         };
-        state.instances.get(&id).copied() == Some(instance)
-            && state.lifecycle.accepts(instance)
+        state.instances.get(&id).copied() == Some(instance) && state.lifecycle.accepts(instance)
     }
 
     /// Captures the current connection identity and next sequence at backend ingress.

@@ -5,7 +5,7 @@
 
 //! Owns and manages the native libseat session.
 
-use std::{error::Error, fmt, path::Path, os::fd::OwnedFd};
+use std::{error::Error, fmt, os::fd::OwnedFd, path::Path};
 
 use aurea_input_linux::{LinuxInputBackend, LinuxInputError, LinuxInputSession};
 use rustix::fs::OFlags;
@@ -42,7 +42,6 @@ pub struct DrmSession {
     session: LibSeatSession,
     notifier: Option<LibSeatSessionNotifier>,
 }
-
 
 /// Cloneable adapter that routes libinput device access through the active
 /// libseat session. It preserves libseat's device bookkeeping on close.

@@ -110,7 +110,9 @@ impl WallpaperSettingsView {
         preferences: &[WallpaperPreferences],
         choices: Vec<WallpaperChoice>,
     ) -> Self {
-        let workspaces = preferences.iter().take(MAX_WORKSPACE_COUNT)
+        let workspaces = preferences
+            .iter()
+            .take(MAX_WORKSPACE_COUNT)
             .map(|preference| WorkspaceWallpaperSettings::from_preferences(preference, &choices))
             .collect();
         Self::new(workspaces, choices)
@@ -118,13 +120,13 @@ impl WallpaperSettingsView {
 
     /// Converts the edited view back to the persistent desktop API contract.
     pub fn to_preferences(&self) -> Vec<WallpaperPreferences> {
-        self.workspaces.iter().map(|workspace| workspace.to_preferences(&self.choices)).collect()
+        self.workspaces
+            .iter()
+            .map(|workspace| workspace.to_preferences(&self.choices))
+            .collect()
     }
 
-    pub fn new(
-        workspaces: Vec<WorkspaceWallpaperSettings>,
-        choices: Vec<WallpaperChoice>,
-    ) -> Self {
+    pub fn new(workspaces: Vec<WorkspaceWallpaperSettings>, choices: Vec<WallpaperChoice>) -> Self {
         Self {
             active_workspace: 0,
             workspaces,
@@ -222,18 +224,20 @@ impl WallpaperSettingsView {
 
     /// Builds the keyboard/accessibility order for the workspace selector.
     pub fn workspace_widgets(&self, origin: (i32, i32)) -> Vec<Widget> {
-        (0..self.workspaces.len()).map(|index| {
-            let mut widget = Widget::new(
-                ControlId(100 + index as u64),
-                ControlRole::RadioOption,
-                format!("Desktop {}", index + 1),
-                Rect::new(origin.0 + index as i32 * 112, origin.1, 104, 36),
-            )
-            .with_description(format!("Seleziona le preferenze del desktop {}", index + 1))
-            .with_focus_order(index as u16);
-            widget.state.selected = self.active_workspace == index;
-            widget
-        }).collect()
+        (0..self.workspaces.len())
+            .map(|index| {
+                let mut widget = Widget::new(
+                    ControlId(100 + index as u64),
+                    ControlRole::RadioOption,
+                    format!("Desktop {}", index + 1),
+                    Rect::new(origin.0 + index as i32 * 112, origin.1, 104, 36),
+                )
+                .with_description(format!("Seleziona le preferenze del desktop {}", index + 1))
+                .with_focus_order(index as u16);
+                widget.state.selected = self.active_workspace == index;
+                widget
+            })
+            .collect()
     }
 }
 

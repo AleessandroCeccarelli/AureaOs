@@ -6,7 +6,9 @@
 use std::sync::{Arc, Mutex};
 
 use aurea_desktop_api::appearance::ColorScheme;
-use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{REFERENCE_HEIGHT, REFERENCE_WIDTH};
+use aurea_desktop_api::desktop_interaction::quick_tiles_layout::{
+    REFERENCE_HEIGHT, REFERENCE_WIDTH,
+};
 use aurea_desktop_api::desktop_interaction::{QuickSlidersSnapshot, QuickTilesSnapshot};
 use aurea_human_interfaces::localization::Locale;
 
@@ -17,7 +19,10 @@ struct Recorder(Mutex<Vec<(String, f32)>>);
 
 impl TextPainter for Recorder {
     fn draw(&self, _: &mut [u8], _: (usize, usize), run: &TextRun<'_>) -> Result<(), String> {
-        self.0.lock().unwrap().push((run.text.to_string(), run.pixel_size));
+        self.0
+            .lock()
+            .unwrap()
+            .push((run.text.to_string(), run.pixel_size));
         Ok(())
     }
 }

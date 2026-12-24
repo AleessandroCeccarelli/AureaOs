@@ -28,7 +28,8 @@ pub fn osd_plate(style: &PanelStyle, osd: &OsdSnapshot) -> Result<RasterSurface,
         height: osd_layout::PLATE_HEIGHT,
     };
     let mut canvas = style.canvas(plate.width, plate.height)?;
-    let radius = resolve_radius(RadiusRole::Panel).expect("canonical panel radius token must resolve");
+    let radius =
+        resolve_radius(RadiusRole::Panel).expect("canonical panel radius token must resolve");
     canvas.fill_round(plate, radius, OSD_PLATE_BORDER);
     canvas.fill_round(
         DockPresentationRect {

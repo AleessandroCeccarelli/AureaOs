@@ -327,17 +327,17 @@ pub(super) fn context_menu_geometry(
 }
 
 mod clipboard_flyout;
-mod panel_pixels;
-mod shell_raster;
-mod notifications;
 mod launcher;
+mod notifications;
+mod panel_pixels;
 mod panels;
+mod shell_raster;
 mod snap_assist;
 
 pub(crate) use clipboard_flyout::*;
-pub(super) use panel_pixels::{fill_panel_rect, fill_rounded_panel_rect};
-pub(crate) use shell_raster::*;
-pub(crate) use notifications::*;
 pub(crate) use launcher::*;
+pub(crate) use notifications::*;
+pub(super) use panel_pixels::{fill_panel_rect, fill_rounded_panel_rect};
 pub(crate) use panels::*;
+pub(crate) use shell_raster::*;
 pub(crate) use snap_assist::*;

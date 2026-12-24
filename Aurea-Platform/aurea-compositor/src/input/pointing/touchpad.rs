@@ -6,9 +6,7 @@
 //! Touchpad-class device detection using libinput's capabilities.
 
 use aurea_desktop_api::input::TouchpadCapabilities;
-use input::{
-    AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod,
-};
+use input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod};
 
 pub(super) fn supports(device: &Device) -> bool {
     let has_pointer = device.has_capability(DeviceCapability::Pointer);

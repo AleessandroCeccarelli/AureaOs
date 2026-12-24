@@ -28,11 +28,11 @@ use aurea_desktop_api::notifications::{NotificationAction, NotificationId, Notif
 use aurea_human_interfaces::localization::Locale;
 use aurea_human_interfaces::{RadiusRole, SymbolName, resolve_radius};
 
+use crate::DesktopTheme;
 use crate::compose::{Frame, glyph_snapshot, panel_snapshot};
 use crate::snapshots::{
     floating_panel_material, preview_semantic_rgb, resolve_notification_material, snapshot, style,
 };
-use crate::DesktopTheme;
 
 /// Logical size of the reference Lenovo 330-15AST panel.
 pub const OUTPUT: (usize, usize) = (1366, 768);
@@ -161,9 +161,8 @@ pub fn toast_scene(
     let counts: Vec<usize> = toasts.iter().map(|entry| entry.actions.len()).collect();
     let layout = stack_layout((OUTPUT.0 as f32, OUTPUT.1 as f32), &counts);
     let (fill, border) = resolve_notification_material(theme, false);
-    let radius = resolve_radius(RadiusRole::Notification)
-        .ok_or("notification radius token missing")?
-        * r;
+    let radius =
+        resolve_radius(RadiusRole::Notification).ok_or("notification radius token missing")? * r;
     let ink = preview_semantic_rgb(theme, SemanticColorRole::PrimaryText);
 
     for (index, card) in layout.cards.iter().enumerate() {
@@ -176,8 +175,7 @@ pub fn toast_scene(
             border,
         );
         frame.blend(&panel, rect, 1.0);
-        let content =
-            snapshot(aurea_panel_raster::toast_card_content(
+        let content = snapshot(aurea_panel_raster::toast_card_content(
             &style(theme, locale, raster),
             card,
             &toasts[index],
@@ -273,9 +271,8 @@ pub fn notification_center_scene(
     let output = (OUTPUT.0 as f32, OUTPUT.1 as f32);
     let panel = center_panel_rect(output).ok_or("notification center does not fit the output")?;
     let (fill, border) = resolve_notification_material(theme, false);
-    let radius = resolve_radius(RadiusRole::Notification)
-        .ok_or("notification radius token missing")?
-        * r;
+    let radius =
+        resolve_radius(RadiusRole::Notification).ok_or("notification radius token missing")? * r;
     frame.blend(
         &panel_snapshot(
             (panel.width * r) as u32,

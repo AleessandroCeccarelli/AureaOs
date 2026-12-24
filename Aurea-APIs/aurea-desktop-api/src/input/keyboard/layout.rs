@@ -129,12 +129,22 @@ impl KeyboardLayoutSettingsSnapshot {
             return self.available.clone();
         }
         let query = query.to_lowercase();
-        self.available.iter().filter(|entry| {
-            entry.display_name.to_lowercase().contains(&query)
-                || entry.id.layout().to_lowercase().contains(&query)
-                || entry.id.variant().is_some_and(|variant| variant.to_lowercase().contains(&query))
-                || entry.language_tag.as_ref().is_some_and(|tag| tag.to_lowercase().contains(&query))
-        }).cloned().collect()
+        self.available
+            .iter()
+            .filter(|entry| {
+                entry.display_name.to_lowercase().contains(&query)
+                    || entry.id.layout().to_lowercase().contains(&query)
+                    || entry
+                        .id
+                        .variant()
+                        .is_some_and(|variant| variant.to_lowercase().contains(&query))
+                    || entry
+                        .language_tag
+                        .as_ref()
+                        .is_some_and(|tag| tag.to_lowercase().contains(&query))
+            })
+            .cloned()
+            .collect()
     }
 
     /// Groups entries by their base XKB layout while preserving catalogue order.
@@ -142,7 +152,10 @@ impl KeyboardLayoutSettingsSnapshot {
     pub fn families(&self, query: &str) -> Vec<KeyboardLayoutFamily> {
         let mut families: Vec<KeyboardLayoutFamily> = Vec::new();
         for entry in self.search(query) {
-            if let Some(family) = families.iter_mut().find(|family| family.layout == entry.id.layout()) {
+            if let Some(family) = families
+                .iter_mut()
+                .find(|family| family.layout == entry.id.layout())
+            {
                 family.entries.push(entry);
             } else {
                 families.push(KeyboardLayoutFamily {
@@ -156,15 +169,24 @@ impl KeyboardLayoutSettingsSnapshot {
 
     /// Returns the number of pages for a given page size.
     pub fn page_count(&self, page_size: usize) -> usize {
-        if page_size == 0 { return 1; }
+        if page_size == 0 {
+            return 1;
+        }
         self.available.len().div_ceil(page_size).max(1)
     }
 
     /// Returns the catalogue slice for the requested page.
     pub fn page_items(&self, page: usize, page_size: usize) -> Vec<KeyboardLayoutInfo> {
-        if page_size == 0 { return Vec::new(); }
+        if page_size == 0 {
+            return Vec::new();
+        }
         let start = page.min(self.page_count(page_size) - 1) * page_size;
-        self.available.iter().skip(start).take(page_size).cloned().collect()
+        self.available
+            .iter()
+            .skip(start)
+            .take(page_size)
+            .cloned()
+            .collect()
     }
 }
 
@@ -196,7 +218,6 @@ pub trait KeyboardLayoutDetector: Send + Sync {
         system_locale: Option<&str>,
     ) -> Vec<KeyboardLayoutDetection>;
 }
-
 
 /// Physical key position requested by the keyboard identification assistant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,7 +256,6 @@ pub struct KeyboardKeyObservation {
     pub position: KeyboardIdentificationPosition,
     pub evdev_key_code: u32,
 }
-
 
 /// Platform adapter that classifies a transient physical-key observation.
 pub trait KeyboardGeometryDetector: Send + Sync {

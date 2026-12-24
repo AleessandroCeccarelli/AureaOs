@@ -163,8 +163,7 @@ fn hold_gesture_requires_valid_begin_and_preserves_cancelled_end() {
 
     let display = Display::<super::AureaCompositor>::new()
         .expect("Wayland display should initialize for the hold gesture test");
-    let (sender, _receiver) =
-        aurea_desktop_api::desktop_interaction::desktop_interaction_channel();
+    let (sender, _receiver) = aurea_desktop_api::desktop_interaction::desktop_interaction_channel();
     let mut compositor = super::AureaCompositor::new(
         &display.handle(),
         crate::CompositorSessionServices {

@@ -7,8 +7,8 @@
 
 mod builder;
 mod clipboard_flyout;
-mod notifications;
 mod cursor;
+mod notifications;
 
 mod emoji;
 mod presentation;
@@ -105,12 +105,15 @@ pub struct RenderScene<'a> {
     pub(super) pointing_settings_tab: PointingSettingsTab,
     pub(super) keyboard_settings_tab: KeyboardSettingsTab,
     /// Authoritative software keyboard layout state for Settings.
-    pub(super) keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    pub(super) keyboard_layout_settings:
+        aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
     /// Shared user-editable global shortcut catalogue captured for this frame.
-    pub(super) keyboard_shortcut_settings: aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
+    pub(super) keyboard_shortcut_settings:
+        aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
     pub(super) keyboard_shortcut_capture_id: Option<String>,
     /// Active guided keyboard-identification prompt rendered above the desktop.
-    pub(super) keyboard_identification: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+    pub(super) keyboard_identification:
+        Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
     pub(super) bluetooth_settings: BluetoothSettingsPresentation,
     /// Connected pointing-device inventory captured for the Settings page.
     pub(super) pointing_devices: Vec<aurea_desktop_api::input::InputDeviceDescriptor>,
@@ -121,11 +124,22 @@ pub struct RenderScene<'a> {
     /// Current page and total pages in the touchscreen display selector.
     pub(super) touchscreen_output_page: (usize, usize),
     /// Currently resolved display assignment for each connected touchscreen.
-    pub(super) touchscreen_output_assignments: Vec<(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)>,
+    pub(super) touchscreen_output_assignments:
+        Vec<(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)>,
     /// Live guided touchscreen calibration state: device, accepted samples, next target, candidate ready.
-    pub(super) touchscreen_calibrations: Vec<(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)>,
+    pub(super) touchscreen_calibrations: Vec<(
+        aurea_desktop_api::input::InputDeviceId,
+        usize,
+        Option<(f64, f64)>,
+        bool,
+    )>,
     /// Logical output origins owning active touchscreen calibration sessions.
-    pub(super) touchscreen_calibration_output_origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32, smithay::utils::Transform)>,
+    pub(super) touchscreen_calibration_output_origins: Vec<(
+        aurea_desktop_api::input::InputDeviceId,
+        i32,
+        i32,
+        smithay::utils::Transform,
+    )>,
     /// Effective persisted pen profiles for connected tablet devices.
     pub(super) pen_settings: Vec<(
         aurea_desktop_api::input::InputDeviceId,
@@ -164,7 +178,8 @@ pub struct RenderScene<'a> {
     /// Notification toasts on screen, newest first.
     pub(super) notification_toasts: aurea_desktop_api::desktop_interaction::ToastSnapshot,
     /// System OSD (volume, brightness) while it is visible.
-    pub(super) notification_settings: aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
+    pub(super) notification_settings:
+        aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
     pub(super) quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
     pub(super) quick_sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
     pub(super) notification_center: aurea_desktop_api::desktop_interaction::CenterSnapshot,

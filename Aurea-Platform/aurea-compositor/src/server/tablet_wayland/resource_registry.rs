@@ -36,7 +36,10 @@ pub(crate) struct TabletResourceRegistry<ClientKey> {
 
 impl<ClientKey> Default for TabletResourceRegistry<ClientKey> {
     fn default() -> Self {
-        Self { next_seat_id: 1, clients: HashMap::new() }
+        Self {
+            next_seat_id: 1,
+            clients: HashMap::new(),
+        }
     }
 }
 
@@ -47,7 +50,11 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
         let next = self.next_seat_id.checked_add(1)?;
         let id = TabletSeatId(self.next_seat_id);
         self.next_seat_id = next;
-        self.clients.entry(client).or_default().seats.insert(id, SeatPublications::default());
+        self.clients
+            .entry(client)
+            .or_default()
+            .seats
+            .insert(id, SeatPublications::default());
         Some(id)
     }
 
@@ -88,15 +95,12 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     }
 
     /// Removes one seat and all tool/pad publications owned by it.
-    pub(crate) fn destroy_seat(
-        &mut self,
-        client: &ClientKey,
-        seat: TabletSeatId,
-    ) -> Option<usize> {
+    pub(crate) fn destroy_seat(&mut self, client: &ClientKey, seat: TabletSeatId) -> Option<usize> {
         let resources = self.clients.get_mut(client)?;
-        let removed = resources.seats.remove(&seat).map(|published| {
-            published.tools.len() + published.pads.len()
-        })?;
+        let removed = resources
+            .seats
+            .remove(&seat)
+            .map(|published| published.tools.len() + published.pads.len())?;
         if resources.seats.is_empty() {
             self.clients.remove(client);
         }
@@ -127,14 +131,18 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     /// Removes all tablet-seat resources and their tool/pad publications on disconnect.
     pub(crate) fn remove_client(&mut self, client: &ClientKey) -> usize {
         self.clients.remove(client).map_or(0, |resources| {
-            resources.seats.values().map(|published| {
-                published.tools.len() + published.pads.len()
-            }).sum()
+            resources
+                .seats
+                .values()
+                .map(|published| published.tools.len() + published.pads.len())
+                .sum()
         })
     }
 
     pub(crate) fn owns(&self, client: &ClientKey, seat: TabletSeatId) -> bool {
-        self.clients.get(client).is_some_and(|resources| resources.seats.contains_key(&seat))
+        self.clients
+            .get(client)
+            .is_some_and(|resources| resources.seats.contains_key(&seat))
     }
 
     /// Publishes a snapshot of all currently registered tools to one owned seat.
@@ -153,7 +161,10 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
             return Vec::new();
         };
 
-        tools.into_iter().filter(|tool| target.tools.insert(*tool)).collect()
+        tools
+            .into_iter()
+            .filter(|tool| target.tools.insert(*tool))
+            .collect()
     }
 
     pub(crate) fn is_published(
@@ -202,10 +213,7 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     }
 
     /// Removes one physical pad from all client seats.
-    pub(crate) fn unpublish_pad(
-        &mut self,
-        device: InputDeviceId,
-    ) -> Vec<(ClientKey, TabletSeatId)>
+    pub(crate) fn unpublish_pad(&mut self, device: InputDeviceId) -> Vec<(ClientKey, TabletSeatId)>
     where
         ClientKey: Clone,
     {
@@ -254,7 +262,9 @@ impl<ClientKey: Eq + Hash> TabletResourceRegistry<ClientKey> {
     }
 
     pub(crate) fn seat_count(&self, client: &ClientKey) -> usize {
-        self.clients.get(client).map_or(0, |resources| resources.seats.len())
+        self.clients
+            .get(client)
+            .map_or(0, |resources| resources.seats.len())
     }
 }
 
@@ -264,7 +274,11 @@ mod tests {
     use aurea_desktop_api::input::InputDeviceId;
 
     fn tool(device: u64) -> NativeTabletToolId {
-        NativeTabletToolId { device: InputDeviceId(device), serial: 10, tool_id: 1 }
+        NativeTabletToolId {
+            device: InputDeviceId(device),
+            serial: 10,
+            tool_id: 1,
+        }
     }
 
     #[test]
@@ -291,8 +305,15 @@ mod tests {
         let first = tool(1);
         let second = tool(2);
 
-        assert_eq!(registry.publish_tools(&10, seat, [first, second, first]), vec![first, second]);
-        assert!(registry.publish_tools(&10, seat, [first, second]).is_empty());
+        assert_eq!(
+            registry.publish_tools(&10, seat, [first, second, first]),
+            vec![first, second]
+        );
+        assert!(
+            registry
+                .publish_tools(&10, seat, [first, second])
+                .is_empty()
+        );
         assert!(registry.publish_tools(&20, seat, [tool(3)]).is_empty());
     }
 

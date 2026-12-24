@@ -60,8 +60,8 @@ use crate::{
             AbsolutePointerOutputMap, PointerManager, PointingDeviceService, TabletCalibrationMap,
             TabletOutputMap, TabletProfileStore, TabletToolRegistry, TouchContactTracker,
             TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
-            TouchscreenCalibrationStore, TouchscreenCalibrationSessions, TouchscreenOutputMap, TouchscreenOutputStore,
-            TouchscreenSlotMap, WindowManagementPreferencesStore,
+            TouchscreenCalibrationSessions, TouchscreenCalibrationStore, TouchscreenOutputMap,
+            TouchscreenOutputStore, TouchscreenSlotMap, WindowManagementPreferencesStore,
         },
     },
     output::{OutputId, manager::OutputManager},
@@ -70,13 +70,11 @@ use crate::{
 
 #[cfg(feature = "drm")]
 use crate::server::{
-    NativeTabletEvent, NativeTabletPadLifecycleEvent, TabletPadPublication,
-    TabletToolPublication, TabletWaylandManager,
+    NativeTabletEvent, NativeTabletPadLifecycleEvent, TabletPadPublication, TabletToolPublication,
+    TabletWaylandManager,
 };
 
 mod clipboard_flyout_input;
-mod notification_center_input;
-mod notification_toasts_input;
 mod clipboard_flyout_keys;
 mod cursor;
 mod desktop_activation;
@@ -91,9 +89,11 @@ pub(crate) mod input_coordination;
 mod interaction;
 mod keyboard;
 mod keyboard_compose;
-mod keyboard_num_lock_store;
 mod keyboard_geometry_store;
+mod keyboard_num_lock_store;
 mod keyboard_shortcuts;
+mod notification_center_input;
+mod notification_toasts_input;
 mod output_configuration;
 mod output_membership;
 mod output_publication;
@@ -101,11 +101,11 @@ mod output_reconciliation;
 mod pointer;
 mod pointer_axis;
 mod pointer_bounds;
-mod pointer_position;
 mod pointer_button;
 #[cfg(feature = "drm")]
 mod pointer_gestures;
 mod pointer_placement;
+mod pointer_position;
 mod pointer_settings;
 mod pointing_devices;
 pub(crate) mod popup_placement;
@@ -177,7 +177,8 @@ pub struct AureaCompositor {
     touch: Option<TouchHandle<Self>>,
     consumed_shortcut_keys: HashSet<Keycode>,
     /// User-editable global shortcut bindings, authoritative for desktop chord resolution.
-    keyboard_shortcut_settings: aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController,
+    keyboard_shortcut_settings:
+        aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsController,
     /// Last shortcut-settings revision projected into output frames.
     keyboard_shortcut_settings_revision: u64,
     /// Shortcut currently awaiting a replacement key chord from Settings.
@@ -220,7 +221,8 @@ pub struct AureaCompositor {
     desktop_manager: DesktopManager,
     /// Decodes selected wallpaper assets off the render thread and retains CPU pixels.
     wallpaper_runtime: std::sync::Mutex<WallpaperRuntime>,
-    wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+    wallpaper_preferences_sink:
+        Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     /// Lazily created animated-media decoder/cache; no worker exists until UI requests media.
     animated_media: Option<crate::render::text::AnimatedMediaRenderer>,
     /// Stable identity parallel to each per-workspace desktop-state slot.
@@ -300,9 +302,11 @@ pub struct AureaCompositor {
     keyboard_settings_tab: crate::render::KeyboardSettingsTab,
     /// Immutable keyboard layout catalogue and application state shown in Settings.
     keyboard_layout_settings: aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
-    keyboard_layout_manager: Option<Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>>,
+    keyboard_layout_manager:
+        Option<Arc<dyn aurea_desktop_api::input::keyboard::KeyboardLayoutManager>>,
     /// Active guided keyboard-identification prompt, if one is awaiting user input.
-    keyboard_identification: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+    keyboard_identification:
+        Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
 }
 
 impl TabletSeatHandler for AureaCompositor {}
@@ -360,7 +364,8 @@ pub(crate) struct CompositorSessionServices {
     pub applications: aurea_desktop_api::desktop::DesktopApplicationsController,
     pub tiling_settings: aurea_desktop_api::tiling::TilingSettingsController,
     pub clipboard_provider: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
-    pub wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+    pub wallpaper_preferences_sink:
+        Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
 }
 
 impl AureaCompositor {
@@ -508,7 +513,8 @@ impl AureaCompositor {
         snapshot.search_query = self.keyboard_layout_settings.search_query.clone();
         snapshot.physical_geometry = self.keyboard_layout_settings.physical_geometry;
         snapshot.physical_keyboards = self.keyboard_layout_settings.physical_keyboards.clone();
-        snapshot.selected_physical_keyboard = self.keyboard_layout_settings.selected_physical_keyboard;
+        snapshot.selected_physical_keyboard =
+            self.keyboard_layout_settings.selected_physical_keyboard;
         self.keyboard_layout_settings = snapshot;
         self.request_all_output_frames();
     }
@@ -531,7 +537,11 @@ impl AureaCompositor {
             name,
             geometry,
         });
-        if self.keyboard_layout_settings.selected_physical_keyboard.is_none() {
+        if self
+            .keyboard_layout_settings
+            .selected_physical_keyboard
+            .is_none()
+        {
             self.keyboard_layout_settings.selected_physical_keyboard = Some(device);
         }
         self.request_all_output_frames();
@@ -542,8 +552,11 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) {
-        if self.keyboard_layout_settings.physical_keyboards
-            .iter().any(|keyboard| keyboard.device == device)
+        if self
+            .keyboard_layout_settings
+            .physical_keyboards
+            .iter()
+            .any(|keyboard| keyboard.device == device)
         {
             self.keyboard_layout_settings.selected_physical_keyboard = Some(device);
             self.request_all_output_frames();
@@ -559,8 +572,11 @@ impl AureaCompositor {
         if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
             return;
         }
-        if let Some(keyboard) = self.keyboard_layout_settings.physical_keyboards
-            .iter_mut().find(|keyboard| keyboard.device == device)
+        if let Some(keyboard) = self
+            .keyboard_layout_settings
+            .physical_keyboards
+            .iter_mut()
+            .find(|keyboard| keyboard.device == device)
         {
             keyboard.geometry = Some(geometry);
         }
@@ -578,8 +594,11 @@ impl AureaCompositor {
         if geometry == aurea_desktop_api::input::keyboard::KeyboardGeometry::Unknown {
             return false;
         }
-        if !self.keyboard_layout_settings.physical_keyboards
-            .iter().any(|keyboard| keyboard.device == device)
+        if !self
+            .keyboard_layout_settings
+            .physical_keyboards
+            .iter()
+            .any(|keyboard| keyboard.device == device)
         {
             return false;
         }
@@ -591,7 +610,10 @@ impl AureaCompositor {
         } else {
             // Some virtual or privacy-restricted devices expose no stable identity.
             // Honour the user's choice for this connection without inventing one.
-            tracing::debug!(device_id = device.0, "Manual keyboard geometry applies to this session only; no stable identity is available");
+            tracing::debug!(
+                device_id = device.0,
+                "Manual keyboard geometry applies to this session only; no stable identity is available"
+            );
         }
         self.update_physical_keyboard_geometry(device, geometry);
         true
@@ -602,12 +624,16 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) {
-        self.keyboard_layout_settings.physical_keyboards
+        self.keyboard_layout_settings
+            .physical_keyboards
             .retain(|keyboard| keyboard.device != device);
         self.keyboard_device_identities.remove(&device);
         if self.keyboard_layout_settings.selected_physical_keyboard == Some(device) {
-            self.keyboard_layout_settings.selected_physical_keyboard =
-                self.keyboard_layout_settings.physical_keyboards.first().map(|keyboard| keyboard.device);
+            self.keyboard_layout_settings.selected_physical_keyboard = self
+                .keyboard_layout_settings
+                .physical_keyboards
+                .first()
+                .map(|keyboard| keyboard.device);
         }
         self.request_all_output_frames();
     }
@@ -616,13 +642,17 @@ impl AureaCompositor {
     pub(crate) fn keyboard_identification_device(
         &self,
     ) -> Option<aurea_desktop_api::input::InputDeviceId> {
-        self.keyboard_identification.as_ref().map(|presentation| presentation.prompt.device)
+        self.keyboard_identification
+            .as_ref()
+            .map(|presentation| presentation.prompt.device)
     }
 
     /// Publishes or dismisses the active keyboard-identification prompt.
     pub(crate) fn set_keyboard_identification_presentation(
         &mut self,
-        presentation: Option<aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation>,
+        presentation: Option<
+            aurea_desktop_api::input::keyboard::KeyboardIdentificationPresentation,
+        >,
     ) {
         if self.keyboard_identification != presentation {
             self.keyboard_identification = presentation;
@@ -636,7 +666,9 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> bool {
-        if self.keyboard_identification.as_ref()
+        if self
+            .keyboard_identification
+            .as_ref()
             .is_some_and(|presentation| presentation.prompt.device == device)
         {
             self.dismiss_keyboard_identification()
@@ -648,11 +680,13 @@ impl AureaCompositor {
     /// Opens the keyboard section after guided identification requires
     /// an explicit geometry or layout choice.
     pub(crate) fn open_keyboard_settings(&self) -> bool {
-        self.desktop_interactions.send(
-            aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
-                section: aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard,
-            },
-        ).is_ok()
+        self.desktop_interactions
+            .send(
+                aurea_desktop_api::desktop_interaction::DesktopInteraction::OpenSettingsSection {
+                    section: aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard,
+                },
+            )
+            .is_ok()
     }
 
     /// Dismisses the active keyboard-identification prompt without changing

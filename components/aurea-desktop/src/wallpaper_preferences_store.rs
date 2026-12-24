@@ -79,7 +79,10 @@ impl WallpaperPreferencesStore {
     /// Persists one preference set per virtual workspace.
     pub fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> io::Result<()> {
         if preferences.is_empty() || preferences.len() > 16 {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "workspace wallpaper count must be between 1 and 16"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "workspace wallpaper count must be between 1 and 16",
+            ));
         }
         let mut content = String::new();
         for (index, preference) in preferences.iter().enumerate() {
@@ -104,8 +107,7 @@ impl WallpaperPreferencesStore {
             )
         })?;
         fs::create_dir_all(parent)?;
-        let temporary = path
-            .with_extension(format!("conf.{}.tmp", std::process::id()));
+        let temporary = path.with_extension(format!("conf.{}.tmp", std::process::id()));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -129,7 +131,6 @@ impl WallpaperPreferencesStore {
         Ok(())
     }
 
-
     /// Loads the stable workspace ordering and active workspace identity.
     pub fn load_workspace_registry(&self) -> io::Result<Option<(Vec<u64>, u64, u64)>> {
         let path = self.path.with_file_name("workspaces.conf");
@@ -139,19 +140,35 @@ impl WallpaperPreferencesStore {
             Err(error) => return Err(error),
         };
         parse_workspace_registry(&content).map(Some).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid workspace registry configuration")
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid workspace registry configuration",
+            )
         })
     }
 
     /// Persists stable IDs in display order and the active workspace ID.
-    pub fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> io::Result<()> {
+    pub fn save_workspace_registry(
+        &self,
+        ordered_ids: &[u64],
+        active_id: u64,
+        next_id: u64,
+    ) -> io::Result<()> {
         if !(1..=16).contains(&ordered_ids.len())
             || ordered_ids.iter().any(|id| *id == 0)
-            || ordered_ids.iter().copied().collect::<std::collections::HashSet<_>>().len() != ordered_ids.len()
+            || ordered_ids
+                .iter()
+                .copied()
+                .collect::<std::collections::HashSet<_>>()
+                .len()
+                != ordered_ids.len()
             || !ordered_ids.contains(&active_id)
             || next_id <= ordered_ids.iter().copied().max().unwrap_or(0)
         {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace registry"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "invalid workspace registry",
+            ));
         }
         let mut content = String::from("AUREAOS-WORKSPACES\t1\n");
         content.push_str(&format!("active={active_id}\n"));
@@ -163,7 +180,9 @@ impl WallpaperPreferencesStore {
     }
 
     /// Loads tiling settings by stable workspace ID, independent of display order.
-    pub fn load_workspace_tiling(&self) -> io::Result<Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>>> {
+    pub fn load_workspace_tiling(
+        &self,
+    ) -> io::Result<Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>>> {
         let path = self.path.with_file_name("workspace-tiling.conf");
         let content = match fs::read_to_string(path) {
             Ok(content) => content,
@@ -171,23 +190,38 @@ impl WallpaperPreferencesStore {
             Err(error) => return Err(error),
         };
         parse_workspace_tiling(&content).map(Some).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "invalid workspace tiling configuration")
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid workspace tiling configuration",
+            )
         })
     }
 
     /// Atomically stores one validated tiling preference per stable workspace ID.
-    pub fn save_workspace_tiling(&self, preferences: &[aurea_desktop_api::tiling::WorkspaceTilingPreference]) -> io::Result<()> {
+    pub fn save_workspace_tiling(
+        &self,
+        preferences: &[aurea_desktop_api::tiling::WorkspaceTilingPreference],
+    ) -> io::Result<()> {
         use std::collections::HashSet;
         if !(1..=16).contains(&preferences.len()) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "workspace tiling count must be between 1 and 16"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "workspace tiling count must be between 1 and 16",
+            ));
         }
         let mut ids = HashSet::new();
         let mut content = String::from("AUREAOS-WORKSPACE-TILING\t1\n");
         for preference in preferences {
             let settings = preference.settings;
-            if preference.workspace_id == 0 || !ids.insert(preference.workspace_id)
-                || !(100..=900).contains(&settings.master_ratio) || settings.gap > 128 {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput, "invalid workspace tiling preference"));
+            if preference.workspace_id == 0
+                || !ids.insert(preference.workspace_id)
+                || !(100..=900).contains(&settings.master_ratio)
+                || settings.gap > 128
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "invalid workspace tiling preference",
+                ));
             }
             let mode = match settings.mode {
                 aurea_desktop_api::tiling::TilingMode::Automatic => "automatic",
@@ -199,9 +233,15 @@ impl WallpaperPreferencesStore {
                 aurea_desktop_api::tiling::TilingAxis::Horizontal => "horizontal",
                 aurea_desktop_api::tiling::TilingAxis::Vertical => "vertical",
             };
-            content.push_str(&format!("workspace\t{}\t{}\t{}\t{}\t{}\t{}\n",
-                preference.workspace_id, mode, axis, settings.master_ratio, settings.gap,
-                u8::from(preference.automatic_enabled)));
+            content.push_str(&format!(
+                "workspace\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                preference.workspace_id,
+                mode,
+                axis,
+                settings.master_ratio,
+                settings.gap,
+                u8::from(preference.automatic_enabled)
+            ));
         }
         self.write_atomic_at(&self.path.with_file_name("workspace-tiling.conf"), &content)
     }
@@ -230,33 +270,57 @@ fn encode_mode(mode: WallpaperScaleMode) -> &'static str {
     }
 }
 
-
-fn parse_workspace_tiling(content: &str) -> Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>> {
-    use aurea_desktop_api::tiling::{TilingAxis, TilingMode, WorkspaceTilingPreference, WorkspaceTilingSettings};
+fn parse_workspace_tiling(
+    content: &str,
+) -> Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>> {
+    use aurea_desktop_api::tiling::{
+        TilingAxis, TilingMode, WorkspaceTilingPreference, WorkspaceTilingSettings,
+    };
     use std::collections::HashSet;
     let mut lines = content.lines();
-    if lines.next()? != "AUREAOS-WORKSPACE-TILING\t1" { return None; }
+    if lines.next()? != "AUREAOS-WORKSPACE-TILING\t1" {
+        return None;
+    }
     let mut ids = HashSet::new();
     let mut preferences = Vec::new();
     for line in lines {
         let fields = line.split('\t').collect::<Vec<_>>();
-        if fields.len() != 7 || fields[0] != "workspace" { return None; }
+        if fields.len() != 7 || fields[0] != "workspace" {
+            return None;
+        }
         let id = fields[1].parse::<u64>().ok()?;
-        if id == 0 || !ids.insert(id) { return None; }
+        if id == 0 || !ids.insert(id) {
+            return None;
+        }
         let mode = match fields[2] {
-            "automatic" => TilingMode::Automatic, "manual" => TilingMode::Manual,
-            "stacking" => TilingMode::Stacking, "floating" => TilingMode::Floating, _ => return None,
+            "automatic" => TilingMode::Automatic,
+            "manual" => TilingMode::Manual,
+            "stacking" => TilingMode::Stacking,
+            "floating" => TilingMode::Floating,
+            _ => return None,
         };
         let axis = match fields[3] {
-            "horizontal" => TilingAxis::Horizontal, "vertical" => TilingAxis::Vertical, _ => return None,
+            "horizontal" => TilingAxis::Horizontal,
+            "vertical" => TilingAxis::Vertical,
+            _ => return None,
         };
         let ratio = fields[4].parse::<u16>().ok()?;
         let gap = fields[5].parse::<u16>().ok()?;
-        let automatic_enabled = match fields[6] { "1" => true, "0" => false, _ => return None };
+        let automatic_enabled = match fields[6] {
+            "1" => true,
+            "0" => false,
+            _ => return None,
+        };
         let settings = WorkspaceTilingSettings::new(mode, axis, ratio, gap)?;
-        preferences.push(WorkspaceTilingPreference::new(id, settings, automatic_enabled)?);
+        preferences.push(WorkspaceTilingPreference::new(
+            id,
+            settings,
+            automatic_enabled,
+        )?);
     }
-    if !(1..=16).contains(&preferences.len()) { return None; }
+    if !(1..=16).contains(&preferences.len()) {
+        return None;
+    }
     Some(preferences)
 }
 
@@ -267,11 +331,17 @@ fn parse_workspace_registry(content: &str) -> Option<(Vec<u64>, u64, u64)> {
     }
     let active = lines.next()?.strip_prefix("active=")?.parse::<u64>().ok()?;
     let next_id = lines.next()?.strip_prefix("next=")?.parse::<u64>().ok()?;
-    let ids = lines.map(|line| line.strip_prefix("workspace=")?.parse::<u64>().ok())
+    let ids = lines
+        .map(|line| line.strip_prefix("workspace=")?.parse::<u64>().ok())
         .collect::<Option<Vec<_>>>()?;
     if !(1..=16).contains(&ids.len())
         || ids.iter().any(|id| *id == 0)
-        || ids.iter().copied().collect::<std::collections::HashSet<_>>().len() != ids.len()
+        || ids
+            .iter()
+            .copied()
+            .collect::<std::collections::HashSet<_>>()
+            .len()
+            != ids.len()
         || !ids.contains(&active)
         || next_id <= ids.iter().copied().max().unwrap_or(0)
     {
@@ -290,7 +360,9 @@ fn parse_workspace_preferences(content: &str) -> Option<Vec<WallpaperPreferences
             let rest = key.strip_prefix("workspace.")?;
             let (index, field) = rest.split_once('.')?;
             let index: usize = index.parse().ok()?;
-            if index >= 16 { return None; }
+            if index >= 16 {
+                return None;
+            }
             if entries.len() <= index {
                 entries.resize_with(index + 1, || None);
                 paths.resize(index + 1, false);
@@ -310,7 +382,10 @@ fn parse_workspace_preferences(content: &str) -> Option<Vec<WallpaperPreferences
             }
         }
         if entries.is_empty()
-            || paths.iter().zip(modes.iter()).any(|(path, mode)| !path || !mode)
+            || paths
+                .iter()
+                .zip(modes.iter())
+                .any(|(path, mode)| !path || !mode)
             || entries.iter().any(Option::is_none)
         {
             return None;
@@ -318,12 +393,16 @@ fn parse_workspace_preferences(content: &str) -> Option<Vec<WallpaperPreferences
         return Some(entries.into_iter().map(Option::unwrap).collect());
     }
     let legacy = parse_preferences(content)?;
-    Some((0..4).map(|_| {
-        let mut preferences = WallpaperPreferences::default();
-        preferences.set_image_path(legacy.image_path().map(str::to_owned));
-        preferences.set_scale_mode(legacy.scale_mode());
-        preferences
-    }).collect())
+    Some(
+        (0..4)
+            .map(|_| {
+                let mut preferences = WallpaperPreferences::default();
+                preferences.set_image_path(legacy.image_path().map(str::to_owned));
+                preferences.set_scale_mode(legacy.scale_mode());
+                preferences
+            })
+            .collect(),
+    )
 }
 
 fn parse_mode(value: &str) -> Option<WallpaperScaleMode> {
@@ -397,11 +476,9 @@ fn parse_preferences(content: &str) -> Option<WallpaperPreferences> {
 #[path = "../tests/unit/wallpaper_preferences_store_tests.rs"]
 mod tests;
 
-
 impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferencesStore {
     fn load_workspace_registry(&self) -> Result<Option<(Vec<u64>, u64, u64)>, String> {
-        WallpaperPreferencesStore::load_workspace_registry(self)
-            .map_err(|error| error.to_string())
+        WallpaperPreferencesStore::load_workspace_registry(self).map_err(|error| error.to_string())
     }
 
     fn save_workspaces(&self, preferences: &[WallpaperPreferences]) -> Result<(), String> {
@@ -409,16 +486,27 @@ impl aurea_desktop_api::desktop::WallpaperPreferencesSink for WallpaperPreferenc
             .map_err(|error| error.to_string())
     }
 
-    fn save_workspace_registry(&self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> Result<(), String> {
+    fn save_workspace_registry(
+        &self,
+        ordered_ids: &[u64],
+        active_id: u64,
+        next_id: u64,
+    ) -> Result<(), String> {
         WallpaperPreferencesStore::save_workspace_registry(self, ordered_ids, active_id, next_id)
             .map_err(|error| error.to_string())
     }
 
-    fn load_workspace_tiling(&self) -> Result<Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>>, String> {
+    fn load_workspace_tiling(
+        &self,
+    ) -> Result<Option<Vec<aurea_desktop_api::tiling::WorkspaceTilingPreference>>, String> {
         WallpaperPreferencesStore::load_workspace_tiling(self).map_err(|error| error.to_string())
     }
 
-    fn save_workspace_tiling(&self, preferences: &[aurea_desktop_api::tiling::WorkspaceTilingPreference]) -> Result<(), String> {
-        WallpaperPreferencesStore::save_workspace_tiling(self, preferences).map_err(|error| error.to_string())
+    fn save_workspace_tiling(
+        &self,
+        preferences: &[aurea_desktop_api::tiling::WorkspaceTilingPreference],
+    ) -> Result<(), String> {
+        WallpaperPreferencesStore::save_workspace_tiling(self, preferences)
+            .map_err(|error| error.to_string())
     }
 }

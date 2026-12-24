@@ -5,7 +5,10 @@
 
 //! Native libinput device discovery and technology-independent descriptors.
 
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use aurea_desktop_api::input::{
     InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceId, InputDeviceKind,
@@ -14,33 +17,33 @@ use aurea_desktop_api::input::{
 use input::{AccelProfile, ClickMethod, Device, DeviceCapability, ScrollMethod, SendEventsMode};
 use sha2::{Digest, Sha256};
 
-
 /// Stable, privacy-preserving identity for restoring a physical keyboard profile.
 /// Runtime event IDs, display names and serial numbers are deliberately excluded.
 pub fn keyboard_persistent_identity(device: &Device) -> Option<String> {
-    let physical_path = udev::Device::from_subsystem_sysname(
-        "input".to_string(),
-        device.sysname().to_string(),
-    )
-    .ok()
-    .and_then(|udev_device| {
-        udev_device
-            .property_value("ID_PATH")
-            .map(|value| value.to_string_lossy().into_owned())
-    })
-    .or_else(|| {
-        let path = Path::new("/sys/class/input")
-            .join(device.sysname())
-            .join("device");
-        let resolved = fs::canonicalize(path).ok()?;
-        Some(resolved.parent()?.parent()?.to_string_lossy().into_owned())
-    })?;
+    let physical_path =
+        udev::Device::from_subsystem_sysname("input".to_string(), device.sysname().to_string())
+            .ok()
+            .and_then(|udev_device| {
+                udev_device
+                    .property_value("ID_PATH")
+                    .map(|value| value.to_string_lossy().into_owned())
+            })
+            .or_else(|| {
+                let path = Path::new("/sys/class/input")
+                    .join(device.sysname())
+                    .join("device");
+                let resolved = fs::canonicalize(path).ok()?;
+                Some(resolved.parent()?.parent()?.to_string_lossy().into_owned())
+            })?;
 
-    Some(stable_hardware_identity_from_parts(
-        device.id_vendor(),
-        device.id_product(),
-        physical_path.as_bytes(),
-    ).replacen("libinput:", "keyboard:", 1))
+    Some(
+        stable_hardware_identity_from_parts(
+            device.id_vendor(),
+            device.id_product(),
+            physical_path.as_bytes(),
+        )
+        .replacen("libinput:", "keyboard:", 1),
+    )
 }
 
 /// Stable identifier for one currently connected kernel input node.
@@ -62,11 +65,13 @@ pub(crate) fn is_touchpad(device: &Device) -> bool {
     let direct = device.has_capability(DeviceCapability::Touch)
         || device.has_capability(DeviceCapability::TabletTool)
         || device.has_capability(DeviceCapability::TabletPad);
-    pointer && !direct && (device.has_capability(DeviceCapability::Gesture)
-        || device.config_tap_finger_count() > 0
-        || device.config_dwt_is_available()
-        || !device.config_scroll_methods().is_empty()
-        || !device.config_click_methods().is_empty())
+    pointer
+        && !direct
+        && (device.has_capability(DeviceCapability::Gesture)
+            || device.config_tap_finger_count() > 0
+            || device.config_dwt_is_available()
+            || !device.config_scroll_methods().is_empty()
+            || !device.config_click_methods().is_empty())
 }
 
 /// Describe a supported pointing device. The callback resolves optional
@@ -85,8 +90,15 @@ pub fn describe(
     let scroll_methods = device.config_scroll_methods();
     let click_methods = device.config_click_methods();
 
-    let is_touchpad = pointer && !touch && !tablet_tool && !tablet_pad
-        && (gesture || tap_fingers > 0 || dwt || !scroll_methods.is_empty() || !click_methods.is_empty());
+    let is_touchpad = pointer
+        && !touch
+        && !tablet_tool
+        && !tablet_pad
+        && (gesture
+            || tap_fingers > 0
+            || dwt
+            || !scroll_methods.is_empty()
+            || !click_methods.is_empty());
     let kind = if tablet_tool {
         InputDeviceKind::Tablet
     } else if tablet_pad {
@@ -124,7 +136,8 @@ pub fn describe(
 
     let mut descriptor_capabilities = InputDeviceCapabilities::new(capabilities);
     if kind == InputDeviceKind::Touchpad {
-        descriptor_capabilities = descriptor_capabilities.with_touchpad(touchpad_capabilities(device));
+        descriptor_capabilities =
+            descriptor_capabilities.with_touchpad(touchpad_capabilities(device));
     }
 
     let tablet_model = if matches!(kind, InputDeviceKind::Tablet | InputDeviceKind::TabletPad) {
@@ -168,8 +181,12 @@ fn touchpad_capabilities(device: &Device) -> TouchpadCapabilities {
         pointer_acceleration: device.config_accel_is_available(),
         flat_acceleration: acceleration.contains(&AccelProfile::Flat),
         adaptive_acceleration: acceleration.contains(&AccelProfile::Adaptive),
-        disable_events: device.config_send_events_modes().contains(SendEventsMode::DISABLED),
-        disable_on_external_mouse: device.config_send_events_modes().contains(SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE),
+        disable_events: device
+            .config_send_events_modes()
+            .contains(SendEventsMode::DISABLED),
+        disable_on_external_mouse: device
+            .config_send_events_modes()
+            .contains(SendEventsMode::DISABLED_ON_EXTERNAL_MOUSE),
     }
 }
 
@@ -178,15 +195,26 @@ fn nonzero_id(value: u32) -> Option<u16> {
 }
 
 fn stable_hardware_identity(device: &Device) -> Option<String> {
-    let physical_path = udev::Device::from_subsystem_sysname("input".to_string(), device.sysname().to_string())
-        .ok()
-        .and_then(|udev_device| udev_device.property_value("ID_PATH").map(|v| v.to_string_lossy().into_owned()))
-        .or_else(|| {
-            let path = Path::new("/sys/class/input").join(device.sysname()).join("device");
-            let resolved = fs::canonicalize(path).ok()?;
-            Some(resolved.parent()?.parent()?.to_string_lossy().into_owned())
-        })?;
-    Some(stable_hardware_identity_from_parts(device.id_vendor(), device.id_product(), physical_path.as_bytes()))
+    let physical_path =
+        udev::Device::from_subsystem_sysname("input".to_string(), device.sysname().to_string())
+            .ok()
+            .and_then(|udev_device| {
+                udev_device
+                    .property_value("ID_PATH")
+                    .map(|v| v.to_string_lossy().into_owned())
+            })
+            .or_else(|| {
+                let path = Path::new("/sys/class/input")
+                    .join(device.sysname())
+                    .join("device");
+                let resolved = fs::canonicalize(path).ok()?;
+                Some(resolved.parent()?.parent()?.to_string_lossy().into_owned())
+            })?;
+    Some(stable_hardware_identity_from_parts(
+        device.id_vendor(),
+        device.id_product(),
+        physical_path.as_bytes(),
+    ))
 }
 
 fn stable_hardware_identity_from_parts(vendor: u32, product: u32, physical_path: &[u8]) -> String {
@@ -195,7 +223,12 @@ fn stable_hardware_identity_from_parts(vendor: u32, product: u32, physical_path:
     digest.update(product.to_le_bytes());
     digest.update(physical_path);
     let hash = digest.finalize();
-    format!("libinput:{vendor:04x}:{product:04x}:{}", hash.iter().map(|byte| format!("{byte:02x}")).collect::<String>())
+    format!(
+        "libinput:{vendor:04x}:{product:04x}:{}",
+        hash.iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    )
 }
 
 fn stable_device_id(value: &str) -> u64 {

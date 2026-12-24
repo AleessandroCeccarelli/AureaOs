@@ -65,7 +65,6 @@ impl DesktopManager {
     }
 }
 
-
 impl DesktopManager {
     /// Appends a fresh wallpaper manager for a newly created workspace.
     pub(crate) fn append_workspace(&mut self) -> bool {
@@ -91,7 +90,6 @@ impl DesktopManager {
     }
 }
 
-
 impl DesktopManager {
     /// Produces the technology-independent preferences for every workspace.
     /// Built-in assets are represented by an empty path; file-backed assets
@@ -111,8 +109,12 @@ impl DesktopManager {
                 preferences.set_scale_mode(match wallpaper.fit_mode() {
                     WallpaperFitMode::Fill => aurea_desktop_api::desktop::WallpaperScaleMode::Fill,
                     WallpaperFitMode::Fit => aurea_desktop_api::desktop::WallpaperScaleMode::Fit,
-                    WallpaperFitMode::Stretch => aurea_desktop_api::desktop::WallpaperScaleMode::Stretch,
-                    WallpaperFitMode::Center => aurea_desktop_api::desktop::WallpaperScaleMode::Center,
+                    WallpaperFitMode::Stretch => {
+                        aurea_desktop_api::desktop::WallpaperScaleMode::Stretch
+                    }
+                    WallpaperFitMode::Center => {
+                        aurea_desktop_api::desktop::WallpaperScaleMode::Center
+                    }
                 });
                 preferences
             })

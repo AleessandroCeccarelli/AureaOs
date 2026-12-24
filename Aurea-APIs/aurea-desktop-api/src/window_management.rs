@@ -77,8 +77,15 @@ impl WindowManagementSettingsController {
 
     /// Removes one workspace preference while retaining the order of the rest.
     pub(crate) fn remove_workspace(&self, workspace: usize) -> bool {
-        let mut current = self.preferences.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if workspace >= current.automatic_tiling_enabled.len() || current.automatic_tiling_enabled.len() <= 1 { return false; }
+        let mut current = self
+            .preferences
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if workspace >= current.automatic_tiling_enabled.len()
+            || current.automatic_tiling_enabled.len() <= 1
+        {
+            return false;
+        }
         current.automatic_tiling_enabled.remove(workspace);
         self.revision.fetch_add(1, Ordering::Release);
         true

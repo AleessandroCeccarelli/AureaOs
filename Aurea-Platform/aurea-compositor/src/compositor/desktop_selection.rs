@@ -28,7 +28,10 @@ impl AureaCompositor {
     ) {
         let active_workspace_id = self.window_manager.active_workspace_id().get();
         let Some(state_index) = self.workspace_index_by_id(active_workspace_id) else {
-            tracing::error!(active_workspace_id, "Desktop state is not aligned with the active workspace");
+            tracing::error!(
+                active_workspace_id,
+                "Desktop state is not aligned with the active workspace"
+            );
             return;
         };
         let logical = location.to_i32_round::<i32>();

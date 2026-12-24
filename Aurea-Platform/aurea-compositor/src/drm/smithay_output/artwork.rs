@@ -34,10 +34,10 @@ mod launcher_clipboard;
 mod notification_center;
 mod notifications;
 mod panels;
+mod preload;
 mod quick_sliders;
 mod quick_tiles;
 mod touchscreen_calibration;
-mod preload;
 
 mod snapshots;
 pub(crate) use snapshots::*;

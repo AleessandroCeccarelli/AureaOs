@@ -29,7 +29,8 @@ impl TouchpadGestureProfileController {
         device: InputDeviceId,
         profile: GestureProfile,
     ) -> Result<(), SendError<TouchpadGestureProfileCommand>> {
-        self.sender.send(TouchpadGestureProfileCommand { device, profile })
+        self.sender
+            .send(TouchpadGestureProfileCommand { device, profile })
     }
 }
 

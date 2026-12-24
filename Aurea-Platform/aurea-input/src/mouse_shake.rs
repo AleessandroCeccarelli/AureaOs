@@ -44,11 +44,23 @@ impl MouseShakeDetector {
             self.prune(time_ms);
             return false;
         }
-        self.samples.push(MotionSample { time_ms, dx: delta.x, dy: delta.y });
+        self.samples.push(MotionSample {
+            time_ms,
+            dx: delta.x,
+            dy: delta.y,
+        });
         self.prune(time_ms);
 
-        let horizontal = self.samples.iter().map(|sample| sample.dx.abs()).sum::<f64>();
-        let vertical = self.samples.iter().map(|sample| sample.dy.abs()).sum::<f64>();
+        let horizontal = self
+            .samples
+            .iter()
+            .map(|sample| sample.dx.abs())
+            .sum::<f64>();
+        let vertical = self
+            .samples
+            .iter()
+            .map(|sample| sample.dy.abs())
+            .sum::<f64>();
         let horizontal_axis = horizontal >= vertical;
         let mut reversals = 0_u8;
         let mut distance = 0.0;
@@ -56,7 +68,11 @@ impl MouseShakeDetector {
         let mut previous_time = None;
 
         for sample in &self.samples {
-            let axis_delta = if horizontal_axis { sample.dx } else { sample.dy };
+            let axis_delta = if horizontal_axis {
+                sample.dx
+            } else {
+                sample.dy
+            };
             if let Some(last_time) = previous_time
                 && sample.time_ms.wrapping_sub(last_time) > MAX_GAP_MS
             {
@@ -81,10 +97,13 @@ impl MouseShakeDetector {
         false
     }
 
-    pub fn reset(&mut self) { self.samples.clear(); }
+    pub fn reset(&mut self) {
+        self.samples.clear();
+    }
 
     fn prune(&mut self, now_ms: u32) {
-        self.samples.retain(|sample| now_ms.wrapping_sub(sample.time_ms) <= WINDOW_MS);
+        self.samples
+            .retain(|sample| now_ms.wrapping_sub(sample.time_ms) <= WINDOW_MS);
     }
 }
 
@@ -96,7 +115,10 @@ pub struct MouseShakeManager {
 
 impl MouseShakeManager {
     pub fn update(&mut self, device: InputDeviceId, delta: MouseMotionDelta, time_ms: u32) -> bool {
-        self.detectors.entry(device).or_default().update(delta, time_ms)
+        self.detectors
+            .entry(device)
+            .or_default()
+            .update(delta, time_ms)
     }
 
     pub fn remove(&mut self, device: InputDeviceId) -> bool {
@@ -108,7 +130,9 @@ impl MouseShakeManager {
 mod tests {
     use super::*;
 
-    fn delta(x: f64, y: f64) -> MouseMotionDelta { MouseMotionDelta { x, y } }
+    fn delta(x: f64, y: f64) -> MouseMotionDelta {
+        MouseMotionDelta { x, y }
+    }
 
     #[test]
     fn detects_deliberate_alternating_shake_once() {
@@ -128,8 +152,15 @@ mod tests {
             assert!(!detector.update(delta(x, 0.0), time));
         }
         let mut detector = MouseShakeDetector::default();
-        for (time, x, y) in [(0,70.0,0.0),(60,0.0,-70.0),(120,-70.0,0.0),(180,0.0,70.0),(240,70.0,0.0),(300,0.0,-70.0)] {
-            assert!(!detector.update(delta(x,y),time));
+        for (time, x, y) in [
+            (0, 70.0, 0.0),
+            (60, 0.0, -70.0),
+            (120, -70.0, 0.0),
+            (180, 0.0, 70.0),
+            (240, 70.0, 0.0),
+            (300, 0.0, -70.0),
+        ] {
+            assert!(!detector.update(delta(x, y), time));
         }
     }
 
@@ -137,8 +168,11 @@ mod tests {
     fn detects_across_timestamp_wraparound() {
         let mut detector = MouseShakeDetector::default();
         let start = u32::MAX - 100;
-        for (offset, x) in [(0,70.0),(60,-70.0),(120,70.0),(180,-70.0)] {
-            assert_eq!(detector.update(delta(x,0.0),start.wrapping_add(offset)), offset == 180);
+        for (offset, x) in [(0, 70.0), (60, -70.0), (120, 70.0), (180, -70.0)] {
+            assert_eq!(
+                detector.update(delta(x, 0.0), start.wrapping_add(offset)),
+                offset == 180
+            );
         }
     }
 
@@ -147,9 +181,14 @@ mod tests {
         let mut manager = MouseShakeManager::default();
         let first = InputDeviceId(1);
         let second = InputDeviceId(2);
-        for (time, a, b) in [(0,70.0,-70.0),(60,70.0,-70.0),(120,70.0,-70.0),(180,70.0,-70.0)] {
-            assert!(!manager.update(first,delta(a,0.0),time));
-            assert!(!manager.update(second,delta(b,0.0),time));
+        for (time, a, b) in [
+            (0, 70.0, -70.0),
+            (60, 70.0, -70.0),
+            (120, 70.0, -70.0),
+            (180, 70.0, -70.0),
+        ] {
+            assert!(!manager.update(first, delta(a, 0.0), time));
+            assert!(!manager.update(second, delta(b, 0.0), time));
         }
         assert!(manager.remove(first));
         assert!(!manager.remove(first));
@@ -158,7 +197,7 @@ mod tests {
     #[test]
     fn ignores_non_finite_motion_and_resets_history() {
         let mut detector = MouseShakeDetector::default();
-        assert!(!detector.update(delta(f64::NAN,0.0),0));
-        assert!(!detector.update(delta(70.0,0.0),10));
+        assert!(!detector.update(delta(f64::NAN, 0.0), 0));
+        assert!(!detector.update(delta(70.0, 0.0), 10));
     }
 }

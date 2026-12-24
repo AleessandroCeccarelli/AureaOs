@@ -15,17 +15,19 @@ mod display_inventory;
 #[cfg(feature = "drm")]
 mod display_manager;
 mod event_loop;
-mod text_insertion;
 #[cfg(feature = "drm")]
 mod tablet;
 #[cfg(feature = "drm")]
 #[allow(dead_code)] // Dispatch is activated during the native tablet-v2 cutover.
 mod tablet_wayland;
+mod text_insertion;
 
 #[cfg(feature = "drm")]
 pub(crate) use tablet::{NativeTabletEvent, NativeTabletPadLifecycleEvent};
 #[cfg(feature = "drm")]
-pub(crate) use tablet_wayland::{TabletPadDelivery, TabletPadPublication, TabletToolPublication, TabletWaylandManager};
+pub(crate) use tablet_wayland::{
+    TabletPadDelivery, TabletPadPublication, TabletToolPublication, TabletWaylandManager,
+};
 
 #[cfg(feature = "drm")]
 mod drm_surface_lifecycle;

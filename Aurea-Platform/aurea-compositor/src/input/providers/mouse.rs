@@ -8,8 +8,14 @@
 /// Mouse input after provider-specific event decoding.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MouseSample {
-    Motion { delta_x: f64, delta_y: f64 },
-    Button { code: u32, pressed: bool },
+    Motion {
+        delta_x: f64,
+        delta_y: f64,
+    },
+    Button {
+        code: u32,
+        pressed: bool,
+    },
     Scroll {
         delta_x: f64,
         delta_y: f64,

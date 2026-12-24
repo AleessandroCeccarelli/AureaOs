@@ -38,7 +38,7 @@ pub use night_light::{
     NightLightMode, NightLightSchedule, NightLightScheduleError, NightLightState,
 };
 pub use panels::{DesktopPanel, DesktopPanelState};
-pub use run_dialog::{RunDialogResolution, RUN_DIALOG_MAX_QUERY_CHARS, resolve_application_query};
+pub use run_dialog::{RUN_DIALOG_MAX_QUERY_CHARS, RunDialogResolution, resolve_application_query};
 pub use settings_registry::{
     SettingsModuleAvailability, SettingsModuleDescriptor, SettingsModuleRegistry,
 };

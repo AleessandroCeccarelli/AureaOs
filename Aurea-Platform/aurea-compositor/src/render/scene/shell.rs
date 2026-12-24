@@ -308,7 +308,12 @@ impl<'a> RenderScene<'a> {
     /// Attaches current guided touchscreen calibration state for Settings.
     pub fn with_touchscreen_calibrations(
         mut self,
-        calibrations: Vec<(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)>,
+        calibrations: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            usize,
+            Option<(f64, f64)>,
+            bool,
+        )>,
     ) -> Self {
         self.touchscreen_calibrations = calibrations;
         self
@@ -317,7 +322,12 @@ impl<'a> RenderScene<'a> {
     /// Attaches the logical output origin for each active touchscreen calibration.
     pub fn with_touchscreen_calibration_output_origins(
         mut self,
-        origins: Vec<(aurea_desktop_api::input::InputDeviceId, i32, i32, smithay::utils::Transform)>,
+        origins: Vec<(
+            aurea_desktop_api::input::InputDeviceId,
+            i32,
+            i32,
+            smithay::utils::Transform,
+        )>,
     ) -> Self {
         self.touchscreen_calibration_output_origins = origins;
         self
@@ -326,7 +336,12 @@ impl<'a> RenderScene<'a> {
     /// Returns output origins owning active touchscreen calibration sessions.
     pub fn touchscreen_calibration_output_origins(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, i32, i32, smithay::utils::Transform)] {
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        i32,
+        i32,
+        smithay::utils::Transform,
+    )] {
         &self.touchscreen_calibration_output_origins
     }
 
@@ -443,7 +458,12 @@ impl<'a> RenderScene<'a> {
     /// Returns the live guided touchscreen calibration state captured for this frame.
     pub fn touchscreen_calibrations(
         &self,
-    ) -> &[(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)] {
+    ) -> &[(
+        aurea_desktop_api::input::InputDeviceId,
+        usize,
+        Option<(f64, f64)>,
+        bool,
+    )] {
         &self.touchscreen_calibrations
     }
 

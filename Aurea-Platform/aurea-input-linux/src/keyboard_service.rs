@@ -7,9 +7,7 @@
 
 use std::path::Path;
 
-use aurea_desktop_api::input::keyboard::{
-    KeyboardLayoutError, KeyboardLayoutId,
-};
+use aurea_desktop_api::input::keyboard::{KeyboardLayoutError, KeyboardLayoutId};
 use aurea_input::KeyboardLayoutService;
 
 use crate::{XkbCatalogueError, load_validated_xkb_layout_catalogue};
@@ -38,12 +36,13 @@ pub fn create_keyboard_layout_service(
     let initial = preferred
         .filter(|candidate| layouts.iter().any(|entry| entry.id == *candidate))
         .or_else(|| {
-            std::env::var("XKB_DEFAULT_LAYOUT")
-                .ok()
-                .and_then(|value| {
-                    let candidate = KeyboardLayoutId::new(value, None)?;
-                    layouts.iter().any(|entry| entry.id == candidate).then_some(candidate)
-                })
+            std::env::var("XKB_DEFAULT_LAYOUT").ok().and_then(|value| {
+                let candidate = KeyboardLayoutId::new(value, None)?;
+                layouts
+                    .iter()
+                    .any(|entry| entry.id == candidate)
+                    .then_some(candidate)
+            })
         })
         .or_else(|| {
             layouts
@@ -56,6 +55,5 @@ pub fn create_keyboard_layout_service(
             XkbCatalogueError::EmptyCatalogue,
         ))?;
 
-    KeyboardLayoutService::new(layouts, initial)
-        .map_err(KeyboardLayoutBootstrapError::Service)
+    KeyboardLayoutService::new(layouts, initial).map_err(KeyboardLayoutBootstrapError::Service)
 }

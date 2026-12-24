@@ -270,18 +270,12 @@ impl AureaCompositor {
     }
 
     /// Releases the active physical source for a native pen.
-    pub(crate) fn release_native_tablet_source(
-        &mut self,
-        id: aurea_input::TabletToolId,
-    ) -> bool {
+    pub(crate) fn release_native_tablet_source(&mut self, id: aurea_input::TabletToolId) -> bool {
         self.pointer_manager.release_native_tablet_source(id)
     }
 
     /// Checks ownership of the active native pen source.
-    pub(crate) fn owns_native_tablet_source(
-        &self,
-        id: aurea_input::TabletToolId,
-    ) -> bool {
+    pub(crate) fn owns_native_tablet_source(&self, id: aurea_input::TabletToolId) -> bool {
         self.pointer_manager.owns_native_tablet_source(id)
     }
 
@@ -291,7 +285,8 @@ impl AureaCompositor {
         id: aurea_input::TabletToolId,
         metadata: aurea_input::TabletToolMetadata,
     ) -> bool {
-        self.pointer_manager.register_native_tablet_tool(id, metadata)
+        self.pointer_manager
+            .register_native_tablet_tool(id, metadata)
     }
 
     /// Returns native tablet metadata for a registered physical tool.
@@ -318,7 +313,8 @@ impl AureaCompositor {
         kind: aurea_desktop_api::input::InputTabletEventKind,
         button: Option<(u32, aurea_desktop_api::input::InputButtonState)>,
     ) -> aurea_input::TabletToolTransition {
-        self.pointer_manager.apply_tablet_tool_transition(id, kind, button)
+        self.pointer_manager
+            .apply_tablet_tool_transition(id, kind, button)
     }
 
     /// Clears AureaOS tablet-tool lifecycle state on physical disconnection.
@@ -335,6 +331,7 @@ impl AureaCompositor {
         device: aurea_desktop_api::input::InputDeviceId,
         sample: aurea_input::TabletToolSample,
     ) -> aurea_input::TabletToolUpdate {
-        self.pointer_manager.normalize_tablet_tool_sample(device, sample)
+        self.pointer_manager
+            .normalize_tablet_tool_sample(device, sample)
     }
 }

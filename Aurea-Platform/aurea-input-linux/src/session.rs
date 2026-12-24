@@ -5,12 +5,7 @@
 
 //! libinput context creation and session-mediated device access.
 
-use std::{
-    error::Error,
-    fmt,
-    os::fd::OwnedFd,
-    path::Path,
-};
+use std::{error::Error, fmt, os::fd::OwnedFd, path::Path};
 
 use input::{Libinput, LibinputInterface};
 

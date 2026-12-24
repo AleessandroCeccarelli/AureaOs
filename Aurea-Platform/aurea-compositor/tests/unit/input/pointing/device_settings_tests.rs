@@ -60,7 +60,10 @@ fn touchpad_profiles_are_independent_and_fall_back_to_defaults() {
     assert!(settings.set_touchpad(&devices, InputDeviceId(2), second));
     assert_eq!(settings.touchpad(InputDeviceId(1)), first);
     assert_eq!(settings.touchpad(InputDeviceId(2)), second);
-    assert_eq!(settings.touchpad(InputDeviceId(3)), TouchpadSettings::default());
+    assert_eq!(
+        settings.touchpad(InputDeviceId(3)),
+        TouchpadSettings::default()
+    );
 }
 
 #[test]
@@ -71,9 +74,15 @@ fn reclassification_and_removal_clear_touchpad_overrides() {
     assert!(settings.set_touchpad(&devices, InputDeviceId(5), profile));
 
     settings.reconcile_kind(InputDeviceId(5), InputDeviceKind::Mouse);
-    assert_eq!(settings.touchpad(InputDeviceId(5)), TouchpadSettings::default());
+    assert_eq!(
+        settings.touchpad(InputDeviceId(5)),
+        TouchpadSettings::default()
+    );
 
     assert!(settings.set_touchpad(&devices, InputDeviceId(5), profile));
     settings.remove(InputDeviceId(5));
-    assert_eq!(settings.touchpad(InputDeviceId(5)), TouchpadSettings::default());
+    assert_eq!(
+        settings.touchpad(InputDeviceId(5)),
+        TouchpadSettings::default()
+    );
 }

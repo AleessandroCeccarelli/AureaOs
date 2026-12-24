@@ -57,7 +57,9 @@ impl PointerManager {
             if kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
                 && let Some(profile) = self.persistent_gestures.get(&identity)
             {
-                let _ = self.touchpad_gestures.set_device_profile(&self.devices, id, profile);
+                let _ = self
+                    .touchpad_gestures
+                    .set_device_profile(&self.devices, id, profile);
             }
         }
         true

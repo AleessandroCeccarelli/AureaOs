@@ -25,7 +25,8 @@ impl<'a> RenderScene<'a> {
         preferences: aurea_desktop_api::window_management::WindowManagementPreferences,
         active_workspace: usize,
     ) -> Self {
-        self.active_workspace = active_workspace.min(preferences.automatic_tiling_enabled.len().saturating_sub(1));
+        self.active_workspace =
+            active_workspace.min(preferences.automatic_tiling_enabled.len().saturating_sub(1));
         self.window_management = preferences;
         self
     }

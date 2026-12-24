@@ -25,9 +25,7 @@ pub(crate) const fn tool_type_wire_value(
 
 /// Returns only capabilities that the physical device actually reports.
 /// The order is deterministic for reproducible Wayland event streams.
-pub(crate) fn capability_wire_values(
-    metadata: aurea_input::TabletToolMetadata,
-) -> Vec<u32> {
+pub(crate) fn capability_wire_values(metadata: aurea_input::TabletToolMetadata) -> Vec<u32> {
     let mut capabilities = Vec::with_capacity(2);
     if metadata.has_tilt {
         capabilities.push(1); // tilt
@@ -122,8 +120,14 @@ mod tests {
             hardware_id_wacom: 0x99aa_bbcc_ddee_ff00,
             capabilities: Vec::new(),
         };
-        assert_eq!(descriptor.hardware_serial_parts(), (0x1122_3344, 0x5566_7788));
-        assert_eq!(descriptor.hardware_id_wacom_parts(), (0x99aa_bbcc, 0xddee_ff00));
+        assert_eq!(
+            descriptor.hardware_serial_parts(),
+            (0x1122_3344, 0x5566_7788)
+        );
+        assert_eq!(
+            descriptor.hardware_id_wacom_parts(),
+            (0x99aa_bbcc, 0xddee_ff00)
+        );
     }
 
     #[test]

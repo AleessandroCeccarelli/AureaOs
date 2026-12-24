@@ -9,7 +9,7 @@ use std::{io, sync::Arc};
 
 use aurea_desktop_api::{
     CompositorCreateInfo, CompositorFactory, CompositorService, ShutdownSignal,
-    desktop::DesktopTrashState, keyboard::KeyboardLayoutId, input::keyboard::KeyboardLayoutManager,
+    desktop::DesktopTrashState, input::keyboard::KeyboardLayoutManager, keyboard::KeyboardLayoutId,
 };
 
 use crate::WaylandServer;
@@ -32,12 +32,15 @@ pub struct WaylandCompositorFactory {
         crate::desktop::WallpaperAsset,
         crate::desktop::WallpaperFitMode,
     )>,
-    wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+    wallpaper_preferences_sink:
+        Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
     initial_workspace_registry: Option<(Vec<u64>, u64, u64)>,
-    initial_workspace_wallpapers: Option<Vec<(
-        crate::desktop::WallpaperAsset,
-        crate::desktop::WallpaperFitMode,
-    )>>,
+    initial_workspace_wallpapers: Option<
+        Vec<(
+            crate::desktop::WallpaperAsset,
+            crate::desktop::WallpaperFitMode,
+        )>,
+    >,
 }
 
 impl WaylandCompositorFactory {
@@ -78,14 +81,19 @@ impl WaylandCompositorFactory {
         wallpapers: Vec<(
             crate::desktop::WallpaperAsset,
             crate::desktop::WallpaperFitMode,
-        )>
+        )>,
     ) -> Self {
         self.initial_workspace_wallpapers = Some(wallpapers);
         self
     }
 
     /// Supplies persisted workspace IDs, ordering and active selection.
-    pub fn with_workspace_registry(mut self, ordered_ids: Vec<u64>, active_id: u64, next_id: u64) -> Self {
+    pub fn with_workspace_registry(
+        mut self,
+        ordered_ids: Vec<u64>,
+        active_id: u64,
+        next_id: u64,
+    ) -> Self {
         self.initial_workspace_registry = Some((ordered_ids, active_id, next_id));
         self
     }
@@ -106,10 +114,7 @@ impl WaylandCompositorFactory {
     }
 
     /// Connects an AureaOS-owned layout manager for live session changes.
-    pub fn with_keyboard_layout_manager(
-        mut self,
-        manager: Arc<dyn KeyboardLayoutManager>,
-    ) -> Self {
+    pub fn with_keyboard_layout_manager(mut self, manager: Arc<dyn KeyboardLayoutManager>) -> Self {
         self.keyboard_layout_manager = Some(manager);
         self
     }
@@ -175,10 +180,14 @@ impl CompositorFactory for WaylandCompositorFactory {
         if let Some((ordered_ids, active_id)) = self.initial_workspace_registry.as_ref()
             && !server.set_workspace_registry(ordered_ids, *active_id, *next_id)
         {
-            eprintln!("AureaOS: persisted workspace registry rejected; retaining generated defaults");
+            eprintln!(
+                "AureaOS: persisted workspace registry rejected; retaining generated defaults"
+            );
         }
         if !server.restore_workspace_tiling_preferences() {
-            eprintln!("AureaOS: workspace tiling preferences could not be fully restored; retaining defaults for unavailable entries");
+            eprintln!(
+                "AureaOS: workspace tiling preferences could not be fully restored; retaining defaults for unavailable entries"
+            );
         }
         if let Some(wallpapers) = self.initial_workspace_wallpapers.clone() {
             server.set_workspace_wallpapers(wallpapers);

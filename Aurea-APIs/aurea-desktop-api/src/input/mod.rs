@@ -8,8 +8,8 @@
 mod action;
 mod desktop_pointer_behavior;
 mod device;
-mod extension;
 mod event;
+mod extension;
 pub mod keyboard;
 pub mod pen;
 mod pen_controller;
@@ -17,8 +17,8 @@ pub mod pointer;
 mod pointer_controller;
 pub mod touchpad;
 mod touchpad_controller;
-mod touchpad_gestures;
 mod touchpad_gesture_controller;
+mod touchpad_gestures;
 mod touchscreen_controller;
 
 pub use action::InputAction;
@@ -27,18 +27,17 @@ pub use desktop_pointer_behavior::{
     DesktopPointerBehaviorSettings, desktop_pointer_behavior_channel,
 };
 pub use device::{
-    BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey,
-    InputDeviceCapabilities, InputDeviceDescriptor, InputDeviceEvent, InputDeviceId,
-    InputDeviceKind, InputDeviceProvider, StandardInputCapability, TabletModelMetadata,
-    TouchpadCapabilities,
+    BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey, InputDeviceCapabilities,
+    InputDeviceDescriptor, InputDeviceEvent, InputDeviceId, InputDeviceKind, InputDeviceProvider,
+    StandardInputCapability, TabletModelMetadata, TouchpadCapabilities,
 };
-pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensionDescriptor};
 pub use event::{
     InputAxisDirection, InputAxisSource, InputButtonState, InputEvent, InputEventEnvelope,
-    InputTabletPadAxisSource, InputTabletPadEvent,
-    InputGestureKind, InputGesturePhase, InputTabletEventKind, InputTabletToolType,
-    InputEventSequence, InputEventTimestampMicros, PointerAxis,
+    InputEventSequence, InputEventTimestampMicros, InputGestureKind, InputGesturePhase,
+    InputTabletEventKind, InputTabletPadAxisSource, InputTabletPadEvent, InputTabletToolType,
+    PointerAxis,
 };
+pub use extension::{ExtensionCapability, ExtensionPermission, PeripheralExtensionDescriptor};
 pub use pen::{PenButtonAction, PenPressureCurve, PenSettings, PenSettingsError};
 pub use pen_controller::{PenSettingsCommand, PenSettingsController, pen_settings_channel};
 pub use pointer::{
@@ -52,14 +51,12 @@ pub use touchpad::{
     TouchpadAccelerationProfile, TouchpadApplyReport, TouchpadClickMethod, TouchpadSendEventsMode,
     TouchpadSettingStatus, TouchpadSettings, TouchpadTapButtonMap,
 };
-pub use touchpad_gestures::{GestureProfile, GestureProfileError};
+pub use touchpad_controller::{
+    TouchpadSettingsCommand, TouchpadSettingsController, touchpad_settings_channel,
+};
 pub use touchpad_gesture_controller::{
     TouchpadGestureProfileCommand, TouchpadGestureProfileController,
     touchpad_gesture_profile_channel,
 };
-pub use touchscreen_controller::{
-    TouchscreenCommand, TouchscreenController, touchscreen_channel,
-};
-pub use touchpad_controller::{
-    TouchpadSettingsCommand, TouchpadSettingsController, touchpad_settings_channel,
-};
+pub use touchpad_gestures::{GestureProfile, GestureProfileError};
+pub use touchscreen_controller::{TouchscreenCommand, TouchscreenController, touchscreen_channel};

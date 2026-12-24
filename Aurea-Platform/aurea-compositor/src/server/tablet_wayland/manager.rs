@@ -15,21 +15,39 @@ use crate::server::tablet::NativeTabletToolId;
 
 use super::{
     resource_registry::{TabletResourceRegistry, TabletSeatId},
-    tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor},
+    tool_descriptor::{TabletToolWireDescriptor, tool_wire_descriptor},
 };
 
 /// One client-seat notification produced by a physical tool lifecycle change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TabletToolPublication<ClientKey> {
-    Added { client: ClientKey, seat: TabletSeatId, tool: NativeTabletToolId, descriptor: TabletToolWireDescriptor },
-    Removed { client: ClientKey, seat: TabletSeatId, tool: NativeTabletToolId },
+    Added {
+        client: ClientKey,
+        seat: TabletSeatId,
+        tool: NativeTabletToolId,
+        descriptor: TabletToolWireDescriptor,
+    },
+    Removed {
+        client: ClientKey,
+        seat: TabletSeatId,
+        tool: NativeTabletToolId,
+    },
 }
 
 /// One client-seat notification produced by a physical pad lifecycle change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TabletPadPublication<ClientKey> {
-    Added { client: ClientKey, seat: TabletSeatId, device: InputDeviceId, descriptor: Option<super::pad_descriptor::TabletPadWireDescriptor> },
-    Removed { client: ClientKey, seat: TabletSeatId, device: InputDeviceId },
+    Added {
+        client: ClientKey,
+        seat: TabletSeatId,
+        device: InputDeviceId,
+        descriptor: Option<super::pad_descriptor::TabletPadWireDescriptor>,
+    },
+    Removed {
+        client: ClientKey,
+        seat: TabletSeatId,
+        device: InputDeviceId,
+    },
 }
 
 /// Complete per-seat snapshot entry for a physical tablet pad.
@@ -78,15 +96,20 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         client: &ClientKey,
         seat: TabletSeatId,
     ) -> Vec<(NativeTabletToolId, TabletToolWireDescriptor)> {
-        let mut tools: Vec<_> = self.tools.iter().map(|(id, descriptor)| (*id, descriptor.clone())).collect();
+        let mut tools: Vec<_> = self
+            .tools
+            .iter()
+            .map(|(id, descriptor)| (*id, descriptor.clone()))
+            .collect();
         tools.sort_by_key(|(id, _)| (id.device.0, id.serial, id.tool_id));
-        let newly_published = self.resources.publish_tools(
-            client,
-            seat,
-            tools.iter().map(|(id, _)| *id),
-        );
+        let newly_published =
+            self.resources
+                .publish_tools(client, seat, tools.iter().map(|(id, _)| *id));
         let published: std::collections::HashSet<_> = newly_published.into_iter().collect();
-        tools.into_iter().filter(|(id, _)| published.contains(id)).collect()
+        tools
+            .into_iter()
+            .filter(|(id, _)| published.contains(id))
+            .collect()
     }
 
     /// Registers or refreshes a tool and prepares announcements for every
@@ -96,8 +119,7 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         &mut self,
         tool: NativeTabletToolId,
         metadata: TabletToolMetadata,
-    ) -> Vec<TabletToolPublication<ClientKey>>
-    {
+    ) -> Vec<TabletToolPublication<ClientKey>> {
         let Some(descriptor) = tool_wire_descriptor(metadata) else {
             return self.remove_tool_for_existing_clients(tool);
         };
@@ -106,7 +128,11 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         // If hardware metadata changes, retire the old publication before
         // announcing a fresh object with the new descriptor.
         let mut notifications = Vec::new();
-        if self.tools.get(&tool).is_some_and(|current| current != &descriptor) {
+        if self
+            .tools
+            .get(&tool)
+            .is_some_and(|current| current != &descriptor)
+        {
             notifications.extend(self.remove_tool_for_existing_clients(tool));
         }
 
@@ -116,7 +142,10 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
                 .publish_tool_to_all_seats(tool)
                 .into_iter()
                 .map(|(client, seat)| TabletToolPublication::Added {
-                    client, seat, tool, descriptor: descriptor.clone(),
+                    client,
+                    seat,
+                    tool,
+                    descriptor: descriptor.clone(),
                 }),
         );
         notifications
@@ -145,11 +174,7 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
     }
 
     /// Destroys a seat only when the requesting client owns it.
-    pub(crate) fn destroy_client_seat(
-        &mut self,
-        client: &ClientKey,
-        seat: TabletSeatId,
-    ) -> bool {
+    pub(crate) fn destroy_client_seat(&mut self, client: &ClientKey, seat: TabletSeatId) -> bool {
         self.resources.destroy_seat(client, seat).is_some()
     }
 
@@ -171,9 +196,13 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
             .filter(|device| self.pad_descriptors.contains_key(device))
             .filter(|device| self.resources.publish_pad(client, seat, *device))
             .filter_map(|device| {
-                self.pad_descriptors.get(&device).cloned().map(|descriptor| {
-                    TabletPadSnapshot { device, descriptor: Some(descriptor) }
-                })
+                self.pad_descriptors
+                    .get(&device)
+                    .cloned()
+                    .map(|descriptor| TabletPadSnapshot {
+                        device,
+                        descriptor: Some(descriptor),
+                    })
             })
             .collect()
     }
@@ -184,7 +213,9 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         topology: Option<aurea_input_linux::TabletPadDescriptor>,
     ) -> Vec<TabletPadPublication<ClientKey>> {
         self.pads.insert(device);
-        let descriptor = topology.as_ref().and_then(super::pad_descriptor::pad_wire_descriptor);
+        let descriptor = topology
+            .as_ref()
+            .and_then(super::pad_descriptor::pad_wire_descriptor);
         if let Some(topology) = topology {
             self.pad_topology.insert(device, topology);
         }
@@ -194,26 +225,41 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
             // group description. Retire a prior publication if topology
             // becomes unavailable during a device refresh.
             self.pad_descriptors.remove(&device);
-            return self.resources.unpublish_pad(device)
+            return self
+                .resources
+                .unpublish_pad(device)
                 .into_iter()
-                .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device })
+                .map(|(client, seat)| TabletPadPublication::Removed {
+                    client,
+                    seat,
+                    device,
+                })
                 .collect();
         };
 
         let previous = self.pad_descriptors.insert(device, descriptor.clone());
         let mut notifications = Vec::new();
-        if previous.as_ref().is_some_and(|current| current != &descriptor) {
-            notifications.extend(
-                self.resources.unpublish_pad(device)
-                    .into_iter()
-                    .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device }),
-            );
+        if previous
+            .as_ref()
+            .is_some_and(|current| current != &descriptor)
+        {
+            notifications.extend(self.resources.unpublish_pad(device).into_iter().map(
+                |(client, seat)| TabletPadPublication::Removed {
+                    client,
+                    seat,
+                    device,
+                },
+            ));
         }
         notifications.extend(
-            self.resources.publish_pad_to_all_seats(device)
+            self.resources
+                .publish_pad_to_all_seats(device)
                 .into_iter()
                 .map(|(client, seat)| TabletPadPublication::Added {
-                    client, seat, device, descriptor: Some(descriptor.clone()),
+                    client,
+                    seat,
+                    device,
+                    descriptor: Some(descriptor.clone()),
                 }),
         );
         notifications
@@ -230,7 +276,11 @@ impl<ClientKey: Eq + Hash + Clone> TabletWaylandManager<ClientKey> {
         self.resources
             .unpublish_pad(device)
             .into_iter()
-            .map(|(client, seat)| TabletPadPublication::Removed { client, seat, device })
+            .map(|(client, seat)| TabletPadPublication::Removed {
+                client,
+                seat,
+                device,
+            })
             .collect()
     }
 
@@ -303,7 +353,11 @@ mod tests {
     use aurea_desktop_api::input::{InputDeviceId, InputTabletToolType};
 
     fn tool(device: u64) -> NativeTabletToolId {
-        NativeTabletToolId { device: InputDeviceId(device), serial: 10, tool_id: 1 }
+        NativeTabletToolId {
+            device: InputDeviceId(device),
+            serial: 10,
+            tool_id: 1,
+        }
     }
 
     fn pad_topology() -> aurea_input_linux::TabletPadDescriptor {
@@ -348,7 +402,11 @@ mod tests {
         )));
         assert!(manager.is_pad_published(&7, first, device));
         assert!(manager.is_pad_published(&8, second, device));
-        assert!(manager.register_pad_for_existing_clients(device, Some(pad_topology())).is_empty());
+        assert!(
+            manager
+                .register_pad_for_existing_clients(device, Some(pad_topology()))
+                .is_empty()
+        );
 
         let removed = manager.remove_pad_for_existing_clients(device);
         assert_eq!(removed.len(), 2);
@@ -371,7 +429,10 @@ mod tests {
         let seat = manager.create_client_seat(42).unwrap();
         let snapshot = manager.publish_pad_snapshot_to_seat(&42, seat);
         assert_eq!(
-            snapshot.iter().map(|entry| entry.device).collect::<Vec<_>>(),
+            snapshot
+                .iter()
+                .map(|entry| entry.device)
+                .collect::<Vec<_>>(),
             vec![second_pad, first_pad],
         );
         assert!(snapshot.iter().all(|entry| entry.descriptor.is_some()));
@@ -386,7 +447,11 @@ mod tests {
         let mut manager = TabletWaylandManager::<u64>::default();
         let seat = manager.create_client_seat(42).unwrap();
 
-        assert!(manager.register_pad_for_existing_clients(device, None).is_empty());
+        assert!(
+            manager
+                .register_pad_for_existing_clients(device, None)
+                .is_empty()
+        );
         assert!(!manager.is_pad_published(&42, seat, device));
         assert!(manager.publish_pad_snapshot_to_seat(&42, seat).is_empty());
 
@@ -468,7 +533,8 @@ mod tests {
         };
         let mut manager = TabletWaylandManager::<u64>::default();
         let seat = manager.create_client_seat(7).unwrap();
-        let publications = manager.register_pad_for_existing_clients(device, Some(topology.clone()));
+        let publications =
+            manager.register_pad_for_existing_clients(device, Some(topology.clone()));
 
         assert_eq!(publications.len(), 1);
         assert!(matches!(
@@ -488,9 +554,18 @@ mod tests {
         let id = tool(1);
         let mut manager = TabletWaylandManager::<u64>::default();
         let seat = manager.create_client_seat(7).unwrap();
-        assert!(manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen)).iter().any(|item| matches!(item, TabletToolPublication::Added { .. })));
+        assert!(
+            manager
+                .register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen))
+                .iter()
+                .any(|item| matches!(item, TabletToolPublication::Added { .. }))
+        );
         assert!(manager.is_published(&7, seat, &id));
-        assert!(manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen)).is_empty());
+        assert!(
+            manager
+                .register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen))
+                .is_empty()
+        );
         assert_eq!(manager.descriptor(&id).unwrap().capabilities, vec![2]);
     }
 
@@ -500,10 +575,8 @@ mod tests {
         let mut manager = TabletWaylandManager::<u64>::default();
         let seat = manager.create_client_seat(7).unwrap();
 
-        let notifications = manager.register_tool_for_existing_clients(
-            id,
-            metadata(InputTabletToolType::Unknown),
-        );
+        let notifications =
+            manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Unknown));
 
         assert!(notifications.is_empty());
         assert!(manager.descriptor(&id).is_none());
@@ -533,12 +606,14 @@ mod tests {
         let first_seat = manager.create_client_seat(7).unwrap();
         let second_seat = manager.create_client_seat(8).unwrap();
 
-        let initial = manager.register_tool_for_existing_clients(
-            id,
-            metadata(InputTabletToolType::Pen),
-        );
+        let initial =
+            manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen));
         assert_eq!(initial.len(), 2);
-        assert!(initial.iter().all(|item| matches!(item, TabletToolPublication::Added { .. })));
+        assert!(
+            initial
+                .iter()
+                .all(|item| matches!(item, TabletToolPublication::Added { .. }))
+        );
 
         let replacement = manager.register_tool_for_existing_clients(
             id,
@@ -551,9 +626,19 @@ mod tests {
             },
         );
         assert_eq!(replacement.len(), 4);
-        assert!(matches!(replacement[0], TabletToolPublication::Removed { .. }));
-        assert!(matches!(replacement[1], TabletToolPublication::Removed { .. }));
-        assert!(replacement[2..].iter().all(|item| matches!(item, TabletToolPublication::Added { .. })));
+        assert!(matches!(
+            replacement[0],
+            TabletToolPublication::Removed { .. }
+        ));
+        assert!(matches!(
+            replacement[1],
+            TabletToolPublication::Removed { .. }
+        ));
+        assert!(
+            replacement[2..]
+                .iter()
+                .all(|item| matches!(item, TabletToolPublication::Added { .. }))
+        );
 
         // Every removal is sent before any replacement announcement, and
         // both phases follow the globally allocated seat identity.
@@ -587,10 +672,8 @@ mod tests {
         let seat = manager.create_client_seat(7).unwrap();
         manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen));
 
-        let removed = manager.register_tool_for_existing_clients(
-            id,
-            metadata(InputTabletToolType::Unknown),
-        );
+        let removed =
+            manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Unknown));
         assert_eq!(removed.len(), 1);
         assert!(matches!(removed[0], TabletToolPublication::Removed { .. }));
         assert!(manager.descriptor(&id).is_none());
@@ -603,10 +686,8 @@ mod tests {
         let mut manager = TabletWaylandManager::<u64>::default();
         let seat = manager.create_client_seat(7).unwrap();
         manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Pen));
-        let removed = manager.register_tool_for_existing_clients(
-            id,
-            metadata(InputTabletToolType::Unknown),
-        );
+        let removed =
+            manager.register_tool_for_existing_clients(id, metadata(InputTabletToolType::Unknown));
         assert_eq!(removed.len(), 1);
         assert!(matches!(removed[0], TabletToolPublication::Removed { .. }));
         assert!(manager.descriptor(&id).is_none());

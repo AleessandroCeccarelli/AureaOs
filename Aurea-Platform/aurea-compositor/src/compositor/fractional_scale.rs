@@ -33,9 +33,7 @@ impl FractionalScaleHandler for AureaCompositor {
 delegate_fractional_scale!(AureaCompositor);
 
 /// Creates the fractional-scale manager global for a compositor display.
-pub(super) fn create_manager(
-    display: &DisplayHandle,
-) -> FractionalScaleManagerState {
+pub(super) fn create_manager(display: &DisplayHandle) -> FractionalScaleManagerState {
     FractionalScaleManagerState::new::<AureaCompositor>(display)
 }
 

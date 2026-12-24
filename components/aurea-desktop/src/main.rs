@@ -66,21 +66,29 @@ fn main() {
             .filter(|value| !value.is_empty())
             .map(PathBuf::from);
         if let Some(rules_path) = rules_path {
-            match aurea_input_linux::create_keyboard_layout_service(&rules_path, selected_layout.clone()) {
-            Ok(service) => {
-                diagnostics::record(
-                    "INFO",
-                    &format!("AureaOS keyboard layout catalogue loaded from {}", rules_path.display()),
-                );
-                Some(Arc::new(service) as Arc<dyn KeyboardLayoutManager>)
-            }
-            Err(error) => {
-                diagnostics::record(
-                    "WARN",
-                    &format!("AureaOS keyboard layout manager unavailable; retaining the current keyboard path: {error:?}"),
-                );
-                None
-            }
+            match aurea_input_linux::create_keyboard_layout_service(
+                &rules_path,
+                selected_layout.clone(),
+            ) {
+                Ok(service) => {
+                    diagnostics::record(
+                        "INFO",
+                        &format!(
+                            "AureaOS keyboard layout catalogue loaded from {}",
+                            rules_path.display()
+                        ),
+                    );
+                    Some(Arc::new(service) as Arc<dyn KeyboardLayoutManager>)
+                }
+                Err(error) => {
+                    diagnostics::record(
+                        "WARN",
+                        &format!(
+                            "AureaOS keyboard layout manager unavailable; retaining the current keyboard path: {error:?}"
+                        ),
+                    );
+                    None
+                }
             }
         } else {
             diagnostics::record(
@@ -90,25 +98,32 @@ fn main() {
             None
         }
     };
-    let wallpaper_preferences_sink = WallpaperPreferencesStore::new()
-        .ok()
-        .map(|store| Arc::new(store) as Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>);
+    let wallpaper_preferences_sink = WallpaperPreferencesStore::new().ok().map(|store| {
+        Arc::new(store) as Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>
+    });
     let compositor_factory =
         compositor_factory::DesktopCompositorFactory::with_keyboard_layout(selected_layout)
             .with_keyboard_layout_manager(keyboard_layout_manager.clone());
-    let persisted_workspace_registry = wallpaper_preferences_sink
-        .as_ref()
-        .and_then(|sink| match sink.load_workspace_registry() {
-            Ok(registry) => registry,
-            Err(error) => {
-                diagnostics::record("WARN", &format!("Workspace registry unavailable; using defaults: {error}"));
-                None
-            }
-        });
+    let persisted_workspace_registry =
+        wallpaper_preferences_sink
+            .as_ref()
+            .and_then(|sink| match sink.load_workspace_registry() {
+                Ok(registry) => registry,
+                Err(error) => {
+                    diagnostics::record(
+                        "WARN",
+                        &format!("Workspace registry unavailable; using defaults: {error}"),
+                    );
+                    None
+                }
+            });
     let compositor_factory = match wallpaper_preferences_sink {
         Some(sink) => compositor_factory.with_wallpaper_preferences_sink(sink),
         None => {
-            diagnostics::record("WARN", "Wallpaper preferences cannot be saved during this session");
+            diagnostics::record(
+                "WARN",
+                "Wallpaper preferences cannot be saved during this session",
+            );
             compositor_factory
         }
     };
@@ -153,7 +168,9 @@ fn main() {
         }
     };
 
-    if let Err(error) = app::run_with_keyboard_layout_manager(config, compositor_factory, keyboard_layout_manager) {
+    if let Err(error) =
+        app::run_with_keyboard_layout_manager(config, compositor_factory, keyboard_layout_manager)
+    {
         diagnostics::record("ERROR", &format!("Desktop stopped with an error: {error}"));
         eprintln!("Aurea Desktop error: {error}");
         std::process::exit(1);

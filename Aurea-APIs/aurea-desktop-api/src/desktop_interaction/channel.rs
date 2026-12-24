@@ -41,7 +41,9 @@ pub struct DesktopInteractionSender {
 
 impl DesktopInteractionSender {
     /// Returns the session-wide configurable global keyboard shortcut controller.
-    pub fn keyboard_shortcut_settings_controller(&self) -> crate::input::keyboard::KeyboardShortcutSettingsController {
+    pub fn keyboard_shortcut_settings_controller(
+        &self,
+    ) -> crate::input::keyboard::KeyboardShortcutSettingsController {
         self.keyboard_shortcuts.clone()
     }
 
@@ -447,7 +449,9 @@ pub struct DesktopInteractionReceiver {
 
 impl DesktopInteractionReceiver {
     /// Returns the Shell endpoint for editing the session-wide global shortcuts.
-    pub fn keyboard_shortcut_settings_controller(&self) -> crate::input::keyboard::KeyboardShortcutSettingsController {
+    pub fn keyboard_shortcut_settings_controller(
+        &self,
+    ) -> crate::input::keyboard::KeyboardShortcutSettingsController {
         self.keyboard_shortcuts.clone()
     }
 
@@ -585,7 +589,8 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     let secret_input = crate::credential_interaction::SecretInputController::default();
     let application_menus = crate::desktop::ApplicationMenuBarController::new();
     let keyboard_shortcuts = crate::input::keyboard::KeyboardShortcutSettingsController::default();
-    keyboard_shortcuts.publish_catalogue(crate::input::keyboard::default_keyboard_shortcut_catalogue());
+    keyboard_shortcuts
+        .publish_catalogue(crate::input::keyboard::default_keyboard_shortcut_catalogue());
     (
         DesktopInteractionSender {
             sender,
@@ -642,7 +647,6 @@ pub fn desktop_interaction_channel() -> (DesktopInteractionSender, DesktopIntera
     )
 }
 
-
 #[cfg(test)]
 mod keyboard_shortcut_channel_tests {
     use super::*;
@@ -657,16 +661,25 @@ mod keyboard_shortcut_channel_tests {
         let compositor = sender.keyboard_shortcut_settings_controller();
         let id = KeyboardShortcutId::new("windows.quick-settings").unwrap();
 
-        shell.set_binding(
-            &id,
-            KeyboardShortcutBinding::new(
-                0x71,
-                KeyboardShortcutModifiers { super_key: true, ..Default::default() },
-            ).unwrap(),
-        ).unwrap();
+        shell
+            .set_binding(
+                &id,
+                KeyboardShortcutBinding::new(
+                    0x71,
+                    KeyboardShortcutModifiers {
+                        super_key: true,
+                        ..Default::default()
+                    },
+                )
+                .unwrap(),
+            )
+            .unwrap();
 
         assert_eq!(
-            compositor.snapshot().shortcuts.iter()
+            compositor
+                .snapshot()
+                .shortcuts
+                .iter()
                 .find(|shortcut| shortcut.id == id)
                 .and_then(|shortcut| shortcut.current_binding)
                 .map(|binding| binding.keysym),

@@ -36,10 +36,10 @@ mod clipboard_setting;
 mod context_menu;
 mod emoji_picker;
 mod notification_settings;
-mod quick_sliders;
-mod quick_tiles;
 mod permission_consent;
 mod power_confirmation;
+mod quick_sliders;
+mod quick_tiles;
 mod releases;
 mod snap_layouts;
 mod system_settings;
@@ -104,15 +104,26 @@ impl AureaCompositor {
             let mut inside_dialog = false;
             let mut dismiss = false;
             let mut choose_manually = false;
-            for output in self.output_manager.registry().iter().filter(|output| output.is_enabled()) {
-                let Some(bounds) = self.output_manager.logical_bounds(output.id()).ok().flatten() else {
+            for output in self
+                .output_manager
+                .registry()
+                .iter()
+                .filter(|output| output.is_enabled())
+            {
+                let Some(bounds) = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()
+                else {
                     continue;
                 };
                 let origin = bounds.origin();
                 let size = bounds.size();
                 let local_x = location.x - origin.x as f64;
                 let local_y = location.y - origin.y as f64;
-                if local_x < 0.0 || local_y < 0.0
+                if local_x < 0.0
+                    || local_y < 0.0
                     || local_x >= f64::from(size.width)
                     || local_y >= f64::from(size.height)
                 {
@@ -123,16 +134,19 @@ impl AureaCompositor {
                 ) else {
                     continue;
                 };
-                let contains = |rect: aurea_desktop_api::input::keyboard::KeyboardIdentificationRect| {
-                    local_x >= f64::from(rect.x)
-                        && local_y >= f64::from(rect.y)
-                        && local_x < f64::from(rect.x + rect.width)
-                        && local_y < f64::from(rect.y + rect.height)
-                };
+                let contains =
+                    |rect: aurea_desktop_api::input::keyboard::KeyboardIdentificationRect| {
+                        local_x >= f64::from(rect.x)
+                            && local_y >= f64::from(rect.y)
+                            && local_x < f64::from(rect.x + rect.width)
+                            && local_y < f64::from(rect.y + rect.height)
+                    };
                 inside_dialog = contains(layout.dialog);
                 choose_manually = contains(layout.manual_action);
-                dismiss = contains(layout.close_action) || contains(layout.cancel_action)
-                    || !inside_dialog || choose_manually;
+                dismiss = contains(layout.close_action)
+                    || contains(layout.cancel_action)
+                    || !inside_dialog
+                    || choose_manually;
                 break;
             }
             if dismiss {

@@ -85,11 +85,13 @@ fn keyboard_layout_search_trims_whitespace_and_preserves_catalogue_order() {
 
 #[test]
 fn keyboard_layout_catalogue_pages_cover_every_entry_without_overlap() {
-    let available = (0..12).map(|index| KeyboardLayoutInfo {
-        id: KeyboardLayoutId::new(format!("layout{index}"), None).unwrap(),
-        display_name: format!("Layout {index}"),
-        language_tag: None,
-    }).collect();
+    let available = (0..12)
+        .map(|index| KeyboardLayoutInfo {
+            id: KeyboardLayoutId::new(format!("layout{index}"), None).unwrap(),
+            display_name: format!("Layout {index}"),
+            language_tag: None,
+        })
+        .collect();
     let snapshot = KeyboardLayoutSettingsSnapshot {
         available,
         ..Default::default()

@@ -118,7 +118,9 @@ impl KeyboardSeatState {
 
     /// Returns all currently held logical seat keys in deterministic order.
     pub fn pressed_keys(&self) -> Vec<u32> {
-        let mut keys = self.pressed_by_device.values()
+        let mut keys = self
+            .pressed_by_device
+            .values()
             .flat_map(|device_keys| device_keys.iter().copied())
             .collect::<HashSet<_>>()
             .into_iter()
@@ -194,7 +196,10 @@ mod tests {
         let second = InputDeviceId(22);
 
         assert_eq!(seat.update(first, 42, true), KeyboardTransition::Pressed);
-        assert_eq!(seat.update(second, 42, true), KeyboardTransition::SuppressedPress);
+        assert_eq!(
+            seat.update(second, 42, true),
+            KeyboardTransition::SuppressedPress
+        );
         assert_eq!(seat.update(second, 42, true), KeyboardTransition::Repeat);
 
         // Removing the first owner must not release a key still held by the second.
@@ -247,9 +252,15 @@ mod tests {
         let second = InputDeviceId(42);
 
         assert_eq!(seat.update(first, 29, true), KeyboardTransition::Pressed);
-        assert_eq!(seat.update(second, 29, true), KeyboardTransition::SuppressedPress);
+        assert_eq!(
+            seat.update(second, 29, true),
+            KeyboardTransition::SuppressedPress
+        );
         assert_eq!(seat.update(second, 29, true), KeyboardTransition::Repeat);
-        assert_eq!(seat.update(first, 29, false), KeyboardTransition::SuppressedRelease);
+        assert_eq!(
+            seat.update(first, 29, false),
+            KeyboardTransition::SuppressedRelease
+        );
 
         // A repeat is not a new ownership claim; disconnecting the second
         // keyboard must release exactly one final logical key transition.

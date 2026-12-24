@@ -6,14 +6,12 @@
 //! Ordered native-event ingress with per-connection lineage.
 
 use aurea_desktop_api::input::{
-    BackendInstanceId, DeviceRuntimeKey, InputDeviceId, InputEvent,
-    InputEventEnvelope,
+    BackendInstanceId, DeviceRuntimeKey, InputDeviceId, InputEvent, InputEventEnvelope,
 };
 use input::event::EventTrait;
 
 use crate::{
-    DeviceGenerationTracker, LinuxInputDeviceEvent, id_for,
-    normalize_device_event, normalize_event,
+    DeviceGenerationTracker, LinuxInputDeviceEvent, id_for, normalize_device_event, normalize_event,
 };
 
 /// Messages emitted by the Linux ingress boundary.
@@ -52,10 +50,7 @@ impl LinuxInputIngress {
     /// emitted. Device-removed events are enveloped before that generation is
     /// retired, so all preceding samples remain ordered and later stale samples
     /// are rejected.
-    pub fn ingest(
-        &mut self,
-        event: input::Event,
-    ) -> Option<InputEventEnvelope<LinuxInputMessage>> {
+    pub fn ingest(&mut self, event: input::Event) -> Option<InputEventEnvelope<LinuxInputMessage>> {
         let source_device = event.device();
         let lifecycle = normalize_device_event(&event);
         match lifecycle {

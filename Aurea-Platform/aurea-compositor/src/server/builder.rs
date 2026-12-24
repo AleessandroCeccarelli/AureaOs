@@ -12,7 +12,7 @@ use aurea_desktop_api::{
     display::DisplayColorController,
     input::{
         DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
-        TouchpadSettingsCommand, TouchpadGestureProfileCommand, TouchscreenCommand,
+        TouchpadGestureProfileCommand, TouchpadSettingsCommand, TouchscreenCommand,
     },
     tiling::TilingSettingsController,
 };
@@ -71,7 +71,9 @@ pub(super) fn build(
     tiling_settings: TilingSettingsController,
     text_insertion_receiver: Option<TextInsertionReceiver>,
     clipboard: Option<Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
-    wallpaper_preferences_sink: Option<Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+    wallpaper_preferences_sink: Option<
+        Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>,
+    >,
 ) -> io::Result<(EventLoop<'static, WaylandState>, WaylandState)> {
     let event_loop = EventLoop::<WaylandState>::try_new().map_err(io::Error::other)?;
 

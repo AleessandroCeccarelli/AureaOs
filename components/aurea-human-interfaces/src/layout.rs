@@ -74,9 +74,9 @@ impl PersonalizationLayout {
 
         let workspace_gap = CONTROL_GAP;
         let workspace_columns = view.workspaces().len().clamp(1, 4) as u32;
-        let workspace_width = content_width.saturating_sub(
-            workspace_gap * workspace_columns.saturating_sub(1),
-        ) / workspace_columns;
+        let workspace_width = content_width
+            .saturating_sub(workspace_gap * workspace_columns.saturating_sub(1))
+            / workspace_columns;
         for (index, mut widget) in view.workspace_widgets((left, y)).into_iter().enumerate() {
             let column = index as u32 % workspace_columns;
             let row = index as u32 / workspace_columns;

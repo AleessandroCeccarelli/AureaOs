@@ -100,7 +100,9 @@ impl TilingSettingsController {
             .settings
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if workspace >= current.len() { return false; }
+        if workspace >= current.len() {
+            return false;
+        }
         if current[workspace] == settings {
             return true;
         }
@@ -111,13 +113,21 @@ impl TilingSettingsController {
 
     /// Returns an owned, lock-free-after-return snapshot of all workspace settings.
     pub fn snapshot(&self) -> Vec<WorkspaceTilingSettings> {
-        self.settings.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+        self.settings
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// Adds default settings and a matching automatic-tiling preference.
     pub fn append_workspace(&self) -> bool {
-        let mut settings = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if settings.len() >= 16 { return false; }
+        let mut settings = self
+            .settings
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if settings.len() >= 16 {
+            return false;
+        }
         settings.push(WorkspaceTilingSettings::default());
         self.window_management.append_workspace();
         self.revision.fetch_add(1, Ordering::Release);
@@ -126,9 +136,16 @@ impl TilingSettingsController {
 
     /// Removes the same workspace index from both shared preference stores.
     pub fn remove_workspace(&self, workspace: usize) -> bool {
-        let mut settings = self.settings.write().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if workspace >= settings.len() || settings.len() <= 1 { return false; }
-        if !self.window_management.remove_workspace(workspace) { return false; }
+        let mut settings = self
+            .settings
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if workspace >= settings.len() || settings.len() <= 1 {
+            return false;
+        }
+        if !self.window_management.remove_workspace(workspace) {
+            return false;
+        }
         settings.remove(workspace);
         self.revision.fetch_add(1, Ordering::Release);
         true
@@ -149,11 +166,17 @@ pub struct WorkspaceTilingPreference {
 }
 
 impl WorkspaceTilingPreference {
-    pub fn new(workspace_id: u64, settings: WorkspaceTilingSettings, automatic_enabled: bool) -> Option<Self> {
-        (workspace_id != 0
-            && (100..=900).contains(&settings.master_ratio)
-            && settings.gap <= 128)
-            .then_some(Self { workspace_id, settings, automatic_enabled })
+    pub fn new(
+        workspace_id: u64,
+        settings: WorkspaceTilingSettings,
+        automatic_enabled: bool,
+    ) -> Option<Self> {
+        (workspace_id != 0 && (100..=900).contains(&settings.master_ratio) && settings.gap <= 128)
+            .then_some(Self {
+                workspace_id,
+                settings,
+                automatic_enabled,
+            })
     }
 }
 

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-human-interfaces/src/localization.rs.
 use super::{
-    Locale, NotificationCenterText, NotificationSettingsText, NotificationText, QuickTilesText, SettingsText, TerminalText,
+    Locale, NotificationCenterText, NotificationSettingsText, NotificationText, QuickTilesText,
+    SettingsText, TerminalText,
 };
 
 #[test]
@@ -294,7 +295,10 @@ fn notification_text_is_complete_in_every_supported_locale() {
             assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
         }
     }
-    assert_eq!(NotificationText::ClearAll.resolve(Locale::Italian), "Chiudi tutte");
+    assert_eq!(
+        NotificationText::ClearAll.resolve(Locale::Italian),
+        "Chiudi tutte"
+    );
     assert_eq!(
         NotificationText::ClearAll.resolve(Locale::Japanese),
         NotificationText::ClearAll.resolve(Locale::EnglishUnitedStates)
@@ -325,7 +329,10 @@ fn quick_tiles_text_is_complete_and_localized() {
             assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
         }
     }
-    assert_eq!(QuickTilesText::AirplaneMode.resolve(Locale::Italian), "Modalità aereo");
+    assert_eq!(
+        QuickTilesText::AirplaneMode.resolve(Locale::Italian),
+        "Modalità aereo"
+    );
 }
 
 #[test]
@@ -335,5 +342,8 @@ fn notification_center_text_is_complete_and_localized() {
             assert!(!id.resolve(locale).trim().is_empty(), "{id:?} {locale:?}");
         }
     }
-    assert_eq!(NotificationCenterText::ClearAll.resolve(Locale::Italian), "Cancella tutto");
+    assert_eq!(
+        NotificationCenterText::ClearAll.resolve(Locale::Italian),
+        "Cancella tutto"
+    );
 }

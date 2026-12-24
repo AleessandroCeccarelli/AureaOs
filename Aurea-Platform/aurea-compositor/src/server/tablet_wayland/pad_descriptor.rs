@@ -45,17 +45,35 @@ pub(crate) fn pad_wire_descriptor(
         if group.mode_count == 0 || group.current_mode >= group.mode_count {
             return None;
         }
-        if group.buttons.iter().any(|button| *button >= topology.button_count)
+        if group
+            .buttons
+            .iter()
+            .any(|button| *button >= topology.button_count)
             || group.rings.iter().any(|ring| *ring >= topology.ring_count)
-            || group.strips.iter().any(|strip| *strip >= topology.strip_count)
-            || group.mode_switch_buttons.iter().any(|button| !group.buttons.contains(button))
+            || group
+                .strips
+                .iter()
+                .any(|strip| *strip >= topology.strip_count)
+            || group
+                .mode_switch_buttons
+                .iter()
+                .any(|button| !group.buttons.contains(button))
         {
             return None;
         }
 
-        if group.buttons.iter().any(|value| !assigned_buttons.insert(*value))
-            || group.rings.iter().any(|value| !assigned_rings.insert(*value))
-            || group.strips.iter().any(|value| !assigned_strips.insert(*value))
+        if group
+            .buttons
+            .iter()
+            .any(|value| !assigned_buttons.insert(*value))
+            || group
+                .rings
+                .iter()
+                .any(|value| !assigned_rings.insert(*value))
+            || group
+                .strips
+                .iter()
+                .any(|value| !assigned_strips.insert(*value))
         {
             return None;
         }
@@ -71,7 +89,9 @@ pub(crate) fn pad_wire_descriptor(
         if buttons.windows(2).any(|pair| pair[0] == pair[1])
             || rings.windows(2).any(|pair| pair[0] == pair[1])
             || strips.windows(2).any(|pair| pair[0] == pair[1])
-            || mode_switch_buttons.windows(2).any(|pair| pair[0] == pair[1])
+            || mode_switch_buttons
+                .windows(2)
+                .any(|pair| pair[0] == pair[1])
         {
             return None;
         }
@@ -135,7 +155,13 @@ mod tests {
     fn descriptor_preserves_real_groups_and_orders_them_by_index() {
         let wire = pad_wire_descriptor(&topology()).unwrap();
         assert_eq!(wire.button_count, 4);
-        assert_eq!(wire.groups.iter().map(|group| group.index).collect::<Vec<_>>(), vec![0, 1]);
+        assert_eq!(
+            wire.groups
+                .iter()
+                .map(|group| group.index)
+                .collect::<Vec<_>>(),
+            vec![0, 1]
+        );
         assert_eq!(wire.groups[1].buttons, vec![2, 3]);
         assert_eq!(wire.groups[1].strips, vec![0]);
         assert_eq!(wire.groups[1].mode_switch_buttons, vec![3]);

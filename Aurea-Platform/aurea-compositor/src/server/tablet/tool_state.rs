@@ -20,4 +20,3 @@ pub(crate) struct NativeTabletTool {
     /// Last source timestamp, retained for synthetic releases during unplug.
     pub(super) last_timestamp: u64,
 }
-

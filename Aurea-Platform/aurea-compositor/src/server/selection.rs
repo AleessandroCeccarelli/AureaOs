@@ -22,7 +22,10 @@ use aurea_desktop_api::clipboard::{
     CLIPBOARD_TRANSFER_IDLE_TIMEOUT, ClipboardError, ClipboardMimeType, ClipboardOfferId,
     ClipboardReadStream, ClipboardTransferEvent, MAX_CLIPBOARD_TRANSFER_BYTES,
 };
-use wayland_server::{backend::ClientId, protocol::{wl_data_source::WlDataSource, wl_surface::WlSurface}};
+use wayland_server::{
+    backend::ClientId,
+    protocol::{wl_data_source::WlDataSource, wl_surface::WlSurface},
+};
 
 use smithay::{
     delegate_data_device,

@@ -80,17 +80,11 @@ fn returns_none_when_no_output_is_enabled() {
 #[test]
 fn rejects_non_finite_requested_pointer_locations() {
     assert_eq!(
-        constrain_to_outputs(
-            (f64::NAN, 10.0),
-            [output(0.0, 0.0, 100.0, 80.0)]
-        ),
+        constrain_to_outputs((f64::NAN, 10.0), [output(0.0, 0.0, 100.0, 80.0)]),
         None
     );
     assert_eq!(
-        constrain_to_outputs(
-            (10.0, f64::INFINITY),
-            [output(0.0, 0.0, 100.0, 80.0)]
-        ),
+        constrain_to_outputs((10.0, f64::INFINITY), [output(0.0, 0.0, 100.0, 80.0)]),
         None
     );
 }

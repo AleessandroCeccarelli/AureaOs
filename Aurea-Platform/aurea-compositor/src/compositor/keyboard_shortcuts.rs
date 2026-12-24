@@ -17,7 +17,9 @@ impl AureaCompositor {
     pub fn handle_keyboard_shortcut(&mut self, keysym: Keysym, modifiers: ModifiersState) -> bool {
         use crate::input::shortcuts::{ShortcutAction, resolve_configured_shortcut};
 
-        let Some(action) = resolve_configured_shortcut(keysym, modifiers, &self.keyboard_shortcut_settings) else {
+        let Some(action) =
+            resolve_configured_shortcut(keysym, modifiers, &self.keyboard_shortcut_settings)
+        else {
             return false;
         };
 

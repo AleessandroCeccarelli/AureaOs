@@ -74,15 +74,18 @@ fn selected_workspace_wallpaper_is_marked_for_rendering() {
 
 #[test]
 fn workspace_layout_renders_all_sixteen_desktops() {
-    let settings = WallpaperSettingsView::new(
-        vec![WorkspaceWallpaperSettings::default(); 16],
-        Vec::new(),
-    );
+    let settings =
+        WallpaperSettingsView::new(vec![WorkspaceWallpaperSettings::default(); 16], Vec::new());
     let layout = PersonalizationLayout::wallpaper(
         &settings,
-        Viewport { size: Size::new(1280, 800) },
-    ).unwrap();
-    let workspace_controls = layout.widgets.iter()
+        Viewport {
+            size: Size::new(1280, 800),
+        },
+    )
+    .unwrap();
+    let workspace_controls = layout
+        .widgets
+        .iter()
         .filter(|widget| (100..116).contains(&widget.id.0))
         .count();
     assert_eq!(workspace_controls, 16);

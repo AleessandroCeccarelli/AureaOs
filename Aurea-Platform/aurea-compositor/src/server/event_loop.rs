@@ -13,24 +13,28 @@ use std::{
 
 use aurea_desktop_api::input::{
     desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel,
-    touchpad_settings_channel, touchpad_gesture_profile_channel,
+    touchpad_gesture_profile_channel, touchpad_settings_channel,
 };
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 use aurea_desktop_api::{
-    desktop::DockPresentationController, desktop_interaction::desktop_interaction_channel,
-    display::DisplayColorController, keyboard::KeyboardLayoutId, input::keyboard::{KeyboardLayoutChange, KeyboardLayoutManager}, tiling::TilingSettingsController,
+    desktop::DockPresentationController,
+    desktop_interaction::desktop_interaction_channel,
+    display::DisplayColorController,
+    input::keyboard::{KeyboardLayoutChange, KeyboardLayoutManager},
+    keyboard::KeyboardLayoutId,
+    tiling::TilingSettingsController,
 };
 #[cfg(feature = "drm")]
 use aurea_desktop_api::{
     desktop_interaction::DesktopInteractionSender,
     input::{
         DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
-        TouchpadSettingsCommand, TouchpadGestureProfileCommand, TouchscreenCommand,
+        TouchpadGestureProfileCommand, TouchpadSettingsCommand, TouchscreenCommand,
     },
 };
-use calloop::EventLoop;
 #[cfg(feature = "drm")]
 use aurea_input_linux::{XkbKeymap, compile_xkb_keymap};
+use calloop::EventLoop;
 #[cfg(feature = "drm")]
 use std::sync::mpsc::Receiver;
 
@@ -69,7 +73,8 @@ impl WaylandServer {
         let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
-        let (_touchscreen_controller, touchscreen) = aurea_desktop_api::input::touchscreen_channel();
+        let (_touchscreen_controller, touchscreen) =
+            aurea_desktop_api::input::touchscreen_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
             desktop_pointer_behavior_channel();
         #[cfg(feature = "drm")]
@@ -122,7 +127,12 @@ impl WaylandServer {
 
         let (event_loop, state) = parts?;
 
-        Ok(Self { event_loop, state, keyboard_layout_changes: None, keyboard_layout_manager: None })
+        Ok(Self {
+            event_loop,
+            state,
+            keyboard_layout_changes: None,
+            keyboard_layout_manager: None,
+        })
     }
 
     /// Creates a server with a native libseat session.
@@ -134,7 +144,8 @@ impl WaylandServer {
         let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
-        let (_touchscreen_controller, touchscreen) = aurea_desktop_api::input::touchscreen_channel();
+        let (_touchscreen_controller, touchscreen) =
+            aurea_desktop_api::input::touchscreen_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
             desktop_pointer_behavior_channel();
         Self::build(
@@ -188,7 +199,9 @@ impl WaylandServer {
         tiling_settings: TilingSettingsController,
         text_insertion: TextInsertionReceiver,
         clipboard: std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>,
-        wallpaper_preferences_sink: Option<std::sync::Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+        wallpaper_preferences_sink: Option<
+            std::sync::Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>,
+        >,
     ) -> io::Result<Self> {
         let mut drm_session = session::create_session()?;
         let drm_device = session::open_primary_device(&mut drm_session, seat)?;
@@ -229,7 +242,8 @@ impl WaylandServer {
         let (_gesture_controller, touchpad_gesture_profiles) = touchpad_gesture_profile_channel();
         let (_pointer_controller, pointer_settings) = pointer_settings_channel();
         let (_pen_controller, pen_settings) = pen_settings_channel();
-        let (_touchscreen_controller, touchscreen) = aurea_desktop_api::input::touchscreen_channel();
+        let (_touchscreen_controller, touchscreen) =
+            aurea_desktop_api::input::touchscreen_channel();
         let (_desktop_pointer_behavior_controller, desktop_pointer_behavior) =
             desktop_pointer_behavior_channel();
         Self::build(
@@ -328,7 +342,9 @@ impl WaylandServer {
         tiling_settings: TilingSettingsController,
         text_insertion: Option<TextInsertionReceiver>,
         clipboard: Option<std::sync::Arc<dyn aurea_desktop_api::clipboard::ClipboardProvider>>,
-        wallpaper_preferences_sink: Option<std::sync::Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>>,
+        wallpaper_preferences_sink: Option<
+            std::sync::Arc<dyn aurea_desktop_api::desktop::WallpaperPreferencesSink>,
+        >,
     ) -> io::Result<Self> {
         let (event_loop, state) = super::builder::build(
             socket_name,
@@ -354,7 +370,12 @@ impl WaylandServer {
             wallpaper_preferences_sink,
         )?;
 
-        Ok(Self { event_loop, state, keyboard_layout_changes: None, keyboard_layout_manager: None })
+        Ok(Self {
+            event_loop,
+            state,
+            keyboard_layout_changes: None,
+            keyboard_layout_manager: None,
+        })
     }
 
     /// Transfers the private Shell endpoint for the trusted input-method client.
@@ -371,10 +392,7 @@ impl WaylandServer {
     ///
     /// The receiver is polled only on the compositor thread. If several selections
     /// arrive between dispatches, only the newest selection is applied.
-    pub fn subscribe_keyboard_layout_changes(
-        &mut self,
-        receiver: Receiver<KeyboardLayoutChange>,
-    ) {
+    pub fn subscribe_keyboard_layout_changes(&mut self, receiver: Receiver<KeyboardLayoutChange>) {
         self.keyboard_layout_changes = Some(receiver);
     }
 
@@ -383,16 +401,21 @@ impl WaylandServer {
     /// Layout changes are applied on the compositor thread, preserving independent
     /// state ownership per device and preventing stale keymaps after Settings changes.
     #[cfg(feature = "drm")]
-    fn refresh_native_keyboard_keymaps(
-        &mut self,
-        layout: &KeyboardLayoutId,
-    ) {
-        let devices = self.state.native_xkb_keyboards.keys().copied().collect::<Vec<_>>();
+    fn refresh_native_keyboard_keymaps(&mut self, layout: &KeyboardLayoutId) {
+        let devices = self
+            .state
+            .native_xkb_keyboards
+            .keys()
+            .copied()
+            .collect::<Vec<_>>();
         for device in devices {
             // A layout change must not make a physically held modifier disappear
             // from the per-device XKB machine. Preserve lock state and replay the
             // keys that this physical keyboard still owns before publishing it.
-            let locked_modifiers = self.state.native_xkb_keyboards.get(&device)
+            let locked_modifiers = self
+                .state
+                .native_xkb_keyboards
+                .get(&device)
                 .map(aurea_input_linux::XkbKeyboardState::locked_modifier_snapshot)
                 .unwrap_or_default();
             let held_keys = self.state.native_keyboard_seat.pressed_for_device(device);
@@ -405,10 +428,8 @@ impl WaylandServer {
                         if matches!(keycode, 58 | 69) {
                             continue;
                         }
-                        let _ = keyboard.update_key(
-                            keycode,
-                            aurea_input_linux::XkbKeyDirection::Pressed,
-                        );
+                        let _ = keyboard
+                            .update_key(keycode, aurea_input_linux::XkbKeyDirection::Pressed);
                     }
                     self.state.native_xkb_keyboards.insert(device, keyboard);
                 }
@@ -426,7 +447,10 @@ impl WaylandServer {
 
         // Rebuild the shared seat keymap as one unit and replay currently held
         // logical keys so a layout switch cannot strand a modifier in the old map.
-        let locked_modifiers = self.state.native_xkb_seat.as_ref()
+        let locked_modifiers = self
+            .state
+            .native_xkb_seat
+            .as_ref()
             .map(aurea_input_linux::XkbKeyboardState::locked_modifier_snapshot)
             .unwrap_or_default();
         match compile_xkb_keymap(layout).and_then(XkbKeymap::into_state) {
@@ -438,10 +462,8 @@ impl WaylandServer {
                     if matches!(keycode, 58 | 69) {
                         continue;
                     }
-                    let _ = seat_keyboard.update_key(
-                        keycode,
-                        aurea_input_linux::XkbKeyDirection::Pressed,
-                    );
+                    let _ = seat_keyboard
+                        .update_key(keycode, aurea_input_linux::XkbKeyDirection::Pressed);
                 }
                 self.state.native_xkb_seat = Some(seat_keyboard);
             }
@@ -469,7 +491,9 @@ impl WaylandServer {
         #[cfg(feature = "drm")]
         self.refresh_native_keyboard_keymaps(&selection.active);
         self.subscribe_keyboard_layout_changes(manager.subscribe());
-        self.state.compositor.attach_keyboard_layout_manager(manager.clone());
+        self.state
+            .compositor
+            .attach_keyboard_layout_manager(manager.clone());
         self.keyboard_layout_manager = Some(manager);
         self.refresh_keyboard_layout_settings_snapshot();
         Ok(())
@@ -484,8 +508,14 @@ impl WaylandServer {
             active: Some(manager.active_selection()),
             pending: manager.pending_layouts(),
             suggestions: manager.suggested_layouts(
-                std::env::var("LC_ALL").ok().filter(|value| !value.is_empty())
-                    .or_else(|| std::env::var("LC_MESSAGES").ok().filter(|value| !value.is_empty()))
+                std::env::var("LC_ALL")
+                    .ok()
+                    .filter(|value| !value.is_empty())
+                    .or_else(|| {
+                        std::env::var("LC_MESSAGES")
+                            .ok()
+                            .filter(|value| !value.is_empty())
+                    })
                     .or_else(|| std::env::var("LANG").ok().filter(|value| !value.is_empty()))
                     .as_deref(),
             ),
@@ -531,7 +561,10 @@ impl WaylandServer {
         if wallpapers.is_empty()
             || wallpapers.len() > crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES
         {
-            tracing::warn!(count = wallpapers.len(), "Ignoring invalid initial workspace wallpaper count");
+            tracing::warn!(
+                count = wallpapers.len(),
+                "Ignoring invalid initial workspace wallpaper count"
+            );
             return;
         }
         let workspace_count = self.state.compositor.workspace_count();
@@ -543,10 +576,8 @@ impl WaylandServer {
             );
         }
         let desktop = self.state.compositor.desktop_manager_mut();
-        for (workspace, (asset, fit_mode)) in wallpapers
-            .into_iter()
-            .take(workspace_count)
-            .enumerate()
+        for (workspace, (asset, fit_mode)) in
+            wallpapers.into_iter().take(workspace_count).enumerate()
         {
             if !desktop.set_workspace_wallpaper(workspace, asset, fit_mode) {
                 tracing::error!(workspace, "Could not restore workspace wallpaper");
@@ -555,8 +586,15 @@ impl WaylandServer {
     }
 
     /// Restores stable workspace identities and their active selection before startup.
-    pub fn set_workspace_registry(&mut self, ordered_ids: &[u64], active_id: u64, next_id: u64) -> bool {
-        self.state.compositor.restore_workspace_registry(ordered_ids, active_id, next_id)
+    pub fn set_workspace_registry(
+        &mut self,
+        ordered_ids: &[u64],
+        active_id: u64,
+        next_id: u64,
+    ) -> bool {
+        self.state
+            .compositor
+            .restore_workspace_registry(ordered_ids, active_id, next_id)
     }
 
     /// Restores saved per-workspace tiling preferences after stable IDs are installed.
@@ -710,9 +748,12 @@ impl WaylandServer {
                                     self.refresh_native_keyboard_keymaps(&change.selection.active);
                                 }
                                 if let Some(manager) = self.keyboard_layout_manager.as_ref()
-                                    && let Err(error) = manager.complete_layout_change(change.request_id, apply_result)
+                                    && let Err(error) = manager
+                                        .complete_layout_change(change.request_id, apply_result)
                                 {
-                                    eprintln!("AureaOS: unable to report keyboard layout result: {error:?}");
+                                    eprintln!(
+                                        "AureaOS: unable to report keyboard layout result: {error:?}"
+                                    );
                                 }
                                 self.refresh_keyboard_layout_settings_snapshot();
                             }
@@ -741,7 +782,9 @@ impl WaylandServer {
                 #[cfg(feature = "drm")]
                 self.state.compositor.poll_permission_consent_updates();
                 self.state.compositor.poll_application_menu_updates();
-                self.state.compositor.poll_keyboard_shortcut_settings_updates();
+                self.state
+                    .compositor
+                    .poll_keyboard_shortcut_settings_updates();
 
                 super::text_insertion::process_requests(&mut self.state);
                 #[cfg(feature = "drm")]

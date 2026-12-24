@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Migrated test module from components/aurea-desktop/src/wallpaper_preferences_store.rs.
-use super::{parse_preferences, parse_workspace_preferences, parse_workspace_registry, parse_workspace_tiling};
+use super::{
+    parse_preferences, parse_workspace_preferences, parse_workspace_registry,
+    parse_workspace_tiling,
+};
 use aurea_desktop_api::desktop::WallpaperScaleMode;
 use aurea_desktop_api::tiling::{TilingAxis, TilingMode};
 
@@ -91,17 +94,18 @@ fn dynamic_workspace_parser_accepts_sixteen_and_rejects_gaps_or_overflow() {
     assert!(parse_workspace_preferences(
         "workspace.0.path=/one.jpg\nworkspace.0.mode=fill\nworkspace.2.path=/three.jpg\nworkspace.2.mode=fit\n"
     ).is_none());
-    assert!(parse_workspace_preferences(
-        "workspace.16.path=/overflow.jpg\nworkspace.16.mode=fill\n"
-    ).is_none());
+    assert!(
+        parse_workspace_preferences("workspace.16.path=/overflow.jpg\nworkspace.16.mode=fill\n")
+            .is_none()
+    );
 }
-
 
 #[test]
 fn workspace_registry_parser_preserves_stable_order_and_active_id() {
     let (ids, active, next) = parse_workspace_registry(
-        "AUREAOS-WORKSPACES\t1\nactive=42\nnext=55\nworkspace=7\nworkspace=42\nworkspace=19\n"
-    ).unwrap();
+        "AUREAOS-WORKSPACES\t1\nactive=42\nnext=55\nworkspace=7\nworkspace=42\nworkspace=19\n",
+    )
+    .unwrap();
     assert_eq!(ids, vec![7, 42, 19]);
     assert_eq!(active, 42);
     assert_eq!(next, 55);
@@ -109,15 +113,22 @@ fn workspace_registry_parser_preserves_stable_order_and_active_id() {
 
 #[test]
 fn workspace_registry_parser_rejects_duplicate_or_unknown_ids() {
-    assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=1\nworkspace=1\n"
-    ).is_none());
-    assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\t1\nactive=3\nnext=4\nworkspace=1\nworkspace=2\n"
-    ).is_none());
-    assert!(parse_workspace_registry(
-        "AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=0\n"
-    ).is_none());
+    assert!(
+        parse_workspace_registry(
+            "AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=1\nworkspace=1\n"
+        )
+        .is_none()
+    );
+    assert!(
+        parse_workspace_registry(
+            "AUREAOS-WORKSPACES\t1\nactive=3\nnext=4\nworkspace=1\nworkspace=2\n"
+        )
+        .is_none()
+    );
+    assert!(
+        parse_workspace_registry("AUREAOS-WORKSPACES\t1\nactive=1\nnext=2\nworkspace=0\n")
+            .is_none()
+    );
 }
 
 #[test]
@@ -141,14 +152,22 @@ fn workspace_tiling_parser_rejects_duplicate_ids_and_invalid_values() {
     assert!(parse_workspace_tiling(
         "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t500\t8\t0\nworkspace\t1\tfloating\tvertical\t500\t8\t1\n"
     ).is_none());
-    assert!(parse_workspace_tiling(
-        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t99\t8\t0\n"
-    ).is_none());
-    assert!(parse_workspace_tiling(
-        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\tdiagonal\t500\t8\t0\n"
-    ).is_none());
-    assert!(parse_workspace_tiling(
-        "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t500\t8\t2\n"
-    ).is_none());
+    assert!(
+        parse_workspace_tiling(
+            "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t99\t8\t0\n"
+        )
+        .is_none()
+    );
+    assert!(
+        parse_workspace_tiling(
+            "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\tdiagonal\t500\t8\t0\n"
+        )
+        .is_none()
+    );
+    assert!(
+        parse_workspace_tiling(
+            "AUREAOS-WORKSPACE-TILING\t1\nworkspace\t1\tmanual\thorizontal\t500\t8\t2\n"
+        )
+        .is_none()
+    );
 }
-

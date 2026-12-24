@@ -51,9 +51,7 @@ impl TouchscreenSlotMap {
 
     /// Returns the seat slot for an already active physical contact.
     pub fn get(&self, device: InputDeviceId, slot: u32) -> Option<u32> {
-        self.active
-            .get(&(device, slot))
-            .copied()
+        self.active.get(&(device, slot)).copied()
     }
 
     /// Returns the stable numeric identity assigned to an active contact.
@@ -86,9 +84,7 @@ impl TouchscreenSlotMap {
             .filter_map(|key| self.active.remove(&key))
             .collect::<Vec<_>>();
         self.free_slots.extend(released.iter().copied());
-        released
-            .into_iter()
-            .collect()
+        released.into_iter().collect()
     }
 
     /// Clears every active contact after a true seat-wide Wayland cancellation.

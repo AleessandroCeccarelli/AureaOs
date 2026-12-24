@@ -155,16 +155,14 @@ impl AureaCompositor {
             let desktop_interaction = match interaction {
                 crate::input::interaction::PointingInteraction::PreviousWorkspace => {
                     let current = self.active_workspace();
-                    let previous =
-                        (current + self.window_manager.workspace_count() - 1)
-                            % self.window_manager.workspace_count();
+                    let previous = (current + self.window_manager.workspace_count() - 1)
+                        % self.window_manager.workspace_count();
                     self.switch_workspace(previous);
                     None
                 }
                 crate::input::interaction::PointingInteraction::NextWorkspace => {
                     let current = self.active_workspace();
-                    let next =
-                        (current + 1) % self.window_manager.workspace_count();
+                    let next = (current + 1) % self.window_manager.workspace_count();
                     self.switch_workspace(next);
                     None
                 }

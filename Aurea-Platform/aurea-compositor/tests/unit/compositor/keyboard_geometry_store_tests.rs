@@ -17,10 +17,15 @@ fn persists_and_restores_geometry_for_a_stable_device_identity() {
     let _ = std::fs::remove_dir_all(&directory);
 
     let mut store = KeyboardGeometryStore::with_path(path.clone());
-    store.set("keyboard:test-device".to_owned(), KeyboardGeometry::Iso).unwrap();
+    store
+        .set("keyboard:test-device".to_owned(), KeyboardGeometry::Iso)
+        .unwrap();
 
     let restored = KeyboardGeometryStore::with_path(path);
-    assert_eq!(restored.get("keyboard:test-device"), Some(KeyboardGeometry::Iso));
+    assert_eq!(
+        restored.get("keyboard:test-device"),
+        Some(KeyboardGeometry::Iso)
+    );
     let _ = std::fs::remove_dir_all(directory);
 }
 
@@ -34,7 +39,11 @@ fn does_not_persist_unknown_geometry() {
     let _ = std::fs::remove_dir_all(&directory);
 
     let mut store = KeyboardGeometryStore::with_path(path.clone());
-    assert!(store.set("keyboard:test-device".to_owned(), KeyboardGeometry::Unknown).is_err());
+    assert!(
+        store
+            .set("keyboard:test-device".to_owned(), KeyboardGeometry::Unknown)
+            .is_err()
+    );
     assert!(!path.exists());
     let _ = std::fs::remove_dir_all(directory);
 }

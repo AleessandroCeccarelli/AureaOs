@@ -58,23 +58,51 @@ pub struct PointerAxis {
 
 /// Technology-independent gesture family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InputGestureKind { Swipe, Pinch, Hold }
+pub enum InputGestureKind {
+    Swipe,
+    Pinch,
+    Hold,
+}
 
 /// Lifecycle phase of a recognized gesture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InputGesturePhase { Begin, Update, End }
+pub enum InputGesturePhase {
+    Begin,
+    Update,
+    End,
+}
 
 /// Semantic class of a physical tablet tool.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InputTabletToolType { Pen, Eraser, Brush, Pencil, Airbrush, Mouse, Lens, Totem, Unknown }
+pub enum InputTabletToolType {
+    Pen,
+    Eraser,
+    Brush,
+    Pencil,
+    Airbrush,
+    Mouse,
+    Lens,
+    Totem,
+    Unknown,
+}
 
 /// Tablet-tool event family emitted by libinput.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InputTabletEventKind { Axis, ProximityIn, ProximityOut, TipDown, TipUp, Button }
+pub enum InputTabletEventKind {
+    Axis,
+    ProximityIn,
+    ProximityOut,
+    TipDown,
+    TipUp,
+    Button,
+}
 
 /// Origin of a tablet-pad ring or strip interaction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum InputTabletPadAxisSource { Unknown, Finger }
+pub enum InputTabletPadAxisSource {
+    Unknown,
+    Finger,
+}
 
 /// Native tablet-pad control event. Button numbers are sequential pad indices,
 /// not Linux key/button codes. Ring positions are degrees; strip positions are
@@ -253,13 +281,26 @@ impl<T> InputEventEnvelope<T> {
         frame: Option<u64>,
         payload: T,
     ) -> Self {
-        Self { device, sequence, frame, payload }
+        Self {
+            device,
+            sequence,
+            frame,
+            payload,
+        }
     }
 
-    pub const fn device(&self) -> DeviceInstanceId { self.device }
-    pub const fn sequence(&self) -> InputEventSequence { self.sequence }
-    pub const fn frame(&self) -> Option<u64> { self.frame }
-    pub const fn payload(&self) -> &T { &self.payload }
+    pub const fn device(&self) -> DeviceInstanceId {
+        self.device
+    }
+    pub const fn sequence(&self) -> InputEventSequence {
+        self.sequence
+    }
+    pub const fn frame(&self) -> Option<u64> {
+        self.frame
+    }
+    pub const fn payload(&self) -> &T {
+        &self.payload
+    }
 
     pub fn map<U>(self, transform: impl FnOnce(T) -> U) -> InputEventEnvelope<U> {
         InputEventEnvelope {
@@ -315,7 +356,14 @@ mod tests {
         };
 
         assert_eq!(event.timestamp(), InputEventTimestampMicros(123_456));
-        assert!(matches!(event, InputEvent::KeyboardKey { key_code: 30, state: InputButtonState::Pressed, .. }));
+        assert!(matches!(
+            event,
+            InputEvent::KeyboardKey {
+                key_code: 30,
+                state: InputButtonState::Pressed,
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -330,7 +378,12 @@ mod tests {
         assert_eq!(down.timestamp(), InputEventTimestampMicros(987_654));
         assert!(matches!(
             down,
-            InputEvent::TouchDown { slot: u32::MAX, x: 0.25, y: 0.75, .. }
+            InputEvent::TouchDown {
+                slot: u32::MAX,
+                x: 0.25,
+                y: 0.75,
+                ..
+            }
         ));
 
         let motion = InputEvent::TouchMotion {
@@ -339,7 +392,10 @@ mod tests {
             x: 0.5,
             y: 0.5,
         };
-        assert!(matches!(motion, InputEvent::TouchMotion { slot: u32::MAX, .. }));
+        assert!(matches!(
+            motion,
+            InputEvent::TouchMotion { slot: u32::MAX, .. }
+        ));
 
         let up = InputEvent::TouchUp {
             timestamp: InputEventTimestampMicros(987_999),

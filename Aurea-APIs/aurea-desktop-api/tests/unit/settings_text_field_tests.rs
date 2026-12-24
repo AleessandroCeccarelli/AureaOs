@@ -102,7 +102,9 @@ fn keyboard_layout_search_field_keeps_its_own_text() {
     field.begin(SettingsField::KeyboardLayoutSearch, "ital");
     field.push_character('i');
     assert_eq!(
-        field.text_of(SettingsField::KeyboardLayoutSearch).as_deref(),
+        field
+            .text_of(SettingsField::KeyboardLayoutSearch)
+            .as_deref(),
         Some("itali")
     );
     assert_eq!(

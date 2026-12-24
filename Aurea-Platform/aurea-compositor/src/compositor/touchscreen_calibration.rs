@@ -6,11 +6,10 @@
 //! Compositor-facing lifecycle for guided touchscreen calibration sessions.
 
 use super::AureaCompositor;
-use aurea_desktop_api::input::InputDeviceProvider;
 use crate::input::pointing::{
-    TouchscreenCalibration, TouchscreenCalibrationSessionError,
-    TOUCHSCREEN_CALIBRATION_TARGETS,
+    TOUCHSCREEN_CALIBRATION_TARGETS, TouchscreenCalibration, TouchscreenCalibrationSessionError,
 };
+use aurea_desktop_api::input::InputDeviceProvider;
 
 impl AureaCompositor {
     /// Begins a provisional guided calibration for one connected touchscreen.
@@ -18,22 +17,20 @@ impl AureaCompositor {
         &mut self,
         device: aurea_desktop_api::input::InputDeviceId,
     ) -> Result<(), TouchscreenCalibrationSessionError> {
-        let is_touchscreen = self
-            .pointer_manager
-            .devices()
-            .device(device)
-            .is_some_and(|descriptor| {
-                descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
-            });
+        let is_touchscreen =
+            self.pointer_manager
+                .devices()
+                .device(device)
+                .is_some_and(|descriptor| {
+                    descriptor.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                });
         if !is_touchscreen {
             return Err(TouchscreenCalibrationSessionError::UnknownDevice);
         }
         // Guided capture needs a live, unambiguous output coordinate space.
         // Do not start a session that cannot display its targets or normalize
         // raw samples against a known extent.
-        if self.touchscreen_output(device).is_none()
-            || self.touchscreen_extent(device).is_none()
-        {
+        if self.touchscreen_output(device).is_none() || self.touchscreen_extent(device).is_none() {
             return Err(TouchscreenCalibrationSessionError::UnknownDevice);
         }
         self.touchscreen_calibration_sessions.begin(device)

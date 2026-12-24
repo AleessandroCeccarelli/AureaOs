@@ -57,8 +57,20 @@ fn draw_row(
         .app_name
         .as_deref()
         .unwrap_or_else(|| NotificationText::UnknownApp.resolve(locale));
-    canvas.text(&truncate(app, 34), row.x + 16.0, row.y + 24.0, 11.0, secondary)?;
-    canvas.text(&truncate(&entry.title, 36), row.x + 16.0, row.y + 44.0, 14.0, primary)?;
+    canvas.text(
+        &truncate(app, 34),
+        row.x + 16.0,
+        row.y + 24.0,
+        11.0,
+        secondary,
+    )?;
+    canvas.text(
+        &truncate(&entry.title, 36),
+        row.x + 16.0,
+        row.y + 44.0,
+        14.0,
+        primary,
+    )?;
     if let Some(body) = &entry.body {
         for (line, text) in wrap(body, 48, 2).iter().enumerate() {
             canvas.text(

@@ -166,9 +166,18 @@ fn second_contact_only_invalidates_contacts_from_its_own_device() {
     assert!(tracker.begin(first_device_b, (30.0, 10.0), 110));
     assert!(tracker.begin(second_device_a, (50.0, 10.0), 120));
 
-    assert_eq!(tracker.finish(first_device_a, 180), Some(TouchContactEnd::Moved));
-    assert_eq!(tracker.finish(second_device_a, 190), Some(TouchContactEnd::Moved));
-    assert_eq!(tracker.finish(first_device_b, 200), Some(TouchContactEnd::Tap));
+    assert_eq!(
+        tracker.finish(first_device_a, 180),
+        Some(TouchContactEnd::Moved)
+    );
+    assert_eq!(
+        tracker.finish(second_device_a, 190),
+        Some(TouchContactEnd::Moved)
+    );
+    assert_eq!(
+        tracker.finish(first_device_b, 200),
+        Some(TouchContactEnd::Tap)
+    );
 }
 
 #[test]
@@ -196,4 +205,3 @@ fn non_finite_contact_start_is_rejected_without_affecting_active_contacts() {
     assert_eq!(tracker.finish(valid, 180), Some(TouchContactEnd::Tap));
     assert_eq!(tracker.finish(invalid, 190), None);
 }
-

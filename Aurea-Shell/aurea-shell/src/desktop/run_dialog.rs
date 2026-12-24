@@ -53,7 +53,10 @@ pub fn resolve_application_query(
             let desktop_id = normalize(application.desktop_entry_id());
             let comment = application.comment().map(normalize);
             let keywords = application.keywords().iter().map(|value| normalize(value));
-            let categories = application.categories().iter().map(|value| normalize(value));
+            let categories = application
+                .categories()
+                .iter()
+                .map(|value| normalize(value));
 
             let score = if name == normalized || desktop_id == normalized {
                 Some(0)
@@ -61,9 +64,15 @@ pub fn resolve_application_query(
                 Some(1)
             } else if name.contains(&normalized)
                 || desktop_id.contains(&normalized)
-                || comment.as_ref().is_some_and(|value| value.contains(&normalized))
-                || keywords.into_iter().any(|value| value.contains(&normalized))
-                || categories.into_iter().any(|value| value.contains(&normalized))
+                || comment
+                    .as_ref()
+                    .is_some_and(|value| value.contains(&normalized))
+                || keywords
+                    .into_iter()
+                    .any(|value| value.contains(&normalized))
+                || categories
+                    .into_iter()
+                    .any(|value| value.contains(&normalized))
             {
                 Some(2)
             } else {
@@ -99,5 +108,9 @@ pub fn resolve_application_query(
 }
 
 fn normalize(value: &str) -> String {
-    value.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()
+    value
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
 }

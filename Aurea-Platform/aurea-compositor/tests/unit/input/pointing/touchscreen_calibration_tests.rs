@@ -89,7 +89,6 @@ fn disconnect_removes_only_the_matching_profile() {
     );
 }
 
-
 #[test]
 fn least_squares_fit_recovers_affine_transform_from_five_targets() {
     // Measured points map to target points through:
@@ -112,10 +111,7 @@ fn least_squares_fit_recovers_affine_transform_from_five_targets() {
 #[test]
 fn affine_fit_rejects_too_few_targets() {
     assert_eq!(
-        TouchscreenCalibration::fit_from_samples(&[
-            (0.0, 0.0, 0.0, 0.0),
-            (1.0, 0.0, 1.0, 0.0),
-        ]),
+        TouchscreenCalibration::fit_from_samples(&[(0.0, 0.0, 0.0, 0.0), (1.0, 0.0, 1.0, 0.0),]),
         Err(TouchscreenCalibrationError::InsufficientSamples)
     );
 }

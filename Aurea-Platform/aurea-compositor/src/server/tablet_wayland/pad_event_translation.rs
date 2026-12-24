@@ -74,7 +74,11 @@ pub(crate) fn translate_pad_events(
         .into_iter()
         .filter_map(|event| match event {
             NativeTabletEvent::PadButton {
-                device, timestamp, button, state, mode,
+                device,
+                timestamp,
+                button,
+                state,
+                mode,
             } => Some(TabletPadWireEvent::Button {
                 device,
                 button,
@@ -83,7 +87,10 @@ pub(crate) fn translate_pad_events(
                 mode,
             }),
             NativeTabletEvent::PadKey {
-                device, timestamp, key_code, state,
+                device,
+                timestamp,
+                key_code,
+                state,
             } => Some(TabletPadWireEvent::Key {
                 device,
                 key: key_code,
@@ -91,7 +98,12 @@ pub(crate) fn translate_pad_events(
                 timestamp: wire_timestamp(timestamp),
             }),
             NativeTabletEvent::PadRing {
-                device, timestamp, ring, position_degrees, source, mode,
+                device,
+                timestamp,
+                ring,
+                position_degrees,
+                source,
+                mode,
             } => Some(TabletPadWireEvent::Ring {
                 device,
                 ring,
@@ -101,7 +113,12 @@ pub(crate) fn translate_pad_events(
                 mode,
             }),
             NativeTabletEvent::PadStrip {
-                device, timestamp, strip, position, source, mode,
+                device,
+                timestamp,
+                strip,
+                position,
+                source,
+                mode,
             } => Some(TabletPadWireEvent::Strip {
                 device,
                 strip,
@@ -128,57 +145,101 @@ mod tests {
     fn translates_button_and_key_states_without_reordering() {
         let wire = translate_pad_events([
             NativeTabletEvent::PadButton {
-                device: device(), timestamp: 10_000, button: 2,
-                state: InputButtonState::Pressed, mode: 1,
+                device: device(),
+                timestamp: 10_000,
+                button: 2,
+                state: InputButtonState::Pressed,
+                mode: 1,
             },
             NativeTabletEvent::PadKey {
-                device: device(), timestamp: 11_000, key_code: 30,
+                device: device(),
+                timestamp: 11_000,
+                key_code: 30,
                 state: InputButtonState::Released,
             },
         ]);
 
-        assert!(matches!(wire[0], TabletPadWireEvent::Button {
-            button: 2, state: 1, timestamp: 10, mode: 1, ..
-        }));
-        assert!(matches!(wire[1], TabletPadWireEvent::Key {
-            key: 30, state: 0, timestamp: 11, ..
-        }));
+        assert!(matches!(
+            wire[0],
+            TabletPadWireEvent::Button {
+                button: 2,
+                state: 1,
+                timestamp: 10,
+                mode: 1,
+                ..
+            }
+        ));
+        assert!(matches!(
+            wire[1],
+            TabletPadWireEvent::Key {
+                key: 30,
+                state: 0,
+                timestamp: 11,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn translates_finger_ring_and_strip_sources() {
         let wire = translate_pad_events([
             NativeTabletEvent::PadRing {
-                device: device(), timestamp: 20_000, ring: 0,
-                position_degrees: 90.0, source: InputTabletPadAxisSource::Finger,
+                device: device(),
+                timestamp: 20_000,
+                ring: 0,
+                position_degrees: 90.0,
+                source: InputTabletPadAxisSource::Finger,
                 mode: 2,
             },
             NativeTabletEvent::PadStrip {
-                device: device(), timestamp: 21_000, strip: 1,
-                position: 0.75, source: InputTabletPadAxisSource::Finger,
+                device: device(),
+                timestamp: 21_000,
+                strip: 1,
+                position: 0.75,
+                source: InputTabletPadAxisSource::Finger,
                 mode: 3,
             },
         ]);
 
-        assert!(matches!(wire[0], TabletPadWireEvent::Ring {
-            ring: 0, source: 1, position_degrees: 90.0, mode: 2, ..
-        }));
-        assert!(matches!(wire[1], TabletPadWireEvent::Strip {
-            strip: 1, source: 1, position: 0.75, mode: 3, ..
-        }));
+        assert!(matches!(
+            wire[0],
+            TabletPadWireEvent::Ring {
+                ring: 0,
+                source: 1,
+                position_degrees: 90.0,
+                mode: 2,
+                ..
+            }
+        ));
+        assert!(matches!(
+            wire[1],
+            TabletPadWireEvent::Strip {
+                strip: 1,
+                source: 1,
+                position: 0.75,
+                mode: 3,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn omits_unknown_axis_sources_instead_of_fabricating_wire_values() {
         let wire = translate_pad_events([
             NativeTabletEvent::PadRing {
-                device: device(), timestamp: 1, ring: 0,
-                position_degrees: 12.0, source: InputTabletPadAxisSource::Unknown,
+                device: device(),
+                timestamp: 1,
+                ring: 0,
+                position_degrees: 12.0,
+                source: InputTabletPadAxisSource::Unknown,
                 mode: 0,
             },
             NativeTabletEvent::PadStrip {
-                device: device(), timestamp: 2, strip: 0,
-                position: 0.5, source: InputTabletPadAxisSource::Finger,
+                device: device(),
+                timestamp: 2,
+                strip: 0,
+                position: 0.5,
+                source: InputTabletPadAxisSource::Finger,
                 mode: 0,
             },
         ]);
@@ -194,12 +255,15 @@ mod tests {
 
     #[test]
     fn ignores_pen_lifecycle_and_tool_events() {
-        assert!(translate_pad_events([
-            NativeTabletEvent::ToolRemoved {
+        assert!(
+            translate_pad_events([NativeTabletEvent::ToolRemoved {
                 id: crate::server::tablet::NativeTabletToolId {
-                    device: device(), serial: 1, tool_id: 1,
+                    device: device(),
+                    serial: 1,
+                    tool_id: 1,
                 },
-            },
-        ]).is_empty());
+            },])
+            .is_empty()
+        );
     }
 }

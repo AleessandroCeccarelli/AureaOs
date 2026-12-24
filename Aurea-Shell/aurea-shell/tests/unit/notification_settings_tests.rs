@@ -121,7 +121,10 @@ fn confirmed_server_address_is_validated_and_applied() {
     sync_notification_settings(&controller, &notifications, Some(&push));
     assert_eq!(push.server().as_str(), "https://push.example.org");
     assert!(!controller.snapshot().push_server_rejected);
-    assert_eq!(controller.snapshot().push_server, "https://push.example.org");
+    assert_eq!(
+        controller.snapshot().push_server,
+        "https://push.example.org"
+    );
 
     // Plain http to a remote host is refused and the old server stays.
     controller.request(NotificationSettingsRequest::SetPushServer(

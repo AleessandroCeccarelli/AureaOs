@@ -5,9 +5,9 @@
 //
 // Application startup and lifecycle entry point.
 
-use std::panic::{self, AssertUnwindSafe};
-use std::sync::{mpsc, Arc};
 use aurea_desktop_api::input::keyboard::KeyboardLayoutManager;
+use std::panic::{self, AssertUnwindSafe};
+use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 
 use aurea_desktop_api::{
@@ -19,7 +19,7 @@ use aurea_desktop_api::{
     display::DisplayColorController,
     input::{
         desktop_pointer_behavior_channel, pen_settings_channel, pointer_settings_channel,
-        touchpad_settings_channel, touchpad_gesture_profile_channel, touchscreen_channel,
+        touchpad_gesture_profile_channel, touchpad_settings_channel, touchscreen_channel,
     },
     text_services::text_insertion_channel,
 };
@@ -67,7 +67,10 @@ fn run_with_shutdown_handler(
     register_shutdown_handler: impl FnOnce(Box<dyn FnMut() + Send + 'static>) -> bool,
 ) -> Result<(), ShellError> {
     run_with_shutdown_handler_and_keyboard_manager(
-        config, compositor_factory, None, register_shutdown_handler,
+        config,
+        compositor_factory,
+        None,
+        register_shutdown_handler,
     )
 }
 
@@ -266,9 +269,8 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             volume,
             display,
         );
-        runtime.attach_notification_settings(
-            interaction_receiver.notification_settings_controller(),
-        );
+        runtime
+            .attach_notification_settings(interaction_receiver.notification_settings_controller());
     }
     match crate::push_bus::PushBusSession::start() {
         Ok(session) => runtime.attach_push_service(session),

@@ -48,36 +48,57 @@ impl AureaCompositor {
             && self.desktop_interactions.settings_section()
                 == aurea_desktop_api::desktop_interaction::SettingsSection::Keyboard
         {
-            let hit = self.output_manager.registry().iter()
+            let hit = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0)
-                        .min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / (panel_width / 960.0);
                     let y = ((location.y - origin.y as f64) as f32 - top) / (panel_height / 600.0);
-                    if !(326.0..944.0).contains(&x) { return None; }
+                    if !(326.0..944.0).contains(&x) {
+                        return None;
+                    }
                     if (84.0..=120.0).contains(&y) && (770.0..=944.0).contains(&x) {
-                        return Some(if x < 858.0 { 4_000_000_usize } else { 4_000_001_usize });
+                        return Some(if x < 858.0 {
+                            4_000_000_usize
+                        } else {
+                            4_000_001_usize
+                        });
                     }
                     if self.keyboard_settings_tab == crate::render::KeyboardSettingsTab::Shortcuts {
                         if (146.0..=552.0).contains(&y) {
                             let row = ((y - 146.0) / 14.0).floor() as usize;
-                            if x >= 922.0 { return Some(5_000_000 + row * 2 + 1); }
-                            if x >= 902.0 { return Some(5_000_000 + row * 2); }
+                            if x >= 922.0 {
+                                return Some(5_000_000 + row * 2 + 1);
+                            }
+                            if x >= 902.0 {
+                                return Some(5_000_000 + row * 2);
+                            }
                             return Some(4_000_100 + row);
                         }
                         return (130.0..=590.0).contains(&y).then_some(4_000_002_usize);
                     }
                     let keyboards = &self.keyboard_layout_settings.physical_keyboards;
-                    let selected_index = keyboards.iter().position(|keyboard|
-                        Some(keyboard.device) == self.keyboard_layout_settings.selected_physical_keyboard
-                    ).unwrap_or(0);
+                    let selected_index = keyboards
+                        .iter()
+                        .position(|keyboard| {
+                            Some(keyboard.device)
+                                == self.keyboard_layout_settings.selected_physical_keyboard
+                        })
+                        .unwrap_or(0);
                     let inventory_page = selected_index / 3;
                     let inventory_start = inventory_page * 3;
                     if (176.0..218.0).contains(&y) && (680.0..944.0).contains(&x) {
@@ -91,12 +112,19 @@ impl AureaCompositor {
                             return Some(1_000_000 + index);
                         }
                     }
-                    if (220.0..=240.0).contains(&y) && (870.0..940.0).contains(&x)
+                    if (220.0..=240.0).contains(&y)
+                        && (870.0..940.0).contains(&x)
                         && keyboards.len() > 3
                     {
-                        return Some(if x < 906.0 { 3_000_000_usize } else { 3_000_001_usize });
+                        return Some(if x < 906.0 {
+                            3_000_000_usize
+                        } else {
+                            3_000_001_usize
+                        });
                     }
-                    if (244.0..=270.0).contains(&y) { return Some(0_usize); }
+                    if (244.0..=270.0).contains(&y) {
+                        return Some(0_usize);
+                    }
                     if (562.0..=590.0).contains(&y) && (864.0..=938.0).contains(&x) {
                         return Some(if x < 900.0 { 1_usize } else { 2_usize });
                     }
@@ -109,7 +137,9 @@ impl AureaCompositor {
                     let has_suggestion = !self.keyboard_layout_settings.suggestions.is_empty()
                         && self.keyboard_layout_settings.search_query.is_empty();
                     let list_top = if has_suggestion { 356.0 } else { 314.0 };
-                    if !(list_top..=548.0).contains(&y) { return None; }
+                    if !(list_top..=548.0).contains(&y) {
+                        return None;
+                    }
                     let row = ((y - list_top) / 42.0).floor() as usize;
                     (row < 5).then_some(row + 10)
                 });
@@ -126,8 +156,14 @@ impl AureaCompositor {
                     let encoded = target - 5_000_000;
                     let index = encoded / 2;
                     let reset = encoded % 2 == 1;
-                    let id = self.keyboard_shortcut_settings.snapshot().shortcuts.get(index)
-                        .filter(|shortcut| shortcut.user_configurable && (reset || shortcut.can_disable))
+                    let id = self
+                        .keyboard_shortcut_settings
+                        .snapshot()
+                        .shortcuts
+                        .get(index)
+                        .filter(|shortcut| {
+                            shortcut.user_configurable && (reset || shortcut.can_disable)
+                        })
                         .map(|shortcut| shortcut.id.clone());
                     if let Some(id) = id {
                         let _ = if reset {
@@ -140,21 +176,33 @@ impl AureaCompositor {
                     }
                 } else if target >= 4_000_100 {
                     let index = target - 4_000_100;
-                    self.keyboard_shortcut_capture = self.keyboard_shortcut_settings
-                        .snapshot().shortcuts.get(index)
+                    self.keyboard_shortcut_capture = self
+                        .keyboard_shortcut_settings
+                        .snapshot()
+                        .shortcuts
+                        .get(index)
                         .filter(|shortcut| shortcut.user_configurable)
                         .map(|shortcut| shortcut.id.clone());
                     self.request_all_output_frames();
                 } else if target == 4_000_002 {
                     // Consume clicks in the shortcut workspace without activating layout controls.
-                } else if target >= 1_000_000 && target < 1_000_000 + self.keyboard_layout_settings.physical_keyboards.len() {
-                    let device = self.keyboard_layout_settings.physical_keyboards
-                        .get(target - 1_000_000).map(|keyboard| keyboard.device);
+                } else if target >= 1_000_000
+                    && target < 1_000_000 + self.keyboard_layout_settings.physical_keyboards.len()
+                {
+                    let device = self
+                        .keyboard_layout_settings
+                        .physical_keyboards
+                        .get(target - 1_000_000)
+                        .map(|keyboard| keyboard.device);
                     if let Some(device) = device {
                         self.select_physical_keyboard(device);
                     }
-                } else if target >= 2_000_000 && target < 2_000_000 + self.keyboard_layout_settings.physical_keyboards.len() {
-                    let selected = self.keyboard_layout_settings.physical_keyboards
+                } else if target >= 2_000_000
+                    && target < 2_000_000 + self.keyboard_layout_settings.physical_keyboards.len()
+                {
+                    let selected = self
+                        .keyboard_layout_settings
+                        .physical_keyboards
                         .get(target - 2_000_000)
                         .map(|keyboard| (keyboard.device, keyboard.geometry));
                     if let Some((device, current)) = selected {
@@ -162,15 +210,23 @@ impl AureaCompositor {
                         let next = match current {
                             Some(KeyboardGeometry::Ansi) => KeyboardGeometry::Iso,
                             Some(KeyboardGeometry::Iso) => KeyboardGeometry::Jis,
-                            Some(KeyboardGeometry::Jis) | Some(KeyboardGeometry::Unknown) | None => KeyboardGeometry::Ansi,
+                            Some(KeyboardGeometry::Jis)
+                            | Some(KeyboardGeometry::Unknown)
+                            | None => KeyboardGeometry::Ansi,
                         };
                         let _ = self.set_physical_keyboard_geometry(device, next);
                     }
                 } else if target == 3_000_000 || target == 3_000_001 {
                     let count = self.keyboard_layout_settings.physical_keyboards.len();
-                    let selected_index = self.keyboard_layout_settings.physical_keyboards.iter().position(|keyboard|
-                        Some(keyboard.device) == self.keyboard_layout_settings.selected_physical_keyboard
-                    ).unwrap_or(0);
+                    let selected_index = self
+                        .keyboard_layout_settings
+                        .physical_keyboards
+                        .iter()
+                        .position(|keyboard| {
+                            Some(keyboard.device)
+                                == self.keyboard_layout_settings.selected_physical_keyboard
+                        })
+                        .unwrap_or(0);
                     let page_count = count.div_ceil(3).max(1);
                     let current_page = selected_index / 3;
                     let next_page = if target == 3_000_000 {
@@ -178,45 +234,74 @@ impl AureaCompositor {
                     } else {
                         (current_page + 1).min(page_count - 1)
                     };
-                    if let Some(keyboard) = self.keyboard_layout_settings.physical_keyboards.get(next_page * 3) {
+                    if let Some(keyboard) = self
+                        .keyboard_layout_settings
+                        .physical_keyboards
+                        .get(next_page * 3)
+                    {
                         self.select_physical_keyboard(keyboard.device);
                     }
                 } else if target == 0 {
-                    self.desktop_interactions.settings_text_field_controller().begin(
+                    self.desktop_interactions
+                        .settings_text_field_controller()
+                        .begin(
                         aurea_desktop_api::desktop_interaction::SettingsField::KeyboardLayoutSearch,
                         &self.keyboard_layout_settings.search_query,
                     );
                 } else if target == 1 || target == 2 {
-                    let layouts = self.keyboard_layout_settings.search(&self.keyboard_layout_settings.search_query)
+                    let layouts = self
+                        .keyboard_layout_settings
+                        .search(&self.keyboard_layout_settings.search_query)
                         .into_iter()
-                        .filter(|entry| !self.keyboard_layout_settings.search_query.is_empty()
-                            || !self.keyboard_layout_settings.suggestions.iter()
-                                .any(|item| item.layout == entry.id))
+                        .filter(|entry| {
+                            !self.keyboard_layout_settings.search_query.is_empty()
+                                || !self
+                                    .keyboard_layout_settings
+                                    .suggestions
+                                    .iter()
+                                    .any(|item| item.layout == entry.id)
+                        })
                         .count();
                     let page_count = layouts.div_ceil(5).max(1);
                     if target == 1 {
-                        self.keyboard_layout_settings.page = self.keyboard_layout_settings.page.saturating_sub(1);
+                        self.keyboard_layout_settings.page =
+                            self.keyboard_layout_settings.page.saturating_sub(1);
                     } else {
-                        self.keyboard_layout_settings.page = (self.keyboard_layout_settings.page + 1).min(page_count - 1);
+                        self.keyboard_layout_settings.page =
+                            (self.keyboard_layout_settings.page + 1).min(page_count - 1);
                     }
                     self.request_all_output_frames();
                 } else {
                     let layout = if target == usize::MAX {
-                        self.keyboard_layout_settings.suggestions.first().map(|item| item.layout.clone())
+                        self.keyboard_layout_settings
+                            .suggestions
+                            .first()
+                            .map(|item| item.layout.clone())
                     } else {
                         let row = target - 10;
-                        self.keyboard_layout_settings.search(&self.keyboard_layout_settings.search_query)
+                        self.keyboard_layout_settings
+                            .search(&self.keyboard_layout_settings.search_query)
                             .into_iter()
-                            .filter(|entry| !self.keyboard_layout_settings.search_query.is_empty()
-                                || !self.keyboard_layout_settings.suggestions.iter()
-                                    .any(|item| item.layout == entry.id))
+                            .filter(|entry| {
+                                !self.keyboard_layout_settings.search_query.is_empty()
+                                    || !self
+                                        .keyboard_layout_settings
+                                        .suggestions
+                                        .iter()
+                                        .any(|item| item.layout == entry.id)
+                            })
                             .nth(self.keyboard_layout_settings.page * 5 + row)
                             .map(|entry| entry.id)
                     };
                     if let Some(layout) = layout {
-                        let already_active = self.keyboard_layout_settings.active.as_ref()
+                        let already_active = self
+                            .keyboard_layout_settings
+                            .active
+                            .as_ref()
                             .is_some_and(|selection| selection.active == layout);
-                        if !already_active { let _ = self.select_keyboard_layout_from_settings(layout); }
+                        if !already_active {
+                            let _ = self.select_keyboard_layout_from_settings(layout);
+                        }
                     }
                 }
                 return true;
@@ -234,14 +319,22 @@ impl AureaCompositor {
         {
             // The four workspace tabs share the same 960x600 artwork coordinate
             // system used by every Settings hit target.
-            let selected_tab = self.output_manager.registry().iter()
+            let selected_tab = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 960.0;
@@ -297,7 +390,9 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::TabletPen { return None; }
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::TabletPen {
+                        return None;
+                    }
                     const CONTROL_LEFTS: [f32; 4] = [470.0, 580.0, 690.0, 800.0];
                     if !(470.0..910.0).contains(&x) {
                         return None;
@@ -325,33 +420,57 @@ impl AureaCompositor {
                     })
                 });
             // Page navigation is shown only when more than four displays are enabled.
-            let touchscreen_output_page_target = self.output_manager.registry().iter()
+            let touchscreen_output_page_target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 960.0;
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
-                    let mut outputs = self.output_manager.registry().iter()
-                        .filter(|candidate| candidate.is_enabled()).map(|candidate| candidate.id()).collect::<Vec<_>>();
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    {
+                        return None;
+                    }
+                    let mut outputs = self
+                        .output_manager
+                        .registry()
+                        .iter()
+                        .filter(|candidate| candidate.is_enabled())
+                        .map(|candidate| candidate.id())
+                        .collect::<Vec<_>>();
                     outputs.sort();
-                    if outputs.len() <= 4 || !(450.0..490.0).contains(&x) { return None; }
-                    let touchscreen_card = self.pointing_devices().devices().into_iter()
+                    if outputs.len() <= 4 || !(450.0..490.0).contains(&x) {
+                        return None;
+                    }
+                    let touchscreen_card = self
+                        .pointing_devices()
+                        .devices()
+                        .into_iter()
                         .filter(|entry| match self.pointing_settings_tab {
-                            crate::render::PointingSettingsTab::Mouse =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
-                            crate::render::PointingSettingsTab::Touchpad =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
-                            crate::render::PointingSettingsTab::Touchscreen =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::Mouse => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                            }
+                            crate::render::PointingSettingsTab::Touchpad => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                            }
+                            crate::render::PointingSettingsTab::Touchscreen => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                            }
                             crate::render::PointingSettingsTab::TabletPen => matches!(
                                 entry.kind,
                                 aurea_desktop_api::input::InputDeviceKind::Tablet
@@ -368,41 +487,65 @@ impl AureaCompositor {
                 });
             // Display assignment controls mirror the compact choices rendered
             // on each touchscreen card. The scene inventory contains enabled outputs only.
-            let touchscreen_output_target = self.output_manager.registry().iter()
+            let touchscreen_output_target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 960.0;
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
-                    let mut choices = self.output_manager.registry().iter()
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    {
+                        return None;
+                    }
+                    let mut choices = self
+                        .output_manager
+                        .registry()
+                        .iter()
                         .filter(|candidate| candidate.is_enabled())
                         .map(|candidate| (candidate.id(), candidate.name().to_owned()))
                         .collect::<Vec<_>>();
                     choices.sort_by_key(|(output_id, _)| *output_id);
                     let page_start = self.touchscreen_output_page * 4;
-                    let choices = choices.into_iter().skip(page_start).take(4).collect::<Vec<_>>();
+                    let choices = choices
+                        .into_iter()
+                        .skip(page_start)
+                        .take(4)
+                        .collect::<Vec<_>>();
                     if choices.is_empty() || !(344.0..490.0).contains(&x) {
                         return None;
                     }
                     let slot_width = 146.0 / choices.len() as f32;
                     let slot = (((x - 344.0) / slot_width).floor() as usize).min(choices.len() - 1);
-                    let touchscreen = self.pointing_devices().devices().into_iter()
+                    let touchscreen = self
+                        .pointing_devices()
+                        .devices()
+                        .into_iter()
                         .filter(|entry| match self.pointing_settings_tab {
-                            crate::render::PointingSettingsTab::Mouse =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
-                            crate::render::PointingSettingsTab::Touchpad =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
-                            crate::render::PointingSettingsTab::Touchscreen =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::Mouse => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                            }
+                            crate::render::PointingSettingsTab::Touchpad => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                            }
+                            crate::render::PointingSettingsTab::Touchscreen => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                            }
                             crate::render::PointingSettingsTab::TabletPen => matches!(
                                 entry.kind,
                                 aurea_desktop_api::input::InputDeviceKind::Tablet
@@ -411,70 +554,106 @@ impl AureaCompositor {
                         })
                         .enumerate()
                         .find_map(|(index, entry)| {
-                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                            {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
-                            (card_top + 56.0..card_top + 82.0).contains(&y).then_some(entry.id)
+                            (card_top + 56.0..card_top + 82.0)
+                                .contains(&y)
+                                .then_some(entry.id)
                         })?;
                     Some((touchscreen, choices[slot].0))
                 });
             // Guided calibration action shares the touchscreen card geometry:
             // inactive = start, active = cancel, completed = confirm.
-            let touchscreen_guided_target = self.output_manager.registry().iter()
+            let touchscreen_guided_target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 960.0;
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    {
+                        return None;
+                    }
                     if !(680.0..800.0).contains(&x) {
                         return None;
                     }
-                    self.pointing_devices().devices().into_iter()
-                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+                    self.pointing_devices()
+                        .devices()
+                        .into_iter()
+                        .filter(|entry| {
+                            entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             let card_top = 140.0 + index as f32 * 100.0;
-                            (card_top + 56.0..card_top + 82.0).contains(&y).then_some(entry.id)
+                            (card_top + 56.0..card_top + 82.0)
+                                .contains(&y)
+                                .then_some(entry.id)
                         })
                 });
             // A touchscreen's reset action uses the same ordered device inventory
             // and 960x600 artwork coordinates as its rendered card.
-            let touchscreen_reset_target = self.output_manager.registry().iter()
+            let touchscreen_reset_target = self
+                .output_manager
+                .registry()
+                .iter()
                 .filter(|output| output.is_enabled())
                 .find_map(|output| {
-                    let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                    let bounds = self
+                        .output_manager
+                        .logical_bounds(output.id())
+                        .ok()
+                        .flatten()?;
                     let origin = bounds.origin();
                     let size = bounds.size();
                     let panel_width = (size.width as f32 * 0.88).clamp(1.0, 1280.0);
-                    let panel_height = (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
+                    let panel_height =
+                        (panel_width * 82.0 / 88.0).min((size.height as f32 - 32.0).max(1.0));
                     let left = (size.width as f32 - panel_width) / 2.0;
                     let top = (size.height as f32 - panel_height) / 2.0;
                     let sx = panel_width / 960.0;
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen { return None; }
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchscreen
+                    {
+                        return None;
+                    }
                     if !(812.0..930.0).contains(&x) {
                         return None;
                     }
-                    self.pointing_devices().devices().into_iter()
+                    self.pointing_devices()
+                        .devices()
+                        .into_iter()
                         .filter(|entry| match self.pointing_settings_tab {
-                            crate::render::PointingSettingsTab::Mouse =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse,
-                            crate::render::PointingSettingsTab::Touchpad =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad,
-                            crate::render::PointingSettingsTab::Touchscreen =>
-                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen,
+                            crate::render::PointingSettingsTab::Mouse => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                            }
+                            crate::render::PointingSettingsTab::Touchpad => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                            }
+                            crate::render::PointingSettingsTab::Touchscreen => {
+                                entry.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                            }
                             crate::render::PointingSettingsTab::TabletPen => matches!(
                                 entry.kind,
                                 aurea_desktop_api::input::InputDeviceKind::Tablet
@@ -483,12 +662,12 @@ impl AureaCompositor {
                         })
                         .enumerate()
                         .find_map(|(index, entry)| {
-                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen {
+                            if entry.kind != aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                            {
                                 return None;
                             }
                             let card_top = 140.0 + index as f32 * 100.0;
-                            ((card_top + 56.0..card_top + 82.0).contains(&y))
-                                .then_some(entry.id)
+                            ((card_top + 56.0..card_top + 82.0).contains(&y)).then_some(entry.id)
                         })
                 });
             // Mouse acceleration and speed are edited on the owning mouse card.
@@ -589,7 +768,9 @@ impl AureaCompositor {
                     self.pointing_devices()
                         .devices()
                         .into_iter()
-                        .filter(|entry| entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse)
+                        .filter(|entry| {
+                            entry.kind == aurea_desktop_api::input::InputDeviceKind::Mouse
+                        })
                         .enumerate()
                         .find_map(|(index, entry)| {
                             if entry.kind != aurea_desktop_api::input::InputDeviceKind::Mouse {
@@ -638,8 +819,13 @@ impl AureaCompositor {
                 return true;
             }
             if let Some(direction) = touchscreen_output_page_target {
-                let mut outputs = self.output_manager.registry().iter()
-                    .filter(|output| output.is_enabled()).map(|output| output.id()).collect::<Vec<_>>();
+                let mut outputs = self
+                    .output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .map(|output| output.id())
+                    .collect::<Vec<_>>();
                 outputs.sort();
                 let page_count = outputs.len().div_ceil(4).max(1);
                 self.touchscreen_output_page = if direction < 0 {
@@ -671,8 +857,11 @@ impl AureaCompositor {
             }
             if let Some(device_id) = touchscreen_guided_target {
                 let active = self.touchscreen_calibration_progress(device_id).is_ok();
-                let candidate_ready = self.preview_touchscreen_calibration(device_id)
-                    .ok().flatten().is_some();
+                let candidate_ready = self
+                    .preview_touchscreen_calibration(device_id)
+                    .ok()
+                    .flatten()
+                    .is_some();
                 let accepted = if candidate_ready {
                     self.confirm_touchscreen_calibration(device_id).is_ok()
                 } else if active {
@@ -689,7 +878,10 @@ impl AureaCompositor {
                     );
                     self.request_all_output_frames();
                 } else {
-                    tracing::warn!(device_id = device_id.0, "Guided touchscreen calibration action was rejected");
+                    tracing::warn!(
+                        device_id = device_id.0,
+                        "Guided touchscreen calibration action was rejected"
+                    );
                 }
                 self.desktop_panel_consumed_buttons.insert((device, button));
                 return true;
@@ -740,9 +932,8 @@ impl AureaCompositor {
                 } else {
                     current.shake_to_locate()
                 };
-                if let Some(updated) =
-                    PointerSettings::new(profile, speed, shake_to_locate)
-                        .and_then(|settings| settings.with_scroll(scroll_speed, natural))
+                if let Some(updated) = PointerSettings::new(profile, speed, shake_to_locate)
+                    .and_then(|settings| settings.with_scroll(scroll_speed, natural))
                     && self.set_pointer_device_settings(device_id, updated)
                 {
                     tracing::debug!(
@@ -777,7 +968,9 @@ impl AureaCompositor {
                     let sy = panel_height / 600.0;
                     let x = ((location.x - origin.x as f64) as f32 - left) / sx;
                     let y = ((location.y - origin.y as f64) as f32 - top) / sy;
-                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchpad { return None; }
+                    if self.pointing_settings_tab != crate::render::PointingSettingsTab::Touchpad {
+                        return None;
+                    }
                     self.pointing_devices()
                         .devices()
                         .into_iter()
@@ -792,19 +985,19 @@ impl AureaCompositor {
                             let card_top = 140.0 + index as f32 * 100.0;
                             let row_y = y - card_top;
                             let caps = entry.capabilities.touchpad();
-                            let natural_scroll = (650.0..694.0).contains(&x)
-                                && (10.0..30.0).contains(&row_y);
-                            let two_finger_scroll = (714.0..744.0).contains(&x)
-                                && (12.0..28.0).contains(&row_y);
+                            let natural_scroll =
+                                (650.0..694.0).contains(&x) && (10.0..30.0).contains(&row_y);
+                            let two_finger_scroll =
+                                (714.0..744.0).contains(&x) && (12.0..28.0).contains(&row_y);
                             let tap_click = (850.0..894.0).contains(&x)
                                 && (10.0..30.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| capabilities.tap_to_click);
-                            let disable_typing = (650.0..694.0).contains(&x)
-                                && (32.0..52.0).contains(&row_y);
-                            let edge_scroll = (714.0..744.0).contains(&x)
-                                && (34.0..50.0).contains(&row_y);
-                            let tap_drag = (850.0..894.0).contains(&x)
-                                && (32.0..52.0).contains(&row_y);
+                            let disable_typing =
+                                (650.0..694.0).contains(&x) && (32.0..52.0).contains(&row_y);
+                            let edge_scroll =
+                                (714.0..744.0).contains(&x) && (34.0..50.0).contains(&row_y);
+                            let tap_drag =
+                                (850.0..894.0).contains(&x) && (32.0..52.0).contains(&row_y);
                             let acceleration_profile = (414.0..445.0).contains(&x)
                                 && (34.0..47.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| {
@@ -817,7 +1010,8 @@ impl AureaCompositor {
                                 });
                             let speed_slider = (450.0..550.0).contains(&x)
                                 && (33.0..47.0).contains(&row_y)
-                                && caps.is_some_and(|capabilities| capabilities.pointer_acceleration);
+                                && caps
+                                    .is_some_and(|capabilities| capabilities.pointer_acceleration);
                             let click_method_slot = if (500.0..626.0).contains(&x) {
                                 Some((((x - 500.0) / 42.0).floor() as u8).min(2))
                             } else {
@@ -825,10 +1019,12 @@ impl AureaCompositor {
                             };
                             let click_method = (56.0..72.0).contains(&row_y)
                                 && click_method_slot.is_some()
-                                && caps.is_some_and(|capabilities| match click_method_slot.unwrap_or(0) {
-                                    0 => true,
-                                    1 => capabilities.button_areas,
-                                    _ => capabilities.clickfinger,
+                                && caps.is_some_and(|capabilities| {
+                                    match click_method_slot.unwrap_or(0) {
+                                        0 => true,
+                                        1 => capabilities.button_areas,
+                                        _ => capabilities.clickfinger,
+                                    }
                                 });
                             let tap_map_slot = if (500.0..592.0).contains(&x) {
                                 Some((((x - 500.0) / 52.0).floor() as u8).min(1))
@@ -837,7 +1033,8 @@ impl AureaCompositor {
                             };
                             let tap_button_map = (76.0..92.0).contains(&row_y)
                                 && tap_map_slot.is_some()
-                                && caps.is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
+                                && caps
+                                    .is_some_and(|capabilities| capabilities.max_tap_fingers > 0);
                             let tap_drag_lock = (700.0..730.0).contains(&x)
                                 && (78.0..94.0).contains(&row_y)
                                 && caps.is_some_and(|capabilities| {
@@ -848,20 +1045,33 @@ impl AureaCompositor {
                                 && caps.is_some_and(|capabilities| capabilities.left_handed);
                             let advanced_middle_emulation = (910.0..940.0).contains(&x)
                                 && (78.0..94.0).contains(&row_y)
-                                && caps.is_some_and(|capabilities| capabilities.middle_button_emulation);
-                            if natural_scroll && !caps.is_some_and(|capabilities| capabilities.natural_scrolling) {
+                                && caps.is_some_and(|capabilities| {
+                                    capabilities.middle_button_emulation
+                                });
+                            if natural_scroll
+                                && !caps.is_some_and(|capabilities| capabilities.natural_scrolling)
+                            {
                                 return None;
                             }
-                            if two_finger_scroll && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll) {
+                            if two_finger_scroll
+                                && !caps.is_some_and(|capabilities| capabilities.two_finger_scroll)
+                            {
                                 return None;
                             }
-                            if disable_typing && !caps.is_some_and(|capabilities| capabilities.disable_while_typing) {
+                            if disable_typing
+                                && !caps
+                                    .is_some_and(|capabilities| capabilities.disable_while_typing)
+                            {
                                 return None;
                             }
-                            if edge_scroll && !caps.is_some_and(|capabilities| capabilities.edge_scrolling) {
+                            if edge_scroll
+                                && !caps.is_some_and(|capabilities| capabilities.edge_scrolling)
+                            {
                                 return None;
                             }
-                            if tap_drag && !caps.is_some_and(|capabilities| capabilities.tap_and_drag) {
+                            if tap_drag
+                                && !caps.is_some_and(|capabilities| capabilities.tap_and_drag)
+                            {
                                 return None;
                             }
                             (natural_scroll
@@ -1127,8 +1337,11 @@ impl AureaCompositor {
                             !preferences.automatic_tiling_enabled[workspace];
                     }
                     controller.set_snap_enabled(preferences.snap_enabled);
-                    for (workspace, enabled) in
-                        preferences.automatic_tiling_enabled.iter().copied().enumerate()
+                    for (workspace, enabled) in preferences
+                        .automatic_tiling_enabled
+                        .iter()
+                        .copied()
+                        .enumerate()
                     {
                         let _ = controller.set_automatic_tiling_enabled(workspace, enabled);
                     }

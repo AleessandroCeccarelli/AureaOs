@@ -70,10 +70,13 @@ impl TouchscreenCalibrationSessions {
         &self,
         device: InputDeviceId,
     ) -> Result<Option<(f64, f64)>, TouchscreenCalibrationSessionError> {
-        let session = self.sessions.get(&device).ok_or(
-            TouchscreenCalibrationSessionError::NotActive,
-        )?;
-        Ok(TOUCHSCREEN_CALIBRATION_TARGETS.get(session.samples.len()).copied())
+        let session = self
+            .sessions
+            .get(&device)
+            .ok_or(TouchscreenCalibrationSessionError::NotActive)?;
+        Ok(TOUCHSCREEN_CALIBRATION_TARGETS
+            .get(session.samples.len())
+            .copied())
     }
 
     /// Records one normalized physical measurement for the current target.
@@ -92,16 +95,19 @@ impl TouchscreenCalibrationSessions {
             return Err(TouchscreenCalibrationSessionError::InvalidMeasurement);
         }
 
-        let session = self.sessions.get_mut(&device).ok_or(
-            TouchscreenCalibrationSessionError::NotActive,
-        )?;
+        let session = self
+            .sessions
+            .get_mut(&device)
+            .ok_or(TouchscreenCalibrationSessionError::NotActive)?;
         if session.candidate.is_some() {
             return Err(TouchscreenCalibrationSessionError::CaptureComplete);
         }
         let (target_x, target_y) = *TOUCHSCREEN_CALIBRATION_TARGETS
             .get(session.samples.len())
             .ok_or(TouchscreenCalibrationSessionError::CaptureComplete)?;
-        session.samples.push((measured_x, measured_y, target_x, target_y));
+        session
+            .samples
+            .push((measured_x, measured_y, target_x, target_y));
 
         if session.samples.len() != TOUCHSCREEN_CALIBRATION_TARGETS.len() {
             return Ok(None);
@@ -150,9 +156,10 @@ impl TouchscreenCalibrationSessions {
         &self,
         device: InputDeviceId,
     ) -> Result<usize, TouchscreenCalibrationSessionError> {
-        let session = self.sessions.get(&device).ok_or(
-            TouchscreenCalibrationSessionError::NotActive,
-        )?;
+        let session = self
+            .sessions
+            .get(&device)
+            .ok_or(TouchscreenCalibrationSessionError::NotActive)?;
         Ok(session.samples.len())
     }
 
@@ -161,9 +168,10 @@ impl TouchscreenCalibrationSessions {
         &self,
         device: InputDeviceId,
     ) -> Result<Option<TouchscreenCalibration>, TouchscreenCalibrationSessionError> {
-        let session = self.sessions.get(&device).ok_or(
-            TouchscreenCalibrationSessionError::NotActive,
-        )?;
+        let session = self
+            .sessions
+            .get(&device)
+            .ok_or(TouchscreenCalibrationSessionError::NotActive)?;
         Ok(session.candidate)
     }
 
@@ -173,12 +181,13 @@ impl TouchscreenCalibrationSessions {
         &mut self,
         device: InputDeviceId,
     ) -> Result<TouchscreenCalibration, TouchscreenCalibrationSessionError> {
-        let session = self.sessions.get(&device).ok_or(
-            TouchscreenCalibrationSessionError::NotActive,
-        )?;
-        let candidate = session.candidate.ok_or(
-            TouchscreenCalibrationSessionError::NotReady,
-        )?;
+        let session = self
+            .sessions
+            .get(&device)
+            .ok_or(TouchscreenCalibrationSessionError::NotActive)?;
+        let candidate = session
+            .candidate
+            .ok_or(TouchscreenCalibrationSessionError::NotReady)?;
         self.sessions.remove(&device);
         Ok(candidate)
     }
@@ -202,13 +211,15 @@ impl TouchscreenCalibrationSessions {
         measured_x: f64,
         measured_y: f64,
     ) -> Result<bool, TouchscreenCalibrationSessionError> {
-        let session = self.sessions.get_mut(&device).ok_or(
-            TouchscreenCalibrationSessionError::NotActive,
-        )?;
+        let session = self
+            .sessions
+            .get_mut(&device)
+            .ok_or(TouchscreenCalibrationSessionError::NotActive)?;
         if session.active_contact.is_some() {
             return Ok(false);
         }
-        if !measured_x.is_finite() || !measured_y.is_finite()
+        if !measured_x.is_finite()
+            || !measured_y.is_finite()
             || !(0.0..=1.0).contains(&measured_x)
             || !(0.0..=1.0).contains(&measured_y)
         {
@@ -219,11 +230,7 @@ impl TouchscreenCalibrationSessions {
     }
 
     /// Releases the contact that owns the current guided target.
-    pub fn end_contact(
-        &mut self,
-        device: InputDeviceId,
-        slot: u32,
-    ) -> Option<(f64, f64)> {
+    pub fn end_contact(&mut self, device: InputDeviceId, slot: u32) -> Option<(f64, f64)> {
         let session = self.sessions.get_mut(&device)?;
         let (owner, x, y) = session.active_contact.take()?;
         if owner != slot {

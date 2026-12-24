@@ -62,10 +62,7 @@ impl PointerManager {
         device: InputDeviceId,
         sample: aurea_input::TabletToolSample,
     ) -> aurea_input::TabletToolUpdate {
-        aurea_input::TabletInputManager::normalize_tool_sample(
-            sample,
-            self.pen_settings(device),
-        )
+        aurea_input::TabletInputManager::normalize_tool_sample(sample, self.pen_settings(device))
     }
 
     /// Claims the active physical source for a native pen.
@@ -77,18 +74,12 @@ impl PointerManager {
     }
 
     /// Releases the active physical source for a native pen.
-    pub fn release_native_tablet_source(
-        &mut self,
-        id: aurea_input::TabletToolId,
-    ) -> bool {
+    pub fn release_native_tablet_source(&mut self, id: aurea_input::TabletToolId) -> bool {
         self.tablet.release_active_source(id)
     }
 
     /// Checks whether a physical device owns the active native pen source.
-    pub fn owns_native_tablet_source(
-        &self,
-        id: aurea_input::TabletToolId,
-    ) -> bool {
+    pub fn owns_native_tablet_source(&self, id: aurea_input::TabletToolId) -> bool {
         self.tablet.owns_active_source(id)
     }
 

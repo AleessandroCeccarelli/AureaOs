@@ -32,21 +32,25 @@ fn remove_disconnected_clients(state: &mut WaylandState) {
         #[cfg(feature = "drm")]
         {
             state.compositor.remove_tablet_client(client_id);
-            state.pending_tablet_publications.retain(|publication| match publication {
-                super::tablet_wayland::TabletToolPublication::Added { client, .. }
-                | super::tablet_wayland::TabletToolPublication::Removed { client, .. } => {
-                    client != client_id
-                }
-            });
-            state.pending_tablet_pad_publications.retain(|publication| match publication {
-                super::tablet_wayland::TabletPadPublication::Added { client, .. }
-                | super::tablet_wayland::TabletPadPublication::Removed { client, .. } => {
-                    client != client_id
-                }
-            });
-            state.pending_tablet_pad_events.retain(|delivery| {
-                &delivery.client != client_id
-            });
+            state
+                .pending_tablet_publications
+                .retain(|publication| match publication {
+                    super::tablet_wayland::TabletToolPublication::Added { client, .. }
+                    | super::tablet_wayland::TabletToolPublication::Removed { client, .. } => {
+                        client != client_id
+                    }
+                });
+            state
+                .pending_tablet_pad_publications
+                .retain(|publication| match publication {
+                    super::tablet_wayland::TabletPadPublication::Added { client, .. }
+                    | super::tablet_wayland::TabletPadPublication::Removed { client, .. } => {
+                        client != client_id
+                    }
+                });
+            state
+                .pending_tablet_pad_events
+                .retain(|delivery| &delivery.client != client_id);
         }
     }
 

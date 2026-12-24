@@ -97,7 +97,8 @@ mod tests {
         };
         assert!(manager.accepts(first));
 
-        let DeviceLifecycleTransition::Reconnected { previous, current } = manager.connect(key()) else {
+        let DeviceLifecycleTransition::Reconnected { previous, current } = manager.connect(key())
+        else {
             panic!("expected replacement connection");
         };
         assert_eq!(previous, first);
@@ -115,7 +116,10 @@ mod tests {
             panic!("expected replacement connection");
         };
 
-        assert_eq!(manager.disconnect(first), DeviceLifecycleTransition::UnknownDevice);
+        assert_eq!(
+            manager.disconnect(first),
+            DeviceLifecycleTransition::UnknownDevice
+        );
         assert!(manager.accepts(current));
         assert_eq!(manager.active_count(), 1);
     }
@@ -137,8 +141,14 @@ mod tests {
         let DeviceLifecycleTransition::Connected(instance) = manager.connect(key()) else {
             panic!("expected connection");
         };
-        assert_eq!(manager.disconnect(instance), DeviceLifecycleTransition::Disconnected(instance));
-        assert_eq!(manager.disconnect(instance), DeviceLifecycleTransition::UnknownDevice);
+        assert_eq!(
+            manager.disconnect(instance),
+            DeviceLifecycleTransition::Disconnected(instance)
+        );
+        assert_eq!(
+            manager.disconnect(instance),
+            DeviceLifecycleTransition::UnknownDevice
+        );
         assert_eq!(manager.active_count(), 0);
     }
 }

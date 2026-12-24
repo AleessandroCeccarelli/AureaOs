@@ -9,11 +9,11 @@ mod absolute_pointer_outputs;
 mod applied_settings;
 mod desktop_pointer_behavior_store;
 mod device_settings;
+#[cfg(feature = "drm")]
+mod libwacom;
 mod manager;
 #[cfg(feature = "drm")]
 mod mouse;
-#[cfg(feature = "drm")]
-mod libwacom;
 mod pen_settings_store;
 mod pointer_button_store;
 mod pointer_store;
@@ -38,18 +38,20 @@ mod window_management_store;
 
 pub use absolute_pointer_outputs::AbsolutePointerOutputMap;
 pub use applied_settings::AppliedTouchpadSettings;
-pub use desktop_pointer_behavior_store::DesktopPointerBehaviorStore;
-pub use device_settings::PointingDeviceSettings;
+pub use aurea_input::PointingDeviceService;
 #[cfg(feature = "drm")]
 pub(crate) use aurea_input_linux::{describe, id_for};
+pub use desktop_pointer_behavior_store::DesktopPointerBehaviorStore;
+pub use device_settings::PointingDeviceSettings;
 pub use manager::PointerManager;
 pub use pen_settings_store::PenSettingsStore;
 pub use pointer_button_store::PointerButtonMappingStore;
 pub use pointer_store::PointerProfileStore;
-pub use aurea_input::PointingDeviceService;
 
 #[cfg(feature = "drm")]
-pub(crate) fn tablet_model_metadata(path: &std::path::Path) -> Option<aurea_desktop_api::input::TabletModelMetadata> {
+pub(crate) fn tablet_model_metadata(
+    path: &std::path::Path,
+) -> Option<aurea_desktop_api::input::TabletModelMetadata> {
     libwacom::metadata_for_path(path)
 }
 pub use tablet_outputs::{TabletOutputMap, TabletOutputTarget};
@@ -60,11 +62,11 @@ pub use touchscreen::TouchscreenOutputMap;
 pub use touchscreen_calibration::{
     TouchscreenCalibration, TouchscreenCalibrationError, TouchscreenCalibrationMap,
 };
-pub use touchscreen_calibration_store::TouchscreenCalibrationStore;
 pub use touchscreen_calibration_session::{
     TOUCHSCREEN_CALIBRATION_TARGETS, TouchscreenCalibrationSessionError,
     TouchscreenCalibrationSessions,
 };
+pub use touchscreen_calibration_store::TouchscreenCalibrationStore;
 pub use touchscreen_output_store::TouchscreenOutputStore;
 pub use touchscreen_slots::TouchscreenSlotMap;
 pub use window_management_store::WindowManagementPreferencesStore;

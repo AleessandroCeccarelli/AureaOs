@@ -115,7 +115,10 @@ impl Canvas {
     fn paint(&mut self, rect: DockPresentationRect, radius: f32, color: [u8; 4], blend: bool) {
         let scale = self.scale as f32;
         let (left, top) = (rect.x * scale, rect.y * scale);
-        let (right, bottom) = ((rect.x + rect.width) * scale, (rect.y + rect.height) * scale);
+        let (right, bottom) = (
+            (rect.x + rect.width) * scale,
+            (rect.y + rect.height) * scale,
+        );
         if !(right > left && bottom > top) {
             return;
         }
@@ -130,8 +133,10 @@ impl Canvas {
             f32::from(color[2]) * alpha,
             f32::from(color[3]),
         ];
-        let x_range = left.floor().max(0.0) as usize..(right.ceil().max(0.0) as usize).min(self.width);
-        let y_range = top.floor().max(0.0) as usize..(bottom.ceil().max(0.0) as usize).min(self.height);
+        let x_range =
+            left.floor().max(0.0) as usize..(right.ceil().max(0.0) as usize).min(self.width);
+        let y_range =
+            top.floor().max(0.0) as usize..(bottom.ceil().max(0.0) as usize).min(self.height);
         for y in y_range {
             let py = y as f32 + 0.5;
             let edge_y = (py - top).min(bottom - py);
@@ -141,16 +146,23 @@ impl Canvas {
                 let corner_x = (left + radius - px).max(px - (right - radius)).max(0.0);
                 let corner_y = (top + radius - py).max(py - (bottom - radius)).max(0.0);
                 let corner = (radius - corner_x.hypot(corner_y) + 0.5).clamp(0.0, 1.0);
-                let coverage = (edge_x + 0.5).clamp(0.0, 1.0) * (edge_y + 0.5).clamp(0.0, 1.0) * corner;
+                let coverage =
+                    (edge_x + 0.5).clamp(0.0, 1.0) * (edge_y + 0.5).clamp(0.0, 1.0) * corner;
                 if coverage <= 0.0 {
                     continue;
                 }
                 let offset = (y * self.width + x) * 4;
-                let keep = if blend { 1.0 - alpha * coverage } else { 1.0 - coverage };
+                let keep = if blend {
+                    1.0 - alpha * coverage
+                } else {
+                    1.0 - coverage
+                };
                 for channel in 0..4 {
                     let below = f32::from(self.pixels[offset + channel]);
-                    self.pixels[offset + channel] =
-                        (source[channel] * coverage + below * keep).round().clamp(0.0, 255.0) as u8;
+                    self.pixels[offset + channel] = (source[channel] * coverage + below * keep)
+                        .round()
+                        .clamp(0.0, 255.0)
+                        as u8;
                 }
             }
         }

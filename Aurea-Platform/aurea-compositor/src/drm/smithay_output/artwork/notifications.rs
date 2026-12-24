@@ -73,9 +73,12 @@ impl SmithayDrmOutput {
         let Some(presentation) = scene.keyboard_identification() else {
             return Ok(());
         };
-        let Some(layout) = aurea_desktop_api::input::keyboard::KeyboardIdentificationDialogLayout::for_output(
-            output_size.0, output_size.1,
-        ) else {
+        let Some(layout) =
+            aurea_desktop_api::input::keyboard::KeyboardIdentificationDialogLayout::for_output(
+                output_size.0,
+                output_size.1,
+            )
+        else {
             return Ok(());
         };
         let rect = DockPresentationRect {
@@ -101,7 +104,10 @@ impl SmithayDrmOutput {
         };
         if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(content_key) {
             slot.insert(Some(snapshots::keyboard_identification_snapshot(
-                theme, scene.locale(), presentation, layout,
+                theme,
+                scene.locale(),
+                presentation,
+                layout,
             )?));
         }
         self.push_cached(pass, content_key, rect, 1.0)?;
@@ -115,8 +121,22 @@ impl SmithayDrmOutput {
             }
         };
         // Fluent symbol first, immediately followed by the textual content.
-        self.push_symbol(pass, SymbolName::InputKeyboard, to_output(layout.symbol), 0.82, theme, 1.0)?;
-        self.push_symbol(pass, SymbolName::WindowClose, to_output(layout.close_action), 0.52, theme, 1.0)?;
+        self.push_symbol(
+            pass,
+            SymbolName::InputKeyboard,
+            to_output(layout.symbol),
+            0.82,
+            theme,
+            1.0,
+        )?;
+        self.push_symbol(
+            pass,
+            SymbolName::WindowClose,
+            to_output(layout.close_action),
+            0.52,
+            theme,
+            1.0,
+        )?;
         Ok(())
     }
 
@@ -201,7 +221,14 @@ impl SmithayDrmOutput {
                 )?));
             }
             self.push_cached(pass, content_key, card_rect, opacity)?;
-            self.push_symbol(pass, SymbolName::WindowClose, close_rect, 0.6, theme, opacity)?;
+            self.push_symbol(
+                pass,
+                SymbolName::WindowClose,
+                close_rect,
+                0.6,
+                theme,
+                opacity,
+            )?;
         }
 
         if let Some(clear) = layout.clear_all {
@@ -258,7 +285,11 @@ impl SmithayDrmOutput {
             pixel_size: (plate.width * raster_scale as f32) as u32,
         };
         if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(key) {
-            slot.insert(Some(snapshots::osd_plate_snapshot(pass.theme, raster_scale, osd)?));
+            slot.insert(Some(snapshots::osd_plate_snapshot(
+                pass.theme,
+                raster_scale,
+                osd,
+            )?));
         }
         // The plate is dark in both themes, so its glyph uses the Dark variant
         // (white) regardless of the desktop theme.

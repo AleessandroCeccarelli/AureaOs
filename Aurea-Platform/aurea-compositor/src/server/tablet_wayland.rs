@@ -8,6 +8,16 @@
 //! The manager and resource dispatch are staged for the eventual atomic
 //! cutover from the current Smithay-owned tablet global.
 
+#[path = "tablet_wayland/event_translation.rs"]
+mod event_translation;
+#[path = "tablet_wayland/manager.rs"]
+mod manager;
+#[path = "tablet_wayland/pad_descriptor.rs"]
+mod pad_descriptor;
+#[path = "tablet_wayland/pad_event_translation.rs"]
+mod pad_event_translation;
+#[path = "tablet_wayland/resource_registry.rs"]
+mod resource_registry;
 /// Protocol-independent tablet-v2 publication model.
 ///
 /// Wayland resource dispatch is intentionally not declared here: it must be
@@ -15,24 +25,18 @@
 /// of Smithay's tablet-manager delegation, never on a detached marker type.
 #[path = "tablet_wayland/tool_descriptor.rs"]
 mod tool_descriptor;
-#[path = "tablet_wayland/manager.rs"]
-mod manager;
-#[path = "tablet_wayland/resource_registry.rs"]
-mod resource_registry;
-#[path = "tablet_wayland/event_translation.rs"]
-mod event_translation;
-#[path = "tablet_wayland/pad_event_translation.rs"]
-mod pad_event_translation;
-#[path = "tablet_wayland/pad_descriptor.rs"]
-mod pad_descriptor;
 
-pub(crate) use manager::{TabletPadDelivery, TabletPadPublication, TabletPadSnapshot, TabletToolPublication, TabletWaylandManager};
+pub(crate) use event_translation::{TabletToolWireEvent, translate_tool_events};
+pub(crate) use manager::{
+    TabletPadDelivery, TabletPadPublication, TabletPadSnapshot, TabletToolPublication,
+    TabletWaylandManager,
+};
+pub(crate) use pad_descriptor::{
+    TabletPadGroupWireDescriptor, TabletPadWireDescriptor, pad_wire_descriptor,
+};
+pub(crate) use pad_event_translation::{TabletPadWireEvent, translate_pad_events};
 pub(crate) use resource_registry::{TabletResourceRegistry, TabletSeatId};
-pub(crate) use tool_descriptor::{tool_wire_descriptor, TabletToolWireDescriptor};
-pub(crate) use event_translation::{translate_tool_events, TabletToolWireEvent};
-pub(crate) use pad_event_translation::{translate_pad_events, TabletPadWireEvent};
-pub(crate) use pad_descriptor::{pad_wire_descriptor, TabletPadGroupWireDescriptor, TabletPadWireDescriptor};
-
+pub(crate) use tool_descriptor::{TabletToolWireDescriptor, tool_wire_descriptor};
 
 #[cfg(test)]
 mod tests {

@@ -48,10 +48,18 @@ pub fn describe_tablet_pad(device: &Device) -> Option<TabletPadDescriptor> {
     let mut groups = Vec::with_capacity(group_count as usize);
     for index in 0..group_count {
         let group = device.tablet_pad_mode_group(index)?;
-        let buttons = (0..button_count).filter(|control| group.has_button(*control)).collect::<Vec<_>>();
-        let rings = (0..ring_count).filter(|control| group.has_ring(*control)).collect::<Vec<_>>();
-        let strips = (0..strip_count).filter(|control| group.has_strip(*control)).collect::<Vec<_>>();
-        let mode_switch_buttons = buttons.iter().copied()
+        let buttons = (0..button_count)
+            .filter(|control| group.has_button(*control))
+            .collect::<Vec<_>>();
+        let rings = (0..ring_count)
+            .filter(|control| group.has_ring(*control))
+            .collect::<Vec<_>>();
+        let strips = (0..strip_count)
+            .filter(|control| group.has_strip(*control))
+            .collect::<Vec<_>>();
+        let mode_switch_buttons = buttons
+            .iter()
+            .copied()
             .filter(|button| group.button_is_toggle(*button))
             .collect();
 
@@ -104,13 +112,21 @@ mod tests {
     fn topology_descriptor_preserves_multiple_group_membership() {
         let groups = vec![
             TabletPadModeGroupDescriptor {
-                index: 0, current_mode: 1, mode_count: 3,
-                buttons: vec![0, 1], rings: vec![0], strips: vec![],
+                index: 0,
+                current_mode: 1,
+                mode_count: 3,
+                buttons: vec![0, 1],
+                rings: vec![0],
+                strips: vec![],
                 mode_switch_buttons: vec![1],
             },
             TabletPadModeGroupDescriptor {
-                index: 1, current_mode: 0, mode_count: 2,
-                buttons: vec![2], rings: vec![], strips: vec![0],
+                index: 1,
+                current_mode: 0,
+                mode_count: 2,
+                buttons: vec![2],
+                rings: vec![],
+                strips: vec![0],
                 mode_switch_buttons: vec![],
             },
         ];

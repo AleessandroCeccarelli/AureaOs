@@ -157,10 +157,22 @@ fn win_e_requests_the_fides_file_manager() {
         resolve(keysyms::KEY_e, modifiers(true, false, false, false)),
         Some(ShortcutAction::OpenFides)
     );
-    assert_eq!(resolve(keysyms::KEY_e, modifiers(false, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_e, modifiers(true, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_e, modifiers(true, false, true, false)), None);
-    assert_eq!(resolve(keysyms::KEY_e, modifiers(true, false, false, true)), None);
+    assert_eq!(
+        resolve(keysyms::KEY_e, modifiers(false, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_e, modifiers(true, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_e, modifiers(true, false, true, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_e, modifiers(true, false, false, true)),
+        None
+    );
 }
 
 #[test]
@@ -222,8 +234,14 @@ fn win_m_minimizes_all_and_win_shift_m_restores_minimized_windows() {
 
 #[test]
 fn minimize_restore_shortcuts_do_not_consume_modified_variants() {
-    assert_eq!(resolve(keysyms::KEY_m, modifiers(true, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_m, modifiers(true, false, true, false)), None);
+    assert_eq!(
+        resolve(keysyms::KEY_m, modifiers(true, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_m, modifiers(true, false, true, false)),
+        None
+    );
 }
 
 #[test]
@@ -249,15 +267,32 @@ fn show_desktop_and_minimize_other_shortcuts_leave_modified_variants_free() {
 
 #[test]
 fn win_arrow_shortcuts_snap_maximize_and_minimize_restore() {
-    assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, false, false, false)), Some(ShortcutAction::SnapActiveWindowLeft));
-    assert_eq!(resolve(keysyms::KEY_Right, modifiers(true, false, false, false)), Some(ShortcutAction::SnapActiveWindowRight));
-    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, false, false, false)), Some(ShortcutAction::MaximizeActiveWindow));
-    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, false, false)), Some(ShortcutAction::MinimizeOrRestoreActiveWindow));
+    assert_eq!(
+        resolve(keysyms::KEY_Left, modifiers(true, false, false, false)),
+        Some(ShortcutAction::SnapActiveWindowLeft)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Right, modifiers(true, false, false, false)),
+        Some(ShortcutAction::SnapActiveWindowRight)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Up, modifiers(true, false, false, false)),
+        Some(ShortcutAction::MaximizeActiveWindow)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Down, modifiers(true, false, false, false)),
+        Some(ShortcutAction::MinimizeOrRestoreActiveWindow)
+    );
 }
 
 #[test]
 fn win_arrow_modified_variants_remain_available() {
-    for keysym in [keysyms::KEY_Left, keysyms::KEY_Right, keysyms::KEY_Up, keysyms::KEY_Down] {
+    for keysym in [
+        keysyms::KEY_Left,
+        keysyms::KEY_Right,
+        keysyms::KEY_Up,
+        keysyms::KEY_Down,
+    ] {
         assert_eq!(resolve(keysym, modifiers(true, true, false, false)), None);
         assert_eq!(resolve(keysym, modifiers(true, false, true, false)), None);
         assert_eq!(resolve(keysym, modifiers(true, false, false, true)), None);
@@ -274,8 +309,14 @@ fn win_alt_up_down_snap_windows_to_vertical_halves() {
         resolve(keysyms::KEY_Down, modifiers(true, false, true, false)),
         Some(ShortcutAction::SnapActiveWindowBottom)
     );
-    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, true, true, false)), None);
-    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, true, true)), None);
+    assert_eq!(
+        resolve(keysyms::KEY_Up, modifiers(true, true, true, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Down, modifiers(true, false, true, true)),
+        None
+    );
 }
 
 #[test]
@@ -292,12 +333,30 @@ fn win_shift_left_right_moves_window_between_outputs() {
 
 #[test]
 fn win_shift_arrows_maximize_vertically_and_preserve_control_variants() {
-    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, false, false, true)), Some(ShortcutAction::MaximizeActiveWindowVertically));
-    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, false, false, true)), Some(ShortcutAction::RestoreActiveWindowVerticalGeometry));
-    assert_eq!(resolve(keysyms::KEY_Up, modifiers(true, true, false, true)), None);
-    assert_eq!(resolve(keysyms::KEY_Down, modifiers(true, true, false, true)), None);
-    assert_eq!(resolve(keysyms::KEY_Left, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace));
-    assert_eq!(resolve(keysyms::KEY_Right, modifiers(true, true, false, true)), Some(ShortcutAction::MoveActiveWindowToNextWorkspace));
+    assert_eq!(
+        resolve(keysyms::KEY_Up, modifiers(true, false, false, true)),
+        Some(ShortcutAction::MaximizeActiveWindowVertically)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Down, modifiers(true, false, false, true)),
+        Some(ShortcutAction::RestoreActiveWindowVerticalGeometry)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Up, modifiers(true, true, false, true)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Down, modifiers(true, true, false, true)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Left, modifiers(true, true, false, true)),
+        Some(ShortcutAction::MoveActiveWindowToPreviousWorkspace)
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_Right, modifiers(true, true, false, true)),
+        Some(ShortcutAction::MoveActiveWindowToNextWorkspace)
+    );
 }
 
 #[test]
@@ -306,8 +365,20 @@ fn win_r_opens_the_shell_owned_run_dialog_without_consuming_modified_variants() 
         resolve(keysyms::KEY_r, modifiers(true, false, false, false)),
         Some(ShortcutAction::OpenRunDialog)
     );
-    assert_eq!(resolve(keysyms::KEY_r, modifiers(false, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_r, modifiers(true, true, false, false)), None);
-    assert_eq!(resolve(keysyms::KEY_r, modifiers(true, false, true, false)), None);
-    assert_eq!(resolve(keysyms::KEY_r, modifiers(true, false, false, true)), None);
+    assert_eq!(
+        resolve(keysyms::KEY_r, modifiers(false, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_r, modifiers(true, true, false, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_r, modifiers(true, false, true, false)),
+        None
+    );
+    assert_eq!(
+        resolve(keysyms::KEY_r, modifiers(true, false, false, true)),
+        None
+    );
 }

@@ -32,10 +32,7 @@ fn same_unique_pen_can_move_between_tablets_without_duplicate_ownership() {
     let pen = tool(20);
 
     registry.activate(first, pen, 100);
-    assert_eq!(
-        registry.activate(second, pen, 200),
-        Some((first, 100))
-    );
+    assert_eq!(registry.activate(second, pen, 200), Some((first, 100)));
     assert!(!registry.is_active_on(first, &pen));
     assert!(registry.is_active_on(second, &pen));
     assert!(registry.is_owned_by(first, &pen));
@@ -183,4 +180,3 @@ fn registry_keys_are_owned_aurea_descriptors_not_backend_types() {
     assert!(registry.is_owned_by(device, &pen));
     assert_eq!(registry.active_tools_for_device(device).len(), 0);
 }
-

@@ -51,35 +51,48 @@ impl Api {
         // an incompatible ABI. Absence of the runtime package is non-fatal.
         let library = unsafe { Library::new("libwacom.so.9") }.ok()?;
         unsafe {
-            let database_new = *library.get::<DatabaseNew>(b"libwacom_database_new\0").ok()?;
-            let database_destroy =
-                *library.get::<DatabaseDestroy>(b"libwacom_database_destroy\0").ok()?;
-            let device_from_path =
-                *library.get::<DeviceFromPath>(b"libwacom_new_from_path\0").ok()?;
-            let device_destroy =
-                *library.get::<DeviceDestroy>(b"libwacom_destroy\0").ok()?;
-            let model_name =
-                *library.get::<StringGetter>(b"libwacom_get_model_name\0").ok()?;
+            let database_new = *library
+                .get::<DatabaseNew>(b"libwacom_database_new\0")
+                .ok()?;
+            let database_destroy = *library
+                .get::<DatabaseDestroy>(b"libwacom_database_destroy\0")
+                .ok()?;
+            let device_from_path = *library
+                .get::<DeviceFromPath>(b"libwacom_new_from_path\0")
+                .ok()?;
+            let device_destroy = *library.get::<DeviceDestroy>(b"libwacom_destroy\0").ok()?;
+            let model_name = *library
+                .get::<StringGetter>(b"libwacom_get_model_name\0")
+                .ok()?;
             let name = *library.get::<StringGetter>(b"libwacom_get_name\0").ok()?;
-            let width_mm =
-                *library.get::<IntegerGetter>(b"libwacom_get_width_mm\0").ok()?;
-            let height_mm =
-                *library.get::<IntegerGetter>(b"libwacom_get_height_mm\0").ok()?;
-            let buttons =
-                *library.get::<IntegerGetter>(b"libwacom_get_num_buttons\0").ok()?;
-            let keys = *library.get::<IntegerGetter>(b"libwacom_get_num_keys\0").ok()?;
-            let rings =
-                *library.get::<IntegerGetter>(b"libwacom_get_num_rings\0").ok()?;
-            let strips =
-                *library.get::<IntegerGetter>(b"libwacom_get_num_strips\0").ok()?;
-            let dials =
-                *library.get::<IntegerGetter>(b"libwacom_get_num_dials\0").ok()?;
-            let has_stylus =
-                *library.get::<IntegerGetter>(b"libwacom_has_stylus\0").ok()?;
-            let has_touch =
-                *library.get::<IntegerGetter>(b"libwacom_has_touch\0").ok()?;
-            let reversible =
-                *library.get::<IntegerGetter>(b"libwacom_is_reversible\0").ok()?;
+            let width_mm = *library
+                .get::<IntegerGetter>(b"libwacom_get_width_mm\0")
+                .ok()?;
+            let height_mm = *library
+                .get::<IntegerGetter>(b"libwacom_get_height_mm\0")
+                .ok()?;
+            let buttons = *library
+                .get::<IntegerGetter>(b"libwacom_get_num_buttons\0")
+                .ok()?;
+            let keys = *library
+                .get::<IntegerGetter>(b"libwacom_get_num_keys\0")
+                .ok()?;
+            let rings = *library
+                .get::<IntegerGetter>(b"libwacom_get_num_rings\0")
+                .ok()?;
+            let strips = *library
+                .get::<IntegerGetter>(b"libwacom_get_num_strips\0")
+                .ok()?;
+            let dials = *library
+                .get::<IntegerGetter>(b"libwacom_get_num_dials\0")
+                .ok()?;
+            let has_stylus = *library
+                .get::<IntegerGetter>(b"libwacom_has_stylus\0")
+                .ok()?;
+            let has_touch = *library.get::<IntegerGetter>(b"libwacom_has_touch\0").ok()?;
+            let reversible = *library
+                .get::<IntegerGetter>(b"libwacom_is_reversible\0")
+                .ok()?;
 
             let database = database_new();
             if database.is_null() {
@@ -112,12 +125,7 @@ impl Api {
         let path = CString::new(path.as_os_str().as_bytes()).ok()?;
         // WFALLBACK_NONE: never turn an unknown device into a guessed model.
         let device = unsafe {
-            (self.device_from_path)(
-                self.database,
-                path.as_ptr(),
-                0,
-                std::ptr::null_mut(),
-            )
+            (self.device_from_path)(self.database, path.as_ptr(), 0, std::ptr::null_mut())
         };
         if device.is_null() {
             return None;

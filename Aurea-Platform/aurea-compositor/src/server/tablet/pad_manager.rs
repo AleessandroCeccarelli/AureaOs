@@ -13,7 +13,10 @@ use super::NativeTabletEvent;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum NativeTabletPadLifecycleEvent {
-    Added { device: InputDeviceId, topology: Option<aurea_input_linux::TabletPadDescriptor> },
+    Added {
+        device: InputDeviceId,
+        topology: Option<aurea_input_linux::TabletPadDescriptor>,
+    },
     Removed(InputDeviceId),
 }
 
@@ -39,21 +42,29 @@ impl NativeTabletPadManager {
         let mode = state.mode.unwrap_or_default();
         for button in state.buttons {
             self.events.push_back(NativeTabletEvent::PadButton {
-                device, timestamp, button,
+                device,
+                timestamp,
+                button,
                 state: aurea_desktop_api::input::InputButtonState::Released,
                 mode,
             });
         }
         for ring in state.rings {
             self.events.push_back(NativeTabletEvent::PadRing {
-                device, timestamp, ring, position_degrees: -1.0,
+                device,
+                timestamp,
+                ring,
+                position_degrees: -1.0,
                 source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
                 mode,
             });
         }
         for strip in state.strips {
             self.events.push_back(NativeTabletEvent::PadStrip {
-                device, timestamp, strip, position: -1.0,
+                device,
+                timestamp,
+                strip,
+                position: -1.0,
                 source: aurea_desktop_api::input::InputTabletPadAxisSource::Finger,
                 mode,
             });
@@ -69,10 +80,11 @@ impl NativeTabletPadManager {
             if let Some(topology) = topology {
                 self.topology.insert(device, topology);
             }
-            self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Added {
-                device,
-                topology: self.topology.get(&device).cloned(),
-            });
+            self.lifecycle_events
+                .push_back(NativeTabletPadLifecycleEvent::Added {
+                    device,
+                    topology: self.topology.get(&device).cloned(),
+                });
             true
         } else {
             false
@@ -88,12 +100,18 @@ impl NativeTabletPadManager {
         // Publish terminal releases before the lifecycle removal event. This
         // prevents clients from retaining logically pressed pad controls.
         let timestamp = self.last_timestamps.remove(&device).unwrap_or_default();
-        let mut keys = self.pressed_keys.remove(&device).unwrap_or_default()
-            .into_iter().collect::<Vec<_>>();
+        let mut keys = self
+            .pressed_keys
+            .remove(&device)
+            .unwrap_or_default()
+            .into_iter()
+            .collect::<Vec<_>>();
         keys.sort_unstable();
         for key_code in keys {
             self.events.push_back(NativeTabletEvent::PadKey {
-                device, timestamp, key_code,
+                device,
+                timestamp,
+                key_code,
                 state: aurea_desktop_api::input::InputButtonState::Released,
             });
         }
@@ -101,7 +119,8 @@ impl NativeTabletPadManager {
             self.queue_control_releases(device, timestamp, state);
         }
         self.topology.remove(&device);
-        self.lifecycle_events.push_back(NativeTabletPadLifecycleEvent::Removed(device));
+        self.lifecycle_events
+            .push_back(NativeTabletPadLifecycleEvent::Removed(device));
         true
     }
 
@@ -113,8 +132,14 @@ impl NativeTabletPadManager {
         self.topology.get(&device)
     }
 
-    pub(crate) fn apply_pad_event(&mut self, device: InputDeviceId, event: InputTabletPadEvent) -> bool {
-        if !self.devices.contains(&device) { return false; }
+    pub(crate) fn apply_pad_event(
+        &mut self,
+        device: InputDeviceId,
+        event: InputTabletPadEvent,
+    ) -> bool {
+        if !self.devices.contains(&device) {
+            return false;
+        }
         let Some(event) = aurea_input::TabletInputManager::normalize_pad_event(event) else {
             return false;
         };
@@ -125,7 +150,10 @@ impl NativeTabletPadManager {
             | InputTabletPadEvent::Strip { timestamp, .. } => timestamp.0,
         };
         self.last_timestamps.insert(device, timestamp);
-        if let InputTabletPadEvent::Key { key_code, state, .. } = event {
+        if let InputTabletPadEvent::Key {
+            key_code, state, ..
+        } = event
+        {
             let pressed = self.pressed_keys.entry(device).or_default();
             let changed = match state {
                 aurea_desktop_api::input::InputButtonState::Pressed => pressed.insert(key_code),
@@ -135,7 +163,10 @@ impl NativeTabletPadManager {
                 return false;
             }
             self.events.push_back(NativeTabletEvent::PadKey {
-                device, timestamp, key_code, state,
+                device,
+                timestamp,
+                key_code,
+                state,
             });
             return true;
         }
@@ -145,36 +176,75 @@ impl NativeTabletPadManager {
             | InputTabletPadEvent::Strip { mode, .. } => Some(mode),
             InputTabletPadEvent::Key { .. } => None,
         };
-        if incoming_mode.is_some_and(|mode| self.manager.current_pad_mode(device).is_some_and(|current| current != mode))
-            && let Some(releases) = self.manager.take_mode_release_state(device)
+        if incoming_mode.is_some_and(|mode| {
+            self.manager
+                .current_pad_mode(device)
+                .is_some_and(|current| current != mode)
+        }) && let Some(releases) = self.manager.take_mode_release_state(device)
         {
             // Release every old-mode control before accepting the first sample
             // from the new mode, preserving protocol event ordering.
             self.queue_control_releases(device, timestamp, releases);
         }
         let transition = self.manager.apply(device, event);
-        if matches!(transition, aurea_input::TabletPadTransition::Unchanged) { return false; }
+        if matches!(transition, aurea_input::TabletPadTransition::Unchanged) {
+            return false;
+        }
         match event {
             InputTabletPadEvent::Key { .. } => unreachable!("semantic pad keys are queued above"),
-            InputTabletPadEvent::Button { timestamp, button, state, mode } =>
-                self.events.push_back(NativeTabletEvent::PadButton { device, timestamp: timestamp.0, button, state, mode }),
-            InputTabletPadEvent::Ring { timestamp, ring, position_degrees, source, mode } =>
-                self.events.push_back(NativeTabletEvent::PadRing { device, timestamp: timestamp.0, ring, position_degrees, source, mode }),
-            InputTabletPadEvent::Strip { timestamp, strip, position, source, mode } =>
-                self.events.push_back(NativeTabletEvent::PadStrip { device, timestamp: timestamp.0, strip, position, source, mode }),
+            InputTabletPadEvent::Button {
+                timestamp,
+                button,
+                state,
+                mode,
+            } => self.events.push_back(NativeTabletEvent::PadButton {
+                device,
+                timestamp: timestamp.0,
+                button,
+                state,
+                mode,
+            }),
+            InputTabletPadEvent::Ring {
+                timestamp,
+                ring,
+                position_degrees,
+                source,
+                mode,
+            } => self.events.push_back(NativeTabletEvent::PadRing {
+                device,
+                timestamp: timestamp.0,
+                ring,
+                position_degrees,
+                source,
+                mode,
+            }),
+            InputTabletPadEvent::Strip {
+                timestamp,
+                strip,
+                position,
+                source,
+                mode,
+            } => self.events.push_back(NativeTabletEvent::PadStrip {
+                device,
+                timestamp: timestamp.0,
+                strip,
+                position,
+                source,
+                mode,
+            }),
         }
         true
     }
 
-
-    pub(crate) fn drain_lifecycle_events(&mut self) -> impl Iterator<Item = NativeTabletPadLifecycleEvent> + '_ {
+    pub(crate) fn drain_lifecycle_events(
+        &mut self,
+    ) -> impl Iterator<Item = NativeTabletPadLifecycleEvent> + '_ {
         self.lifecycle_events.drain(..)
     }
 
     pub(crate) fn drain_events(&mut self) -> impl Iterator<Item = NativeTabletEvent> + '_ {
         self.events.drain(..)
     }
-
 }
 
 #[cfg(test)]
@@ -189,23 +259,32 @@ mod tests {
         let device = InputDeviceId(9);
         let mut manager = NativeTabletPadManager::default();
         manager.add_device(device, None);
-        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Ring {
-            timestamp: InputEventTimestampMicros(10),
-            ring: 0,
-            position_degrees: 90.0,
-            source: InputTabletPadAxisSource::Finger,
-            mode: 0,
-        }));
-        assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Strip {
-            timestamp: InputEventTimestampMicros(11),
-            strip: 0,
-            position: f64::NAN,
-            source: InputTabletPadAxisSource::Finger,
-            mode: 0,
-        }));
+        assert!(manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Ring {
+                timestamp: InputEventTimestampMicros(10),
+                ring: 0,
+                position_degrees: 90.0,
+                source: InputTabletPadAxisSource::Finger,
+                mode: 0,
+            }
+        ));
+        assert!(!manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Strip {
+                timestamp: InputEventTimestampMicros(11),
+                strip: 0,
+                position: f64::NAN,
+                source: InputTabletPadAxisSource::Finger,
+                mode: 0,
+            }
+        ));
         assert!(matches!(
             manager.drain_events().next(),
-            Some(NativeTabletEvent::PadRing { position_degrees: 90.0, .. })
+            Some(NativeTabletEvent::PadRing {
+                position_degrees: 90.0,
+                ..
+            })
         ));
     }
 
@@ -214,11 +293,14 @@ mod tests {
         let device = InputDeviceId(19);
         let mut manager = NativeTabletPadManager::default();
         manager.add_device(device, None);
-        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Key {
-            timestamp: InputEventTimestampMicros(42),
-            key_code: 0x1008,
-            state: InputButtonState::Pressed,
-        }));
+        assert!(manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Key {
+                timestamp: InputEventTimestampMicros(42),
+                key_code: 0x1008,
+                state: InputButtonState::Pressed,
+            }
+        ));
         assert!(matches!(
             manager.drain_events().next(),
             Some(NativeTabletEvent::PadKey {
@@ -237,11 +319,14 @@ mod tests {
         manager.add_device(device, None);
         assert!(manager.remove_device(device));
         assert!(!manager.remove_device(device));
-        assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Key {
-            timestamp: InputEventTimestampMicros(1),
-            key_code: 10,
-            state: InputButtonState::Released,
-        }));
+        assert!(!manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Key {
+                timestamp: InputEventTimestampMicros(1),
+                key_code: 10,
+                state: InputButtonState::Released,
+            }
+        ));
     }
 
     #[test]
@@ -300,11 +385,14 @@ mod tests {
             device: event_device, timestamp: 103, strip: 4, position: -1.0,
             mode: 2, ..
         } if event_device == device));
-        assert!(!manager.apply_pad_event(device, InputTabletPadEvent::Key {
-            timestamp: InputEventTimestampMicros(104),
-            key_code: 0x1008,
-            state: InputButtonState::Released,
-        }));
+        assert!(!manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Key {
+                timestamp: InputEventTimestampMicros(104),
+                key_code: 0x1008,
+                state: InputButtonState::Released,
+            }
+        ));
     }
 
     #[test]
@@ -327,27 +415,45 @@ mod tests {
         let device = InputDeviceId(23);
         let mut manager = NativeTabletPadManager::default();
         manager.add_device(device, None);
-        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Button {
-            timestamp: InputEventTimestampMicros(10),
-            button: 1,
-            state: InputButtonState::Pressed,
-            mode: 0,
-        }));
+        assert!(manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Button {
+                timestamp: InputEventTimestampMicros(10),
+                button: 1,
+                state: InputButtonState::Pressed,
+                mode: 0,
+            }
+        ));
         let _ = manager.drain_events().count();
 
-        assert!(manager.apply_pad_event(device, InputTabletPadEvent::Button {
-            timestamp: InputEventTimestampMicros(11),
-            button: 2,
-            state: InputButtonState::Pressed,
-            mode: 1,
-        }));
+        assert!(manager.apply_pad_event(
+            device,
+            InputTabletPadEvent::Button {
+                timestamp: InputEventTimestampMicros(11),
+                button: 2,
+                state: InputButtonState::Pressed,
+                mode: 1,
+            }
+        ));
         let events = manager.drain_events().collect::<Vec<_>>();
         assert_eq!(events.len(), 2);
-        assert!(matches!(&events[0], NativeTabletEvent::PadButton {
-            button: 1, state: InputButtonState::Released, mode: 0, ..
-        }));
-        assert!(matches!(&events[1], NativeTabletEvent::PadButton {
-            button: 2, state: InputButtonState::Pressed, mode: 1, ..
-        }));
+        assert!(matches!(
+            &events[0],
+            NativeTabletEvent::PadButton {
+                button: 1,
+                state: InputButtonState::Released,
+                mode: 0,
+                ..
+            }
+        ));
+        assert!(matches!(
+            &events[1],
+            NativeTabletEvent::PadButton {
+                button: 2,
+                state: InputButtonState::Pressed,
+                mode: 1,
+                ..
+            }
+        ));
     }
 }

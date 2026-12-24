@@ -5,9 +5,9 @@
 
 //! Software-managed keyboard layout contracts.
 
+mod identification_layout;
 mod layout;
 mod shortcuts;
-mod identification_layout;
 
 pub use identification_layout::{
     KeyboardIdentificationDialogLayout, KeyboardIdentificationPresentation,
@@ -15,18 +15,18 @@ pub use identification_layout::{
 };
 
 pub use layout::{
-    KeyboardIdentificationOutcome, KeyboardIdentificationPosition, KeyboardIdentificationPrompt,
-    KeyboardGeometryDetector, KeyboardIdentificationState, KeyboardGeometry, KeyboardKeyObservation,
-    KeyboardLayoutApplyResult, KeyboardLayoutChange, KeyboardLayoutDetection,
-    KeyboardLayoutDetectionConfidence, KeyboardLayoutDetector, KeyboardLayoutError, KeyboardLayoutHintSource, KeyboardLayoutId, KeyboardLayoutInfo,
-    KeyboardLayoutFamily, KeyboardLayoutManager, KeyboardLayoutSelection, KeyboardLayoutSettingsSnapshot,
-    KeyboardLayoutSuggestion, PhysicalKeyboardInfo,
+    KeyboardGeometry, KeyboardGeometryDetector, KeyboardIdentificationOutcome,
+    KeyboardIdentificationPosition, KeyboardIdentificationPrompt, KeyboardIdentificationState,
+    KeyboardKeyObservation, KeyboardLayoutApplyResult, KeyboardLayoutChange,
+    KeyboardLayoutDetection, KeyboardLayoutDetectionConfidence, KeyboardLayoutDetector,
+    KeyboardLayoutError, KeyboardLayoutFamily, KeyboardLayoutHintSource, KeyboardLayoutId,
+    KeyboardLayoutInfo, KeyboardLayoutManager, KeyboardLayoutSelection,
+    KeyboardLayoutSettingsSnapshot, KeyboardLayoutSuggestion, PhysicalKeyboardInfo,
 };
 
 pub use shortcuts::{
-    default_keyboard_shortcut_catalogue,
     KeyboardShortcutBinding, KeyboardShortcutCategory, KeyboardShortcutDescriptor,
     KeyboardShortcutEditError, KeyboardShortcutId, KeyboardShortcutModifiers,
     KeyboardShortcutSettingsController, KeyboardShortcutSettingsSnapshot,
+    default_keyboard_shortcut_catalogue,
 };
-

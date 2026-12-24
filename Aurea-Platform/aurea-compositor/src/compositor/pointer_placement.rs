@@ -101,7 +101,9 @@ impl AureaCompositor {
             return false;
         };
 
-        let current_location = self.pointer_position.current()
+        let current_location = self
+            .pointer_position
+            .current()
             .map(|position| position.coordinates())
             .unwrap_or_else(|| {
                 let location = pointer.current_location();
@@ -148,12 +150,14 @@ impl AureaCompositor {
 
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
-            scene.surface_under(Point::from(location)).map(|(surface, origin, _)| {
-                (
-                    surface,
-                    Point::from((f64::from(origin.x), f64::from(origin.y))),
-                )
-            })
+            scene
+                .surface_under(Point::from(location))
+                .map(|(surface, origin, _)| {
+                    (
+                        surface,
+                        Point::from((f64::from(origin.x), f64::from(origin.y))),
+                    )
+                })
         };
 
         let time = Clock::<Monotonic>::new().now().as_millis();

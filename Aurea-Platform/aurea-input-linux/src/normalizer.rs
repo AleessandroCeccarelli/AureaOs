@@ -14,24 +14,20 @@ use input::{
     event::{
         Event as LibinputEvent, EventTrait,
         device::DeviceEvent,
-        keyboard::{KeyboardEvent, KeyboardEventTrait, KeyState},
-        pointer::{
-            Axis, ButtonState, PointerButtonEvent, PointerEvent, PointerEventTrait,
-            PointerMotionEvent, PointerScrollEvent, PointerScrollWheelEvent,
-        },
-        touch::{
-            TouchEvent, TouchEventPosition, TouchEventSlot, TouchEventTrait,
-        },
         gesture::{
             GestureEndEvent, GestureEvent, GestureEventCoordinates, GestureEventTrait,
             GestureHoldEvent, GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
         },
+        keyboard::{KeyState, KeyboardEvent, KeyboardEventTrait},
+        pointer::{
+            Axis, ButtonState, PointerButtonEvent, PointerEvent, PointerEventTrait,
+            PointerMotionEvent, PointerScrollEvent, PointerScrollWheelEvent,
+        },
+        tablet_pad::{RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait},
         tablet_tool::{
             ProximityState, TabletToolEvent, TabletToolEventTrait, TabletToolType, TipState,
         },
-        tablet_pad::{
-            RingAxisSource, StripAxisSource, TabletPadEvent, TabletPadEventTrait,
-        },
+        touch::{TouchEvent, TouchEventPosition, TouchEventSlot, TouchEventTrait},
     },
 };
 
@@ -67,16 +63,14 @@ pub fn normalize_device_event(event: &Event) -> Option<LinuxInputDeviceEvent> {
 /// retain out-of-bounds values reported by the hardware.
 pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
     match event {
-        LibinputEvent::Keyboard(KeyboardEvent::Key(event)) => {
-            Some(AureaInputEvent::KeyboardKey {
-                timestamp: InputEventTimestampMicros(event.time_usec()),
-                key_code: event.key(),
-                state: match event.key_state() {
-                    KeyState::Pressed => InputButtonState::Pressed,
-                    KeyState::Released => InputButtonState::Released,
-                },
-            })
-        }
+        LibinputEvent::Keyboard(KeyboardEvent::Key(event)) => Some(AureaInputEvent::KeyboardKey {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+            key_code: event.key(),
+            state: match event.key_state() {
+                KeyState::Pressed => InputButtonState::Pressed,
+                KeyState::Released => InputButtonState::Released,
+            },
+        }),
         LibinputEvent::Pointer(PointerEvent::Motion(event)) => normalize_pointer_motion(event),
         LibinputEvent::Pointer(PointerEvent::Button(event)) => {
             Some(normalize_pointer_button(event))
@@ -98,23 +92,18 @@ pub fn normalize_event(event: Event) -> Option<AureaInputEvent> {
     }
 }
 
-
-
-
 fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> {
     match event {
-        TabletPadEvent::Key(event) => Some(AureaInputEvent::TabletPad(
-            InputTabletPadEvent::Key {
-                timestamp: InputEventTimestampMicros(event.time_usec()),
-                key_code: event.key(),
-                state: match event.key_state() {
-                    KeyState::Pressed => InputButtonState::Pressed,
-                    KeyState::Released => InputButtonState::Released,
-                },
+        TabletPadEvent::Key(event) => Some(AureaInputEvent::TabletPad(InputTabletPadEvent::Key {
+            timestamp: InputEventTimestampMicros(event.time_usec()),
+            key_code: event.key(),
+            state: match event.key_state() {
+                KeyState::Pressed => InputButtonState::Pressed,
+                KeyState::Released => InputButtonState::Released,
             },
-        )),
-        TabletPadEvent::Button(event) => Some(AureaInputEvent::TabletPad(
-            InputTabletPadEvent::Button {
+        })),
+        TabletPadEvent::Button(event) => {
+            Some(AureaInputEvent::TabletPad(InputTabletPadEvent::Button {
                 timestamp: InputEventTimestampMicros(event.time_usec()),
                 button: event.button_number(),
                 state: match event.button_state() {
@@ -122,10 +111,10 @@ fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> 
                     ButtonState::Released => InputButtonState::Released,
                 },
                 mode: event.mode(),
-            },
-        )),
-        TabletPadEvent::Ring(event) => Some(AureaInputEvent::TabletPad(
-            InputTabletPadEvent::Ring {
+            }))
+        }
+        TabletPadEvent::Ring(event) => {
+            Some(AureaInputEvent::TabletPad(InputTabletPadEvent::Ring {
                 timestamp: InputEventTimestampMicros(event.time_usec()),
                 ring: event.number(),
                 position_degrees: finite(event.position())?,
@@ -134,10 +123,10 @@ fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> 
                     _ => InputTabletPadAxisSource::Unknown,
                 },
                 mode: event.mode(),
-            },
-        )),
-        TabletPadEvent::Strip(event) => Some(AureaInputEvent::TabletPad(
-            InputTabletPadEvent::Strip {
+            }))
+        }
+        TabletPadEvent::Strip(event) => {
+            Some(AureaInputEvent::TabletPad(InputTabletPadEvent::Strip {
                 timestamp: InputEventTimestampMicros(event.time_usec()),
                 strip: event.number(),
                 position: finite(event.position())?,
@@ -146,8 +135,8 @@ fn normalize_tablet_pad_event(event: TabletPadEvent) -> Option<AureaInputEvent> 
                     _ => InputTabletPadAxisSource::Unknown,
                 },
                 mode: event.mode(),
-            },
-        )),
+            }))
+        }
         _ => None,
     }
 }
@@ -157,10 +146,19 @@ fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
 
     match event {
         TabletToolEvent::Axis(event) => Some(tablet_sample(
-            &event, Kind::Axis,
-            (event.x_has_changed(), event.y_has_changed(), event.pressure_has_changed(),
-             event.distance_has_changed(), event.tilt_x_has_changed(), event.tilt_y_has_changed(),
-             event.rotation_has_changed(), event.slider_has_changed(), event.wheel_has_changed()),
+            &event,
+            Kind::Axis,
+            (
+                event.x_has_changed(),
+                event.y_has_changed(),
+                event.pressure_has_changed(),
+                event.distance_has_changed(),
+                event.tilt_x_has_changed(),
+                event.tilt_y_has_changed(),
+                event.rotation_has_changed(),
+                event.slider_has_changed(),
+                event.wheel_has_changed(),
+            ),
             None,
         )),
         TabletToolEvent::Proximity(event) => {
@@ -168,18 +166,38 @@ fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
                 ProximityState::In => Kind::ProximityIn,
                 ProximityState::Out => Kind::ProximityOut,
             };
-            Some(tablet_sample(&event, kind, (true,true,true,true,true,true,true,true,true), None))
+            Some(tablet_sample(
+                &event,
+                kind,
+                (true, true, true, true, true, true, true, true, true),
+                None,
+            ))
         }
         TabletToolEvent::Tip(event) => {
-            let kind = match event.tip_state() { TipState::Down => Kind::TipDown, TipState::Up => Kind::TipUp };
-            Some(tablet_sample(&event, kind, (true,true,true,true,true,true,true,true,true), None))
+            let kind = match event.tip_state() {
+                TipState::Down => Kind::TipDown,
+                TipState::Up => Kind::TipUp,
+            };
+            Some(tablet_sample(
+                &event,
+                kind,
+                (true, true, true, true, true, true, true, true, true),
+                None,
+            ))
         }
         TabletToolEvent::Button(event) => {
             let state = match event.button_state() {
                 ButtonState::Pressed => InputButtonState::Pressed,
                 ButtonState::Released => InputButtonState::Released,
             };
-            Some(tablet_sample(&event, Kind::Button, (false,false,false,false,false,false,false,false,false), Some((event.button(), state))))
+            Some(tablet_sample(
+                &event,
+                Kind::Button,
+                (
+                    false, false, false, false, false, false, false, false, false,
+                ),
+                Some((event.button(), state)),
+            ))
         }
         _ => None,
     }
@@ -188,7 +206,7 @@ fn normalize_tablet_event(event: TabletToolEvent) -> Option<AureaInputEvent> {
 fn tablet_sample<T: TabletToolEventTrait>(
     event: &T,
     kind: aurea_desktop_api::input::InputTabletEventKind,
-    changed: (bool,bool,bool,bool,bool,bool,bool,bool,bool),
+    changed: (bool, bool, bool, bool, bool, bool, bool, bool, bool),
     button: Option<(u32, InputButtonState)>,
 ) -> AureaInputEvent {
     use aurea_desktop_api::input::InputTabletToolType as ToolType;
@@ -203,7 +221,7 @@ fn tablet_sample<T: TabletToolEventTrait>(
         Some(TabletToolType::Lens) => ToolType::Lens,
         _ => ToolType::Unknown,
     };
-    let (x,y,p,d,tx,ty,r,s,w) = changed;
+    let (x, y, p, d, tx, ty, r, s, w) = changed;
     AureaInputEvent::TabletTool {
         timestamp: InputEventTimestampMicros(event.time_usec()),
         kind,
@@ -237,48 +255,89 @@ fn normalize_gesture_event(event: GestureEvent) -> Option<AureaInputEvent> {
     let (kind, phase, timestamp, fingers, delta, scale, angle, cancelled) = match event {
         GestureEvent::Swipe(event) => match event {
             GestureSwipeEvent::Begin(event) => (
-                InputGestureKind::Swipe, InputGesturePhase::Begin,
-                event.time_usec(), event.finger_count(), None, None, None, None,
+                InputGestureKind::Swipe,
+                InputGesturePhase::Begin,
+                event.time_usec(),
+                event.finger_count(),
+                None,
+                None,
+                None,
+                None,
             ),
             GestureSwipeEvent::Update(event) => (
-                InputGestureKind::Swipe, InputGesturePhase::Update,
-                event.time_usec(), event.finger_count(),
-                Some((event.dx(), event.dy())), None, None, None,
+                InputGestureKind::Swipe,
+                InputGesturePhase::Update,
+                event.time_usec(),
+                event.finger_count(),
+                Some((event.dx(), event.dy())),
+                None,
+                None,
+                None,
             ),
             GestureSwipeEvent::End(event) => (
-                InputGestureKind::Swipe, InputGesturePhase::End,
-                event.time_usec(), event.finger_count(), None, None, None,
+                InputGestureKind::Swipe,
+                InputGesturePhase::End,
+                event.time_usec(),
+                event.finger_count(),
+                None,
+                None,
+                None,
                 Some(event.cancelled()),
             ),
             _ => return None,
         },
         GestureEvent::Hold(event) => match event {
             GestureHoldEvent::Begin(event) => (
-                InputGestureKind::Hold, InputGesturePhase::Begin,
-                event.time_usec(), event.finger_count(), None, None, None, None,
+                InputGestureKind::Hold,
+                InputGesturePhase::Begin,
+                event.time_usec(),
+                event.finger_count(),
+                None,
+                None,
+                None,
+                None,
             ),
             GestureHoldEvent::End(event) => (
-                InputGestureKind::Hold, InputGesturePhase::End,
-                event.time_usec(), event.finger_count(), None, None, None,
+                InputGestureKind::Hold,
+                InputGesturePhase::End,
+                event.time_usec(),
+                event.finger_count(),
+                None,
+                None,
+                None,
                 Some(event.cancelled()),
             ),
             _ => return None,
         },
         GestureEvent::Pinch(event) => match event {
             GesturePinchEvent::Begin(event) => (
-                InputGestureKind::Pinch, InputGesturePhase::Begin,
-                event.time_usec(), event.finger_count(), None,
-                Some(1.0), Some(0.0), None,
+                InputGestureKind::Pinch,
+                InputGesturePhase::Begin,
+                event.time_usec(),
+                event.finger_count(),
+                None,
+                Some(1.0),
+                Some(0.0),
+                None,
             ),
             GesturePinchEvent::Update(event) => (
-                InputGestureKind::Pinch, InputGesturePhase::Update,
-                event.time_usec(), event.finger_count(),
+                InputGestureKind::Pinch,
+                InputGesturePhase::Update,
+                event.time_usec(),
+                event.finger_count(),
                 Some((event.dx(), event.dy())),
-                finite(event.scale()), finite(event.angle_delta()), None,
+                finite(event.scale()),
+                finite(event.angle_delta()),
+                None,
             ),
             GesturePinchEvent::End(event) => (
-                InputGestureKind::Pinch, InputGesturePhase::End,
-                event.time_usec(), event.finger_count(), None, None, None,
+                InputGestureKind::Pinch,
+                InputGesturePhase::End,
+                event.time_usec(),
+                event.finger_count(),
+                None,
+                None,
+                None,
                 Some(event.cancelled()),
             ),
             _ => return None,
@@ -425,7 +484,7 @@ fn normalize_pointer_scroll_wheel(event: PointerScrollWheelEvent) -> Option<Aure
 fn normalize_pointer_scroll<T: PointerScrollEvent + PointerEventTrait>(
     event: T,
     source: InputAxisSource,
- ) -> Option<AureaInputEvent> {
+) -> Option<AureaInputEvent> {
     normalize_pointer_scroll_values(
         event.time_usec(),
         event.scroll_value(Axis::Horizontal),
@@ -446,8 +505,10 @@ fn normalize_pointer_scroll_values(
 ) -> Option<AureaInputEvent> {
     let horizontal = finite(horizontal);
     let vertical = finite(vertical);
-    if horizontal.is_none() && vertical.is_none()
-        && horizontal_v120.is_none() && vertical_v120.is_none()
+    if horizontal.is_none()
+        && vertical.is_none()
+        && horizontal_v120.is_none()
+        && vertical_v120.is_none()
     {
         return None;
     }
@@ -478,10 +539,8 @@ fn finite_i32(value: f64) -> Option<i32> {
     // rounds up to 2^31. Use an exclusive upper bound to avoid accepting
     // that out-of-range value and relying on Rust's saturating float cast.
     let upper_exclusive = i32::MAX as f64 + 1.0;
-    (rounded >= i32::MIN as f64 && rounded < upper_exclusive)
-        .then_some(rounded as i32)
+    (rounded >= i32::MIN as f64 && rounded < upper_exclusive).then_some(rounded as i32)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -491,9 +550,9 @@ mod tests {
     fn hold_gesture_normalization_preserves_begin_and_cancelled_end() {
         use aurea_desktop_api::input::{InputGestureKind as Kind, InputGesturePhase as Phase};
 
-        let begin = normalize_gesture_sample(
-            Kind::Hold, Phase::Begin, 100, 3, None, None, None, None,
-        ).expect("valid hold begin must be retained");
+        let begin =
+            normalize_gesture_sample(Kind::Hold, Phase::Begin, 100, 3, None, None, None, None)
+                .expect("valid hold begin must be retained");
         assert!(matches!(
             begin,
             AureaInputEvent::Gesture {
@@ -509,9 +568,9 @@ mod tests {
             }
         ));
 
-        let end = normalize_gesture_sample(
-            Kind::Hold, Phase::End, 120, 3, None, None, None, Some(true),
-        ).expect("cancelled hold end must be retained");
+        let end =
+            normalize_gesture_sample(Kind::Hold, Phase::End, 120, 3, None, None, None, Some(true))
+                .expect("cancelled hold end must be retained");
         assert!(matches!(
             end,
             AureaInputEvent::Gesture {
@@ -527,12 +586,14 @@ mod tests {
     fn hold_gesture_rejects_synthetic_updates_and_invalid_finger_counts() {
         use aurea_desktop_api::input::{InputGestureKind as Kind, InputGesturePhase as Phase};
 
-        assert!(normalize_gesture_sample(
-            Kind::Hold, Phase::Update, 101, 3, None, None, None, None,
-        ).is_none());
-        assert!(normalize_gesture_sample(
-            Kind::Hold, Phase::Begin, 102, 0, None, None, None, None,
-        ).is_none());
+        assert!(
+            normalize_gesture_sample(Kind::Hold, Phase::Update, 101, 3, None, None, None, None,)
+                .is_none()
+        );
+        assert!(
+            normalize_gesture_sample(Kind::Hold, Phase::Begin, 102, 0, None, None, None, None,)
+                .is_none()
+        );
     }
 
     #[test]
@@ -575,13 +636,27 @@ mod tests {
 
     #[test]
     fn pointer_axis_rejects_empty_samples_but_keeps_one_valid_axis() {
-        assert!(normalize_pointer_scroll_values(
-            10, f64::NAN, f64::INFINITY, None, None, InputAxisSource::Finger,
-        ).is_none());
+        assert!(
+            normalize_pointer_scroll_values(
+                10,
+                f64::NAN,
+                f64::INFINITY,
+                None,
+                None,
+                InputAxisSource::Finger,
+            )
+            .is_none()
+        );
 
         let event = normalize_pointer_scroll_values(
-            11, f64::NAN, -2.5, None, None, InputAxisSource::Finger,
-        ).expect("one valid axis must be retained");
+            11,
+            f64::NAN,
+            -2.5,
+            None,
+            None,
+            InputAxisSource::Finger,
+        )
+        .expect("one valid axis must be retained");
         match event {
             AureaInputEvent::PointerAxis { axis, .. } => {
                 assert_eq!(axis.horizontal, None);
@@ -617,8 +692,15 @@ mod tests {
     #[test]
     fn gesture_delta_components_must_both_be_finite() {
         let invalid = Some((2.0_f64, f64::INFINITY));
-        assert!(invalid.and_then(|(x, y)| Some((finite(x)?, finite(y)?))).is_none());
+        assert!(
+            invalid
+                .and_then(|(x, y)| Some((finite(x)?, finite(y)?)))
+                .is_none()
+        );
         let valid = Some((2.0_f64, -3.0_f64));
-        assert_eq!(valid.and_then(|(x, y)| Some((finite(x)?, finite(y)?))), Some((2.0, -3.0)));
+        assert_eq!(
+            valid.and_then(|(x, y)| Some((finite(x)?, finite(y)?))),
+            Some((2.0, -3.0))
+        );
     }
 }

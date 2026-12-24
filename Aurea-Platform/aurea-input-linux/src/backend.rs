@@ -11,10 +11,8 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-use calloop::{
-    EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory,
-};
 use aurea_desktop_api::input::{BackendInstanceId, InputEventEnvelope};
+use calloop::{EventSource, Interest, Mode, Poll, PostAction, Readiness, Token, TokenFactory};
 use input::Libinput;
 
 use crate::{
@@ -89,11 +87,7 @@ impl EventSource for LinuxInputBackend {
         Ok(PostAction::Continue)
     }
 
-    fn register(
-        &mut self,
-        poll: &mut Poll,
-        factory: &mut TokenFactory,
-    ) -> calloop::Result<()> {
+    fn register(&mut self, poll: &mut Poll, factory: &mut TokenFactory) -> calloop::Result<()> {
         let token = factory.token();
         self.token = Some(token);
         // SAFETY: libinput's fd remains owned by this source. Calloop removes
@@ -101,11 +95,7 @@ impl EventSource for LinuxInputBackend {
         unsafe { poll.register(self.as_fd(), Interest::READ, Mode::Level, token) }
     }
 
-    fn reregister(
-        &mut self,
-        poll: &mut Poll,
-        factory: &mut TokenFactory,
-    ) -> calloop::Result<()> {
+    fn reregister(&mut self, poll: &mut Poll, factory: &mut TokenFactory) -> calloop::Result<()> {
         let token = factory.token();
         self.token = Some(token);
         poll.reregister(self.as_fd(), Interest::READ, Mode::Level, token)

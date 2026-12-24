@@ -21,15 +21,23 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub pointing_settings_tab: crate::render::PointingSettingsTab,
     pub keyboard_settings_tab: crate::render::KeyboardSettingsTab,
     pub bluetooth: &'a aurea_desktop_api::desktop_interaction::BluetoothSettingsPresentation,
-    pub keyboard_layout_settings: &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
-    pub keyboard_shortcut_settings: &'a aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
+    pub keyboard_layout_settings:
+        &'a aurea_desktop_api::input::keyboard::KeyboardLayoutSettingsSnapshot,
+    pub keyboard_shortcut_settings:
+        &'a aurea_desktop_api::input::keyboard::KeyboardShortcutSettingsSnapshot,
     pub keyboard_shortcut_capture_id: Option<&'a str>,
     pub pointing_devices: &'a [aurea_desktop_api::input::InputDeviceDescriptor],
     pub touchscreen_output_choices: &'a [(u128, String)],
     pub touchscreen_all_output_choices: &'a [(u128, String)],
     pub touchscreen_output_page: (usize, usize),
-    pub touchscreen_output_assignments: &'a [(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)],
-    pub touchscreen_calibrations: &'a [(aurea_desktop_api::input::InputDeviceId, usize, Option<(f64, f64)>, bool)],
+    pub touchscreen_output_assignments:
+        &'a [(aurea_desktop_api::input::InputDeviceId, Option<u128>, bool)],
+    pub touchscreen_calibrations: &'a [(
+        aurea_desktop_api::input::InputDeviceId,
+        usize,
+        Option<(f64, f64)>,
+        bool,
+    )],
     pub pen_settings: &'a [(
         aurea_desktop_api::input::InputDeviceId,
         aurea_desktop_api::input::PenSettings,
@@ -60,7 +68,8 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub input_availability: aurea_desktop_api::desktop_interaction::InputMethodAvailability,
     pub snap_layout_selected_index: usize,
     pub clipboard_history_enabled: bool,
-    pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
+    pub notification_settings:
+        &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
     pub quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
     pub quick_sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
     /// Integer density of the Quick Settings raster (see `quick_tiles_layout::raster_scale`).

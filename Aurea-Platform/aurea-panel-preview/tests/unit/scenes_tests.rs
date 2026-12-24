@@ -16,7 +16,14 @@ fn osd_level_bar_shows_translucent_track_beside_the_fill() {
     if !fonts_installed() {
         return;
     }
-    let frame = osd_scene(DesktopTheme::Dark, OsdKind::Volume, 30, false, DEFAULT_RASTER).unwrap();
+    let frame = osd_scene(
+        DesktopTheme::Dark,
+        OsdKind::Volume,
+        30,
+        false,
+        DEFAULT_RASTER,
+    )
+    .unwrap();
     let plate = osd_layout::plate_rect((OUTPUT.0 as f32, OUTPUT.1 as f32)).unwrap();
     let bar = osd_layout::bar_rect(plate);
     let y = (bar.y + bar.height / 2.0) as usize;

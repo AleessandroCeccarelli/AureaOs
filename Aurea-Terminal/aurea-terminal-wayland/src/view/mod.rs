@@ -20,11 +20,11 @@ mod geometry;
 mod keys;
 mod link_hover;
 mod notifications;
-mod preference_changes;
 mod overlay_input;
 mod painter;
 mod password;
 mod pointer;
+mod preference_changes;
 mod prompt_jump;
 mod scrollbar;
 mod tabs;
@@ -337,13 +337,15 @@ impl TerminalView {
                 title: tab
                     .title
                     .filter(|title| !title.is_empty())
-                    .unwrap_or_else(|| format!(
-                        "{} {}",
-                        crate::labels::text(
-                            aurea_human_interfaces::localization::TerminalText::TerminalName
-                        ),
-                        index + 1
-                    )),
+                    .unwrap_or_else(|| {
+                        format!(
+                            "{} {}",
+                            crate::labels::text(
+                                aurea_human_interfaces::localization::TerminalText::TerminalName
+                            ),
+                            index + 1
+                        )
+                    }),
                 active: tab.is_active,
             })
             .collect()

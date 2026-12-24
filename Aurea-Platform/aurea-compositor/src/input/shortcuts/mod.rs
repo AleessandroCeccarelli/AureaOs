@@ -102,7 +102,7 @@ fn resolve_from_snapshot(
 mod configured_tests {
     use super::*;
     use aurea_desktop_api::input::keyboard::{
-        default_keyboard_shortcut_catalogue, KeyboardShortcutId,
+        KeyboardShortcutId, default_keyboard_shortcut_catalogue,
     };
 
     #[test]
@@ -111,7 +111,10 @@ mod configured_tests {
         settings.publish_catalogue(default_keyboard_shortcut_catalogue());
         let action = resolve_from_snapshot(
             0x61,
-            ModifiersState { logo: true, ..ModifiersState::default() },
+            ModifiersState {
+                logo: true,
+                ..ModifiersState::default()
+            },
             &settings.snapshot(),
         );
         assert_eq!(action, Some(ShortcutAction::ToggleQuickSettings));
@@ -125,7 +128,11 @@ mod configured_tests {
         assert_eq!(
             resolve_from_snapshot(
                 0x64,
-                ModifiersState { logo: true, ctrl: true, ..ModifiersState::default() },
+                ModifiersState {
+                    logo: true,
+                    ctrl: true,
+                    ..ModifiersState::default()
+                },
                 &snapshot,
             ),
             Some(ShortcutAction::CreateWorkspace),
@@ -133,7 +140,11 @@ mod configured_tests {
         assert_eq!(
             resolve_from_snapshot(
                 0xffc1,
-                ModifiersState { logo: true, ctrl: true, ..ModifiersState::default() },
+                ModifiersState {
+                    logo: true,
+                    ctrl: true,
+                    ..ModifiersState::default()
+                },
                 &snapshot,
             ),
             Some(ShortcutAction::RemoveWorkspace),
@@ -147,7 +158,9 @@ mod configured_tests {
         let snapshot = settings.snapshot();
 
         for shortcut in &snapshot.shortcuts {
-            let binding = shortcut.current_binding.expect("default shortcut is enabled");
+            let binding = shortcut
+                .current_binding
+                .expect("default shortcut is enabled");
             let modifiers = ModifiersState {
                 logo: binding.modifiers.super_key,
                 ctrl: binding.modifiers.ctrl,
@@ -172,7 +185,10 @@ mod configured_tests {
         assert_eq!(
             resolve_from_snapshot(
                 0x61,
-                ModifiersState { logo: true, ..ModifiersState::default() },
+                ModifiersState {
+                    logo: true,
+                    ..ModifiersState::default()
+                },
                 &settings.snapshot(),
             ),
             None

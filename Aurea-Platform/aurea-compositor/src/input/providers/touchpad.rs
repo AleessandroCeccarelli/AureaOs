@@ -8,9 +8,17 @@
 /// Touchpad-specific input after libinput decoding.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TouchpadSample {
-    PointerMotion { delta_x: f64, delta_y: f64 },
-    Button { code: u32, pressed: bool },
-    Tap { fingers: u32 },
+    PointerMotion {
+        delta_x: f64,
+        delta_y: f64,
+    },
+    Button {
+        code: u32,
+        pressed: bool,
+    },
+    Tap {
+        fingers: u32,
+    },
     Scroll {
         delta_x: f64,
         delta_y: f64,
@@ -20,10 +28,24 @@ pub enum TouchpadSample {
         horizontal_direction: super::ScrollDirection,
         vertical_direction: super::ScrollDirection,
     },
-    SwipeBegin { fingers: u32 },
-    SwipeUpdate { delta_x: f64, delta_y: f64 },
-    PinchBegin { fingers: u32 },
-    PinchUpdate { scale: f64, rotation: f64 },
-    HoldBegin { fingers: u32 },
-    GestureEnd { cancelled: bool },
+    SwipeBegin {
+        fingers: u32,
+    },
+    SwipeUpdate {
+        delta_x: f64,
+        delta_y: f64,
+    },
+    PinchBegin {
+        fingers: u32,
+    },
+    PinchUpdate {
+        scale: f64,
+        rotation: f64,
+    },
+    HoldBegin {
+        fingers: u32,
+    },
+    GestureEnd {
+        cancelled: bool,
+    },
 }

@@ -207,9 +207,9 @@ impl AureaCompositor {
             InteractionOwner::Desktop
         };
         let key = InteractionKey { device, sequence };
-        if let Err(error) =
-            self.interaction_coordinator
-                .begin(key, InputSource::Touchscreen, owner)
+        if let Err(error) = self
+            .interaction_coordinator
+            .begin(key, InputSource::Touchscreen, owner)
         {
             self.touchscreen_slots.release(device, physical_slot);
             tracing::warn!(
@@ -325,13 +325,17 @@ impl AureaCompositor {
         time: u32,
     ) {
         if self.touchscreen_calibration_sessions.is_active(device) {
-            if let Some((measured_x, measured_y)) =
-                self.touchscreen_calibration_sessions.end_contact(device, physical_slot)
-                && let Err(error) = self.record_touchscreen_calibration_sample(
-                    device, measured_x, measured_y,
-                )
+            if let Some((measured_x, measured_y)) = self
+                .touchscreen_calibration_sessions
+                .end_contact(device, physical_slot)
+                && let Err(error) =
+                    self.record_touchscreen_calibration_sample(device, measured_x, measured_y)
             {
-                tracing::warn!(device_id = device.0, ?error, "Touchscreen calibration sample rejected on release");
+                tracing::warn!(
+                    device_id = device.0,
+                    ?error,
+                    "Touchscreen calibration sample rejected on release"
+                );
             }
             self.request_all_output_frames();
             return;
@@ -395,7 +399,8 @@ impl AureaCompositor {
         if self.touchscreen_calibration_sessions.is_active(device) {
             // A cancelled gesture is discarded: it must never count as a
             // calibration point. The next physical contact retries this target.
-            self.touchscreen_calibration_sessions.cancel_active_contact(device);
+            self.touchscreen_calibration_sessions
+                .cancel_active_contact(device);
             self.request_all_output_frames();
             return;
         }

@@ -91,7 +91,7 @@ fn sidebar_order_and_hit_testing_agree() {
 
 #[test]
 fn server_field_hit_wins_over_the_rest_only_when_push_is_available() {
-    use crate::desktop_interaction::notification_settings_layout::{server_field};
+    use crate::desktop_interaction::notification_settings_layout::server_field;
     let field = server_field();
     let point = (field.x + 5.0, field.y + 5.0);
     assert_eq!(

@@ -14,30 +14,46 @@ use super::AureaCompositor;
 impl AureaCompositor {
     /// Persists wallpaper preferences and stable workspace identities.
     fn persist_workspace_wallpaper_and_registry(&self) {
-        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else { return; };
+        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else {
+            return;
+        };
         let wallpapers = self.desktop_manager.wallpaper_preferences();
         if let Err(error) = sink.save_workspaces(&wallpapers) {
             tracing::warn!(%error, "Could not persist workspace wallpaper preferences");
         }
         let ordered_ids = self.window_manager.workspace_ids();
         let active_id = self.window_manager.active_workspace_id().get();
-        if let Err(error) = sink.save_workspace_registry(&ordered_ids, active_id, self.window_manager.next_workspace_id()) {
+        if let Err(error) = sink.save_workspace_registry(
+            &ordered_ids,
+            active_id,
+            self.window_manager.next_workspace_id(),
+        ) {
             tracing::warn!(%error, "Could not persist stable workspace identities");
         }
     }
 
     /// Persists tiling preferences paired with their stable workspace identities.
     fn persist_workspace_tiling_preferences(&self) {
-        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else { return; };
+        let Some(sink) = self.wallpaper_preferences_sink.as_ref() else {
+            return;
+        };
         let ordered_ids = self.window_manager.workspace_ids();
         let tiling = self.tiling_settings.snapshot();
-        let automatic = self.tiling_settings.window_management().snapshot().automatic_tiling_enabled;
-        let preferences = ordered_ids.iter().copied()
+        let automatic = self
+            .tiling_settings
+            .window_management()
+            .snapshot()
+            .automatic_tiling_enabled;
+        let preferences = ordered_ids
+            .iter()
+            .copied()
             .zip(tiling)
             .zip(automatic)
             .filter_map(|((workspace_id, settings), automatic_enabled)| {
                 aurea_desktop_api::tiling::WorkspaceTilingPreference::new(
-                    workspace_id, settings, automatic_enabled,
+                    workspace_id,
+                    settings,
+                    automatic_enabled,
                 )
             })
             .collect::<Vec<_>>();
@@ -74,17 +90,30 @@ impl AureaCompositor {
                 || !seen.insert(preference.workspace_id)
                 || !workspace_ids.contains(&preference.workspace_id)
         }) {
-            tracing::warn!("Workspace tiling preferences contain duplicate or unknown workspace IDs");
+            tracing::warn!(
+                "Workspace tiling preferences contain duplicate or unknown workspace IDs"
+            );
             return false;
         }
         for preference in preferences {
-            let Some(index) = workspace_ids.iter().position(|id| *id == preference.workspace_id) else {
+            let Some(index) = workspace_ids
+                .iter()
+                .position(|id| *id == preference.workspace_id)
+            else {
                 continue;
             };
-            if !self.tiling_settings.set_workspace(index, preference.settings)
-                || !self.tiling_settings.window_management().set_automatic_tiling_enabled(index, preference.automatic_enabled)
+            if !self
+                .tiling_settings
+                .set_workspace(index, preference.settings)
+                || !self
+                    .tiling_settings
+                    .window_management()
+                    .set_automatic_tiling_enabled(index, preference.automatic_enabled)
             {
-                tracing::warn!(workspace_id = preference.workspace_id, "Could not apply persisted workspace tiling preference");
+                tracing::warn!(
+                    workspace_id = preference.workspace_id,
+                    "Could not apply persisted workspace tiling preference"
+                );
                 return false;
             }
         }
@@ -157,32 +186,62 @@ impl AureaCompositor {
 
     /// Snaps the focused window to one half of the output containing its origin.
     pub fn snap_active_window_to_side(&mut self, right: bool) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
             return false;
         };
         let Some(((x, y), _)) = self.window_manager.mapped_toplevel_drag_geometry(&surface) else {
             return false;
         };
-        let area = self.output_manager.registry().iter()
+        let area = self
+            .output_manager
+            .registry()
+            .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
-                let contains = i64::from(x) >= origin.x && i64::from(y) >= origin.y
+                let contains = i64::from(x) >= origin.x
+                    && i64::from(y) >= origin.y
                     && i64::from(x) < origin.x.saturating_add(i64::from(size.width))
                     && i64::from(y) < origin.y.saturating_add(i64::from(size.height));
-                contains.then(|| crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)).flatten()
+                contains
+                    .then(|| {
+                        crate::tiling::TileRect::new(origin.x, origin.y, size.width, size.height)
+                    })
+                    .flatten()
             });
-        let Some(area) = area else { return false; };
+        let Some(area) = area else {
+            return false;
+        };
         let half_width = area.width / 2;
         if half_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH {
             return false;
         }
-        let target_x = if right { area.x.saturating_add(half_width) } else { area.x };
-        let target_width = if right { area.width - half_width } else { half_width };
+        let target_x = if right {
+            area.x.saturating_add(half_width)
+        } else {
+            area.x
+        };
+        let target_width = if right {
+            area.width - half_width
+        } else {
+            half_width
+        };
         if !self.window_manager.set_toplevel_floating(&surface, true)
-            || !self.window_manager.set_toplevel_geometry(&surface, (target_x, area.y), (target_width, area.height))
+            || !self.window_manager.set_toplevel_geometry(
+                &surface,
+                (target_x, area.y),
+                (target_width, area.height),
+            )
         {
             return false;
         }
@@ -193,33 +252,67 @@ impl AureaCompositor {
         true
     }
 
-
-
     /// Snaps the focused window to the upper or lower half of its current output.
     pub fn snap_active_window_vertical_half(&mut self, bottom: bool) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else { return false; };
-        let Some(((x, y), (width, height))) = self.window_manager.mapped_toplevel_drag_geometry(&surface) else { return false; };
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
+            return false;
+        };
+        let Some(((x, y), (width, height))) =
+            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+        else {
+            return false;
+        };
         let center_x = i64::from(x) + i64::from(width) / 2;
         let center_y = i64::from(y) + i64::from(height) / 2;
-        let area = self.output_manager.registry().iter()
+        let area = self
+            .output_manager
+            .registry()
+            .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
-                let contains = center_x >= origin.x && center_y >= origin.y
+                let contains = center_x >= origin.x
+                    && center_y >= origin.y
                     && center_x < origin.x.saturating_add(i64::from(size.width))
                     && center_y < origin.y.saturating_add(i64::from(size.height));
                 contains.then_some((origin.x, origin.y, size.width, size.height))
             });
-        let Some((output_x, output_y, output_width, output_height)) = area else { return false; };
+        let Some((output_x, output_y, output_width, output_height)) = area else {
+            return false;
+        };
         let half_height = output_height / 2;
         if output_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH
-            || half_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT { return false; }
-        let target_y = if bottom { output_y.saturating_add(half_height) } else { output_y };
-        let target_height = if bottom { output_height - half_height } else { half_height };
+            || half_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT
+        {
+            return false;
+        }
+        let target_y = if bottom {
+            output_y.saturating_add(half_height)
+        } else {
+            output_y
+        };
+        let target_height = if bottom {
+            output_height - half_height
+        } else {
+            half_height
+        };
         if !self.window_manager.set_toplevel_floating(&surface, true)
-            || !self.window_manager.set_toplevel_geometry(&surface, (output_x as i32, target_y as i32), (output_width, target_height)) {
+            || !self.window_manager.set_toplevel_geometry(
+                &surface,
+                (output_x as i32, target_y as i32),
+                (output_width, target_height),
+            )
+        {
             return false;
         }
         self.window_manager.raise_toplevel(&surface);
@@ -231,29 +324,60 @@ impl AureaCompositor {
 
     /// Applies vertical maximize while preserving the original width and geometry.
     pub fn maximize_active_window_vertically(&mut self) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else { return false; };
-        if self.window_manager.is_toplevel_maximized(&surface) { return false; }
-        let Some(((x, y), (width, height))) = self.window_manager.mapped_toplevel_drag_geometry(&surface) else { return false; };
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
+            return false;
+        };
+        if self.window_manager.is_toplevel_maximized(&surface) {
+            return false;
+        }
+        let Some(((x, y), (width, height))) =
+            self.window_manager.mapped_toplevel_drag_geometry(&surface)
+        else {
+            return false;
+        };
         let center_x = i64::from(x) + i64::from(width) / 2;
         let center_y = i64::from(y) + i64::from(height) / 2;
-        let area = self.output_manager.registry().iter()
+        let area = self
+            .output_manager
+            .registry()
+            .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
-                let contains = center_x >= origin.x && center_y >= origin.y
+                let contains = center_x >= origin.x
+                    && center_y >= origin.y
                     && center_x < origin.x.saturating_add(i64::from(size.width))
                     && center_y < origin.y.saturating_add(i64::from(size.height));
                 contains.then_some((origin.x, origin.y, size.width, size.height))
             });
-        let Some((output_x, output_y, output_width, output_height)) = area else { return false; };
+        let Some((output_x, output_y, output_width, output_height)) = area else {
+            return false;
+        };
         if output_width < crate::window_manager::WindowManager::MIN_WINDOW_WIDTH
-            || output_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT { return false; }
+            || output_height < crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT
+        {
+            return false;
+        }
         let target_width = width.min(output_width);
-        let target_x = i64::from(x).clamp(output_x, output_x + i64::from(output_width) - i64::from(target_width));
+        let target_x = i64::from(x).clamp(
+            output_x,
+            output_x + i64::from(output_width) - i64::from(target_width),
+        );
         let changed = self.window_manager.maximize_toplevel_vertically(
-            &surface, (target_x as i32, output_y as i32), (target_width, output_height), (width, height),
+            &surface,
+            (target_x as i32, output_y as i32),
+            (target_width, output_height),
+            (width, height),
         );
         if changed {
             self.window_manager.raise_toplevel(&surface);
@@ -266,8 +390,16 @@ impl AureaCompositor {
 
     /// Restores the exact geometry saved by vertical maximize.
     pub fn restore_active_window_vertical_geometry(&mut self) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else { return false; };
-        let restored = self.window_manager.restore_toplevel_vertical_geometry(&surface);
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
+            return false;
+        };
+        let restored = self
+            .window_manager
+            .restore_toplevel_vertical_geometry(&surface);
         if restored {
             self.refresh_pointer_focus_at_current_location();
             self.request_all_output_frames();
@@ -277,7 +409,11 @@ impl AureaCompositor {
 
     /// Maximizes the focused window without toggling an already maximized one.
     pub fn maximize_active_window(&mut self) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
             return false;
         };
         if self.window_manager.is_toplevel_maximized(&surface) {
@@ -288,7 +424,11 @@ impl AureaCompositor {
 
     /// Implements Win+Down: restore a maximized window, otherwise minimize it.
     pub fn minimize_or_restore_active_window(&mut self) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
             return false;
         };
         if self.window_manager.is_toplevel_maximized(&surface) {
@@ -308,7 +448,11 @@ impl AureaCompositor {
     /// preserved unless the destination is too small to contain it. Maximized windows
     /// remain maximized on the destination output.
     pub fn move_active_window_to_adjacent_output(&mut self, right: bool) -> bool {
-        let Some(surface) = self.seat.get_keyboard().and_then(|keyboard| keyboard.current_focus()) else {
+        let Some(surface) = self
+            .seat
+            .get_keyboard()
+            .and_then(|keyboard| keyboard.current_focus())
+        else {
             return false;
         };
         let Some(((window_x, window_y), (window_width, window_height))) =
@@ -317,37 +461,71 @@ impl AureaCompositor {
             return false;
         };
 
-        let outputs: Vec<(i64, i64, i64, i64)> = self.output_manager.registry().iter()
+        let outputs: Vec<(i64, i64, i64, i64)> = self
+            .output_manager
+            .registry()
+            .iter()
             .filter(|output| output.is_enabled())
             .filter_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                let bounds = self
+                    .output_manager
+                    .logical_bounds(output.id())
+                    .ok()
+                    .flatten()?;
                 let origin = bounds.origin();
                 let size = bounds.size();
                 (size.width > 0 && size.height > 0).then_some((
-                    origin.x, origin.y, i64::from(size.width), i64::from(size.height)
+                    origin.x,
+                    origin.y,
+                    i64::from(size.width),
+                    i64::from(size.height),
                 ))
             })
             .collect();
-        if outputs.len() < 2 { return false; }
+        if outputs.len() < 2 {
+            return false;
+        }
 
         let window_center_x = i64::from(window_x) + i64::from(window_width) / 2;
         let window_center_y = i64::from(window_y) + i64::from(window_height) / 2;
-        let source_index = outputs.iter().position(|(x, y, width, height)| {
-            window_center_x >= *x && window_center_x < x.saturating_add(*width)
-                && window_center_y >= *y && window_center_y < y.saturating_add(*height)
-        }).or_else(|| outputs.iter().enumerate().min_by_key(|(_, (x, y, width, height))| {
-            let cx = x + width / 2;
-            let cy = y + height / 2;
-            (cx - window_center_x).abs().saturating_add((cy - window_center_y).abs())
-        }).map(|(index, _)| index));
-        let Some(source_index) = source_index else { return false; };
+        let source_index = outputs
+            .iter()
+            .position(|(x, y, width, height)| {
+                window_center_x >= *x
+                    && window_center_x < x.saturating_add(*width)
+                    && window_center_y >= *y
+                    && window_center_y < y.saturating_add(*height)
+            })
+            .or_else(|| {
+                outputs
+                    .iter()
+                    .enumerate()
+                    .min_by_key(|(_, (x, y, width, height))| {
+                        let cx = x + width / 2;
+                        let cy = y + height / 2;
+                        (cx - window_center_x)
+                            .abs()
+                            .saturating_add((cy - window_center_y).abs())
+                    })
+                    .map(|(index, _)| index)
+            });
+        let Some(source_index) = source_index else {
+            return false;
+        };
         let (sx, sy, sw, sh) = outputs[source_index];
         let source_center_x = sx + sw / 2;
         let source_center_y = sy + sh / 2;
 
-        let destination = outputs.iter().enumerate()
+        let destination = outputs
+            .iter()
+            .enumerate()
             .filter(|(index, (x, _, width, _))| {
-                *index != source_index && if right { x + width / 2 > source_center_x } else { x + width / 2 < source_center_x }
+                *index != source_index
+                    && if right {
+                        x + width / 2 > source_center_x
+                    } else {
+                        x + width / 2 < source_center_x
+                    }
             })
             .min_by_key(|(_, (x, y, width, height))| {
                 let center_x = x + width / 2;
@@ -358,10 +536,16 @@ impl AureaCompositor {
                     (sx - (x + width)).max(0)
                 };
                 let perpendicular = (center_y - source_center_y).abs();
-                (primary_gap, perpendicular, (center_x - source_center_x).abs())
+                (
+                    primary_gap,
+                    perpendicular,
+                    (center_x - source_center_x).abs(),
+                )
             })
             .map(|(_, rect)| *rect);
-        let Some((dx, dy, dw, dh)) = destination else { return false; };
+        let Some((dx, dy, dw, dh)) = destination else {
+            return false;
+        };
 
         let was_maximized = self.window_manager.is_toplevel_maximized(&surface);
         if was_maximized && !self.window_manager.restore_maximized_toplevel(&surface) {
@@ -369,11 +553,15 @@ impl AureaCompositor {
         }
         let Some(((restored_x, restored_y), (restored_width, restored_height))) =
             self.window_manager.mapped_toplevel_drag_geometry(&surface)
-        else { return false; };
+        else {
+            return false;
+        };
 
         let min_width = i64::from(crate::window_manager::WindowManager::MIN_WINDOW_WIDTH);
         let min_height = i64::from(crate::window_manager::WindowManager::MIN_WINDOW_HEIGHT);
-        if dw < min_width || dh < min_height { return false; }
+        if dw < min_width || dh < min_height {
+            return false;
+        }
         let width = i64::from(restored_width).min(dw);
         let height = i64::from(restored_height).min(dh);
         let relative_x = (i64::from(restored_x) + width / 2 - sx).clamp(0, sw);
@@ -393,7 +581,8 @@ impl AureaCompositor {
             return false;
         }
         if was_maximized {
-            let target_area = crate::tiling::TileRect::new(dx as i32, dy as i32, dw as i32, dh as i32);
+            let target_area =
+                crate::tiling::TileRect::new(dx as i32, dy as i32, dw as i32, dh as i32);
             if let Some(target_area) = target_area {
                 self.window_manager.maximize_toplevel(&surface, target_area);
             }
@@ -598,7 +787,8 @@ impl AureaCompositor {
             tracing::error!("Desktop appearance rejected workspace creation");
             return None;
         }
-        self.tiling_configs.push(crate::tiling::TilingConfig::default());
+        self.tiling_configs
+            .push(crate::tiling::TilingConfig::default());
         self.desktop_items.push(DesktopItemsManager::default());
         self.desktop_selections.push(None);
         let stable_id = self.window_manager.workspace_id_at(index)?.get();
@@ -626,23 +816,24 @@ impl AureaCompositor {
                 return false;
             }
         }
-        if !self.window_manager.switch_workspace(0)
-            || !self.desktop_manager.switch_workspace(0)
-        {
+        if !self.window_manager.switch_workspace(0) || !self.desktop_manager.switch_workspace(0) {
             return false;
         }
-        if let Err(error) = self.window_management_store.set(
-            self.tiling_settings.window_management().snapshot(),
-        ) {
+        if let Err(error) = self
+            .window_management_store
+            .set(self.tiling_settings.window_management().snapshot())
+        {
             tracing::warn!(%error, "Could not persist restored workspace window preferences");
         }
         self.persist_workspace_wallpaper_and_registry();
         let count = self.window_manager.workspace_count();
-        let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
-            workspace_id: self.window_manager.active_workspace_id().get(),
-            index: 0,
-            count: count as u8,
-        });
+        let _ = self
+            .desktop_interactions
+            .send(DesktopInteraction::WorkspaceChanged {
+                workspace_id: self.window_manager.active_workspace_id().get(),
+                index: 0,
+                count: count as u8,
+            });
         self.snap_assist = None;
         self.workspace_osd_until = None;
         self.workspace_transition = None;
@@ -656,7 +847,8 @@ impl AureaCompositor {
         active_id: u64,
         next_id: u64,
     ) -> bool {
-        let Some(registry) = crate::window_manager::WorkspaceRegistry::from_persisted(ids, active_id, next_id)
+        let Some(registry) =
+            crate::window_manager::WorkspaceRegistry::from_persisted(ids, active_id, next_id)
         else {
             return false;
         };
@@ -675,11 +867,13 @@ impl AureaCompositor {
         }
         self.workspace_state_ids = ordered_ids;
         self.persist_workspace_wallpaper_and_registry();
-        let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged {
-            workspace_id: active_id,
-            index: active_index as u8,
-            count: ids.len() as u8,
-        });
+        let _ = self
+            .desktop_interactions
+            .send(DesktopInteraction::WorkspaceChanged {
+                workspace_id: active_id,
+                index: active_index as u8,
+                count: ids.len() as u8,
+            });
         self.snap_assist = None;
         self.workspace_osd_until = None;
         self.workspace_transition = None;
@@ -689,18 +883,24 @@ impl AureaCompositor {
     /// Creates a fully initialized virtual workspace and activates it.
     pub fn create_workspace(&mut self) -> Option<usize> {
         let index = self.append_workspace_state()?;
-        if let Err(error) = self.window_management_store.set(
-            self.tiling_settings.window_management().snapshot(),
-        ) {
+        if let Err(error) = self
+            .window_management_store
+            .set(self.tiling_settings.window_management().snapshot())
+        {
             tracing::warn!(%error, "Could not persist new workspace window preferences");
         }
         self.persist_workspace_wallpaper_preferences();
         self.snap_assist = None;
-        self.workspace_osd_until = Some(
-            std::time::Instant::now() + std::time::Duration::from_millis(2500),
-        );
+        self.workspace_osd_until =
+            Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         if let Ok(index) = u8::try_from(index) {
-            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { workspace_id: self.window_manager.active_workspace_id().get(), index, count: self.window_manager.workspace_count() as u8 });
+            let _ = self
+                .desktop_interactions
+                .send(DesktopInteraction::WorkspaceChanged {
+                    workspace_id: self.window_manager.active_workspace_id().get(),
+                    index,
+                    count: self.window_manager.workspace_count() as u8,
+                });
         }
         self.request_all_output_frames();
         Some(index)
@@ -730,16 +930,23 @@ impl AureaCompositor {
         self.desktop_selections[active_before] = selection;
         let active_after = self.window_manager.remove_workspace(workspace)?;
         if !self.tiling_settings.remove_workspace(workspace) {
-            tracing::error!(workspace, "Shared tiling settings rejected workspace removal");
+            tracing::error!(
+                workspace,
+                "Shared tiling settings rejected workspace removal"
+            );
             return None;
         }
-        if !self.desktop_manager.remove_workspace(workspace, active_after) {
+        if !self
+            .desktop_manager
+            .remove_workspace(workspace, active_after)
+        {
             tracing::error!(workspace, "Desktop appearance rejected workspace removal");
             return None;
         }
-        if let Err(error) = self.window_management_store.set(
-            self.tiling_settings.window_management().snapshot(),
-        ) {
+        if let Err(error) = self
+            .window_management_store
+            .set(self.tiling_settings.window_management().snapshot())
+        {
             tracing::warn!(%error, workspace, "Could not persist removed workspace window preferences");
         }
         self.tiling_configs.remove(workspace);
@@ -747,19 +954,23 @@ impl AureaCompositor {
         self.persist_workspace_wallpaper_preferences();
         self.desktop_selections.remove(workspace);
         self.workspace_state_ids.remove(workspace);
-        self.desktop_selection.set_selected_item(
-            self.desktop_selections[active_after].clone(),
-        );
+        self.desktop_selection
+            .set_selected_item(self.desktop_selections[active_after].clone());
         self.snap_assist = None;
         self.workspace_transition = Some((std::time::Instant::now(), 1));
-        self.workspace_osd_until = Some(
-            std::time::Instant::now() + std::time::Duration::from_millis(2500),
-        );
+        self.workspace_osd_until =
+            Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         super::tiling::retile_active_workspace(self);
         self.focus_surface(self.window_manager.active_workspace_surface());
         self.refresh_pointer_focus_at_current_location();
         if let Ok(index) = u8::try_from(active_after) {
-            let _ = self.desktop_interactions.send(DesktopInteraction::WorkspaceChanged { workspace_id: self.window_manager.active_workspace_id().get(), index, count: self.window_manager.workspace_count() as u8 });
+            let _ = self
+                .desktop_interactions
+                .send(DesktopInteraction::WorkspaceChanged {
+                    workspace_id: self.window_manager.active_workspace_id().get(),
+                    index,
+                    count: self.window_manager.workspace_count() as u8,
+                });
         }
         self.request_all_output_frames();
         Some(active_after)
@@ -833,7 +1044,11 @@ impl AureaCompositor {
         if let Ok(index) = u8::try_from(self.window_manager.active_workspace())
             && self
                 .desktop_interactions
-                .send(DesktopInteraction::WorkspaceChanged { workspace_id: self.window_manager.active_workspace_id().get(), index, count: self.window_manager.workspace_count() as u8 })
+                .send(DesktopInteraction::WorkspaceChanged {
+                    workspace_id: self.window_manager.active_workspace_id().get(),
+                    index,
+                    count: self.window_manager.workspace_count() as u8,
+                })
                 .is_err()
         {
             tracing::debug!("Shell workspace receiver is no longer available");
@@ -950,7 +1165,10 @@ impl AureaCompositor {
         {
             return None;
         }
-        let index = self.workspace_state_ids.iter().position(|id| *id == workspace_id)?;
+        let index = self
+            .workspace_state_ids
+            .iter()
+            .position(|id| *id == workspace_id)?;
         (self.window_manager.workspace_id_at(index)?.get() == workspace_id).then_some(index)
     }
 

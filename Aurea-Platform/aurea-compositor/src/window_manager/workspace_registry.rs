@@ -14,15 +14,21 @@
 pub struct WorkspaceId(u64);
 
 impl WorkspaceId {
-    pub const fn get(self) -> u64 { self.0 }
+    pub const fn get(self) -> u64 {
+        self.0
+    }
 }
 
 /// One workspace entry in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct WorkspaceEntry { id: WorkspaceId }
+pub struct WorkspaceEntry {
+    id: WorkspaceId,
+}
 
 impl WorkspaceEntry {
-    pub const fn id(self) -> WorkspaceId { self.id }
+    pub const fn id(self) -> WorkspaceId {
+        self.id
+    }
 }
 
 /// Result of removing a workspace from the ordered registry.
@@ -44,7 +50,9 @@ pub struct WorkspaceRegistry {
 impl Default for WorkspaceRegistry {
     fn default() -> Self {
         let entries = (1..=Self::INITIAL_WORKSPACES as u64)
-            .map(|id| WorkspaceEntry { id: WorkspaceId(id) })
+            .map(|id| WorkspaceEntry {
+                id: WorkspaceId(id),
+            })
             .collect();
         Self {
             entries,
@@ -72,10 +80,16 @@ impl WorkspaceRegistry {
             return None;
         }
         let minimum_next_id = ids.iter().copied().max()?.checked_add(1)?;
-        if next_id < minimum_next_id { return None; }
+        if next_id < minimum_next_id {
+            return None;
+        }
         Some(Self {
-            entries: ids.iter().copied()
-                .map(|id| WorkspaceEntry { id: WorkspaceId(id) })
+            entries: ids
+                .iter()
+                .copied()
+                .map(|id| WorkspaceEntry {
+                    id: WorkspaceId(id),
+                })
                 .collect(),
             active: WorkspaceId(active_id),
             next_id,
@@ -87,12 +101,22 @@ impl WorkspaceRegistry {
         self.entries.iter().map(|entry| entry.id.get()).collect()
     }
 
-    pub const fn next_id(&self) -> u64 { self.next_id }
+    pub const fn next_id(&self) -> u64 {
+        self.next_id
+    }
 
-    pub fn len(&self) -> usize { self.entries.len() }
-    pub fn is_empty(&self) -> bool { self.entries.is_empty() }
-    pub fn active(&self) -> WorkspaceId { self.active }
-    pub fn entries(&self) -> &[WorkspaceEntry] { &self.entries }
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+    pub fn active(&self) -> WorkspaceId {
+        self.active
+    }
+    pub fn entries(&self) -> &[WorkspaceEntry] {
+        &self.entries
+    }
     pub fn id_at(&self, index: usize) -> Option<WorkspaceId> {
         self.entries.get(index).map(|entry| entry.id)
     }
@@ -101,14 +125,18 @@ impl WorkspaceRegistry {
     }
 
     pub fn switch_to(&mut self, id: WorkspaceId) -> bool {
-        if self.index_of(id).is_none() { return false; }
+        if self.index_of(id).is_none() {
+            return false;
+        }
         self.active = id;
         true
     }
 
     /// Appends a fresh workspace identity and activates it.
     pub fn create(&mut self) -> Option<WorkspaceId> {
-        if self.entries.len() >= Self::MAX_WORKSPACES { return None; }
+        if self.entries.len() >= Self::MAX_WORKSPACES {
+            return None;
+        }
         let id = WorkspaceId(self.next_id);
         self.next_id = self.next_id.checked_add(1)?;
         self.entries.push(WorkspaceEntry { id });
@@ -119,14 +147,26 @@ impl WorkspaceRegistry {
     /// Removes an entry and returns the replacement active identity. The
     /// owning WindowManager migrates index-based window/group state in the same operation.
     pub fn remove(&mut self, id: WorkspaceId) -> Option<RemovedWorkspace> {
-        if self.entries.len() <= Self::MIN_WORKSPACES { return None; }
+        if self.entries.len() <= Self::MIN_WORKSPACES {
+            return None;
+        }
         let index = self.index_of(id)?;
         let replacement_active = if self.active == id {
-            if index > 0 { self.entries[index - 1].id } else { self.entries[index + 1].id }
-        } else { self.active };
+            if index > 0 {
+                self.entries[index - 1].id
+            } else {
+                self.entries[index + 1].id
+            }
+        } else {
+            self.active
+        };
         self.entries.remove(index);
         self.active = replacement_active;
-        Some(RemovedWorkspace { removed: id, replacement_active, removed_index: index })
+        Some(RemovedWorkspace {
+            removed: id,
+            replacement_active,
+            removed_index: index,
+        })
     }
 }
 
@@ -184,9 +224,15 @@ mod tests {
     fn removing_active_workspace_selects_predecessor_or_successor() {
         let mut registry = WorkspaceRegistry::default();
         assert!(registry.switch_to(WorkspaceId(3)));
-        assert_eq!(registry.remove(WorkspaceId(3)).unwrap().replacement_active, WorkspaceId(2));
+        assert_eq!(
+            registry.remove(WorkspaceId(3)).unwrap().replacement_active,
+            WorkspaceId(2)
+        );
         assert!(registry.switch_to(WorkspaceId(1)));
-        assert_eq!(registry.remove(WorkspaceId(1)).unwrap().replacement_active, WorkspaceId(2));
+        assert_eq!(
+            registry.remove(WorkspaceId(1)).unwrap().replacement_active,
+            WorkspaceId(2)
+        );
     }
 
     #[test]

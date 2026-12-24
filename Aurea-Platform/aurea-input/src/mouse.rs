@@ -76,7 +76,9 @@ mod tests {
     struct Devices(Vec<InputDeviceDescriptor>);
 
     impl InputDeviceProvider for Devices {
-        fn devices(&self) -> Vec<InputDeviceDescriptor> { self.0.clone() }
+        fn devices(&self) -> Vec<InputDeviceDescriptor> {
+            self.0.clone()
+        }
         fn device(&self, id: InputDeviceId) -> Option<InputDeviceDescriptor> {
             self.0.iter().find(|entry| entry.id == id).cloned()
         }
@@ -84,7 +86,9 @@ mod tests {
             let (_sender, receiver) = std::sync::mpsc::channel();
             receiver
         }
-        fn snapshot_and_subscribe(&self) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
+        fn snapshot_and_subscribe(
+            &self,
+        ) -> (Vec<InputDeviceDescriptor>, Receiver<InputDeviceEvent>) {
             let (sender, receiver) = std::sync::mpsc::channel();
             drop(sender);
             (self.devices(), receiver)
@@ -109,7 +113,8 @@ mod tests {
             aurea_desktop_api::input::PointerAccelerationProfile::Flat,
             speed,
             false,
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     #[test]
@@ -125,7 +130,10 @@ mod tests {
         assert!(manager.set_settings(&devices, InputDeviceId(2), second));
         assert_eq!(manager.settings(InputDeviceId(1), profile(0.6)), first);
         assert_eq!(manager.settings(InputDeviceId(2), profile(0.6)), second);
-        assert_eq!(manager.settings(InputDeviceId(3), profile(0.6)), profile(0.6));
+        assert_eq!(
+            manager.settings(InputDeviceId(3), profile(0.6)),
+            profile(0.6)
+        );
     }
 
     #[test]
@@ -151,8 +159,14 @@ mod tests {
         assert!(manager.set_settings(&devices, InputDeviceId(1), profile(0.4)));
         assert!(manager.set_settings(&devices, InputDeviceId(2), profile(0.8)));
         manager.reconcile_kind(InputDeviceId(1), InputDeviceKind::Touchpad);
-        assert_eq!(manager.settings(InputDeviceId(1), profile(0.6)), profile(0.6));
-        assert_eq!(manager.settings(InputDeviceId(2), profile(0.6)), profile(0.8));
+        assert_eq!(
+            manager.settings(InputDeviceId(1), profile(0.6)),
+            profile(0.6)
+        );
+        assert_eq!(
+            manager.settings(InputDeviceId(2), profile(0.6)),
+            profile(0.8)
+        );
         assert!(manager.remove_device(InputDeviceId(2)));
         assert!(!manager.remove_device(InputDeviceId(2)));
         assert!(manager.is_empty());

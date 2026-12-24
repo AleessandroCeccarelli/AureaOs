@@ -13,29 +13,29 @@ mod channel;
 pub mod clipboard_history_layout;
 mod clipboard_history_panel;
 mod emoji_picker;
+mod hardware_keys;
 mod input_method;
 mod interaction;
 mod locale;
-pub mod notification_center_layout;
 mod notification_center;
-pub mod notification_settings_layout;
+pub mod notification_center_layout;
 mod notification_settings;
-mod settings_text_field;
+pub mod notification_settings_layout;
 pub mod notification_toast_layout;
 pub mod notification_toast_motion;
 mod notification_toasts;
 pub mod osd;
 mod panel;
-pub mod quick_sliders_layout;
-pub mod quick_tiles_layout;
-mod quick_sliders;
-mod quick_tiles;
-mod hardware_keys;
 mod permission;
 mod power;
+mod quick_sliders;
+pub mod quick_sliders_layout;
+mod quick_tiles;
+pub mod quick_tiles_layout;
 mod selection;
 mod settings;
 pub mod settings_sidebar_layout;
+mod settings_text_field;
 
 #[cfg(test)]
 #[path = "../tests/unit/desktop_interaction.rs"]
@@ -46,32 +46,32 @@ mod tests;
 mod clipboard_history_panel_tests;
 
 #[cfg(test)]
-#[path = "../tests/unit/notification_center_tests.rs"]
-mod notification_center_tests;
-#[cfg(test)]
-#[path = "../tests/unit/quick_tiles_tests.rs"]
-mod quick_tiles_tests;
-#[cfg(test)]
-#[path = "../tests/unit/notification_toast_motion_tests.rs"]
-mod notification_toast_motion_tests;
-#[cfg(test)]
-#[path = "../tests/unit/quick_sliders_tests.rs"]
-mod quick_sliders_tests;
-#[cfg(test)]
-#[path = "../tests/unit/quick_sliders_layout_tests.rs"]
-mod quick_sliders_layout_tests;
-#[cfg(test)]
 #[path = "../tests/unit/hardware_keys_tests.rs"]
 mod hardware_keys_tests;
+#[cfg(test)]
+#[path = "../tests/unit/notification_center_tests.rs"]
+mod notification_center_tests;
 #[cfg(test)]
 #[path = "../tests/unit/notification_settings_tests.rs"]
 mod notification_settings_tests;
 #[cfg(test)]
-#[path = "../tests/unit/settings_text_field_tests.rs"]
-mod settings_text_field_tests;
+#[path = "../tests/unit/notification_toast_motion_tests.rs"]
+mod notification_toast_motion_tests;
 #[cfg(test)]
 #[path = "../tests/unit/notification_toast_tests.rs"]
 mod notification_toast_tests;
+#[cfg(test)]
+#[path = "../tests/unit/quick_sliders_layout_tests.rs"]
+mod quick_sliders_layout_tests;
+#[cfg(test)]
+#[path = "../tests/unit/quick_sliders_tests.rs"]
+mod quick_sliders_tests;
+#[cfg(test)]
+#[path = "../tests/unit/quick_tiles_tests.rs"]
+mod quick_tiles_tests;
+#[cfg(test)]
+#[path = "../tests/unit/settings_text_field_tests.rs"]
+mod settings_text_field_tests;
 
 #[cfg(test)]
 #[path = "../tests/unit/osd_tests.rs"]
@@ -92,14 +92,12 @@ pub use clipboard_history_panel::{
     ClipboardPanelHighlight,
 };
 pub use emoji_picker::{EmojiPickerRecentsController, EmojiPickerSearchController};
+pub use hardware_keys::{HardwareKey, HardwareKeyController};
 pub use input_method::{InputMethodAvailability, InputMethodAvailabilityController};
 pub use interaction::DesktopInteraction;
 pub use locale::{ActiveLocaleController, LocalePreferenceController, LocalePreferenceStatus};
 pub use notification_center::{
     CENTER_MAX_ENTRIES, CenterRequest, CenterSnapshot, NotificationCenterController,
-};
-pub use settings_text_field::{
-    SETTINGS_TEXT_FIELD_MAX_CHARS, SettingsField, SettingsTextFieldController,
 };
 pub use notification_settings::{
     NotificationSettingsController, NotificationSettingsRequest, NotificationSettingsSnapshot,
@@ -111,14 +109,16 @@ pub use notification_toasts::{
 };
 pub use osd::{OSD_FADE_FOR, OSD_VISIBLE_FOR, OsdController, OsdEvent, OsdKind, OsdSnapshot};
 pub use panel::DesktopPanelKind;
-pub use hardware_keys::{HardwareKey, HardwareKeyController};
+pub use permission::{PermissionConsentController, PermissionConsentPresentation};
+pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
 pub use quick_sliders::{
     QuickSlider, QuickSliderRequest, QuickSliderState, QuickSlidersController, QuickSlidersSnapshot,
 };
 pub use quick_tiles::{
     QuickTile, QuickTileRequest, QuickTileState, QuickTilesController, QuickTilesSnapshot,
 };
-pub use permission::{PermissionConsentController, PermissionConsentPresentation};
-pub use power::{PowerConfirmationController, PowerConfirmationPresentation};
 pub use selection::DesktopSelectionController;
 pub use settings::{DesktopPosition, SettingsSection};
+pub use settings_text_field::{
+    SETTINGS_TEXT_FIELD_MAX_CHARS, SettingsField, SettingsTextFieldController,
+};

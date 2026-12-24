@@ -213,14 +213,15 @@ fn service_publishes_connection_and_disconnection_events() {
     );
 }
 
-
 #[test]
 fn registry_assigns_stable_generation_until_disconnect() {
     let service = PointingDeviceService::new();
     let id = InputDeviceId(70);
 
     assert!(service.connect(descriptor(70, InputDeviceKind::Mouse)));
-    let first = service.instance_id(id).expect("connected device has an instance");
+    let first = service
+        .instance_id(id)
+        .expect("connected device has an instance");
     assert!(service.connect(descriptor(70, InputDeviceKind::Mouse)));
     assert_eq!(service.instance_id(id), Some(first));
 }
@@ -231,12 +232,16 @@ fn registry_advances_generation_after_reconnect() {
     let id = InputDeviceId(71);
 
     assert!(service.connect(descriptor(71, InputDeviceKind::Mouse)));
-    let first = service.instance_id(id).expect("connected device has an instance");
+    let first = service
+        .instance_id(id)
+        .expect("connected device has an instance");
     assert!(service.disconnect(id));
     assert_eq!(service.instance_id(id), None);
 
     assert!(service.connect(descriptor(71, InputDeviceKind::Mouse)));
-    let second = service.instance_id(id).expect("reconnected device has an instance");
+    let second = service
+        .instance_id(id)
+        .expect("reconnected device has an instance");
     assert_eq!(first.key, second.key);
     assert_eq!(second.generation, first.generation + 1);
 }
@@ -247,14 +252,18 @@ fn registry_rejects_events_from_stale_device_generations() {
     let id = InputDeviceId(73);
 
     assert!(service.connect(descriptor(73, InputDeviceKind::Mouse)));
-    let first = service.instance_id(id).expect("connected device has an instance");
+    let first = service
+        .instance_id(id)
+        .expect("connected device has an instance");
     assert!(service.accepts_instance(id, first));
 
     assert!(service.disconnect(id));
     assert!(!service.accepts_instance(id, first));
 
     assert!(service.connect(descriptor(73, InputDeviceKind::Mouse)));
-    let second = service.instance_id(id).expect("reconnected device has an instance");
+    let second = service
+        .instance_id(id)
+        .expect("reconnected device has an instance");
     assert_ne!(first, second);
     assert!(!service.accepts_instance(id, first));
     assert!(service.accepts_instance(id, second));
@@ -275,7 +284,6 @@ fn separate_registries_have_distinct_backend_scopes() {
     assert_ne!(first.key.backend, second.key.backend);
     assert_ne!(first, second);
 }
-
 
 #[test]
 fn registry_stamps_and_accepts_events_in_sequence_order() {

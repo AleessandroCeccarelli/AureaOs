@@ -7,8 +7,8 @@
 
 use super::super::surface_tree::collect_surface_tree_snapshots;
 use crate::render::shm_buffer::ShmBufferSnapshot;
-use wayland_server::Resource;
 use std::sync::Arc;
+use wayland_server::Resource;
 
 use super::*;
 

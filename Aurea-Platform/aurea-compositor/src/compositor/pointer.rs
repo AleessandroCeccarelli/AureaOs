@@ -62,7 +62,14 @@ impl AureaCompositor {
         }
 
         if self.pointer_settings_for(device).shake_to_locate() {
-            if self.pointer_shake.update(device, aurea_input::MouseMotionDelta { x: unaccelerated_delta.0, y: unaccelerated_delta.1 }, time) {
+            if self.pointer_shake.update(
+                device,
+                aurea_input::MouseMotionDelta {
+                    x: unaccelerated_delta.0,
+                    y: unaccelerated_delta.1,
+                },
+                time,
+            ) {
                 self.cursor_locate_animation.trigger();
             }
         } else {
@@ -73,7 +80,9 @@ impl AureaCompositor {
             return;
         };
 
-        let current = self.pointer_position.current()
+        let current = self
+            .pointer_position
+            .current()
             .map(|position| position.coordinates())
             .unwrap_or_else(|| {
                 let location = pointer.current_location();

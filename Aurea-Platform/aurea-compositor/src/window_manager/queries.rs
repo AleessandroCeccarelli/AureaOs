@@ -12,9 +12,7 @@ impl WindowManager {
     /// Window identity is compositor-assigned; app metadata remains client-provided.
     pub fn dock_window_snapshots(
         &self,
-        focused_surface: Option<
-            &wayland_server::protocol::wl_surface::WlSurface,
-        >,
+        focused_surface: Option<&wayland_server::protocol::wl_surface::WlSurface>,
     ) -> Vec<aurea_desktop_api::desktop::DockWindowSnapshot> {
         self.toplevels
             .iter()

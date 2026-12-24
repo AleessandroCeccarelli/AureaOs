@@ -16,7 +16,12 @@ pub struct KeyboardIdentificationRect {
 
 impl KeyboardIdentificationRect {
     fn new(x: f32, y: f32, width: f32, height: f32) -> Self {
-        Self { x, y, width, height }
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     /// Returns whether this rectangle is fully contained by the output.
@@ -104,14 +109,23 @@ impl KeyboardIdentificationDialogLayout {
             symbol,
             title: KeyboardIdentificationRect::new(x + inset, title_y, content_width, title_height),
             instruction: KeyboardIdentificationRect::new(
-                x + inset, instruction_y, content_width, instruction_height,
+                x + inset,
+                instruction_y,
+                content_width,
+                instruction_height,
             ),
             key_hint: KeyboardIdentificationRect::new(x + inset, key_y, content_width, key_height),
             manual_action: KeyboardIdentificationRect::new(
-                x + inset, footer_y, action_width, footer_height,
+                x + inset,
+                footer_y,
+                action_width,
+                footer_height,
             ),
             cancel_action: KeyboardIdentificationRect::new(
-                x + inset + action_width + action_gap, footer_y, action_width, footer_height,
+                x + inset + action_width + action_gap,
+                footer_y,
+                action_width,
+                footer_height,
             ),
             close_action,
             compact,
@@ -122,8 +136,14 @@ impl KeyboardIdentificationDialogLayout {
         let content_bottom = layout.key_hint.y + layout.key_hint.height;
         (content_bottom + gap <= footer_y
             && [
-                layout.dialog, layout.symbol, layout.title, layout.instruction,
-                layout.key_hint, layout.manual_action, layout.cancel_action, layout.close_action,
+                layout.dialog,
+                layout.symbol,
+                layout.title,
+                layout.instruction,
+                layout.key_hint,
+                layout.manual_action,
+                layout.cancel_action,
+                layout.close_action,
             ]
             .into_iter()
             .all(|rect| rect.is_inside(width, height)))
@@ -134,7 +154,6 @@ impl KeyboardIdentificationDialogLayout {
 #[cfg(test)]
 #[path = "../../../tests/unit/input/keyboard/identification_layout_tests.rs"]
 mod tests;
-
 
 /// Immutable content required by the native keyboard-identification popup.
 ///

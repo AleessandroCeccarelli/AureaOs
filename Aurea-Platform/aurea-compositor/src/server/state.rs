@@ -16,7 +16,7 @@ use aurea_desktop_api::display::DisplayColorController;
 #[cfg(feature = "drm")]
 use aurea_desktop_api::input::{
     DesktopPointerBehaviorCommand, PenSettingsCommand, PointerSettingsCommand,
-    TouchpadSettingsCommand, TouchpadGestureProfileCommand, TouchscreenCommand,
+    TouchpadGestureProfileCommand, TouchpadSettingsCommand, TouchscreenCommand,
 };
 use aurea_desktop_api::text_services::TextInsertionReceiver;
 #[cfg(feature = "drm")]
@@ -118,10 +118,8 @@ pub(super) struct WaylandState {
     >,
     /// Highest native connection generation observed, including retired devices.
     #[cfg(feature = "drm")]
-    pub(super) native_input_generation_highwater: HashMap<
-        aurea_desktop_api::input::InputDeviceId,
-        u64,
-    >,
+    pub(super) native_input_generation_highwater:
+        HashMap<aurea_desktop_api::input::InputDeviceId, u64>,
     /// One guided keyboard identification flow per connected keyboard.
     #[cfg(feature = "drm")]
     pub(super) keyboard_identifications: HashMap<
@@ -223,7 +221,8 @@ impl WaylandState {
             .drain_pad_lifecycle_events()
             .collect::<Vec<_>>();
         self.pending_tablet_pad_publications.extend(
-            self.compositor.synchronize_tablet_pad_lifecycle(lifecycle_events),
+            self.compositor
+                .synchronize_tablet_pad_lifecycle(lifecycle_events),
         );
 
         // Do not drain native pad input until the live tablet-v2 resource
@@ -241,9 +240,8 @@ impl WaylandState {
             .collect::<Vec<_>>();
 
         for event in events {
-            self.pending_tablet_publications.extend(
-                self.compositor.synchronize_tablet_tool_lifecycle([event]),
-            );
+            self.pending_tablet_publications
+                .extend(self.compositor.synchronize_tablet_tool_lifecycle([event]));
         }
     }
 }

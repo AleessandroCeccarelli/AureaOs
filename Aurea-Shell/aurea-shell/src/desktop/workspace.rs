@@ -23,7 +23,11 @@ pub struct WorkspaceManager {
 
 impl Default for WorkspaceManager {
     fn default() -> Self {
-        Self { active: 0, active_stable_id: 1, count: WORKSPACE_COUNT }
+        Self {
+            active: 0,
+            active_stable_id: 1,
+            count: WORKSPACE_COUNT,
+        }
     }
 }
 

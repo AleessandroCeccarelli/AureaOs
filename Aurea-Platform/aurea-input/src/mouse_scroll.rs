@@ -45,7 +45,11 @@ pub struct MouseScrollManager;
 impl MouseScrollManager {
     pub fn apply(settings: PointerSettings, input: MouseScrollInput) -> MouseScrollOutput {
         let scale = settings.scroll_speed();
-        let direction = if settings.natural_scrolling() { -1.0 } else { 1.0 };
+        let direction = if settings.natural_scrolling() {
+            -1.0
+        } else {
+            1.0
+        };
         let invert = |value| match value {
             MouseScrollDirection::Identical => MouseScrollDirection::Inverted,
             MouseScrollDirection::Inverted => MouseScrollDirection::Identical,

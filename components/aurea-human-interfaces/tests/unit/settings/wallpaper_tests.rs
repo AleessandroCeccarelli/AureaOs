@@ -40,20 +40,22 @@ fn persisted_preferences_round_trip_through_the_view_model() {
 #[test]
 fn full_view_round_trips_dynamic_persisted_workspaces() {
     let choices = view().choices().to_vec();
-    let preferences: Vec<_> = (0..6).map(|index| {
-        let mut preference = aurea_desktop_api::desktop::WallpaperPreferences::default();
-        if index % 2 == 0 {
-            preference.set_image_path(Some(
-                "/usr/share/aureaos/wallpapers/aureaos-blue-flow.jpg".into(),
-            ));
-        }
-        preference.set_scale_mode(if index == 2 {
-            aurea_desktop_api::desktop::WallpaperScaleMode::Center
-        } else {
-            aurea_desktop_api::desktop::WallpaperScaleMode::Fill
-        });
-        preference
-    }).collect();
+    let preferences: Vec<_> = (0..6)
+        .map(|index| {
+            let mut preference = aurea_desktop_api::desktop::WallpaperPreferences::default();
+            if index % 2 == 0 {
+                preference.set_image_path(Some(
+                    "/usr/share/aureaos/wallpapers/aureaos-blue-flow.jpg".into(),
+                ));
+            }
+            preference.set_scale_mode(if index == 2 {
+                aurea_desktop_api::desktop::WallpaperScaleMode::Center
+            } else {
+                aurea_desktop_api::desktop::WallpaperScaleMode::Fill
+            });
+            preference
+        })
+        .collect();
     let settings = WallpaperSettingsView::from_preferences(&preferences, choices);
     assert_eq!(settings.to_preferences(), preferences);
 }
@@ -109,7 +111,6 @@ fn workspace_selector_scales_to_the_supported_maximum() {
     assert_eq!(widgets.len(), MAX_WORKSPACE_COUNT);
     assert_eq!(widgets[15].focus_order.unwrap().0, 15);
 }
-
 
 #[test]
 fn wallpaper_settings_profiles_follow_workspace_creation_and_removal() {

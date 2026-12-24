@@ -48,7 +48,10 @@ pub struct NotificationSettingsSnapshot {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NotificationSettingsRequest {
     SetDoNotDisturb(bool),
-    RemovePushApp { app: String, token: String },
+    RemovePushApp {
+        app: String,
+        token: String,
+    },
     /// The user confirmed a new push server address (not yet validated).
     SetPushServer(String),
 }

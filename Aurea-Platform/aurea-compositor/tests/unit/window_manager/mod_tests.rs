@@ -16,7 +16,6 @@ fn window_size_preserves_supported_dimensions() {
     assert_eq!(WindowManager::bounded_window_size((1280, 720)), (1280, 720));
 }
 
-
 #[test]
 fn dynamic_workspace_lifecycle_keeps_active_index_valid() {
     let mut manager = WindowManager::new();

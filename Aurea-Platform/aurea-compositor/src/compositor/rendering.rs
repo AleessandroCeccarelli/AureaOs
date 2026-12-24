@@ -225,14 +225,18 @@ impl AureaCompositor {
             .window_manager
             .dock_window_snapshots(focused_window.as_ref());
         self.dock_windows.publish(dock_snapshot);
-        let pointer_location = self.pointer_position.current()
+        let pointer_location = self
+            .pointer_position
+            .current()
             .map(|position| smithay::utils::Point::from(position.coordinates()));
         let context_menu = self
             .desktop_interactions
             .context_menu_position()
             .and_then(|anchor| self.context_menu_layout(anchor));
         let mut keyboard_layout_settings = self.keyboard_layout_settings_snapshot().clone();
-        if let Some(query) = self.desktop_interactions.settings_text_field_controller()
+        if let Some(query) = self
+            .desktop_interactions
+            .settings_text_field_controller()
             .text_of(aurea_desktop_api::desktop_interaction::SettingsField::KeyboardLayoutSearch)
         {
             keyboard_layout_settings.search_query = query;
@@ -363,10 +367,17 @@ impl AureaCompositor {
             .with_keyboard_settings_tab(self.keyboard_settings_tab)
             .with_keyboard_layout_settings(keyboard_layout_settings)
             .with_keyboard_shortcut_settings(self.keyboard_shortcut_settings.snapshot())
-            .with_keyboard_shortcut_capture_id(self.keyboard_shortcut_capture.as_ref().map(|id| id.as_str().to_owned()))
+            .with_keyboard_shortcut_capture_id(
+                self.keyboard_shortcut_capture
+                    .as_ref()
+                    .map(|id| id.as_str().to_owned()),
+            )
             .with_pointing_devices(self.pointing_devices().devices())
             .with_touchscreen_all_output_choices({
-                let mut outputs = self.output_manager.registry().iter()
+                let mut outputs = self
+                    .output_manager
+                    .registry()
+                    .iter()
                     .filter(|output| output.is_enabled())
                     .map(|output| (output.id(), output.name().to_owned()))
                     .collect::<Vec<_>>();
@@ -374,7 +385,10 @@ impl AureaCompositor {
                 outputs
             })
             .with_touchscreen_output_choices({
-                let mut choices = self.output_manager.registry().iter()
+                let mut choices = self
+                    .output_manager
+                    .registry()
+                    .iter()
                     .filter(|output| output.is_enabled())
                     .map(|output| (output.id(), output.name().to_owned()))
                     .collect::<Vec<_>>();
@@ -385,33 +399,68 @@ impl AureaCompositor {
                 choices.into_iter().skip(start).take(4).collect()
             })
             .with_touchscreen_output_page(
-                self.touchscreen_output_page.min(self.output_manager.registry().iter().filter(|output| output.is_enabled()).count().div_ceil(4).max(1) - 1),
-                self.output_manager.registry().iter().filter(|output| output.is_enabled()).count().div_ceil(4).max(1),
+                self.touchscreen_output_page.min(
+                    self.output_manager
+                        .registry()
+                        .iter()
+                        .filter(|output| output.is_enabled())
+                        .count()
+                        .div_ceil(4)
+                        .max(1)
+                        - 1,
+                ),
+                self.output_manager
+                    .registry()
+                    .iter()
+                    .filter(|output| output.is_enabled())
+                    .count()
+                    .div_ceil(4)
+                    .max(1),
             )
             .with_touchscreen_output_assignments(
-                self.pointing_devices().devices().into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+                self.pointing_devices()
+                    .devices()
+                    .into_iter()
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                    })
                     .map(|device| {
-                        let (assigned, unavailable) = self.touchscreen_outputs.assignment_status(device.id);
+                        let (assigned, unavailable) =
+                            self.touchscreen_outputs.assignment_status(device.id);
                         let resolved = self.touchscreen_output(device.id).or(assigned);
                         (device.id, resolved, unavailable)
                     })
                     .collect(),
             )
             .with_touchscreen_calibrations(
-                self.pointing_devices().devices().into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+                self.pointing_devices()
+                    .devices()
+                    .into_iter()
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                    })
                     .filter_map(|device| {
                         let progress = self.touchscreen_calibration_progress(device.id).ok()?;
-                        let target = self.touchscreen_calibration_target(device.id).ok().flatten();
-                        let candidate_ready = self.preview_touchscreen_calibration(device.id).ok().flatten().is_some();
+                        let target = self
+                            .touchscreen_calibration_target(device.id)
+                            .ok()
+                            .flatten();
+                        let candidate_ready = self
+                            .preview_touchscreen_calibration(device.id)
+                            .ok()
+                            .flatten()
+                            .is_some();
                         Some((device.id, progress, target, candidate_ready))
                     })
                     .collect(),
             )
             .with_touchscreen_calibration_output_origins(
-                self.pointing_devices().devices().into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen)
+                self.pointing_devices()
+                    .devices()
+                    .into_iter()
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Touchscreen
+                    })
                     .filter(|device| self.touchscreen_calibration_progress(device.id).is_ok())
                     .filter_map(|device| {
                         let output = self.touchscreen_output(device.id)?;
@@ -460,8 +509,13 @@ impl AureaCompositor {
                 self.pointing_devices()
                     .devices()
                     .into_iter()
-                    .filter(|device| device.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad)
-                    .filter_map(|device| self.touchpad_gesture_profile(device.id).map(|profile| (device.id, profile)))
+                    .filter(|device| {
+                        device.kind == aurea_desktop_api::input::InputDeviceKind::Touchpad
+                    })
+                    .filter_map(|device| {
+                        self.touchpad_gesture_profile(device.id)
+                            .map(|profile| (device.id, profile))
+                    })
                     .collect(),
             )
             .with_touchpad_settings(
@@ -657,7 +711,9 @@ impl AureaCompositor {
                 }
                 aurea_desktop_api::desktop::DockPresentationMode::Intelligent => {
                     let fullscreen = self.window_manager.active_window_is_fullscreen();
-                    let pointer_at_bottom_edge = self.pointer_position.current()
+                    let pointer_at_bottom_edge = self
+                        .pointer_position
+                        .current()
                         .map(|position| position.coordinates())
                         .zip(self.output_manager.logical_bounds(output_id).ok().flatten())
                         .is_some_and(|((pointer_x, pointer_y), bounds)| {
@@ -716,18 +772,22 @@ impl AureaCompositor {
                 )
                 .with_system_osd(self.desktop_interactions.osd_controller().snapshot())
                 .with_keyboard_identification(self.keyboard_identification.clone())
-            .with_notification_center(
-                self.desktop_interactions
-                    .notification_center_controller()
-                    .snapshot(),
-            )
-            .with_quick_tiles(self.desktop_interactions.quick_tiles_controller().snapshot())
-            .with_quick_sliders(
-                self.desktop_interactions
-                    .quick_sliders_controller()
-                    .snapshot(),
-            )
-            .with_notification_settings(self.notification_settings_view())
+                .with_notification_center(
+                    self.desktop_interactions
+                        .notification_center_controller()
+                        .snapshot(),
+                )
+                .with_quick_tiles(
+                    self.desktop_interactions
+                        .quick_tiles_controller()
+                        .snapshot(),
+                )
+                .with_quick_sliders(
+                    self.desktop_interactions
+                        .quick_sliders_controller()
+                        .snapshot(),
+                )
+                .with_notification_settings(self.notification_settings_view())
                 .with_dock_quick_settings_presentation(quick_settings_motion);
             backend.render_frame(&target, &scene)
         };

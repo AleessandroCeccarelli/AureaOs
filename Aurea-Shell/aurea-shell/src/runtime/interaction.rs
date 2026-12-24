@@ -8,26 +8,25 @@
 use super::*;
 
 impl ShellRuntime {
-
     /// Resolves a Run dialog query against installed applications only.
     ///
     /// The caller receives stable desktop-entry identities and must present
     /// ambiguous matches for an explicit choice. No query is ever executed.
-    pub fn resolve_run_dialog_query(
-        &self,
-        query: &str,
-    ) -> crate::desktop::RunDialogResolution {
-        crate::desktop::resolve_application_query(
-            query,
-            self.desktop.launcher.applications(),
-        )
+    pub fn resolve_run_dialog_query(&self, query: &str) -> crate::desktop::RunDialogResolution {
+        crate::desktop::resolve_application_query(query, self.desktop.launcher.applications())
     }
 
     pub fn handle_desktop_interaction(&mut self, interaction: DesktopInteraction) {
         let retained_interaction = interaction.clone();
         match interaction {
-            DesktopInteraction::WorkspaceChanged { workspace_id, index, count } => {
-                self.desktop.workspaces.synchronize(workspace_id, index, count);
+            DesktopInteraction::WorkspaceChanged {
+                workspace_id,
+                index,
+                count,
+            } => {
+                self.desktop
+                    .workspaces
+                    .synchronize(workspace_id, index, count);
             }
             DesktopInteraction::ShowOverview => {
                 self.desktop.panels.show(DesktopPanel::Overview);
@@ -148,7 +147,10 @@ impl ShellRuntime {
             DesktopInteraction::OpenFides => {
                 // Resolve Fides only from the installed application catalog.
                 // The product is planned but may not yet be installed on this image.
-                let desktop_entry_id = self.desktop.launcher.applications()
+                let desktop_entry_id = self
+                    .desktop
+                    .launcher
+                    .applications()
                     .iter()
                     .find(|application| application.name().eq_ignore_ascii_case("Fides"))
                     .map(|application| application.desktop_entry_id().to_owned());
@@ -162,7 +164,9 @@ impl ShellRuntime {
                                 .name("aurea-fides-launch-reaper".to_owned())
                                 .spawn(move || {
                                     if let Err(error) = child.wait() {
-                                        eprintln!("AureaOS: unable to reap Fides launcher: {error}");
+                                        eprintln!(
+                                            "AureaOS: unable to reap Fides launcher: {error}"
+                                        );
                                     }
                                 });
                         }

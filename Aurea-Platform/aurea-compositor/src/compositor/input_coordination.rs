@@ -188,11 +188,27 @@ impl AureaCompositor {
         };
         match source {
             InputSource::Mouse => {
-                let sample = MouseSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120, source: scroll_source, horizontal_direction, vertical_direction };
+                let sample = MouseSample::Scroll {
+                    delta_x,
+                    delta_y,
+                    horizontal_v120,
+                    vertical_v120,
+                    source: scroll_source,
+                    horizontal_direction,
+                    vertical_direction,
+                };
                 tracing::trace!(device = device.0, ?sample, "Mouse provider scroll sample");
             }
             InputSource::Touchpad => {
-                let sample = TouchpadSample::Scroll { delta_x, delta_y, horizontal_v120, vertical_v120, source: scroll_source, horizontal_direction, vertical_direction };
+                let sample = TouchpadSample::Scroll {
+                    delta_x,
+                    delta_y,
+                    horizontal_v120,
+                    vertical_v120,
+                    source: scroll_source,
+                    horizontal_direction,
+                    vertical_direction,
+                };
                 tracing::trace!(
                     device = device.0,
                     ?sample,

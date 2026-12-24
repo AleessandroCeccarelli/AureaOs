@@ -110,7 +110,6 @@ fn custom_background_is_independent_from_theme() {
     );
 }
 
-
 #[test]
 fn dynamic_workspace_lifecycle_keeps_wallpapers_aligned() {
     let mut manager = DesktopManager::default();
