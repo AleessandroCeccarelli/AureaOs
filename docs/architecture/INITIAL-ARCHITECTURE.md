@@ -2,7 +2,7 @@
 
 # AureaOS Initial Architecture
 
-> **Historical snapshot — early development, superseded:** implementation-status statements in this document describe an earlier repository state and must not be used as the current project status. In particular, claims that no desktop was visible or that no Live boot had succeeded predate the December 7–8, 2026 Lenovo desktop session. The approved and active compositor renderer is Smithay GLES2 through EGL. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`, the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) and [Roadmap](../../ROADMAP.md) for current status and architecture.
+> **Historical snapshot — early development, superseded:** implementation-status statements in this document describe an earlier repository state and must not be used as the current project status. In particular, claims that no desktop was visible or that no Live boot had succeeded predate the December 7–8, 2026 Lenovo desktop session. The selected compositor renderer is OpenGL ES 2 through EGL. Consult `AUREAOS-DESKTOP-PLATFORM-ARCHITECTURE.md`, the current [desktop rendering pipeline](DESKTOP-RENDERING-AND-MEDIA-PIPELINE.md) and [Roadmap](../../ROADMAP.md) for current status and architecture.
 
 ## 1. Purpose
 
@@ -134,7 +134,7 @@ Its contracts must describe responsibilities and communication interfaces rather
 
 ### 4.6 Wayland Compositor: Aurea Compositor
 
-`aurea-compositor` is the Wayland compositor component. Its scope is Wayland protocol handling, surface/window policy, input interpretation, scene composition and OpenGL ES presentation integration. It must reuse Smithay and Fedora/Linux abstractions for device discovery, DRM/KMS, GBM, libinput, udev and session access instead of maintaining duplicate platform managers.
+`aurea-compositor` is the Wayland compositor component. Its scope is Wayland protocol handling, surface/window policy, input interpretation, scene composition and OpenGL ES presentation integration. It must reuse the previous compositor integration and Fedora/Linux abstractions for device discovery, DRM/KMS, GBM, libinput, udev and session access instead of maintaining duplicate platform managers.
 
 Its current implementation uses:
 
