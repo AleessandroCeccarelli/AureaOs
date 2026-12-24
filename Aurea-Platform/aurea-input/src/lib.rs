@@ -11,6 +11,7 @@
 
 mod absolute_device_outputs;
 mod event_sequence;
+mod event_clock;
 mod identity;
 mod keyboard_identification;
 mod keyboard_layout;
@@ -30,6 +31,7 @@ mod touchscreen_contacts;
 
 pub use absolute_device_outputs::AbsoluteDeviceOutputMap;
 pub use event_sequence::InputEventSequencer;
+pub use event_clock::InputEventClock;
 pub use identity::{BackendInstanceId, DeviceInstanceId, DeviceRuntimeKey};
 pub use keyboard_identification::KeyboardIdentificationAssistant;
 pub use keyboard_layout::KeyboardLayoutService;
