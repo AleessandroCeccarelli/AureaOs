@@ -26,7 +26,7 @@ use aurea_desktop_api::{
 
 use crate::config::ShellConfig;
 use crate::error::ShellError;
-use crate::event::ShellEvent;
+use crate::event_bus::EventBus;
 use crate::input_method::InputMethodClient;
 use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
@@ -357,7 +357,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
             // Do not detach the compositor worker if capability handoff fails.
             shutdown.request_shutdown();
             drop(start_sender);
-            let compositor_result = shutdown::join_compositor_thread(compositor_thread);
+            let compositor_result = shutdown::shutdown::join_compositor_thread(compositor_thread);
             compositor_result?;
             return Err(ShellError::InitializationFailed(
                 "Trusted input-method capability handoff failed",
