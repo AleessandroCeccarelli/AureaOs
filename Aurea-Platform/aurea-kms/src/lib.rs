@@ -9,10 +9,12 @@
 //! Linux adapter will execute the requests against the DRM UAPI. No compositor
 //! framework or kernel resource handle is exposed here.
 
+mod linux_device;
 mod linux_resources;
 mod output;
 mod transaction;
 
+pub use linux_device::LinuxDrmDevice;
 pub use linux_resources::{DrmResourceScanError, scan_resources};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation,
