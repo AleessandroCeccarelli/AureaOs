@@ -365,3 +365,64 @@ pub fn scan_plane_modifiers<D: ControlDevice>(
         combinations,
     })
 }
+
+
+/// Failure while collecting the complete scanout capabilities of DRM planes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrmPlaneCapabilityScanError {
+    pub plane_id: Option<u32>,
+    pub message: String,
+}
+
+impl std::fmt::Display for DrmPlaneCapabilityScanError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.plane_id {
+            Some(id) => write!(f, "DRM plane {id} capability scan failed: {}", self.message),
+            None => write!(f, "DRM plane capability enumeration failed: {}", self.message),
+        }
+    }
+}
+impl std::error::Error for DrmPlaneCapabilityScanError {}
+
+/// Collects one coherent, data-only scanout capability record per DRM plane.
+///
+/// CRTC compatibility is preserved as the kernel's bitmask; callers must use
+/// the CRTC's index in the current resource ordering, never its object ID.
+/// A plane without IN_FORMATS is retained with no explicit modifier pairs.
+pub fn scan_plane_capabilities<D: ControlDevice>(
+    device: &D,
+) -> Result<Vec<super::routing::PlaneScanoutCapabilities>, DrmPlaneCapabilityScanError> {
+    let handles = device.plane_handles().map_err(|error| DrmPlaneCapabilityScanError {
+        plane_id: None,
+        message: error.to_string(),
+    })?;
+    let mut capabilities = Vec::with_capacity(handles.len());
+    for handle in handles {
+        let plane_id = u32::from(handle);
+        let info = device.get_plane(handle).map_err(|error| DrmPlaneCapabilityScanError {
+            plane_id: Some(plane_id),
+            message: error.to_string(),
+        })?;
+        let mut formats = info.formats().to_vec();
+        formats.sort_unstable();
+        formats.dedup();
+        let format_modifiers = match scan_plane_modifiers(device, handle) {
+            Ok(support) => support.combinations.into_iter()
+                .map(|entry| (entry.format, entry.modifier))
+                .collect(),
+            Err(DrmPlaneModifierScanError::MissingProperty) => Vec::new(),
+            Err(error) => return Err(DrmPlaneCapabilityScanError {
+                plane_id: Some(plane_id),
+                message: error.to_string(),
+            }),
+        };
+        capabilities.push(super::routing::PlaneScanoutCapabilities {
+            plane_id: aurea_drm::DrmPlaneId::new(plane_id),
+            possible_crtcs_mask: info.possible_crtcs().0,
+            formats,
+            format_modifiers,
+        });
+    }
+    capabilities.sort_by_key(|plane| plane.plane_id);
+    Ok(capabilities)
+}

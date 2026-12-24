@@ -32,8 +32,8 @@ pub use linux_framebuffer::{KmsFramebuffer, KmsPlanarFramebuffer};
 pub use linux_mode_blob::KmsModeBlob;
 pub use linux_events::{KmsKernelEvent, create_event_source, receive_kernel_events};
 pub use linux_resources::{
-    DrmObjectKind, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
-    parse_in_formats_blob, scan_object_properties, scan_plane_formats, scan_plane_modifiers, scan_resources,
+    DrmObjectKind, DrmPlaneCapabilityScanError, DrmPlaneFormatModifier, DrmPlaneFormatScanError, DrmPlaneFormatSupport, DrmPlaneModifierScanError, DrmPlaneModifierSupport, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,
+    parse_in_formats_blob, scan_object_properties, scan_plane_capabilities, scan_plane_formats, scan_plane_modifiers, scan_resources,
 };
 pub use routing::{select_crtc, select_scanout_plane, PlaneScanoutCapabilities, ScanoutFormat};
 pub use page_flip::{KmsPageFlipCompletion, KmsPageFlipRouteError, KmsPageFlipRouter};

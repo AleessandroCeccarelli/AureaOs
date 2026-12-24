@@ -75,7 +75,10 @@ without IN_FORMATS is not treated as supporting explicit modifiers. Aurea KMS ex
 the exact pixel format, and either the modifier-less GETPLANE list or an
 exact IN_FORMATS format/modifier pair. Reserved planes are excluded; an
 explicit modifier is never accepted merely because its pixel format appears
-in the legacy list. These scans are observational. The adapter validates
+in the legacy list. The native capability collector now reads each plane's CRTC mask, legacy
+format list and IN_FORMATS combinations into one data-only snapshot; absence
+of IN_FORMATS means no explicit modifier combinations are advertised, while
+malformed property data aborts the scan instead of silently weakening checks. These scans are observational. The adapter validates
 requests with TEST_ONLY and submits validated requests asynchronously with
 NONBLOCK and PAGE_FLIP_EVENT. Kernel validation is repeated at submission
 time because device state may change between validation and commit.
