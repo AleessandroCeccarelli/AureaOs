@@ -36,10 +36,16 @@ fn released_seat_slots_are_reused() {
     let device = InputDeviceId(1);
 
     let first = slots.acquire(device, slot(0)).unwrap();
+    let first_sequence = slots.sequence(device, slot(0)).unwrap();
     assert_eq!(slots.release(device, slot(0)), Some(first));
 
     let second = slots.acquire(device, slot(1)).unwrap();
-    assert_eq!(first, second);
+    let second_sequence = slots.sequence(device, slot(1)).unwrap();
+    assert_eq!(first, second, "Wayland slot should be recycled");
+    assert_ne!(
+        first_sequence, second_sequence,
+        "A new physical contact must receive a fresh AureaOS identity"
+    );
     assert_eq!(slots.active_count(), 1);
 }
 
