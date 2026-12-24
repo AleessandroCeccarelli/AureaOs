@@ -31,7 +31,7 @@ use crate::runtime::ShellRuntime;
 use aurea_desktop_api::tiling::TilingSettingsController;
 
 mod compositor_worker;
-mod notifications;
+mod system_surfaces;
 mod readiness;
 mod shutdown;
 
@@ -207,7 +207,7 @@ fn run_with_shutdown_handler_and_keyboard_manager(
     runtime.attach_permission_consent_presentation_controller(
         interaction_receiver.permission_consent_controller(),
     );
-    notifications::attach(&mut runtime, &interaction_receiver, &applications);
+    system_surfaces::attach(&mut runtime, &interaction_receiver, &applications);
     match crate::push_bus::PushBusSession::start() {
         Ok(session) => runtime.attach_push_service(session),
         Err(error) => {
