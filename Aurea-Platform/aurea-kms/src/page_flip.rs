@@ -74,6 +74,28 @@ impl KmsPageFlipRouter {
         }
     }
 
+    /// Cancels a submission only if the CRTC still owns that exact sequence.
+    ///
+    /// Hot-unplug and session teardown may race with deferred recovery. A
+    /// stale cleanup request must not erase a newer frame submitted after the
+    /// CRTC was reinitialized.
+    pub fn cancel_submission(
+        &mut self,
+        crtc_id: u32,
+        submission_sequence: u64,
+    ) -> Result<(), KmsPageFlipRouteError> {
+        match self.pending.get(&crtc_id).copied() {
+            Some(current) if current == submission_sequence => {
+                self.pending.remove(&crtc_id);
+                Ok(())
+            }
+            Some(_) => Err(KmsPageFlipRouteError::NoPendingSubmission { crtc_id }),
+            None => Err(KmsPageFlipRouteError::NoPendingSubmission { crtc_id }),
+        }
+    }
+
+    /// Cancels whichever submission currently belongs to a CRTC after the
+    /// caller has already established that scanout is disabled.
     pub fn cancel_crtc(&mut self, crtc_id: u32) -> Option<u64> {
         self.pending.remove(&crtc_id)
     }
@@ -120,6 +142,21 @@ mod tests {
             }),
             Err(KmsPageFlipRouteError::NoPendingSubmission { crtc_id: 8 })
         );
+    }
+
+    #[test]
+    fn stale_cleanup_cannot_cancel_a_newer_submission() {
+        let mut router = KmsPageFlipRouter::new();
+        router.register_submission(7, 10).unwrap();
+        assert_eq!(router.cancel_submission(7, 10), Ok(()));
+        router.register_submission(7, 11).unwrap();
+
+        assert_eq!(
+            router.cancel_submission(7, 10),
+            Err(KmsPageFlipRouteError::NoPendingSubmission { crtc_id: 7 })
+        );
+        assert_eq!(router.pending_count(), 1);
+        assert_eq!(router.cancel_crtc(7), Some(11));
     }
 
     #[test]
