@@ -188,3 +188,18 @@ The detailed migration sequence and service ownership are maintained in
 [AURORA Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md),
 [AURORA Module Boundaries](AUREA-COMPOSITOR-MODULE-BOUNDARIES.md) and
 the [AURORA Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
+
+### GBM ownership migration update (24 December 2026)
+
+The compositor now declares `gbm 0.18.0` as a direct platform dependency.
+Its GBM manager and GLES backend use the crate's `gbm::Device` type rather
+than Smithay's allocator re-export. GBM receives a duplicated descriptor from
+the Aurea Session-owned DRM registration; the session remains responsible for
+the original device registration and close operation.
+
+This removes Smithay from the GBM device type boundary, but does not complete
+the graphics migration: EGL/GLES renderer construction and the KMS presenter
+still use Smithay APIs. The GBM registry is also still keyed by the transitional
+DRM node and must move to `DrmDeviceIdentity` together with the remaining
+device/output registries. No build or hardware validation is implied by this
+source-level change.
