@@ -129,3 +129,62 @@ Only completed gates may be marked successful. A green Rust CI run is not an ISO
 - `tools/assets/render-locale-flags.sh` rasterizes all 13 locale markers to 48×36 premultiplied RGBA8 during image construction.
 - Fedora `config.sh` installs the compact payloads under `/usr/share/aureaos/human-interfaces/flags/`; the running desktop does not need network access or an SVG decoder to display them.
 - The flags are supplemental visual cues. Locale names and canonical BCP 47 tags remain authoritative, including distinct US and UK English entries.
+
+
+## Architecture status correction — display backend migration
+
+This document's earlier pipeline and source descriptions are a snapshot of the
+existing implementation, not the approved long-term architecture. In
+particular, references to Smithay DRM devices, GLES renderers, presenters,
+swapchains or KMS lifecycle describe transitional code and must not be read as
+a commitment to retain Smithay or to recreate it as an AureaOS framework.
+
+The target flow is:
+
+`Linux kernel + Fedora drivers/Mesa → AureaOS platform adapters → Aurea Session / Aurea DRM → AureaOS Display and KMS domain services → AureaOS compositor scene and presentation contracts`.
+
+GBM and EGL remain platform graphics mechanisms supplied by the system stack.
+AureaOS owns resource lifetime, capability decisions, display policy,
+presentation state and recovery; it does not rewrite kernel drivers, Mesa,
+GBM or EGL.
+
+### Current source status (24 December 2026)
+
+- `aurea-session` owns the libseat session and device registrations.
+- The compositor's `DrmSession` wrapper uses that service for device access.
+- `aurea-drm` provides the canonical `DrmDeviceIdentity` foundation.
+- The opened-device manager uses AureaOS identity rather than Smithay
+  `DrmNode`.
+- The live udev discovery path still uses Smithay's `UdevBackend` and
+  `DrmNode`.
+- DRM device handles/notifiers, KMS surfaces and output presenters, and parts
+  of GBM/GLES integration still depend on Smithay.
+- The compositor still has Smithay protocol and render-element integration
+  outside this specific DRM migration.
+
+Accordingly, this is a partial ownership migration, not a native AureaOS DRM
+backend and not a hardware qualification claim.
+
+### Required correctness properties during migration
+
+- Preserve seat filtering and add/change/remove semantics when replacing udev
+  discovery; removal must still resolve identity after the device node
+  disappears.
+- Use `DrmDeviceIdentity` consistently across device, notifier, surface,
+  GBM and renderer registries. A transient device path or framework node must
+  not become a second source of identity.
+- Retain the exact shared GBM device relationship required by the EGL display
+  and framebuffer exporter; do not create independent allocators for one
+  device.
+- Keep asynchronous presentation completion tied to the correct output/CRTC.
+  Never retire a scanout buffer on render success or timeout alone.
+- On VT pause, hot-unplug or failed modeset rollback, release resources only
+  after the kernel no longer depends on them. If that cannot be established,
+  retain ownership and report the failure.
+- Replace responsibilities with focused AureaOS contracts and services,
+  rather than building a generic Smithay-shaped compositor inside AureaOS.
+
+The detailed migration sequence and service ownership are maintained in
+[AURORA Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md),
+[AURORA Module Boundaries](AUREA-COMPOSITOR-MODULE-BOUNDARIES.md) and
+the [AURORA Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md).
