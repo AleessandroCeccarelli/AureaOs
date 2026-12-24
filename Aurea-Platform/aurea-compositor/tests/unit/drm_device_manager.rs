@@ -69,14 +69,14 @@ fn registers_and_looks_up_distinct_devices() {
     assert_eq!(manager.register(device(2)).unwrap(), identity(2));
 
     assert_eq!(manager.len(), 2);
-    assert!(manager.get(node(1)).is_some());
-    assert!(manager.get(node(2)).is_some());
+    assert!(manager.get(identity(1)).is_some());
+    assert!(manager.get(identity(2)).is_some());
     assert!(manager.get(identity(3)).is_none());
 }
 
 #[test]
 fn duplicate_registration_preserves_existing_device_and_manager() {
-    let mut manager = DrmDeviceManager::<FakeDevice, u32>::new();
+    let mut manager = DrmDeviceManager::<FakeDevice, DrmDeviceIdentity>::new();
     manager.register(device(1)).unwrap();
 
     assert_eq!(
@@ -86,7 +86,7 @@ fn duplicate_registration_preserves_existing_device_and_manager() {
         ))
     );
     assert_eq!(manager.len(), 1);
-    assert_eq!(manager.get(node(1)).map(|device| device.visits), Some(0));
+    assert_eq!(manager.get(identity(1)).map(|device| device.visits), Some(0));
 }
 
 #[test]
@@ -95,11 +95,11 @@ fn removal_only_removes_the_requested_device() {
     manager.register(device(1)).unwrap();
     manager.register(device(2)).unwrap();
 
-    let removed = manager.remove(node(1));
-    assert_eq!(removed.map(|device| device.identity), Some(node(1)));
-    assert!(!manager.contains(node(1)));
-    assert!(manager.contains(node(2)));
-    assert!(manager.remove(node(3)).is_none());
+    let removed = manager.remove(identity(1));
+    assert_eq!(removed.map(|device| device.identity), Some(identity(1)));
+    assert!(!manager.contains(identity(1)));
+    assert!(manager.contains(identity(2)));
+    assert!(manager.remove(identity(3)).is_none());
     assert_eq!(manager.len(), 1);
 }
 
@@ -115,7 +115,7 @@ fn draining_manager_transfers_every_device_for_ordered_session_close() {
     assert!(manager.is_empty());
     assert_eq!(
         drained.iter().map(|(identity, _)| *identity).collect::<Vec<_>>(),
-        [1, 2]
+        [identity(1), identity(2)]
     );
 }
 
@@ -127,9 +127,9 @@ fn iteration_visits_and_mutates_every_device() {
 
     let visited = manager
         .iter()
-        .map(|(node, _)| *node)
+        .map(|(device_identity, _)| *device_identity)
         .collect::<std::collections::HashSet<_>>();
-    assert_eq!(visited, [node(1), node(2)].into_iter().collect());
+    assert_eq!(visited, [identity(1), identity(2)].into_iter().collect());
 
     for (_, device) in manager.iter_mut() {
         device.pause();
