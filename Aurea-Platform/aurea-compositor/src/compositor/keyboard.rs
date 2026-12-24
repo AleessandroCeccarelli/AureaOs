@@ -115,6 +115,7 @@ impl AureaCompositor {
     ///
     /// The native XKB state remains authoritative for cross-device modifiers;
     /// Smithay continues to own the already-published Wayland seat resource.
+    #[cfg(feature = "drm")]
     pub fn handle_native_keyboard_input(
         &mut self,
         keycode: Keycode,
