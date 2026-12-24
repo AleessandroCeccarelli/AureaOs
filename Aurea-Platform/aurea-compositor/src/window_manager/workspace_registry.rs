@@ -176,7 +176,7 @@ mod tests {
 
     #[test]
     fn restores_persisted_order_and_active_identity() {
-        let registry = WorkspaceRegistry::from_persisted(&[9, 3, 12], 3, 13)
+        let mut registry = WorkspaceRegistry::from_persisted(&[9, 3, 12], 3, 13)
             .expect("valid persisted registry");
         assert_eq!(registry.ordered_ids(), vec![9, 3, 12]);
         assert_eq!(registry.active(), WorkspaceId(3));
