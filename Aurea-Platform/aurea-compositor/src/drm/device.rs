@@ -42,8 +42,6 @@ pub enum DrmDeviceError {
     /// The DRM device could not be closed through its owning session.
     CloseFailed(String),
 
-    /// The DRM notifier was already transferred.
-    NotifierAlreadyTransferred,
 }
 
 impl fmt::Display for DrmDeviceError {
@@ -74,20 +72,16 @@ impl fmt::Display for DrmDeviceError {
                     "Failed to close DRM device through libseat: {message}"
                 )
             }
-            Self::NotifierAlreadyTransferred => {
-                formatter.write_str("The DRM device notifier was already transferred")
-            }
         }
     }
 }
 
 impl Error for DrmDeviceError {}
 
-/// Owns the KMS handle, notifier, and AureaOS session registration.
+/// Owns the transitional DRM handle and AureaOS session registration.
 pub struct DrmDevice {
     device: SmithayDrmDevice,
     device_path: PathBuf,
-    notifier: Option<DrmDeviceNotifier>,
     session_device: Option<SessionDevice>,
 }
 
@@ -131,7 +125,7 @@ impl DrmDevice {
 
         let device_fd = DrmDeviceFd::new(DeviceFd::from(fd));
 
-        let (device, notifier) = match SmithayDrmDevice::new(device_fd, true) {
+        let (device, _legacy_notifier) = match SmithayDrmDevice::new(device_fd, true) {
             Ok(opened) => opened,
             Err(error) => {
                 let _ = session.with_session(|session| session.close_device(session_device));
@@ -142,7 +136,6 @@ impl DrmDevice {
         Ok(Self {
             device,
             device_path: device_path.to_path_buf(),
-            notifier: Some(notifier),
             session_device: Some(session_device),
         })
     }
@@ -233,15 +226,6 @@ impl DrmDevice {
     /// Returns a reference to the DRM device file descriptor.
     pub fn fd(&self) -> &DrmDeviceFd {
         self.device.device_fd()
-    }
-
-    /// Transfers the DRM event notifier to the Calloop event loop.
-    ///
-    /// This can only be called once.
-    pub fn take_notifier(&mut self) -> Result<DrmDeviceNotifier, DrmDeviceError> {
-        self.notifier
-            .take()
-            .ok_or(DrmDeviceError::NotifierAlreadyTransferred)
     }
 
     /// Pauses the DRM device.

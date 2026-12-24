@@ -175,7 +175,7 @@ The GPU manager does not open DRM devices, create EGL contexts or own output pre
 
 ## DRM device and session ownership
 
-`Aurea-Platform/aurea-compositor/src/drm/device.rs` owns one opened Smithay DRM device and its transferable Calloop notifier. It is the only layer that opens the DRM node through the active libseat session, exposes the canonical `DrmNode`, and performs the final descriptor close through the owning session.
+`Aurea-Platform/aurea-compositor/src/drm/device.rs` still owns the transitional Smithay DRM handle. DRM readiness and event decoding now use `aurea-kms` native Calloop sources over duplicated Aurea Session descriptors; Smithay's transferable DRM notifier is no longer retained or registered. The adapter still exposes the transitional `DrmNode` and closes the descriptor through the owning session.
 
 `drm/device_manager.rs` owns the collection of opened devices, keyed by canonical `DrmNode`. It does not discover devices, open descriptors, own session state or create renderers. `drm/session.rs` remains the sole owner of the native libseat session and its notifier.
 

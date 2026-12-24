@@ -8,6 +8,7 @@
 use std::{io, path::PathBuf};
 
 use aurea_drm::DrmDeviceIdentity;
+use aurea_kms::{create_event_source, receive_kernel_events, KmsKernelEvent};
 use smithay::backend::drm::DrmNode;
 
 use crate::{drm::device::DrmDevice, gpu::discover_gpu_selection_metadata};
@@ -221,6 +222,35 @@ pub(in crate::server) fn handle_drm_event(
             state.error = Some(io::Error::other(message));
         }
     }
+}
+
+/// Dispatches DRM events decoded by Aurea KMS without Smithay's notifier.
+fn handle_native_kms_event(state: &mut WaylandState, node: DrmNode, event: KmsKernelEvent) {
+    match event {
+        KmsKernelEvent::PageFlip { crtc_id, .. } | KmsKernelEvent::Vblank { crtc_id, .. } => {
+            let crtc = drm::control::crtc::Handle::from(crtc_id);
+            handle_drm_event(state, node, smithay::backend::drm::DrmEvent::VBlank(crtc));
+        }
+        KmsKernelEvent::Unknown { payload } => {
+            tracing::debug!(%node, payload_len = payload.len(), "AureaOS ignored an unrecognized DRM event");
+        }
+    }
+}
+
+/// Quiesces the affected device after the native DRM event stream fails.
+fn handle_native_kms_error(state: &mut WaylandState, node: DrmNode, error: String) {
+    let disable = state.smithay_outputs.disable_device(node.dev_id());
+    let rollback = state.smithay_outputs.abort_staged_mode_batch();
+    let message = match (disable, rollback) {
+        (Ok(()), Ok(())) => format!("DRM device {node}: {error}; affected outputs were safely disabled"),
+        (Err(disable_error), Ok(())) => format!("DRM device {node}: {error}; output disable failed: {disable_error}"),
+        (Ok(()), Err(rollback_error)) => format!("DRM device {node}: {error}; KMS transaction rollback failed: {rollback_error}"),
+        (Err(disable_error), Err(rollback_error)) => format!("DRM device {node}: {error}; output disable failed: {disable_error}; KMS transaction rollback failed: {rollback_error}"),
+    };
+    if let Some(transaction) = state.pending_display_configuration.take() {
+        transaction.complete(Err(message.clone()));
+    }
+    state.error = Some(io::Error::other(message));
 }
 
 pub(super) fn add_device(state: &mut WaylandState, node: DrmNode, path: PathBuf) -> io::Result<()> {
@@ -567,21 +597,30 @@ pub(in crate::server) fn register_device_notifier(
         .clone()
         .ok_or_else(|| io::Error::other("Calloop handle is unavailable"))?;
 
-    let notifier = state
+    // Both descriptors are duplicated from Aurea Session's authoritative
+    // registration. The source polls readiness; the native device drains events.
+    let native_device = state
         .drm_devices
-        .get_mut(node)
+        .get(node)
         .ok_or_else(|| io::Error::other(format!("DRM device {node} is not managed")))?
-        .take_notifier()
+        .native_kms_device()
         .map_err(io::Error::other)?;
+    let source = create_event_source(&native_device)?;
 
     let token = handle
-        .insert_source(notifier, move |event, _, state| {
-            handle_drm_event(state, node, event);
+        .insert_source(source, move |_, _, state| {
+            match receive_kernel_events(&native_device) {
+                Ok(events) => {
+                    for event in events {
+                        handle_native_kms_event(state, node, event);
+                    }
+                }
+                Err(error) => handle_native_kms_error(state, node, error),
+            }
         })
         .map_err(io::Error::other)?;
 
     state.drm_notifiers.insert(node, token);
-
     Ok(())
 }
 
