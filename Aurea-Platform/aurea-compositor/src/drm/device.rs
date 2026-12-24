@@ -14,7 +14,7 @@ use smithay::{
 };
 
 use aurea_session::SessionDevice;
-use aurea_kms::{DrmDeviceLifecycle, DrmDevicePhase, LinuxDrmDevice};
+use aurea_kms::{DrmDeviceLifecycle, DrmDevicePhase, DrmDeviceResource, LinuxDrmDevice};
 
 use crate::drm::DrmSession;
 
@@ -282,6 +282,30 @@ impl DrmDevice {
             .map_err(|error| DrmDeviceError::CloseFailed(error.to_string()))?;
         lifecycle.closed().map_err(|error| {
             DrmDeviceError::CloseFailed(format!("AureaOS DRM lifecycle could not complete closure: {error}"))
+        })
+    }
+
+    /// Records a live dependent resource in the AureaOS device lifecycle.
+    pub(crate) fn acquire_resource(
+        &mut self,
+        resource: DrmDeviceResource,
+    ) -> Result<(), DrmDeviceError> {
+        self.lifecycle.acquire(resource).map_err(|error| {
+            DrmDeviceError::OpenFailed(format!(
+                "AureaOS DRM resource acquisition was rejected: {error}"
+            ))
+        })
+    }
+
+    /// Releases a dependent resource after its owner has been destroyed.
+    pub(crate) fn release_resource(
+        &mut self,
+        resource: DrmDeviceResource,
+    ) -> Result<(), DrmDeviceError> {
+        self.lifecycle.release(resource).map_err(|error| {
+            DrmDeviceError::CloseFailed(format!(
+                "AureaOS DRM resource release was rejected: {error}"
+            ))
         })
     }
 
