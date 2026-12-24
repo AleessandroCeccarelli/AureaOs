@@ -25,7 +25,7 @@ impl ManagedDrmDevice for DrmDevice {
     type Identity = DrmDeviceIdentity;
 
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError> {
-        self.identity()
+        DrmDevice::identity(self)
             .map_err(|_| DrmDeviceManagerError::DeviceIdentityUnavailable)
     }
 }
