@@ -8,6 +8,7 @@ This directory contains AureaOS-owned platform services, the desktop compositor 
 
 - **`aurea-compositor`** — AureaOS Wayland compositor, responsible for desktop protocol integration, surface/window behavior, scene composition and presentation coordination.
 - **`aurea-input`** — AURORA Input domain service: hardware-neutral identity, capabilities, lifecycle and input policy. The Linux provider and desktop event adapter remain separate.
+- **`aurea-runtime`** — AURORA runtime core: service registration, dependency validation, deterministic startup, readiness, startup rollback and reverse-order shutdown. Production desktop integration and health supervision remain in progress.
 
 ## Ownership rules
 
