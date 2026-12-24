@@ -17,9 +17,9 @@ use crate::error::ShellError;
 pub(super) fn await_compositor_ready(
     ready: mpsc::Receiver<()>,
     compositor_thread: JoinHandle<std::io::Result<()>>,
-) -> Result<(), ShellError> {
+) -> Result<JoinHandle<std::io::Result<()>>, ShellError> {
     if ready.recv().is_ok() {
-        return Ok(());
+        return Ok(compositor_thread);
     }
 
     match compositor_thread.join() {
