@@ -1,65 +1,173 @@
-# AURORA — AureaOS Service Architecture
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# AURORA — AureaOS Operating Architecture
 
 **AURORA** means **AureaOS Unified Runtime & Orchestration Architecture**.
 
-AURORA is the architectural identity of AureaOS-owned platform services and
-their public contracts. It is not a single daemon, framework, compatibility
-layer, or replacement compositor. Each service remains independently
-implemented, testable, versionable, and replaceable behind an explicit API.
+AURORA is the operating model of the AureaOS platform: how the system is
+assembled, started, supervised, connected to hardware, and exposed to the
+desktop and applications. It is not one daemon, one manager, or one giant
+framework. It is a set of independently owned services governed by shared
+contracts and a predictable runtime workflow.
 
-## Public contract and implementation
+- **Status:** approved architectural direction; implementation is incremental.
+- **Scope:** system-wide runtime, services, APIs, adapters, lifecycle and
+  engineering rules.
+- **Current platform baseline:** Fedora Linux 45, x86_64, Rust and a
+  Wayland-only desktop.
+- **Authority:** domain documents define detailed behavior; source code and
+  tests define what is implemented today.
 
-AURORA separates three responsibilities:
+## The idea in one sentence
 
-1. **API contracts** — technology-independent types, traits, commands, events,
-   and documented semantics. These live in `aurea-desktop-api`.
-2. **Native services** — AureaOS-owned policy and state machines. These live
-   in focused service crates such as `aurea-input`.
-3. **Platform adapters** — Linux hardware access and protocol translation.
-   These live in backend crates such as `aurea-input-linux` and in narrowly
-   scoped compositor adapters.
+**AURORA turns platform capabilities into AureaOS-owned services, coordinates
+those services through explicit contracts, and makes their functionality
+available consistently to the desktop and applications.**
 
-A consumer should depend on the public contract and service interface, not
-reach into another component's private implementation. Adapters translate
-external concepts at the boundary; they must not leak backend or protocol
-types into AURORA-owned domain state.
+## How AURORA works
 
-## Service naming
+AURORA is organized into six cooperating layers:
 
-The family name is **AURORA**. Individual services retain descriptive,
-stable names under that family, for example:
+1. **Platform foundation** — kernel, drivers, firmware, graphics stack,
+   device discovery, system services and established Linux interfaces.
+2. **Platform adapters** — small boundary components that acquire external
+   resources and translate hardware/platform events into AureaOS types.
+3. **AURORA runtime** — composes services, resolves dependencies, starts and
+   stops components, supervises health and coordinates resource ownership.
+4. **AURORA domain services** — own system capabilities, state, policies,
+   validation and lifecycle for their domain.
+5. **Public AureaOS APIs** — expose stable, documented contracts to other
+   services, the Shell and authorized applications.
+6. **Desktop and applications** — present the experience and request system
+   capabilities through the appropriate contracts.
 
-- **AURORA Input** — device identity, lifecycle, keyboard, pointer, touch,
-  tablet and input policy.
-- **AURORA Display** — output identity, geometry, transforms and display policy.
-- **AURORA Clipboard** — system clipboard ownership and transfer semantics.
-- **AURORA Notifications** — notification lifecycle and presentation contracts.
+These are dependency boundaries, not necessarily separate processes. A
+service may run in-process where appropriate. A process boundary is introduced
+only when isolation, privilege, reliability or deployment requirements justify
+it.
 
-The AURORA name identifies architectural ownership; it does not require every
-service to become a separate process or crate. Boundaries are defined by
-responsibility and public contracts, not by branding alone.
+## The operating workflow
 
-## Rules
+1. Platform bootstrap establishes the minimum system environment.
+2. AURORA composition registers services and their dependencies.
+3. Required adapters acquire platform resources and report capabilities.
+4. Domain services initialize state and publish readiness.
+5. The runtime exposes only services whose prerequisites are satisfied.
+6. Events and requests travel through typed contracts to the owning service.
+7. The service validates identity, authority, state and capability before acting.
+8. Results and state changes are published to subscribers.
+9. Shutdown reverses ownership safely: stop new work, cancel tasks, release
+   resources and close services in dependency order.
 
-- Public contracts are defined before consumers are adapted to them.
-- No protocol slot, backend handle, file descriptor, or third-party type is
-  an AureaOS domain identity.
-- Service implementations own policy and lifecycle; adapters own translation.
-- No service may depend on the compositor merely to become usable.
-- Public API changes must update documentation and contract-level tests.
-- Keep modules focused and cohesive; avoid catch-all managers and facade APIs
-  that hide unrelated responsibilities.
-- Do not duplicate a third-party framework's full architecture. Own only the
-  services, policies, and contracts that are genuinely AureaOS responsibilities.
+A service is not ready merely because its constructor returned. Readiness means
+its required dependencies and resources are available and it can honor its
+public contract.
 
-## Input contact contract
+## Service ownership
 
-The direct-touch public contract is
-`aurea_desktop_api::input::touchscreen`. The implementation is
-`aurea_input::TouchContactManager`, which implements
-`TouchContactService`. Wayland seat slots remain compositor-adapter details
-and are not part of the public contact identity.
+AURORA follows one rule: **one domain, one authoritative owner**.
 
-This is the reference pattern for future service extraction: publish the
-contract in the API crate, implement it in the owning service crate, and keep
-protocol/backend adaptation at the edge.
+A service owns its domain state and policy. Other components may request an
+operation or subscribe to state changes, but must not maintain competing copies
+of that authority.
+
+Examples:
+- **AURORA Input** — keyboard, pointer, touch, tablet, device identity,
+  capabilities, settings and input policy.
+- **AURORA Display** — output identity, geometry, transforms, topology and
+  display policy.
+- **AURORA Clipboard** — system selection ownership and data-transfer behavior.
+- **AURORA Notifications** — notification identity, policy, expiry and history.
+- **AURORA Power** — authorized power actions and power policy.
+- **AURORA Text** — shared text capabilities and insertion services.
+- **AURORA Color** — color profiles and color-management policy.
+- **AURORA Capture** — capture requests, sessions and frame-delivery contracts.
+
+See [Service Catalog](AURORA/02-SERVICE-CATALOG.md).
+
+## APIs are the product boundary
+
+The public API is not an afterthought or a wrapper added to make current code
+compile. It defines service identity, operations, events, errors, capabilities
+and lifecycle semantics.
+
+Public contracts live in `Aurea-APIs/aurea-desktop-api`. Implementations live
+in focused service crates. Platform-specific code stays in adapters. A
+consumer should use a service without importing its private implementation or
+knowing which hardware provider supplies it.
+
+See [Contracts and Events](AURORA/03-CONTRACTS-AND-EVENTS.md).
+
+## Modular engineering rules
+
+- One service owns one coherent domain.
+- One file has one clear responsibility.
+- Managers coordinate; they do not absorb every implementation detail.
+- Public contracts are technology-neutral and documented before consumers
+  depend on them.
+- Hardware identity, protocol identity and application identity are distinct.
+- Adapters translate; they do not own product policy.
+- No service depends on the desktop compositor merely to exist or be usable.
+- No generic abstraction is added without a real consumer and a clear contract.
+- No parallel implementation of mature kernel drivers or platform services.
+- Every behavior has explicit failure, cancellation and cleanup semantics.
+- Tests evolve with the contract; unverified behavior is never described as
+  complete.
+
+## Platform and backend responsibilities
+
+AURORA is AureaOS's backend architecture: it owns orchestration and domain
+logic above platform interfaces, while the platform foundation provides
+maintained drivers, firmware and low-level mechanisms.
+
+Adapters connect to those mechanisms through documented interfaces. They
+translate discovery, input, display, graphics, session and other platform
+events into AureaOS contracts. Domain services decide what those events mean
+for the operating system.
+
+This prevents AureaOS from becoming a thin skin over external implementation
+details and prevents it from needlessly rewriting the Linux kernel or mature
+hardware infrastructure.
+
+See [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md).
+
+## Lifecycle, reliability and security
+
+The runtime makes startup order, readiness, shutdown, failure propagation,
+resource ownership and recovery explicit. Services fail independently where
+possible and never publish false readiness or stale state.
+
+Privileged operations are authorized at the owning service boundary. A user
+interface hiding a control is not a security mechanism. Resources are acquired
+with explicit ownership, bounded in lifetime, and released or revoked on
+disconnect and shutdown.
+
+See [Lifecycle and Reliability](AURORA/05-LIFECYCLE-AND-RELIABILITY.md) and
+[Security and Resource Ownership](AURORA/06-SECURITY-AND-RESOURCES.md).
+
+## What AURORA is not
+
+- Not a monolithic system daemon.
+- Not a second kernel or driver stack.
+- Not a universal event bus through which every operation must pass.
+- Not a requirement to split every module into its own process or crate.
+- Not a collection of temporary wrappers around external APIs.
+- Not a claim that every planned service is already implemented.
+
+## Implementation truth
+
+The architecture is approved, but implementation is incremental. Existing
+service crates and public API modules are the starting point; missing contracts,
+runtime composition and lifecycle integration are developed domain by domain.
+The source tree, tests and recorded hardware evidence remain the authority for
+completion status.
+
+## AURORA documents
+
+- [Runtime Workflow](AURORA/01-RUNTIME-WORKFLOW.md)
+- [Service Catalog](AURORA/02-SERVICE-CATALOG.md)
+- [Contracts and Events](AURORA/03-CONTRACTS-AND-EVENTS.md)
+- [Platform Adapters](AURORA/04-PLATFORM-ADAPTERS.md)
+- [Lifecycle and Reliability](AURORA/05-LIFECYCLE-AND-RELIABILITY.md)
+- [Security and Resource Ownership](AURORA/06-SECURITY-AND-RESOURCES.md)
+- [Implementation Roadmap](AURORA/07-IMPLEMENTATION-ROADMAP.md)
