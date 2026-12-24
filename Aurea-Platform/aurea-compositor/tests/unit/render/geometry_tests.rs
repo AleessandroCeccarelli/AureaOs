@@ -145,14 +145,14 @@ fn output_reflections_map_surface_rectangles_inside_target() {
 #[test]
 fn composed_surface_transforms_match_sequential_uv_mapping() {
     let transforms = [
-        Transform::Normal,
-        Transform::_90,
-        Transform::_180,
-        Transform::_270,
-        Transform::Flipped,
-        Transform::Flipped90,
-        Transform::Flipped180,
-        Transform::Flipped270,
+        OutputTransform::Normal,
+        OutputTransform::Rotate90,
+        OutputTransform::Rotate180,
+        OutputTransform::Rotate270,
+        OutputTransform::Flipped,
+        OutputTransform::Flipped90,
+        OutputTransform::Flipped180,
+        OutputTransform::Flipped270,
     ];
     let probes = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)];
 
@@ -160,7 +160,7 @@ fn composed_surface_transforms_match_sequential_uv_mapping() {
         for output in transforms {
             let composed = compose_surface_transforms(buffer, output).unwrap();
             for uv in probes {
-                let sequential = buffer_uv_from_surface_uv(output, uv)
+                let sequential = Some(output_uv_from_surface_uv(output, uv))
                     .and_then(|uv| buffer_uv_from_surface_uv(buffer, uv));
                 assert_eq!(buffer_uv_from_surface_uv(composed, uv), sequential);
             }
