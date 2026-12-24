@@ -210,3 +210,18 @@ The artwork subsystem is split by visible desktop responsibility while retaining
 | `drm/smithay_output/artwork/dock.rs` | Dock material and surface snapshot generation. |
 
 These modules implement methods on the existing output presenter. They do not own independent renderer caches, asset registries or scene state. The render thread remains the only place that uploads textures to GLES.
+
+### Shell panel raster ownership
+
+Toast, OSD, notification-center and Quick Settings drawing is **shell presentation**, not compositor logic (see `SMITHAY-SERVICE-OWNERSHIP-MATRIX.md`). It lives in `components/aurea-panel-raster`, which depends only on `aurea-desktop-api` and `aurea-human-interfaces` and exposes no Smithay, renderer or compositor type.
+
+| Piece | Owner |
+|---|---|
+| Builders (`toast_card_content`, `toast_clear_all`, `osd_plate`, `notification_center_content`, `quick_settings_surface`), `Canvas`, palette, `wrap`/`truncate` | `aurea-panel-raster` |
+| Layout rectangles shared with hit-testing | `aurea-desktop-api::desktop_interaction::*_layout` |
+| Glyph rasterization (`TextPainter` seam) | Compositor `render/text_painter.rs` today; the shared font service later. Swapping it does not touch the raster crate |
+| Upload to a texture, cache keys, placement | `drm/smithay_output/artwork/snapshots/shell_raster.rs` and the artwork presenters (transitional adapter) |
+
+Rasters are drawn in logical units at an integer density chosen from the output scale (`output_raster_scale`, 2..=4 for toasts/OSD/center) or from the panel's physical width (`quick_tiles_layout::raster_scale`, 2..=8, Quick Settings). The density is part of every cache key. The other 256 x 160 reference panels (Settings, Overview, Snap layouts) still use the fixed reference raster and are stretched by the GPU; they should migrate to the same `Canvas` when their owners move them out of the compositor.
+
+`Aurea-Platform/aurea-panel-preview` renders these builders to PNG (`aurea-panel-preview <dir> [raster-scale]`) for visual checks without a display.

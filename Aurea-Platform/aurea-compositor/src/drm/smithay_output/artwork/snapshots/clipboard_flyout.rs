@@ -16,11 +16,13 @@ use aurea_desktop_api::desktop_interaction::{
 
 use aurea_human_interfaces::localization::ClipboardHistoryText;
 
-use super::text_canvas::{Canvas, truncate, wrap};
+use aurea_panel_raster::{truncate, wrap};
+
+use super::shell_raster::{panel_style, upload};
 use super::*;
 
 /// Raster density relative to logical pixels.
-pub(crate) const FLYOUT_RASTER_SCALE: usize = super::text_canvas::RASTER_SCALE;
+pub(crate) const FLYOUT_RASTER_SCALE: usize = 2;
 
 /// Header, entries and call-to-action of the flyout at 2x density. The panel
 /// material and the Fluent icons are separate elements drawn beneath/above it.
@@ -30,13 +32,8 @@ pub(crate) fn clipboard_flyout_content_snapshot(
     size: (f32, f32),
     snapshot: &ClipboardHistoryPanelSnapshot,
 ) -> Result<ShmBufferSnapshot, String> {
-    let width = (size.0 as usize) * FLYOUT_RASTER_SCALE;
-    let height = (size.1 as usize) * FLYOUT_RASTER_SCALE;
-    let mut canvas = Canvas {
-        pixels: vec![0; width * height * 4],
-        width,
-        height,
-    };
+    let mut canvas = panel_style(theme, locale, FLYOUT_RASTER_SCALE)
+        .canvas(size.0.floor(), size.1.floor())?;
     let flyout = DockPresentationRect {
         x: 0.0,
         y: 0.0,
@@ -130,8 +127,7 @@ pub(crate) fn clipboard_flyout_content_snapshot(
             )?;
         }
     }
-    ShmBufferSnapshot::from_rgba8(width as u32, height as u32, canvas.pixels)
-        .map_err(|error| format!("AureaOS clipboard flyout snapshot is invalid: {error}"))
+    upload(canvas.finish()?)
 }
 
 /// Rounded tile behind a flyout icon button (toggle and clear).
@@ -139,18 +135,15 @@ pub(crate) fn clipboard_button_tile_snapshot(
     theme: DesktopTheme,
     active: bool,
 ) -> Result<ShmBufferSnapshot, String> {
-    const SIZE: usize = 72;
-    let mut canvas = Canvas {
-        pixels: vec![0; SIZE * SIZE * 4],
-        width: SIZE,
-        height: SIZE,
-    };
+    const SIDE: f32 = 36.0;
+    let mut canvas = panel_style(theme, Locale::default(), FLYOUT_RASTER_SCALE)
+        .canvas(SIDE, SIDE)?;
     let color = if active {
         semantic_rgba(theme, SemanticColorRole::ElevatedSurface)
     } else {
         semantic_rgba(theme, SemanticColorRole::SubtleBorder)
     };
-    let side = (SIZE / FLYOUT_RASTER_SCALE) as f32;
+    let side = SIDE;
     canvas.fill_round(
         DockPresentationRect {
             x: 0.0,
@@ -161,6 +154,5 @@ pub(crate) fn clipboard_button_tile_snapshot(
         8.0,
         color,
     );
-    ShmBufferSnapshot::from_rgba8(SIZE as u32, SIZE as u32, canvas.pixels)
-        .map_err(|error| format!("AureaOS clipboard tile snapshot is invalid: {error}"))
+    upload(canvas.finish()?)
 }

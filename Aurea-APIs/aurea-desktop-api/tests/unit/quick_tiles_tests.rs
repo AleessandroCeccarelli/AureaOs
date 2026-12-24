@@ -5,7 +5,8 @@
 
 use crate::desktop::DockPresentationRect;
 use crate::desktop_interaction::quick_tiles_layout::{
-    MODULES_TOP, REFERENCE_HEIGHT, REFERENCE_WIDTH, panel_point, panel_rect, tile_at, tile_rect,
+    MAX_RASTER_SCALE, MIN_RASTER_SCALE, MODULES_TOP, REFERENCE_HEIGHT, REFERENCE_WIDTH,
+    panel_point, panel_rect, raster_scale, tile_at, tile_rect,
 };
 use crate::desktop_interaction::{
     QuickTile, QuickTileRequest, QuickTileState, QuickTilesController, QuickTilesSnapshot,
@@ -62,7 +63,9 @@ fn tiles_fit_the_panel_and_do_not_overlap() {
         assert!(tile.x + tile.width <= REFERENCE_WIDTH - 8.0);
         assert!(tile.y + tile.height < MODULES_TOP);
     }
-    const { assert!(MODULES_TOP < REFERENCE_HEIGHT); }
+    const {
+        assert!(MODULES_TOP < REFERENCE_HEIGHT);
+    }
 }
 
 #[test]
@@ -104,4 +107,32 @@ fn tile_glyph_sits_inside_its_tile_and_clear_of_the_text() {
         assert!(icon.y >= plate.y && icon.y + icon.height <= plate.y + plate.height);
         assert!(icon.x + icon.width <= plate.x + TILE_TEXT_INSET);
     }
+}
+
+#[test]
+fn raster_scale_covers_the_physical_panel_width_without_upscaling() {
+    // Full HD at 1x: the panel is about 420 device pixels wide.
+    assert_eq!(raster_scale(420.0), 2);
+    // 1366x768 laptop panel: 0.34 of the width, 464 -> capped at 420 by the layout.
+    assert_eq!(raster_scale(420.0), raster_scale(464.0 * 0.9));
+    // 4K at 2x: 840 device pixels.
+    assert_eq!(raster_scale(840.0), 4);
+    // 4K at 3x.
+    assert_eq!(raster_scale(1260.0), 5);
+    for width in [300.0_f32, 420.0, 600.0, 840.0, 1260.0] {
+        let scale = raster_scale(width);
+        assert!(
+            scale as f32 * REFERENCE_WIDTH >= width.min(MAX_RASTER_SCALE as f32 * REFERENCE_WIDTH)
+        );
+    }
+}
+
+#[test]
+fn raster_scale_is_bounded_and_tolerates_bad_input() {
+    assert_eq!(raster_scale(1.0), MIN_RASTER_SCALE);
+    assert_eq!(raster_scale(0.0), MIN_RASTER_SCALE);
+    assert_eq!(raster_scale(-5.0), MIN_RASTER_SCALE);
+    assert_eq!(raster_scale(f32::NAN), MIN_RASTER_SCALE);
+    assert_eq!(raster_scale(f32::INFINITY), MIN_RASTER_SCALE);
+    assert_eq!(raster_scale(100_000.0), MAX_RASTER_SCALE);
 }

@@ -8,7 +8,7 @@ name = "aurea-panel-preview"
 version = "0.1.0"
 edition = "2024"
 rust-version.workspace = true
-description = "Developer tool: renders AureaOS toasts, OSD and panels to PNG using the compositor's own raster code"
+description = "Developer tool: renders AureaOS toasts, OSD and panels to PNG using the shared aurea-panel-raster drawing code"
 license = "GPL-3.0-or-later"
 publish = false
 
@@ -16,6 +16,7 @@ publish = false
 aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
 aurea-human-interfaces = { path = "../../components/aurea-human-interfaces" }
 aurea-media = { path = "../../components/aurea-media" }
+aurea-panel-raster = { path = "../../components/aurea-panel-raster" }
 freetype-rs = "=0.38.0"
 fontdue = { version = "=0.9.5", default-features = false, features = ["std", "simd"] }
 rustybuzz = { version = "=0.14.1", default-features = false, features = ["std"] }

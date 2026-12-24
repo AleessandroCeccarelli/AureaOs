@@ -28,19 +28,16 @@ use aurea_desktop_api::notifications::{NotificationAction, NotificationId, Notif
 use aurea_human_interfaces::localization::Locale;
 use aurea_human_interfaces::{RadiusRole, SymbolName, resolve_radius};
 
-use crate::buffer::ShmBufferSnapshot;
 use crate::compose::{Frame, glyph_snapshot, panel_snapshot};
-use crate::panels::draw_quick_settings;
 use crate::snapshots::{
-    DesktopTheme, draw_ui_text, floating_panel_material, notification_center_content_snapshot,
-    osd_plate_snapshot, preview_semantic_rgb, resolve_notification_material,
-    toast_card_content_snapshot, toast_clear_all_snapshot,
+    floating_panel_material, preview_semantic_rgb, resolve_notification_material, snapshot, style,
 };
+use crate::DesktopTheme;
 
 /// Logical size of the reference Lenovo 330-15AST panel.
 pub const OUTPUT: (usize, usize) = (1366, 768);
-/// Raster density the compositor uses for these panels.
-const RASTER: f32 = 2.0;
+/// Default raster density (what `output_raster_scale` gives a 1x/1.5x laptop).
+pub const DEFAULT_RASTER: usize = 2;
 
 fn entry(
     id: &str,
@@ -156,7 +153,9 @@ pub fn toast_scene(
     theme: DesktopTheme,
     locale: Locale,
     hover: Option<ToastHover>,
+    raster: usize,
 ) -> Result<Frame, String> {
+    let r = raster as f32;
     let mut frame = Frame::wallpaper(OUTPUT.0, OUTPUT.1, theme);
     let toasts = sample_toasts(locale);
     let counts: Vec<usize> = toasts.iter().map(|entry| entry.actions.len()).collect();
@@ -164,21 +163,27 @@ pub fn toast_scene(
     let (fill, border) = resolve_notification_material(theme, false);
     let radius = resolve_radius(RadiusRole::Notification)
         .ok_or("notification radius token missing")?
-        * RASTER;
+        * r;
     let ink = preview_semantic_rgb(theme, SemanticColorRole::PrimaryText);
 
     for (index, card) in layout.cards.iter().enumerate() {
         let rect = card.card;
         let panel = panel_snapshot(
-            (rect.width * RASTER) as u32,
-            (rect.height * RASTER) as u32,
+            (rect.width * r) as u32,
+            (rect.height * r) as u32,
             radius,
             fill,
             border,
         );
         frame.blend(&panel, rect, 1.0);
         let content =
-            toast_card_content_snapshot(theme, locale, card, &toasts[index], index, hover)?;
+            snapshot(aurea_panel_raster::toast_card_content(
+            &style(theme, locale, raster),
+            card,
+            &toasts[index],
+            index,
+            hover,
+        )?)?;
         frame.blend(&content, rect, 1.0);
         let side = card.close.width * 0.6;
         let close = DockPresentationRect {
@@ -188,7 +193,7 @@ pub fn toast_scene(
             height: side,
         };
         frame.blend(
-            &glyph_snapshot(SymbolName::WindowClose, (side * RASTER) as u32, ink)?,
+            &glyph_snapshot(SymbolName::WindowClose, (side * r) as u32, ink)?,
             close,
             1.0,
         );
@@ -196,7 +201,10 @@ pub fn toast_scene(
     if let Some(clear) = layout.clear_all {
         let hovered = hover == Some(ToastHover::ClearAll);
         frame.blend(
-            &toast_clear_all_snapshot(theme, locale, hovered)?,
+            &snapshot(aurea_panel_raster::toast_clear_all(
+                &style(theme, locale, raster),
+                hovered,
+            )?)?,
             clear,
             1.0,
         );
@@ -210,7 +218,9 @@ pub fn osd_scene(
     kind: OsdKind,
     level: u8,
     muted: bool,
+    raster: usize,
 ) -> Result<Frame, String> {
+    let r = raster as f32;
     let mut frame = Frame::wallpaper(OUTPUT.0, OUTPUT.1, theme);
     let osd = OsdSnapshot {
         event: OsdEvent {
@@ -222,7 +232,14 @@ pub fn osd_scene(
     };
     let plate = osd_layout::plate_rect((OUTPUT.0 as f32, OUTPUT.1 as f32))
         .ok_or("OSD does not fit the output")?;
-    frame.blend(&osd_plate_snapshot(&osd)?, plate, 1.0);
+    frame.blend(
+        &snapshot(aurea_panel_raster::osd_plate(
+            &style(theme, Locale::default(), raster),
+            &osd,
+        )?)?,
+        plate,
+        1.0,
+    );
     let shown = if kind == OsdKind::Volume && muted {
         0
     } else {
@@ -237,7 +254,7 @@ pub fn osd_scene(
     let icon = osd_layout::icon_rect(plate);
     // The plate is dark in both themes, so its glyph is white.
     frame.blend(
-        &glyph_snapshot(symbol, (icon.width * RASTER) as u32, [255, 255, 255])?,
+        &glyph_snapshot(symbol, (icon.width * r) as u32, [255, 255, 255])?,
         icon,
         1.0,
     );
@@ -249,18 +266,20 @@ pub fn notification_center_scene(
     theme: DesktopTheme,
     locale: Locale,
     empty: bool,
+    raster: usize,
 ) -> Result<Frame, String> {
+    let r = raster as f32;
     let mut frame = Frame::wallpaper(OUTPUT.0, OUTPUT.1, theme);
     let output = (OUTPUT.0 as f32, OUTPUT.1 as f32);
     let panel = center_panel_rect(output).ok_or("notification center does not fit the output")?;
     let (fill, border) = resolve_notification_material(theme, false);
     let radius = resolve_radius(RadiusRole::Notification)
         .ok_or("notification radius token missing")?
-        * RASTER;
+        * r;
     frame.blend(
         &panel_snapshot(
-            (panel.width * RASTER) as u32,
-            (panel.height * RASTER) as u32,
+            (panel.width * r) as u32,
+            (panel.height * r) as u32,
             radius,
             fill,
             border,
@@ -278,7 +297,11 @@ pub fn notification_center_scene(
         entries,
     };
     frame.blend(
-        &notification_center_content_snapshot(theme, locale, panel, &center)?,
+        &snapshot(aurea_panel_raster::notification_center_content(
+            &style(theme, locale, raster),
+            panel,
+            &center,
+        )?)?,
         panel,
         1.0,
     );
@@ -293,7 +316,7 @@ pub fn notification_center_scene(
             height: side,
         };
         frame.blend(
-            &glyph_snapshot(SymbolName::WindowClose, (side * RASTER) as u32, ink)?,
+            &glyph_snapshot(SymbolName::WindowClose, (side * r) as u32, ink)?,
             rect,
             1.0,
         );
@@ -302,16 +325,21 @@ pub fn notification_center_scene(
 }
 
 /// Quick Settings above the Dock: tiles, sliders and their Fluent glyphs.
-pub fn quick_settings_scene(theme: DesktopTheme, locale: Locale) -> Result<Frame, String> {
+pub fn quick_settings_scene(
+    theme: DesktopTheme,
+    locale: Locale,
+    raster: usize,
+) -> Result<Frame, String> {
+    let r = raster as f32;
     let mut frame = Frame::wallpaper(OUTPUT.0, OUTPUT.1, theme);
     let output = (OUTPUT.0 as f32, OUTPUT.1 as f32);
     let panel = quick_panel_rect(output, None);
     let (fill, border) = floating_panel_material(theme, false);
-    let radius = resolve_radius(RadiusRole::Panel).ok_or("panel radius token missing")? * RASTER;
+    let radius = resolve_radius(RadiusRole::Panel).ok_or("panel radius token missing")? * r;
     frame.blend(
         &panel_snapshot(
-            (panel.width * RASTER) as u32,
-            (panel.height * RASTER) as u32,
+            (panel.width * r) as u32,
+            (panel.height * r) as u32,
             radius,
             fill,
             border,
@@ -340,23 +368,15 @@ pub fn quick_settings_scene(theme: DesktopTheme, locale: Locale) -> Result<Frame
             muted: false,
         }),
     };
-    // The panel is drawn in a 256 x 160 reference raster and stretched over
-    // the panel rectangle, exactly as the presenter does.
-    let (width, height) = (REFERENCE_WIDTH as usize, REFERENCE_HEIGHT as usize);
-    let mut pixels = vec![0_u8; width * height * 4];
-    draw_ui_text(
-        &mut pixels,
-        width,
-        height,
-        aurea_human_interfaces::localization::QuickTilesText::PanelTitle.resolve(locale),
-        24,
-        34,
-        12.0,
-        preview_semantic_rgb(theme, SemanticColorRole::PrimaryText),
-    )?;
-    draw_quick_settings(&mut pixels, theme, locale, tiles, sliders)?;
+    // The panel is drawn in its 256 x 160 reference space at an integer
+    // density covering its physical width, then fitted over the panel
+    // rectangle, as the presenter does.
     frame.blend(
-        &ShmBufferSnapshot::from_rgba8(width as u32, height as u32, pixels)?,
+        &snapshot(aurea_panel_raster::quick_settings_surface(
+            &style(theme, locale, raster),
+            tiles,
+            sliders,
+        )?)?,
         panel,
         1.0,
     );
@@ -383,7 +403,7 @@ pub fn quick_settings_scene(theme: DesktopTheme, locale: Locale) -> Result<Frame
             (ink, 0.4)
         };
         frame.blend(
-            &glyph_snapshot(symbol, (rect.width * RASTER) as u32, color)?,
+            &glyph_snapshot(symbol, (rect.width * r) as u32, color)?,
             rect,
             opacity,
         );
@@ -402,7 +422,7 @@ pub fn quick_settings_scene(theme: DesktopTheme, locale: Locale) -> Result<Frame
         };
         let rect = place(icon);
         frame.blend(
-            &glyph_snapshot(symbol, (rect.width * RASTER) as u32, ink)?,
+            &glyph_snapshot(symbol, (rect.width * r) as u32, ink)?,
             rect,
             1.0,
         );
@@ -411,7 +431,7 @@ pub fn quick_settings_scene(theme: DesktopTheme, locale: Locale) -> Result<Frame
 }
 
 /// Writes every preview scene into `directory`.
-pub fn render_all(directory: &Path) -> Result<Vec<String>, String> {
+pub fn render_all(directory: &Path, raster: usize) -> Result<Vec<String>, String> {
     std::fs::create_dir_all(directory)
         .map_err(|error| format!("{}: {error}", directory.display()))?;
     let mut written = Vec::new();
@@ -423,35 +443,35 @@ pub fn render_all(directory: &Path) -> Result<Vec<String>, String> {
     for (label, theme) in [("light", DesktopTheme::Light), ("dark", DesktopTheme::Dark)] {
         save(
             &format!("toasts-{label}.png"),
-            toast_scene(theme, Locale::Italian, None)?,
+            toast_scene(theme, Locale::Italian, None, raster)?,
         )?;
         save(
             &format!("toasts-{label}-hover.png"),
-            toast_scene(theme, Locale::Italian, Some(ToastHover::Close(0)))?,
+            toast_scene(theme, Locale::Italian, Some(ToastHover::Close(0)), raster)?,
         )?;
         save(
             &format!("osd-volume-{label}.png"),
-            osd_scene(theme, OsdKind::Volume, 65, false)?,
+            osd_scene(theme, OsdKind::Volume, 65, false, raster)?,
         )?;
         save(
             &format!("osd-muted-{label}.png"),
-            osd_scene(theme, OsdKind::Volume, 40, true)?,
+            osd_scene(theme, OsdKind::Volume, 40, true, raster)?,
         )?;
         save(
             &format!("osd-brightness-{label}.png"),
-            osd_scene(theme, OsdKind::DisplayBrightness, 30, false)?,
+            osd_scene(theme, OsdKind::DisplayBrightness, 30, false, raster)?,
         )?;
         save(
             &format!("notification-center-{label}.png"),
-            notification_center_scene(theme, Locale::Italian, false)?,
+            notification_center_scene(theme, Locale::Italian, false, raster)?,
         )?;
         save(
             &format!("notification-center-empty-{label}.png"),
-            notification_center_scene(theme, Locale::Italian, true)?,
+            notification_center_scene(theme, Locale::Italian, true, raster)?,
         )?;
         save(
             &format!("quick-settings-{label}.png"),
-            quick_settings_scene(theme, Locale::Italian)?,
+            quick_settings_scene(theme, Locale::Italian, raster)?,
         )?;
     }
     Ok(written)

@@ -63,6 +63,8 @@ pub(crate) struct OverviewPanelSnapshotInput<'a> {
     pub notification_settings: &'a aurea_desktop_api::desktop_interaction::NotificationSettingsSnapshot,
     pub quick_tiles: aurea_desktop_api::desktop_interaction::QuickTilesSnapshot,
     pub quick_sliders: aurea_desktop_api::desktop_interaction::QuickSlidersSnapshot,
+    /// Integer density of the Quick Settings raster (see `quick_tiles_layout::raster_scale`).
+    pub quick_raster_scale: usize,
 }
 
 /// Returns only the rounded Quick Settings plate. Text, controls and symbols
@@ -142,6 +144,7 @@ pub(crate) fn overview_panel_snapshot(
         notification_settings,
         quick_tiles,
         quick_sliders,
+        quick_raster_scale,
     } = input;
     if panel == DesktopPanelKind::SystemSettings {
         return system_settings_snapshot(SystemSettingsSnapshotInput {
@@ -169,6 +172,15 @@ pub(crate) fn overview_panel_snapshot(
             clipboard_history_enabled,
             notification_settings,
         });
+    }
+    if panel == DesktopPanelKind::DockQuickSettings {
+        return super::super::shell_raster::quick_settings_snapshot(
+            theme,
+            locale,
+            quick_raster_scale,
+            quick_tiles,
+            quick_sliders,
+        );
     }
     if panel == DesktopPanelKind::ApplicationPermissionConsent {
         return permission_consent_snapshot(theme, locale, permission_consent);
@@ -563,22 +575,8 @@ pub(crate) fn overview_panel_snapshot(
                 foreground,
             )?;
         }
-        DesktopPanelKind::DockQuickSettings => {
-            let foreground = primary_text;
-            let secondary = secondary_text;
-            draw_ui_text(
-                &mut pixels,
-                WIDTH,
-                HEIGHT,
-                aurea_human_interfaces::localization::QuickTilesText::PanelTitle.resolve(locale),
-                24,
-                34,
-                12.0,
-                foreground,
-            )?;
-            super::quick_tiles::draw_quick_tiles(&mut pixels, theme, locale, quick_tiles)?;
-            super::quick_sliders::draw_quick_sliders(&mut pixels, theme, quick_sliders)?;
-        }
+        // Drawn by `aurea-panel-raster` through the early return above.
+        DesktopPanelKind::DockQuickSettings => {}
         DesktopPanelKind::EmojiPicker => {
             let foreground = primary_text;
             let secondary = secondary_text;

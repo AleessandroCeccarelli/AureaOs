@@ -1,21 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// AureaOS
+// AureaOS — Panel Raster
 // Copyright (C) 2026 Alessandro Ceccarelli
 
 //! Content raster of the notification center: header, rows and empty state.
 //! The panel material and the Fluent close glyphs are separate elements.
 
+use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
 use aurea_desktop_api::desktop::DockPresentationRect;
 use aurea_desktop_api::desktop_interaction::notification_center_layout::{
     HEADER_HEIGHT, clear_all_rect, row_rect, visible_rows,
 };
 use aurea_desktop_api::desktop_interaction::{CenterSnapshot, ToastEntry};
 use aurea_desktop_api::notifications::NotificationUrgency;
-use aurea_human_interfaces::localization::{NotificationCenterText, NotificationText};
+use aurea_human_interfaces::localization::{Locale, NotificationCenterText, NotificationText};
 
-use super::text_canvas::{Canvas, RASTER_SCALE, truncate, wrap};
-use super::*;
+use crate::{
+    Canvas, PanelStyle, RasterSurface,
+    palette::{semantic_rgb, semantic_rgba},
+    text::{truncate, wrap},
+};
 
 fn relative(rect: DockPresentationRect, origin: DockPresentationRect) -> DockPresentationRect {
     DockPresentationRect {
@@ -27,15 +31,15 @@ fn relative(rect: DockPresentationRect, origin: DockPresentationRect) -> DockPre
 
 fn draw_row(
     canvas: &mut Canvas,
-    theme: DesktopTheme,
+    scheme: ColorScheme,
     locale: Locale,
     row: DockPresentationRect,
     entry: &ToastEntry,
 ) -> Result<(), String> {
-    let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
-    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
-    let tile = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
-    let critical = semantic_rgba(theme, SemanticColorRole::Critical);
+    let primary = semantic_rgb(scheme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(scheme, SemanticColorRole::SecondaryText);
+    let tile = semantic_rgba(scheme, SemanticColorRole::ElevatedSurface);
+    let critical = semantic_rgba(scheme, SemanticColorRole::Critical);
     canvas.fill_round(row, 8.0, tile);
     if entry.urgency == NotificationUrgency::Critical {
         canvas.fill_round(
@@ -53,20 +57,8 @@ fn draw_row(
         .app_name
         .as_deref()
         .unwrap_or_else(|| NotificationText::UnknownApp.resolve(locale));
-    canvas.text(
-        &truncate(app, 34),
-        row.x + 16.0,
-        row.y + 24.0,
-        11.0,
-        secondary,
-    )?;
-    canvas.text(
-        &truncate(&entry.title, 36),
-        row.x + 16.0,
-        row.y + 44.0,
-        14.0,
-        primary,
-    )?;
+    canvas.text(&truncate(app, 34), row.x + 16.0, row.y + 24.0, 11.0, secondary)?;
+    canvas.text(&truncate(&entry.title, 36), row.x + 16.0, row.y + 44.0, 14.0, primary)?;
     if let Some(body) = &entry.body {
         for (line, text) in wrap(body, 48, 2).iter().enumerate() {
             canvas.text(
@@ -81,24 +73,17 @@ fn draw_row(
     Ok(())
 }
 
-pub(crate) fn notification_center_content_snapshot(
-    theme: DesktopTheme,
-    locale: Locale,
+pub fn notification_center_content(
+    style: &PanelStyle,
     panel: DockPresentationRect,
     center: &CenterSnapshot,
-) -> Result<ShmBufferSnapshot, String> {
-    let (width, height) = (
-        panel.width as usize * RASTER_SCALE,
-        panel.height as usize * RASTER_SCALE,
-    );
-    let mut canvas = Canvas {
-        pixels: vec![0; width * height * 4],
-        width,
-        height,
-    };
-    let primary = semantic_rgb(theme, SemanticColorRole::PrimaryText);
-    let secondary = semantic_rgb(theme, SemanticColorRole::SecondaryText);
-    let button = semantic_rgba(theme, SemanticColorRole::ElevatedSurface);
+) -> Result<RasterSurface, String> {
+    let scheme = style.scheme;
+    let locale = style.locale;
+    let mut canvas = style.canvas(panel.width.floor(), panel.height.floor())?;
+    let primary = semantic_rgb(scheme, SemanticColorRole::PrimaryText);
+    let secondary = semantic_rgb(scheme, SemanticColorRole::SecondaryText);
+    let button = semantic_rgba(scheme, SemanticColorRole::ElevatedSurface);
 
     canvas.text(
         NotificationCenterText::Title.resolve(locale),
@@ -131,12 +116,11 @@ pub(crate) fn notification_center_content_snapshot(
     for (index, entry) in center.entries.iter().take(visible_rows(panel)).enumerate() {
         draw_row(
             &mut canvas,
-            theme,
+            scheme,
             locale,
             relative(row_rect(panel, index), panel),
             entry,
         )?;
     }
-    ShmBufferSnapshot::from_rgba8(canvas.width as u32, canvas.height as u32, canvas.pixels)
-        .map_err(|error| format!("AureaOS notification center snapshot is invalid: {error}"))
+    canvas.finish()
 }

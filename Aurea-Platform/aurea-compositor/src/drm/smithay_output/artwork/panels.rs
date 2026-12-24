@@ -243,6 +243,25 @@ impl SmithayDrmOutput {
             ^ category_revision
             ^ selection_revision
             ^ (input_availability_revision << 48);
+        // Quick Settings is drawn at an integer density that covers its
+        // physical width, so text and shapes stay sharp on any screen.
+        let quick_raster_scale = if panel == DesktopPanelKind::DockQuickSettings {
+            let output_scale = target.effective_scale();
+            let logical = (
+                (f64::from(output_size.0) / output_scale) as f32,
+                (f64::from(output_size.1) / output_scale) as f32,
+            );
+            let rect = aurea_desktop_api::desktop_interaction::quick_tiles_layout::panel_rect(
+                logical,
+                scene.dock().map(|dock| dock.surface),
+            );
+            aurea_desktop_api::desktop_interaction::quick_tiles_layout::raster_scale(
+                (f64::from(rect.width) * output_scale) as f32,
+            )
+        } else {
+            1
+        };
+        let panel_revision = panel_revision ^ ((quick_raster_scale as u64) << 52);
         let panel_key = DesktopIconTextureKey {
             asset_id: match panel {
                 DesktopPanelKind::Overview => "system:overview-panel",
@@ -259,7 +278,7 @@ impl SmithayDrmOutput {
                 DesktopPanelKind::ContextMenu => unreachable!(),
             },
             revision: panel_revision,
-            pixel_size: 256,
+            pixel_size: 256 * quick_raster_scale as u32,
         };
         if let std::collections::hash_map::Entry::Vacant(entry) =
             self.desktop_artwork_snapshots.entry(panel_key)
@@ -303,6 +322,7 @@ impl SmithayDrmOutput {
                 notification_settings: scene.notification_settings(),
                 quick_tiles: scene.quick_tiles(),
                 quick_sliders: scene.quick_sliders(),
+                quick_raster_scale,
             })?));
         }
         let panel_snapshot = self

@@ -16,7 +16,7 @@ fn osd_level_bar_shows_translucent_track_beside_the_fill() {
     if !fonts_installed() {
         return;
     }
-    let frame = osd_scene(DesktopTheme::Dark, OsdKind::Volume, 30, false).unwrap();
+    let frame = osd_scene(DesktopTheme::Dark, OsdKind::Volume, 30, false, DEFAULT_RASTER).unwrap();
     let plate = osd_layout::plate_rect((OUTPUT.0 as f32, OUTPUT.1 as f32)).unwrap();
     let bar = osd_layout::bar_rect(plate);
     let y = (bar.y + bar.height / 2.0) as usize;
@@ -34,7 +34,7 @@ fn toast_scene_draws_every_card_and_the_clear_all_button() {
         return;
     }
     let background = Frame::wallpaper(OUTPUT.0, OUTPUT.1, DesktopTheme::Light);
-    let frame = toast_scene(DesktopTheme::Light, Locale::Italian, None).unwrap();
+    let frame = toast_scene(DesktopTheme::Light, Locale::Italian, None, DEFAULT_RASTER).unwrap();
     let counts = [2, 0, 2, 0];
     let layout = stack_layout((OUTPUT.0 as f32, OUTPUT.1 as f32), &counts);
     assert_eq!(layout.cards.len(), 4);

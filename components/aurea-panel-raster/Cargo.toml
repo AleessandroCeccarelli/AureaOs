@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Panel Raster
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-panel-raster"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Technology-independent raster builders for AureaOS shell presentation: notification toasts, OSD, notification center and Quick Settings"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+aurea-desktop-api = { path = "../../Aurea-APIs/aurea-desktop-api" }
+aurea-human-interfaces = { path = "../aurea-human-interfaces" }

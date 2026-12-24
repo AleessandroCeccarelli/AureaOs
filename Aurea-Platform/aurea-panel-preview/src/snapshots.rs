@@ -3,44 +3,65 @@
 // AureaOS — Panel Preview
 // Copyright (C) 2026 Alessandro Ceccarelli
 
-//! Stand-in for the compositor's `artwork::snapshots` namespace.
-//!
-//! The raster builders below are the compositor's own files, loaded by path.
-//! They only need a handful of names from their parent module; this module
-//! supplies exactly those, so the drawing code runs unmodified.
+//! Glue between the preview scenes and `aurea-panel-raster`: the glyph painter
+//! (the compositor's text rasterizer, loaded by `build.rs`, until the shared
+//! font service exists) and the few material helpers the scenes recompose.
 
-#![allow(dead_code, unused_imports)]
+use std::sync::Arc;
 
-use aurea_desktop_api::appearance::{ColorScheme, SemanticColorRole};
-use aurea_human_interfaces::{MaterialRole, resolve_color, resolve_material};
+use aurea_desktop_api::appearance::SemanticColorRole;
+use aurea_human_interfaces::localization::Locale;
+use aurea_human_interfaces::{MaterialRole, resolve_material};
+use aurea_panel_raster::{PanelStyle, RasterSurface, TextPainter, TextRun};
 
-pub(crate) use crate::buffer::ShmBufferSnapshot;
-pub(crate) use crate::text::draw_ui_text;
-pub(crate) use crate::theme::DesktopTheme;
-pub(crate) use aurea_desktop_api::desktop::DockPresentationRect;
-pub(crate) use aurea_human_interfaces::localization::Locale;
+use crate::buffer::ShmBufferSnapshot;
+use crate::theme::DesktopTheme;
 
-fn color_scheme(theme: DesktopTheme) -> ColorScheme {
-    match theme {
-        DesktopTheme::Light => ColorScheme::Light,
-        DesktopTheme::Dark => ColorScheme::Dark,
+struct PreviewTextPainter;
+
+impl TextPainter for PreviewTextPainter {
+    fn draw(
+        &self,
+        pixels: &mut [u8],
+        size: (usize, usize),
+        run: &TextRun<'_>,
+    ) -> Result<(), String> {
+        crate::text::draw_ui_text(
+            pixels,
+            size.0,
+            size.1,
+            run.text,
+            run.origin_x,
+            run.baseline_y,
+            run.pixel_size,
+            run.color,
+        )
     }
 }
 
-pub(crate) fn semantic_rgb(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 3] {
-    let color = resolve_color(role, color_scheme(theme))
-        .expect("canonical AureaOS semantic color token must resolve");
-    [color.red, color.green, color.blue]
+pub(crate) fn style(theme: DesktopTheme, locale: Locale, raster_scale: usize) -> PanelStyle {
+    PanelStyle {
+        painter: Arc::new(PreviewTextPainter),
+        raster_scale,
+        scheme: theme.scheme(),
+        locale,
+    }
 }
 
-pub(crate) fn semantic_rgba(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 4] {
-    let color = resolve_color(role, color_scheme(theme))
-        .expect("canonical AureaOS semantic color token must resolve");
-    [color.red, color.green, color.blue, color.alpha]
+pub(crate) fn snapshot(surface: RasterSurface) -> Result<ShmBufferSnapshot, String> {
+    let (width, height) = (surface.width(), surface.height());
+    ShmBufferSnapshot::from_rgba8(width, height, surface.into_pixels())
 }
 
 pub(crate) fn preview_semantic_rgb(theme: DesktopTheme, role: SemanticColorRole) -> [u8; 3] {
-    semantic_rgb(theme, role)
+    aurea_panel_raster::semantic_rgb(theme.scheme(), role)
+}
+
+pub(crate) fn resolve_notification_material(
+    theme: DesktopTheme,
+    reduced_transparency: bool,
+) -> ([u8; 4], [u8; 4]) {
+    aurea_panel_raster::resolve_notification_material(theme.scheme(), reduced_transparency)
 }
 
 /// Floating Acrylic fill and border (the Quick Settings panel material);
@@ -49,7 +70,7 @@ pub(crate) fn floating_panel_material(
     theme: DesktopTheme,
     reduced_transparency: bool,
 ) -> ([u8; 4], [u8; 4]) {
-    let material = resolve_material(MaterialRole::FloatingAcrylic, color_scheme(theme))
+    let material = resolve_material(MaterialRole::FloatingAcrylic, theme.scheme())
         .expect("canonical floating Acrylic material must resolve");
     let fill = if reduced_transparency {
         material.opaque_fallback.or(material.fill)
@@ -66,19 +87,3 @@ pub(crate) fn floating_panel_material(
         [border.red, border.green, border.blue, border.alpha],
     )
 }
-
-#[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/panel_pixels.rs"]
-mod panel_pixels;
-pub(crate) use panel_pixels::{fill_panel_rect, fill_rounded_panel_rect};
-
-#[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/text_canvas.rs"]
-mod text_canvas;
-
-#[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/notifications.rs"]
-mod notifications;
-
-#[path = "../../aurea-compositor/src/drm/smithay_output/artwork/snapshots/notification_center.rs"]
-mod notification_center;
-
-pub(crate) use notification_center::*;
-pub(crate) use notifications::*;

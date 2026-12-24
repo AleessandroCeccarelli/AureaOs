@@ -22,7 +22,8 @@ use smithay::backend::renderer::element::Kind;
 
 use super::*;
 
-const RASTER: f32 = snapshots::NOTIFICATION_RASTER_SCALE as f32;
+/// Keyboard-identification dialog raster density (matches its builder).
+const KEYBOARD_RASTER: f32 = 2.0;
 
 fn mix(seed: u64, value: u64) -> u64 {
     seed.wrapping_mul(1_099_511_628_211) ^ value
@@ -96,7 +97,7 @@ impl SmithayDrmOutput {
         let content_key = DesktopIconTextureKey {
             asset_id: "system:aurea-keyboard-identification",
             revision,
-            pixel_size: (rect.width * RASTER) as u32,
+            pixel_size: (rect.width * KEYBOARD_RASTER) as u32,
         };
         if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(content_key) {
             slot.insert(Some(snapshots::keyboard_identification_snapshot(
@@ -130,6 +131,8 @@ impl SmithayDrmOutput {
             return Ok(());
         }
         let theme = pass.theme;
+        let raster_scale = aurea_panel_raster::output_raster_scale(pass.scale);
+        let raster = raster_scale as f32;
         let counts: Vec<usize> = toasts.entries.iter().map(|e| e.actions.len()).collect();
         let layout = stack_layout(output_size, &counts);
         let (fill, border) =
@@ -169,6 +172,7 @@ impl SmithayDrmOutput {
             hash = hash_text(hash, entry.app_name.as_deref().unwrap_or(""));
             hash = mix(hash, entry.urgency as u64);
             hash = mix(hash, theme as u64);
+            hash = mix(hash, raster_scale as u64);
             for action in &entry.actions {
                 hash = hash_text(hash, action.label());
             }
@@ -183,12 +187,13 @@ impl SmithayDrmOutput {
             let content_key = DesktopIconTextureKey {
                 asset_id: "system:aurea-toast-content",
                 revision: hash,
-                pixel_size: (card.card.width * RASTER) as u32 + index as u32,
+                pixel_size: (card.card.width * raster) as u32 + index as u32,
             };
             if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(content_key) {
                 slot.insert(Some(snapshots::toast_card_content_snapshot(
                     theme,
                     scene.locale(),
+                    raster_scale,
                     card,
                     entry,
                     index,
@@ -204,15 +209,19 @@ impl SmithayDrmOutput {
             let key = DesktopIconTextureKey {
                 asset_id: "system:aurea-toast-clear-all",
                 revision: hash_text(
-                    mix(mix(0x434c_4541_5241_4c4c, theme as u64), u64::from(hovered)),
+                    mix(
+                        mix(mix(0x434c_4541_5241_4c4c, theme as u64), u64::from(hovered)),
+                        raster_scale as u64,
+                    ),
                     scene.locale().language_tag(),
                 ) ^ u64::from(scene.reduced_transparency()),
-                pixel_size: (clear.width * RASTER) as u32,
+                pixel_size: (clear.width * raster) as u32,
             };
             if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(key) {
                 slot.insert(Some(snapshots::toast_clear_all_snapshot(
                     theme,
                     scene.locale(),
+                    raster_scale,
                     hovered,
                 )?));
             }
@@ -234,6 +243,7 @@ impl SmithayDrmOutput {
             return Ok(());
         };
         let opacity = osd.opacity.clamp(0.0, 1.0);
+        let raster_scale = aurea_panel_raster::output_raster_scale(pass.scale);
         let level = if osd.event.kind == OsdKind::Volume && osd.event.muted {
             0
         } else {
@@ -241,11 +251,14 @@ impl SmithayDrmOutput {
         };
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-osd-plate",
-            revision: mix(mix(0x4f53_4400, u64::from(level)), osd.event.kind as u64),
-            pixel_size: (plate.width * RASTER) as u32,
+            revision: mix(
+                mix(mix(0x4f53_4400, u64::from(level)), osd.event.kind as u64),
+                raster_scale as u64,
+            ),
+            pixel_size: (plate.width * raster_scale as f32) as u32,
         };
         if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(key) {
-            slot.insert(Some(snapshots::osd_plate_snapshot(osd)?));
+            slot.insert(Some(snapshots::osd_plate_snapshot(pass.theme, raster_scale, osd)?));
         }
         // The plate is dark in both themes, so its glyph uses the Dark variant
         // (white) regardless of the desktop theme.
@@ -286,10 +299,11 @@ impl SmithayDrmOutput {
         border: [u8; 4],
         opacity: f32,
     ) -> Result<(), String> {
-        let (tex_w, tex_h) = ((rect.width * RASTER) as u32, (rect.height * RASTER) as u32);
+        let raster = aurea_panel_raster::output_raster_scale(pass.scale) as f32;
+        let (tex_w, tex_h) = ((rect.width * raster) as u32, (rect.height * raster) as u32);
         let radius = aurea_human_interfaces::resolve_radius(RadiusRole::Notification)
             .expect("canonical notification radius token must resolve")
-            * RASTER;
+            * raster;
         let revision = dock_surface_revision(
             [fill[0], fill[1], fill[2]],
             [border[0], border[1], border[2]],

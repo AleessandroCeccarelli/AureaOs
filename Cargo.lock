@@ -236,6 +236,7 @@ dependencies = [
  "aurea-input",
  "aurea-input-linux",
  "aurea-media",
+ "aurea-panel-raster",
  "aurea-text-services",
  "calloop",
  "fontdue",
@@ -346,6 +347,7 @@ dependencies = [
  "aurea-desktop-api",
  "aurea-human-interfaces",
  "aurea-media",
+ "aurea-panel-raster",
  "fontdue",
  "freetype-rs",
  "png",
@@ -353,6 +355,14 @@ dependencies = [
  "tracing",
  "unicode-bidi",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "aurea-panel-raster"
+version = "0.1.0"
+dependencies = [
+ "aurea-desktop-api",
+ "aurea-human-interfaces",
 ]
 
 [[package]]

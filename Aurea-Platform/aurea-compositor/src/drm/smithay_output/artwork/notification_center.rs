@@ -39,12 +39,14 @@ impl SmithayDrmOutput {
             return Ok(());
         };
         let theme = pass.theme;
+        let raster_scale = aurea_panel_raster::output_raster_scale(pass.scale);
         let (fill, border) =
             snapshots::resolve_notification_material(theme, scene.reduced_transparency());
         self.push_panel(pass, panel, fill, border)?;
 
         let mut hash = hash_text(0xcbf2_9ce4_8422_2325, scene.locale().language_tag());
         hash = mix(hash, theme as u64);
+        hash = mix(hash, raster_scale as u64);
         hash = mix(
             hash,
             u64::from(panel.width as u32) << 16 | u64::from(panel.height as u32),
@@ -58,12 +60,13 @@ impl SmithayDrmOutput {
         let key = DesktopIconTextureKey {
             asset_id: "system:aurea-notification-center-content",
             revision: hash,
-            pixel_size: (panel.width * 2.0) as u32,
+            pixel_size: (panel.width * raster_scale as f32) as u32,
         };
         if let Entry::Vacant(slot) = self.desktop_artwork_snapshots.entry(key) {
             slot.insert(Some(snapshots::notification_center_content_snapshot(
                 theme,
                 scene.locale(),
+                raster_scale,
                 panel,
                 center,
             )?));

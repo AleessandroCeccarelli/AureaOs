@@ -13,6 +13,7 @@ pub mod shm_surface;
 pub mod surface_composition;
 pub mod surface_tree;
 pub mod text;
+pub mod text_painter;
 
 mod scene;
 

@@ -26,6 +26,7 @@ members = [
     "Aurea-Platform/aurea-input-linux",
     "components/aurea-desktop",
     "components/aurea-media",
+    "components/aurea-panel-raster",
     "Aurea-APIs/aurea-text-services",
     "Aurea-APIs/aurea-font-services",
     "Aurea-Terminal/aurea-terminal-core",
