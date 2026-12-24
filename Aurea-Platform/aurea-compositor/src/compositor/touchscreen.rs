@@ -343,7 +343,7 @@ impl AureaCompositor {
                     "Touchscreen contact classified"
                 );
                 if owner == Some(InteractionOwner::Desktop)
-                    && disposition == crate::input::pointing::TouchContactEnd::Tap
+                    && disposition == aurea_input::TouchContactEnd::Tap
                     && self.touchscreen_desktop_canvas_available()
                     && let Some((x, y)) = origin
                 {
