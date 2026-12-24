@@ -9,11 +9,16 @@
 //! Linux adapter will execute the requests against the DRM UAPI. No compositor
 //! framework or kernel resource handle is exposed here.
 
+mod linux_atomic;
 mod linux_device;
 mod linux_resources;
 mod output;
 mod transaction;
 
+pub use linux_atomic::{
+    DrmAtomicBuildError, DrmAtomicPropertyWrite, build_atomic_request, property_write,
+    test_atomic_request,
+};
 pub use linux_device::LinuxDrmDevice;
 pub use linux_resources::{\n    DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,\n    scan_object_properties, scan_resources,\n};
 pub use output::{

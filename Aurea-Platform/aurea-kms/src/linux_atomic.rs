@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Native DRM atomic request construction and non-mutating validation.
+
+use drm::control::{
+    atomic::AtomicModeReq,
+    property::{Handle as PropertyHandle, RawValue},
+    AtomicCommitFlags, Device as ControlDevice, RawResourceHandle, ResourceHandle,
+};
+
+/// One property write requested by AureaOS policy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DrmAtomicPropertyWrite {
+    object_id: RawResourceHandle,
+    property: PropertyHandle,
+    value: RawValue,
+}
+
+impl DrmAtomicPropertyWrite {
+    pub const fn new(object_id: RawResourceHandle, property: PropertyHandle, value: RawValue) -> Self {
+        Self { object_id, property, value }
+    }
+    pub const fn object_id(self) -> RawResourceHandle { self.object_id }
+    pub const fn property(self) -> PropertyHandle { self.property }
+    pub const fn value(self) -> RawValue { self.value }
+}
+
+/// Errors raised before an atomic request is sent to the kernel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DrmAtomicBuildError {
+    EmptyRequest,
+    DuplicateProperty { object_id: u32, property_id: u32 },
+}
+
+impl std::fmt::Display for DrmAtomicBuildError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyRequest => f.write_str("DRM atomic request has no property writes"),
+            Self::DuplicateProperty { object_id, property_id } =>
+                write!(f, "DRM atomic request repeats property {property_id} on object {object_id}"),
+        }
+    }
+}
+impl std::error::Error for DrmAtomicBuildError {}
+
+/// Builds a kernel request after rejecting empty or duplicate property writes.
+///
+/// Object/property identifiers must have been resolved from the current
+/// descriptor's property catalogs and must not survive descriptor recreation.
+pub fn build_atomic_request(
+    writes: &[DrmAtomicPropertyWrite],
+) -> Result<AtomicModeReq, DrmAtomicBuildError> {
+    if writes.is_empty() { return Err(DrmAtomicBuildError::EmptyRequest); }
+    let mut ordered = writes.to_vec();
+    ordered.sort_by_key(|write| (u32::from(write.object_id), u32::from(write.property)));
+    for pair in ordered.windows(2) {
+        if pair[0].object_id == pair[1].object_id && pair[0].property == pair[1].property {
+            return Err(DrmAtomicBuildError::DuplicateProperty {
+                object_id: u32::from(pair[0].object_id),
+                property_id: u32::from(pair[0].property),
+            });
+        }
+    }
+    let mut request = AtomicModeReq::new();
+    for write in ordered {
+        request.add_raw_property(write.object_id, write.property, write.value);
+    }
+    Ok(request)
+}
+
+/// Asks the kernel to validate an atomic request without applying it.
+///
+/// TEST_ONLY is always set. ALLOW_MODESET is supplied only when explicitly
+/// requested. This function never submits a real commit.
+pub fn test_atomic_request<D: ControlDevice>(
+    device: &D,
+    request: AtomicModeReq,
+    allow_modeset: bool,
+) -> Result<(), drm::control::DeviceError> {
+    let flags = if allow_modeset {
+        AtomicCommitFlags::TEST_ONLY | AtomicCommitFlags::ALLOW_MODESET
+    } else {
+        AtomicCommitFlags::TEST_ONLY
+    };
+    device.atomic_commit(flags, request)
+}
+
+/// Creates a property write using a typed kernel resource handle.
+pub fn property_write<H: ResourceHandle>(
+    object: H,
+    property: PropertyHandle,
+    value: impl Into<RawValue>,
+) -> DrmAtomicPropertyWrite {
+    DrmAtomicPropertyWrite::new(object.into(), property, value.into())
+}
