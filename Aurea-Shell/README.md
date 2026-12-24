@@ -14,7 +14,7 @@ The Shell coordinates the user-facing desktop session: session lifecycle, shell 
 - Use `Aurea-APIs/` for shared contracts and service interfaces.
 - Use `components/aurea-human-interfaces` for native shared UI primitives and `Aurea-Design/` for their canonical visual resources.
 - Treat compositor-owned window, output and input state as authoritative; do not create competing copies of compositor policy.
-- Do not implement DRM/KMS, EGL, GBM, libinput or device/session managers in Shell. Those belong to the platform integration layer and upstream Linux/Smithay infrastructure.
+- Do not implement DRM/KMS, EGL, GBM, libinput or device/session managers in Shell. Those belong to the platform integration layer and the maintained Linux platform infrastructure.
 
 Keep the Shell independent from the compositor's internal implementation wherever a shared contract is sufficient.
 
