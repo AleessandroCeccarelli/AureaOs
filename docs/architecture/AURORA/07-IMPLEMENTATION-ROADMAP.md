@@ -24,6 +24,31 @@ scene/window policy from display hardware mechanics. Define rendering,
 frame-scheduling and presentation contracts with explicit resource ownership
 and recovery.
 
+### Display backend migration detail
+
+The display backend is an explicit workstream within step 3, not a request to
+clone Smithay. Its sequence is:
+
+- Keep session and device access under `aurea-session`; keep canonical DRM
+  identity and inventory under `aurea-drm`.
+- Replace Smithay udev discovery with an AureaOS platform adapter using the
+  direct `udev` dependency.
+- Move all DRM-related maps and lifecycle queues from `DrmNode` to
+  `DrmDeviceIdentity`; paths remain metadata, not identity.
+- Replace Smithay device handles and notifiers with direct DRM descriptors and
+  AureaOS-owned event handling.
+- Define focused AureaOS KMS contracts for connector discovery, modesets,
+  page flips, scanout buffer lifetime, rollback and hot-unplug.
+- Integrate GBM/EGL as platform graphics providers behind AureaOS resource
+  ownership and capability contracts.
+- Remove Smithay client-side dependencies from Clipboard and Terminal only
+  after their Wayland client responsibilities have native AureaOS contracts.
+
+Current state: Aurea Session and DRM identity/inventory foundations exist;
+the compositor still uses Smithay for udev discovery, DRM device/notifier
+handling, KMS surfaces/presentation and parts of GBM/GLES integration. This
+workstream is therefore in progress and is not hardware-qualified.
+
 ## 4. Runtime composition and supervision
 Initial service registration, dependency validation, deterministic startup
 ordering, readiness states, startup rollback and reverse-order shutdown now
