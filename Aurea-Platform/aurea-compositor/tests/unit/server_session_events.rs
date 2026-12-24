@@ -3,6 +3,9 @@
 // AureaOS test module relocated from production source.
 
 use super::*;
+use aurea_drm::DrmDeviceIdentity;
+use aurea_session::SessionEvent;
+
 use crate::drm::{
     device::DrmDeviceError,
     device_manager::{DrmDeviceManager, DrmDeviceManagerError, ManagedDrmDevice},
@@ -12,16 +15,16 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 
 #[derive(Debug)]
 struct FakeDevice {
-    node: u32,
+    identity: DrmDeviceIdentity,
     pauses: usize,
     activations: usize,
     fail_activation: bool,
 }
 
 impl ManagedDrmDevice for FakeDevice {
-    type Identity = u32;
+    type Identity = DrmDeviceIdentity;
     fn identity(&self) -> Result<Self::Identity, DrmDeviceManagerError> {
-        Ok(self.node)
+        Ok(self.identity)
     }
 
     fn pause(&mut self) {
@@ -33,7 +36,7 @@ impl ManagedDrmDevice for FakeDevice {
         if self.fail_activation {
             Err(DrmDeviceError::ActivationFailed(format!(
                 "activation failed for {}",
-                self.node
+                self.identity
             )))
         } else {
             Ok(())
@@ -41,13 +44,13 @@ impl ManagedDrmDevice for FakeDevice {
     }
 }
 
-fn node(minor: u32) -> u32 {
-    minor
+fn node(minor: u32) -> DrmDeviceIdentity {
+    DrmDeviceIdentity::from_device_number(u64::from(minor)).unwrap()
 }
 
 fn fake_device(minor: u32) -> FakeDevice {
     FakeDevice {
-        node: node(minor),
+        identity: node(minor),
         pauses: 0,
         activations: 0,
         fail_activation: false,
@@ -65,7 +68,7 @@ fn manager_with_two() -> DrmDeviceManager<FakeDevice, u32> {
 fn pause_event_updates_session_state() {
     let mut active = true;
     let mut devices = manager_with_two();
-    let result = apply_session_event(SessionEvent::PauseSession, &mut active, &mut devices);
+    let result = apply_session_event(SessionEvent::Pause, &mut active, &mut devices);
 
     assert!(result.is_ok());
     assert!(!active);
@@ -78,7 +81,7 @@ fn activate_event_updates_session_state() {
     let mut active = false;
 
     let mut devices = manager_with_two();
-    let result = apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices);
+    let result = apply_session_event(SessionEvent::Activate, &mut active, &mut devices);
 
     assert!(result.is_ok());
     assert!(active);
@@ -92,7 +95,7 @@ fn activation_attempts_all_devices_and_reports_partial_failure() {
     let mut devices = manager_with_two();
     devices.get_mut(node(2)).unwrap().fail_activation = true;
 
-    let result = apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices);
+    let result = apply_session_event(SessionEvent::Activate, &mut active, &mut devices);
 
     assert!(matches!(result, Err(DrmDeviceError::ActivationFailed(_))));
     assert!(!active);
@@ -106,7 +109,7 @@ fn repeated_lifecycle_events_are_forwarded_deterministically() {
     let mut devices = manager_with_two();
 
     for _ in 0..2 {
-        apply_session_event(SessionEvent::PauseSession, &mut active, &mut devices).unwrap();
+        apply_session_event(SessionEvent::Pause, &mut active, &mut devices).unwrap();
     }
     for _ in 0..2 {
         apply_session_event(SessionEvent::ActivateSession, &mut active, &mut devices).unwrap();
