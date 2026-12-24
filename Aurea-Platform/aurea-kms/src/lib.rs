@@ -15,7 +15,7 @@ mod output;
 mod transaction;
 
 pub use linux_device::LinuxDrmDevice;
-pub use linux_resources::{DrmResourceScanError, scan_resources};
+pub use linux_resources::{\n    DrmObjectKind, DrmPropertyDescriptor, DrmPropertyScanError, DrmResourceScanError,\n    scan_object_properties, scan_resources,\n};
 pub use output::{
     KmsFrameError, KmsFrameSubmission, KmsOutputLifecycle, KmsPresentation,
     KmsRetiredBuffer,
