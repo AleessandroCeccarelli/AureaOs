@@ -135,7 +135,7 @@ impl ManagedDrmSurface {
 pub(crate) struct DrmSurfaceRecovery {
     pub(crate) crtc: crtc::Handle,
     pub(crate) connector: connector::Handle,
-    pub(crate) mode: smithay::reexports::drm::control::Mode,
+    pub(crate) mode: Mode,
 }
 
 /// Exclusive handoff of an idle native surface to Smithay's DrmCompositor.
@@ -143,7 +143,7 @@ pub(crate) struct DrmSurfaceTransfer {
     pub(crate) connector: connector::Handle,
     pub(crate) native_modes: Vec<(
         crate::drm::output::DrmModeInfo,
-        smithay::reexports::drm::control::Mode,
+        Mode,
     )>,
     pub(crate) recovery: DrmSurfaceRecovery,
     pub(crate) surface: DrmSurface,
@@ -239,7 +239,7 @@ impl DrmSurfaceManager {
         connector: connector::Handle,
         native_modes: Vec<(
             crate::drm::output::DrmModeInfo,
-            smithay::reexports::drm::control::Mode,
+            Mode,
         )>,
         recovery: DrmSurfaceRecovery,
     ) -> Result<(), DrmSurfaceManagerError> {
