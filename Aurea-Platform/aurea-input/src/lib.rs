@@ -46,7 +46,8 @@ pub use mouse_scroll::{
 pub use mouse_shake::{MouseMotionDelta, MouseShakeDetector, MouseShakeManager};
 pub use registry::PointingDeviceService;
 pub use tablet::{
-    TabletAxisSample, TabletAxisUpdate, TabletInputManager, TabletPadManager, TabletPadReleaseState, TabletPadTransition,
+    TabletAxisSample, TabletAxisUpdate, TabletInputManager, TabletPadManager, TabletPadReleaseState,
+    TabletPadTransition,
     TabletPositionUpdate, TabletToolId, TabletToolMetadata, TabletToolSample, TabletToolTransition,
     TabletToolUpdate,
 };
