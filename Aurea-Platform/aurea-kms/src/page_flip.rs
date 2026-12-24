@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// AureaOS
+// Copyright (C) 2026 Alessandro Ceccarelli
+
+//! Correlates kernel page-flip events with AureaOS presentation submissions.
+
+use std::{collections::HashMap, time::Duration};
+
+use crate::KmsKernelEvent;
+
+/// A page-flip completion correlated to one AureaOS submission.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KmsPageFlipCompletion {
+    pub crtc_id: u32,
+    pub submission_sequence: u64,
+    pub kernel_frame_sequence: u32,
+    pub timestamp: Duration,
+}
+
+/// Errors from page-flip event correlation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KmsPageFlipRouteError {
+    AlreadyPending { crtc_id: u32 },
+    NoPendingSubmission { crtc_id: u32 },
+    NotPageFlip,
+}
+
+/// One outstanding AureaOS presentation per CRTC.
+///
+/// Kernel frame counters are driver/kernel metadata, not AureaOS submission
+/// IDs. The router preserves that distinction and correlates by the CRTC
+/// whose atomic commit requested PAGE_FLIP_EVENT.
+#[derive(Debug, Default)]
+pub struct KmsPageFlipRouter {
+    pending: HashMap<u32, u64>,
+}
+
+impl KmsPageFlipRouter {
+    pub fn new() -> Self { Self::default() }
+
+    /// Records a submission after the kernel accepted its nonblocking commit.
+    pub fn register_submission(
+        &mut self,
+        crtc_id: u32,
+        submission_sequence: u64,
+    ) -> Result<(), KmsPageFlipRouteError> {
+        if self.pending.contains_key(&crtc_id) {
+            return Err(KmsPageFlipRouteError::AlreadyPending { crtc_id });
+        }
+        self.pending.insert(crtc_id, submission_sequence);
+        Ok(())
+    }
+
+    /// Consumes a page-flip event and returns its matching AureaOS sequence.
+    ///
+    /// Vblank and unknown events are not consumed by this router.
+    pub fn route(
+        &mut self,
+        event: KmsKernelEvent,
+    ) -> Result<Option<KmsPageFlipCompletion>, KmsPageFlipRouteError> {
+        match event {
+            KmsKernelEvent::PageFlip { crtc_id, frame_sequence, timestamp } => {
+                let submission_sequence = self.pending.remove(&crtc_id)
+                    .ok_or(KmsPageFlipRouteError::NoPendingSubmission { crtc_id })?;
+                Ok(Some(KmsPageFlipCompletion {
+                    crtc_id,
+                    submission_sequence,
+                    kernel_frame_sequence: frame_sequence,
+                    timestamp,
+                }))
+            }
+            KmsKernelEvent::Vblank { .. } | KmsKernelEvent::Unknown { .. } => Ok(None),
+        }
+    }
+
+    pub fn cancel_crtc(&mut self, crtc_id: u32) -> Option<u64> {
+        self.pending.remove(&crtc_id)
+    }
+
+    pub fn pending_count(&self) -> usize { self.pending.len() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn page_flip_is_correlated_to_aurea_submission_not_kernel_counter() {
+        let mut router = KmsPageFlipRouter::new();
+        router.register_submission(7, 42).unwrap();
+        let completion = router.route(KmsKernelEvent::PageFlip {
+            crtc_id: 7,
+            frame_sequence: 9001,
+            timestamp: Duration::from_millis(12),
+        }).unwrap().unwrap();
+        assert_eq!(completion.submission_sequence, 42);
+        assert_eq!(completion.kernel_frame_sequence, 9001);
+        assert_eq!(router.pending_count(), 0);
+    }
+
+    #[test]
+    fn duplicate_submission_on_one_crtc_is_rejected() {
+        let mut router = KmsPageFlipRouter::new();
+        router.register_submission(7, 1).unwrap();
+        assert_eq!(
+            router.register_submission(7, 2),
+            Err(KmsPageFlipRouteError::AlreadyPending { crtc_id: 7 })
+        );
+    }
+
+    #[test]
+    fn event_without_matching_submission_is_not_accepted() {
+        let mut router = KmsPageFlipRouter::new();
+        assert_eq!(
+            router.route(KmsKernelEvent::PageFlip {
+                crtc_id: 8,
+                frame_sequence: 1,
+                timestamp: Duration::ZERO,
+            }),
+            Err(KmsPageFlipRouteError::NoPendingSubmission { crtc_id: 8 })
+        );
+    }
+
+    #[test]
+    fn vblank_does_not_consume_page_flip_submission() {
+        let mut router = KmsPageFlipRouter::new();
+        router.register_submission(7, 1).unwrap();
+        assert_eq!(
+            router.route(KmsKernelEvent::Vblank {
+                crtc_id: 7,
+                frame_sequence: 2,
+                timestamp: Duration::ZERO,
+                user_data: 0,
+            }).unwrap(),
+            None
+        );
+        assert_eq!(router.pending_count(), 1);
+    }
+}
