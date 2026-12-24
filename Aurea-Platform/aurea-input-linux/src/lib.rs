@@ -19,6 +19,7 @@ mod lifecycle;
 mod normalizer;
 mod pointer_acceleration;
 mod session;
+mod session_access;
 mod tablet_pad;
 mod touchpad_settings;
 mod xkb_catalogue;
@@ -34,6 +35,7 @@ pub use lifecycle::DeviceGenerationTracker;
 pub use normalizer::{LinuxInputDeviceEvent, normalize_device_event, normalize_event};
 pub use pointer_acceleration::configure_pointer_acceleration;
 pub use session::{LinuxInputError, LinuxInputSession, create_context};
+pub use session_access::{AureaSessionInputAccess, create_context_from_session};
 pub use tablet_pad::{TabletPadDescriptor, TabletPadModeGroupDescriptor, describe_tablet_pad};
 pub use touchpad_settings::apply as configure_touchpad;
 pub use xkb_catalogue::{
