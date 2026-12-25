@@ -34,7 +34,7 @@ impl AureaCompositor {
             .iter()
             .filter(|output| output.is_enabled())
             .find_map(|output| {
-                let bounds = self.output_manager.logical_bounds(output.id()).ok()??;
+                let bounds = self.display.output_manager.logical_bounds(output.id()).ok()??;
                 let origin = bounds.origin();
                 let size = bounds.size();
 
