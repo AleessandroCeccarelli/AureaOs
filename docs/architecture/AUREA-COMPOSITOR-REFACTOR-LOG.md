@@ -621,3 +621,24 @@ protocol or platform dependencies. The architecture boundary and source map
 are documented in `docs/architecture/AUREA-WINDOWING.md`.
 
 No build, tests, CI or hardware validation were run during this migration.
+
+
+## 25 December 2026 — transactional native output relocation
+
+Split native output relocation into a side-effect-free planning operation and
+a guarded commit. The plan carries the expected current geometry and optional
+maximize restore geometry, plus the computed destination values. Commit checks
+that the window is still mapped, not minimized, and still matches the source
+state before changing either the current geometry or restore ledger.
+
+The compositor now obtains the native plan before changing the transitional
+window state, uses its target geometry for XDG configure translation, and
+commits the native plan only after the legacy adapter has accepted the
+relocation. The old immediate service method remains as a plan-and-commit
+compatibility wrapper.
+
+This prevents a failed configure request from leaving native output geometry
+relocated in advance. It does not make the legacy adapter transactional:
+partial mutations inside a failed legacy operation remain a separate
+compatibility-layer concern. No build, tests, CI, ISO or hardware validation
+were run, in accordance with the migration constraint.
