@@ -8,9 +8,9 @@
 
 ## 1. Objective
 
-AureaOS must own the meaning, identity, lifecycle and policy of input events. Linux remains the initial hardware and driver foundation; libinput remains the initial device-interpretation backend; Smithay remains the current Wayland/compositor adapter.
+AureaOS must own the meaning, identity, lifecycle and policy of input events. Linux remains the initial hardware and driver foundation; libinput remains the initial device-interpretation backend; legacy compositor backend remains the current Wayland/compositor adapter.
 
-These are replaceable implementation boundaries, not the public architecture of AureaOS. No application, settings panel or hardware-neutral manager may depend on a Smithay type, a libinput handle, a Linux input-node name or a kernel event number.
+These are replaceable implementation boundaries, not the public architecture of AureaOS. No application, settings panel or hardware-neutral manager may depend on a legacy compositor backend type, a libinput handle, a Linux input-node name or a kernel event number.
 
 The design must support future backends without changing desktop policy or application contracts. This includes a future backend with richer device metadata, a direct HID-capability source, a different kernel, or a non-Linux platform. Those are extension points, not a reason to write replacement drivers now.
 
@@ -23,7 +23,7 @@ The intended path is:
 3. **Discovery/backend adapter** — udev and libinput currently discover devices, interpret quirks and produce backend-native events.
 4. **Aurea Input ingress** — assigns backend/session identity, resolves the active device generation, timestamps and sequences events, and converts native values into typed Aurea contracts.
 5. **Aurea Input core** — owns device inventory, capability truth, settings, gesture recognition, mappings, button state, contact/tool state, policy and cleanup.
-6. **Compositor adapter** — currently translates Aurea decisions to Smithay seat and protocol operations. It owns protocol focus and surface validity, not hardware identity or desktop policy.
+6. **Compositor adapter** — currently translates Aurea decisions to legacy compositor backend seat and protocol operations. It owns protocol focus and surface validity, not hardware identity or desktop policy.
 7. **Wayland clients and AureaOS applications** — receive protocol events and use stable Aurea application APIs; they never see backend handles.
 
 Only stages 2, 3 and the current part of 6 should need replacement when the platform evolves. The core and application contracts must remain stable.
@@ -53,7 +53,7 @@ Every event entering the AureaOS-owned pipeline should carry, directly or throug
 
 Do not fabricate hardware timestamps. Preserve the source timestamp and clock domain when available; separately provide a normalized monotonic timestamp for ordering and gesture timing. Wall-clock time must never drive input ordering.
 
-The envelope must be owned data. It must not contain a Smithay event, libinput device handle, raw pointer into backend memory, Wayland object or borrowed kernel buffer.
+The envelope must be owned data. It must not contain a legacy compositor backend event, libinput device handle, raw pointer into backend memory, Wayland object or borrowed kernel buffer.
 
 Aurea Input should expose distinct payload families rather than one generic motion event:
 
@@ -120,7 +120,7 @@ Touchscreen support must preserve stable contact lifecycles, coordinate transfor
 
 Pen and tablet support must distinguish tablet device, tool and pad. Tool pressure/tilt/distance/rotation and pad buttons/rings/strips are not interchangeable. Pairing a pad with a pen requires verified physical grouping, never matching names alone.
 
-The current Smithay 0.7 TabletPad event-surface gap remains a separate capability blocker. Do not report pad rings/strips/buttons as supported until a complete event, focus, lifecycle and protocol path exists.
+The current legacy compositor backend TabletPad event-surface gap remains a separate capability blocker. Do not report pad rings/strips/buttons as supported until a complete event, focus, lifecycle and protocol path exists.
 
 ## 8. Backend abstraction and future platform growth
 
@@ -146,15 +146,15 @@ A richer backend must not silently override the authoritative live capability sn
 
 ## 10. Migration sequence
 
-1. **Inventory and ownership audit:** map keyboard and pointing event paths, device stores, state cleanup and Smithay-only imports. Do not move working behavior blindly.
+1. **Inventory and ownership audit:** map keyboard and pointing event paths, device stores, state cleanup and legacy compositor backend-only imports. Do not move working behavior blindly.
 2. **Identity propagation:** capture backend/session and connection identity at device discovery; stamp events at ingress; reject stale generations at dispatch. Cover keyboard as well as pointing devices.
 3. **Typed event envelope:** introduce Aurea-owned event types and clock/sequence/frame metadata in the technology-independent API.
-4. **Adapter split:** keep libinput/Smithay conversion in the Linux/compositor adapter; move normalization and policy into Aurea Input.
+4. **Adapter split:** keep libinput/legacy compositor backend conversion in the Linux/compositor adapter; move normalization and policy into Aurea Input.
 5. **Family completion:** complete touchscreen and pen/pad paths, including the TabletPad upstream gap, without weakening current device support.
 6. **Alternative backend seam:** prove the same core contract can be fed by a second synthetic/test backend before considering a real alternative backend.
 7. **Hardware validation:** validate keyboard, mouse, touchpad, touchscreen, pen and pad independently, then hotplug, suspend/resume, VT switching, multi-device and multi-monitor behavior.
 
-Do not start a wholesale Smithay replacement. Keep the current adapter operational until each boundary is migrated and verified. Do not run broad build/test or hardware cycles as a substitute for this source-level extraction work; validation belongs after the implementation slice is coherent.
+Do not start a wholesale legacy compositor backend replacement. Keep the current adapter operational until each boundary is migrated and verified. Do not run broad build/test or hardware cycles as a substitute for this source-level extraction work; validation belongs after the implementation slice is coherent.
 
 ## 11. Acceptance criteria for the next code slice
 
@@ -163,6 +163,6 @@ Do not start a wholesale Smithay replacement. Keep the current adapter operation
 - Keyboard and pointing devices use the same identity/lifecycle principles.
 - Lifecycle barriers cannot be overtaken by queued device events.
 - Pressed keys/buttons, touch contacts, gestures and pen proximity are cleared only for the retiring generation.
-- No Aurea core/API type imports Smithay, libinput, udev or Wayland object types.
+- No Aurea core/API type imports legacy compositor backend, libinput, udev or Wayland object types.
 - Existing device settings and hardware behavior remain unchanged during this extraction.
-- The current Linux/Smithay path remains available as the compatibility adapter.
+- The current Linux/legacy compositor backend path remains available as the compatibility adapter.
