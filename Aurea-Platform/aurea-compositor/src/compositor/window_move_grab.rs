@@ -434,6 +434,7 @@ impl WindowMoveGrab {
             .window_manager
             .set_toplevel_location(surface, (window.x, window.y))
         {
+            compositor.synchronize_native_window_geometry(surface);
             compositor.request_all_output_frames();
         }
     }
@@ -630,6 +631,7 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                                     (rect.width, rect.height),
                                 );
                             if placed {
+                                compositor.synchronize_native_window_geometry(surface);
                                 if let Some((preset, output)) = snap_assist_target {
                                     compositor.open_snap_assist(surface, preset, output, gap, rect);
                                 } else {
@@ -658,6 +660,8 @@ impl PointerGrab<AureaCompositor> for WindowMoveGrab {
                             compositor
                                 .window_manager
                                 .swap_tiling_order(surface, &target);
+                            compositor.synchronize_native_window_geometry(&target);
+                            compositor.synchronize_native_window_geometry(surface);
                             compositor.request_all_output_frames();
                         }
                     }
