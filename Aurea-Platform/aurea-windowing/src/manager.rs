@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{WindowGeometry, WindowId, WindowRecord, WindowSnapshot, WindowState, WorkspaceId, WorkspaceRegistry};
+use crate::{SnapEdge, WindowGeometry, WindowId, WindowRecord, WindowSnapshot, WindowState, WorkspaceId, WorkspaceRegistry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowingServiceError {
@@ -113,6 +113,26 @@ impl WindowingService {
         if !geometry.is_valid() { return Err(WindowingServiceError::InvalidGeometry); }
         self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?.geometry = geometry;
         Ok(())
+    }
+
+    /// Applies a native snap decision without depending on Wayland or output handles.
+    /// The caller supplies the logical work area; the service owns the resulting geometry.
+    pub fn snap_window(
+        &mut self,
+        id: WindowId,
+        work_area: WindowGeometry,
+        edge: SnapEdge,
+    ) -> Result<WindowGeometry, WindowingServiceError> {
+        let target = work_area.snap_region(edge).ok_or(WindowingServiceError::InvalidGeometry)?;
+        let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        if !window.mapped || window.state == WindowState::Minimized {
+            return Err(WindowingServiceError::UnknownWindow);
+        }
+        self.restore_geometries.remove(&id);
+        window.geometry = target;
+        window.state = WindowState::Normal;
+        window.floating = true;
+        Ok(target)
     }
 
     pub fn set_state(&mut self, id: WindowId, state: WindowState) -> Result<(), WindowingServiceError> {
