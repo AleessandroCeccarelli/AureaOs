@@ -223,6 +223,7 @@ impl AureaCompositor {
         if !self.windowing.window_manager.set_toplevel_location(surface, location) {
             return false;
         }
+        self.synchronize_native_window_geometry(surface);
 
         self.reconcile_surface_outputs();
         self.refresh_pointer_focus_at_current_location();
