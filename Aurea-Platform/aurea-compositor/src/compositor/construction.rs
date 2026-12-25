@@ -114,9 +114,11 @@ impl AureaCompositor {
                 emoji_compose: keyboard_compose::XkbComposeState::new(),
                 pending_launcher_key: None,
             },
-            keyboard_shortcut_settings: desktop_interactions.keyboard_shortcut_settings_controller(),
-            keyboard_shortcut_settings_revision: 0,
-            keyboard_shortcut_capture: None,
+            keyboard_shortcuts: keyboard_shortcut_state::KeyboardShortcutState {
+                settings: desktop_interactions.keyboard_shortcut_settings_controller(),
+                revision: 0,
+                capture: None,
+            },
             window_manager: WindowManager::new(),
             tiling_configs: vec![crate::tiling::TilingConfig::default();
                 WindowManager::WORKSPACE_COUNT],
