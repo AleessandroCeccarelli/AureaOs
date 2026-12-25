@@ -24,7 +24,7 @@ impl AureaCompositor {
         };
 
         if pointer.is_grabbed() {
-            self.pointer_recenter_pending = true;
+            self.pointing.pointer_recenter_pending = true;
             return false;
         }
 
@@ -48,8 +48,8 @@ impl AureaCompositor {
             return false;
         };
 
-        self.pointer_recenter_pending = false;
-        self.pointer_position.set(location.x, location.y);
+        self.pointing.pointer_recenter_pending = false;
+        self.pointing.pointer_position.set(location.x, location.y);
 
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
@@ -86,7 +86,7 @@ impl AureaCompositor {
     /// the first iteration after Smithay releases the grab restores the pointer
     /// to an enabled output and schedules the corresponding frames.
     pub fn apply_deferred_pointer_recenter(&mut self) -> bool {
-        if !self.pointer_recenter_pending {
+        if !self.pointing.pointer_recenter_pending {
             return false;
         }
         self.center_pointer_on_primary_output()
@@ -141,12 +141,12 @@ impl AureaCompositor {
 
         if pointer.is_grabbed() {
             if location != requested {
-                self.pointer_recenter_pending = true;
+                self.pointing.pointer_recenter_pending = true;
             }
             return false;
         }
 
-        self.pointer_position.set(location.0, location.1);
+        self.pointing.pointer_position.set(location.0, location.1);
 
         let focus = {
             let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
