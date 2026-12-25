@@ -11,7 +11,10 @@ mod workspaces;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{WindowGeometry, WindowId, WindowRecord, WindowState, WorkspaceRegistry};
+use crate::{
+    SnapEdge, WindowGeometry, WindowId, WindowRecord, WindowSnapshot, WindowState,
+    WorkspaceId, WorkspaceRegistry,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WindowingServiceError {
