@@ -115,6 +115,33 @@ impl WindowingService {
         Ok(())
     }
 
+    /// Centers a registered window in a logical work area.
+    ///
+    /// The service owns the placement decision and resulting geometry. A window
+    /// larger than the work area is anchored at its origin on that axis.
+    pub fn center_window_in_work_area(
+        &mut self,
+        id: WindowId,
+        work_area: WindowGeometry,
+    ) -> Result<WindowGeometry, WindowingServiceError> {
+        if !work_area.is_valid() {
+            return Err(WindowingServiceError::InvalidGeometry);
+        }
+        let window = self.windows.get_mut(&id).ok_or(WindowingServiceError::UnknownWindow)?;
+        if !window.geometry.is_valid() {
+            return Err(WindowingServiceError::InvalidGeometry);
+        }
+        let offset_x = work_area.size.width.saturating_sub(window.geometry.size.width) / 2;
+        let offset_y = work_area.size.height.saturating_sub(window.geometry.size.height) / 2;
+        let x = work_area.x.checked_add(i32::try_from(offset_x).map_err(|_| WindowingServiceError::InvalidGeometry)?)
+            .ok_or(WindowingServiceError::InvalidGeometry)?;
+        let y = work_area.y.checked_add(i32::try_from(offset_y).map_err(|_| WindowingServiceError::InvalidGeometry)?)
+            .ok_or(WindowingServiceError::InvalidGeometry)?;
+        let geometry = WindowGeometry::new(x, y, window.geometry.size.width, window.geometry.size.height);
+        window.geometry = geometry;
+        Ok(geometry)
+    }
+
     /// Applies a native snap decision without depending on Wayland or output handles.
     /// The caller supplies the logical work area; the service owns the resulting geometry.
     pub fn snap_window(
