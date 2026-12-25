@@ -291,7 +291,7 @@ impl AureaCompositor {
             .snapshot()
             .snap_enabled;
         let over_maximize =
-            self.window_manager
+            self.windowing.window_manager
                 .caption_action_at(location)
                 .is_some_and(|(_, action)| {
                     action == crate::window_manager::CaptionAction::ToggleMaximize
@@ -367,7 +367,7 @@ impl AureaCompositor {
             }
         }
 
-        if self.snap_assist.is_some() {
+        if self.windowing.snap_assist.is_some() {
             self.update_snap_assist_hover(location.x.round() as i32, location.y.round() as i32);
         }
 
@@ -378,7 +378,7 @@ impl AureaCompositor {
         self.update_dock_preview_hover(location);
 
         let focus = {
-            let scene = crate::render::RenderScene::from_window_manager(&self.window_manager);
+            let scene = crate::render::RenderScene::from_window_manager(&self.windowing.window_manager);
             scene.surface_under(location).map(|(surface, origin, _)| {
                 (
                     surface,
