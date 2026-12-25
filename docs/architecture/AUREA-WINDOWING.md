@@ -50,69 +50,51 @@ src/
 - The compositor's protocol identity registry is the only mapping between a
   native `WindowId` and a Wayland surface. Protocol resources never enter this crate.
 
-## Current migration boundary
+## Current implementation boundary
 
-The native service has stable identity, registration, map/unmap, focus,
-destruction, workspace membership, logical geometry, snap, maximize/restore,
-and output relocation operations.
+The native service currently provides:
 
-The compositor still has transitional configure and presentation paths that
-must be migrated before the old window model can be retired. In particular,
-tiling/tab visibility and some configure decisions still depend on that
-adapter. This document does not claim that the compositor cutover is complete.
+- stable window identity reservation and registration;
+- map, unmap, minimize, restore, maximize and destruction transitions;
+- focus and stacking state;
+- workspace creation, removal, switching and membership changes;
+- logical geometry, centering, snap placement and output-relocation planning;
+- immutable snapshots for consumers.
 
-## Dependency policy
+These are service-level capabilities only. The compositor crate is currently
+an empty reconstruction boundary, so no production Wayland adapter currently
+connects protocol surface lifecycle, configure acknowledgements, output work
+areas or input focus to this service. Do not describe the desktop windowing
+path as integrated until that adapter exists and owns the protocol-resource
+mapping.
 
-This crate must remain protocol-independent and platform-neutral. Its
-`Cargo.toml` currently declares no external dependencies. New operations
-must use AureaOS-owned value types and service contracts; do not add backend,
-protocol-server, rendering or input dependencies here.
+## Ownership rules
+
+- Aurea Windowing is the sole owner of protocol-independent window identity,
+  lifecycle, workspace membership, focus, stacking and logical geometry.
+- Aurea Wayland owns Wayland display/client/surface resources and translates
+  protocol events into Windowing operations. It must not duplicate window
+  policy or retain a second authoritative window model.
+- Aurea Input owns hardware-neutral input state. The compositor routes
+  normalized input intent to the appropriate windowing and Wayland operations.
+- Aurea KMS/Display owns output identity, modes and work-area facts. Windowing
+  receives validated logical work areas; it does not own output handles.
+- Aurea Shell requests window actions and consumes snapshots/events. It does
+  not mutate Windowing's internal state.
+- The compositor is a thin coordinator and protocol adapter, not another
+  owner of window state.
 
 ## Change discipline
 
 Keep each file limited to one domain responsibility. A manager coordinates
 existing modules and owns shared state; it must not become a catch-all
-implementation file. Split a responsibility into a child module when its
-policy has independent inputs, outputs or lifecycle. Do not create wrapper
-layers that merely rename or forward methods.
+implementation file. Add a child module when a responsibility has independent
+inputs, outputs or lifecycle. Do not create wrapper layers that merely rename
+or forward methods.
 
-During the architecture migration, do not run builds, tests or CI until the
-migration phase is declared ready for validation.
+The service must remain platform-neutral and protocol-independent. Its
+`Cargo.toml` currently declares no external dependencies. Do not add Wayland,
+DRM, KMS, renderer or Linux input dependencies to this crate.
 
-
-## Transactional output relocation
-
-Output relocation is split into a read-only planning phase and an explicit
-commit. `plan_window_relocation` calculates the destination geometry and,
-when maximized, the relocated restore geometry without mutating service state.
-The plan records the source geometry and restore-ledger value so
-`commit_window_relocation` can reject a stale plan if the window changed
-between planning and commit.
-
-The compositor now requests this plan, applies the corresponding transition
-through the transitional XDG configure adapter, and commits the native plan
-only after that adapter accepts the geometry. A rejected configure therefore
-does not leave the native geometry or restore ledger prematurely relocated.
-The existing immediate relocation method remains as a compatibility wrapper
-for callers that intentionally want plan-and-commit in one operation.
-
-This narrows one dual-write failure window; it does not remove the legacy
-WindowManager or complete output-management ownership transfer. No build,
-tests, CI, ISO or hardware validation were run.
-
-
-## Native-first minimize and restore transitions
-
-For registered windows, minimize and Dock restore now update the native
-windowing service before asking the transitional WindowManager to translate
-the operation into protocol-side state. If the transitional operation rejects
-the request, the compositor rolls back the native state: restore after a
-rejected minimize, or minimize after a rejected restore. A native rejection
-now stops the operation instead of allowing the compositor to report success
-with divergent state.
-
-The native service continues to preserve maximize restore geometry while a
-window is minimized. Workspace selection remains a compositor responsibility,
-and unregistered protocol surfaces retain the transitional fallback path.
-This is a bounded lifecycle ownership transfer, not removal of the legacy
-WindowManager. No build, tests, CI, ISO or hardware validation were run.
+During architecture reconstruction, do not run builds, tests, CI, ISO creation
+or hardware campaigns until the migration phase is declared ready for validation.
