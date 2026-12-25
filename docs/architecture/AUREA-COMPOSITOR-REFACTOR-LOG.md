@@ -7,12 +7,12 @@ The compositor's protocol trait implementations have been moved out of
 `Aurea-Platform/aurea-compositor/src/compositor/seat_handlers.rs`.
 
 The new module is intentionally narrow: it contains only the transitional
-Smithay implementations of `TabletSeatHandler`, `InputMethodHandler` and
+legacy compositor backend implementations of `TabletSeatHandler`, `InputMethodHandler` and
 `SeatHandler` for `AureaCompositor`. It does not become an input manager and
 does not own keyboard, pointer, tablet, session or device policy.
 
-This is a structural extraction, not Smithay removal. The trait adapters still
-depend on Smithay and remain an explicit legacy boundary to be replaced after
+This is a structural extraction, not legacy compositor backend removal. The trait adapters still
+depend on legacy compositor backend and remain an explicit legacy boundary to be replaced after
 the compositor's state and coordination responsibilities have been decomposed.
 
 The next compositor refactoring unit remains the large state/constructor
@@ -99,8 +99,8 @@ operations. The state extraction is structural: it does not yet split the
 necessary step, with construction updated alongside each aggregate so the
 state does not simply become another monolithic file.
 
-The extracted state still includes transitional Smithay protocol resources.
-This refactor does not claim that Smithay has been removed.
+The extracted state still includes transitional legacy compositor backend protocol resources.
+This refactor does not claim that legacy compositor backend has been removed.
 
 No tests, builds or CI were run.
 
@@ -135,9 +135,9 @@ No tests, builds or CI were run.
 The keyboard runtime aggregate is deliberately backend/protocol-neutral.
 Its pending Super-key identity is stored as an opaque string token; conversion
 from the current adapter's key identity happens at the adapter edge. The
-runtime state module does not import Smithay or any Smithay type. New state
+runtime state module does not import legacy compositor backend or any legacy compositor backend type. New state
 aggregates must follow this rule: depend on AureaOS service contracts and
-neutral data types only. Existing Smithay protocol adapters are transitional
+neutral data types only. Existing legacy compositor backend protocol adapters are transitional
 and must not leak into newly extracted domain modules.
 
 
@@ -147,7 +147,7 @@ Global shortcut configuration, its render revision and the active shortcut
 capture are now grouped in `compositor/keyboard_shortcut_state.rs`.
 The aggregate depends only on the AureaOS desktop API's shortcut controller
 and identifier types. It contains no Wayland protocol resource, backend type,
-Smithay import or wrapper around a legacy object.
+legacy compositor backend import or wrapper around a legacy object.
 
 The compositor constructor assembles this domain state from the
 session-provided shortcut controller. Keyboard event handling, shortcut
@@ -173,10 +173,10 @@ and render-scene preparation now access the same aggregate. The separate
 pointing-device Settings tab remains outside it because it belongs to the
 pointing domain.
 
-The new state module uses AureaOS API types and contains no Smithay or
+The new state module uses AureaOS API types and contains no legacy compositor backend or
 Wayland-server resources. This completes this bounded keyboard Settings
 state migration only; the compositor still has other mixed ownership domains
-and Smithay protocol resources in its transitional state.
+and legacy compositor backend protocol resources in its transitional state.
 
 No tests, builds or CI were run.
 
@@ -186,7 +186,7 @@ No tests, builds or CI were run.
 The compositor's AureaOS-owned output registry and frame scheduler now live
 together in `compositor/display_runtime_state.rs`. The aggregate contains
 only the native `OutputManager` and `FrameScheduler`; it deliberately does
-not absorb Smithay `Output` resources, Wayland globals, surface membership,
+not absorb legacy compositor backend `Output` resources, Wayland globals, surface membership,
 or protocol callbacks.
 
 Construction initializes the display runtime as one domain unit. Output
@@ -219,7 +219,7 @@ selection/services, pointer placement and gesture paths, Dock visibility,
 render-scene preparation, and the Shell presentation path now access these
 values through the same windowing owner.
 
-The aggregate deliberately contains no Smithay or Wayland-server resource.
+The aggregate deliberately contains no legacy compositor backend or Wayland-server resource.
 Protocol surfaces and XDG resources remain outside it; this is native policy
 ownership, not an attempt to wrap protocol objects. Application-menu state
 and generic desktop interaction controllers also remain separate because
@@ -247,7 +247,7 @@ The compositor constructor now initializes this domain through its
 input-coordination, rendering, Shell-presentation and pointer-button paths
 were updated to access the new owner.
 
-The aggregate intentionally excludes Smithay seat/pointer handles, cursor
+The aggregate intentionally excludes legacy compositor backend seat/pointer handles, cursor
 protocol resources, Wayland surfaces and tablet protocol publication. It is
 an AureaOS policy-state boundary, not a wrapper around protocol objects.
 Tablet calibration/device maps and touchscreen output assignments remain
@@ -255,7 +255,7 @@ separate because they are hardware mapping services rather than pointer
 interaction state.
 
 This is another bounded state-ownership migration; it does not complete the
-compositor decomposition or remove Smithay from the repository. No tests,
+compositor decomposition or remove legacy compositor backend from the repository. No tests,
 builds or CI were run.
 
 
@@ -263,9 +263,9 @@ builds or CI were run.
 
 A repository inspection found that the compositor's
 `WindowingRuntimeState` was not fully protocol-independent: its
-`crate::window_manager::WindowManager` field transitively stores Smithay
-`ToplevelSurface`, `WlSurface`, and Smithay geometry. The absence of a
-direct `smithay::` import in the aggregate did not make that dependency go
+`crate::window_manager::WindowManager` field transitively stores legacy compositor backend
+`ToplevelSurface`, `WlSurface`, and legacy compositor backend geometry. The absence of a
+direct `legacy compositor backend::` import in the aggregate did not make that dependency go
 away. The aggregate's module documentation now identifies this field as
 transitional legacy state; it must not be described as a completed native
 windowing service.
@@ -276,7 +276,7 @@ protocol-independent service model is split into focused files:
 identity and ordering, `model.rs` owns opaque window identity and snapshots,
 and `manager.rs` owns registration, mapping, focus, geometry, state and
 workspace-membership policy. The public surface is exposed by `lib.rs`.
-The crate manifest has no Wayland, Smithay, renderer or Linux backend
+The crate manifest has no Wayland, legacy compositor backend, renderer or Linux backend
 dependencies and is registered in the root Cargo workspace.
 
 This is a new native service foundation, not a completed migration. The old
@@ -284,7 +284,7 @@ compositor `WindowManager` still owns protocol surfaces and remains in the
 runtime path. The next step is to move policy and state transitions into
 `aurea-windowing`, while a narrow Wayland protocol boundary maps opaque
 `WindowId` values to live protocol resources. Do not copy the old
-Smithay-dependent model into the new crate.
+legacy compositor backend-dependent model into the new crate.
 
 No tests, builds or CI were run.
 
@@ -340,7 +340,7 @@ abandoned. Unknown or already-consumed reservations are rejected.
 This is a native-service foundation only. The compositor's `client::commit`
 path and XDG destruction path still need to route their transitions through
 the protocol registry and `aurea-windowing`; the legacy window manager remains
-active and Smithay has not been removed. No tests, builds or CI were run.
+active and legacy compositor backend has not been removed. No tests, builds or CI were run.
 
 
 ## 25 December 2026 — native window identity module split
@@ -354,7 +354,7 @@ registration operation or explicitly cancelled by its protocol adapter.
 The next integration step remains the XDG/Wayland adapter cutover: register
 the first committed geometry in the native service, then route map, unmap,
 focus and destruction events through `WindowProtocolRegistry` and the native
-lifecycle service. The legacy manager and Smithay dependencies remain present.
+lifecycle service. The legacy manager and legacy compositor backend dependencies remain present.
 No tests, builds or CI were run.
 
 
@@ -364,7 +364,7 @@ The first committed XDG window buffer now crosses the protocol adapter boundary
 as plain AureaOS data. The transitional compositor adapter projects logical
 geometry into `aurea_windowing::WindowGeometry`; the native service registers
 the previously reserved identity and receives subsequent committed geometry
-changes without retaining a Smithay or Wayland object.
+changes without retaining a legacy compositor backend or Wayland object.
 
 Buffer attach/removal transitions are forwarded to the native lifecycle
 service as map/unmap operations. Mapping a window on the active workspace
@@ -380,7 +380,7 @@ window manager prunes its dead toplevel handle.
 This is a real dual-write migration stage, not completion of the cutover.
 The legacy manager still owns XDG configure policy, workspace/tiling placement,
 interactive focus changes, maximize/minimize state, tab/Snap behavior and
-render-facing toplevel handles. Smithay remains in the compositor and must
+render-facing toplevel handles. legacy compositor backend remains in the compositor and must
 still be removed through native Wayland protocol services and rendering/input
 ownership work. No tests, builds or CI were run.
 
@@ -402,7 +402,7 @@ from unmapped to mapped can establish initial focus.
 This synchronizes native identity, geometry, map/unmap, destruction and
 toplevel focus with the existing protocol adapter. The old manager still owns
 configure negotiation, maximize/minimize state, tab/Snap behavior, workspace
-placement and several rendering/input-facing queries. Smithay is still a
+placement and several rendering/input-facing queries. legacy compositor backend is still a
 live compositor dependency. No tests, builds or CI were run.
 
 
@@ -475,7 +475,7 @@ The legacy manager still coordinates transitional tab/Snap/tiling placement,
 protocol configure behavior and presentation metadata. This change moves
 workspace identity, active-workspace selection and native window membership
 into the AureaOS service, but does not yet remove the legacy manager or
-complete minimize/maximize migration. Smithay remains present. No tests,
+complete minimize/maximize migration. legacy compositor backend remains present. No tests,
 builds or CI were run.
 
 
@@ -504,12 +504,12 @@ that geometry.
 This is a partial state-transition handoff, not a completed WindowManager
 replacement. Vertical maximize, output migration, tiling/snap geometry,
 committed client geometry, configure acknowledgement and authoritative map/
-unmap ownership remain transitional. Smithay is still present. No tests,
+unmap ownership remain transitional. legacy compositor backend is still present. No tests,
 builds or CI were run.
 
 ## 25 December 2026 — Native geometry synchronization at compositor entry points
 
-Added a narrow compositor lifecycle adapter that resolves a protocol surface to its reserved AureaOS WindowId, reads the transitional configure adapter's plain logical geometry, and updates the native window record. The adapter does not pass Wayland or Smithay objects into aurea-windowing.
+Added a narrow compositor lifecycle adapter that resolves a protocol surface to its reserved AureaOS WindowId, reads the transitional configure adapter's plain logical geometry, and updates the native window record. The adapter does not pass Wayland or legacy compositor backend objects into aurea-windowing.
 
 The compositor-level move entry point now synchronizes successful location changes into the native record, and the automatic tiling application path does the same after a successful configure request. Rendering already consumes native snapshots, so these transitions no longer leave the rendered native geometry stale while waiting for a later client buffer commit.
 
@@ -517,7 +517,7 @@ This is an incremental synchronization step, not a completed ownership transfer:
 
 ## 25 December 2026 — Snap, resize and drag geometry handoff
 
-Extended the native geometry synchronization adapter to the compositor entry points used by side snapping, vertical maximize/restore, interactive resize, Snap Assist, pointer Snap Layouts, keyboard Snap Layouts, drag-to-snap, split placement, and live move updates. Each path updates the native AureaOS window record after its transitional protocol configure succeeds. The native window service remains free of Wayland and Smithay types.
+Extended the native geometry synchronization adapter to the compositor entry points used by side snapping, vertical maximize/restore, interactive resize, Snap Assist, pointer Snap Layouts, keyboard Snap Layouts, drag-to-snap, split placement, and live move updates. Each path updates the native AureaOS window record after its transitional protocol configure succeeds. The native window service remains free of Wayland and legacy compositor backend types.
 
 This does not yet make geometry native-first: the legacy WindowManager still calculates requested placement and sends XDG configure events. Some specialized paths, including every group-level arrangement and any remaining direct geometry mutation, still need auditing and migration. The next architectural step is to move placement/restore geometry decisions into a protocol-independent AureaOS policy API and leave only configure translation at the Wayland boundary. No tests, builds, CI, or ISO builds were run.
 
@@ -547,7 +547,7 @@ transitional WindowManager for XDG configure translation.
 
 This advances initial placement policy ownership, but the transitional manager
 still handles protocol configure and remains in other placement, tiling,
-visibility and tab paths. Smithay removal is not complete. No build, tests,
+visibility and tab paths. legacy compositor backend removal is not complete. No build, tests,
 CI, ISO or hardware diagnostics were run.
 
 
@@ -557,7 +557,7 @@ The compositor now asks aurea-windowing to commit maximize state and its restore
 
 If the transitional adapter rejects a maximize after the native service has accepted it, the compositor rolls back the native maximize record rather than leaving the two state stores knowingly divergent. Surfaces without a native window record continue through the transitional path while native registration is incomplete.
 
-This makes the maximize/restore decision native-first for registered windows, but the legacy manager still retains its own compatibility state and performs XDG configure translation. Vertical maximize/restore and multi-output geometry migration remain separate work. Smithay is still present. No build, tests, CI, ISO or hardware diagnostics were run.
+This makes the maximize/restore decision native-first for registered windows, but the legacy manager still retains its own compatibility state and performs XDG configure translation. Vertical maximize/restore and multi-output geometry migration remain separate work. legacy compositor backend is still present. No build, tests, CI, ISO or hardware diagnostics were run.
 
 
 ## 25 December 2026 — native-first vertical maximize and restore
@@ -566,7 +566,7 @@ The native windowing lifecycle now exposes maximize-to-explicit-geometry, retain
 
 The compositor's vertical maximize path now submits its output-bounded target geometry to aurea-windowing before asking the transitional manager to emit the XDG configure. If the protocol adapter rejects the change, the native restore record is rolled back. Vertical restore similarly restores native geometry first, then asks the protocol adapter to configure the client; if that adapter rejects the restore, the native maximize state is reinstated using the previous target geometry.
 
-The legacy manager still retains compatibility state and performs configure translation. Output selection and the vertical target's horizontal placement are still calculated at the compositor/display boundary; only the window state and restore geometry are now native-first. Smithay remains present. No build, tests, CI, ISO or hardware diagnostics were run.
+The legacy manager still retains compatibility state and performs configure translation. Output selection and the vertical target's horizontal placement are still calculated at the compositor/display boundary; only the window state and restore geometry are now native-first. legacy compositor backend remains present. No build, tests, CI, ISO or hardware diagnostics were run.
 
 
 ## 25 December 2026 — native window relocation across outputs
@@ -575,7 +575,7 @@ The native windowing service now owns the geometry mapping used when a window mo
 
 The compositor still discovers enabled outputs and chooses the adjacent destination from display topology. It now passes source and destination work areas to aurea-windowing and uses the returned native geometry for the XDG configure adapter. Maximized windows retain their maximized state on the destination, with their restore geometry relocated by the native service.
 
-The legacy WindowManager still performs protocol configure translation and retains compatibility state; output selection remains display/compositor policy. This is not yet a complete output-management ownership transfer. Smithay remains present. No build, tests, CI, ISO or hardware diagnostics were run.
+The legacy WindowManager still performs protocol configure translation and retains compatibility state; output selection remains display/compositor policy. This is not yet a complete output-management ownership transfer. legacy compositor backend remains present. No build, tests, CI, ISO or hardware diagnostics were run.
 
 
 ## 25 December 2026 — aurea-windowing manager decomposition
