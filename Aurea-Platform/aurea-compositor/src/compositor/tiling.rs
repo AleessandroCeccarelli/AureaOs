@@ -34,9 +34,13 @@ fn apply_tile_geometry(
         return false;
     }
 
-    compositor
+    let changed = compositor
         .window_manager
-        .set_toplevel_geometry(surface, desired.0, desired.1)
+        .set_toplevel_geometry(surface, desired.0, desired.1);
+    if changed {
+        compositor.synchronize_native_window_geometry(surface);
+    }
+    changed
 }
 
 /// Recalculates each enabled output's active-workspace layout.
