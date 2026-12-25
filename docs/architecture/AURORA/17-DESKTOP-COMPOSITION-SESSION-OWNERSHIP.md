@@ -229,7 +229,7 @@ unchanged. The composition root must handle the platform session around it.
 Before writing composition code:
 
 1. Define the owner-thread session coordinator contract and bounded pause
-   participant acknowledgement.
+   participant acknowledgement. See [Session Coordinator — Desktop Integration Boundary](25-SESSION-COORDINATOR-DESKTOP-INTEGRATION.md).
 2. Define how the event loop dispatches the libseat FD and how the session
    owner is shut down.
 3. Define the platform resource lifecycle around AURORA Runtime startup,
