@@ -208,7 +208,7 @@ impl AureaCompositor {
             .map(|pointer| pointer.current_location());
 
         let output_area = pointer_location.and_then(|location| {
-            self.output_manager
+            self.display.output_manager
                 .registry()
                 .iter()
                 .filter(|output| output.is_enabled())
