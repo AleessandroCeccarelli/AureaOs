@@ -6,7 +6,7 @@
 Forward-looking architecture baseline. This document records product direction; it does not claim that the described capabilities are implemented.
 
 ## Product vision
-AureaOS is a coherent Linux-native operating system and desktop platform built on Fedora, Btrfs, Rust and Wayland, with an AureaOS-owned native system framework and OpenGL ES rendering. The compositor is implemented as AureaOS-owned native services, not as a third-party compositor framework. AureaOS should provide the continuity and usability expected from mature desktop systems without copying their interfaces, private services or implementations. The system-wide framework architecture is governed by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md).
+AureaOS is a coherent Linux-native operating system and desktop platform built on Fedora, Btrfs, Rust and Wayland, with an AureaOS-owned native system framework and OpenGL ES rendering. AureaOS intends to implement the compositor as native services, without a third-party compositor framework. The former compositor implementation has been removed; the native runtime is still under reconstruction. AureaOS should provide the continuity and usability expected from mature desktop systems without copying their interfaces, private services or implementations. The system-wide framework architecture is governed by [AureaOS Native Framework Architecture](AUREAOS-NATIVE-FRAMEWORK-ARCHITECTURE.md).
 
 Guiding question: **what experience should the user have, and what is the correct Linux-native way to deliver it?** Users should not need Linux expertise to use the desktop, while AureaOS respects Linux filesystem semantics, permissions, interoperability and standards.
 
