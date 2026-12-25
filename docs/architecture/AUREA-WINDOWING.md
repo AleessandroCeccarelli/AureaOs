@@ -74,3 +74,24 @@ layers that merely rename or forward methods.
 
 During the architecture migration, do not run builds, tests or CI until the
 migration phase is declared ready for validation.
+
+
+## Transactional output relocation
+
+Output relocation is split into a read-only planning phase and an explicit
+commit. `plan_window_relocation` calculates the destination geometry and,
+when maximized, the relocated restore geometry without mutating service state.
+The plan records the source geometry and restore-ledger value so
+`commit_window_relocation` can reject a stale plan if the window changed
+between planning and commit.
+
+The compositor now requests this plan, applies the corresponding transition
+through the transitional XDG configure adapter, and commits the native plan
+only after that adapter accepts the geometry. A rejected configure therefore
+does not leave the native geometry or restore ledger prematurely relocated.
+The existing immediate relocation method remains as a compatibility wrapper
+for callers that intentionally want plan-and-commit in one operation.
+
+This narrows one dual-write failure window; it does not remove the legacy
+WindowManager or complete output-management ownership transfer. No build,
+tests, CI, ISO or hardware validation were run.
