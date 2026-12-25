@@ -22,6 +22,7 @@ pub(super) struct KeyboardRuntimeState {
         HashMap<aurea_desktop_api::input::InputDeviceId, String>,
     /// XKB Compose state used only for Emoji Picker search text composition.
     pub(super) emoji_compose: Option<keyboard_compose::XkbComposeState>,
-    /// Super opens the Launcher only when released without forming a key chord.
-    pub(super) pending_launcher_key: Option<smithay::backend::input::Keycode>,
+    /// Opaque backend-independent identity of a Super key awaiting release.
+    /// The Wayland adapter serializes its physical key identity at the boundary.
+    pub(super) pending_launcher_key: Option<String>,
 }
