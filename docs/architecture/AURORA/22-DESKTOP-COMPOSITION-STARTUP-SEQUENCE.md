@@ -6,7 +6,7 @@
 
 ## 1. Scope
 
-This document covers startup ordering and readiness boundaries only. Startup failure cleanup belongs to [Startup Failure and Rollback](22-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md) once that separate document exists; normal shutdown is a separate decision. This document does not authorize implementation.
+This document covers startup ordering and readiness boundaries only. Startup failure cleanup belongs to [Startup Failure and Rollback](23-DESKTOP-COMPOSITION-STARTUP-ROLLBACK.md) once that separate document exists; normal shutdown is a separate decision. This document does not authorize implementation.
 
 ## 2. Current startup sequence in source
 
