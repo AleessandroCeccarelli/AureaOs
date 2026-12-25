@@ -453,3 +453,27 @@ and several interaction paths still require native cutover. The older
 `RenderScene::from_window_manager` path remains for transitional hit testing
 and surface snapshots; only the real output rendering path now consumes the
 native snapshot projection. No tests, builds or CI were run.
+
+
+## 25 December 2026 — native workspace registry and transitions
+
+The native `aurea-windowing` service now restores the persisted ordered
+workspace identities, active workspace and next identity before client windows
+are admitted. Its registry validates the same invariants as the transitional
+compositor registry: non-zero unique IDs, a known active ID, bounded workspace
+count and a next ID beyond every persisted identity.
+
+Workspace switching now updates the native service by stable `WorkspaceId`,
+and the compositor uses that native active-workspace state for the native
+window snapshot path. Workspace creation and removal are mirrored into the
+native registry, with explicit identity/replacement checks against the
+transitional manager. Moving a toplevel between workspaces is also forwarded
+through the protocol identity registry to the native service; the native
+service receives only `WindowId` and `WorkspaceId`, never a Wayland resource.
+
+The legacy manager still coordinates transitional tab/Snap/tiling placement,
+protocol configure behavior and presentation metadata. This change moves
+workspace identity, active-workspace selection and native window membership
+into the AureaOS service, but does not yet remove the legacy manager or
+complete minimize/maximize migration. Smithay remains present. No tests,
+builds or CI were run.
