@@ -95,8 +95,8 @@ pub struct AureaCompositor {
     pub(super) desktop_selections: Vec<Option<String>>,
     pub(super) workspace_osd_until: Option<std::time::Instant>,
     pub(super) workspace_transition: Option<(std::time::Instant, i8)>,
-    pub(super) output_manager: OutputManager,
-    pub(super) frame_scheduler: FrameScheduler,
+    /// AureaOS-owned output registry and frame request scheduler.
+    pub(super) display: display_runtime_state::DisplayRuntimeState,
     pub(super) wayland_outputs: BTreeMap<OutputId, Output>,
     pub(super) surface_output_tracker: SurfaceOutputTracker,
     pub(super) cursor_image: CursorImageStatus,
