@@ -529,3 +529,23 @@ This does not yet make geometry native-first: the legacy WindowManager still cal
 The compositor's horizontal and vertical half-snap entry points now ask the native service for the target geometry when a native window identity is registered. The existing WindowManager remains a transitional XDG configure adapter; it receives the geometry returned by the native service. A fallback remains for protocol surfaces that have not completed native registration. This is a scoped ownership transfer, not completion of WindowManager removal.
 
 No build, tests, CI, ISO or hardware diagnostics were run during this migration.
+
+
+## 25 December 2026 — native initial window placement
+
+`aurea-windowing` now owns the initial centering decision through
+`center_window_in_work_area`. It uses the registered native window size and
+the logical work-area origin/extent, validates the geometry and stores the
+result in the native window record. Oversized windows are anchored to the
+work-area origin on the axis where they do not fit.
+
+The compositor no longer derives the initial center position from buffer
+dimensions or performs a separate floating-point placement calculation. It
+resolves the protocol surface to `WindowId`, asks the native service for
+the resulting geometry, and passes only the selected origin to the
+transitional WindowManager for XDG configure translation.
+
+This advances initial placement policy ownership, but the transitional manager
+still handles protocol configure and remains in other placement, tiling,
+visibility and tab paths. Smithay removal is not complete. No build, tests,
+CI, ISO or hardware diagnostics were run.
