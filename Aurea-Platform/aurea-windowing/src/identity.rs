@@ -45,12 +45,14 @@ impl WindowingService {
         if self.windows.contains_key(&id) {
             return Err(WindowingServiceError::IdentityExhausted);
         }
-        if !self.reserved.remove(&id) {
+        if !self.reserved.contains(&id) {
             return Err(WindowingServiceError::UnknownReservation);
         }
         let stacking_order = self.next_stacking_order;
-        self.next_stacking_order = self.next_stacking_order.checked_add(1)
+        let next_stacking_order = self.next_stacking_order.checked_add(1)
             .ok_or(WindowingServiceError::IdentityExhausted)?;
+        self.reserved.remove(&id);
+        self.next_stacking_order = next_stacking_order;
         self.windows.insert(id, WindowRecord {
             id,
             workspace: self.workspaces.active(),
@@ -64,18 +66,17 @@ impl WindowingService {
         Ok(())
     }
 
-    pub fn register_window(&mut self, geometry: WindowGeometry) -> Result<WindowId, WindowingServiceError> {
-        if !geometry.is_valid() { return Err(WindowingServiceError::InvalidGeometry); }
-        let id = WindowId::new(self.next_window_id).ok_or(WindowingServiceError::IdentityExhausted)?;
-        self.next_window_id = self.next_window_id.checked_add(1).ok_or(WindowingServiceError::IdentityExhausted)?;
-        let stacking_order = self.next_stacking_order;
-        self.next_stacking_order = self.next_stacking_order.checked_add(1).ok_or(WindowingServiceError::IdentityExhausted)?;
-        let record = WindowRecord {
-            id, workspace: self.workspaces.active(), geometry, state: WindowState::Normal,
-            floating: false, mapped: false, stacking_order,
-        };
-        self.windows.insert(id, record);
-        self.stacking.push(id);
-        Ok(id)
-    }
-}
+    /// Allocates and registers a window when no protocol reservation is needed.
+    pub fn register_window(
+        &mut self,
+        geometry: WindowGeometry,
+    ) -> Result<WindowId, WindowingServiceError> {
+        let id = self.reserve_window_id()?;
+        match self.register_reserved_window(id, geometry) {
+            Ok(()) => Ok(id),
+            Err(error) => {
+                let _ = self.cancel_window_reservation(id);
+                Err(error)
+            }
+        }
+    }}
