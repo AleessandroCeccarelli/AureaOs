@@ -7,7 +7,7 @@
 //!
 //! This module contains discovery metadata and primary-device policy only.
 //! Opening device descriptors, KMS access and event delivery belong to
-//! separate services. The registry deliberately has no Smithay dependency.
+//! separate services. The registry owns discovery metadata only.
 
 use std::{
     collections::HashMap,
