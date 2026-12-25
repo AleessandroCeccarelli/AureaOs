@@ -100,7 +100,7 @@ The hierarchy is documented in [Human Interfaces](README.md) and [Design System]
 
 - [ ] Define reproducible icon export sizes and validation; keep SVG masters unchanged.
 - [ ] Verify symbol mappings against exact retained source files and variants.
-- [x] Generate the Light/Dark Xcursor themes during Fedora image configuration and integrate asynchronous theme loading plus a built-in fallback into the Smithay GLES presenter.
+- [x] Generate the Light/Dark Xcursor themes during Fedora image configuration and integrate asynchronous theme loading plus a built-in fallback into the native AureaOS renderer after the renderer service is implemented.
 - [ ] Validate pointer visibility, hotspot alignment, scaling and animation on physical DRM/GLES hardware.
 - [ ] Convert approved sound sources to runtime event files and complete the event mapping.
 - [ ] Validate wallpaper dimensions, quality and display crops.
