@@ -5,7 +5,7 @@
 
 //! Hardware-neutral input services.
 //!
-//! This crate deliberately does not depend on Smithay, libinput, udev or
+//! This crate deliberately does not depend on legacy compositor backend, libinput, udev or
 //! Wayland. Linux backends translate hardware events into Aurea contracts;
 //! compositor adapters are responsible for protocol delivery.
 
