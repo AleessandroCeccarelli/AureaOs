@@ -52,7 +52,7 @@ else
   printf 'DRM/KMS: %d dispositivo/i rilevato/i\n' "${#drm_nodes[@]}"
 fi
 
-# Do not gate installation on a renderer API loader. Smithay GLES2/EGL is the
+# Do not gate installation on a renderer API loader. legacy compositor backend GLES2/EGL is the
 # selected hardware path; the live compositor validates the real device,
 # context, GBM allocator, buffer formats and KMS presentation combination.
 echo "Grafica: DRM/KMS presente; EGL/GLES verrà verificato all’avvio del compositor"
