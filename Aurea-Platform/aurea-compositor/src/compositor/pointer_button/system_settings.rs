@@ -190,7 +190,7 @@ impl AureaCompositor {
                     && target < 1_000_000 + self.keyboard_settings.layout_settings.physical_keyboards.len()
                 {
                     let device = self
-                        .keyboard_layout_settings
+                        .keyboard_settings.layout_settings
                         .physical_keyboards
                         .get(target - 1_000_000)
                         .map(|keyboard| keyboard.device);
@@ -201,7 +201,7 @@ impl AureaCompositor {
                     && target < 2_000_000 + self.keyboard_settings.layout_settings.physical_keyboards.len()
                 {
                     let selected = self
-                        .keyboard_layout_settings
+                        .keyboard_settings.layout_settings
                         .physical_keyboards
                         .get(target - 2_000_000)
                         .map(|keyboard| (keyboard.device, keyboard.geometry));
@@ -219,7 +219,7 @@ impl AureaCompositor {
                 } else if target == 3_000_000 || target == 3_000_001 {
                     let count = self.keyboard_settings.layout_settings.physical_keyboards.len();
                     let selected_index = self
-                        .keyboard_layout_settings
+                        .keyboard_settings.layout_settings
                         .physical_keyboards
                         .iter()
                         .position(|keyboard| {
@@ -235,7 +235,7 @@ impl AureaCompositor {
                         (current_page + 1).min(page_count - 1)
                     };
                     if let Some(keyboard) = self
-                        .keyboard_layout_settings
+                        .keyboard_settings.layout_settings
                         .physical_keyboards
                         .get(next_page * 3)
                     {
@@ -250,13 +250,13 @@ impl AureaCompositor {
                     );
                 } else if target == 1 || target == 2 {
                     let layouts = self
-                        .keyboard_layout_settings
+                        .keyboard_settings.layout_settings
                         .search(&self.keyboard_settings.layout_settings.search_query)
                         .into_iter()
                         .filter(|entry| {
                             !self.keyboard_settings.layout_settings.search_query.is_empty()
                                 || !self
-                                    .keyboard_layout_settings
+                                    .keyboard_settings.layout_settings
                                     .suggestions
                                     .iter()
                                     .any(|item| item.layout == entry.id)
@@ -285,7 +285,7 @@ impl AureaCompositor {
                             .filter(|entry| {
                                 !self.keyboard_settings.layout_settings.search_query.is_empty()
                                     || !self
-                                        .keyboard_layout_settings
+                                        .keyboard_settings.layout_settings
                                         .suggestions
                                         .iter()
                                         .any(|item| item.layout == entry.id)
@@ -295,7 +295,7 @@ impl AureaCompositor {
                     };
                     if let Some(layout) = layout {
                         let already_active = self
-                            .keyboard_layout_settings
+                            .keyboard_settings.layout_settings
                             .active
                             .as_ref()
                             .is_some_and(|selection| selection.active == layout);
