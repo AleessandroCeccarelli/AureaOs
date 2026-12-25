@@ -333,3 +333,112 @@ Solo dopo si potrà modificare il contratto Rust e implementare un blocco
 alla volta.
 
 Questa specifica non autorizza build, test, CI, ISO o prove hardware.
+
+
+## Confine di composizione con AURORA Runtime
+
+La revisione del codice attuale di `aurea-runtime` conferma che il runtime è
+una base tecnologicamente neutrale per composizione e ciclo di vita dei
+servizi. Offre registrazione preventiva, dipendenze obbligatorie/facoltative,
+ordine deterministico di avvio, rollback e arresto inverso.
+
+Il contratto `ServiceLifecycle` espone soltanto `start()` e `stop()`.
+Il runtime non gestisce registrazioni dinamiche, riavvio, hotplug dei provider,
+pause/resume dei servizi, distribuzione degli eventi di sessione o un event
+bus globale. Dopo un avvio fallito o un arresto completato, l'istanza runtime
+viene sigillata.
+
+### Decisione
+
+Device Lighting deve essere registrato come un unico servizio AURORA. I
+provider LED, backlight e HID sono componenti interni del servizio, non
+servizi AURORA indipendenti.
+
+Il proprietario della composizione costruisce il servizio e i provider prima
+dell'avvio del runtime. Il runtime avvia e arresta il servizio secondo le
+dipendenze dichiarate.
+
+Device Lighting possiede registro dei provider, endpoint, identità,
+generazioni, rilevamento, riconciliazione, validazione dei comandi e rilascio
+delle risorse. AURORA Runtime possiede soltanto il ciclo di vita esterno.
+
+### Dipendenze
+
+- Nessuna dipendenza da Input o dal suo adapter Linux.
+- Nessuna dipendenza da compositor, Shell, Impostazioni o interfaccia Display.
+- Aurea Session è una dipendenza soltanto per provider che richiedono nodi
+  dispositivo gestiti dalla sessione e solo se Session è effettivamente
+  registrato nel runtime.
+- Un provider che utilizza esclusivamente sysfs non dipende automaticamente
+  da Aurea Session.
+- L'assenza di periferiche supportate non impedisce al servizio di essere
+  pronto.
+- Il fallimento di un provider va classificato in base alla configurazione
+  richiesta; non deve essere mascherato come supporto hardware.
+
+Il repository non dimostra ancora una composizione di produzione che registri
+insieme Aurea Session e Device Lighting. La lista esatta delle dipendenze
+runtime resta quindi da approvare.
+
+### Pausa e ripresa della sessione: punto ancora da definire
+
+Aurea Session possiede l'attivazione del seat e le registrazioni dei
+dispositivi. La sua API consegna gli eventi di sessione al componente che
+esegue il dispatch, ma AURORA Runtime non li distribuisce.
+
+Prima di implementare Device Lighting occorre identificare:
+
+1. Chi possiede l'istanza autorevole di Aurea Session e ne esegue il dispatch.
+2. Come le transizioni vengono consegnate ai servizi che dipendono davvero
+   dalla sessione.
+3. Come vengono ordinate rispetto all'I/O dei provider e alla chiusura dei
+   descrittori.
+4. Come i servizi confermano la fine della pausa prima della revoca
+   dell'accesso.
+5. Come viene ordinata la riattivazione dopo il ripristino dell'accesso.
+6. Come evitare dipendenze inutili nei servizi senza provider legati alla
+   sessione.
+
+Il contratto generico `ServiceLifecycle` non rappresenta queste transizioni.
+Non aggiungere `pause()` e `resume()` al runtime finché non esiste una
+necessità condivisa e documentata da più servizi. Preferire un coordinamento
+esplicito e circoscritto al confine di composizione; nessun event bus globale.
+
+### Avvio e arresto
+
+All'avvio il proprietario della composizione costruisce il servizio e i suoi
+provider. AURORA Runtime ne invoca `start()`; Device Lighting inizializza le
+risorse necessarie, avvia l'osservazione e verifica i candidati. Zero
+periferiche compatibili è uno stato valido di servizio pronto.
+
+All'arresto il runtime invoca `stop()`. Device Lighting rifiuta nuovi
+comandi, invalida i riferimenti, arresta il rilevamento, drena o interrompe
+l'I/O limitato e rilascia tutte le risorse prima di dichiarare concluso
+l'arresto.
+
+Il runtime attuale non riavvia automaticamente i servizi. Un provider può
+recuperare una propria indisponibilità soltanto entro il ciclo di vita del
+servizio e con proprietà delle risorse ben definita. Il recupero di un
+servizio fallito richiede una decisione architetturale separata.
+
+### Prossime decisioni
+
+Prima di scrivere il costruttore o l'implementazione `ServiceLifecycle` di
+Device Lighting dobbiamo:
+
+1. Tracciare il punto di composizione effettivo del desktop.
+2. Identificare il proprietario reale di `AuroraRuntime` e `AureaSession`.
+3. Stabilire se Aurea Session è registrato nel runtime o resta una risorsa
+   posseduta dal compositore della sessione.
+4. Definire consegna ordinata e conferma delle transizioni pausa/ripresa.
+5. Confermare le dipendenze obbligatorie e facoltative di Device Lighting.
+
+Non modificare il contratto generico del runtime soltanto per questo servizio,
+non introdurre un registro provider in `aurea-runtime` e non creare un event
+bus o un supervisore di riavvio prematuro.
+
+La specifica completa è in
+[ AURORA Device Lighting — Runtime Composition Boundary
+](../architecture/AURORA/15-DEVICE-LIGHTING-RUNTIME-COMPOSITION.md).
+
+Questa fase non autorizza build, test, CI, ISO o prove hardware.
