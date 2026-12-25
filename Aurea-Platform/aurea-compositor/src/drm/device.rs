@@ -14,13 +14,12 @@ use std::path::{Path, PathBuf};
 
 use aurea_session::SessionDevice;
 use aurea_kms::DrmDeviceLifecycle;
-use smithay::backend::drm::DrmDevice as SmithayDrmDevice;
 
 pub use error::DrmDeviceError;
 
 /// Owns the libseat registration and the isolated transitional Smithay adapter.
 pub struct DrmDevice {
-    pub(super) device: SmithayDrmDevice,
+    pub(super) legacy: legacy::LegacyDrmAdapter,
     pub(super) device_path: PathBuf,
     pub(super) identity: aurea_drm::DrmDeviceIdentity,
     pub(super) session_device: Option<SessionDevice>,
