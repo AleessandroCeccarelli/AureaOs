@@ -815,6 +815,22 @@ impl AureaCompositor {
 
     /// Changes the focused Wayland surface for the compositor seat.
     pub fn focus_surface(&mut self, surface: Option<WlSurface>) {
+        // Keep the native window service authoritative for focus and stacking.
+        // The Wayland surface is resolved only at this adapter boundary.
+        if let Some(surface_ref) = surface.as_ref() {
+            if let Some(window_id) = self.window_protocols.id_for_surface(surface_ref) {
+                if self.windowing.native.window(window_id).is_some()
+                    && let Err(error) = self.windowing.native.focus(window_id)
+                {
+                    tracing::debug!(?window_id, ?error, "Native window focus was not applied");
+                }
+            } else {
+                self.windowing.native.clear_focus();
+            }
+        } else {
+            self.windowing.native.clear_focus();
+        }
+
         if let Some(keyboard) = self.seat.get_keyboard() {
             keyboard.set_focus(self, surface, SERIAL_COUNTER.next_serial());
         }
