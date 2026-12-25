@@ -793,9 +793,9 @@ impl AureaCompositor {
         let count = self.windowing.window_manager.workspace_count();
         if count >= crate::window_manager::WorkspaceRegistry::MAX_WORKSPACES
             || self.windowing.tiling_configs.len() != count
-            || self.desktop_items.len() != count
-            || self.desktop_selections.len() != count
-            || self.workspace_state_ids.len() != count
+            || self.windowing.desktop_items.len() != count
+            || self.windowing.desktop_selections.len() != count
+            || self.windowing.workspace_state_ids.len() != count
             || self.desktop_manager.workspace_count() != count
             || self.windowing.tiling_settings.snapshot().len() != count
         {
@@ -816,10 +816,10 @@ impl AureaCompositor {
         }
         self.windowing.tiling_configs
             .push(crate::tiling::TilingConfig::default());
-        self.desktop_items.push(super::DesktopItemsManager::default());
-        self.desktop_selections.push(None);
+        self.windowing.desktop_items.push(super::DesktopItemsManager::default());
+        self.windowing.desktop_selections.push(None);
         let stable_id = self.windowing.window_manager.workspace_id_at(index)?.get();
-        self.workspace_state_ids.push(stable_id);
+        self.windowing.workspace_state_ids.push(stable_id);
         Some(index)
     }
 
@@ -862,8 +862,8 @@ impl AureaCompositor {
                 count: count as u8,
             });
         self.windowing.snap_assist = None;
-        self.workspace_osd_until = None;
-        self.workspace_transition = None;
+        self.windowing.workspace_osd_until = None;
+        self.windowing.workspace_transition = None;
         true
     }
 
@@ -892,7 +892,7 @@ impl AureaCompositor {
         if !self.desktop_manager.switch_workspace(active_index) {
             return false;
         }
-        self.workspace_state_ids = ordered_ids;
+        self.windowing.workspace_state_ids = ordered_ids;
         self.persist_workspace_wallpaper_and_registry();
         let _ = self
             .desktop_interactions
@@ -902,8 +902,8 @@ impl AureaCompositor {
                 count: ids.len() as u8,
             });
         self.windowing.snap_assist = None;
-        self.workspace_osd_until = None;
-        self.workspace_transition = None;
+        self.windowing.workspace_osd_until = None;
+        self.windowing.workspace_transition = None;
         true
     }
 
@@ -918,7 +918,7 @@ impl AureaCompositor {
         }
         self.persist_workspace_wallpaper_preferences();
         self.windowing.snap_assist = None;
-        self.workspace_osd_until =
+        self.windowing.workspace_osd_until =
             Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         if let Ok(index) = u8::try_from(index) {
             let _ = self
@@ -942,9 +942,9 @@ impl AureaCompositor {
         if count <= crate::window_manager::WorkspaceRegistry::MIN_WORKSPACES
             || workspace >= count
             || self.windowing.tiling_configs.len() != count
-            || self.desktop_items.len() != count
-            || self.desktop_selections.len() != count
-            || self.workspace_state_ids.len() != count
+            || self.windowing.desktop_items.len() != count
+            || self.windowing.desktop_selections.len() != count
+            || self.windowing.workspace_state_ids.len() != count
             || self.desktop_manager.workspace_count() != count
             || self.windowing.tiling_settings.snapshot().len() != count
         {
@@ -954,7 +954,7 @@ impl AureaCompositor {
         let active_id = self.windowing.window_manager.active_workspace_id().get();
         let active_before = self.workspace_index_by_id(active_id)?;
         let selection = self.desktop_selection.selected_item();
-        self.desktop_selections[active_before] = selection;
+        self.windowing.desktop_selections[active_before] = selection;
         let active_after = self.windowing.window_manager.remove_workspace(workspace)?;
         if !self.windowing.tiling_settings.remove_workspace(workspace) {
             tracing::error!(
@@ -977,15 +977,15 @@ impl AureaCompositor {
             tracing::warn!(%error, workspace, "Could not persist removed workspace window preferences");
         }
         self.windowing.tiling_configs.remove(workspace);
-        self.desktop_items.remove(workspace);
+        self.windowing.desktop_items.remove(workspace);
         self.persist_workspace_wallpaper_preferences();
-        self.desktop_selections.remove(workspace);
-        self.workspace_state_ids.remove(workspace);
+        self.windowing.desktop_selections.remove(workspace);
+        self.windowing.workspace_state_ids.remove(workspace);
         self.desktop_selection
-            .set_selected_item(self.desktop_selections[active_after].clone());
+            .set_selected_item(self.windowing.desktop_selections[active_after].clone());
         self.windowing.snap_assist = None;
-        self.workspace_transition = Some((std::time::Instant::now(), 1));
-        self.workspace_osd_until =
+        self.windowing.workspace_transition = Some((std::time::Instant::now(), 1));
+        self.windowing.workspace_osd_until =
             Some(std::time::Instant::now() + std::time::Duration::from_millis(2500));
         super::tiling::retile_active_workspace(self);
         self.focus_surface(self.windowing.window_manager.active_workspace_surface());
@@ -1019,7 +1019,7 @@ impl AureaCompositor {
         let Some(previous_state_index) = self.workspace_index_by_id(previous_id) else {
             return false;
         };
-        self.desktop_selections[previous_state_index] = self.desktop_selection.selected_item();
+        self.windowing.desktop_selections[previous_state_index] = self.desktop_selection.selected_item();
         if !self.windowing.window_manager.switch_workspace(workspace) {
             return false;
         }
@@ -1041,11 +1041,11 @@ impl AureaCompositor {
             return false;
         };
         self.desktop_selection
-            .set_selected_item(self.desktop_selections[active_state_index].clone());
+            .set_selected_item(self.windowing.desktop_selections[active_state_index].clone());
         self.persist_workspace_wallpaper_preferences();
         let now = std::time::Instant::now();
-        self.workspace_osd_until = Some(now + std::time::Duration::from_millis(2500));
-        self.workspace_transition = Some((
+        self.windowing.workspace_osd_until = Some(now + std::time::Duration::from_millis(2500));
+        self.windowing.workspace_transition = Some((
             now,
             if workspace > previous_workspace {
                 1
@@ -1053,7 +1053,7 @@ impl AureaCompositor {
                 -1
             },
         ));
-        let selection_interaction = match self.desktop_selections[active_state_index].clone() {
+        let selection_interaction = match self.windowing.desktop_selections[active_state_index].clone() {
             Some(id) => DesktopInteraction::DesktopItemSelected { id },
             None => DesktopInteraction::DesktopSelectionCleared,
         };
@@ -1186,9 +1186,9 @@ impl AureaCompositor {
     /// Returns None if the registry and per-workspace state have diverged.
     pub fn workspace_index_by_id(&self, workspace_id: u64) -> Option<usize> {
         if workspace_id == 0
-            || self.workspace_state_ids.len() != self.windowing.window_manager.workspace_count()
-            || self.desktop_items.len() != self.workspace_state_ids.len()
-            || self.desktop_selections.len() != self.workspace_state_ids.len()
+            || self.windowing.workspace_state_ids.len() != self.windowing.window_manager.workspace_count()
+            || self.windowing.desktop_items.len() != self.windowing.workspace_state_ids.len()
+            || self.windowing.desktop_selections.len() != self.windowing.workspace_state_ids.len()
         {
             return None;
         }
@@ -1201,8 +1201,8 @@ impl AureaCompositor {
 
     /// Returns the stable identity associated with a compositor-state slot.
     pub fn workspace_state_id_at(&self, index: usize) -> Option<u64> {
-        self.workspace_index_by_id(*self.workspace_state_ids.get(index)?)
-            .map(|_| self.workspace_state_ids[index])
+        self.workspace_index_by_id(*self.windowing.workspace_state_ids.get(index)?)
+            .map(|_| self.windowing.workspace_state_ids[index])
     }
 
     /// Returns the tiling preferences for a workspace.
