@@ -6,8 +6,8 @@
 //! Protocol-independent window and workspace policy services.
 //!
 //! This crate owns stable window identities, geometry, workspace membership,
-//! stacking and focus policy. It must not depend on Wayland, Smithay, a display
-//! server, a renderer or a Linux input backend. Protocol adapters translate
+//! stacking and focus policy. It must not depend on protocol-server internals, a display server,
+//! a renderer or a Linux input backend. Protocol adapters translate
 //! client lifecycle events into these service operations and retain their own
 //! protocol-resource mappings.
 
