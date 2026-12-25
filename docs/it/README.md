@@ -24,6 +24,7 @@ Le versioni italiane sono pensate per facilitare la collaborazione e la revision
 - [Servizio Device Lighting AureaOS](ARCHITETTURA-SERVIZIO-DEVICE-LIGHTING.md) — proprietà dell'illuminazione delle periferiche, contratto Rust e confine dei provider hardware.
 - [Ciclo di vita degli endpoint Device Lighting](../architecture/AURORA/14-DEVICE-LIGHTING-ENDPOINT-LIFECYCLE.md) — identità runtime, generazioni, transizioni, comandi, eventi e gestione della sessione.
 - [Composizione Device Lighting con AURORA Runtime](../architecture/AURORA/15-DEVICE-LIGHTING-RUNTIME-COMPOSITION.md) — registrazione del servizio, proprietà dei provider, dipendenze e coordinamento della sessione.
+- [Blocco di composizione desktop AURORA](../architecture/AURORA/16-DESKTOP-COMPOSITION-DEVICE-LIGHTING-BLOCKER.md) — lacune verificate nella composizione di produzione tra AuroraRuntime, Aurea Session, Shell e desktop.
 - [Architettura delle API applicative AureaOS](../architecture/AUREAOS-APPLICATION-API-ARCHITECTURE.md)
 - [Guida per sviluppatori di applicazioni](../development/APP-DEVELOPER-GUIDE.md)
 - [Interfacce D-Bus dei servizi desktop AureaOS](../architecture/AUREAOS-DBUS-SERVICE-INTERFACES.md)
