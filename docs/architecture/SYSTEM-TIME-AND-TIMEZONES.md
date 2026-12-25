@@ -24,7 +24,7 @@ Manual clock setting is a separate privileged system operation. The desktop API 
 
 Elapsed-time measurement must use a monotonic clock, not wall time. Animations, timeouts, retry delays and performance measurements must not jump when the wall clock is corrected or the time zone changes.
 
-The compositor may continue using Smithay's monotonic clock for protocol timestamps. It must not use local civil time for input serials or frame timing.
+The compositor must use a monotonic clock for protocol timestamps. It must not use local civil time for input serials or frame timing.
 
 ### 3. Civil time and time zones
 
