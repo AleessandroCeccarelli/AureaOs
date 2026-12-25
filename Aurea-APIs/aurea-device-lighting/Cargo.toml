@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# AureaOS — Device Lighting
+# Copyright (C) 2026 Alessandro Ceccarelli
+
+[package]
+name = "aurea-device-lighting"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+description = "Hardware-neutral contracts for peripheral lighting management in AureaOS"
+license = "GPL-3.0-or-later"
+
+[dependencies]
