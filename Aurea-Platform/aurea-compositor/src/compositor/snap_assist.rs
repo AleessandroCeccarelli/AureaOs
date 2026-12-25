@@ -680,6 +680,8 @@ impl AureaCompositor {
             return false;
         }
 
+        self.synchronize_native_window_geometry(&surface);
+
         // Keep Snap Assist alive while another free zone and another candidate
         // remain. Each explicit placement becomes reserved geometry, and the
         // placed surface is removed from the candidate pool so it cannot be
