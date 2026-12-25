@@ -91,12 +91,19 @@ The public API is not an afterthought or a wrapper added to make current code
 compile. It defines service identity, operations, events, errors, capabilities
 and lifecycle semantics.
 
-Public contracts live in `Aurea-APIs/aurea-desktop-api`. Implementations live
-in focused service crates. Platform-specific code stays in adapters. A
-consumer should use a service without importing its private implementation or
-knowing which hardware provider supplies it.
+The current `Aurea-APIs/aurea-desktop-api` is the transitional home
+for many evolving desktop contracts, not the final universal API package.
+The target is a small shared foundation plus focused domain API packages,
+with implementations in their owning service crates and platform-specific
+code in adapters. A consumer should use a service without importing its
+private implementation or knowing which hardware provider supplies it.
 
-See [Contracts and Events](AURORA/03-CONTRACTS-AND-EVENTS.md).
+The existing contracts and their real consumers must be inventoried and
+assigned to one authoritative owner before extraction. No mechanical crate
+split or duplicate API definitions are permitted.
+
+See [Contracts and Events](AURORA/03-CONTRACTS-AND-EVENTS.md) and the
+[source-backed Shared API Inventory](AURORA/09-SHARED-API-INVENTORY.md).
 
 ## Modular engineering rules
 
