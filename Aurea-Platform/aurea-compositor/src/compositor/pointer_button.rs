@@ -549,10 +549,10 @@ impl AureaCompositor {
                         .desktop_interactions
                         .bluetooth_settings_controller()
                         .snapshot();
-                    let hit = self.output_manager.registry().iter()
+                    let hit = self.display.output_manager.registry().iter()
                         .filter(|output| output.is_enabled())
                         .find_map(|output| {
-                            let bounds = self.output_manager.logical_bounds(output.id()).ok().flatten()?;
+                            let bounds = self.display.output_manager.logical_bounds(output.id()).ok().flatten()?;
                             let origin = bounds.origin();
                             let size = bounds.size();
                             let width = (size.width.saturating_mul(88) / 100).clamp(1, 1280);
@@ -806,7 +806,7 @@ impl AureaCompositor {
                         .iter()
                         .enumerate()
                         .find_map(|(index, (_, window_id, _))| {
-                            self.output_manager
+                            self.display.output_manager
                                 .registry()
                                 .iter()
                                 .filter(|output| output.is_enabled())
