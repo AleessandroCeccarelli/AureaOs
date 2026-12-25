@@ -2,116 +2,92 @@
 
 # AureaOS — Service Ownership and Platform Boundaries
 
-- Stato: **decisione architetturale vincolante**
-- Ambito: tutti i crate, servizi, applicazioni e componenti AureaOS.
-- Obiettivo: **zero dipendenze legacy compositor backend in ogni componente AureaOS**.
-- Riferimento operativo: [Matrice di proprietà dei servizi](legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md).
+**Status:** governing architecture principles.
 
-## 1. Decisione
+## 1. Decision
 
-AURORA non sarà un clone di un framework esterno e non ne copierà la suddivisione interna. Non realizzerà una corrispondenza uno-a-uno tra ogni tipo, trait, manager o backend esterno e un nuovo tipo AureaOS.
+AureaOS is built around its own product domains, service contracts and lifecycle ownership. It does not copy the internal structure of an external compositor or desktop framework.
 
-legacy compositor backend è una dipendenza transitoria da eliminare completamente da tutti i componenti del progetto. Non è un framework di riferimento, un'architettura da replicare o un'autorità sulle responsabilità di AureaOS.
+For every AureaOS domain, define:
+- responsibility and boundary;
+- authoritative state and lifecycle;
+- policy and security rules;
+- public API and consumer contracts;
+- required events and data flow;
+- external integration required at the platform edge.
 
-Il progetto parte dai propri domini e dai comportamenti richiesti dal prodotto. Per ogni dominio AureaOS definisce:
-- responsabilità e confini;
-- stato posseduto e relativo lifecycle;
-- policy e regole di sicurezza;
-- API e contratti tra servizi;
-- eventi e flussi di dati necessari;
-- integrazioni esterne strettamente necessarie.
+Choose Linux APIs and interoperable standards only after these responsibilities are clear.
 
-Solo dopo aver definito questi elementi si scelgono le API Linux o gli standard interoperabili da usare ai confini. Non si introduce un'astrazione per imitare una API legacy compositor backend e non si crea un manager generico senza consumatori e semantica reali.
+## 2. Service ownership
 
-## 2. Cosa possiede AureaOS
-
-AureaOS possiede il comportamento del proprio sistema, non i driver hardware o gli standard pubblici.
-
-| Dominio | Proprietario AureaOS | Responsabilità |
+| Domain | AureaOS owner | Responsibility |
 |---|---|---|
-| Input | Aurea Input | Identità e capacità dei dispositivi, lifecycle, tastiere e layout, scorciatoie, puntamento, touch, gesture, penna, Tablet Pad, calibrazione e policy. |
-| Sessione e dispositivi | AureaOS Platform | Sessione utente, autorizzazioni, accesso ai device, sospensione, ripresa, hotplug e cleanup. |
-| Video e output | Aurea Video / Platform | Inventario display, configurazione, policy multi-monitor, modeset, presentazione, sincronizzazione e recovery. |
-| Rendering | Aurea Renderer | Risorse grafiche, superfici renderizzabili, scene, composizione, danni, frame e lifecycle del renderer. |
-| Compositor | Aurea Compositor | Finestre, superfici, focus, stacking, popup, workspace, routing input e coordinamento della presentazione. |
-| Server Wayland | Aurea Compositor | Client, seat, risorse, global, protocolli standard e interoperabilità con applicazioni Wayland. |
-| Shell | Aurea Shell | Dock, launcher, pannelli, OSD, notifiche visuali, Quick Settings e interazione desktop. |
-| Servizi applicativi | Servizi AureaOS dedicati | Clipboard, notifiche, power, color, capture, font, testo, storage e gli altri domini già presenti nel workspace. |
+| Input | Aurea Input | Device identity/capabilities, keyboard layouts, shortcuts, pointer, touch, gesture, pen and calibration policy. |
+| Session and devices | Aurea Session | User session, seat access, device permissions, pause/resume, hotplug and cleanup. |
+| Wayland | Aurea Wayland | Display, clients, resources, protocol globals and standard protocol lifecycle. |
+| DRM | Aurea DRM | Device identity and inventory contracts. |
+| KMS and display | Aurea KMS / Display Intelligence | Modeset, presentation, synchronization, mode policy and recovery. |
+| Windowing | Aurea Windowing | Windows, workspaces, stacking, tiling and geometry policy. |
+| Rendering | Aurea Renderer (to be reconstructed) | Graphics resources, scene consumption, frame lifecycle and presentation handoff. |
+| Compositor | Aurea Compositor (to be reconstructed) | Coordination of Wayland surfaces, windowing, input, scene and display services. |
+| Shell | Aurea Shell | Dock, Launcher, panels, OSD, notifications, Quick Settings and desktop interaction. |
+| Shared APIs | Aurea APIs | Technology-neutral contracts consumed across services and applications. |
 
-Questa tabella assegna la proprietà; non afferma che ogni comportamento sia già implementato.
+This table assigns intended ownership; it does not claim that every behavior is implemented or integrated.
 
-## 3. Infrastrutture esterne ammesse
+## 3. External infrastructure
 
-AureaOS può usare direttamente infrastrutture mantenute e standardizzate quando sono il livello corretto:
-- kernel Linux, driver, HID ed evdev;
-- libinput e udev per input e discovery;
-- libseat per accesso e lifecycle della sessione grafica;
-- DRM/KMS, GBM, EGL, Mesa e API grafiche per dispositivi e presentazione;
-- librerie e specifiche Wayland per protocolli e interoperabilità;
-- PipeWire e gli altri servizi Linux scelti esplicitamente dal progetto.
+AureaOS may use maintained public infrastructure where it is the correct layer:
+- Linux kernel, drivers, HID and evdev;
+- libinput and udev for input and discovery;
+- libseat for session/device access;
+- DRM/KMS, GBM, EGL, Mesa and graphics APIs;
+- Wayland protocol libraries and specifications;
+- PipeWire and other explicitly selected Linux services.
 
-Usare queste infrastrutture non significa delegare loro le policy AureaOS. Per esempio, libinput può fornire eventi e capacità osservate; Aurea Input decide come rappresentarli, coordinarli, configurarli e applicare le policy del prodotto. Il kernel e i driver restano responsabili dell'hardware: AureaOS non li riscrive.
+These systems provide infrastructure, not AureaOS product policy. Linux-specific types remain inside narrow adapters and do not become shared domain models.
 
-Wayland resta uno standard interoperabile, non un framework da clonare. AureaOS implementa i comportamenti del proprio compositor e i protocolli necessari usando le API Wayland appropriate. Non inventa un protocollo privato per sostituire uno standard disponibile.
+## 4. Service design rules
 
-## 4. Regole di progettazione dei servizi
+1. Domain first; library choice second.
+2. One authoritative owner for each state and lifecycle.
+3. Small semantic contracts with real consumers.
+4. Dependencies point toward stable contracts, not implementation details.
+5. Platform adapters remain at the edge.
+6. File boundaries follow one responsibility; managers exist only for real coordinated lifecycles.
+7. Do not create premature universal frameworks, registries or buses.
+8. Reuse public standards rather than inventing private replacements.
+9. Preserve required product behavior when removing obsolete implementations.
+10. Do not create an internal clone of an external framework.
 
-1. **Dominio prima della libreria.** Il modello nasce dalle responsabilità AureaOS, non dai tipi di una dipendenza.
-2. **Un proprietario per ogni stato.** Non duplicare manager, registri, code o lifecycle tra servizio e compositor.
-3. **Contratti piccoli e semantici.** Esporre solo dati e operazioni realmente necessari ai consumatori.
-4. **Dipendenze orientate verso i contratti.** I servizi non importano tipi del compositor, legacy compositor backend o risorse Wayland.
-5. **Adattatori al bordo.** Le API esterne sono confinate nei moduli che le utilizzano; i tipi esterni non diventano il modello interno AureaOS.
-6. **Modularità motivata.** File piccoli e una responsabilità per file; manager coordinatori solo quando esiste un vero lifecycle da coordinare.
-7. **Niente framework universale prematuro.** Non creare un bus, plugin ABI, provider registry o astrazione generica senza più consumatori e requisiti verificati.
-8. **Niente duplicazione degli standard.** Riutilizzare protocolli e API pubbliche; possedere policy e semantica del prodotto.
-9. **Nessuna perdita di comportamento.** La rimozione di legacy compositor backend non autorizza a eliminare funzioni esistenti o a dichiarare completato un percorso non collegato.
-10. **Nessun vincolo ereditato.** Un'API o una struttura legacy compositor backend non giustifica una struttura equivalente in AureaOS.
+## 5. Current reconstruction state
 
-## 5. Strategia di eliminazione
+The previous compositor implementation was removed on 25 December 2026. The current compositor crate is empty. The Wayland, DRM, KMS, Input, Session and Windowing crates remain separate in the repository, but their APIs, consumers and production integration require a source-backed inventory.
 
-La rimozione riguarda l'intero workspace, non solo `aurea-compositor`. L'inventario deve includere:
-- dipendenze dirette e transitive nei manifest Cargo e nel lockfile;
-- crate client e strumenti, compreso ogni eventuale toolkit derivato da legacy compositor backend;
-- import, macro delegate, trait, tipi, feature e adapter;
-- backend input, sessione, DRM/KMS, rendering e Wayland;
-- codice generato, script, workflow CI, packaging e documentazione;
-- test che verificano comportamenti AureaOS e test che verificano soltanto dettagli interni legacy compositor backend.
+The next steps are:
+1. inventory every service, manifest, public API and consumer;
+2. map authoritative state and resource lifecycle;
+3. identify concrete missing contracts and stale references;
+4. agree service boundaries before implementing the compositor;
+5. reconstruct in focused, dependency-ordered phases.
 
-La sequenza di lavoro è per domini e dipendenze reali, non per riprodurre l'albero di legacy compositor backend:
+## 6. Completion criteria
 
-1. Mappare ogni dipendenza legacy compositor backend con i suoi call site, i consumatori e il comportamento che oggi abilita.
-2. Identificare i servizi AureaOS già esistenti e assegnare loro la proprietà dello stato e delle policy mancanti, senza duplicare ciò che è già implementato.
-3. Separare i contratti tra domini dalle API di integrazione Linux/Wayland.
-4. Spostare i percorsi di produzione verso i servizi AureaOS in blocchi coerenti, mantenendo un solo proprietario per ogni comportamento.
-5. Eliminare i percorsi legacy compositor backend divenuti inutilizzati; non mantenerli come fallback permanente.
-6. Rimuovere la dipendenza e le feature legacy compositor backend dal grafo Cargo solo quando nessun componente le richiede più.
-7. Verificare che nessun crate AureaOS dipenda direttamente o transitivamente da legacy compositor backend.
+A service integration is complete only when:
+- manifests and resolved dependencies match the approved dependency policy;
+- no shared API exposes platform handles or protocol resources;
+- each service owns its state, policy, lifecycle and cleanup;
+- production data flows use the documented AureaOS contracts;
+- no duplicate temporary owner or hidden fallback remains;
+- required Wayland client behavior is implemented;
+- build, focused tests and hardware evidence are run and recorded in the later authorized verification phase.
 
-Non è richiesto di conservare la struttura di legacy compositor backend, né di ricreare ogni sua API. Le funzioni che AureaOS non richiede non devono essere reimplementate.
+## 7. Repository discipline
 
-## 6. Criteri di completamento
+- Work only on `main`; do not create alternative branches.
+- Read current file content and blob SHA before every modification.
+- Do not use force push.
+- Do not run builds, tests, CI or hardware verification during architecture reconstruction.
+- Update implementation contracts and documentation together when ownership changes.
 
-La migrazione è completa solo quando:
-- nessun manifest o dipendenza transitiva del workspace introduce legacy compositor backend o un suo toolkit client;
-- nessun componente AureaOS importa o espone tipi legacy compositor backend;
-- tutti i servizi possiedono il proprio stato, policy, lifecycle e cleanup;
-- i flussi di produzione usano i contratti AureaOS e le API standard/Linux appropriate;
-- non esistono duplicati temporanei rimasti attivi o fallback nascosti;
-- i protocolli Wayland necessari funzionano con client reali;
-- build, test mirati e prove hardware pertinenti sono stati eseguiti e registrati.
-
-## 7. Repository e disciplina operativa
-
-- Lavorare esclusivamente su `main`; non creare branch alternativi.
-- Prima di ogni modifica leggere il contenuto e lo SHA correnti del file.
-- Non usare force push.
-- Non rimuovere dipendenze prima di aver identificato e migrato tutti i consumatori.
-- Non considerare verdi i test come prova di indipendenza architetturale.
-- Non considerare una compilazione riuscita come prova di funzionamento hardware.
-- Aggiornare insieme al codice i confini architetturali e la documentazione che diventano obsoleti.
-
-## 8. Decisioni precedenti superate
-
-Le precedenti indicazioni che descrivevano legacy compositor backend come framework compositor da mantenere, provider sostituibile, percorso approvato GLES tramite legacy compositor backend o base da estendere con patch non sono più valide come direzione architetturale. Restano riferimenti storici per capire il codice esistente, non vincoli per il nuovo design.
-
-La matrice [legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md](legacy compositor backend-SERVICE-OWNERSHIP-MATRIX.md) descrive i domini e le responsabilità. Questa decisione stabilisce il principio superiore: AureaOS progetta i propri servizi in base al prodotto e non ricostruisce legacy compositor backend sotto un altro nome.
+See the root [AureaOS Roadmap](../../ROADMAP.md) for phase order and acceptance conditions.
