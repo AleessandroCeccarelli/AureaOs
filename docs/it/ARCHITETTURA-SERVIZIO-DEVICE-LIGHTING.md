@@ -720,3 +720,65 @@ La specifica tecnica è in
 ](../architecture/AURORA/18-SESSION-DISABLE-QUIESCENCE-ACKNOWLEDGEMENT.md).
 
 Nessuna build, test, CI, ISO o prova hardware è stata eseguita o autorizzata.
+
+
+## Inventario dei partecipanti alla sospensione della sessione
+
+L'inventario dei sorgenti distingue i componenti presenti nel repository da
+quelli effettivamente creati dal desktop. Il backend Input e il relativo
+adapter Aurea Session esistono, ma il punto d'ingresso desktop esaminato non
+crea ancora la sessione né il contesto libinput. Il crate compositor è un
+confine di ricostruzione e non contiene un proprietario DRM/KMS attivo.
+
+### Partecipanti previsti
+
+- **Display / DRM-KMS:** partecipante obbligatorio quando il backend nativo
+  sarà composto e possiederà un dispositivo DRM aperto tramite Aurea Session.
+  Deve fermare l'I/O, invalidare lo stato dipendente dal dispositivo e
+  rilasciare descrittori e registrazioni.
+- **Input Linux:** partecipante obbligatorio quando
+  `LinuxInputBackend` sarà composto tramite
+  `AureaSessionInputAccess`. Deve fermare il dispatch, distruggere o
+  sospendere il contesto libinput e confermare la chiusura delle registrazioni.
+- **Device Lighting HID:** partecipante condizionale soltanto se un provider
+  concreto apre un nodo dispositivo tramite Aurea Session.
+- **Provider sysfs:** non è automaticamente un partecipante libseat.
+  Richiede comunque una propria politica di permessi, pausa e ripresa.
+
+La composizione registra solo partecipanti realmente creati e proprietari
+di risorse session-managed. Non si registrano placeholder per servizi futuri.
+Shell e AURORA Runtime non diventano proprietari del seat.
+
+### Obblighi comuni
+
+Ogni partecipante deve restituire un esito esplicito e limitato nel tempo:
+quiescenza confermata oppure errore. La quiescenza richiede blocco di nuove
+operazioni, gestione dell'I/O in corso e rilascio dei descrittori duplicati
+e delle registrazioni della sessione.
+
+Il coordinatore non deve invocare i partecipanti mentre mantiene il borrow
+mutabile di `RefCell<AureaSession>` usato per il dispatch: le callback di
+chiusura Input devono poter riacquisire quel borrow per chiudere le
+registrazioni.
+
+Se un partecipante non riesce a sospendersi, non si dichiara completata una
+pausa sicura. La politica fail-safe e i limiti temporali restano decisioni
+aperte da approvare prima dell'implementazione.
+
+### Ordine della prima ricostruzione
+
+1. Proprietario unico di Aurea Session e confine di dispatch sul thread owner.
+2. Proprietario Display/DRM-KMS e percorso di rilascio.
+3. Composizione Input sulla stessa sessione e percorso di distruzione/
+   ricreazione libinput.
+4. Registrazione dei soli partecipanti effettivamente attivi.
+5. Partecipazione Device Lighting solo dopo la scelta di un provider
+   session-managed concreto.
+
+La specifica tecnica è in
+[ AURORA Session Pause — Participant Inventory
+](../architecture/AURORA/19-SESSION-PAUSE-PARTICIPANT-INVENTORY.md).
+
+Questa è una ricognizione architetturale dei sorgenti: non sono state
+modificate implementazioni e non sono state eseguite build, test, CI, ISO
+o prove hardware.
