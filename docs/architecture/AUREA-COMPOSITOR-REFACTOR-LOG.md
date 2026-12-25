@@ -287,3 +287,21 @@ runtime path. The next step is to move policy and state transitions into
 Smithay-dependent model into the new crate.
 
 No tests, builds or CI were run.
+
+
+## 25 December 2026 — native windowing service wired into compositor ownership
+
+Extended `aurea-windowing` with workspace create/switch/remove operations,
+window lookup, focused-window projection and floating-state control. Removing
+a workspace migrates its windows to the replacement stable workspace identity
+without changing window IDs or stacking order.
+
+Added `aurea-windowing` as a direct compositor dependency and initialized
+`WindowingService` in `WindowingRuntimeState.native`. The legacy
+`window_manager` remains a separate field and is explicitly documented as
+protocol-bound transitional state. This makes the new service part of the
+actual compositor runtime composition, but does not yet route client surface
+lifecycle events into it. That adapter and identity mapping are the next
+required cutover; do not claim the old manager has been removed.
+
+No tests, builds or CI were run.
