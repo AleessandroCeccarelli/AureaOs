@@ -93,7 +93,7 @@ impl AureaCompositor {
             } else {
                 InteractionOwner::Desktop
             };
-            if let Err(error) = self.interaction_coordinator.begin(key, source, owner) {
+            if let Err(error) = self.pointing.interaction_coordinator.begin(key, source, owner) {
                 tracing::trace!(
                     device = device.0,
                     physical_button,
@@ -102,7 +102,7 @@ impl AureaCompositor {
                     "Pointer button sequence already owned"
                 );
             }
-        } else if let Err(error) = self.interaction_coordinator.finish(key, source) {
+        } else if let Err(error) = self.pointing.interaction_coordinator.finish(key, source) {
             tracing::trace!(
                 device = device.0,
                 physical_button,
@@ -131,7 +131,7 @@ impl AureaCompositor {
         };
         // Keep both libinput's accelerated and raw deltas available to policy;
         // native pointer delivery continues to use the original event values.
-        let active = self.interaction_coordinator.active_count();
+        let active = self.pointing.interaction_coordinator.active_count();
         match source {
             InputSource::Mouse => {
                 let sample = MouseSample::Motion {
@@ -224,7 +224,7 @@ impl AureaCompositor {
     pub(crate) fn begin_pen_proximity(&mut self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
         if let Err(error) =
-            self.interaction_coordinator
+            self.pointing.interaction_coordinator
                 .begin(key, InputSource::Pen, InteractionOwner::System)
         {
             tracing::trace!(
@@ -238,7 +238,7 @@ impl AureaCompositor {
     /// Ends the proximity lifetime when the active tool leaves the tablet.
     pub(crate) fn finish_pen_proximity(&mut self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
-        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
+        if let Err(error) = self.pointing.interaction_coordinator.finish(key, InputSource::Pen) {
             tracing::trace!(
                 device = device.0,
                 ?error,
@@ -250,7 +250,7 @@ impl AureaCompositor {
     /// Validates a pen sample against its active physical-device sequence.
     pub(crate) fn update_pen_proximity(&self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
-        if let Err(error) = self.interaction_coordinator.update(key, InputSource::Pen) {
+        if let Err(error) = self.pointing.interaction_coordinator.update(key, InputSource::Pen) {
             tracing::trace!(
                 device = device.0,
                 ?error,
@@ -282,7 +282,7 @@ impl AureaCompositor {
     /// Ends the matching pen tip-contact sequence without changing proximity.
     pub(crate) fn finish_pen_contact(&mut self, device: InputDeviceId, sequence: u64) {
         let key = InteractionKey { device, sequence };
-        if let Err(error) = self.interaction_coordinator.finish(key, InputSource::Pen) {
+        if let Err(error) = self.pointing.interaction_coordinator.finish(key, InputSource::Pen) {
             tracing::trace!(
                 device = device.0,
                 ?error,
@@ -310,7 +310,7 @@ impl AureaCompositor {
             device,
             sequence: gesture.sequence(),
         };
-        match self.interaction_coordinator.begin(
+        match self.pointing.interaction_coordinator.begin(
             key,
             InputSource::Touchpad,
             InteractionOwner::System,
