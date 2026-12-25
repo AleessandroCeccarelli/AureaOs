@@ -21,11 +21,22 @@ pub(super) struct WindowProtocolRegistry {
 
 impl WindowProtocolRegistry {
     pub(super) fn bind(&mut self, id: WindowId, surface: WlSurface) -> bool {
-        if self.surfaces.contains_key(&id) {
+        if self.surfaces.contains_key(&id) || self.surfaces.values().any(|bound| bound == &surface) {
             return false;
         }
         self.surfaces.insert(id, surface);
         true
+    }
+
+    /// Removes the identity associated with a destroyed or abandoned surface.
+    pub(super) fn unbind_surface(&mut self, surface: &WlSurface) -> Option<WindowId> {
+        let id = self.id_for_surface(surface)?;
+        self.surfaces.remove(&id);
+        Some(id)
+    }
+
+    pub(super) fn contains_surface(&self, surface: &WlSurface) -> bool {
+        self.id_for_surface(surface).is_some()
     }
 
     pub(super) fn unbind(&mut self, id: WindowId) -> Option<WlSurface> {
