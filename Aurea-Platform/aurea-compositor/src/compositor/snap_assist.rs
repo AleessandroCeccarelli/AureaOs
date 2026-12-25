@@ -344,11 +344,11 @@ impl AureaCompositor {
     /// Dismisses an offer when its owning logical output disappears or changes
     /// geometry during a committed output reconciliation.
     pub(super) fn reconcile_snap_assist_output(&mut self) -> bool {
-        let Some(session_output) = self.snap_assist.as_ref().map(|session| session.output) else {
+        let Some(session_output) = self.windowing.snap_assist.as_ref().map(|session| session.output) else {
             return false;
         };
 
-        let session_output_id = self.snap_assist.as_ref().map(|session| session.output_id);
+        let session_output_id = self.windowing.snap_assist.as_ref().map(|session| session.output_id);
         let output_still_matches = session_output_id.is_some_and(|output_id| {
             self.display.output_manager
                 .registry()
@@ -376,7 +376,7 @@ impl AureaCompositor {
             return false;
         }
 
-        self.snap_assist = None;
+        self.windowing.snap_assist = None;
         self.request_all_output_frames();
         true
     }
@@ -385,11 +385,11 @@ impl AureaCompositor {
     /// live mapped toplevel set. Stale Wayland surface handles never remain
     /// selectable after an unmap, destroy, or workspace transition.
     pub(crate) fn reconcile_snap_assist_candidates(&mut self) -> bool {
-        let Some(session) = self.snap_assist.as_ref() else {
+        let Some(session) = self.windowing.snap_assist.as_ref() else {
             return false;
         };
-        if session.workspace_id != self.window_manager.active_workspace_id() {
-            self.snap_assist = None;
+        if session.workspace_id != self.windowing.window_manager.active_workspace_id() {
+            self.windowing.snap_assist = None;
             self.request_all_output_frames();
             return true;
         }
@@ -415,7 +415,7 @@ impl AureaCompositor {
             .as_ref()
             .is_some_and(|session| !session.offer.is_actionable());
         if no_longer_actionable {
-            self.snap_assist = None;
+            self.windowing.snap_assist = None;
         }
         if changed || no_longer_actionable {
             self.request_all_output_frames();
@@ -460,12 +460,12 @@ impl AureaCompositor {
         // Identical logical rectangles cannot identify an owning monitor
         // safely; do not create an offer whose lifecycle would be ambiguous.
         let [output_id] = matching_outputs.as_slice() else {
-            self.snap_assist = None;
+            self.windowing.snap_assist = None;
             self.request_all_output_frames();
             return;
         };
         let output_id = *output_id;
-        let workspace_id = self.window_manager.active_workspace_id();
+        let workspace_id = self.windowing.window_manager.active_workspace_id();
         let visible: Vec<_> = self
             .window_manager
             .visible_toplevels_with_location()
@@ -505,7 +505,7 @@ impl AureaCompositor {
             .iter()
             .any(|(surface, _)| surface == dragged_surface)
         {
-            self.snap_assist = None;
+            self.windowing.snap_assist = None;
             self.request_all_output_frames();
             return;
         }
@@ -517,7 +517,7 @@ impl AureaCompositor {
             .filter(|(id, _, _)| offer.windows.iter().any(|candidate| candidate == id))
             .collect();
 
-        self.snap_assist = SnapAssistSession::new(SnapAssistSessionInit {
+        self.windowing.snap_assist = SnapAssistSession::new(SnapAssistSessionInit {
             output_id,
             output,
             workspace_id,
@@ -573,7 +573,7 @@ impl AureaCompositor {
     /// Restores a previously completed Snap group through the normal
     /// compositor geometry/configure path.
     pub(super) fn restore_snap_group(&mut self, group_id: u64) -> bool {
-        let restored = self.window_manager.restore_snap_group(group_id);
+        let restored = self.windowing.window_manager.restore_snap_group(group_id);
         if restored {
             self.request_all_output_frames();
         }
@@ -582,7 +582,7 @@ impl AureaCompositor {
 
     /// Dismisses the current offer without changing any window geometry.
     pub(super) fn dismiss_snap_assist(&mut self) -> bool {
-        let dismissed = self.snap_assist.take().is_some();
+        let dismissed = self.windowing.snap_assist.take().is_some();
         if dismissed {
             self.request_all_output_frames();
         }
@@ -608,16 +608,16 @@ impl AureaCompositor {
 
     /// Applies the currently focused window/zone pair if the offer is still valid.
     pub(super) fn apply_snap_assist_selection(&mut self) -> bool {
-        let Some(mut session) = self.snap_assist.take() else {
+        let Some(mut session) = self.windowing.snap_assist.take() else {
             return false;
         };
-        if session.workspace_id != self.window_manager.active_workspace_id() {
+        if session.workspace_id != self.windowing.window_manager.active_workspace_id() {
             self.request_all_output_frames();
             return false;
         }
 
         let Some((surface, zone)) = session.selected_surface_and_zone() else {
-            self.snap_assist = Some(session);
+            self.windowing.snap_assist = Some(session);
             return false;
         };
         let output_is_current = self
@@ -664,18 +664,18 @@ impl AureaCompositor {
         // candidate from automatic tiling before assigning its chosen zone.
         // This also detaches it from any tab group through the window manager's
         // canonical floating transition, matching Drag Snap and Snap Layout.
-        if !self.window_manager.set_toplevel_floating(&surface, true) {
+        if !self.windowing.window_manager.set_toplevel_floating(&surface, true) {
             self.request_all_output_frames();
             return false;
         }
 
-        let applied = self.window_manager.set_toplevel_geometry(
+        let applied = self.windowing.window_manager.set_toplevel_geometry(
             &surface,
             (zone.x, zone.y),
             (zone.width, zone.height),
         );
         if !applied {
-            self.snap_assist = Some(session);
+            self.windowing.snap_assist = Some(session);
             self.request_all_output_frames();
             return false;
         }
@@ -708,7 +708,7 @@ impl AureaCompositor {
             session.offer = next_offer;
             session.selection = next_selection;
             session.focus_transition = None;
-            self.snap_assist = Some(session);
+            self.windowing.snap_assist = Some(session);
         } else if session.members.len() >= 2 {
             // The final explicit placement completes a recoverable Snap group.
             // Group creation is atomic: invalid or stale membership leaves no
